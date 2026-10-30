@@ -94,6 +94,15 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
     docs: 'data-grid/virtualization.mdx',
   },
 
+  DataGridPerformance: {
+    title: 'Performance',
+    package: '@mantine/data-grid',
+    slug: '/data-grid/performance',
+    description: 'DataGrid rendering model, stable options, large data sets',
+    search: 'performance, slow, re-render, memoization, large dataset, 100k rows, debounce',
+    docs: 'data-grid/performance.mdx',
+  },
+
   DataGridStates: {
     title: 'States',
     package: '@mantine/data-grid',

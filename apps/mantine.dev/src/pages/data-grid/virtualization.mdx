@@ -104,11 +104,10 @@ below for the features that are not supported.
 
 ## Performance tips
 
-- Memoize `data` and `columns` arrays with `useMemo`
-- Set explicit `size` on columns to avoid layout recalculation
-- Use `getRowId` to provide stable row ids
-- Adjust `overscan` to the row height: fewer rows for tall rows, more for short rows
-- For extremely large datasets (1M+ rows), consider server-side pagination instead
+Virtualization keeps the number of rendered rows small, the rest of the cost is in your options
+and cell renderers. See [Performance](/data-grid/performance) for the rendering model, stable
+options and large data sets. Adjust `overscan` to the row height: fewer rows for tall rows,
+more for short rows.
 
 ## Accessibility
 
