@@ -1905,9 +1905,9 @@ describe('@mantine/schedule/WeekView', () => {
   });
 
   describe('today', () => {
-    it('uses getCurrentTime and highlightToday for data-today on the day column', () => {
+    it('highlights today by default, based on getCurrentTime', () => {
       const { container, rerender } = render(
-        <WeekView {...defaultProps} highlightToday getCurrentTime={() => '2025-11-05 10:00:00'} />
+        <WeekView {...defaultProps} getCurrentTime={() => '2025-11-05 10:00:00'} />
       );
 
       const getDays = () => container.querySelectorAll('.mantine-WeekView-weekViewDay');
@@ -1916,7 +1916,13 @@ describe('@mantine/schedule/WeekView', () => {
         1
       );
 
-      rerender(<WeekView {...defaultProps} getCurrentTime={() => '2025-11-05 10:00:00'} />);
+      rerender(
+        <WeekView
+          {...defaultProps}
+          highlightToday={false}
+          getCurrentTime={() => '2025-11-05 10:00:00'}
+        />
+      );
       expect(container.querySelectorAll('.mantine-WeekView-weekViewDay[data-today]')).toHaveLength(
         0
       );

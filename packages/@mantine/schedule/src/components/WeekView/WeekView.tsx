@@ -168,7 +168,7 @@ export interface WeekViewProps
   /** Time in ms the pointer must rest on an event before it is raised above the events covering it, only used with `eventOverlapMode="cascade"` @default 600 @category behavior */
   eventOverlapRaiseDelay?: number;
 
-  /** If set to true, highlights today in the weekday row @default false @category appearance */
+  /** If set to true, highlights today in the weekday row @default true @category appearance */
   highlightToday?: boolean;
 
   /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
@@ -380,6 +380,7 @@ const defaultProps = {
   withInteractiveBackgroundEvents: false,
   eventOverlapMode: 'columns',
   eventOverlapRaiseDelay: 600,
+  highlightToday: true,
 } satisfies Partial<WeekViewProps>;
 
 const varsResolver = createVarsResolver<WeekViewFactory>(
