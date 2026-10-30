@@ -9,7 +9,7 @@ import {
   SkeletonRows,
 } from './body-states';
 import { GroupRow } from './group-row';
-import { handleRowKeyDown, hasExpandedPanel } from './row-interactions';
+import { hasExpandedPanel } from './row-interactions';
 import { getRowRenderState } from './row-render-state';
 import { flattenRowSections, getRowSectionsCount } from './row-sections';
 import { TableRow } from './table-row';
@@ -62,12 +62,6 @@ export function DataGridBody() {
     });
   });
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLTableSectionElement>) =>
-    handleRowKeyDown(event, ctx, {
-      rowSelector: 'tr[data-row-id]',
-      containerSelector: 'tbody',
-    });
-
   const renderRows = (rowList: typeof rows, startIndex = 0) =>
     rowList.map((row, i) => {
       const globalIndex = startIndex + i;
@@ -117,16 +111,11 @@ export function DataGridBody() {
   return (
     <DataGridRowsScope value={ctx}>
       {topRows.length > 0 && (
-        <tbody
-          ref={setSectionRef(0)}
-          data-pinned="top"
-          onKeyDown={handleKeyDown}
-          {...ctx.getStyles('tbody')}
-        >
+        <tbody ref={setSectionRef(0)} data-pinned="top" {...ctx.getStyles('tbody')}>
           {renderRows(topRows, 0)}
         </tbody>
       )}
-      <tbody ref={setSectionRef(1)} onKeyDown={handleKeyDown} {...ctx.getStyles('tbody')}>
+      <tbody ref={setSectionRef(1)} {...ctx.getStyles('tbody')}>
         {emptyStateContent != null ? (
           <tr data-empty-row {...ctx.getStyles('tr')}>
             <td colSpan={totalColumns} {...ctx.getStyles('emptyState')}>
@@ -138,12 +127,7 @@ export function DataGridBody() {
         )}
       </tbody>
       {bottomRows.length > 0 && (
-        <tbody
-          ref={setSectionRef(2)}
-          data-pinned="bottom"
-          onKeyDown={handleKeyDown}
-          {...ctx.getStyles('tbody')}
-        >
+        <tbody ref={setSectionRef(2)} data-pinned="bottom" {...ctx.getStyles('tbody')}>
           {renderRows(bottomRows, topRows.length + rows.length)}
         </tbody>
       )}

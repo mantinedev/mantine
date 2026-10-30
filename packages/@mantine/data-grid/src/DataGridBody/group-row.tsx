@@ -3,7 +3,7 @@ import { Row } from '@tanstack/react-table';
 import { useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { getGroupLabelCell, GroupRowCell } from './group-cell';
-import { getGroupRowProps, getTableRowHeightStyle } from './row-interactions';
+import { getGroupRowProps, getTableRowHeightStyle, handleRowKeyDown } from './row-interactions';
 import { isSameRenderState } from './row-render-state';
 
 interface GroupRowProps {
@@ -23,6 +23,7 @@ function GroupRowComponent({ row, rowIndex }: GroupRowProps) {
   return (
     <tr
       {...getGroupRowProps(ctx, row, rowIndex)}
+      onKeyDown={(event) => handleRowKeyDown(event, ctx)}
       {...ctx.getStyles('tr', { style: getTableRowHeightStyle(ctx, row) })}
     >
       {cells.map((cell) => (

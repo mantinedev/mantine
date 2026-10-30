@@ -115,6 +115,29 @@ interface RowKeyboardScope {
   containerSelector: string;
 }
 
+const TABLE_ROW_SCOPE: RowKeyboardScope = {
+  rowSelector: 'tr[data-row-id]',
+  containerSelector: 'tbody',
+};
+
+const VIRTUAL_ROW_SCOPE: RowKeyboardScope = {
+  rowSelector: '[role="row"][data-row-id]',
+  containerSelector: 'div:not([role])',
+};
+
+const LIST_ROW_SCOPE: RowKeyboardScope = {
+  rowSelector: '[data-row-id]',
+  containerSelector: '[data-list-pinned]',
+};
+
+function getRowKeyboardScope(scopeElement: HTMLElement) {
+  if (scopeElement.tagName === 'TABLE') {
+    return TABLE_ROW_SCOPE;
+  }
+
+  return scopeElement.hasAttribute('data-list-view-scope') ? LIST_ROW_SCOPE : VIRTUAL_ROW_SCOPE;
+}
+
 function collectScopeRows(parent: Element, scope: RowKeyboardScope, rows: HTMLElement[]) {
   for (const child of Array.from(parent.children)) {
     if (child.matches(scope.rowSelector)) {
@@ -128,8 +151,7 @@ function collectScopeRows(parent: Element, scope: RowKeyboardScope, rows: HTMLEl
 
 export function handleRowKeyDown(
   event: React.KeyboardEvent<HTMLElement>,
-  ctx: DataGridContextValue,
-  scope: RowKeyboardScope
+  ctx: DataGridContextValue
 ) {
   const target = event.target as HTMLElement;
   const rowId = target.getAttribute('data-row-id');
@@ -155,7 +177,7 @@ export function handleRowKeyDown(
       }
 
       event.preventDefault();
-      const rows = collectScopeRows(scopeElement, scope, []);
+      const rows = collectScopeRows(scopeElement, getRowKeyboardScope(scopeElement), []);
       const currentIndex = rows.indexOf(target);
       const nextIndex =
         event.key === 'ArrowDown'

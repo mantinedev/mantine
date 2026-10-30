@@ -4,7 +4,12 @@ import { useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { ExpandedRowUtilityCells, getDataColumnCount } from './body-states';
 import { getGroupLabelCell, GroupRowCell } from './group-cell';
-import { getGroupRowProps, getRowProps, hasExpandedPanel } from './row-interactions';
+import {
+  getGroupRowProps,
+  getRowProps,
+  handleRowKeyDown,
+  hasExpandedPanel,
+} from './row-interactions';
 import { isSameRenderState } from './row-render-state';
 import type { VirtualColumns } from './use-virtual-columns';
 import { VirtualCell } from './virtual-cell';
@@ -52,6 +57,7 @@ function VirtualRowComponent({
         aria-rowindex={ariaRowIndex}
         data-auto-height={autoHeight}
         {...getGroupRowProps(ctx, row, rowIndex, tabStop)}
+        onKeyDown={(event) => handleRowKeyDown(event, ctx)}
         {...ctx.getStyles('virtualRow', { style: rowStyle })}
       >
         {columns.renderColumns((cellIndex) => (
@@ -76,6 +82,7 @@ function VirtualRowComponent({
         aria-rowindex={ariaRowIndex}
         data-auto-height={autoHeight}
         {...getRowProps(ctx, row, rowIndex, tabStop)}
+        onKeyDown={(event) => handleRowKeyDown(event, ctx)}
         {...ctx.getStyles('virtualRow', { style: rowStyle })}
       >
         {columns.renderColumns((cellIndex) => (

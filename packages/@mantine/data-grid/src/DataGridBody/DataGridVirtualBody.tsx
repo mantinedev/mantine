@@ -12,7 +12,7 @@ import { VirtualTfoot } from '../DataGridTfoot/virtual-tfoot';
 import { registerRowScroller } from '../hooks/row-scroller';
 import type { DataGridFeatures } from '../table-features';
 import { resolveEmptyState, SkeletonRows } from './body-states';
-import { handleRowKeyDown, hasExpandedPanel } from './row-interactions';
+import { hasExpandedPanel } from './row-interactions';
 import { getRowRenderState } from './row-render-state';
 import { getCellSelectionEntryId } from './use-cell-selection';
 import { useVirtualColumns } from './use-virtual-columns';
@@ -79,12 +79,6 @@ export function DataGridVirtualBody({
   const firstDataColumnIndex = visibleColumns.findIndex(
     (column) => !column.columnDef.meta?.utility
   );
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) =>
-    handleRowKeyDown(event, ctx, {
-      rowSelector: '[role="row"][data-row-id]',
-      containerSelector: 'div:not([role])',
-    });
 
   const getItemKey = useCallback((index: number) => rows[index].id, [rows]);
 
@@ -304,7 +298,6 @@ export function DataGridVirtualBody({
         }
         aria-colcount={totalColumns}
         aria-busy={ctx.loading || undefined}
-        onKeyDown={handleKeyDown}
         {...ctx.getStyles('virtualGrid', { style: columnWidthVars })}
       >
         <VirtualHeader columns={columns} />

@@ -37,10 +37,7 @@ export function ListView() {
   const emptyStateContent = !ctx.loading && rowCount === 0 ? resolveEmptyState(ctx) : null;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) =>
-    handleRowKeyDown(event, ctx, {
-      rowSelector: '[data-row-id]',
-      containerSelector: '[data-list-pinned]',
-    });
+    handleRowKeyDown(event, ctx);
 
   const renderDefaultContent = (row: Row<DataGridFeatures, any>) =>
     row

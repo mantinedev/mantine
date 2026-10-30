@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { render } from '@mantine-tests/core';
+import { render, userEvent } from '@mantine-tests/core';
 import { DataGrid } from '../DataGrid';
 import { DataGridStore, useDataGrid } from '../hooks';
 import { getRowScroller } from '../hooks/row-scroller';
@@ -60,6 +60,19 @@ describe('@mantine/data-grid/virtual-body', () => {
     Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 300 });
     store!.scrollToRow(12);
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 12 * 60 }));
+  });
+
+  it('moves focus between virtual rows with arrows, Home and End', async () => {
+    const { container } = render(<Grid virtualize="rows" />);
+    const rows = Array.from(container.querySelectorAll<HTMLElement>('[role="row"][data-row-id]'));
+    expect(rows.length).toBeGreaterThan(2);
+    rows[0].focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(rows[1]).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(rows[rows.length - 1]).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(rows[0]).toHaveFocus();
   });
 
   it('does not register the row scroller without row virtualization', () => {

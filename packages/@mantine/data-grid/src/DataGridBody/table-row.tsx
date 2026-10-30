@@ -3,7 +3,7 @@ import { Row } from '@tanstack/react-table';
 import { useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { endRowDrag, getRowDragSource, getRowDragVisibleOrder } from './row-drag-source';
-import { getRowProps, getTableRowHeightStyle } from './row-interactions';
+import { getRowProps, getTableRowHeightStyle, handleRowKeyDown } from './row-interactions';
 import { isSameRenderState } from './row-render-state';
 import { canReorderRows, getVisibleOrder, reorderVisibleRows, RowDropEdge } from './row-reorder';
 import { TableCell } from './table-cell';
@@ -125,6 +125,7 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
   return (
     <tr
       {...getRowProps(ctx, row, rowIndex)}
+      onKeyDown={(event) => handleRowKeyDown(event, ctx)}
       data-pinned={rowPinned || undefined}
       data-drop-edge={(ctx.withRowReorder && dropEdge) || undefined}
       onDragEnter={ctx.withRowReorder ? handleDragEnter : undefined}
