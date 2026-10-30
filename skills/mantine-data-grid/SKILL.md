@@ -289,6 +289,19 @@ hierarchy and surfaces come from there.
 - **Virtualization needs `height`.** `virtualize="rows"` (or `"columns"`, `"rows,columns"`) renders
   `div`s with grid roles, a sticky header, and no row pinning, row reorder or cell spanning.
   `onScrollToBottom` fires on every scroll event near the bottom: ignore it while a page is loading.
+- **Values cells read from your own context are memoized.** Body rows only re-render when their
+  row changes, but a context value created on every render (`value={{ onEdit, onDelete }}`)
+  re-renders every cell that reads it, including row action menus. Build it with `useMemo` over
+  the values it holds.
+- **Jest needs TanStack transformed.** TanStack Table v9 is published as ES modules only: add
+  `transformIgnorePatterns: ['/node_modules/(?!@tanstack/)']` to a jest config before the first
+  grid test (vitest needs nothing). jsdom has no layout, so a virtualized grid renders no rows
+  there: give `HTMLElement` an `offsetHeight`/`offsetWidth` and `getBoundingClientRect` size in
+  the test setup.
+- **The column menu is extended, not replaced.** `columnMenuItems` adds items to the built-in menu
+  (sort, pin, hide, group). A custom header with its own menu ends up inside the sort button
+  (nested buttons): for a different menu, disable sorting on that column or use
+  `meta.disableColumnMenu` and put the menu next to the grid.
 
 ## Coming from TanStack Table v8
 
