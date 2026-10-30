@@ -688,6 +688,7 @@ props. `textOptions` in `sunburstChartProps` is ignored because labels are drawn
 - The `data-all-day-dragging` attribute is removed from `WeekView`. Use `data-event-interaction` to style the view while an event is dragged.
 - `WeekView` and `ResourcesWeekView` `weekLabelFormat` defaults to `MMM D` instead of `MMM DD`. Set `weekLabelFormat="MMM DD"` to keep zero-padded days.
 - `MobileMonthView` calls `onDateChange` when a day is selected. If `date` is controlled, update it in `onDateChange`.
+- `WeekView` highlights today by default, like the other views. Set `highlightToday={false}` to turn it off.
 
 ### form.key removed
 

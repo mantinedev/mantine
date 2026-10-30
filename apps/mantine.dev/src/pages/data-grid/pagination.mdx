@@ -51,8 +51,13 @@ default. Set `withPageSize={false}` to hide the select, use `selectProps` to pas
 </DataGrid>
 ```
 
-`paginationProps` are passed down to the `Pagination` component. For example, set
-`paginationProps={{ hideWithOnePage: true }}` to hide the page buttons when there is only one page.
+`paginationProps` are passed down to the `Pagination` component.
+
+## One page
+
+When all rows fit on one page, the footer displays the row count only. The page size select
+stays while a smaller page size would add pages. Set `hideWithOnePage={false}` to keep the page
+buttons on a single page.
 
 ## Controlled pagination
 
@@ -126,6 +131,7 @@ Use `labels` prop of `DataGrid` to translate the footer texts:
 - `footerRange` – `{from}–{to} of {total}`
 - `footerRangeLong` – `Showing {from}–{to} of {total}`
 - `footerRows` – `{count} rows`
+- `footerRowsOne` – `{count} row`
 - `footerSelected` – `{count} selected`
 - `footerPage` – `Page {page} of {total}`
 - `footerPageUnknownTotal` – `Page {page}`
