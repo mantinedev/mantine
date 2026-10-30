@@ -281,8 +281,8 @@ The selectors are `weekViewBackgroundEvent`, `monthViewBackgroundEvent`,
 - **The past is not bookable.** Booking and planning calendars reject new or moved items before
   now (`canDropEvent`, the slot click handler, the form's validation) and shade past time
   (background events or `getTimeSlotProps`).
-- **Today is marked in every view.** Pass `highlightToday` to `WeekView` (off by default); month
-  and resources views mark today on their own.
+- **Today is marked in every view.** All views highlight today by default; do not pass
+  `highlightToday={false}`.
 - **Draggable palettes are the same in every view.** The templates a user drags in (shifts,
   drafts) and their color legend do not change between week and month; a view-specific item is
   added to the palette, never swapped in for it. Anything created by drag can also be created

@@ -344,11 +344,9 @@ hierarchy and surfaces come from there.
 - **Sorting the user did not pick is not shown as theirs.** Ordering groups by depth or rows by a
   default key goes into the data or into `initialState.sorting` the user can change. A sort that is
   re-added on every change shows arrows in headers the user never clicked and cannot remove.
-- **One page needs no pagination.** Page buttons for a single page are noise: pass
-  `pagination={store.table.getPageCount() > 1 ? 'pages' : 'none'}` to `DataGrid.Footer`, so the
-  footer keeps only the row count until a second page exists.
-- **Tree and group rows line up with their text.** Leaf rows of a tree have no chevron: their label
-  starts where the parent's label starts after its indent, not after an empty chevron slot.
+- **One page needs no pagination.** `DataGrid.Footer` hides the page buttons while all rows fit
+  on one page (`hideWithOnePage`, on by default): do not turn it off or render your own
+  pagination for a single page.
 - **Toolbars and sticky rows are checked at 390px.** The search input keeps a minimum width
   (about 200px) and takes a row of its own on phones; secondary actions (export, expand all,
   reset layout) move into a `Menu`. A sticky header or total row on a short grid must not cover

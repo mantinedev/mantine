@@ -225,11 +225,6 @@ colors, sizes and the input + button row come from there.
 - **The current value is marked without tints.** The `active` option gets a check icon in a list
   and a `1px solid var(--mantine-primary-color-filled)` outline in a grid; never a `-light`
   background (`--mantine-primary-color-light` is the banned `light` variant in CSS form).
-- **Header and footer line up with the options.** `Combobox.Header` and `Combobox.Footer` span
-  the whole dropdown (negative margins over the 4px dropdown padding) while options sit inside
-  it, so header text starts 4px left of option text. Add the dropdown padding to their inline
-  padding (`padding-inline: calc(10px + var(--combobox-padding))` for the default `sm` size) and
-  give their icons the size the option icons have.
 - **Controls in the dropdown keep focus in the search field when clicked.**
   `onMouseDown={(event) => event.preventDefault()}` is enough for buttons, not for controls built
   on labels and inputs (`SegmentedControl`, `Chip`, `Checkbox`): clicking a label focuses its
