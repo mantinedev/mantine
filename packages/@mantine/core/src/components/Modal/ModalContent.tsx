@@ -139,7 +139,9 @@ export const ModalContent = factory<ModalContentFactory>((_props) => {
     __depth !== undefined && !ctx.fullScreen
       ? {
           maxWidth:
-            __depth > 0 && __topRect ? `${__topRect.width - __depth * 14}px` : 'var(--modal-size)',
+            __depth > 0 && __topRect
+              ? `${__topRect.width - __depth * 14}px`
+              : 'min(var(--modal-size), 100%)',
           ...(__depth > 0 &&
             __topRect && {
               maxHeight: `${__topRect.height - __depth * 14}px`,
@@ -228,7 +230,7 @@ export const ModalContent = factory<ModalContentFactory>((_props) => {
                             display: 'block',
                             width: contentSize?.width
                               ? `${contentSize.width}px`
-                              : 'var(--modal-size)',
+                              : 'min(var(--modal-size), 100%)',
                             flex: '0 0 auto',
                           }
                         : { display: 'contents' }

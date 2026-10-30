@@ -519,7 +519,7 @@ describe('@mantine/core/ModalStack', () => {
     const top = screen.getByText('modal-b').closest<HTMLElement>('[data-modal-content]')!;
     expect(top.style.overflow).not.toBe('hidden');
     expect(top.style.maxHeight).toBe('');
-    expect(top.style.maxWidth).toBe('var(--modal-size)');
+    expect(top.style.maxWidth).toBe('min(var(--modal-size), 100%)');
   });
 
   it('offsets centered stacked modals so that each card peeks above the top one', async () => {
