@@ -64,7 +64,3 @@
     color: var(--mantine-primary-color-contrast);
   }
 }
-
-.footer {
-  padding-inline: calc(10px + var(--combobox-padding));
-}

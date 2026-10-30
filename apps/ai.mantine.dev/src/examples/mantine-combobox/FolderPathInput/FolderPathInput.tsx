@@ -194,7 +194,7 @@ export function FolderPathInput({ initialPath = 'documents/drafts' }: FolderPath
           </Combobox.Target>
 
           <Combobox.Dropdown>
-            <Combobox.Header className={classes.header}>
+            <Combobox.Header>
               <Group gap="xs" wrap="nowrap">
                 <IconFolderOpen size={16} aria-hidden />
                 <Text size="xs">{formatPath(parents)}</Text>

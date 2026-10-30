@@ -360,7 +360,7 @@ export function IconPicker({
 
       {renderOptions()}
 
-      <Combobox.Footer className={classes.footer}>
+      <Combobox.Footer>
         <Text size="xs" truncate>
           {footerEntry ? footerEntry.label : ' '}
         </Text>

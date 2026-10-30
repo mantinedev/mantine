@@ -3,10 +3,6 @@
   min-width: 0;
 }
 
-.header {
-  padding-inline: calc(10px + var(--combobox-padding));
-}
-
 .name {
   flex: 1;
   min-width: 0;
