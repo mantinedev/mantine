@@ -5,19 +5,18 @@ import {
   type CSSVariablesResolver,
   MantineProvider,
   type MantineProviderProps,
+  type MantineThemeOverride,
   useMantineColorScheme,
 } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
+import { useGoogleFonts } from '@/hooks/use-google-fonts';
 import {
   applyThemeOverrides,
   getGoogleFontsUrl,
   getOverrideShadows,
   getPresetThemeInfo,
   getThemeExport,
-  type GoogleFont,
-  loadGoogleFonts,
   loadThemeParams,
-  SYSTEM_FONT,
   type ThemeOverrides,
   useStylesheets,
 } from '@/preview';
@@ -29,7 +28,7 @@ import {
   subscribeToEditor,
 } from './embedded-bridge';
 
-const EMPTY_FONTS = new Map<string, GoogleFont>();
+const EMPTY_THEME: MantineThemeOverride = {};
 
 const getServerSnapshot = () => null;
 const getSearch = () => window.location.search;
@@ -45,34 +44,6 @@ function useThemeOverrides() {
   const search = useSyncExternalStore(subscribeToLocation, getSearch, getServerSnapshot);
   const urlOverrides = useMemo(() => (search === null ? null : loadThemeParams(search)), [search]);
   return editorState?.overrides ?? urlOverrides;
-}
-
-function useGoogleFonts(families: (string | null | undefined)[]) {
-  const [fonts, setFonts] = useState(EMPTY_FONTS);
-  const key = families.filter((family) => family && family !== SYSTEM_FONT).join('|');
-
-  useEffect(() => {
-    if (!key) {
-      return undefined;
-    }
-
-    let active = true;
-    loadGoogleFonts().then((catalog) => {
-      if (active) {
-        const names = key.split('|');
-        setFonts(
-          new Map(
-            catalog.filter((font) => names.includes(font.family)).map((font) => [font.family, font])
-          )
-        );
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [key]);
-
-  return key ? fonts : EMPTY_FONTS;
 }
 
 function measure(value: string) {
@@ -128,7 +99,7 @@ function PresetHotkeys() {
 }
 
 export function PresetProvider({
-  theme = {},
+  theme = EMPTY_THEME,
   colorSchemeManager,
   cssVariablesResolver,
   children,

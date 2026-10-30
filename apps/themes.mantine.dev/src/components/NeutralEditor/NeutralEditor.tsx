@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
+import { upperFirst } from '@mantine/hooks';
 import {
   type CustomNeutral,
   generateNeutralPalette,
@@ -31,10 +32,6 @@ import {
 import { EditorDrawer, EditorDrawerFooter } from '../EditorDrawer';
 import { NeutralShades } from '../EditorSidebar/NeutralSwatches';
 import classes from './NeutralEditor.module.css';
-
-function capitalize(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
 
 interface LabeledSliderProps {
   label: string;
@@ -110,7 +107,7 @@ function NeutralEditorContent({
     ...(withPreset ? [{ value: THEME_NEUTRAL, label: 'Preset', shades: themeRamp }] : []),
     ...NEUTRAL_PRESETS.map((value) => ({
       value,
-      label: capitalize(value),
+      label: upperFirst(value),
       shades: [...NEUTRAL_LIBRARY[neutral][value]],
     })),
   ];

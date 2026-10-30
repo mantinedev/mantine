@@ -1,6 +1,8 @@
 import { converter, differenceEuclidean, formatHex, parse } from 'culori';
 import { generateColorFormats } from '@mantine/colors-generator';
 import type { MantineColorShade } from '@mantine/core';
+import { type ColorOptions, toGenerateColorsOptions } from './color-options';
+import { isBaseColor, isVirtualBackingName } from './params';
 
 const toOklch = converter('oklch');
 
@@ -12,10 +14,20 @@ function formatOklch(color: { l: number; c?: number; h?: number }) {
   return `oklch(${round(color.l, 4)} ${round(color.c, 4)} ${round(color.h, 2)})`;
 }
 
-function normalizeColor(value: string) {
+function parseOklch(value: string) {
   const color = toOklch(parse(value));
-  return color ? formatOklch(color) : value;
+  return color ? formatOklch(color) : null;
 }
+
+function toOklchString(value: string) {
+  return parseOklch(value) ?? value;
+}
+
+export function toBaseColor(value: string) {
+  const trimmed = value.trim();
+  return isBaseColor(trimmed) ? trimmed : parseOklch(trimmed);
+}
+
 const distance = differenceEuclidean('oklab');
 
 export interface GeneratedPalette {
@@ -23,15 +35,21 @@ export interface GeneratedPalette {
   baseColorIndex: MantineColorShade;
 }
 
-export function generatePalette(value: string | null): GeneratedPalette | null {
+export function generatePalette(
+  value: string | null,
+  options?: ColorOptions | null
+): GeneratedPalette | null {
   if (!value) {
     return null;
   }
 
   try {
-    const { colors, baseColorIndex } = generateColorFormats(value);
+    const { colors, baseColorIndex } = generateColorFormats(
+      value,
+      toGenerateColorsOptions(options)
+    );
     return {
-      shades: colors.map(normalizeColor),
+      shades: colors.map(toOklchString),
       baseColorIndex: baseColorIndex as MantineColorShade,
     };
   } catch {
@@ -105,7 +123,7 @@ export async function suggestColorName(
 
   const names = await loadColorNames();
   const candidates = names
-    .filter((item) => !taken.has(item.name))
+    .filter((item) => !taken.has(item.name) && !isVirtualBackingName(item.name))
     .map((item) => ({ item, delta: distance(color, item.value) }))
     .sort((a, b) => a.delta - b.delta);
 

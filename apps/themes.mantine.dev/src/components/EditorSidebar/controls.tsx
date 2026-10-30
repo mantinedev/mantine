@@ -6,12 +6,14 @@ import {
   ColorInput,
   ColorSwatch,
   NumberInput,
+  type NumberInputProps,
   SimpleGrid,
   Slider,
   Switch,
   Text,
 } from '@mantine/core';
 import {
+  getScaledValue,
   isHexColor,
   type PresetColorSwatch,
   SCALE_GROUPS,
@@ -46,6 +48,7 @@ export function Control({ label, value, children }: ControlProps) {
 
 interface ValueSliderProps {
   label: string;
+  thumbLabel?: string;
   value: number;
   min: number;
   max: number;
@@ -56,6 +59,7 @@ interface ValueSliderProps {
 
 export function ValueSlider({
   label,
+  thumbLabel,
   value,
   min,
   max,
@@ -66,7 +70,7 @@ export function ValueSlider({
   return (
     <Control label={label} value={format(value)}>
       <Slider
-        thumbLabel={label}
+        thumbLabel={thumbLabel ?? label}
         min={min}
         max={max}
         step={step}
@@ -129,13 +133,73 @@ export function HexColorInput({ label, value, placeholder, onChange }: HexColorI
       placeholder={placeholder}
       onChange={(next) => {
         setDraft(next);
+        if (next.toLowerCase() === (value ?? '').toLowerCase()) {
+          return;
+        }
+
         if (next === '') {
           onChange(null);
         } else if (isHexColor(next)) {
           onChange(next);
         }
       }}
+      onBlur={() => setDraft(value ?? '')}
       popoverProps={{ withinPortal: false }}
+    />
+  );
+}
+
+interface DraftNumberInputProps extends Omit<
+  NumberInputProps,
+  'value' | 'onChange' | 'min' | 'max'
+> {
+  value: number | null;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+
+  /** Called when the input is cleared, if not set a cleared input restores the value on blur */
+  onClear?: () => void;
+}
+
+export function DraftNumberInput({
+  value,
+  min,
+  max,
+  onChange,
+  onClear,
+  onBlur,
+  ...others
+}: DraftNumberInputProps) {
+  const [draft, setDraft] = useState<number | string>(value ?? '');
+
+  useEffect(() => {
+    setDraft(value ?? '');
+  }, [value]);
+
+  const isCommittable = (next: number | string): next is number =>
+    typeof next === 'number' && next >= min && next <= max;
+
+  return (
+    <NumberInput
+      {...others}
+      min={min}
+      max={max}
+      value={draft}
+      onChange={(next) => {
+        setDraft(next);
+        if (next === '' && onClear) {
+          onClear();
+        } else if (isCommittable(next) && next !== value) {
+          onChange(next);
+        }
+      }}
+      onBlur={(event) => {
+        setDraft((current) =>
+          typeof current === 'number' || (current === '' && onClear) ? current : (value ?? '')
+        );
+        onBlur?.(event);
+      }}
     />
   );
 }
@@ -149,10 +213,6 @@ interface ScaleControlProps {
   onChange: (change: { percent: number; values: Record<string, number> | null }) => void;
 }
 
-function roundValue(value: number, step: number) {
-  return Math.round(value / step) * step;
-}
-
 export function ScaleControl({ group, label, base, percent, values, onChange }: ScaleControlProps) {
   const config = SCALE_GROUPS[group];
   const individual = values !== null;
@@ -162,10 +222,7 @@ export function ScaleControl({ group, label, base, percent, values, onChange }: 
     onChange({
       percent: 100,
       values: Object.fromEntries(
-        base.map((item) => [
-          item.key,
-          Number(roundValue((item.value * percent) / 100, config.step).toFixed(precision)),
-        ])
+        base.map((item) => [item.key, getScaledValue(item.value, percent, group)])
       ),
     });
 
@@ -190,7 +247,7 @@ export function ScaleControl({ group, label, base, percent, values, onChange }: 
       {individual ? (
         <SimpleGrid cols={2} spacing="xs" verticalSpacing="xs">
           {base.map((item) => (
-            <NumberInput
+            <DraftNumberInput
               key={item.key}
               size="xs"
               label={item.key}
@@ -201,7 +258,6 @@ export function ScaleControl({ group, label, base, percent, values, onChange }: 
               decimalScale={precision}
               suffix={config.unit === 'px' ? 'px' : undefined}
               onChange={(next) =>
-                typeof next === 'number' &&
                 onChange({ percent: 100, values: { ...values, [item.key]: next } })
               }
             />
@@ -221,8 +277,7 @@ export function ScaleControl({ group, label, base, percent, values, onChange }: 
           <Text size="xs" className={classes.scaleValues}>
             {base
               .map(
-                (item) =>
-                  `${item.key} ${Number(((item.value * percent) / 100).toFixed(precision))}${config.unit}`
+                (item) => `${item.key} ${getScaledValue(item.value, percent, group)}${config.unit}`
               )
               .join(', ')}
           </Text>

@@ -2,6 +2,7 @@
 
 import { IconPlus } from '@tabler/icons-react';
 import { ActionIcon, Button, CheckIcon, ColorSwatch, Text } from '@mantine/core';
+import { upperFirst } from '@mantine/hooks';
 import {
   getCustomNeutralKey,
   hasThemeNeutral,
@@ -19,10 +20,6 @@ interface NeutralOption {
   label: string;
   shades: readonly string[];
   custom?: boolean;
-}
-
-function capitalize(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 interface NeutralShadesProps {
@@ -75,7 +72,7 @@ export function NeutralSwatches({
     ...(withTheme ? [{ key: THEME_NEUTRAL, label: 'Preset', shades: themeRamp }] : []),
     ...NEUTRAL_PRESETS.map((preset) => ({
       key: preset,
-      label: capitalize(preset),
+      label: upperFirst(preset),
       shades: NEUTRAL_LIBRARY[neutral][preset],
     })),
     ...customRamps.map((ramp, index) => ({

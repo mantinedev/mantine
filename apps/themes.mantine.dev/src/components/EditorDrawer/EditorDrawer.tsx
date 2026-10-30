@@ -6,6 +6,7 @@ import classes from './EditorDrawer.module.css';
 interface EditorDrawerProps {
   opened: boolean;
   title: string;
+  closeOnEscape?: boolean;
   onClose: () => void;
   onExitTransitionEnd: () => void;
   children: React.ReactNode;
@@ -14,6 +15,7 @@ interface EditorDrawerProps {
 export function EditorDrawer({
   opened,
   title,
+  closeOnEscape = true,
   onClose,
   onExitTransitionEnd,
   children,
@@ -28,7 +30,8 @@ export function EditorDrawer({
       size={400}
       withOverlay={false}
       lockScroll={false}
-      trapFocus={false}
+      closeOnEscape={closeOnEscape}
+      closeButtonProps={{ 'aria-label': 'Close' }}
       closeOnClickOutside={false}
       scrollAreaComponent={ScrollArea.Autosize}
       classNames={{ content: classes.drawer }}

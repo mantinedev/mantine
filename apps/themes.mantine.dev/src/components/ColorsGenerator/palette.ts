@@ -1,6 +1,7 @@
-import { formatHex, parse, wcagContrast } from 'culori';
+import { wcagContrast } from 'culori';
 import { type GenerateColorsOptions, generateColorFormats } from '@mantine/colors-generator';
 import { DEFAULT_THEME, isLightColor } from '@mantine/core';
+import { getVirtualColorNames, toHexColor } from '@/preview';
 import type { OutputFormat } from './params';
 
 export interface ShadeInfo {
@@ -15,10 +16,10 @@ export interface Palette {
   baseColorIndex: number;
   colors: string[];
   values: string[];
-  shades: ShadeInfo[];
+  shadeInfo: ShadeInfo[];
 }
 
-export function buildPalette(
+export function buildGeneratorPalette(
   color: string,
   options: GenerateColorsOptions,
   format: OutputFormat
@@ -31,7 +32,7 @@ export function buildPalette(
       baseColorIndex,
       colors,
       values,
-      shades: colors.map((shade, index) => {
+      shadeInfo: colors.map((shade, index) => {
         const hex = formats.hex[index];
         const textColor = isLightColor(shade, DEFAULT_THEME.luminanceThreshold) ? 'black' : 'white';
         return {
@@ -49,12 +50,77 @@ export function buildPalette(
 }
 
 export function toHex(color: string) {
-  const parsed = parse(color);
-  return parsed ? formatHex(parsed) : '#000000';
+  return toHexColor(color) || '#000000';
 }
 
-function toCamelCase(name: string) {
-  return name.replace(/-+([a-z0-9])/g, (_, char: string) => char.toUpperCase());
+const RESERVED_WORDS = new Set([
+  'arguments',
+  'await',
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'debugger',
+  'default',
+  'delete',
+  'do',
+  'else',
+  'enum',
+  'eval',
+  'export',
+  'extends',
+  'false',
+  'finally',
+  'for',
+  'function',
+  'if',
+  'implements',
+  'import',
+  'in',
+  'instanceof',
+  'interface',
+  'let',
+  'new',
+  'null',
+  'package',
+  'private',
+  'protected',
+  'public',
+  'return',
+  'static',
+  'super',
+  'switch',
+  'this',
+  'throw',
+  'true',
+  'try',
+  'typeof',
+  'undefined',
+  'var',
+  'void',
+  'while',
+  'with',
+  'yield',
+]);
+
+const TEMPLATE_IDENTIFIERS = new Set([
+  'theme',
+  'Demo',
+  'createTheme',
+  'MantineProvider',
+  'virtualColor',
+  'MantineColorsTuple',
+]);
+
+function toIdentifier(name: string) {
+  const camelCase = name
+    .replace(/-+$/, '')
+    .replace(/-+([a-z0-9])/g, (_, char: string) => char.toUpperCase());
+  return RESERVED_WORDS.has(camelCase) || TEMPLATE_IDENTIFIERS.has(camelCase)
+    ? `${camelCase}Colors`
+    : camelCase;
 }
 
 function formatTuple(values: string[]) {
@@ -76,7 +142,7 @@ export function getColorsJson({ light, dark }: Omit<ThemeCodeInput, 'name'>) {
 }
 
 export function getThemeCode({ name, light, dark }: ThemeCodeInput) {
-  const variable = toCamelCase(name);
+  const variable = toIdentifier(name);
   const key = /^[a-z][a-z0-9]*$/.test(name) ? name : `'${name}'`;
 
   if (!dark) {
@@ -101,6 +167,8 @@ function Demo() {
 }`;
   }
 
+  const names = getVirtualColorNames(name);
+
   return `import {
   createTheme,
   MantineProvider,
@@ -114,12 +182,12 @@ const ${variable}Dark: MantineColorsTuple = ${formatTuple(dark.values)};
 
 const theme = createTheme({
   colors: {
-    '${name}-light': ${variable}Light,
-    '${name}-dark': ${variable}Dark,
+    '${names.light}': ${variable}Light,
+    '${names.dark}': ${variable}Dark,
     ${key}: virtualColor({
       name: '${name}',
-      light: '${name}-light',
-      dark: '${name}-dark',
+      light: '${names.light}',
+      dark: '${names.dark}',
     }),
   },
   primaryColor: '${name}',

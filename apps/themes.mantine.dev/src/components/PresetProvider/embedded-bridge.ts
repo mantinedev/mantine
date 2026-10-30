@@ -31,6 +31,10 @@ function handleMessage(event: MessageEvent) {
     return;
   }
 
+  if (state && JSON.stringify(state) === JSON.stringify(event.data)) {
+    return;
+  }
+
   state = event.data;
   listeners.forEach((listener) => listener());
 }

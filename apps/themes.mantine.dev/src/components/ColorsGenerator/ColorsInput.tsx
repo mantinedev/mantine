@@ -2,19 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { IconCheck, IconCopy } from '@tabler/icons-react';
-import {
-  Button,
-  ColorPicker,
-  ColorSwatch,
-  Input,
-  SegmentedControl,
-  Switch,
-  TextInput,
-} from '@mantine/core';
+import { Button, Input, SegmentedControl, Switch, TextInput } from '@mantine/core';
 import { useClipboard } from '@mantine/hooks';
-import { isColorName } from '@/preview';
-import { toHex } from './palette';
-import { isValidColor, normalizeColor, OUTPUT_FORMATS, type OutputFormat } from './params';
+import { isColorName, isVirtualBackingName } from '@/preview';
+import { ColorField } from './ColorField';
+import { OUTPUT_FORMATS, type OutputFormat } from './params';
 import classes from './ColorsGenerator.module.css';
 
 interface ColorsInputProps {
@@ -27,6 +19,7 @@ interface ColorsInputProps {
   onFormatChange: (value: OutputFormat) => void;
   displayInfo: boolean;
   onDisplayInfoChange: (value: boolean) => void;
+  mode: 'page' | 'overlay';
 }
 
 export function ColorsInput({
@@ -39,72 +32,55 @@ export function ColorsInput({
   onFormatChange,
   displayInfo,
   onDisplayInfoChange,
+  mode,
 }: ColorsInputProps) {
-  const [draft, setDraft] = useState(color);
   const [nameDraft, setNameDraft] = useState(name);
   const clipboard = useClipboard();
-
-  useEffect(() => {
-    setDraft((current) => (normalizeColor(current) === color ? current : color));
-  }, [color]);
 
   useEffect(() => {
     setNameDraft(name);
   }, [name]);
 
-  const colorError = isValidColor(draft) ? null : 'Enter a hex, oklch, rgb or hsl color';
   const nameError =
-    nameDraft === '' || isColorName(nameDraft)
+    nameDraft === ''
       ? null
-      : 'Use lowercase letters, numbers and dashes, starting with a letter';
+      : !isColorName(nameDraft)
+        ? 'Use lowercase letters, numbers and dashes, starting with a letter'
+        : isVirtualBackingName(nameDraft)
+          ? 'Names ending with -light or -dark are reserved for dark color scheme shades'
+          : null;
 
   return (
     <div className={classes.column}>
-      <TextInput
+      <ColorField
         label="Base color"
         description="This color is used as is in the generated palette"
-        value={draft}
-        error={colorError}
-        leftSection={<ColorSwatch color={color} size={18} />}
-        onChange={(event) => {
-          const next = event.currentTarget.value;
-          setDraft(next);
-          if (isValidColor(next)) {
-            onColorChange(normalizeColor(next));
-          }
-        }}
+        value={color}
+        onChange={onColorChange}
       />
 
-      <ColorPicker
-        fullWidth
-        format="hex"
-        value={toHex(color)}
-        onChange={(next) => {
-          setDraft(next);
-          onColorChange(next);
-        }}
-      />
-
-      <TextInput
-        label="Color name"
-        description="Key of the color in theme.colors, used in color props and CSS variables"
-        value={nameDraft}
-        error={nameError}
-        onChange={(event) => {
-          const next = event.currentTarget.value.trim().toLowerCase();
-          setNameDraft(next);
-          if (next === '') {
-            onNameChange(null);
-          } else if (isColorName(next)) {
-            onNameChange(next);
-          }
-        }}
-        onBlur={() => {
-          if (nameDraft === '' && nameOverride === null) {
-            setNameDraft(name);
-          }
-        }}
-      />
+      {mode === 'page' && (
+        <TextInput
+          label="Color name"
+          description="Key of the color in theme.colors, used in color props and CSS variables"
+          value={nameDraft}
+          error={nameError}
+          onChange={(event) => {
+            const next = event.currentTarget.value.trim().toLowerCase();
+            setNameDraft(next);
+            if (next === '') {
+              onNameChange(null);
+            } else if (isColorName(next) && !isVirtualBackingName(next)) {
+              onNameChange(next);
+            }
+          }}
+          onBlur={() => {
+            if (nameDraft === '' && nameOverride === null) {
+              setNameDraft(name);
+            }
+          }}
+        />
+      )}
 
       <div>
         <Input.Label>Output format</Input.Label>
@@ -124,13 +100,15 @@ export function ColorsInput({
         classNames={{ label: classes.label }}
       />
 
-      <Button
-        variant="default"
-        leftSection={clipboard.copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
-        onClick={() => clipboard.copy(window.location.href)}
-      >
-        {clipboard.copied ? 'Copied' : 'Copy URL'}
-      </Button>
+      {mode === 'page' && (
+        <Button
+          variant="default"
+          leftSection={clipboard.copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
+          onClick={() => clipboard.copy(window.location.href)}
+        >
+          {clipboard.copied ? 'Copied' : 'Copy URL'}
+        </Button>
+      )}
     </div>
   );
 }

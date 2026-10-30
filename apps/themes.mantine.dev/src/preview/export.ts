@@ -87,10 +87,11 @@ function isEmptyObject(value: unknown) {
   return typeof value === 'object' && value !== null && Object.keys(value).length === 0;
 }
 
-function diffRecord(current: Record<string, unknown>, base: Record<string, unknown>) {
+function diffRecord(current: object, base: object) {
+  const baseRecord = base as Record<string, unknown>;
   const result: Record<string, ThemeExportValue> = {};
   Object.entries(current).forEach(([key, value]) => {
-    if (!isSameJson(value, base[key])) {
+    if (!isSameJson(value, baseRecord[key])) {
       result[key] = value as ThemeExportValue;
     }
   });
@@ -127,8 +128,14 @@ function diffHeadings(theme: MantineTheme) {
     headings.textWrap = theme.headings.textWrap;
   }
 
-  const sizes = diffRecord(theme.headings.sizes, base.sizes);
-  if (sizes) {
+  const sizes: Record<string, ThemeExportValue> = {};
+  Object.entries(theme.headings.sizes).forEach(([key, value]) => {
+    const size = diffRecord(value, base.sizes[key as keyof typeof base.sizes] ?? {});
+    if (size) {
+      sizes[key] = size;
+    }
+  });
+  if (Object.keys(sizes).length > 0) {
     headings.sizes = sizes;
   }
 
@@ -140,9 +147,7 @@ function diffVariables(
   ...bases: Record<string, string>[]
 ): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(current).filter(
-      ([key, value]) => key.startsWith('--mantine-') && bases.every((base) => base[key] !== value)
-    )
+    Object.entries(current).filter(([key, value]) => bases.every((base) => base[key] !== value))
   );
 }
 

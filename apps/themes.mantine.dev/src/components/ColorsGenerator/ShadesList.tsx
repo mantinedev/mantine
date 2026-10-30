@@ -16,7 +16,7 @@ export function ShadesList({ palette, displayInfo }: ShadesListProps) {
 
   return (
     <div className={classes.shades}>
-      {palette.shades.map((shade) => (
+      {palette.shadeInfo.map((shade) => (
         <div key={shade.index} className={classes.shade}>
           <Tooltip
             label={clipboard.copied ? 'Copied' : `Copy ${shade.value}`}

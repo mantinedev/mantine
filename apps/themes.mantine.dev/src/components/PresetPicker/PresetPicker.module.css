@@ -1,5 +1,6 @@
 .target {
   flex: 1;
+  min-width: 0;
   max-width: 440px;
   margin-inline-end: auto;
 }

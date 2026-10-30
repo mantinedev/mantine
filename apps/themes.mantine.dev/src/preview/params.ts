@@ -8,6 +8,13 @@ import {
   parseAsString,
   parseAsStringLiteral,
 } from 'nuqs';
+import {
+  type ColorOptions,
+  DEFAULT_COLOR_OPTIONS,
+  isDefaultColorOptions,
+  parseColorOptions,
+  serializeColorOptions,
+} from './color-options';
 
 const KEY_PATTERN = /^[a-z0-9-]{1,12}$/i;
 const COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -24,20 +31,34 @@ export function isBaseColor(value: string) {
   return OPAQUE_HEX_PATTERN.test(value) || OKLCH_PATTERN.test(value);
 }
 
-const parseAsNumberRecord = createParser<Record<string, number>>({
-  parse: (query) => {
-    const entries = query.split(',').flatMap((item) => {
-      const [key, raw] = item.split(':');
-      const value = Number(raw);
-      return KEY_PATTERN.test(key ?? '') && Number.isFinite(value) ? [[key, value] as const] : [];
-    });
-    return entries.length > 0 ? Object.fromEntries(entries) : null;
-  },
-  serialize: (value) =>
-    Object.entries(value)
-      .map(([key, item]) => `${key}:${Math.round(item * 100) / 100}`)
-      .join(','),
-});
+type NumberRecord<K extends string> = string extends K
+  ? Record<string, number>
+  : Partial<Record<K, number>>;
+
+export function createNumberRecordParser<K extends string = string>(keys?: readonly K[]) {
+  return createParser<NumberRecord<K>>({
+    parse: (query) => {
+      const entries = query.split(',').flatMap((item) => {
+        const [key = '', raw = ''] = item.split(':');
+        const value = Number(raw);
+        return KEY_PATTERN.test(key) &&
+          (!keys || keys.includes(key as K)) &&
+          raw.trim() !== '' &&
+          Number.isFinite(value)
+          ? [[key, value] as const]
+          : [];
+      });
+      return entries.length > 0 ? (Object.fromEntries(entries) as NumberRecord<K>) : null;
+    },
+    serialize: (value) =>
+      Object.entries(value)
+        .map(([key, item]) => `${key}:${Math.round((item as number) * 100) / 100}`)
+        .join(','),
+    eq: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+}
+
+const parseAsNumberRecord = createNumberRecordParser();
 
 const parseAsHexColor = createParser<string>({
   parse: (query) => (isHexColor(query) ? query : null),
@@ -50,27 +71,72 @@ export function isColorName(value: string) {
   return COLOR_NAME_PATTERN.test(value);
 }
 
+export function getVirtualColorNames(name: string) {
+  return { light: `${name}-light`, dark: `${name}-dark` };
+}
+
+export function isVirtualBackingName(name: string) {
+  const suffixes = getVirtualColorNames('');
+  return name.endsWith(suffixes.light) || name.endsWith(suffixes.dark);
+}
+
 export interface CustomColor {
   name: string;
   value: string;
+  light?: ColorOptions;
+  dark?: ColorOptions;
+  darkValue?: string;
 }
 
 const parseAsCustomColors = createParser<CustomColor[]>({
   parse: (query) => {
     const names = new Set<string>();
     const colors = query.split(',').flatMap((item) => {
-      const separator = item.indexOf(':');
-      const name = item.slice(0, separator);
-      const value = item.slice(separator + 1);
-      if (separator === -1 || !isColorName(name) || !isBaseColor(value) || names.has(name)) {
+      const [name, value, light, dark, darkValue] = item.split(':');
+      if (
+        !isColorName(name) ||
+        isVirtualBackingName(name) ||
+        !value ||
+        !isBaseColor(value) ||
+        names.has(name) ||
+        (darkValue !== undefined && (!dark || !isBaseColor(darkValue)))
+      ) {
+        return [];
+      }
+      const lightOptions = light === undefined ? null : parseColorOptions(light);
+      const darkOptions = dark === undefined ? null : parseColorOptions(dark);
+      if ((light !== undefined && !lightOptions) || (dark !== undefined && !darkOptions)) {
         return [];
       }
       names.add(name);
-      return [{ name, value }];
+      return [
+        {
+          name,
+          value,
+          ...(lightOptions && !isDefaultColorOptions(lightOptions) && { light: lightOptions }),
+          ...(darkOptions && { dark: darkOptions }),
+          ...(darkOptions && darkValue && darkValue !== value && { darkValue }),
+        },
+      ];
     });
     return colors.length > 0 ? colors : null;
   },
-  serialize: (value) => value.map((color) => `${color.name}:${color.value}`).join(','),
+  serialize: (value) =>
+    value
+      .map((color) => {
+        const parts = [color.name, color.value];
+        if (color.light || color.dark) {
+          parts.push(serializeColorOptions(color.light ?? DEFAULT_COLOR_OPTIONS));
+        }
+        if (color.dark) {
+          parts.push(serializeColorOptions(color.dark));
+        }
+        if (color.dark && color.darkValue) {
+          parts.push(color.darkValue);
+        }
+        return parts.join(':');
+      })
+      .join(','),
   eq: (a, b) => JSON.stringify(a) === JSON.stringify(b),
 });
 

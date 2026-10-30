@@ -1,11 +1,11 @@
-import type { SchemeParams } from './params';
+import type { ColorOptions } from '@/preview';
 
 export interface ColorPreset {
   name: string;
   color: string;
   darkColor?: string;
-  light?: Partial<SchemeParams>;
-  dark?: Partial<SchemeParams>;
+  light?: Partial<ColorOptions>;
+  dark?: Partial<ColorOptions>;
 }
 
 export const COLOR_PRESETS: ColorPreset[] = [

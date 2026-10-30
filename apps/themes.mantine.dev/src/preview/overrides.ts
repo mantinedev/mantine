@@ -8,12 +8,26 @@ import {
   mergeMantineTheme,
   mergeThemeOverrides,
   rem,
+  virtualColor,
 } from '@mantine/core';
-import { generatePalette, toHexColor } from './colors';
-import { getFontStack, type GoogleFont, SYSTEM_FONT } from './fonts';
+import { clamp } from '@mantine/hooks';
+import { type GeneratedPalette, generatePalette, toHexColor } from './colors';
+import { type GoogleFont, resolveFontStack, SYSTEM_FONT, SYSTEM_MONO_FONT } from './fonts';
 import { NEUTRALS, resolveNeutral } from './neutrals';
-import { type HEADING_WRAPS, type SHADOW_COLORS, type ThemeOverrides } from './params';
-import { type PresetScales, SCALE_GROUPS, type ScaleGroup, type ScaleValue } from './scales';
+import {
+  type CustomColor,
+  getVirtualColorNames,
+  type HEADING_WRAPS,
+  type SHADOW_COLORS,
+  type ThemeOverrides,
+} from './params';
+import {
+  getScaledValue,
+  type PresetScales,
+  SCALE_GROUPS,
+  type ScaleGroup,
+  type ScaleValue,
+} from './scales';
 
 export interface PrimaryShade {
   light: MantineColorShade;
@@ -119,18 +133,18 @@ function hasKey<T extends object>(object: T, key: string | null): key is Extract
   return key !== null && Object.hasOwn(object, key);
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
 function toWeight(value: number) {
   return String(clamp(Math.round(value / 100) * 100, 100, 900));
 }
 
 const SYSTEM_FAMILIES = ['-apple-system', 'system-ui'];
+const SYSTEM_MONO_FAMILIES = ['ui-monospace', 'monospace'];
 
 function getFirstFamily(stack: string) {
   const family = (stack.split(',')[0] ?? '').trim().replace(/^['"]|['"]$/g, '');
+  if (SYSTEM_MONO_FAMILIES.includes(family)) {
+    return SYSTEM_MONO_FONT;
+  }
   return SYSTEM_FAMILIES.includes(family) ? SYSTEM_FONT : family;
 }
 
@@ -224,19 +238,10 @@ function resolveScale(
       key,
       config.unit === 'px'
         ? `calc(${value} * ${percent / 100})`
-        : String(Math.round(toNumber(value, 1.5) * percent) / 100),
+        : String(getScaledValue(toNumber(value, 1.5), percent, group)),
     ])
   );
 }
-function getFont(family: string | null, fonts: Map<string, GoogleFont>) {
-  if (family === SYSTEM_FONT) {
-    return getFontStack(SYSTEM_FONT, undefined);
-  }
-
-  const font = family ? fonts.get(family) : undefined;
-  return font ? getFontStack(font.family, font) : undefined;
-}
-
 export function getPresetThemeInfo(
   themeOverride: MantineThemeOverride,
   measure: (value: string) => number
@@ -244,8 +249,13 @@ export function getPresetThemeInfo(
   const theme = mergeMantineTheme(DEFAULT_THEME, themeOverride);
   const primaryShade = normalizePrimaryShade(theme);
 
+  const virtualParts = new Set(
+    Object.values(theme.colors).flatMap((tuple) =>
+      isVirtualColor(tuple) ? [tuple.light, tuple.dark] : []
+    )
+  );
   const swatches = Object.keys(theme.colors)
-    .filter((name) => !NEUTRAL_COLORS.includes(name))
+    .filter((name) => !NEUTRAL_COLORS.includes(name) && !virtualParts.has(name))
     .map((name) => ({
       name,
       value: resolveTuple(theme, name)[primaryShade.light],
@@ -299,13 +309,32 @@ export function getOverrideShadows(overrides: ThemeOverrides) {
   return createShadows(settings, SHADOW_COLOR_VARIABLES[settings.color]);
 }
 
-export function getCustomPalettes(overrides: ThemeOverrides) {
+export interface CustomPalette extends CustomColor, GeneratedPalette {
+  darkPalette: GeneratedPalette | null;
+}
+
+export function getCustomPalettes(
+  overrides: Pick<ThemeOverrides, 'customColors'>
+): CustomPalette[] {
   return (overrides.customColors ?? []).flatMap((color) => {
     const reserved =
       NEUTRAL_COLORS.includes(color.name) || Object.hasOwn(DEFAULT_THEME.colors, color.name);
-    const palette = reserved ? null : generatePalette(color.value);
-    return palette ? [{ ...color, ...palette }] : [];
+    const palette = reserved ? null : generatePalette(color.value, color.light);
+    if (!palette) {
+      return [];
+    }
+    const darkPalette = color.dark
+      ? generatePalette(color.darkValue ?? color.value, color.dark)
+      : null;
+    return [{ ...color, ...palette, darkPalette }];
   });
+}
+
+export function getCustomPaletteShade(palette: CustomPalette): PrimaryShade {
+  return {
+    light: palette.baseColorIndex,
+    dark: (palette.darkPalette ?? palette).baseColorIndex,
+  };
 }
 
 export function applyThemeOverrides(
@@ -320,7 +349,14 @@ export function applyThemeOverrides(
 
   const customPalettes = getCustomPalettes(overrides);
   customPalettes.forEach((palette) => {
-    colors[palette.name] = palette.shades as unknown as MantineColorsTuple;
+    if (palette.darkPalette) {
+      const names = getVirtualColorNames(palette.name);
+      colors[names.light] = palette.shades as unknown as MantineColorsTuple;
+      colors[names.dark] = palette.darkPalette.shades as unknown as MantineColorsTuple;
+      colors[palette.name] = virtualColor({ name: palette.name, ...names });
+    } else {
+      colors[palette.name] = palette.shades as unknown as MantineColorsTuple;
+    }
   });
 
   const customPrimary = customPalettes.find((palette) => palette.name === overrides.primaryColor);
@@ -350,7 +386,7 @@ export function applyThemeOverrides(
     overrides.primaryShadeDark !== null
   ) {
     const primaryShade = customPrimary
-      ? { light: customPrimary.baseColorIndex, dark: customPrimary.baseColorIndex }
+      ? getCustomPaletteShade(customPrimary)
       : normalizePrimaryShade(theme);
     patch.primaryShade = {
       light: clamp(overrides.primaryShadeLight ?? primaryShade.light, 0, 9) as MantineColorShade,
@@ -366,12 +402,12 @@ export function applyThemeOverrides(
     patch.black = overrides.black;
   }
 
-  const fontFamily = getFont(overrides.font, fonts);
+  const fontFamily = resolveFontStack(overrides.font, fonts);
   if (fontFamily) {
     patch.fontFamily = fontFamily;
   }
 
-  const monoFont = getFont(overrides.monoFont, fonts);
+  const monoFont = resolveFontStack(overrides.monoFont, fonts);
   if (monoFont) {
     patch.fontFamilyMonospace = monoFont;
   }
@@ -385,7 +421,7 @@ export function applyThemeOverrides(
     patch.fontWeights = fontWeights;
   }
 
-  const headingsFont = getFont(overrides.headingsFont, fonts);
+  const headingsFont = resolveFontStack(overrides.headingsFont, fonts);
   if (headingsFont) {
     headings.fontFamily = headingsFont;
   }

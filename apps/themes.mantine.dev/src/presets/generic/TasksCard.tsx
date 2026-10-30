@@ -81,13 +81,12 @@ export function TasksCard() {
                   <Checkbox
                     aria-label={`Select ${task.id}`}
                     checked={selected.includes(task.id)}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const { checked } = event.currentTarget;
                       setSelected((current) =>
-                        event.currentTarget.checked
-                          ? [...current, task.id]
-                          : current.filter((id) => id !== task.id)
-                      )
-                    }
+                        checked ? [...current, task.id] : current.filter((id) => id !== task.id)
+                      );
+                    }}
                   />
                 </Table.Td>
                 <Table.Td>

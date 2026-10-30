@@ -57,7 +57,12 @@ export const SCALE_GROUPS: Record<ScaleGroup, ScaleGroupConfig> = {
   },
 };
 
-export const SCALE_GROUP_NAMES = Object.keys(SCALE_GROUPS) as ScaleGroup[];
+export function getScaledValue(value: number, percent: number, group: ScaleGroup) {
+  const config = SCALE_GROUPS[group];
+  return config.unit === 'px'
+    ? Number(((value * percent) / 100).toFixed(config.step < 1 ? 2 : 0))
+    : Math.round(value * percent) / 100;
+}
 
 export interface ScaleValue {
   key: string;

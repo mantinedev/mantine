@@ -5,5 +5,6 @@ export * from './overrides';
 export * from './params';
 export * from './scales';
 export * from './stylesheets';
+export * from './color-options';
 export * from './colors';
 export * from './neutrals';

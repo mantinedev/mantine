@@ -8,6 +8,10 @@ export interface GoogleFont {
 
 export const SYSTEM_FONT = 'System UI';
 
+export const SYSTEM_MONO_FONT = 'System monospace';
+
+export const FONT_WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
+
 const SYSTEM_STACK = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 const FALLBACKS: Record<FontCategory, string> = {
@@ -37,6 +41,15 @@ export function getFontStack(family: string, font: GoogleFont | undefined) {
   }
 
   return `'${family}', ${FALLBACKS[font?.category ?? 'sans-serif']}`;
+}
+
+export function resolveFontStack(family: string | null, fonts: Map<string, GoogleFont>) {
+  if (family === SYSTEM_FONT) {
+    return getFontStack(SYSTEM_FONT, undefined);
+  }
+
+  const font = family ? fonts.get(family) : undefined;
+  return font ? getFontStack(font.family, font) : undefined;
 }
 
 export function getGoogleFontsUrl(fonts: GoogleFont[]) {

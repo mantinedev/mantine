@@ -20,6 +20,7 @@ import {
   useMantineTheme,
   virtualColor,
 } from '@mantine/core';
+import { getVirtualColorNames } from '@/preview';
 import type { Palette } from './palette';
 import classes from './ColorsGenerator.module.css';
 
@@ -69,13 +70,14 @@ export function ComponentsPreview({ name, light, dark }: ComponentsPreviewProps)
   const theme = useMemo(() => {
     const lightTuple = light.colors as unknown as MantineColorsTuple;
     const darkTuple = dark?.colors as unknown as MantineColorsTuple | undefined;
+    const names = getVirtualColorNames(name);
 
     return createTheme({
       colors: darkTuple
         ? {
-            [`${name}-light`]: lightTuple,
-            [`${name}-dark`]: darkTuple,
-            [name]: virtualColor({ name, light: `${name}-light`, dark: `${name}-dark` }),
+            [names.light]: lightTuple,
+            [names.dark]: darkTuple,
+            [name]: virtualColor({ name, ...names }),
           }
         : { [name]: lightTuple },
       primaryColor: name,
@@ -114,7 +116,7 @@ export function ComponentsPreview({ name, light, dark }: ComponentsPreviewProps)
             <Text size="sm" className={classes.previewTitle}>
               Slider and progress
             </Text>
-            <Slider defaultValue={40} mb="md" />
+            <Slider defaultValue={40} thumbLabel="Preview slider" mb="md" />
             <Progress value={65} />
           </div>
 
@@ -139,7 +141,7 @@ export function ComponentsPreview({ name, light, dark }: ComponentsPreviewProps)
           </div>
 
           <div className={classes.previewBlock}>
-            <Alert title="Palette ready" variant="light">
+            <Alert title="Palette ready">
               {dark && dark.baseColorIndex !== light.baseColorIndex
                 ? `Shade ${light.baseColorIndex} in light and shade ${dark.baseColorIndex} in dark color scheme are used for filled components.`
                 : `Shade ${light.baseColorIndex} is used for filled components in both color schemes.`}

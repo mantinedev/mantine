@@ -1,8 +1,10 @@
 'use client';
 
 import { Accordion, Divider, ScrollArea, Select, SimpleGrid, Stack } from '@mantine/core';
+import { upperFirst } from '@mantine/hooks';
 import { useEditorParams } from '@/hooks/use-editor-params';
 import {
+  FONT_WEIGHTS,
   HEADING_WRAPS,
   type PresetThemeInfo,
   type ScaleGroup,
@@ -15,12 +17,6 @@ import { ShadowsControl } from './ShadowsControl';
 import classes from './EditorSidebar.module.css';
 
 const PANELS = ['colors', 'typography', 'headings', 'layout'];
-
-const WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
-
-function capitalize(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
 
 interface EditorSidebarProps {
   info: PresetThemeInfo | null;
@@ -50,7 +46,7 @@ export function EditorSidebar({ info, loading }: EditorSidebarProps) {
   ) => (
     <Select
       label={label}
-      data={WEIGHTS}
+      data={FONT_WEIGHTS}
       value={String(overrides[key] ?? fallback ?? '')}
       onChange={(value) => setParams({ [key]: value ? Number(value) : null })}
       allowDeselect={false}
@@ -127,7 +123,7 @@ export function EditorSidebar({ info, loading }: EditorSidebarProps) {
                 {weightSelect('Headings weight', 'headingsWeight', info?.headingsWeight)}
                 <Select
                   label="Text wrap"
-                  data={HEADING_WRAPS.map((value) => ({ value, label: capitalize(value) }))}
+                  data={HEADING_WRAPS.map((value) => ({ value, label: upperFirst(value) }))}
                   value={overrides.headingsWrap ?? info?.headingsWrap ?? 'wrap'}
                   onChange={(value) =>
                     setParams({ headingsWrap: value as ThemeOverrides['headingsWrap'] })

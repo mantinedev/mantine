@@ -3,8 +3,8 @@
 import { useMemo } from 'react';
 import { generateColors } from '@mantine/colors-generator';
 import { Button, Text } from '@mantine/core';
+import { DEFAULT_COLOR_OPTIONS, toGenerateColorsOptions } from '@/preview';
 import { COLOR_PRESETS, type ColorPreset } from './color-presets';
-import { SCHEME_DEFAULTS, toGeneratorOptions } from './params';
 import classes from './ColorsGenerator.module.css';
 
 interface PresetsProps {
@@ -15,7 +15,10 @@ export function Presets({ onSelect }: PresetsProps) {
   const strips = useMemo(
     () =>
       COLOR_PRESETS.map((preset) =>
-        generateColors(preset.color, toGeneratorOptions({ ...SCHEME_DEFAULTS, ...preset.light }))
+        generateColors(
+          preset.color,
+          toGenerateColorsOptions({ ...DEFAULT_COLOR_OPTIONS, ...preset.light })
+        )
       ),
     []
   );
