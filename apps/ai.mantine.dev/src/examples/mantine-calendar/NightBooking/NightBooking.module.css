@@ -1,0 +1,135 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xl);
+
+  @media (min-width: $mantine-breakpoint-md) {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+
+.calendarColumn {
+  flex-shrink: 0;
+}
+
+.panel {
+  flex: 1;
+  min-width: 0;
+  max-width: 360px;
+}
+
+.header {
+  --dch-control-size: 48px;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    --dch-control-size: 56px;
+  }
+}
+
+.day {
+  width: 48px;
+  height: 56px;
+  line-height: 1.1;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    width: 56px;
+    height: 60px;
+  }
+
+  &[data-maintenance],
+  &[data-bright] {
+    opacity: var(--mantine-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  &[data-taken] {
+    cursor: not-allowed;
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--mantine-color-default-border) 0 1px,
+      transparent 1px 6px
+    );
+  }
+
+  &[data-pending] {
+    cursor: not-allowed;
+    outline: 1px dashed currentColor;
+    outline-offset: -3px;
+  }
+
+  &[data-approved] {
+    cursor: not-allowed;
+    outline: 1px solid currentColor;
+    outline-offset: -3px;
+  }
+}
+
+.night {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hours {
+  font-size: 10px;
+}
+
+.hint {
+  min-height: 42px;
+}
+
+.legend {
+  max-width: 392px;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  &::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid var(--mantine-color-default-border);
+  }
+
+  &[data-legend='taken']::before {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--mantine-color-default-border) 0 1px,
+      transparent 1px 4px
+    );
+  }
+
+  &[data-legend='unavailable']::before {
+    background-color: var(--mantine-color-default-border);
+    opacity: var(--mantine-disabled-opacity);
+  }
+
+  &[data-legend='pending']::before {
+    border: 1px dashed currentColor;
+  }
+
+  &[data-legend='approved']::before {
+    border-color: currentColor;
+  }
+}
+
+.cardTexts {
+  flex: 1;
+  min-width: 0;
+}
+
+.medium {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.requests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

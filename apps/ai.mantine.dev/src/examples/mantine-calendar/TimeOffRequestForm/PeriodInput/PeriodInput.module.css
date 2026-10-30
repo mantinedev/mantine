@@ -1,0 +1,111 @@
+.day {
+  position: relative;
+}
+
+.day[data-non-working]:not([data-selected], [data-in-range]) {
+  color: var(--mantine-color-dimmed);
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.day[data-non-working][data-in-range]:not([data-selected]) {
+  color: var(--mantine-color-dimmed);
+}
+
+.day[data-quarter-close]::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 2px;
+  background-color: currentColor;
+}
+
+.day[data-request]::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid currentColor;
+  border-radius: var(--mantine-radius-sm);
+  pointer-events: none;
+}
+
+.day[data-request='pending']::after {
+  border-style: dashed;
+}
+
+.day[data-request='rejected']::after {
+  border-style: dotted;
+}
+
+.marks {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.mark {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.hint {
+  min-height: calc(var(--mantine-line-height-sm) * var(--mantine-font-size-sm) * 2);
+  max-width: 540px;
+}
+
+.legend {
+  max-width: 540px;
+}
+
+.swatch {
+  position: relative;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.swatch[data-swatch='away']::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.swatch[data-swatch='non-working'] {
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.swatch[data-swatch='quarter-close']::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 12px;
+  height: 2px;
+  background-color: currentColor;
+}
+
+.swatch[data-swatch='approved'],
+.swatch[data-swatch='pending'],
+.swatch[data-swatch='rejected'] {
+  border: 1px solid currentColor;
+}
+
+.swatch[data-swatch='pending'] {
+  border-style: dashed;
+}
+
+.swatch[data-swatch='rejected'] {
+  border-style: dotted;
+}

@@ -1,0 +1,99 @@
+.dayContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.marks {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+}
+
+/* Marks use currentColor so they stay visible on the filled background of the picked week */
+.mark {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+
+  &[data-type='run'] {
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+
+  &[data-type='ride'] {
+    border-radius: 50%;
+    border: 1px solid currentColor;
+  }
+
+  &[data-type='swim'] {
+    border-radius: 1px;
+    background-color: currentColor;
+    transform: rotate(45deg) scale(0.85);
+  }
+}
+
+.legend .mark {
+  color: var(--mantine-color-text);
+}
+
+.weekControl[data-goal-met],
+.goalSample {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  font-weight: 600;
+  color: var(--mantine-color-bright);
+}
+
+.weekControl[data-goal-met] {
+  width: 28px;
+  height: 28px;
+  margin-inline: auto;
+}
+
+/* In the picked week the row is filled with the primary color */
+.weekControl[data-goal-met][data-selected] {
+  color: inherit;
+}
+
+.goalSample {
+  width: 14px;
+  height: 14px;
+}
+
+.title {
+  margin: 0;
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+
+  & h3 {
+    margin: 0;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
