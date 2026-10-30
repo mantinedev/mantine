@@ -293,6 +293,13 @@ hierarchy and surfaces come from there.
   row changes, but a context value created on every render (`value={{ onEdit, onDelete }}`)
   re-renders every cell that reads it, including row action menus. Build it with `useMemo` over
   the values it holds.
+- **Row-wide options keep their identity.** `enableRowSelection`, `getRowCanExpand`,
+  `getCellStatus`, `getRowHeight`, `labels`, `classNames` and `styles` are compared by identity:
+  an inline function or object re-renders every row on every state change. Define them at module
+  level or in `useMemo`/`useCallback`. Event handlers (`onRowClick`, `onEditSave`,
+  `renderExpandedRow`) can stay inline. More than ~1,000 rows in the DOM make every interaction
+  slow in the browser itself: paginate or set `virtualize="rows"`; debounce a text search over
+  large data with `useDebouncedValue` before it reaches `globalFilter`.
 - **Jest needs TanStack transformed.** TanStack Table v9 is published as ES modules only: add
   `transformIgnorePatterns: ['/node_modules/(?!@tanstack/)']` to a jest config before the first
   grid test (vitest needs nothing). jsdom has no layout, so a virtualized grid renders no rows
