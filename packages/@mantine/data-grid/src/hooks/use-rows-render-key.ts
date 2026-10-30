@@ -2,8 +2,9 @@ import { useRef } from 'react';
 
 /**
  * Table state slices whose effect on body rows is covered by the per-row comparison of memoized
- * rows (selected, expanded and pinned flags, or a different set of rows). Every other slice,
- * including slices added by future features, re-renders all rows when it changes.
+ * rows (selected, expanded, pinned and editing flags, cell selection membership, or a different
+ * set of rows) or that no body row reads (`columnResizing`). Every other slice, including slices
+ * added by future features, re-renders all rows when it changes.
  */
 const ROW_LEVEL_STATE = new Set([
   'rowSelection',
@@ -13,6 +14,9 @@ const ROW_LEVEL_STATE = new Set([
   'sorting',
   'globalFilter',
   'columnFilters',
+  'editing',
+  'cellSelection',
+  'columnResizing',
 ]);
 
 export function getRowWideState(state: object) {

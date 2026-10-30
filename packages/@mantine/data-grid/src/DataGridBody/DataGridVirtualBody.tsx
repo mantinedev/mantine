@@ -5,7 +5,7 @@ import { rem } from '@mantine/core';
 import { useDidUpdate } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from '../column-cell-props';
 import { getRowHeightEstimate } from '../data-grid-sizes';
-import { useDataGridContext } from '../DataGrid.context';
+import { DataGridRowsScope, useDataGridContext } from '../DataGrid.context';
 import { VirtualHeader } from '../DataGridHeader/virtual-header';
 import { useTfootModel } from '../DataGridTfoot/tfoot-model';
 import { VirtualTfoot } from '../DataGridTfoot/virtual-tfoot';
@@ -13,6 +13,7 @@ import { registerRowScroller } from '../hooks/row-scroller';
 import type { DataGridFeatures } from '../table-features';
 import { resolveEmptyState, SkeletonRows } from './body-states';
 import { handleRowKeyDown, hasExpandedPanel } from './row-interactions';
+import { getRowRenderState } from './row-render-state';
 import { getCellSelectionEntryId } from './use-cell-selection';
 import { useVirtualColumns } from './use-virtual-columns';
 import { VirtualRow } from './virtual-row';
@@ -200,18 +201,33 @@ export function DataGridVirtualBody({
     (cell) => columns.isColumnRendered(columnIndexById.get(cell.column.id) ?? -1)
   );
 
-  const renderRow = (rowIndex: number) => (
-    <VirtualRow
-      row={rows[rowIndex]}
-      rowIndex={rowIndex}
-      tabStop={rowIndex === tabStopIndex}
-      ariaRowIndex={headerRowCount + rowIndex + 1 + (panelsBefore?.[rowIndex] ?? 0)}
-      visibleColumns={visibleColumns}
-      firstDataColumnIndex={firstDataColumnIndex}
-      columns={columns}
-      selectionEntryId={selectionEntryId}
-    />
-  );
+  const renderRow = (rowIndex: number) => {
+    const row = rows[rowIndex];
+    const tabStop = rowIndex === tabStopIndex;
+    const rowSelectionEntryId =
+      selectionEntryId !== undefined &&
+      row.getVisibleCells().some((cell) => cell.id === selectionEntryId)
+        ? selectionEntryId
+        : undefined;
+    return (
+      <VirtualRow
+        row={row}
+        rowIndex={rowIndex}
+        tabStop={tabStop}
+        ariaRowIndex={headerRowCount + rowIndex + 1 + (panelsBefore?.[rowIndex] ?? 0)}
+        visibleColumns={visibleColumns}
+        firstDataColumnIndex={firstDataColumnIndex}
+        columns={columns}
+        selectionEntryId={rowSelectionEntryId}
+        renderState={getRowRenderState(ctx, row, {
+          rowIndex,
+          tabStop,
+          selectionEntryId: rowSelectionEntryId,
+          withCellSpanning: false,
+        })}
+      />
+    );
+  };
 
   const renderedRows = ctx.withRowVirtualization
     ? virtualItems.map((virtualItem) => (
@@ -261,11 +277,15 @@ export function DataGridVirtualBody({
       </div>
     </div>
   ) : ctx.withRowVirtualization ? (
-    <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
-      {renderedRows}
-    </div>
+    <DataGridRowsScope value={ctx}>
+      <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
+        {renderedRows}
+      </div>
+    </DataGridRowsScope>
   ) : (
-    <div>{renderedRows}</div>
+    <DataGridRowsScope value={ctx}>
+      <div>{renderedRows}</div>
+    </DataGridRowsScope>
   );
 
   return (

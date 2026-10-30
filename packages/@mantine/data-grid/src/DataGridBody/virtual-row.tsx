@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Column, Row } from '@tanstack/react-table';
 import { useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { ExpandedRowUtilityCells, getDataColumnCount } from './body-states';
 import { getGroupLabelCell, GroupRowCell } from './group-cell';
 import { getGroupRowProps, getRowProps, hasExpandedPanel } from './row-interactions';
+import { isSameRenderState } from './row-render-state';
 import type { VirtualColumns } from './use-virtual-columns';
 import { VirtualCell } from './virtual-cell';
 
@@ -19,9 +20,11 @@ interface VirtualRowProps {
   firstDataColumnIndex: number;
   columns: VirtualColumns;
   selectionEntryId: string | undefined;
+  /** Values the row renders, the row re-renders only when one of them changes */
+  renderState: unknown[];
 }
 
-export function VirtualRow({
+function VirtualRowComponent({
   row,
   rowIndex,
   tabStop,
@@ -106,3 +109,17 @@ export function VirtualRow({
     </>
   );
 }
+
+export const VirtualRow = memo(
+  VirtualRowComponent,
+  (prev, next) =>
+    prev.row === next.row &&
+    prev.rowIndex === next.rowIndex &&
+    prev.tabStop === next.tabStop &&
+    prev.ariaRowIndex === next.ariaRowIndex &&
+    prev.visibleColumns === next.visibleColumns &&
+    prev.firstDataColumnIndex === next.firstDataColumnIndex &&
+    prev.selectionEntryId === next.selectionEntryId &&
+    prev.columns.windowKey === next.columns.windowKey &&
+    isSameRenderState(prev.renderState, next.renderState)
+);

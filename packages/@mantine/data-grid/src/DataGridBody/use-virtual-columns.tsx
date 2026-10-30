@@ -207,7 +207,17 @@ export function useVirtualColumns({
     return renderColumnWindow(window);
   };
 
-  return { renderColumns, renderHeaderRow, isColumnRendered };
+  const windowKey = enabled
+    ? [
+        middleItems.map((item) => `${item.index}:${item.start}:${item.end}`).join(','),
+        middleEnd,
+        pinned.start.join(),
+        pinned.end.join(),
+        sizesSignature,
+      ].join('|')
+    : '';
+
+  return { renderColumns, renderHeaderRow, isColumnRendered, windowKey };
 }
 
 export type VirtualColumns = ReturnType<typeof useVirtualColumns>;

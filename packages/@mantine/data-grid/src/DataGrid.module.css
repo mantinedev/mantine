@@ -1337,16 +1337,21 @@
 /* Phase D: body features */
 
 .tr {
-  &:where([data-selected]) > .td:first-child::before {
+  /* The bar is always present: creating a pseudo-element on selection re-lays out the whole table */
+  & > .td:first-child::before {
     content: '';
     position: absolute;
     inset-inline-start: 0;
     top: rem(-1px);
     bottom: rem(-1px);
     width: rem(2px);
-    background-color: var(--mantine-primary-color-filled);
+    background-color: transparent;
     z-index: 1;
     pointer-events: none;
+  }
+
+  &:where([data-selected]) > .td:first-child::before {
+    background-color: var(--mantine-primary-color-filled);
   }
 
   &:focus-visible > .td {

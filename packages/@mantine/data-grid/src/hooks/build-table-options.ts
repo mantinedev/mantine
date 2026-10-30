@@ -20,13 +20,47 @@ function resolveRowPredicate<TData extends RowData>(
   return typeof predicate === 'function' ? predicate(row) : predicate;
 }
 
-function excludeGroupRows<TData extends RowData>(predicate: RowPredicate<TData>) {
-  return (row: DataGridRow<TData>) => !row.getIsGrouped() && resolveRowPredicate(predicate, row);
+type WrappedRowPredicate = (row: DataGridRow<any>) => boolean;
+
+/**
+ * Wrapped predicates are cached per source predicate: body rows are memoized on the identity of
+ * these options, a new closure on every render would re-render every row on every state change.
+ */
+function createPredicateWrapper(
+  wrap: (predicate: RowPredicate<any>) => WrappedRowPredicate
+): <TData extends RowData>(predicate: RowPredicate<TData>) => (row: DataGridRow<TData>) => boolean {
+  const cache = new WeakMap<WrappedRowPredicate, WrappedRowPredicate>();
+  const whenTrue = wrap(true);
+  const whenFalse = wrap(false);
+
+  const getWrapped = (predicate: RowPredicate<any>) => {
+    if (typeof predicate !== 'function') {
+      return predicate ? whenTrue : whenFalse;
+    }
+    let wrapped = cache.get(predicate);
+    if (!wrapped) {
+      wrapped = wrap(predicate);
+      cache.set(predicate, wrapped);
+    }
+    return wrapped;
+  };
+
+  return getWrapped as <TData extends RowData>(
+    predicate: RowPredicate<TData>
+  ) => (row: DataGridRow<TData>) => boolean;
 }
 
-function includeGroupRows<TData extends RowData>(predicate: RowPredicate<TData>) {
-  return (row: DataGridRow<TData>) => row.getIsGrouped() || resolveRowPredicate(predicate, row);
-}
+const excludeGroupRows = createPredicateWrapper(
+  (predicate) => (row) => !row.getIsGrouped() && resolveRowPredicate(predicate, row)
+);
+
+const includeGroupRows = createPredicateWrapper(
+  (predicate) => (row) => row.getIsGrouped() || resolveRowPredicate(predicate, row)
+);
+
+const alwaysExpandable = () => true;
+
+const selectableCell = (cell: { row: { getIsGrouped: () => boolean } }) => !cell.row.getIsGrouped();
 
 function getRowSelectionOptions<TData extends RowData>(
   options: UseDataGridOptions<TData>,
@@ -147,12 +181,12 @@ export function buildTableOptions<TData extends RowData>({
     ...(options.getRowCanExpand
       ? { getRowCanExpand: options.getRowCanExpand }
       : flags.withRowExpansion && !flags.withTreeData
-        ? { getRowCanExpand: () => true }
+        ? { getRowCanExpand: alwaysExpandable }
         : {}),
     paginateExpandedRows: options.paginateExpandedRows,
     filterFromLeafRows: options.filterFromLeafRows,
     maxLeafRowFilterDepth: options.maxLeafRowFilterDepth,
-    enableCellSelection: flags.withCellSelection ? (cell) => !cell.row.getIsGrouped() : false,
+    enableCellSelection: flags.withCellSelection ? selectableCell : false,
     ...(flags.withEditing && {
       editingMode: options.editingMode,
       editTrigger: options.editTrigger,

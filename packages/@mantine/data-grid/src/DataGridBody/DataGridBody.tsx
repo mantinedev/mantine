@@ -52,7 +52,10 @@ export function DataGridBody() {
     rowsRef.current.forEach((section) => {
       for (const child of Array.from(section.children)) {
         if (child.hasAttribute('data-row-id')) {
-          child.setAttribute('data-row-index', String(index));
+          const value = String(index);
+          if (child.getAttribute('data-row-index') !== value) {
+            child.setAttribute('data-row-index', value);
+          }
           index += 1;
         }
       }
