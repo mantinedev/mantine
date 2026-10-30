@@ -781,6 +781,21 @@
   &:where([data-hidden]) {
     visibility: hidden;
   }
+
+  &:where([data-tree-connector]) {
+    position: relative;
+    visibility: visible;
+    cursor: default;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      inset-inline: 0;
+      height: rem(1px);
+      background-color: var(--dg-border-color);
+    }
+  }
 }
 
 .treeLabel {
@@ -989,7 +1004,7 @@
   color: var(--mantine-color-text);
 
   @mixin hover {
-    &:hover {
+    &:hover:not([data-hidden]) {
       background-color: var(--dg-hover-color);
     }
   }

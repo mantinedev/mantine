@@ -27,6 +27,8 @@ export interface DataGridLabels {
   footerRange: string;
   footerRangeLong: string;
   footerRows: string;
+  /** Footer status for a single row */
+  footerRowsOne: string;
   footerSelected: string;
   footerPage: string;
   footerPageUnknownTotal: string;
@@ -38,6 +40,8 @@ export interface DataGridLabels {
   exportPrint: string;
   exportCopy: string;
   rowCount: string;
+  /** `DataGrid.RowCount` text for a single row */
+  rowCountOne: string;
   rowCountFiltered: string;
   selectionBarSelected: string;
   selectionBarClear: string;
@@ -82,6 +86,7 @@ export const DEFAULT_LABELS: DataGridLabels = {
   footerRange: '{from}–{to} of {total}',
   footerRangeLong: 'Showing {from}–{to} of {total}',
   footerRows: '{count} rows',
+  footerRowsOne: '{count} row',
   footerSelected: '{count} selected',
   footerPage: 'Page {page} of {total}',
   footerPageUnknownTotal: 'Page {page}',
@@ -93,6 +98,7 @@ export const DEFAULT_LABELS: DataGridLabels = {
   exportPrint: 'Print',
   exportCopy: 'Copy to clipboard',
   rowCount: '{count} rows',
+  rowCountOne: '{count} row',
   rowCountFiltered: '{filtered} of {count} rows',
   selectionBarSelected: '{count} selected',
   selectionBarClear: 'Clear selection',

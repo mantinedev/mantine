@@ -41,7 +41,7 @@ export const DataGridRowCount = factory<DataGridRowCountFactory>((props) => {
       {...others}
     >
       {filtered === count
-        ? formatLabel(ctx.labels.rowCount, { count })
+        ? formatLabel(count === 1 ? ctx.labels.rowCountOne : ctx.labels.rowCount, { count })
         : formatLabel(ctx.labels.rowCountFiltered, { filtered, count })}
     </Box>
   );

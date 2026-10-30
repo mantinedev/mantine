@@ -94,7 +94,12 @@ export function TreeCellContent({ row, children }: TreeCellContentProps) {
           <ExpandChevron expanded={expanded} />
         </button>
       ) : (
-        <span data-hidden aria-hidden {...ctx.getStyles('treeToggle')} />
+        <span
+          data-hidden
+          data-tree-connector={guides.length > 0 || undefined}
+          aria-hidden
+          {...ctx.getStyles('treeToggle')}
+        />
       )}
       <span {...ctx.getStyles('treeLabel')}>{children}</span>
     </div>

@@ -34,6 +34,9 @@ export interface DataGridFooterProps
   /** Pagination controls: `pages` renders page buttons, `arrows` renders a page label with previous / next controls, `none` renders the status only; resolved to `none` when the store has no pagination, @default 'pages' */
   pagination?: 'pages' | 'arrows' | 'none';
 
+  /** Determines whether pagination controls are hidden while all rows fit on one page; the page size select is hidden too when no option would change that, @default true */
+  hideWithOnePage?: boolean;
+
   /** Determines whether the page size select is rendered, @default true */
   withPageSize?: boolean;
 
@@ -60,6 +63,7 @@ export type DataGridFooterFactory = Factory<{
 const defaultProps = {
   statusFormat: 'compact',
   pagination: 'pages',
+  hideWithOnePage: true,
   withPageSize: true,
   pageSizeOptions: [10, 25, 50, 100],
 } satisfies Partial<DataGridFooterProps>;
@@ -72,6 +76,7 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
     styles,
     statusFormat,
     pagination,
+    hideWithOnePage,
     withPageSize,
     pageSizeOptions,
     selectProps,
@@ -92,11 +97,13 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
   const pageCount = unknownPageCount
     ? page + (table.getCoreRowModel().rows.length >= pageSize ? 1 : 0)
     : table.getPageCount();
-  const resolvedPagination = !ctx.withPagination
-    ? 'none'
-    : unknownPageCount && pagination === 'pages'
-      ? 'arrows'
-      : pagination;
+  const singlePage = ctx.withPagination && hideWithOnePage && page === 1 && pageCount <= 1;
+  const resolvedPagination =
+    !ctx.withPagination || singlePage
+      ? 'none'
+      : unknownPageCount && pagination === 'pages'
+        ? 'arrows'
+        : pagination;
   const pageLabel = unknownPageCount
     ? renderLabel(labels.footerPageUnknownTotal, { page })
     : renderLabel(labels.footerPage, { page, total: pageCount });
@@ -104,8 +111,10 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
   let statusText: ReactNode;
   if (withoutRowTotal) {
     statusText = pageLabel;
-  } else if (total === 0 || !ctx.withPagination) {
-    statusText = renderLabel(labels.footerRows, { count: total });
+  } else if (total === 0 || !ctx.withPagination || singlePage) {
+    statusText = renderLabel(total === 1 ? labels.footerRowsOne : labels.footerRows, {
+      count: total,
+    });
   } else {
     const from = pageIndex * pageSize + 1;
     const to = Math.min(from + pageSize - 1, total);
@@ -122,6 +131,11 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
   const allPageSizes = pageSizeOptions.includes(pageSize)
     ? pageSizeOptions
     : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
+  const withPageSizeSelect =
+    withPageSize &&
+    (singlePage
+      ? pagination !== 'none' && (withoutRowTotal || total > Math.min(...allPageSizes))
+      : resolvedPagination !== 'none');
 
   return (
     <Box
@@ -141,7 +155,7 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
               </>
             )}
           </span>
-          {resolvedPagination !== 'none' && withPageSize && (
+          {withPageSizeSelect && (
             <Select
               variant="default"
               size={store.controlSize}

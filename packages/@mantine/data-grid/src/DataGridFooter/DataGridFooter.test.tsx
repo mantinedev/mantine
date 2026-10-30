@@ -86,6 +86,12 @@ describe('@mantine/data-grid/DataGridFooter', () => {
         'data-pagination',
         'none'
       );
+      expect(container.querySelector('.mantine-DataGrid-footerPageSize')).not.toBeInTheDocument();
+    });
+
+    it('uses the singular label for one row', () => {
+      const { container } = render(<Grid gridData={data.slice(0, 1)} />);
+      expect(status(container)).toBe('1 row');
     });
 
     it('renders 0 rows for an empty grid', () => {
@@ -260,6 +266,47 @@ describe('@mantine/data-grid/DataGridFooter', () => {
         'none'
       );
       expect(container.querySelector('.mantine-DataGrid-footerPagination')).not.toBeInTheDocument();
+    });
+
+    it('hides pagination controls and the page size select when all rows fit on one page', () => {
+      const { container } = render(
+        <Grid storeOptions={{ pageSize: 10 }} gridData={data.slice(0, 8)} />
+      );
+      expect(status(container)).toBe('8 rows');
+      expect(container.querySelector('.mantine-DataGrid-footer')).toHaveAttribute(
+        'data-pagination',
+        'none'
+      );
+      expect(container.querySelector('.mantine-DataGrid-footerPagination')).not.toBeInTheDocument();
+      expect(container.querySelector('.mantine-DataGrid-footerPageSize')).not.toBeInTheDocument();
+    });
+
+    it('keeps the page size select on one page when a smaller page size would add pages', () => {
+      const { container } = render(<Grid storeOptions={{ pageSize: 25 }} />);
+      expect(status(container)).toBe('15 rows');
+      expect(container.querySelector('.mantine-DataGrid-footerPagination')).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveValue('25 / page');
+    });
+
+    it('renders pagination on one page with hideWithOnePage={false}', () => {
+      const { container } = render(
+        <Grid
+          storeOptions={{ pageSize: 10 }}
+          gridData={data.slice(0, 8)}
+          footerProps={{ hideWithOnePage: false }}
+        />
+      );
+      expect(status(container)).toBe('1–8 of 8');
+      expect(container.querySelector('.mantine-DataGrid-footerPagination')).toBeInTheDocument();
+    });
+
+    it('shows pagination again when a filter change adds a second page', () => {
+      const { container, rerender } = render(
+        <Grid storeOptions={{ pageSize: 5 }} gridData={data.slice(0, 5)} />
+      );
+      expect(container.querySelector('.mantine-DataGrid-footerPagination')).not.toBeInTheDocument();
+      rerender(<Grid storeOptions={{ pageSize: 5 }} gridData={data} />);
+      expect(container.querySelector('.mantine-DataGrid-footerPagination')).toBeInTheDocument();
     });
 
     it('hides the page size select with withPageSize={false}', () => {

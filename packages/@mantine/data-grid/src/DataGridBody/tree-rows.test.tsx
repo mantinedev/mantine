@@ -146,12 +146,23 @@ describe('@mantine/data-grid/tree-rows', () => {
     expect(screen.getAllByRole('button', { name: 'Collapse row' })).toHaveLength(2);
   });
 
+  it('draws the guide through the empty chevron slot of leaf rows below the top level', () => {
+    const { container } = render(<Grid />);
+    const slot = (id: string) =>
+      rowById(container, id).querySelector('.mantine-DataGrid-treeToggle')!;
+    expect(slot('a1')).toHaveAttribute('data-tree-connector');
+    expect(slot('a2b')).toHaveAttribute('data-tree-connector');
+    expect(slot('b')).not.toHaveAttribute('data-tree-connector');
+    expect(slot('a2')).not.toHaveAttribute('data-tree-connector');
+  });
+
   it('renders plain indent without guides when withTreeLines is false', () => {
     const { container } = render(<Grid withTreeLines={false} />);
     expect(container.querySelector('.mantine-DataGrid-root')).not.toHaveAttribute(
       'data-tree-lines'
     );
     expect(container.querySelector('[data-tree-guide]')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-tree-connector]')).not.toBeInTheDocument();
     expect(rowById(container, 'a2b').querySelector('.mantine-DataGrid-treeIndent')).toHaveStyle({
       '--dg-tree-depth': '2',
     });

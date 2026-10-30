@@ -214,11 +214,11 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
     beforeEach(() => {
       downloads = [];
       writeText = jest.fn().mockResolvedValue(undefined);
-      jest
-        .spyOn(HTMLAnchorElement.prototype, 'click')
-        .mockImplementation(function (this: HTMLAnchorElement) {
-          downloads.push(this.download);
-        });
+      jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement
+      ) {
+        downloads.push(this.download);
+      });
       (URL as any).createObjectURL = jest.fn(() => 'blob:export');
       (URL as any).revokeObjectURL = jest.fn();
       Object.defineProperty(navigator, 'clipboard', {
@@ -351,6 +351,17 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
       expect(count).toHaveTextContent('15 rows');
       act(() => lastStore!.setGlobalFilter('Person 1'));
       expect(count).toHaveTextContent('7 of 15 rows');
+    });
+
+    it('uses the singular label for one row', () => {
+      const { container } = render(
+        <Grid storeOptions={{ data: data.slice(0, 1) }}>
+          <DataGrid.Toolbar>
+            <DataGrid.RowCount />
+          </DataGrid.Toolbar>
+        </Grid>
+      );
+      expect(container.querySelector('.mantine-DataGrid-rowCount')!.textContent).toBe('1 row');
     });
 
     it('never renders the selected count', () => {
