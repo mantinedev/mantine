@@ -48,7 +48,6 @@ import { clampTime } from './utils/clamp-time/clamp-time';
 import { getHoursOfPeriod, to24Hours } from './utils/convert-hours/convert-hours';
 import { getParsedTime } from './utils/get-parsed-time/get-parsed-time';
 import { isTimeOutOfRange } from './utils/is-time-out-of-range/is-time-out-of-range';
-import { padTime } from './utils/pad-time/pad-time';
 import timeFieldsClasses from './TimeFields.module.css';
 import moduleClasses from './TimePicker.module.css';
 
@@ -58,6 +57,7 @@ export type TimePickerStylesNames =
   | 'fieldsRoot'
   | 'fieldsGroup'
   | 'field'
+  | 'fieldSizer'
   | 'controlsList'
   | 'controlsListGroup'
   | 'control'
@@ -513,13 +513,10 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   {...hoursInputProps}
                   {...getStyles('field', {
                     className: hoursInputProps?.className,
-                    style: isDuration
-                      ? {
-                          width: `calc(${Math.max(minHoursDigits!, padTime(controller.hours ?? 0).length)}ch + 0.3em)`,
-                          ...hoursInputProps?.style,
-                        }
-                      : hoursInputProps?.style,
+                    style: hoursInputProps?.style,
                   })}
+                  sizerProps={getStyles('fieldSizer')}
+                  sizerDigits={isDuration ? minHoursDigits : undefined}
                   value={controller.hours}
                   onChange={controller.setHours}
                   onNextInput={() => controller.focus('minutes')}
@@ -550,6 +547,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                     className: minutesInputProps?.className,
                     style: minutesInputProps?.style,
                   })}
+                  sizerProps={getStyles('fieldSizer')}
                   value={controller.minutes}
                   onChange={controller.setMinutes}
                   min={0}
@@ -581,6 +579,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                         className: secondsInputProps?.className,
                         style: secondsInputProps?.style,
                       })}
+                      sizerProps={getStyles('fieldSizer')}
                       value={controller.seconds}
                       onChange={controller.setSeconds}
                       min={0}

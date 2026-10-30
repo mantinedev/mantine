@@ -67,6 +67,7 @@ export type MaskedDateInputStylesNames =
   | 'fieldsRoot'
   | 'fieldsGroup'
   | 'field'
+  | 'fieldSizer'
   | 'dateSeparator'
   | 'timeSeparator'
   | 'dropdown'
@@ -521,6 +522,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           className: dayInputProps?.className,
           style: dayInputProps?.style,
         })}
+        sizerProps={getStyles('fieldSizer')}
         value={controller.day}
         onChange={controller.setDay}
         min={1}
@@ -551,6 +553,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           className: monthInputProps?.className,
           style: monthInputProps?.style,
         })}
+        sizerProps={getStyles('fieldSizer')}
         value={controller.month}
         onChange={controller.setMonth}
         min={1}
@@ -579,8 +582,9 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         {...yearInputProps}
         {...getStyles('field', {
           className: yearInputProps?.className,
-          style: { width: 'calc(4ch + 0.3em)', ...yearInputProps?.style },
+          style: yearInputProps?.style,
         })}
+        sizerProps={getStyles('fieldSizer')}
         value={controller.year}
         onChange={controller.setYear}
         min={1}
@@ -690,6 +694,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                         className: hoursInputProps?.className,
                         style: hoursInputProps?.style,
                       })}
+                      sizerProps={getStyles('fieldSizer')}
                       value={controller.hours}
                       onChange={controller.setHours}
                       min={format === '12h' ? 1 : 0}
@@ -717,6 +722,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                         className: minutesInputProps?.className,
                         style: minutesInputProps?.style,
                       })}
+                      sizerProps={getStyles('fieldSizer')}
                       value={controller.minutes}
                       onChange={controller.setMinutes}
                       min={0}
@@ -746,6 +752,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                             className: secondsInputProps?.className,
                             style: secondsInputProps?.style,
                           })}
+                          sizerProps={getStyles('fieldSizer')}
                           value={controller.seconds}
                           onChange={controller.setSeconds}
                           min={0}

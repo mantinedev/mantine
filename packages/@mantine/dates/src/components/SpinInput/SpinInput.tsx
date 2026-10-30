@@ -27,6 +27,10 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   padValue?: (value: number) => string;
   /** @category behavior */
   maxDigits?: number;
+  /** @category appearance */
+  sizerProps?: React.ComponentProps<'span'>;
+  /** @category appearance */
+  sizerDigits?: number;
 }
 
 const getMaxDigit = (max: number) => Number(max.toFixed(0)[0]);
@@ -50,6 +54,8 @@ export function SpinInput({
   disableAutoAdvance = false,
   padValue,
   maxDigits,
+  sizerProps,
+  sizerDigits = maxDigits ?? 2,
   ref,
   ...others
 }: SpinInputProps) {
@@ -61,6 +67,8 @@ export function SpinInput({
   const arrowsMax = hasMax ? max + 1 - step : max;
 
   const displayValue = value === null ? '' : (padValue || padTime)(value);
+  const minDigitsValue = '0'.repeat(sizerDigits);
+  const sizerValue = displayValue.length > minDigitsValue.length ? displayValue : minDigitsValue;
 
   const emitChange = (newValue: number | null) => {
     emittedValueRef.current = newValue;
@@ -166,47 +174,49 @@ export function SpinInput({
   };
 
   return (
-    <input
-      ref={mergedRef}
-      type="text"
-      // eslint-disable-next-line jsx-a11y/no-redundant-roles -- input type="text" has implicit role textbox, not spinbutton; the role is required here because this text input acts as a spinbutton
-      role="spinbutton"
-      aria-valuemin={min}
-      aria-valuemax={hasMax ? max : undefined}
-      aria-valuenow={value === null ? undefined : value}
-      aria-valuetext={value === null ? undefined : displayValue}
-      readOnly={readOnly}
-      data-empty={value === null || undefined}
-      inputMode="numeric"
-      placeholder={placeholder}
-      value={displayValue}
-      onChange={(event) => handleChange(event.currentTarget.value)}
-      onKeyDown={(event) => {
-        handleKeyDown(event);
-        onKeyDown?.(event);
-      }}
-      onFocus={(event) => {
-        event.currentTarget.select();
-        onFocus?.(event);
-      }}
-      onClick={(event) => {
-        event.stopPropagation();
-        const { selectionStart, selectionEnd, value: inputValue } = event.currentTarget;
-        if (selectionStart !== 0 || selectionEnd !== inputValue.length) {
+    <span {...sizerProps} data-placeholder={placeholder} data-value={sizerValue}>
+      <input
+        ref={mergedRef}
+        type="text"
+        // eslint-disable-next-line jsx-a11y/no-redundant-roles -- input type="text" has implicit role textbox, not spinbutton; the role is required here because this text input acts as a spinbutton
+        role="spinbutton"
+        aria-valuemin={min}
+        aria-valuemax={hasMax ? max : undefined}
+        aria-valuenow={value === null ? undefined : value}
+        aria-valuetext={value === null ? undefined : displayValue}
+        readOnly={readOnly}
+        data-empty={value === null || undefined}
+        inputMode="numeric"
+        placeholder={placeholder}
+        value={displayValue}
+        onChange={(event) => handleChange(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          handleKeyDown(event);
+          onKeyDown?.(event);
+        }}
+        onFocus={(event) => {
           event.currentTarget.select();
-        }
-        onClick?.(event);
-      }}
-      onMouseDown={(event) => {
-        event.stopPropagation();
-        onMouseDown?.(event);
-      }}
-      onMouseUp={(event) => {
-        event.preventDefault();
-        onMouseUp?.(event);
-      }}
-      {...others}
-    />
+          onFocus?.(event);
+        }}
+        onClick={(event) => {
+          event.stopPropagation();
+          const { selectionStart, selectionEnd, value: inputValue } = event.currentTarget;
+          if (selectionStart !== 0 || selectionEnd !== inputValue.length) {
+            event.currentTarget.select();
+          }
+          onClick?.(event);
+        }}
+        onMouseDown={(event) => {
+          event.stopPropagation();
+          onMouseDown?.(event);
+        }}
+        onMouseUp={(event) => {
+          event.preventDefault();
+          onMouseUp?.(event);
+        }}
+        {...others}
+      />
+    </span>
   );
 }
 

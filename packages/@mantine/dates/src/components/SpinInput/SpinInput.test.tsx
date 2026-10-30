@@ -21,6 +21,19 @@ function StatefulSpinInput({
 }
 
 describe('@mantine/dates/SpinInput', () => {
+  it('sizes the field to the wider of its placeholder and value', () => {
+    const { rerender } = render(<SpinInput {...defaultProps} value={null} placeholder="DD" />);
+    const sizer = getInput().parentElement!;
+    expect(sizer).toHaveAttribute('data-placeholder', 'DD');
+    expect(sizer).toHaveAttribute('data-value', '00');
+
+    rerender(<SpinInput {...defaultProps} value={5} placeholder="DD" maxDigits={4} />);
+    expect(sizer).toHaveAttribute('data-value', '0000');
+
+    rerender(<SpinInput {...defaultProps} max={Infinity} value={123} sizerDigits={2} />);
+    expect(sizer).toHaveAttribute('data-value', '123');
+  });
+
   // https://github.com/mantinedev/mantine/issues/9128
   it('selects input content when the value is assigned externally to a focused input', async () => {
     const { rerender } = render(<SpinInput {...defaultProps} value={null} />);

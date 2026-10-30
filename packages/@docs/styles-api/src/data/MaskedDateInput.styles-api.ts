@@ -11,6 +11,8 @@ export const MaskedDateInputStylesApi: StylesApiData<MaskedDateInputFactory> = {
     fieldsRoot: 'A wrapper element for all field groups',
     fieldsGroup: 'A wrapper element for date/time fields',
     field: 'Day/month/year/hours/minutes/seconds input field',
+    fieldSizer:
+      'Wraps each field and sizes it to the wider of its placeholder and value, set font styles on it together with field',
     dateSeparator: 'Separator between date fields',
     timeSeparator: 'Separator between time fields',
     dropdown: 'Popover dropdown containing calendar',
