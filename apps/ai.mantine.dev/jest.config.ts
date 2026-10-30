@@ -7,6 +7,7 @@ const config: Config = {
   },
   testMatch: ['<rootDir>/src/examples/**/?(*.)+(test).ts?(x)'],
   testTimeout: 20000,
+  transformIgnorePatterns: ['/node_modules/(?!@tanstack/)'],
   setupFilesAfterEnv: ['<rootDir>/test-utils/jest.setup.ts'],
   moduleNameMapper: {
     '^@test-utils$': '<rootDir>/test-utils',

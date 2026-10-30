@@ -1,0 +1,11 @@
+.tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  font-weight: 600;
+
+  & td {
+    background-color: var(--mantine-color-body);
+    border-top: 1px solid var(--dg-border-color);
+  }
+}

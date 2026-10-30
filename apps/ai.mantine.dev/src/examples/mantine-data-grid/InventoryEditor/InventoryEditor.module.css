@@ -1,0 +1,47 @@
+.spacer {
+  flex: 1;
+}
+
+.cellLine {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.lockIcon {
+  flex-shrink: 0;
+  color: var(--mantine-color-red-text);
+}
+
+/* The badge has its own background, so it stays readable on hovered, edited and dirty rows */
+.lowStockBadge {
+  flex-shrink: 0;
+  background-color: var(--mantine-color-body);
+}
+
+.lowStockIcon {
+  flex-shrink: 0;
+  color: light-dark(var(--mantine-color-orange-text), var(--mantine-color-yellow-text));
+}
+
+.numberEditor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.barText {
+  display: flex;
+  flex-direction: column;
+}
+
+.leaveWarning {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

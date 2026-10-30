@@ -3,6 +3,7 @@ export type SkillId =
   | 'mantine-combobox'
   | 'mantine-calendar'
   | 'mantine-schedule'
+  | 'mantine-data-grid'
   | 'mantine-ui';
 
 export interface SkillData {
@@ -50,6 +51,13 @@ export const SKILLS: SkillData[] = [
     description:
       'Build calendars, booking and planning interfaces with @mantine/schedule: day, week, month, year and agenda views, resources, drag and drop, recurring events.',
     installCommand: getInstallCommand('mantine-schedule'),
+  },
+  {
+    id: 'mantine-data-grid',
+    name: 'mantine-data-grid',
+    description:
+      'Build data tables with @mantine/data-grid: server-side data, filters, selection and bulk actions, inline editing, grouping, tree data and virtualization.',
+    installCommand: getInstallCommand('mantine-data-grid'),
   },
   {
     id: 'mantine-ui',

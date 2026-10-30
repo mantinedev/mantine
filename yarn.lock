@@ -4589,7 +4589,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@mantine/data-grid@workspace:packages/@mantine/data-grid":
+"@mantine/data-grid@workspace:*, @mantine/data-grid@workspace:packages/@mantine/data-grid":
   version: 0.0.0-use.local
   resolution: "@mantine/data-grid@workspace:packages/@mantine/data-grid"
   dependencies:
@@ -8675,6 +8675,7 @@ __metadata:
     "@dnd-kit/utilities": "npm:^3.2.2"
     "@mantine/code-highlight": "workspace:*"
     "@mantine/core": "workspace:*"
+    "@mantine/data-grid": "workspace:*"
     "@mantine/dates": "workspace:*"
     "@mantine/dropzone": "workspace:*"
     "@mantine/form": "workspace:*"
@@ -8694,6 +8695,8 @@ __metadata:
     "@swc/core": "npm:^1.16.18"
     "@swc/jest": "npm:^0.2.39"
     "@tabler/icons-react": "npm:^3.49.0"
+    "@tanstack/match-sorter-utils": "npm:^9.1.2"
+    "@tanstack/react-table": "npm:^9.2.4"
     "@tanstack/react-virtual": "npm:^3.14.13"
     "@testing-library/jest-dom": "npm:7.0.1"
     "@testing-library/react": "npm:16.3.3"

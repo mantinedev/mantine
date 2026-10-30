@@ -1,0 +1,30 @@
+/* The grid fills the height of its parent: toolbar and footer keep their size, the rows take the rest */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 70dvh;
+  min-height: 480px;
+}
+
+.root > div:has(> .scrollContainer) {
+  flex: 1;
+  min-height: 0;
+}
+
+.root .scrollContainer {
+  height: 100%;
+}
+
+/* The message column takes the width left over by the other columns */
+.cell[data-column-id='message'] {
+  flex-grow: 1;
+}
+
+.search {
+  flex: 1;
+  max-width: 360px;
+}
+
+.spacer {
+  flex: 1;
+}

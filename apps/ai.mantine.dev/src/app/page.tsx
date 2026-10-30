@@ -8,6 +8,7 @@ const links = [
   { href: '/skills/mantine-form', label: 'mantine-form examples' },
   { href: '/skills/mantine-combobox', label: 'mantine-combobox examples' },
   { href: '/skills/mantine-calendar', label: 'mantine-calendar examples' },
+  { href: '/skills/mantine-data-grid', label: 'mantine-data-grid examples' },
   { href: '/skills/mantine-schedule', label: 'mantine-schedule examples' },
   { href: '/skills/mantine-ui', label: 'mantine-ui examples' },
 ];

@@ -1,0 +1,10 @@
+.root {
+  padding-block: var(--mantine-spacing-xs);
+  white-space: normal;
+  cursor: auto;
+}
+
+.message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
