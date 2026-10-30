@@ -90,23 +90,35 @@
 
 .header,
 .footer {
+  position: relative;
   font-size: var(--combobox-option-fz, var(--mantine-font-size-sm));
-  border: 0 solid transparent;
-  margin-inline: calc(var(--combobox-padding) * -1);
   padding: var(--combobox-option-padding);
-  border-color: var(--mantine-color-border);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: calc(var(--combobox-padding) * -1);
+    height: 1px;
+    background-color: var(--mantine-color-border);
+  }
 }
 
 .footer {
-  border-top-width: 1px;
   margin-top: var(--combobox-padding);
   margin-bottom: calc(var(--combobox-padding) * -1);
+
+  &::after {
+    top: 0;
+  }
 }
 
 .header {
-  border-bottom-width: 1px;
   margin-bottom: var(--combobox-padding);
   margin-top: calc(var(--combobox-padding) * -1);
+
+  &::after {
+    bottom: 0;
+  }
 }
 
 .group {
