@@ -19,6 +19,7 @@ import {
   ScrollAreaProps,
   StylesApiProps,
   useController,
+  useMantineTheme,
   useProps,
   useStyles,
 } from '@mantine/core';
@@ -54,6 +55,7 @@ import { DataGridStore, useDataGrid, UseDataGridOptions } from './hooks';
 import { useOverflowState } from './hooks/use-overflow-state';
 import { useRowEditOutsideClick } from './hooks/use-row-edit-outside-click';
 import { useRowNumbers } from './hooks/use-row-numbers';
+import { getRowWideState, useRowsRenderKey } from './hooks/use-rows-render-key';
 import { useScrollViewportRef } from './hooks/use-scroll-viewport-ref';
 import { useTheadHeight } from './hooks/use-thead-height';
 import { DEFAULT_LABELS, DataGridLabels } from './labels';
@@ -470,6 +472,50 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     storeProp ? EMPTY_STORE_OPTIONS : { data: data ?? [], columns: columns ?? [] }
   );
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
+  const theme = useMantineTheme();
+  const rowsRenderKey = useRowsRenderKey([
+    ...getRowWideState(store.table.store.state),
+    store.table.options.columns,
+    store.table.options.getCellStatus,
+    store.table.options.editTrigger,
+    store.table.options.enableRowSelection,
+    store.table.options.enableMultiRowSelection,
+    store.table.options.enableSubRowSelection,
+    store.table.options.enableCellSelection,
+    store.table.options.enableExpanding,
+    store.table.options.getRowCanExpand,
+    store.table.options.enableRowPinning,
+    store.table.options.enableCellSpanning,
+    store.size,
+    store.editingMode,
+    store.withEditing,
+    store.withTreeData,
+    store.withGrouping,
+    store.withRowSelection,
+    store.withRowExpansion,
+    store.withRowPinning,
+    store.withRowReorder,
+    store.withRowNumbers,
+    store.withColumnPinning,
+    store.withCellSelection,
+    theme,
+    classNames,
+    styles,
+    unstyled,
+    attributes,
+    labelsProp,
+    striped,
+    withTreeLines,
+    getRowHeight,
+    tableLayout,
+    selectOnRowClick,
+    expandOnRowClick,
+    !!onRowClick,
+    !!onRowDoubleClick,
+    !!onCellClick,
+    !!renderExpandedRow,
+    !!virtualize,
+  ]);
   const rootRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergedRef(ref, rootRef);
   const theadRef = useTheadHeight(rootRef);
@@ -707,6 +753,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
         loading: isLoading,
         skeletonRowCount,
         withSkeletonRows,
+        rowsRenderKey,
       }}
     >
       <Box

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from '../column-cell-props';
-import { useDataGridContext } from '../DataGrid.context';
+import { DataGridRowsScope, useDataGridContext } from '../DataGrid.context';
 import {
   ExpandedRowUtilityCells,
   getDataColumnCount,
@@ -9,6 +10,7 @@ import {
 } from './body-states';
 import { GroupRow } from './group-row';
 import { handleRowKeyDown, hasExpandedPanel } from './row-interactions';
+import { getRowRenderState } from './row-render-state';
 import { flattenRowSections, getRowSectionsCount } from './row-sections';
 import { TableRow } from './table-row';
 import { getCellSelectionEntryId } from './use-cell-selection';
@@ -22,12 +24,40 @@ export function DataGridBody() {
   const visibleColumns = getOrderedVisibleColumns(ctx.table);
   const totalColumns = visibleColumns.length;
   const dataColumnCount = getDataColumnCount(visibleColumns);
+  const withCellSpanning =
+    ctx.table.options.enableCellSpanning !== false &&
+    visibleColumns.some(
+      (column) =>
+        column.columnDef.enableCellSpanning !== false &&
+        (!!column.columnDef.spanRows || !!column.columnDef.spanColumns)
+    );
   const selectionEntryId = getCellSelectionEntryId(
     ctx,
     flattenRowSections(sections),
     0,
     (cell) => !cell.getIsCovered()
   );
+
+  const rowsRef = useRef<HTMLTableSectionElement[]>([]);
+  const setSectionRef = (index: number) => (node: HTMLTableSectionElement | null) => {
+    if (node) {
+      rowsRef.current[index] = node;
+    } else {
+      delete rowsRef.current[index];
+    }
+  };
+
+  useIsomorphicEffect(() => {
+    let index = 0;
+    rowsRef.current.forEach((section) => {
+      for (const child of Array.from(section.children)) {
+        if (child.hasAttribute('data-row-id')) {
+          child.setAttribute('data-row-index', String(index));
+          index += 1;
+        }
+      }
+    });
+  });
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTableSectionElement>) =>
     handleRowKeyDown(event, ctx, {
@@ -38,12 +68,28 @@ export function DataGridBody() {
   const renderRows = (rowList: typeof rows, startIndex = 0) =>
     rowList.map((row, i) => {
       const globalIndex = startIndex + i;
+      const rowSelectionEntryId =
+        selectionEntryId !== undefined &&
+        row.getVisibleCells().some((cell) => cell.id === selectionEntryId)
+          ? selectionEntryId
+          : undefined;
+      const renderState = getRowRenderState(ctx, row, {
+        rowIndex: globalIndex,
+        tabStop: globalIndex === 0,
+        selectionEntryId: rowSelectionEntryId,
+        withCellSpanning,
+      });
       return (
         <React.Fragment key={row.id}>
           {ctx.withGrouping && row.getIsGrouped() ? (
-            <GroupRow row={row} rowIndex={globalIndex} />
+            <GroupRow row={row} rowIndex={globalIndex} renderState={renderState} />
           ) : (
-            <TableRow row={row} rowIndex={globalIndex} selectionEntryId={selectionEntryId} />
+            <TableRow
+              row={row}
+              rowIndex={globalIndex}
+              selectionEntryId={rowSelectionEntryId}
+              renderState={renderState}
+            />
           )}
           {hasExpandedPanel(ctx, row) && (
             <tr data-expanded-row {...ctx.getStyles('tr')}>
@@ -66,13 +112,18 @@ export function DataGridBody() {
   }
 
   return (
-    <>
+    <DataGridRowsScope value={ctx}>
       {topRows.length > 0 && (
-        <tbody data-pinned="top" onKeyDown={handleKeyDown} {...ctx.getStyles('tbody')}>
+        <tbody
+          ref={setSectionRef(0)}
+          data-pinned="top"
+          onKeyDown={handleKeyDown}
+          {...ctx.getStyles('tbody')}
+        >
           {renderRows(topRows, 0)}
         </tbody>
       )}
-      <tbody onKeyDown={handleKeyDown} {...ctx.getStyles('tbody')}>
+      <tbody ref={setSectionRef(1)} onKeyDown={handleKeyDown} {...ctx.getStyles('tbody')}>
         {emptyStateContent != null ? (
           <tr data-empty-row {...ctx.getStyles('tr')}>
             <td colSpan={totalColumns} {...ctx.getStyles('emptyState')}>
@@ -84,10 +135,15 @@ export function DataGridBody() {
         )}
       </tbody>
       {bottomRows.length > 0 && (
-        <tbody data-pinned="bottom" onKeyDown={handleKeyDown} {...ctx.getStyles('tbody')}>
+        <tbody
+          ref={setSectionRef(2)}
+          data-pinned="bottom"
+          onKeyDown={handleKeyDown}
+          {...ctx.getStyles('tbody')}
+        >
           {renderRows(bottomRows, topRows.length + rows.length)}
         </tbody>
       )}
-    </>
+    </DataGridRowsScope>
   );
 }

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { createContext, use, useState } from 'react';
 import { Cell, Column, Row, Table as ReactTable } from '@tanstack/react-table';
-import { createSafeContext, GetStylesApi } from '@mantine/core';
+import { GetStylesApi } from '@mantine/core';
 import type { DataGridFactory } from './DataGrid';
 import type { DataGridEmptyStatePayload } from './DataGrid.types';
 import type { RowSections } from './DataGridBody/row-sections';
@@ -62,8 +62,59 @@ export interface DataGridContextValue {
   loading: boolean;
   skeletonRowCount: number;
   withSkeletonRows: boolean;
+  /** Changes whenever something that every body row renders changes, see `useRowsRenderKey` */
+  rowsRenderKey: number;
 }
 
-export const [DataGridProvider, useDataGridContext] = createSafeContext<DataGridContextValue>(
-  'DataGrid component was not found in the tree'
-);
+const DataGridContext = createContext<DataGridContextValue | null>(null);
+const DataGridRowsContext = createContext<DataGridContextValue | null>(null);
+
+interface DataGridProviderProps {
+  value: DataGridContextValue;
+  children: React.ReactNode;
+}
+
+export function DataGridProvider({ value, children }: DataGridProviderProps) {
+  return (
+    <DataGridContext value={value}>
+      <DataGridRowsContext value={null}>{children}</DataGridRowsContext>
+    </DataGridContext>
+  );
+}
+
+export function useDataGridContext() {
+  const rowsCtx = use(DataGridRowsContext);
+  if (rowsCtx) {
+    return rowsCtx;
+  }
+
+  const ctx = use(DataGridContext);
+  if (!ctx) {
+    throw new Error('DataGrid component was not found in the tree');
+  }
+  return ctx;
+}
+
+interface DataGridRowsScopeProps {
+  value: DataGridContextValue;
+  children: React.ReactNode;
+}
+
+/**
+ * Gives memoized body rows a context value that never changes identity, so a context change
+ * does not re-render every row. Its properties always read the latest value: rows decide when to
+ * re-render with their own comparison, and event handlers created during an earlier render
+ * still see the current callbacks and state.
+ */
+export function DataGridRowsScope({ value, children }: DataGridRowsScopeProps) {
+  const [scope] = useState(() => {
+    const holder = { current: value };
+    const proxy = new Proxy({} as DataGridContextValue, {
+      get: (_target, key) => holder.current[key as keyof DataGridContextValue],
+    });
+    return { holder, proxy };
+  });
+  scope.holder.current = value;
+
+  return <DataGridRowsContext value={scope.proxy}>{children}</DataGridRowsContext>;
+}

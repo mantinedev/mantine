@@ -1,9 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { memo, useRef, useState } from 'react';
 import { Row } from '@tanstack/react-table';
 import { useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { endRowDrag, getRowDragSource, getRowDragVisibleOrder } from './row-drag-source';
 import { getRowProps, getTableRowHeightStyle } from './row-interactions';
+import { isSameRenderState } from './row-render-state';
 import { canReorderRows, getVisibleOrder, reorderVisibleRows, RowDropEdge } from './row-reorder';
 import { TableCell } from './table-cell';
 
@@ -14,6 +15,8 @@ interface TableRowProps {
   rowIndex: number;
   /** Id of the cell that is the keyboard entry point of the cell selection grid, if any */
   selectionEntryId: string | undefined;
+  /** Values the row renders, the row re-renders only when one of them changes */
+  renderState: unknown[];
 }
 
 function getDropEdge(event: React.DragEvent<HTMLElement>): RowDropEdge {
@@ -21,7 +24,7 @@ function getDropEdge(event: React.DragEvent<HTMLElement>): RowDropEdge {
   return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
 }
 
-export function TableRow({ row, rowIndex, selectionEntryId }: TableRowProps) {
+function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
   const ctx = useDataGridContext();
   const rowPinned = ctx.withRowPinning ? row.getIsPinned() : false;
   const heightStyle = getTableRowHeightStyle(ctx, row);
@@ -134,3 +137,8 @@ export function TableRow({ row, rowIndex, selectionEntryId }: TableRowProps) {
     </tr>
   );
 }
+
+export const TableRow = memo(
+  TableRowComponent,
+  (prev, next) => prev.row === next.row && isSameRenderState(prev.renderState, next.renderState)
+);

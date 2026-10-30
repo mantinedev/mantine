@@ -39,7 +39,7 @@ function hasFollowingSibling(row: GridRow, rowModel: GridRowModel) {
   return index !== -1 && index < siblings.length - 1;
 }
 
-function getTreeGuides(row: GridRow, rowModel: GridRowModel): TreeGuideLine[] {
+export function getTreeGuides(row: GridRow, rowModel: GridRowModel): TreeGuideLine[] {
   const chain: GridRow[] = [];
   let current: GridRow | undefined = row;
   while (current && current.depth > 0) {
