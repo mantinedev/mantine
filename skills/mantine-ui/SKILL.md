@@ -51,6 +51,8 @@ component you are about to use, then write the UI.
 - **Radios and checkboxes stack.** A `Radio.Group` or `Checkbox.Group` with more than two
   options is a vertical `Stack gap="xs"`; a row holds two options at most. `SegmentedControl`
   (one choice) and `Chip.Group multiple` (several) are the horizontal forms for short words.
+  Independent checkboxes that belong to one field ("Half day on the first day", "Half day on the
+  last day") stack the same way, never spread across a `Group` or `SimpleGrid` row.
   See [radio](references/components/radio.md).
 - **A row holds inputs of one height.** A `SimpleGrid` row pairs an input with an input; a
   stacked `Checkbox.Group` or `Radio.Group` (two to three times the height of a select) gets a
@@ -193,6 +195,12 @@ component you are about to use, then write the UI.
   icon); everything else is neutral. A list where every item has its own colored badge (labels,
   people, projects) reads aggressive and the colors stop meaning anything: show an item's color
   as a small dot next to neutral text, see [badge](references/components/badge.md).
+- **One color per element.** A state shown with color (a green "goal met" border, a red
+  "conflict" tint) never sits on an element that takes another color in some state (a selected
+  or in-range day, an active row, a checked card): on the primary fill the two colors lose
+  contrast and neither reads. Show the second state without color (an icon, a check, weight,
+  a dashed or dotted line in `currentColor`) or put its mark outside the element (a cell next
+  to the week, a badge in a list).
 - **No colored dots inside chips.** A checked `Chip` is filled with the primary color, and a
   category dot on that fill loses its contrast. Filter by category with a `Checkbox` per
   category in the category color (`color="grape"`), which doubles as the legend, or keep the

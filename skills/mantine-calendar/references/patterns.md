@@ -95,7 +95,7 @@ export function StayPicker({ nights, value, onChange }: StayPickerProps) {
       minDate={dayjs().format('YYYY-MM-DD')}
       excludeDate={(date) => !isFreeNight(nights, date) && !canCheckOut(date)}
       onMouseLeave={() => setHovered(null)}
-      classNames={{ day: classes.day }}
+      classNames={{ day: classes.day, calendarHeader: classes.header }}
       getDayAriaLabel={getLabel}
       getDayProps={(date) => ({
         selected: date === checkIn || date === checkOut,
@@ -119,6 +119,10 @@ export function StayPicker({ nights, value, onChange }: StayPickerProps) {
 
 ```css
 /* StayPicker.module.css */
+.header {
+  --dch-control-size: 44px;
+}
+
 .day {
   width: 44px;
   height: 48px;
@@ -133,6 +137,7 @@ export function StayPicker({ nights, value, onChange }: StayPickerProps) {
 
 - `onFocus` gives keyboard users the same preview as hover; `onMouseLeave` on the root clears it.
 - The price has no color of its own, so it stays readable on selected days.
+- The header control size equals the day width, so the header spans the wider grid.
 - `excludeDate` reads the current selection: while check-out is being picked, days after the
   first booked night are disabled and the booked night itself is enabled as a check-out.
 

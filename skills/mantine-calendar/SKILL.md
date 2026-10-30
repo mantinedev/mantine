@@ -218,6 +218,20 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   to (previous/next keep the day of the month, a month click gives its first day). Derive data
   keys with `dayjs(date).startOf('month')`, and with `numberOfColumns={n}` load `n` months.
   Without `hideOutsideDates`, the grid also shows days of neighbouring months.
+- **Wider day cells take the header with them.** The header is sized for the default cells:
+  36px previous/next controls and a maximum width of eight controls. Cells widened with
+  `width` on `classNames.day` (room for a price or an icon) leave the header narrower than the
+  grid. Use `size` (`xs`–`xl`) when a preset fits: it scales days, weekdays and header together,
+  but also enlarges the day number. For a custom width, set `--dch-control-size` on
+  `classNames.calendarHeader` to the same value as the day width, including any media query.
+- **A toolbar outside the calendar looks like the calendar header.** Prefer the calendar's own
+  header (`headerControlsOrder` reorders it) and put extra controls (Today, a legend) in a row
+  above it. When your toolbar replaces the header (hidden with `classNames.calendarHeader`, the
+  date driven by `useCalendar`), previous/next are
+  `ActionIcon variant="default"` with the calendar's cell size (`size={36}` at `size="sm"`), the
+  label uses the header's weight and size (`fw="var(--mantine-font-weight-medium)"`, `size="sm"`),
+  and Today is `Button variant="default" size="xs"`. Default-size buttons next to a 36px grid look
+  oversized.
 - **`static` is display only.** It turns days into `div`s with no keyboard support and drops the
   grid role. Interactive calendars stay non-static, even if clicks only open details. A standalone
   `Month` (outside `Calendar`) has no arrow-key navigation either: an interactive grid is a
