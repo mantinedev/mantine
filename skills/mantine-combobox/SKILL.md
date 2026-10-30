@@ -185,11 +185,26 @@ colors, sizes and the input + button row come from there.
 - **A pick that leaves the user in the field keeps the dropdown open.** When an option continues
   the input instead of finishing it (a filter key that now needs a value, a token after which the
   next one is typed, a folder whose subfolders come next, any multi-value input), the dropdown
-  stays open with the next list, for keyboard and mouse picks alike, and the first option of the
-  new list is highlighted, so Enter, Tab or ArrowRight continue without an extra ArrowDown. The
-  new options exist only after the next render: highlight them in an effect keyed on what the
-  list shows (`useEffect(() => { if (combobox.dropdownOpened) combobox.selectFirstOption(); },
-  [listKey])`), not right after `setState`. Only a pick that completes the value closes it.
+  stays open with the next list, for keyboard and mouse picks alike. Only a pick that completes
+  the value closes it.
+- **Highlight the first option only while the text cannot be committed as typed.** When the text
+  is incomplete (`priority:` waiting for a value, `fri 5` that only a suggestion turns into a
+  date), the first option is highlighted so Enter takes it. When the text is already a complete
+  value (a finished token in a search, an existing folder path), nothing is highlighted: Enter
+  submits the form or runs the search and Tab leaves the field; ArrowDown, ArrowRight or `/`
+  continue into the list. A highlight that is always on makes Enter drill one level deeper and
+  Tab complete instead of moving on, so the user saves somewhere they did not mean to. Decide in
+  an effect keyed on the text (the new options exist only after the next render):
+  `useEffect(() => { if (!combobox.dropdownOpened) return; isComplete(text) ?
+  combobox.resetSelectedOption() : combobox.selectFirstOption(); }, [text])`.
+- **Enter is never ignored silently.** An input that cannot commit what was typed (a date parser,
+  a picker with a fixed list) takes the highlighted suggestion on Enter, or shows the error it
+  would show on blur. Typed text that does nothing on Enter while suggestions are visible reads
+  as a broken field.
+- **Every options list scrolls inside a height cap.** Wrap options in `Combobox.ScrollArea` with
+  `mah` of about 300px (or `floatingHeight="viewport"`) even when today's data is short: lists
+  grow, and on a phone the on-screen keyboard takes half the screen, so a 600px dropdown leaves
+  four options visible and makes the user scroll the page instead of the list.
 - **Backspace in an empty text part removes the last pill or token whole**, like `MultiSelect`
   and `TagsInput`. It never turns the token back into editable text.
 - **Options keep their own labels.** An option shows the label defined for it, with the same

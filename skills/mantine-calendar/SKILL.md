@@ -202,6 +202,29 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   days and has no maximum length. Limit the second pick while the first is set
   (`excludeDate` that reads `value[0]`), and validate the completed range in `onChange`: reject it
   by setting a new value (`[clickedDate, null]` or `[null, null]`), not by ignoring the call.
+- **A pending first pick never traps the user.** While the second end is pending, a click on a
+  day that cannot end the range but is a valid start starts a new range there (`[clickedDate,
+  null]`), and a click before the first day picks backwards. Limits on the second pick shade days
+  instead of disabling them when disabling would leave no way to choose another start.
+- **Every limit and every cell look is explained next to the calendar.** A maximum length,
+  minimum stay or quota that disables days is stated as text while it applies ("Up to 366
+  days"). Every look a cell can take (crossed out, dimmed, outlined, shaded, marked) has a legend
+  entry, and each legend swatch looks exactly like the cell. Markers you add never reuse a
+  built-in look (the today border, selected, in-range, weekend): drop `highlightToday` or pick
+  another style. States that must be told apart differ by more than the dash pattern of a 1px
+  border.
+- **Rules about the picked range show their error when the range is completed.** Validate in
+  `onChange` and show the error right away; a summary (working days, total price, balance) never
+  shows totals for a value that will be rejected on submit.
+- **Icons keep their meaning in both color schemes.** An icon that shows light or intensity
+  (moon phase, fill level) never paints the bright part with the dark ink of light mode; check
+  the legend and cells in both schemes.
+- **Compact month grids stay readable.** Small months in a year overview use one-letter weekday
+  labels (`weekdayFormat={(date) => dayjs(date).format("dd").charAt(0)}`, or `size="xs"`) and are checked at their
+  narrowest column. On phones the interactive panel (a picker, the details of the picked week)
+  comes before a long overview, or the overview gets shorter (fewer months, collapsible).
+- **Stacked layouts keep the task order.** When panels stack on phones, the control a user must
+  use first comes first, and an error caused by a click appears next to the clicked control.
 - **Content added by `renderDay` is invisible to screen readers.** Each day has an
   `aria-label`, which overrides its content. Every price, count or status you render must also be
   in `getDayAriaLabel`.

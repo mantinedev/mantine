@@ -262,6 +262,34 @@ The selectors are `weekViewBackgroundEvent`, `monthViewBackgroundEvent`,
   the rejection before letting go. A check that only runs in `onEventDrop` or
   `onExternalEventDrop` surprises the user after the drop; report the reason in
   `onEventPlacementRejected`.
+- **On phones the calendar gets the whole width.** A side panel next to the calendar moves above
+  or below it (or into a `Drawer` opened from the header) below `md`; the page never scrolls
+  sideways. Resources views shrink their label columns on phones (a short name, details in a
+  `Tooltip`) so the time grid keeps most of the width, or switch to a per-resource list of the
+  day. Check every view at 390px.
+- **Every view reaches every period that has data.** A custom header (`renderHeader`, a
+  standalone `MobileMonthView`) keeps previous/next controls, and a year or month button in it
+  is wired (`onYearClick`). A view whose user cannot get to next week is broken, not minimal.
+- **A slot width that answers the question on one screen.** A week of rooms or shifts is an
+  overview: use day-granular views (`ResourcesMonthView`) or slots narrow enough that the week
+  fits, not 30-minute slots that show six hours per screen. A one-day program with parallel
+  tracks reads better as vertical time with tracks as columns. Content that continues
+  off-screen keeps its scrollbar visible.
+- **Event bodies are designed for the smallest event.** In month cells and short events show one
+  line with the identifying text first; icons only when the title still fits, a second line only
+  when the box is tall enough for it. Two events that both read "Year in r…" are unidentifiable.
+- **The past is not bookable.** Booking and planning calendars reject new or moved items before
+  now (`canDropEvent`, the slot click handler, the form's validation) and shade past time
+  (background events or `getTimeSlotProps`).
+- **Today is marked in every view.** Pass `highlightToday` to `WeekView` (off by default); month
+  and resources views mark today on their own.
+- **Draggable palettes are the same in every view.** The templates a user drags in (shifts,
+  drafts) and their color legend do not change between week and month; a view-specific item is
+  added to the palette, never swapped in for it. Anything created by drag can also be created
+  without it (a button or a slot click that opens the form).
+- **Personal selections show where items are browsed.** Talks added to "My agenda", favorites,
+  assignments: mark the event itself in the grid (a check icon, a border), not only in a
+  separate list.
 
 ## Rules
 

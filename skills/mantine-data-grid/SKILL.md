@@ -310,6 +310,50 @@ hierarchy and surfaces come from there.
   (nested buttons): for a different menu, disable sorting on that column or use
   `meta.disableColumnMenu` and put the menu next to the grid.
 
+## UX rules
+
+- **Selection survives search, filters, sorting and pages.** People select a row, search for
+  another and select it too: clearing the selection when the query changes throws away their
+  work. Clear it only after a bulk action finishes or from an explicit "Clear selection".
+  Rows selected but filtered out still count in the selection bar ("3 selected, 1 hidden by
+  filters").
+- **The bar for selected rows sits on the screen, not at the end of the grid.** A grid taller than
+  the screen pushes `DataGrid.SelectionBar floating` below the fold, where nobody sees it. For
+  grids longer than one screen use an `ActionBar` (fixed to the bottom of the viewport) driven by
+  the selection; menus and popovers inside it use `floatingStrategy="fixed"`.
+- **Every grid has a phone layout.** At 390px a grid shows the identifying column and the one or
+  two values people come for, nothing else. Use `listView="cards"` with `renderListItem`, or hide
+  secondary columns with `columnVisibility` below `sm`. Columns pushed off-screen into a
+  horizontal scroll are not a phone layout.
+- **Pinned columns take at most half of the narrowest screen.** Pinned columns never scroll, so
+  pinning SKU and Name (430px) on a 390px screen hides every other column. Keep pinned widths
+  under about 180px together, or unpin below `sm`.
+- **Default widths fit the content area.** The sum of the default column widths fits the width the
+  grid has at 1280px (about 900px inside an app layout). The column that holds the main content
+  (message, description, name) takes the leftover width; identifiers, dates and numbers get just
+  enough for their values. A header fits its label plus the sort icon: "Find num…" is a width bug.
+  Horizontal scrolling is for grids that are wide by nature (spreadsheets, many metrics), not
+  for six columns.
+- **Editable cells show that they are editable.** Nothing tells a user that double-click edits a
+  cell. Give editable cells a hover style (`cursor: text`, a subtle border or background on
+  `td[data-editable]`) and a short hint in the toolbar or the empty selection bar ("Double-click a
+  cell to edit"); when editing is the page's main job, use `editTrigger: 'click'`.
+- **Grouped columns are hidden while grouped.** The group row already shows the trench and the
+  layer: repeating them in every leaf row wastes two columns. Hide the grouped columns
+  (`columnVisibility`) while the grouping is on and show them again when it is off.
+- **Sorting the user did not pick is not shown as theirs.** Ordering groups by depth or rows by a
+  default key goes into the data or into `initialState.sorting` the user can change. A sort that is
+  re-added on every change shows arrows in headers the user never clicked and cannot remove.
+- **One page needs no pagination.** Page buttons for a single page are noise: pass
+  `pagination={store.table.getPageCount() > 1 ? 'pages' : 'none'}` to `DataGrid.Footer`, so the
+  footer keeps only the row count until a second page exists.
+- **Tree and group rows line up with their text.** Leaf rows of a tree have no chevron: their label
+  starts where the parent's label starts after its indent, not after an empty chevron slot.
+- **Toolbars and sticky rows are checked at 390px.** The search input keeps a minimum width
+  (about 200px) and takes a row of its own on phones; secondary actions (export, expand all,
+  reset layout) move into a `Menu`. A sticky header or total row on a short grid must not cover
+  rows: give the grid a `height` that leaves the last row visible above the sticky footer.
+
 ## Coming from TanStack Table v8
 
 `table.getState()` → `store.table.store.state` or the store getters; `sortingFn` → `sortFn`;

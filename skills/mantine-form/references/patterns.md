@@ -167,8 +167,10 @@ const handleErrors = (errors: FormErrors) => {
 
 ## Error summary
 
-Id: `ValidateOnBlur`. A summary component takes the `form` object, not separate props, and is
-rendered between the last field and the submit button. Each entry focuses its field:
+Id: `ValidateOnBlur`. Every form longer than one screen or split into steps has one, including
+forms generated from a schema. A summary component takes the `form` object, not separate props,
+and is rendered above the fields (the same placement and look as the mantine-ui rule "Long forms
+get an error summary"): a red `Alert`, each entry a red link that focuses its field:
 
 ```tsx
 function ErrorSummary<Values>({
@@ -196,6 +198,7 @@ function ErrorSummary<Values>({
               component="button"
               type="button"
               size="sm"
+              c="red"
               onClick={() => form.getInputNode(path)?.focus()}
             >
               {labels[path] ?? path}
@@ -1052,15 +1055,20 @@ the pending path and focuses it in `Accordion.Panel onTransitionEnd`.
 
 Id: `FormInModal`. The form lives in the modal content: the component rendered as `children`
 owns its `useForm`, and `useModal` remounts its content on every `open()`, so every opening starts
-clean and nothing is reset. `useModalCloseGuard`
-keeps the modal open while submitting; the function it returns closes through the guard and is
-used for Cancel. `modal.close()` is not guarded, so the save handler can close while
-`form.submitting` is still true:
+clean and nothing is reset. `useModalCloseGuard` guards every close path (close button,
+Escape, overlay click, swipe): it keeps the modal open while submitting and asks before a dirty
+form is thrown away, so a half-filled form is never lost to a stray Escape (`confirmDiscard`
+returns a promise of the answer, from a small confirmation modal stacked on top or from
+`window.confirm`). The function it
+returns closes through the guard and is used for Cancel. `modal.close()` is not guarded, so the
+save handler can close while `form.submitting` is still true:
 
 ```tsx
 function UserForm({ user, isNew, onSave }: UserFormProps) {
   const form = useForm<User>({ initialValues: user, validate: USER_RULES });
-  const closeModal = useModalCloseGuard(() => !form.submitting);
+  const closeModal = useModalCloseGuard(
+    () => !form.submitting && (!form.isDirty() || confirmDiscard())
+  );
 
   const handleSubmit = async (values: User) => {
     onSave(await saveUser(values));

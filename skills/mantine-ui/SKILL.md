@@ -69,7 +69,8 @@ component you are about to use, then write the UI.
   the last pill whole); never bordered rows with trash icons. See [inputs](references/components/inputs.md#values-collected-one-at-a-time).
 - **Dates are typed first.** `MaskedDateInput` for a single date and `MaskedDateInput withTime`
   for a moment; `DatePickerInput` only for dates found by browsing a calendar and for ranges
-  (`numberOfColumns={2}`); never a date input next to a `TimeInput`, never day / month / year
+  (two months from `sm` up, one on phones: `numberOfColumns={useMatches({ base: 1, sm: 2 })}`);
+  never a date input next to a `TimeInput`, never day / month / year
   selects. See [date-pickers](references/components/date-pickers.md).
 - **The submit button is never disabled.** Submit validates and shows errors; `loading` is the
   only state. Validation runs on submit, not while the user is still in the field: a value with
@@ -209,6 +210,31 @@ component you are about to use, then write the UI.
   background, even as `-text` tokens: pick orange, or
   `light-dark(var(--mantine-color-orange-text), var(--mantine-color-yellow-text))` when the
   dark scheme should stay yellow. Yellow backgrounds with dark text are fine.
+- **Warnings are yellow, errors are red.** A warning level, badge or alert uses `color="yellow"`
+  (filled badges get `autoContrast` for dark text); orange reads as a third, undefined severity
+  next to red. A breached soft rule (overtime, an overlap the user chose, a past date they may
+  keep) is a warning; red is for what blocks saving or failed. Icons and text follow the rule above.
+- **Alarm colors need a threshold.** Red text or a warning icon on every value above zero (a
+  +0.2% overrun) flags half the rows, and the ones that matter stop standing out. Color and icons
+  mark values past a threshold that calls for action; values below it are plain text.
+- **Scrolling regions use `ScrollArea`.** A panel, list, sidebar or table body with its own scroll
+  uses `ScrollArea` (or `ScrollArea.Autosize` for a max height), not `overflow: auto` with the
+  native scrollbar. Components that scroll by themselves (virtualized lists, `Combobox` options
+  through `Combobox.Options` in a `ScrollArea.Autosize`) follow the same look.
+- **Every layout is checked at 390px.** Toolbars wrap by priority: the search input keeps a
+  minimum width (about 200px) and takes its own row, secondary actions go into a `Menu`. Nothing
+  scrolls the page sideways, and fixed or sticky bars never cover the content they belong to.
+- **Responsive overrides come after the base rule.** A `@media` block placed before the
+  declaration it overrides loses to it (same specificity, later wins), so the grid never stacks.
+  Nest the media query inside the rule or put it after. When the caption row of a grid of inputs
+  is hidden on phones, every stacked input gets its own visible label.
+- **Bars keep their buttons whole.** In an `ActionBar` or any floating bar, the message wraps or
+  truncates and the buttons keep their full width; on phones shorten the message to a count
+  ("3 sections changed").
+- **Feedback never covers the bar it is about.** A notification about a failed save from a fixed
+  bottom bar lands on top of that bar on phones and hides the button needed to retry. Show the
+  error inline at the fields (with focus on the first one) or inside the bar; a notification, if
+  any, goes to a position that does not overlap the bar.
 - **A drag handle means "drag from here only".** Render a grip icon only when dragging starts
   from the handle and the rest of the item does something else (click opens it, text is
   selectable). An item that is draggable as a whole has no handle; give it `cursor: grab`.

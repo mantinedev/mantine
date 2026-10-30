@@ -24,7 +24,8 @@ Rules:
 - **Limit instead of validating.** `minDate={new Date()}` for "today or later", `maxDate` for
   past-only dates, `excludeDate` for days that cannot be chosen; a range input gets `minDate`
   from the other end of the period. The error message is for what the limits cannot prevent.
-- Ranges show two months (`numberOfColumns={2}`) so most periods need no month switching.
+- Ranges show two months from `sm` up (`numberOfColumns={useMatches({ base: 1, sm: 2 })}`) so most
+  periods need no month switching; on phones two months are wider than the screen, so one.
 - Set `valueFormat` to a readable format for display on picker inputs (`"MMMM D, YYYY"`); the
   value itself is a `YYYY-MM-DD` string (`YYYY-MM-DD HH:mm:ss` with time).
 - Placeholder names the action: `placeholder="Pick a date"`, `placeholder="Start year – end year"`.
