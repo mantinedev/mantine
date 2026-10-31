@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Group, Modal } from '@mantine/core';
+import { Button, Group, Modal, ScrollArea } from '@mantine/core';
 import {
   type CustomColor,
   DEFAULT_COLOR_OPTIONS,
@@ -77,7 +77,12 @@ function ModalContent({ name, initial, submitLabel, onSubmit, onClose }: ModalCo
 
 export function ColorsGeneratorModal({ opened, onClose, ...others }: ColorsGeneratorModalProps) {
   return (
-    <Modal.Root opened={opened} onClose={onClose} fullScreen>
+    <Modal.Root
+      opened={opened}
+      onClose={onClose}
+      fullScreen
+      scrollAreaComponent={ScrollArea.Autosize}
+    >
       <Modal.Overlay />
       <Modal.Content>
         <Modal.Header>
