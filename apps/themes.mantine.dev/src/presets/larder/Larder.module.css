@@ -8,11 +8,11 @@
 
 .body {
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr) 296px;
+  grid-template-columns: 280px minmax(0, 1fr) 296px;
   min-height: 0;
 
   @container preset (max-width: 1000px) {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 264px minmax(0, 1fr);
   }
 
   @container preset (max-width: 760px) {

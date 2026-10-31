@@ -12,15 +12,15 @@
 }
 
 .status {
-  --larder-sc-padding-x: 3px;
+  --larder-sc-padding-x: 2px;
 
   @container preset (max-width: 1000px) {
-    --sc-font-size: var(--mantine-font-size-xs);
+    --sc-font-size: 12px;
   }
 }
 
 .count {
-  margin-inline-start: 3px;
+  margin-inline-start: 1px;
   font-size: var(--mantine-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
