@@ -1,47 +1,89 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { Button, Container, Group, Stack, Stepper, Title } from '@mantine/core';
-import { useForm, type FormErrors } from '@mantine/form';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeftIcon, ArrowRightIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
+import {
+  ActionIcon,
+  Button,
+  Container,
+  Group,
+  Stack,
+  Stepper,
+  Text,
+  Title,
+  useMantineColorScheme,
+} from '@mantine/core';
+import { useForm } from '@mantine/form';
+import { randomId } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { AvailabilityStep } from './AvailabilityStep';
 import { ExperienceStep } from './ExperienceStep';
 import { PersonalStep } from './PersonalStep';
 import { ReviewStep } from './ReviewStep';
-import { StepErrorSummary } from './StepErrorSummary';
-import type { JobApplication, JobApplicationValues } from './types';
-import { getStepPaths, INITIAL_VALUES, REVIEW_STEP, RULES, STEPS } from './validation';
+import type { JobApplicationValues } from './types';
+import { emptyPosition, rules } from './validation';
+import classes from './JobApplicationForm.module.css';
 
-interface JobApplicationFormProps {
-  onSubmit?: (application: JobApplication) => void | Promise<void>;
-}
+const steps = [
+  { label: 'Personal', description: 'Your details' },
+  { label: 'Experience', description: 'Your work' },
+  { label: 'Availability', description: 'Your plans' },
+  { label: 'Review', description: 'Final check' },
+];
 
-export function JobApplicationForm({ onSubmit }: JobApplicationFormProps) {
+export function JobApplicationForm() {
   const [active, setActive] = useState(0);
   const [furthest, setFurthest] = useState(0);
-  const [showSummary, setShowSummary] = useState(false);
   const addPositionRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<string | null>(null);
-
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
   const form = useForm<JobApplicationValues>({
     name: 'job-application',
-    initialValues: INITIAL_VALUES,
-    validateInputOnBlur: ['email', 'linkedin'],
-    validate: RULES,
+    initialValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      linkedin: '',
+      currentTitle: '',
+      yearsOfExperience: '',
+      positions: [emptyPosition(randomId())],
+      startDate: null,
+      salary: '',
+      workMode: '',
+      notes: '',
+    },
+    validate: rules,
   });
 
-  const focusField = (path: string) => {
-    if (path === 'positions') {
+  const getStepFields = (step: number) =>
+    step === 0
+      ? ['firstName', 'lastName', 'email', 'linkedin']
+      : step === 1
+        ? [
+            'currentTitle',
+            'yearsOfExperience',
+            'positions',
+            ...form
+              .getValues()
+              .positions.flatMap((_, index) => [
+                `positions.${index}.company`,
+                `positions.${index}.title`,
+                `positions.${index}.years`,
+              ]),
+          ]
+        : ['startDate', 'workMode', 'notes'];
+
+  const focusField = (field: string) => {
+    if (field === 'positions') {
       addPositionRef.current?.focus();
-      return;
+    } else {
+      const node = form.getInputNode(field);
+      const focusTarget = node?.matches('input, button, textarea')
+        ? node
+        : node?.querySelector<HTMLElement>('input:not([type="hidden"]), button, textarea');
+      focusTarget?.focus();
     }
-    // Radio.Group and picker inputs put data-path on a wrapper, focus the control inside it
-    const node = form.getInputNode(path);
-    const control = node?.matches('input, textarea, button')
-      ? node
-      : node?.querySelector<HTMLElement>('input, textarea, button');
-    (control ?? node)?.focus();
   };
 
-  // Fields of a step are mounted only after the step renders
   useEffect(() => {
     if (pendingFocus.current) {
       focusField(pendingFocus.current);
@@ -49,125 +91,149 @@ export function JobApplicationForm({ onSubmit }: JobApplicationFormProps) {
     }
   });
 
-  const showStepWithError = (step: number, path: string) => {
-    setShowSummary(true);
-    if (step === active) {
-      focusField(path);
-    } else {
-      pendingFocus.current = path;
-      setActive(step);
-    }
-  };
-
-  // Every field of the step is validated so that all of its errors show at once
-  const validateStep = (step: number) => {
-    const invalidPaths = getStepPaths(step, form.getValues()).filter(
-      (path) => form.validateField(path).hasError
-    );
-    return invalidPaths[0] ?? null;
-  };
-
   const goTo = (target: number) => {
+    if (target > furthest + 1) {
+      return;
+    }
+
     for (let step = active; step < target; step += 1) {
-      const invalidPath = validateStep(step);
-      if (invalidPath) {
-        showStepWithError(step, invalidPath);
+      const fields = getStepFields(step);
+      const invalid = fields.filter((field) => form.validateField(field).hasError);
+
+      if (invalid.length > 0) {
+        if (step === active) {
+          focusField(invalid[0]);
+        } else {
+          pendingFocus.current = invalid[0];
+          setActive(step);
+        }
         return;
       }
     }
-    setShowSummary(false);
+
     setActive(target);
     setFurthest((current) => Math.max(current, target));
   };
 
-  const handleSubmit = async ({
-    phoneDisplay: _phoneDisplay,
-    ...application
-  }: JobApplicationValues) => {
-    await onSubmit?.(application);
+  const nextStep = () => {
+    goTo(active + 1);
+  };
+
+  const submit = (values: JobApplicationValues) => {
     notifications.show({
       title: 'Application submitted',
-      message: `${application.firstName} ${application.lastName} · ${application.currentTitle}`,
+      message: `Thanks, ${values.firstName}. We’ll be in touch.`,
     });
     form.reset();
-    setShowSummary(false);
     setActive(0);
     setFurthest(0);
   };
 
-  const handleErrors = (errors: FormErrors) => {
-    const values = form.getValues();
-    for (let step = 0; step < REVIEW_STEP; step += 1) {
-      const invalidPath = getStepPaths(step, values).find((path) => errors[path]);
-      if (invalidPath) {
-        showStepWithError(step, invalidPath);
-        return;
-      }
-    }
-  };
-
-  const submit = form.onSubmit(handleSubmit, handleErrors);
-
-  // Enter in a field of an earlier step moves to the next step instead of submitting
-  const handleFormSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    if (active === REVIEW_STEP) {
-      submit(event);
-    } else {
-      event.preventDefault();
-      goTo(active + 1);
-    }
-  };
-
-  const stepErrors = showSummary
-    ? getStepPaths(active, form.getValues())
-        .filter((path) => form.errors[path])
-        .map((path) => ({ path, message: form.errors[path] }))
-    : [];
-
-  const stepContent = [
-    <PersonalStep key="personal" form={form} />,
-    <ExperienceStep key="experience" form={form} addPositionRef={addPositionRef} />,
-    <AvailabilityStep key="availability" form={form} />,
-    <ReviewStep key="review" form={form} onEdit={goTo} />,
-  ];
-
   return (
-    <Container size="sm" py="xl">
-      <Title order={2} c="var(--mantine-color-bright)" mb="xl">
-        Job application
-      </Title>
-      <form onSubmit={handleFormSubmit} noValidate>
-        <Stepper active={active} onStepClick={goTo}>
-          {STEPS.map((label, index) => (
-            <Stepper.Step
-              key={label}
-              label={label}
-              allowStepSelect={index <= furthest && index !== active}
+    <div className={classes.page}>
+      <header className={classes.header}>
+        <Container size="lg" py="md">
+          <Group justify="space-between">
+            <Text className={classes.brand} size="lg">
+              northstar<span aria-hidden="true">.</span>
+            </Text>
+            <ActionIcon
+              variant="default"
+              size="lg"
+              aria-label={colorScheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark')}
             >
-              <Stack mt="xl">
-                <StepErrorSummary errors={stepErrors} onSelect={focusField} />
-                {stepContent[index]}
-              </Stack>
-            </Stepper.Step>
-          ))}
-        </Stepper>
+              {colorScheme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}
+            </ActionIcon>
+          </Group>
+        </Container>
+      </header>
 
-        <Group justify={active > 0 ? 'space-between' : 'flex-end'} mt="xl">
-          {active > 0 && (
-            <Button variant="default" onClick={() => goTo(active - 1)}>
-              Back
-            </Button>
-          )}
-          <Button
-            type="submit"
-            loading={form.submitting}
-            // Keeps focus in the field until the click completes, so its blur error does not shift the button
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            {active === REVIEW_STEP ? 'Submit application' : 'Next'}
-          </Button>
-        </Group>
-      </form>
-    </Container>
+      <Container size="lg" py={{ base: 'xl', sm: 56 }}>
+        <div className={classes.form}>
+          <Stack gap="xl">
+            <div className={classes.intro}>
+              <Text size="xs" fw={700} tt="uppercase" lts="0.12em" mb="xs">
+                Careers at Northstar
+              </Text>
+              <Title order={1}>Tell us about yourself</Title>
+              <Text size="sm" mt="xs">
+                Take a few minutes to apply. You can review your answers before submitting.
+              </Text>
+            </div>
+
+            <div className={classes.stepper}>
+              <Stepper active={active} onStepClick={goTo} size="sm">
+                {steps.map((step, index) => (
+                  <Stepper.Step
+                    key={step.label}
+                    aria-label={`${index + 1} ${step.label} ${step.description}`}
+                    label={step.label}
+                    description={step.description}
+                    allowStepSelect={index <= furthest && index !== active}
+                  />
+                ))}
+              </Stepper>
+            </div>
+
+            <form
+              onSubmit={active === 3 ? form.onSubmit(submit) : (event) => event.preventDefault()}
+              noValidate
+            >
+              <Stack gap="xl">
+                <section className={classes.panel} aria-labelledby="step-heading">
+                  <Title order={2} size="h3" id="step-heading">
+                    {steps[active].label}
+                  </Title>
+                  <Text size="sm" mb="lg" mt={4}>
+                    {active === 0 && 'How can we reach you?'}
+                    {active === 1 && 'Share the work that brought you here.'}
+                    {active === 2 && 'Tell us when and how you’d like to work.'}
+                    {active === 3 && 'Make sure everything looks right.'}
+                  </Text>
+                  {active === 0 && <PersonalStep form={form} />}
+                  {active === 1 && <ExperienceStep form={form} addRef={addPositionRef} />}
+                  {active === 2 && <AvailabilityStep form={form} />}
+                  {active === 3 && <ReviewStep form={form} onEdit={goTo} />}
+                </section>
+
+                <Group
+                  justify={active === 0 ? 'flex-end' : 'space-between'}
+                  className={classes.footer}
+                >
+                  {active > 0 && (
+                    <Button
+                      type="button"
+                      variant="default"
+                      leftSection={<ArrowLeftIcon size={16} />}
+                      onClick={() => setActive(active - 1)}
+                    >
+                      Back
+                    </Button>
+                  )}
+                  {active < 3 ? (
+                    <Button
+                      key="next"
+                      type="button"
+                      rightSection={<ArrowRightIcon size={16} />}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        nextStep();
+                      }}
+                    >
+                      Next
+                    </Button>
+                  ) : (
+                    <Button key="submit" type="submit" loading={form.submitting}>
+                      Submit application
+                    </Button>
+                  )}
+                </Group>
+              </Stack>
+            </form>
+          </Stack>
+        </div>
+      </Container>
+    </div>
   );
 }

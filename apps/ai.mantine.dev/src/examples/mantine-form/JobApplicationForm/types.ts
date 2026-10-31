@@ -1,7 +1,5 @@
 import type { UseFormReturnType } from '@mantine/form';
 
-export type WorkMode = 'remote' | 'hybrid' | 'on-site';
-
 export interface Position {
   id: string;
   company: string;
@@ -14,17 +12,14 @@ export interface JobApplicationValues {
   lastName: string;
   email: string;
   phone: string;
-  phoneDisplay: string;
   linkedin: string;
   currentTitle: string;
   yearsOfExperience: number | string;
   positions: Position[];
   startDate: string | null;
   salary: number | string;
-  workMode: WorkMode | '';
+  workMode: 'remote' | 'hybrid' | 'onsite' | '';
   notes: string;
 }
 
-export type JobApplication = Omit<JobApplicationValues, 'phoneDisplay'>;
-
-export type JobApplicationFormType = UseFormReturnType<JobApplicationValues>;
+export type ApplicationForm = UseFormReturnType<JobApplicationValues>;

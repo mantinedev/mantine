@@ -1,22 +1,23 @@
-import type { Ref } from 'react';
-import { Button, Group, Input, NumberInput, Stack, Text, TextInput } from '@mantine/core';
+import { Button, Input, NumberInput, Stack, Text, TextInput } from '@mantine/core';
+import { randomId } from '@mantine/hooks';
 import { PositionRow } from './PositionRow/PositionRow';
-import type { JobApplicationFormType } from './types';
-import { createPosition } from './validation';
+import type { ApplicationForm } from './types';
+import { emptyPosition } from './validation';
 
-interface ExperienceStepProps {
-  form: JobApplicationFormType;
-  addPositionRef: Ref<HTMLButtonElement>;
-}
-
-export function ExperienceStep({ form, addPositionRef }: ExperienceStepProps) {
+export function ExperienceStep({
+  form,
+  addRef,
+}: {
+  form: ApplicationForm;
+  addRef: React.Ref<HTMLButtonElement>;
+}) {
   const positions = form.useWatchValue('positions');
 
   return (
-    <Stack>
+    <Stack gap="lg">
       <TextInput
         label="Current title"
-        placeholder="Current title"
+        placeholder="e.g. Product designer"
         withAsterisk
         {...form.getInputProps('currentTitle')}
       />
@@ -25,35 +26,37 @@ export function ExperienceStep({ form, addPositionRef }: ExperienceStepProps) {
         placeholder="Years of experience"
         min={0}
         max={50}
-        clampBehavior="strict"
+        clampBehavior="blur"
         allowNegative={false}
         allowDecimal={false}
         withAsterisk
-        maw={240}
         {...form.getInputProps('yearsOfExperience')}
       />
-      <Stack gap="xs">
-        <Input.Label required labelElement="div">
-          Previous positions
-        </Input.Label>
-        {positions.length > 0 ? (
-          positions.map((position, index) => (
-            <PositionRow key={position.id} form={form} index={index} />
-          ))
-        ) : (
-          <Text size="sm">No positions added</Text>
-        )}
-        {form.errors.positions && <Input.Error>{form.errors.positions}</Input.Error>}
-        <Group>
-          <Button
-            ref={addPositionRef}
-            variant="default"
-            onClick={() => form.insertListItem('positions', createPosition())}
-          >
-            Add position
-          </Button>
-        </Group>
-      </Stack>
+      <div>
+        <Input.Label required>Previous positions</Input.Label>
+        <Text size="sm" mt={4} mb="md">
+          Add at least one role you’ve held.
+        </Text>
+        <Stack gap="lg">
+          {positions.map((position, index) => (
+            <PositionRow
+              key={position.id}
+              form={form}
+              index={index}
+              onRemove={() => form.removeListItem('positions', index)}
+            />
+          ))}
+        </Stack>
+        {form.errors.positions && <Input.Error mt="xs">{form.errors.positions}</Input.Error>}
+        <Button
+          ref={addRef}
+          variant="default"
+          mt="md"
+          onClick={() => form.insertListItem('positions', emptyPosition(randomId()))}
+        >
+          Add position
+        </Button>
+      </div>
     </Stack>
   );
 }
