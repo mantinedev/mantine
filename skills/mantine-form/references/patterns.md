@@ -677,7 +677,8 @@ form.watch('lines', ({ value, previousValue }) => {
 
 Id: `ListMinimum`. Store a stable id in every item (`randomId()` from `@mantine/hooks`) and use it
 as the React key. Use `formRootRule` for rules about the list itself, render its error with
-`Input.Error`, and label the list with `Input.Label`:
+`Input.Error`, and title the list with `Input.Label labelElement="div"` (not an unassociated
+HTML `label`):
 
 ```tsx
 const form = useForm<ProjectValues>({
@@ -732,7 +733,7 @@ const skills = form.getValues().skills.map((skill, index) => (
 ));
 
 <Stack gap="xs">
-  <Input.Label>Skills</Input.Label>
+  <Input.Label labelElement="div">Skills</Input.Label>
   {skills.length > 0 ? skills : <Text size="sm">No skills added</Text>}
   {form.errors.skills && <Input.Error>{form.errors.skills}</Input.Error>}
   <Group>

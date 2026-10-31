@@ -10,13 +10,14 @@
 - Destructive actions keep the default variant and color only the icon:
   `<IconTrash size={18} color="var(--mantine-color-red-text)" />` (`16` in `md`/`input-sm`).
 - **Drag handles** are `ActionIcon variant="default"` of the row size with `IconGripVertical`,
-  `aria-label="Reorder <item>"`, `style={{ cursor: 'grab' }}` through a class, and the dnd-kit
+  `aria-label="Reorder <item>"`, `cursor: grab` and `cursor: grabbing` while active or dragging
+  through a class, and the dnd-kit
   listeners/attributes spread on the `ActionIcon`. The handle must look exactly like the other
   controls of the row: same size, same variant. It is always the first element of the row, in a
   grid row and in a block header alike; duplicate and remove go last.
 - When the action sits beside an input that has a label, align it with the input, not the label:
-  reserve the label height (`<Input.Label>&nbsp;</Input.Label>` above the icon) or move the
-  action to the row header.
+  reserve the label height (`<Input.Label labelElement="div">&nbsp;</Input.Label>` above the
+  icon) or move the action to the row header.
 
 ```tsx
 <Group gap={6} wrap="nowrap">

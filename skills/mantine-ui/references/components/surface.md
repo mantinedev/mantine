@@ -19,6 +19,18 @@ lighter per level in dark mode and white in light mode. `Paper` is deprecated, u
   one `Group gap="sm" wrap="nowrap"`: drag handle, category `ThemeIcon`, two-line texts
   (`flex: 1; min-width: 0` through a class), then the actions in `Group gap={6}`. Everything in
   the row is the same `size` (`lg`). `radius="md"` is the default, leave it out.
+- **Type pickers are two-line choice cards**, not compact Button labels. Use a two-column
+  `SimpleGrid` on desktop (one column on phones). Each card is one accessible `UnstyledButton`
+  with a default border, a category-colored icon in `ThemeIcon variant="default"` on the left,
+  and a flex column on the right: title above a smaller description that may wrap. In a form with
+  `sm` inputs, use `sm` medium-weight titles, `xs` descriptions, `sm` padding and gap, and an
+  `lg` icon tile; avoid `md`/`lg` card padding or default-sized titles. Keep the
+  category's icon and color in one definition shared with its read-only list row. Do not put
+  two `Text` elements inside a regular `Button`: its label lays them out inline, losing the
+  title/description hierarchy. Give every card the same `min-height`, sized for the expected
+  longest description, so rows of the grid do not have different heights; allow unexpected text
+  to grow. When title plus description is taller than the icon tile, align the tile with the top
+  of the text block rather than centering it. See [theme-icon](theme-icon.md).
 - Read-only summaries (review steps, receipts) are `Surface withBorder` sections with a title row
   (`Title order={4}` + an `Edit` anchor) and label/value pairs in small text.
 - **A form sits on the page background by default.** A `Surface` card around it is a layout

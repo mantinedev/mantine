@@ -41,6 +41,18 @@ component you are about to use, then write the UI.
 - **Secondary text** (hints, counters, captions, summary labels) is smaller (`size="sm"` or
   `size="xs"`), never `c="dimmed"`. Important values (headline numbers, titles) use
   `c="var(--mantine-color-bright)"`.
+- **Trailing values in repeated rows align at the end.** Prices, amounts, counts and similar
+  right-side values share a right/end edge across the list, regardless of their digit count;
+  use `text-align: end` and tabular numerals rather than leaving each value start-aligned in
+  an auto-width column. See [text](references/components/text.md#trailing-values-in-rows).
+- **Nested form content follows the form's text rhythm.** A picker, option card or repeated row
+  inside a form with `sm` inputs uses `sm` primary text and `xs` secondary text, with compact
+  spacing; do not let default-sized text and roomy card padding make it look like a separate view.
+  See [text](references/components/text.md#text-rhythm-inside-forms) and
+  [surface](references/components/surface.md).
+- **Peer choice cards have a common height across the grid**, not just within each grid row.
+  Give each card a shared `min-height` that accommodates the expected wrapped text; let longer
+  or translated content grow rather than clipping it. See [surface](references/components/surface.md).
 - **Every input has a `placeholder`**: the label text, or a format example when it helps more
   (`you@example.com`, `YYYY`). This includes rich text editors (placeholder extension) and
   drop zones (the hint text).
@@ -48,6 +60,9 @@ component you are about to use, then write the UI.
   (`Dropzone`, `SegmentedControl`, `RichTextEditor`, a button with pills under it): without it the
   child sticks to the description. Decide by the installed types, not a version string: only when
   the prop is missing (9.x) wrap the child in a `div` with the margin instead.
+- **Standalone `Input.Label` is not an HTML label.** For a list or section with no single input,
+  set `labelElement="div"`; the default `<label>` would be unassociated. See
+  [inputs](references/components/inputs.md#non-input-controls-under-a-label).
 - **Radios and checkboxes stack.** A `Radio.Group` or `Checkbox.Group` with more than two
   options is a vertical `Stack gap="xs"`; a row holds two options at most. `SegmentedControl`
   (one choice) and `Chip.Group multiple` (several) are the horizontal forms for short words.
@@ -242,7 +257,9 @@ component you are about to use, then write the UI.
   any, goes to a position that does not overlap the bar.
 - **A drag handle means "drag from here only".** Render a grip icon only when dragging starts
   from the handle and the rest of the item does something else (click opens it, text is
-  selectable). An item that is draggable as a whole has no handle; give it `cursor: grab`.
+  selectable). The handle has `grab`/`grabbing` cursors; an item draggable as a whole has no
+  handle and gets those cursors on the item instead. See
+  [action-icon](references/components/action-icon.md).
 - **Category icons** (field types, statuses, kinds) are `ThemeIcon variant="default"` with the
   icon colored by a theme color per category, see [theme-icon](references/components/theme-icon.md).
 - **Icons** come from the icon library already in the project (`@tabler/icons-react` or

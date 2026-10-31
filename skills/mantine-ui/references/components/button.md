@@ -18,6 +18,9 @@
   the list it extends (left-aligned, `variant="default"`), never in the form footer; an action on
   the whole list (`Remove all`, `Sort`) goes above the list; `Cancel` stays in the footer next to
   the primary button, less prominent. The footer holds only actions on the whole form.
+- **Add buttons keep their intrinsic width** under a list or inside a wide form. When the parent
+  is a stretching `Stack`, use a left-aligned `Group` or `align-self: flex-start` on the button;
+  do not let a short `Add option` action fill the whole container.
 - Label is a verb in sentence case: `Submit application`, `Send invitations`, not `SUBMIT` or
   `Ok`.
 - **Buttons never shrink.** In a row with text (`Delete organization` with its explanation on

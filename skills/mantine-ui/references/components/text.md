@@ -17,6 +17,23 @@
 - Status colors go through tokens (`var(--mantine-color-red-text)`, `c="red"` is acceptable for
   short status text), never hex values.
 
+## Trailing values in rows
+
+In repeated rows with a leading name and a trailing price, amount, count or other comparable
+value, align the trailing text to the logical end so its last digit shares an edge across rows.
+Give the leading content the flexible column (`min-width: 0` for truncation), and use
+`text-align: end` and `font-variant-numeric: tabular-nums` on the trailing value. Apply the same
+end alignment to other trailing text on those rows; do not right-align the entire row or
+use `text-align: right` when the layout must support RTL.
+
+## Text rhythm inside forms
+
+Match nested controls to their parent form's input size. With `sm` inputs and labels, the title
+of a picker card or repeated item is `Text size="sm"` at the theme's medium weight, and its
+description is `size="xs"`. Do not use default-sized titles and `sm` descriptions inside an
+otherwise compact form; their larger type and line height make each card feel detached from the
+inputs. Pair the smaller text with compact padding and icon sizes, see [surface](surface.md).
+
 ## Two-line items
 
 A list row with a title and a detail line is two `Text` elements inside a wrapper with a class,

@@ -12,6 +12,8 @@ status. It is not a button; put actions in `ActionIcon`.
   barely visible as icon or text color on a light background.
 - Size matches the row: `size="lg"` with `lg` action icons and drag handles, `size="md"` in
   dense tables.
+- Beside a two-line text block taller than the tile, align the tile with the top of the text;
+  center it vertically only when the text block is no taller than the tile.
 - `radius="md"` is the default, leave it out. `light` and `filled` tiles are not used for
   categories: they compete with the primary button.
 - Decorative tiles are `aria-hidden`; give them an `aria-label` only when the icon is the only
