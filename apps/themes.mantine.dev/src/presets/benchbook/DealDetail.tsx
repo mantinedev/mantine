@@ -297,10 +297,10 @@ export function DealDetail({
             <ScrollArea scrollbars="x" type="never">
               <Tabs.List aria-label="Record sections">
                 <Tabs.Tab value="overview">Overview</Tabs.Tab>
-                <Tabs.Tab value="files" rightSection={String(deal.files.length)}>
+                <Tabs.Tab value="files" rightSection={deal.files.length}>
                   Files
                 </Tabs.Tab>
-                <Tabs.Tab value="emails" rightSection={String(deal.emails.length)}>
+                <Tabs.Tab value="emails" rightSection={deal.emails.length}>
                   Emails
                 </Tabs.Tab>
               </Tabs.List>

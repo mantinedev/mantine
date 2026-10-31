@@ -43,7 +43,8 @@ const SHADOWS_DARK = {
 
 export const theme = createTheme({
   primaryColor: 'plum',
-  primaryShade: { light: 6, dark: 5 },
+  primaryShade: { light: 6, dark: 4 },
+  autoContrast: true,
   black: '#17141e',
   colors: {
     plum: [
@@ -309,7 +310,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-default-border': 'var(--mantine-color-dark-4)',
       '--mantine-color-border': '#34323d',
       '--mantine-color-placeholder': 'var(--mantine-color-dark-2)',
-      '--mantine-color-plum-filled-hover': 'var(--mantine-color-plum-4)',
+      '--mantine-color-plum-filled-hover': 'var(--mantine-color-plum-3)',
       '--mantine-shadow-sm': SHADOWS_DARK.sm,
       '--mantine-shadow-md': SHADOWS_DARK.md,
       '--mantine-shadow-lg': SHADOWS_DARK.lg,
