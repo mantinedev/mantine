@@ -2,8 +2,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 52px;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  flex: none;
+  height: 49px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
   border-bottom: 1px solid var(--mantine-color-border);
 }
 
