@@ -597,23 +597,10 @@
   margin-top: var(--mantine-spacing-lg);
 }
 
-.toast {
+.snackbarRoot[data-position] {
   position: absolute;
-  z-index: 30;
-  inset-inline: 0;
-  bottom: calc(var(--mantine-spacing-md) * 1.25);
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  width: fit-content;
-  margin-inline: auto;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-sm)
-    var(--mantine-spacing-sm);
-  border-radius: 999px;
-  background: var(--mantine-color-bright);
-  color: var(--mantine-color-surface-panel);
-  font-size: var(--mantine-font-size-sm);
-  font-weight: var(--mantine-font-weight-medium);
-  white-space: nowrap;
-  box-shadow: var(--mantine-shadow-lg);
+
+  &[data-position='bottom-center'] {
+    bottom: calc(var(--mantine-spacing-md) * 1.25);
+  }
 }

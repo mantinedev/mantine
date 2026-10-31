@@ -21770,6 +21770,7 @@ __metadata:
     "@mantine/dates": "workspace:*"
     "@mantine/form": "workspace:*"
     "@mantine/hooks": "workspace:*"
+    "@mantine/notifications": "workspace:*"
     "@mantine/schedule": "workspace:*"
     "@mantinex/dev-icons": "workspace:*"
     "@mantinex/mantine-header": "workspace:*"

@@ -2,7 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-import { ThemeIcon, Transition } from '@mantine/core';
+import { ThemeIcon } from '@mantine/core';
+import { createNotificationsStore, Notifications, notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
 import { type ActivityEntry, type Deal, type DealFilter, initialDeals, STAGES } from './data';
@@ -15,6 +16,7 @@ import classes from './Benchbook.module.css';
 
 const FONTS_URL =
   'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap';
+const snackbarStore = createNotificationsStore();
 
 function filterDeals(deals: Deal[], filter: DealFilter, query: string) {
   const search = query.trim().toLowerCase();
@@ -40,18 +42,24 @@ function App() {
   const [tab, setTab] = useState<DetailTab>('overview');
   const [showDetail, setShowDetail] = useState(true);
   const [callOpened, setCallOpened] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const [toastOpened, setToastOpened] = useState(false);
-  const toastTimeout = useRef<number>(undefined);
   const nextId = useRef(0);
 
   const deal = deals.find((item) => item.id === selected) ?? deals[0];
 
   const showToast = (text: string) => {
-    setToast(text);
-    setToastOpened(true);
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToastOpened(false), 2600);
+    notifications.clean(snackbarStore);
+    notifications.show(
+      {
+        message: text,
+        icon: (
+          <ThemeIcon color="sage" radius="xl" size={22}>
+            <IconCheck size={14} stroke={2.5} />
+          </ThemeIcon>
+        ),
+        withCloseButton: false,
+      },
+      snackbarStore
+    );
   };
 
   const updateDeal = (update: (current: Deal) => Deal) => {
@@ -143,21 +151,15 @@ function App() {
 
       <LogCallModal opened={callOpened} onClose={() => setCallOpened(false)} onSave={saveCall} />
 
-      <Transition
-        mounted={toastOpened}
-        transition="pop"
-        duration={140}
-        onExited={() => setToast(null)}
-      >
-        {(styles) => (
-          <div className={classes.toast} style={styles} role="status">
-            <ThemeIcon color="sage" radius="xl" size={22}>
-              <IconCheck size={14} stroke={2.5} />
-            </ThemeIcon>
-            {toast}
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2600}
+        transitionDuration={140}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }
