@@ -24,7 +24,7 @@ describe('v9CssVariablesResolver', () => {
     expect(result.dark['--mantine-color-blue-subtle-color']).toBe('var(--mantine-color-blue-0)');
   });
 
-  it('v9 and v10 resolvers differ only in the light vars and the dark error/success colors', () => {
+  it('v9 and v10 resolvers differ only in the light vars and known dark semantic colors', () => {
     const v9 = v9CssVariablesResolver(DEFAULT_THEME);
     const v10 = defaultCssVariablesResolver(DEFAULT_THEME);
 
@@ -40,6 +40,7 @@ describe('v9CssVariablesResolver', () => {
       '--mantine-color-surface-page',
       '--mantine-color-surface-panel',
       '--mantine-color-surface-muted',
+      '--mantine-color-surface-input',
       '--mantine-color-border-subtle',
       '--mantine-color-hover-strong',
       '--mantine-color-active',
@@ -58,6 +59,8 @@ describe('v9CssVariablesResolver', () => {
     expect(v10Dark['--mantine-color-error']).toBe('var(--mantine-color-red-5)');
     expect(v9Dark['--mantine-color-success']).toBe('var(--mantine-color-teal-8)');
     expect(v10Dark['--mantine-color-success']).toBe('var(--mantine-color-teal-5)');
+    expect(v9Dark['--mantine-color-surface-input']).toBe('var(--mantine-color-surface-page)');
+    expect(v10Dark['--mantine-color-surface-input']).toBe('var(--mantine-color-dark-7)');
 
     const v9Light = v9.light as Record<string, string>;
     const v10Light = v10.light as Record<string, string>;
