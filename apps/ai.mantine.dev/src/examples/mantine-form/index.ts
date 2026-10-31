@@ -6,7 +6,7 @@ import type { EntryValues } from './ContentEntryForm/types';
 import type { ContentModelValues, ModelField } from './ContentModelForm/types';
 import type { InvoiceValues } from './InvoiceForm/types';
 import type { JobApplicationValues } from './JobApplicationForm/types';
-import type { RecurringEventValues } from './RecurringEventForm/types';
+import type { EventValues } from './RecurringEventForm/types';
 
 function dateInDays(days: number) {
   const date = new Date();
@@ -287,7 +287,7 @@ Write tests for the component.`,
     ),
     loadCode: () => import('./RecurringEventForm/code.json'),
     fill: async (filler) => {
-      filler.setValues<RecurringEventValues>('recurring-event', {
+      filler.setValues<EventValues>('recurring-event', {
         title: 'Design review',
         description: "Walk through the week's design proposals and decide what ships.",
         start: `${dateInDays(1)} 14:00:00`,
@@ -298,7 +298,7 @@ Write tests for the component.`,
         repeat: 'weekly',
         interval: 2,
         weekdays: ['TU', 'TH'],
-        monthlyBy: 'dayOfMonth',
+        monthlyBy: 'date',
         ends: 'after',
         count: 12,
         until: null,

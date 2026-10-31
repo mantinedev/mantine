@@ -1,67 +1,82 @@
-import { Select, SimpleGrid, Stack, Switch, Textarea, TextInput, Title } from '@mantine/core';
+import dayjs from 'dayjs';
+import { SimpleGrid, Stack, Switch, TextInput, Textarea, Select } from '@mantine/core';
 import { MaskedDateInput } from '@mantine/dates';
-import type { RecurringEventFormType } from './types';
-import { TIMEZONES } from './validation';
+import { TIMEZONES } from './recurrence';
+import type { EventForm } from './types';
 
-function segmentLabels(label: string) {
-  return {
-    dayInputLabel: `${label} day`,
-    monthInputLabel: `${label} month`,
-    yearInputLabel: `${label} year`,
-    hoursInputLabel: `${label} hours`,
-    minutesInputLabel: `${label} minutes`,
-  };
+interface EventFieldsProps {
+  form: EventForm;
+  onStartChange: (value: string | null) => void;
+  onEndChange: (value: string | null) => void;
+  onAllDayChange: (value: boolean) => void;
 }
 
-export function EventFields({ form }: { form: RecurringEventFormType }) {
+export function EventFields({
+  form,
+  onStartChange,
+  onEndChange,
+  onAllDayChange,
+}: EventFieldsProps) {
   const allDay = form.useWatchValue('allDay');
 
   return (
-    <Stack>
-      <Title order={3} c="var(--mantine-color-bright)">
-        Event
-      </Title>
-
-      <TextInput label="Title" placeholder="Title" withAsterisk {...form.getInputProps('title')} />
-
-      <Stack gap="xs">
-        <Switch label="All day" {...form.getInputProps('allDay', { type: 'checkbox' })} />
-        <SimpleGrid cols={{ base: 1, sm: 2 }}>
-          <MaskedDateInput
-            label="Start"
-            withTime={!allDay}
-            withAsterisk
-            {...segmentLabels('Start')}
-            {...form.getInputProps('start')}
-          />
-          <MaskedDateInput
-            label="End"
-            withTime={!allDay}
-            withAsterisk
-            {...segmentLabels('End')}
-            {...form.getInputProps('end')}
-          />
-        </SimpleGrid>
-      </Stack>
-
-      <Select
-        label="Timezone"
-        placeholder="Pick a timezone"
-        data={TIMEZONES}
-        allowDeselect={false}
-        withAsterisk
-        {...form.getInputProps('timezone')}
-      />
-
+    <Stack gap="md">
       <TextInput
-        label="Location"
-        placeholder="Room, address or link"
-        {...form.getInputProps('location')}
+        label="Title"
+        placeholder="Team design review"
+        withAsterisk
+        {...form.getInputProps('title')}
       />
-
+      <SimpleGrid cols={{ base: 1, sm: 2 }}>
+        <MaskedDateInput
+          label="Start"
+          dayPlaceholder="DD"
+          monthPlaceholder="MM"
+          yearPlaceholder="YYYY"
+          hoursInputLabel="Start hours"
+          minutesInputLabel="Start minutes"
+          withTime={!allDay}
+          withAsterisk
+          {...form.getInputProps('start')}
+          onChange={onStartChange}
+        />
+        <MaskedDateInput
+          label="End"
+          dayPlaceholder="DD"
+          monthPlaceholder="MM"
+          yearPlaceholder="YYYY"
+          hoursInputLabel="End hours"
+          minutesInputLabel="End minutes"
+          withTime={!allDay}
+          withAsterisk
+          minDate={form.getValues().start ? dayjs(form.getValues().start!).toDate() : undefined}
+          {...form.getInputProps('end')}
+          onChange={onEndChange}
+        />
+      </SimpleGrid>
+      <Switch
+        label="All day"
+        {...form.getInputProps('allDay', { type: 'checkbox' })}
+        onChange={(event) => onAllDayChange(event.currentTarget.checked)}
+      />
+      <SimpleGrid cols={{ base: 1, sm: 2 }}>
+        <Select
+          label="Timezone"
+          placeholder="Pick a timezone"
+          data={TIMEZONES}
+          withAsterisk
+          allowDeselect={false}
+          {...form.getInputProps('timezone')}
+        />
+        <TextInput
+          label="Location"
+          placeholder="Room or meeting link"
+          {...form.getInputProps('location')}
+        />
+      </SimpleGrid>
       <Textarea
         label="Description"
-        placeholder="What the event is about"
+        placeholder="What is this event about?"
         autosize
         minRows={3}
         maxRows={8}

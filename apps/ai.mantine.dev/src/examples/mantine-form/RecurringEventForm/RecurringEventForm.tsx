@@ -1,74 +1,182 @@
-import { useState } from 'react';
-import { Button, Code, Divider, Group, Input, Stack } from '@mantine/core';
-import { useForm, type FormErrors } from '@mantine/form';
+import dayjs from 'dayjs';
+import { useRef, useState } from 'react';
+import { Alert, Anchor, Button, Group, List, ScrollArea, Stack, Title } from '@mantine/core';
+import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { EventFields } from './EventFields';
-import { toPayload } from './payload';
-import { formatOccurrence, getOccurrences } from './recurrence';
+import { OccurrencePreview } from './OccurrencePreview';
+import {
+  getUpcomingOccurrences,
+  localDate,
+  serializeEvent,
+  TIMEZONES,
+  weekdayOf,
+} from './recurrence';
 import { RecurrenceFields } from './RecurrenceFields';
-import type { RecurringEventPayload, RecurringEventValues } from './types';
-import { useEventDefaults } from './use-event-defaults';
-import { FORM_NAME, getInitialValues, RULES } from './validation';
+import type { EventValues, Repeat } from './types';
+import { ERROR_LABELS, validateEvent } from './validation';
+import classes from './RecurringEventForm.module.css';
 
-interface RecurringEventFormProps {
-  onSubmit?: (payload: RecurringEventPayload) => void;
-}
-
-function getFirstOccurrence(values: RecurringEventValues, payload: RecurringEventPayload) {
-  const [first] = getOccurrences(values.start!, payload.recurrence, payload.exceptions, 1);
-  return first ? formatOccurrence(first, values.start!, values.allDay) : 'No occurrences';
-}
-
-export function RecurringEventForm({ onSubmit }: RecurringEventFormProps) {
-  const [submitted, setSubmitted] = useState<RecurringEventPayload | null>(null);
-
-  const form = useForm<RecurringEventValues, RecurringEventPayload>({
-    name: FORM_NAME,
-    initialValues: getInitialValues(),
-    validate: RULES,
-    transformValues: toPayload,
+export function RecurringEventForm() {
+  const [submitted, setSubmitted] = useState<ReturnType<typeof serializeEvent> | null>(null);
+  const endEdited = useRef(false);
+  const weekdaysEdited = useRef(false);
+  const savedTimes = useRef({ start: '09:00:00', end: '10:00:00' });
+  const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const form = useForm<EventValues>({
+    name: 'recurring-event',
+    initialValues: {
+      title: '',
+      description: '',
+      start: null,
+      end: null,
+      allDay: false,
+      timezone: TIMEZONES.some((option) => option.value === browserTimezone)
+        ? browserTimezone
+        : 'UTC',
+      location: '',
+      repeat: 'none',
+      interval: 1,
+      weekdays: [],
+      monthlyBy: 'date',
+      ends: 'never',
+      count: 10,
+      until: null,
+      exceptions: [],
+    },
+    validate: validateEvent,
   });
 
-  useEventDefaults(form);
+  function focusField(path: string) {
+    const node = form.getInputNode(path);
+    const input = node?.matches('input, button') ? node : node?.querySelector('input, button');
+    (input as HTMLElement | null)?.focus();
+  }
 
-  const handleSubmit = (payload: RecurringEventPayload) => {
-    setSubmitted(payload);
-    onSubmit?.(payload);
-    notifications.show({
-      title: 'Event created',
-      message: `${payload.title} · ${getFirstOccurrence(form.getValues(), payload)}`,
+  function changeStart(value: string | null) {
+    const previous = form.getValues();
+    form.setFieldValue('start', value);
+    if (value && !endEdited.current) {
+      form.setFieldValue(
+        'end',
+        previous.allDay ? value : dayjs(value).add(1, 'hour').format('YYYY-MM-DD HH:mm:ss')
+      );
+    }
+    if (value && !weekdaysEdited.current) {
+      form.setFieldValue('weekdays', [weekdayOf(value)]);
+    }
+  }
+
+  function changeAllDay(checked: boolean) {
+    const { start, end } = form.getValues();
+    if (checked) {
+      savedTimes.current = {
+        start: start?.slice(11) || '09:00:00',
+        end: end?.slice(11) || '10:00:00',
+      };
+    }
+    form.setValues({
+      allDay: checked,
+      start: start ? (checked ? localDate(start) : `${start} ${savedTimes.current.start}`) : null,
+      end: end ? (checked ? localDate(end) : `${end} ${savedTimes.current.end}`) : null,
     });
-  };
+  }
 
-  // Radio groups, chips and masked date inputs carry data-path on a wrapper: focus the input inside
-  const handleErrors = (errors: FormErrors) => {
-    const node = form.getInputNode(Object.keys(errors)[0]);
-    const focusable = node?.matches('input, button, textarea')
-      ? node
-      : node?.querySelector('input');
-    focusable?.focus();
-  };
+  function changeRepeat(value: Repeat) {
+    form.setFieldValue('repeat', value);
+    form.clearFieldError('weekdays');
+    if (value === 'none') {
+      form.clearFieldError('interval');
+      form.clearFieldError('count');
+      form.clearFieldError('until');
+      form.clearFieldError('exceptions');
+    }
+    if (value === 'weekly' && !weekdaysEdited.current && form.getValues().start) {
+      form.setFieldValue('weekdays', [weekdayOf(form.getValues().start!)]);
+    }
+  }
+
+  const entries = Object.entries(form.errors);
 
   return (
     <Stack gap="xl">
-      <form onSubmit={form.onSubmit(handleSubmit, handleErrors)} noValidate>
+      <Title order={2}>Create recurring event</Title>
+      <form
+        onSubmit={form.onSubmit(
+          (values) => {
+            const event = serializeEvent(values);
+            setSubmitted(event);
+            notifications.show({
+              title: 'Event created',
+              message: `${event.title} · ${getUpcomingOccurrences(values, 1)[0]?.date ?? 'No occurrences'}`,
+            });
+          },
+          (errors) => focusField(Object.keys(errors)[0])
+        )}
+      >
         <Stack gap="xl">
-          <EventFields form={form} />
-          <Divider />
-          <RecurrenceFields form={form} />
+          {entries.length > 0 && (
+            <Alert color="red" title="There is a problem">
+              <List size="sm">
+                {entries.map(([path, error]) => (
+                  <List.Item key={path}>
+                    <Anchor
+                      component="button"
+                      type="button"
+                      c="red"
+                      onClick={() => focusField(path)}
+                    >
+                      {ERROR_LABELS[path] ?? path}
+                    </Anchor>
+                    : {error}
+                  </List.Item>
+                ))}
+              </List>
+            </Alert>
+          )}
+          <EventFields
+            form={form}
+            onStartChange={changeStart}
+            onEndChange={(value) => {
+              endEdited.current = true;
+              form.setFieldValue('end', value);
+            }}
+            onAllDayChange={changeAllDay}
+          />
+          <RecurrenceFields
+            form={form}
+            onRepeatChange={changeRepeat}
+            onEndsChange={(value) => {
+              form.setFieldValue('ends', value);
+              if (value !== 'after') {
+                form.clearFieldError('count');
+              }
+              if (value !== 'on') {
+                form.clearFieldError('until');
+              }
+            }}
+            onWeekdaysChange={(value) => {
+              weekdaysEdited.current = true;
+              form.setFieldValue('weekdays', value);
+            }}
+          />
+          <OccurrencePreview form={form} />
           <Group justify="flex-end">
-            <Button type="submit">Create event</Button>
+            <Button type="submit" loading={form.submitting}>
+              Create event
+            </Button>
           </Group>
         </Stack>
       </form>
-
       {submitted && (
-        <div>
-          <Input.Label labelElement="div">Submitted event</Input.Label>
-          <Code block aria-label="Submitted event">
-            {JSON.stringify(submitted, null, 2)}
-          </Code>
-        </div>
+        <Stack gap="xs" aria-label="Event JSON">
+          <Title order={3} size="h4">
+            Event JSON
+          </Title>
+          <ScrollArea type="auto">
+            <pre className={classes.json}>{JSON.stringify(submitted, null, 2)}</pre>
+          </ScrollArea>
+        </Stack>
       )}
     </Stack>
   );
