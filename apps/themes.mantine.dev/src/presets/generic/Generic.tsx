@@ -25,6 +25,7 @@ import { SettingsCard } from './SettingsCard';
 import { StatsGrid } from './StatsGrid';
 import { TasksCard } from './TasksCard';
 import { TeamCard } from './TeamCard';
+import { theme } from './theme';
 import { ThroughputCard } from './ThroughputCard';
 
 function Workspace() {
@@ -105,7 +106,7 @@ function Workspace() {
 
 export function Generic() {
   return (
-    <PresetProvider>
+    <PresetProvider theme={theme}>
       <PresetFrame>
         <Workspace />
       </PresetFrame>

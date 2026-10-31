@@ -11,6 +11,7 @@ import {
   SimpleGrid,
   Stack,
   Text,
+  useComputedColorScheme,
 } from '@mantine/core';
 import {
   DEFAULT_COLOR,
@@ -75,6 +76,7 @@ interface ColorsPanelProps {
 }
 
 export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanelProps) {
+  const colorScheme = useComputedColorScheme('light');
   const [modal, setModal] = useState<ModalState>(null);
   const [modalOpened, setModalOpened] = useState(false);
   const [neutralModal, setNeutralModal] = useState<{
@@ -176,9 +178,12 @@ export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanel
     overrides.primaryShadeLight ?? customPrimaryShade?.light ?? info?.primaryShade.light ?? 6;
   const shadeDark =
     overrides.primaryShadeDark ?? customPrimaryShade?.dark ?? info?.primaryShade.dark ?? 8;
+  const presetPrimary = info?.swatches.find((swatch) => swatch.name === primaryColor);
   const primaryShades =
+    (colorScheme === 'dark' ? customPrimary?.darkPalette?.shades : undefined) ??
     customPrimary?.shades ??
-    info?.swatches.find((swatch) => swatch.name === primaryColor)?.shades ??
+    (colorScheme === 'dark' ? presetPrimary?.darkShades : undefined) ??
+    presetPrimary?.shades ??
     librarySwatches.find((swatch) => swatch.name === primaryColor)?.shades ??
     [];
 

@@ -102,8 +102,24 @@ export function Swatches({ swatches, value, onChange, children }: SwatchesProps)
           aria-pressed={swatch.name === value}
           onClick={() => onChange(swatch.name)}
           className={classes.swatch}
+          styles={
+            swatch.split
+              ? {
+                  colorOverlay: {
+                    background: `linear-gradient(135deg, ${swatch.split.light} 0 50%, ${swatch.split.dark} 50% 100%)`,
+                  },
+                }
+              : undefined
+          }
         >
-          {swatch.name === value && <CheckIcon className={classes.check} />}
+          {swatch.name === value &&
+            (swatch.split ? (
+              <span className={classes.neutralCheck}>
+                <CheckIcon className={classes.neutralCheckIcon} />
+              </span>
+            ) : (
+              <CheckIcon className={classes.check} />
+            ))}
         </ColorSwatch>
       ))}
       {children}

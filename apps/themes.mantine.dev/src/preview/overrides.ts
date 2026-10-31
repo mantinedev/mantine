@@ -38,7 +38,9 @@ export interface PresetColorSwatch {
   name: string;
   value: string;
   shades: string[];
+  darkShades?: string[];
   custom: boolean;
+  split?: { light: string; dark: string };
 }
 
 export interface PresetThemeInfo {
@@ -256,12 +258,28 @@ export function getPresetThemeInfo(
   );
   const swatches = Object.keys(theme.colors)
     .filter((name) => !NEUTRAL_COLORS.includes(name) && !virtualParts.has(name))
-    .map((name) => ({
-      name,
-      value: resolveTuple(theme, name)[primaryShade.light],
-      shades: [...resolveTuple(theme, name)],
-      custom: !(name in DEFAULT_THEME.colors),
-    }))
+    .map((name) => {
+      const tuple = theme.colors[name];
+      const shades = resolveTuple(theme, name);
+      const light = isVirtualColor(tuple) ? theme.colors[tuple.light] : null;
+      const dark = isVirtualColor(tuple) ? theme.colors[tuple.dark] : null;
+      const split =
+        light &&
+        dark &&
+        light.every((shade) => shade === light[0]) &&
+        dark.every((shade) => shade === dark[0])
+          ? { light: light[0], dark: dark[0] }
+          : undefined;
+
+      return {
+        name,
+        value: shades[primaryShade.light],
+        shades: [...shades],
+        ...(dark && { darkShades: [...dark] }),
+        custom: !(name in DEFAULT_THEME.colors),
+        ...(split && { split }),
+      };
+    })
     .sort((a, b) => Number(b.custom) - Number(a.custom));
 
   const scales = Object.fromEntries(
