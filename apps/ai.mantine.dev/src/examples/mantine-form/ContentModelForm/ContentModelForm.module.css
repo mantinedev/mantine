@@ -1,0 +1,12 @@
+.page {
+  width: min(100%, 720px);
+  margin: 0 auto;
+}
+
+.json {
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--mantine-font-size-xs);
+}

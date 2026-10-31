@@ -10,55 +10,26 @@ export type FieldType =
   | 'file'
   | 'reference';
 
-export type TextDisplay = 'input' | 'textarea';
-
 export interface SelectOption {
   id: string;
   value: string;
   label: string;
 }
 
-export interface TextSettings {
-  display: TextDisplay;
-  maxLength: number | string;
-  defaultValue: string;
-}
-
-export interface BooleanSettings {
-  defaultValue: 'true' | 'false';
-}
-
-export interface JsonSettings {
-  defaultValue: string;
-}
-
-export interface SelectSettings {
-  options: SelectOption[];
-  defaultValue: string | null;
-}
-
-export interface ReferenceSettings {
-  targetModel: string | null;
-  multiple: boolean;
-}
-
-// Every field keeps the settings of all types: switching the type in the editor
-// is not possible, and the JSON output picks only the settings of the field type
 export interface ModelField {
   id: string;
   type: FieldType;
   label: string;
   key: string;
+  keyEdited: boolean;
   description: string;
   required: boolean;
-  text: TextSettings;
-  boolean: BooleanSettings;
-  json: JsonSettings;
-  select: SelectSettings;
-  reference: ReferenceSettings;
+  text: { display: 'input' | 'textarea'; maxLength: number | ''; defaultValue: string };
+  boolean: { defaultValue: 'true' | 'false' };
+  json: { defaultValue: string };
+  select: { options: SelectOption[]; defaultValue: string | null };
+  reference: { targetModel: string | null; multiple: boolean };
 }
-
-export type FieldEditorFormType = UseFormReturnType<ModelField>;
 
 export interface ContentModelValues {
   name: string;
@@ -67,20 +38,5 @@ export interface ContentModelValues {
   fields: ModelField[];
 }
 
-export type ContentModelFormType = UseFormReturnType<ContentModelValues>;
-
-export interface FieldJson {
-  key: string;
-  label: string;
-  type: FieldType;
-  description: string | null;
-  required: boolean;
-  options: Record<string, unknown>;
-}
-
-export interface ContentModelJson {
-  name: string;
-  key: string;
-  description: string | null;
-  fields: FieldJson[];
-}
+export type ModelForm = UseFormReturnType<ContentModelValues>;
+export type FieldForm = UseFormReturnType<ModelField>;

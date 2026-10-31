@@ -1,17 +1,14 @@
-import { JsonInput } from '@mantine/core';
-import { JSON_ERROR } from '../validation';
-import type { OptionsProps } from './options';
+import { Textarea } from '@mantine/core';
+import type { FieldForm } from '../types';
 
-export function JsonOptions({ form }: OptionsProps) {
+export function JsonOptions({ form }: { form: FieldForm }) {
   return (
-    <JsonInput
-      label="Default value"
-      placeholder='{ "featured": false }'
-      validationError={JSON_ERROR}
-      formatOnBlur
+    <Textarea
+      label="Default JSON"
+      placeholder='{"items": []}'
       autosize
-      minRows={4}
-      maxRows={10}
+      minRows={3}
+      maxRows={8}
       {...form.getInputProps('json.defaultValue')}
     />
   );

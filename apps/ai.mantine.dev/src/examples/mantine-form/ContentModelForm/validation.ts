@@ -1,110 +1,122 @@
-import { formRootRule, hasLength, isNotEmpty, when, type FormRulesRecord } from '@mantine/form';
-import {
-  MODEL_DESCRIPTION_MAX_LENGTH,
-  MODEL_NAME_MAX_LENGTH,
-  TEXT_MAX_LENGTH_LIMIT,
-} from './constants';
-import type { ContentModelValues, FieldType, ModelField, SelectOption } from './types';
+import { randomId } from '@mantine/hooks';
+import type { ContentModelValues, FieldType, ModelField } from './types';
 
-const KEY_PATTERN = /^[a-z0-9_]+$/;
+export function slug(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
 
-// JsonInput shows its own blur error in place of the form error: both use this message
-export const JSON_ERROR = 'Default value must be valid JSON';
-
-function keyRule(subject: string) {
-  return (value: string) => {
-    if (value.trim() === '') {
-      return `${subject} is required`;
-    }
-    return KEY_PATTERN.test(value) ? null : 'Use lowercase letters, digits and underscores';
+export function createField(type: FieldType): ModelField {
+  return {
+    id: randomId(),
+    type,
+    label: '',
+    key: '',
+    keyEdited: false,
+    description: '',
+    required: false,
+    text: { display: 'input', maxLength: '', defaultValue: '' },
+    boolean: { defaultValue: 'false' },
+    json: { defaultValue: '' },
+    select: { options: [], defaultValue: null },
+    reference: { targetModel: null, multiple: false },
   };
 }
 
-function modelNameRule(value: string) {
-  if (value.trim() === '') {
-    return 'Model name is required';
+export function validateField(field: ModelField, otherKeys: string[]) {
+  const errors: Record<string, string> = {};
+  if (!field.label.trim()) {
+    errors.label = 'Enter a field label';
   }
-  return hasLength(
-    { min: 2, max: MODEL_NAME_MAX_LENGTH },
-    `Model name must be 2–${MODEL_NAME_MAX_LENGTH} characters`
-  )(value);
+  if (!/^[a-z0-9_]+$/.test(field.key)) {
+    errors.key = 'Use lowercase letters, digits and underscores';
+  } else if (otherKeys.includes(field.key)) {
+    errors.key = 'Field key must be unique';
+  }
+  if (
+    field.type === 'text' &&
+    field.text.maxLength !== '' &&
+    (!Number.isInteger(Number(field.text.maxLength)) ||
+      Number(field.text.maxLength) < 1 ||
+      Number(field.text.maxLength) > 100000)
+  ) {
+    errors['text.maxLength'] = 'Enter a number from 1 to 100000';
+  }
+  if (
+    field.type === 'text' &&
+    field.text.maxLength !== '' &&
+    field.text.defaultValue.length > Number(field.text.maxLength)
+  ) {
+    errors['text.defaultValue'] = 'Default value exceeds the character limit';
+  }
+  if (field.type === 'json' && field.json.defaultValue.trim()) {
+    try {
+      JSON.parse(field.json.defaultValue);
+    } catch {
+      errors['json.defaultValue'] = 'Enter valid JSON';
+    }
+  }
+  if (field.type === 'select') {
+    if (field.select.options.length < 2) {
+      errors['select.options'] = 'Add at least two options';
+    }
+    const seen = new Set<string>();
+    field.select.options.forEach((option, index) => {
+      if (!option.value.trim()) {
+        errors[`select.options.${index}.value`] = 'Enter a value';
+      } else if (seen.has(option.value.trim())) {
+        errors[`select.options.${index}.value`] = 'Values must be unique';
+      }
+      if (!option.label.trim()) {
+        errors[`select.options.${index}.label`] = 'Enter a label';
+      }
+      seen.add(option.value.trim());
+    });
+    if (
+      field.select.defaultValue &&
+      !field.select.options.some((option) => option.value === field.select.defaultValue)
+    ) {
+      errors['select.defaultValue'] = 'Choose one of the current options';
+    }
+  }
+  if (field.type === 'reference' && !field.reference.targetModel) {
+    errors['reference.targetModel'] = 'Choose a model';
+  }
+  return errors;
 }
 
-export const MODEL_RULES: FormRulesRecord<ContentModelValues> = {
-  name: modelNameRule,
-  key: keyRule('Model key'),
-  description: hasLength(
-    { max: MODEL_DESCRIPTION_MAX_LENGTH },
-    `Description must be ${MODEL_DESCRIPTION_MAX_LENGTH} characters or fewer`
-  ),
-  fields: {
-    [formRootRule]: isNotEmpty('Add at least one field'),
-  },
-};
-
-function textMaxLengthRule(value: number | string) {
-  if (value === '') {
-    return null;
-  }
-  const length = Number(value);
-  return Number.isInteger(length) && length >= 1 && length <= TEXT_MAX_LENGTH_LIMIT
-    ? null
-    : 'Max length must be between 1 and 100,000';
-}
-
-function textDefaultValueRule(value: string, values: ModelField) {
-  const { maxLength } = values.text;
-  return typeof maxLength === 'number' && value.length > maxLength
-    ? `Default value must be ${maxLength} characters or fewer`
-    : null;
-}
-
-function jsonDefaultValueRule(value: string) {
-  if (value.trim() === '') {
-    return null;
-  }
-  try {
-    JSON.parse(value);
-    return null;
-  } catch {
-    return JSON_ERROR;
-  }
-}
-
-function selectOptionsRule(options: SelectOption[]) {
-  if (options.length < 2) {
-    return 'Add at least two options';
-  }
-  const values = options.map((option) => option.value.trim()).filter(Boolean);
-  return new Set(values).size === values.length ? null : 'Option values must be unique';
-}
-
-const isType = (type: FieldType) => (values: ModelField) => values.type === type;
-
-export function fieldRules(takenKeys: string[]): FormRulesRecord<ModelField> {
-  const fieldKeyRule = keyRule('Key');
-
+export function modelPayload(values: ContentModelValues) {
   return {
-    label: isNotEmpty('Label is required'),
-    key: (value: string) =>
-      fieldKeyRule(value) ??
-      (takenKeys.includes(value) ? 'Another field already uses this key' : null),
-    text: {
-      maxLength: when(isType('text'), textMaxLengthRule),
-      defaultValue: when(isType('text'), textDefaultValueRule),
-    },
-    json: {
-      defaultValue: when(isType('json'), jsonDefaultValueRule),
-    },
-    select: {
-      options: {
-        value: when(isType('select'), isNotEmpty('Value is required')),
-        label: when(isType('select'), isNotEmpty('Label is required')),
-        [formRootRule]: when(isType('select'), selectOptionsRule),
-      },
-    },
-    reference: {
-      targetModel: when(isType('reference'), isNotEmpty('Target model is required')),
-    },
+    name: values.name,
+    key: values.key,
+    description: values.description,
+    fields: values.fields.map((field) => {
+      const common = {
+        type: field.type,
+        label: field.label,
+        key: field.key,
+        description: field.description,
+        required: field.required,
+      };
+      if (field.type === 'text') {
+        return { ...common, options: field.text };
+      }
+      if (field.type === 'boolean') {
+        return { ...common, options: { defaultValue: field.boolean.defaultValue === 'true' } };
+      }
+      if (field.type === 'json') {
+        return { ...common, options: field.json };
+      }
+      if (field.type === 'select') {
+        return { ...common, options: field.select };
+      }
+      if (field.type === 'reference') {
+        return { ...common, options: field.reference };
+      }
+      return { ...common, options: {} };
+    }),
   };
 }

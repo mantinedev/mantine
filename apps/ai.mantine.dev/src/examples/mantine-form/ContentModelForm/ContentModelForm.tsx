@@ -1,140 +1,217 @@
 import { useRef, useState } from 'react';
-import { Button, Code, Group, Input, Stack, Text, Title, useModal } from '@mantine/core';
-import { useForm, type FormErrors } from '@mantine/form';
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import {
+  Alert,
+  Button,
+  Code,
+  Fieldset,
+  Group,
+  Input,
+  Stack,
+  Textarea,
+  TextInput,
+  Title,
+  useModal,
+} from '@mantine/core';
+import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { FieldEditor } from './FieldEditor/FieldEditor';
-import { FieldList } from './FieldList/FieldList';
-import { slugify } from './fields';
-import { ModelDetails } from './ModelDetails';
-import { toModelJson } from './serialize';
-import type { ContentModelJson, ContentModelValues, ModelField } from './types';
-import { MODEL_RULES } from './validation';
-
-interface EditorSession {
-  id: number;
-  field: ModelField | null;
-  takenKeys: string[];
-}
+import { FieldRow } from './FieldList/FieldRow';
+import type { ContentModelValues, ModelField } from './types';
+import { modelPayload, slug } from './validation';
+import classes from './ContentModelForm.module.css';
 
 export function ContentModelForm() {
-  const addFieldRef = useRef<HTMLButtonElement>(null);
-  const [session, setSession] = useState<EditorSession>({ id: 0, field: null, takenKeys: [] });
-  const [submitted, setSubmitted] = useState<ContentModelJson | null>(null);
-
+  const keyEdited = useRef(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const [showSummary, setShowSummary] = useState(false);
+  const [submitted, setSubmitted] = useState<ReturnType<typeof modelPayload> | null>(null);
   const form = useForm<ContentModelValues>({
     name: 'content-model',
-    initialValues: {
-      name: '',
-      key: '',
-      description: '',
-      fields: [],
+    initialValues: { name: '', key: '', description: '', fields: [] },
+    validate: {
+      name: (value) =>
+        value.trim().length >= 2 && value.trim().length <= 60
+          ? null
+          : 'Enter a name of 2 to 60 characters',
+      key: (value) =>
+        /^[a-z0-9_]+$/.test(value) ? null : 'Use lowercase letters, digits and underscores',
+      fields: (value) => (value.length ? null : 'Add at least one field'),
     },
-    validate: MODEL_RULES,
-    validateInputOnBlur: ['name', 'key', 'description'],
   });
+  const fields = form.useWatchValue('fields');
+  const modal = useModal({ size: 'lg', fullScreenBelow: 'sm', closeOnClickOutside: false });
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const ids = fields.map((field) => field.id);
 
-  // The key follows the name while it still equals the slug of the previous name
-  form.watch('name', ({ value, previousValue }) => {
-    if (form.getValues().key === slugify(previousValue)) {
-      form.setFieldValue('key', slugify(value));
-    }
-  });
-
-  const handleSave = (field: ModelField) => {
+  const saveField = (field: ModelField) => {
     const index = form.getValues().fields.findIndex((item) => item.id === field.id);
-    if (index === -1) {
+    if (index < 0) {
       form.insertListItem('fields', field);
     } else {
       form.replaceListItem('fields', index, field);
     }
+    form.clearFieldError('fields');
     modal.close();
   };
 
-  // A new session id remounts the editor, so every opening starts from the given field
-  const modal = useModal({
-    title: session.field ? 'Edit field' : 'Add field',
-    size: 'lg',
-    fullScreenBelow: 'sm',
-    children: (
-      <FieldEditor
-        key={session.id}
-        field={session.field}
-        takenKeys={session.takenKeys}
-        onSave={handleSave}
-        onCancel={() => modal.close()}
-      />
-    ),
-  });
-
-  const openEditor = (index: number | null) => {
-    const { fields } = form.getValues();
-    setSession({
-      id: session.id + 1,
-      field: index === null ? null : fields[index],
-      takenKeys: fields.filter((_, i) => i !== index).map((field) => field.key),
+  const openEditor = (field: ModelField | null) => {
+    modal.open({
+      title: field ? 'Edit field' : 'Add field',
+      children: (
+        <FieldEditor
+          field={field}
+          otherKeys={form
+            .getValues()
+            .fields.filter((item) => item.id !== field?.id)
+            .map((item) => item.key)}
+          onSave={saveField}
+        />
+      ),
     });
-    modal.open();
   };
 
-  const handleSubmit = (values: ContentModelValues) => {
-    const model = toModelJson(values);
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (over && active.id !== over.id) {
+      form.reorderListItem('fields', {
+        from: ids.indexOf(String(active.id)),
+        to: ids.indexOf(String(over.id)),
+      });
+    }
+  };
+
+  const submit = (values: ContentModelValues) => {
+    const model = modelPayload(values);
     setSubmitted(model);
     notifications.show({
-      title: 'Model created',
+      title: 'Content model created',
       message: `${model.key} · ${model.fields.length} ${model.fields.length === 1 ? 'field' : 'fields'}`,
     });
-  };
-
-  const handleErrors = (errors: FormErrors) => {
-    const path = Object.keys(errors)[0];
-    path === 'fields' ? addFieldRef.current?.focus() : form.getInputNode(path)?.focus();
+    setShowSummary(false);
   };
 
   return (
-    <Stack gap="xl">
-      <form onSubmit={form.onSubmit(handleSubmit, handleErrors)}>
-        <Stack gap="xl">
-          <Stack>
-            <div>
-              <Title order={3} c="var(--mantine-color-bright)">
-                Model
-              </Title>
-              <Text size="sm">Entries are created from this model</Text>
-            </div>
-            <ModelDetails form={form} />
-          </Stack>
-
-          <Stack>
-            <div>
-              <Title order={3} c="var(--mantine-color-bright)">
-                Fields
-              </Title>
-              <Text size="sm">Drag fields to change the order editors see them in</Text>
-            </div>
-            <FieldList
-              form={form}
-              addButtonRef={addFieldRef}
-              onAdd={() => openEditor(null)}
-              onEdit={openEditor}
-            />
-          </Stack>
-
+    <div className={classes.page}>
+      <Title order={2} c="var(--mantine-color-bright)" mb="xs">
+        Create content model
+      </Title>
+      <form
+        onSubmit={form.onSubmit(submit, (errors) => {
+          setShowSummary(true);
+          const first = Object.keys(errors)[0];
+          if (!form.getValues().fields.length) {
+            addRef.current?.focus();
+          } else {
+            form.getInputNode(first)?.focus();
+          }
+        })}
+      >
+        <Stack gap="lg">
+          {showSummary && Object.keys(form.errors).length > 0 && (
+            <Alert color="red" title="There is a problem">
+              {Object.values(form.errors).join(' · ')}
+            </Alert>
+          )}
+          <TextInput
+            label="Model name"
+            placeholder="Blog post"
+            withAsterisk
+            maxLength={60}
+            {...form.getInputProps('name')}
+            onChange={(event) => {
+              form.getInputProps('name').onChange(event);
+              if (!keyEdited.current) {
+                form.setFieldValue('key', slug(event.currentTarget.value));
+              }
+            }}
+          />
+          <TextInput
+            label="Model key"
+            placeholder="blog_post"
+            withAsterisk
+            {...form.getInputProps('key')}
+            onChange={(event) => {
+              keyEdited.current = true;
+              form.getInputProps('key').onChange(event);
+            }}
+          />
+          <Textarea
+            label="Description"
+            placeholder="What will this model contain?"
+            autosize
+            minRows={2}
+            maxRows={6}
+            maxLength={200}
+            {...form.getInputProps('description')}
+          />
+          <Fieldset legend="Fields">
+            <Stack gap="sm">
+              <DndContext
+                id="model-fields"
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+                  {fields.map((field) => (
+                    <FieldRow
+                      key={field.id}
+                      field={field}
+                      onEdit={() => openEditor(field)}
+                      onRemove={() =>
+                        form.removeListItem(
+                          'fields',
+                          form.getValues().fields.findIndex((item) => item.id === field.id)
+                        )
+                      }
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
+              {form.errors.fields && <Input.Error>{form.errors.fields}</Input.Error>}
+              <Group>
+                <Button
+                  ref={addRef}
+                  type="button"
+                  variant="default"
+                  onClick={() => openEditor(null)}
+                >
+                  Add field
+                </Button>
+              </Group>
+            </Stack>
+          </Fieldset>
           <Group justify="flex-end">
-            <Button type="submit" onMouseDown={(event) => event.preventDefault()}>
+            <Button type="submit" loading={form.submitting}>
               Create model
             </Button>
           </Group>
         </Stack>
       </form>
-
       {submitted && (
-        <Stack gap="xs">
+        <Stack gap="xs" mt="lg">
           <Input.Label labelElement="div">Model JSON</Input.Label>
-          <Code block aria-label="Model JSON">
+          <Code block className={classes.json} aria-label="Model JSON">
             {JSON.stringify(submitted, null, 2)}
           </Code>
         </Stack>
       )}
-    </Stack>
+    </div>
   );
 }

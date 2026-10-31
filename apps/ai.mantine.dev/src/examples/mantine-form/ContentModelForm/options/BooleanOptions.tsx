@@ -1,13 +1,16 @@
-import { Group, Radio } from '@mantine/core';
-import type { OptionsProps } from './options';
+import { Select } from '@mantine/core';
+import type { FieldForm } from '../types';
 
-export function BooleanOptions({ form }: OptionsProps) {
+export function BooleanOptions({ form }: { form: FieldForm }) {
   return (
-    <Radio.Group label="Default value" {...form.getInputProps('boolean.defaultValue')}>
-      <Group mt="xs">
-        <Radio value="true" label="True" />
-        <Radio value="false" label="False" />
-      </Group>
-    </Radio.Group>
+    <Select
+      label="Default value"
+      placeholder="Default value"
+      data={[
+        { value: 'false', label: 'False' },
+        { value: 'true', label: 'True' },
+      ]}
+      {...form.getInputProps('boolean.defaultValue')}
+    />
   );
 }

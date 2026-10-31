@@ -1,21 +1,23 @@
 import { Checkbox, Select, Stack } from '@mantine/core';
-import { REFERENCE_MODELS } from '../constants';
-import type { OptionsProps } from './options';
+import type { FieldForm } from '../types';
 
-export function ReferenceOptions({ form }: OptionsProps) {
+export function ReferenceOptions({ form }: { form: FieldForm }) {
   return (
-    <Stack>
+    <Stack gap="md">
       <Select
         label="Target model"
-        placeholder="Pick a model"
-        data={REFERENCE_MODELS}
-        allowDeselect={false}
+        placeholder="Choose a model"
         withAsterisk
+        data={[
+          { value: 'author', label: 'Author' },
+          { value: 'category', label: 'Category' },
+          { value: 'page', label: 'Page' },
+          { value: 'product', label: 'Product' },
+        ]}
         {...form.getInputProps('reference.targetModel')}
       />
       <Checkbox
         label="Allow multiple"
-        description="Entries can link to several entries of the target model"
         {...form.getInputProps('reference.multiple', { type: 'checkbox' })}
       />
     </Stack>

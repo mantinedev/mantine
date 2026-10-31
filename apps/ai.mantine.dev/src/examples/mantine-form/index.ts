@@ -20,6 +20,7 @@ function modelField(
   return {
     description: '',
     required: false,
+    keyEdited: false,
     text: { display: 'input', maxLength: '', defaultValue: '' },
     boolean: { defaultValue: 'false' },
     json: { defaultValue: '' },
@@ -123,7 +124,7 @@ Type-specific options:
 
 Behavior:
 - submitting with no fields shows the error under the list and focuses "Add field"
-- on submit show a notification with the model JSON (name, key, ordered fields with their options) and keep the form as is
+- on submit show a short success notification, display the model JSON (name, key, ordered fields with their options) under the form and keep the form as is
 
 Write tests for the component.`,
     component: dynamic(() =>
