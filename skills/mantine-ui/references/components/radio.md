@@ -16,6 +16,10 @@
 - When the options are short words and there are 2 to 5 of them, `SegmentedControl` is the
   compact horizontal alternative (`fullWidth` under a label, inside `Input.Wrapper
   withBlockChildren`).
+- When a mode selector has several options and each choice configures different fields (for
+  example, `Repeat: Does not repeat / Daily / Weekly / Monthly / Yearly`), a `Select` keeps the
+  control compact and leaves room for its dependent fields. Do not turn these options into a
+  long radio list beside or above the configuration.
 - No preselected option for a question (`Reason for contact`, `Plan`); a preselected option only
   for a setting with a clear default (`Repeat: Does not repeat`), see
   [inputs](inputs.md#rules).
@@ -44,6 +48,9 @@ as every other field, nothing tells the user that `Repeat every` is part of `Rep
 - Dependent fields appear directly under their controlling field, never after unrelated fields.
 - A group with a name of its own (`Recurrence`, `Shipping address`) gets a `Fieldset` legend or
   a `Surface` title row, see [fieldset](fieldset.md).
+- Keep the selector and all of its related configuration in that same group. For recurrence,
+  put `Repeat`, interval, weekday/monthly rules and `Ends` in one `Fieldset legend="Recurrence"`;
+  show only the fields applicable to the selected repeat mode.
 - Revealed fields keep the form's width like every other input; no `maw` or `w` on inputs.
 
 ```tsx

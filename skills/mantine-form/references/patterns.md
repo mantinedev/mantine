@@ -387,6 +387,12 @@ form.watch('shipToDifferentAddress', ({ value }) => {
 Do not make `Collapse` a direct child of a `Stack` with `gap`: the gap jumps when it closes.
 Group it with its toggle and give the content its own `mt`.
 
+For a mode with several dependent fields, keep the selector and revealed inputs together in a
+named `Fieldset`. A compact `Select` works well for recurrence modes: put `Repeat`, `Repeat every`,
+mode-specific rules (weekdays or monthly choice), and `Ends` inside `Fieldset legend="Recurrence"`
+instead of a long radio list followed by separate field groups. Show only the relevant controls;
+validate only the active fields and clear errors when their mode is hidden.
+
 With a zod schema, add the issues in `superRefine` with the field path
 (`ctx.addIssue({ code: 'custom', path: ['street'], message: 'Street is required' })`). Zod 4
 skips the refinement while any field has a type error (`null` in a `z.string()` field), so make
