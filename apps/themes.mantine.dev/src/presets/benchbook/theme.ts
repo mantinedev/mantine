@@ -264,7 +264,7 @@ export const theme = createTheme({
     }),
 
     Menu: Menu.extend({
-      defaultProps: { shadow: 'lg', radius: 'lg', width: 210 },
+      defaultProps: { shadow: 'lg', radius: 'lg', width: 250 },
       classNames: { dropdown: classes.menuDropdown, item: classes.menuItem },
     }),
 

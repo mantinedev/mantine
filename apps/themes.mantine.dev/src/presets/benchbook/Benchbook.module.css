@@ -399,18 +399,33 @@
 }
 
 .task {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  width: calc(100% + var(--mantine-spacing-sm) * 2);
   margin: 0 calc(var(--mantine-spacing-sm) * -1);
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-md);
-  cursor: pointer;
 
   @mixin hover {
     background: var(--mantine-color-hover);
   }
 }
 
+.taskIndicator {
+  border-width: 1.5px;
+  border-color: var(--mantine-color-default-border);
+}
+
+.taskContent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: start;
+}
+
 .taskLabel {
-  padding-inline-start: var(--mantine-spacing-sm);
   font-size: var(--mantine-font-size-md);
   font-weight: var(--mantine-font-weight-medium);
   line-height: 1.35;
@@ -424,10 +439,9 @@
   }
 }
 
-.taskDescription {
-  margin-top: 0;
+.taskDue {
+  font-size: var(--mantine-font-size-xs);
   line-height: 1.5;
-  padding-inline-start: var(--mantine-spacing-sm);
 }
 
 .taskDue[data-late] {

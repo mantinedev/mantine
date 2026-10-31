@@ -103,19 +103,21 @@ function Overview({
               const late = task.late && !task.done;
               return (
                 <li key={task.text}>
-                  <Checkbox
+                  <Checkbox.Card
                     className={classes.task}
-                    classNames={{ label: classes.taskLabel, description: classes.taskDescription }}
+                    withBorder={false}
                     mod={{ done: task.done }}
                     checked={task.done}
-                    onChange={(event) => onToggleTask(index, event.currentTarget.checked)}
-                    label={task.text}
-                    description={
+                    onChange={(checked) => onToggleTask(index, checked)}
+                  >
+                    <Checkbox.Indicator className={classes.taskIndicator} />
+                    <span className={classes.taskContent}>
+                      <span className={classes.taskLabel}>{task.text}</span>
                       <span data-late={late || undefined} className={classes.taskDue}>
                         {late ? `Overdue, ${task.due}` : task.due}
                       </span>
-                    }
-                  />
+                    </span>
+                  </Checkbox.Card>
                 </li>
               );
             })}
@@ -295,10 +297,10 @@ export function DealDetail({
             <ScrollArea scrollbars="x" type="never">
               <Tabs.List aria-label="Record sections">
                 <Tabs.Tab value="overview">Overview</Tabs.Tab>
-                <Tabs.Tab value="files" rightSection={deal.files.length}>
+                <Tabs.Tab value="files" rightSection={String(deal.files.length)}>
                   Files
                 </Tabs.Tab>
-                <Tabs.Tab value="emails" rightSection={deal.emails.length}>
+                <Tabs.Tab value="emails" rightSection={String(deal.emails.length)}>
                   Emails
                 </Tabs.Tab>
               </Tabs.List>
