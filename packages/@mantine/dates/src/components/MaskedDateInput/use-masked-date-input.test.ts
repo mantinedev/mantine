@@ -53,6 +53,37 @@ describe('@mantine/dates/MaskedDateInput/use-masked-date-input', () => {
     expect(hook.result.current.getValue()).toBe('2024-03-15 14:35:00');
   });
 
+  it('reports a date completed by switching off time fields', () => {
+    const onChange = jest.fn();
+    const hook = renderHook(
+      ({ withTime }) => useMaskedDateInput({ value: null, withTime, onChange }),
+      { initialProps: { withTime: true } }
+    );
+
+    act(() => {
+      hook.result.current.setDay(5);
+      hook.result.current.setMonth(11);
+      hook.result.current.setYear(2026);
+    });
+    expect(hook.result.current.getValue()).toBe(null);
+
+    hook.rerender({ withTime: false });
+    expect(hook.result.current.getValue()).toBe('2026-11-05');
+    expect(onChange).toHaveBeenLastCalledWith('2026-11-05');
+  });
+
+  it('reports an incomplete date-time after switching on time fields', () => {
+    const onChange = jest.fn();
+    const hook = renderHook(
+      ({ withTime }) => useMaskedDateInput({ value: '2026-11-05', withTime, onChange }),
+      { initialProps: { withTime: false } }
+    );
+
+    hook.rerender({ withTime: true });
+    expect(hook.result.current.getValue()).toBe(null);
+    expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
   it('reads fields and value set earlier in the same handler', () => {
     const hook = renderHook(() => useMaskedDateInput());
     const reads: unknown[] = [];

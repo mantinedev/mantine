@@ -479,6 +479,20 @@ export function useMaskedDateInput(
     commit(incoming === null ? EMPTY_FIELDS : parseFields(incoming, format), 'never');
   }, [valueProp]);
 
+  const previousMode = useRef({ withTime, withSeconds });
+
+  useDidUpdate(() => {
+    const previous = buildDateString({ ...fieldsRef.current, ...previousMode.current, format });
+    const previousValue = previous.valid && !isOutOfRange(previous.value) ? previous.value : null;
+    const currentValue = getEnteredValue(fieldsRef.current);
+    previousMode.current = { withTime, withSeconds };
+    wasInvalidBefore.current = currentValue === null;
+
+    if (previousValue !== currentValue && (valueProp === undefined || valueProp !== currentValue)) {
+      onChange?.(currentValue);
+    }
+  }, [withTime, withSeconds]);
+
   const latestGetEnteredValue = useLatestRef(getEnteredValue);
 
   const getValue = useCallback(() => latestGetEnteredValue.current(fieldsRef.current), []);
