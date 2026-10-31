@@ -1,19 +1,33 @@
-import { JsonInput } from '@mantine/core';
-import { fieldPath } from '../entry';
-import type { FieldInputProps } from '../types';
-import { labelProps } from './field-props';
+import { Textarea } from '@mantine/core';
+import type { FieldProps } from './types';
 
-export function JsonField({ form, field }: FieldInputProps<'json'>) {
+function formatJson(value: string) {
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2);
+  } catch {
+    return null;
+  }
+}
+
+export function JsonField({ field, form, path }: FieldProps) {
+  const input = form.getInputProps(path);
   return (
-    <JsonInput
-      {...labelProps(field)}
-      placeholder='{ "key": "value" }'
-      formatOnBlur
-      validationError={`${field.label} must be valid JSON`}
+    <Textarea
+      label={field.label}
+      description={field.description}
+      withAsterisk={field.required}
+      placeholder='{"key": "value"}'
+      minRows={5}
       autosize
-      minRows={4}
-      maxRows={12}
-      {...form.getInputProps(fieldPath(field))}
+      {...input}
+      onBlur={(event) => {
+        input.onBlur?.(event);
+        const value = event.currentTarget.value;
+        const formatted = value.trim() ? formatJson(value) : null;
+        if (formatted !== null) {
+          form.setFieldValue(path, formatted);
+        }
+      }}
     />
   );
 }

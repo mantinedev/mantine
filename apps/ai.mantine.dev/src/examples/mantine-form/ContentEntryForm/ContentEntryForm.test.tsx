@@ -1,317 +1,169 @@
-import { screen, waitFor, within } from '@test-utils';
-import { notifications } from '@mantine/notifications';
-import { BLOG_POST_MODEL } from './data';
-import {
-  booleanField,
-  fillKey,
-  jsonField,
-  modelWith,
-  referenceField,
-  renderForm,
-  richTextField,
-  selectField,
-  submit,
-  textField,
-} from './test-helpers';
+import { act, render, screen, userEvent, within } from '@test-utils';
+import { Notifications, notifications } from '@mantine/notifications';
+import { ContentEntryDemo } from './ContentEntryDemo';
+import { ContentEntryForm } from './ContentEntryForm';
+import { MODELS } from './models';
 
-afterEach(() => {
-  notifications.clean();
+function setup(model = MODELS[0]) {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Notifications />
+      <ContentEntryForm key={model.key} model={model} />
+    </>
+  );
+  return user;
+}
+
+afterEach(() => act(() => notifications.clean()));
+
+it('builds initial fields and defaults from the model', () => {
+  setup();
+  expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
+  expect(screen.getByRole('textbox', { name: /SEO metadata/ })).toHaveValue('{}');
+  expect(screen.getByRole('checkbox', { name: 'Featured' })).not.toBeChecked();
 });
 
-describe('entry settings', () => {
-  it('starts with English selected as the language', () => {
-    renderForm(modelWith(textField()));
-    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('English (en-US)');
-  });
-
-  it('shows an error and focuses the content key when submitted without it', async () => {
-    const { user } = renderForm(modelWith(textField()));
-    await submit(user);
-    expect(screen.getByText('Content key is required')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Content key' })).toHaveFocus();
-  });
-
-  it('rejects a content key with uppercase letters or spaces on blur', async () => {
-    const { user } = renderForm(modelWith(textField()));
-    await fillKey(user, 'Hello World');
-    await user.tab();
-    expect(screen.getByText('Use lowercase letters, digits and dashes only')).toBeInTheDocument();
-  });
-
-  it('removes the content key error once the key is fixed', async () => {
-    const { user } = renderForm(modelWith(textField()));
-    await fillKey(user, 'Hello');
-    await user.tab();
-    const input = screen.getByRole('textbox', { name: 'Content key' });
-    await user.clear(input);
-    await user.type(input, 'hello');
-    expect(
-      screen.queryByText('Use lowercase letters, digits and dashes only')
-    ).not.toBeInTheDocument();
-  });
-
-  it('submits the chosen language and tags', async () => {
-    const { user, onSubmit } = renderForm(modelWith(textField()));
-    await fillKey(user);
-    await user.click(screen.getByRole('combobox', { name: 'Language' }));
-    await user.click(screen.getByRole('option', { name: 'German (de-DE)' }));
-    await user.click(screen.getByRole('combobox', { name: 'Tags' }));
-    await user.click(screen.getByRole('option', { name: 'news' }));
-    await user.type(screen.getByRole('combobox', { name: 'Tags' }), 'launch{Enter}');
-    await submit(user);
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ language: 'de-DE', tags: ['news', 'launch'] })
-    );
-  });
+it('focuses the first invalid entry field on submit', async () => {
+  const user = setup();
+  await user.click(screen.getByRole('button', { name: 'Create entry' }));
+  expect(screen.getAllByText('Use lowercase letters, digits and dashes')).toHaveLength(2);
+  expect(screen.getByRole('textbox', { name: 'Content key' })).toHaveFocus();
 });
 
-describe('fields from the model', () => {
-  it('renders the fields in model order', () => {
-    renderForm(
-      modelWith(
-        selectField({ key: 'a', label: 'Theme' }),
-        textField({ key: 'b', label: 'Title' }),
-        booleanField({ key: 'c', label: 'Featured' })
-      )
-    );
-    const theme = screen.getByRole('combobox', { name: 'Theme' });
-    const title = screen.getByRole('textbox', { name: 'Title' });
-    const featured = screen.getByRole('checkbox', { name: 'Featured' });
-    expect(theme.compareDocumentPosition(title)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(title.compareDocumentPosition(featured)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it('shows the field description', () => {
-    renderForm(modelWith(textField({ description: 'Shown as the page heading' })));
-    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveAccessibleDescription(
-      'Shown as the page heading'
-    );
-  });
+it('rejects text over the model limit', async () => {
+  const user = setup(MODELS[1]);
+  await user.type(screen.getByRole('textbox', { name: 'Headline' }), 'a'.repeat(81));
+  await user.click(screen.getByRole('button', { name: 'Create entry' }));
+  expect(screen.getAllByText('Headline must be 80 characters or less')).toHaveLength(2);
 });
 
-describe('text field', () => {
-  it('pre-fills the default value', () => {
-    renderForm(modelWith(textField({ defaultValue: 'Build faster' })));
-    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Build faster');
-  });
-
-  it('renders a textarea when the display setting is textarea', () => {
-    renderForm(modelWith(textField({ display: 'textarea' })));
-    expect(screen.getByRole('textbox', { name: 'Title' }).tagName).toBe('TEXTAREA');
-  });
-
-  it('counts the characters against the max length', async () => {
-    const { user } = renderForm(modelWith(textField({ maxLength: 20 })));
-    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Hello');
-    expect(screen.getByText('5/20')).toBeInTheDocument();
-  });
-
-  it('shows an error when required and empty', async () => {
-    const { user } = renderForm(modelWith(textField({ required: true })));
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByText('Title is required')).toBeInTheDocument();
-  });
-
-  it('rejects a value longer than the max length', async () => {
-    const { user } = renderForm(modelWith(textField({ maxLength: 5, defaultValue: 'Too long' })));
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByText('Title must be at most 5 characters')).toBeInTheDocument();
-  });
+it('prettifies valid JSON on blur and rejects invalid JSON on submit', async () => {
+  const user = setup();
+  await user.clear(screen.getByRole('textbox', { name: 'SEO metadata' }));
+  await user.click(screen.getByRole('textbox', { name: 'SEO metadata' }));
+  await user.paste('{"foo":1}');
+  await user.tab();
+  expect(screen.getByRole('textbox', { name: 'SEO metadata' })).toHaveValue('{\n  "foo": 1\n}');
+  await user.clear(screen.getByRole('textbox', { name: 'SEO metadata' }));
+  await user.click(screen.getByRole('textbox', { name: 'SEO metadata' }));
+  await user.paste('{bad');
+  await user.click(screen.getByRole('button', { name: 'Create entry' }));
+  expect(screen.getAllByText('SEO metadata must contain valid JSON')).toHaveLength(2);
 });
 
-describe('rich text field', () => {
-  it('shows an error when required and empty', async () => {
-    const { user } = renderForm(modelWith(richTextField({ required: true })));
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByText('Body is required')).toBeInTheDocument();
-  });
-
-  it('submits the editor content as HTML', async () => {
-    const { user, onSubmit } = renderForm(modelWith(richTextField({ required: true })));
-    await fillKey(user);
-    await user.click(await screen.findByRole('textbox', { name: 'Body' }));
-    await user.keyboard('Hello world');
-    await submit(user);
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ values: { body: '<p>Hello world</p>' } })
-    );
-  });
-
-  it('has formatting controls for bold, italic, headings, lists and links', async () => {
-    renderForm(modelWith(richTextField()));
-    for (const name of [
-      'Bold',
-      'Italic',
-      'Heading 2',
-      'Heading 3',
-      'Heading 4',
-      'Bullet list',
-      'Ordered list',
-      'Link',
-      'Remove link',
-    ]) {
-      expect(await screen.findByRole('button', { name })).toBeInTheDocument();
-    }
-  });
+it('filters reference entries by target model', async () => {
+  const user = setup();
+  await user.click(screen.getByRole('textbox', { name: 'Author' }));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByRole('radio', { name: /ada-lovelace/ })).toBeInTheDocument();
+  expect(dialog.queryByRole('radio', { name: /pricing/ })).not.toBeInTheDocument();
+  await user.click(dialog.getByRole('radio', { name: /ada-lovelace/ }));
+  await user.click(dialog.getByRole('button', { name: 'Select entries' }));
+  expect(screen.getByRole('textbox', { name: 'Author' })).toHaveValue('ada-lovelace');
 });
 
-describe('boolean field', () => {
-  it('starts with the default from the model', () => {
-    renderForm(modelWith(booleanField({ defaultValue: true })));
-    expect(screen.getByRole('checkbox', { name: 'Featured' })).toBeChecked();
-  });
-
-  it('submits the checkbox state', async () => {
-    const { user, onSubmit } = renderForm(modelWith(booleanField()));
-    await fillKey(user);
-    await user.click(screen.getByRole('checkbox', { name: 'Featured' }));
-    await submit(user);
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ values: { featured: true } }));
-  });
-
-  it('requires a required checkbox to be checked', async () => {
-    const { user } = renderForm(modelWith(booleanField({ required: true })));
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByText('Featured must be checked')).toBeInTheDocument();
-  });
+it('clears an optional single reference with a pointer control', async () => {
+  const user = setup(MODELS[1]);
+  await user.click(screen.getByRole('textbox', { name: 'Button destination' }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.click(dialog.getByRole('radio', { name: /pricing/ }));
+  await user.click(dialog.getByRole('button', { name: 'Select entries' }));
+  expect(screen.getByRole('textbox', { name: 'Button destination' })).toHaveValue('pricing');
+  await user.click(screen.getByLabelText('Clear Button destination'));
+  expect(screen.getByRole('textbox', { name: 'Button destination' })).toHaveValue('');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-describe('json field', () => {
-  it('pre-fills the default pretty-printed', () => {
-    renderForm(modelWith(jsonField({ defaultValue: '{"a":1}' })));
-    expect(screen.getByRole('textbox', { name: 'Settings' })).toHaveValue('{\n  "a": 1\n}');
-  });
-
-  it('pretty-prints valid JSON on blur', async () => {
-    const { user } = renderForm(modelWith(jsonField()));
-    await user.click(screen.getByRole('textbox', { name: 'Settings' }));
-    await user.paste('{"b":[1,2]}');
-    await user.tab();
-    expect(screen.getByRole('textbox', { name: 'Settings' })).toHaveValue(
-      '{\n  "b": [\n    1,\n    2\n  ]\n}'
-    );
-  });
-
-  it('shows an error for invalid JSON', async () => {
-    const { user } = renderForm(modelWith(jsonField()));
-    await fillKey(user);
-    await user.click(screen.getByRole('textbox', { name: 'Settings' }));
-    await user.paste('{"b":');
-    await submit(user);
-    expect(screen.getByText('Settings must be valid JSON')).toBeInTheDocument();
-  });
-
-  it('submits the parsed JSON value', async () => {
-    const { user, onSubmit } = renderForm(modelWith(jsonField({ defaultValue: '{"a":1}' })));
-    await fillKey(user);
-    await submit(user);
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ values: { settings: { a: 1 } } })
-    );
-  });
+it('builds the alternate model with its own defaults', () => {
+  setup(MODELS[1]);
+  expect(screen.getByRole('textbox', { name: 'Headline' })).toHaveValue('Make something great');
+  expect(screen.queryByRole('textbox', { name: 'Title' })).not.toBeInTheDocument();
 });
 
-describe('select field', () => {
-  it('starts with the default option', () => {
-    renderForm(modelWith(selectField({ defaultValue: 'dark' })));
-    expect(screen.getByRole('combobox', { name: 'Theme' })).toHaveValue('Dark');
-  });
-
-  it('shows an error when required and nothing is picked', async () => {
-    const { user } = renderForm(modelWith(selectField({ required: true })));
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByText('Theme is required')).toBeInTheDocument();
-  });
-
-  it('submits the picked option value', async () => {
-    const { user, onSubmit } = renderForm(modelWith(selectField()));
-    await fillKey(user);
-    await user.click(screen.getByRole('combobox', { name: 'Theme' }));
-    await user.click(screen.getByRole('option', { name: 'Light' }));
-    await submit(user);
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ values: { theme: 'light' } }));
-  });
+it('places character counters in the text input and textarea sections', async () => {
+  const user = setup();
+  const title = screen.getByRole('textbox', { name: 'Title' });
+  const excerpt = screen.getByRole('textbox', { name: 'Excerpt' });
+  expect(title.parentElement).toHaveTextContent('0 / 120');
+  expect(excerpt.parentElement).toHaveTextContent('0 / 240');
+  await user.type(title, 'Hello');
+  await user.type(excerpt, 'Summary');
+  expect(title.parentElement).toHaveTextContent('5 / 120');
+  expect(excerpt.parentElement).toHaveTextContent('7 / 240');
 });
 
-describe('submit', () => {
-  it('focuses the first invalid field in model order', async () => {
-    const { user } = renderForm(
-      modelWith(
-        textField({ key: 'a', label: 'Title' }),
-        selectField({ key: 'b', label: 'Theme', required: true }),
-        textField({ key: 'c', label: 'Subtitle', required: true })
-      )
-    );
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByRole('combobox', { name: 'Theme' })).toHaveFocus();
-  });
+it('switches models and rebuilds fields and defaults', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Notifications />
+      <ContentEntryDemo />
+    </>
+  );
+  await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Draft');
+  await user.click(screen.getByRole('combobox', { name: 'Content model' }));
+  await user.click(await screen.findByRole('option', { name: 'Landing page hero' }));
+  expect(screen.getByRole('textbox', { name: 'Headline' })).toHaveValue('Make something great');
+  await user.click(screen.getByRole('combobox', { name: 'Content model' }));
+  await user.click(await screen.findByRole('option', { name: 'Blog post' }));
+  expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
+});
 
-  it('focuses the rich text editor when it is the first invalid field', async () => {
-    const { user } = renderForm(modelWith(richTextField({ required: true })));
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByRole('textbox', { name: 'Body' })).toHaveFocus();
-  });
+it('rebuilds the form when its model prop changes directly', async () => {
+  const user = userEvent.setup();
+  const view = render(
+    <>
+      <ContentEntryForm model={MODELS[0]} />
+    </>
+  );
+  await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Draft');
+  view.rerender(
+    <>
+      <ContentEntryForm model={MODELS[1]} />
+    </>
+  );
+  expect(screen.getByRole('textbox', { name: 'Headline' })).toHaveValue('Make something great');
+  expect(screen.getByRole('textbox', { name: 'Button destination' })).toHaveValue('');
+});
 
-  it('focuses the reference input when it is the first invalid field', async () => {
-    const { user } = renderForm(modelWith(referenceField({ required: true })));
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByRole('textbox', { name: 'Author' })).toHaveFocus();
-  });
+it('focuses a required image dropzone when it is the first invalid field', async () => {
+  const user = setup(MODELS[1]);
+  await user.type(screen.getByRole('textbox', { name: 'Content key' }), 'hero');
+  await user.click(screen.getByRole('button', { name: 'Create entry' }));
+  expect(screen.getByRole('button', { name: /Drag an image here/ })).toHaveFocus();
+});
 
-  it('does not submit while a field is invalid', async () => {
-    const { user, onSubmit } = renderForm(modelWith(textField({ required: true })));
-    await fillKey(user);
-    await submit(user);
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
+it('focuses the rich text editor when its required content is empty', async () => {
+  const user = setup();
+  await user.type(screen.getByRole('textbox', { name: 'Content key' }), 'blog');
+  await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Post');
+  await user.click(screen.getByRole('textbox', { name: 'Author' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('radio', { name: /ada-lovelace/ }));
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Select entries' })
+  );
+  await user.click(screen.getByRole('button', { name: 'Create entry' }));
+  expect(screen.getByRole('textbox', { name: 'Body' })).toHaveFocus();
+});
 
-  it('shows a notification with the entry key and model name', async () => {
-    const { user } = renderForm(modelWith(textField()));
-    await fillKey(user);
-    await submit(user);
-    expect(await screen.findByText('Entry created')).toBeInTheDocument();
-    expect(screen.getByText('hello-world · Test model')).toBeInTheDocument();
+it('submits an entry and displays its JSON without clearing the form', async () => {
+  const user = setup();
+  await user.type(screen.getByRole('textbox', { name: 'Content key' }), 'launch-post');
+  await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Launch post');
+  await user.click(screen.getByRole('textbox', { name: 'Author' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('radio', { name: /ada-lovelace/ }));
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Select entries' })
+  );
+  await user.type(screen.getByRole('textbox', { name: 'Body' }), 'Hello world');
+  await user.click(screen.getByRole('button', { name: 'Create entry' }));
+  expect(screen.getByText('Entry created')).toBeInTheDocument();
+  const output = JSON.parse(screen.getByLabelText('Entry JSON').textContent!);
+  expect(output).toMatchObject({
+    key: 'launch-post',
+    model: 'blog_post',
+    values: { title: 'Launch post', author: 'ada-lovelace', body: '<p>Hello world</p>' },
   });
-
-  it('shows the entry JSON under the form', async () => {
-    const { user } = renderForm(modelWith(textField({ defaultValue: 'Hello' })));
-    await fillKey(user);
-    await submit(user);
-    const section = screen.getByRole('region', { name: 'Entry JSON' });
-    expect(JSON.parse(within(section).getByText(/"key"/).textContent!)).toEqual({
-      key: 'hello-world',
-      language: 'en-US',
-      tags: [],
-      model: 'test_model',
-      values: { title: 'Hello' },
-    });
-  });
-
-  it('keeps the form values after submit', async () => {
-    const { user } = renderForm(modelWith(textField()));
-    await fillKey(user);
-    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Hello');
-    await submit(user);
-    await waitFor(() => expect(screen.getByText('Entry created')).toBeInTheDocument());
-    expect(screen.getByRole('textbox', { name: 'Content key' })).toHaveValue('hello-world');
-    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Hello');
-  });
-
-  it('shows every required error of the blog post model', async () => {
-    const { user } = renderForm(BLOG_POST_MODEL);
-    await fillKey(user);
-    await submit(user);
-    expect(screen.getByText('Title is required')).toBeInTheDocument();
-    expect(screen.getByText('Body is required')).toBeInTheDocument();
-    expect(screen.getByText('Select an entry')).toBeInTheDocument();
-    expect(screen.getByText('Cover image is required')).toBeInTheDocument();
-  });
+  expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Launch post');
 });

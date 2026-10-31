@@ -1,14 +1,12 @@
-.dropzone[data-invalid] {
-  border-color: var(--mantine-color-error);
-}
-
-.result {
+.selected {
+  min-height: 140px;
   padding: var(--mantine-spacing-xs);
-  border: 1px solid var(--mantine-color-default-border);
+  border: 1px solid var(--mantine-color-border);
   border-radius: var(--mantine-radius-default);
 }
 
-.texts {
+.details {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }

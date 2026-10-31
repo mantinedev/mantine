@@ -1,61 +1,66 @@
-import { IconFile, IconTrash, IconUpload } from '@tabler/icons-react';
-import { ActionIcon, FileSize, Group, Stack, Text, ThemeIcon } from '@mantine/core';
-import { Dropzone } from '@mantine/dropzone';
-import { useId } from '@mantine/hooks';
-import { fieldPath } from '../../entry';
-import type { FieldInputProps } from '../../types';
-import { customInputProps, labelProps } from '../field-props';
-import { FieldWrapper } from '../FieldWrapper/FieldWrapper';
+import { useEffect, useRef, useState } from 'react';
+import { ImageSquare, UploadSimple } from '@phosphor-icons/react';
+import { Button, Group, Image, Input, Stack, Text } from '@mantine/core';
+import { Dropzone, IMAGE_MIME_TYPE } from '@mantine/dropzone';
+import type { FieldProps } from '../types';
 import classes from './FileField.module.css';
 
-export function FileField({ form, field }: FieldInputProps<'file'>) {
-  const id = useId();
-  const path = fieldPath(field);
-  const file = form.useWatchValue(path) as File | null;
-  const { onChange, error, 'data-path': dataPath } = customInputProps(form, field);
+export function FileField({ field, form, path }: FieldProps) {
+  const file = form.values.values[field.key] as File | null;
+  const image = field.type === 'image';
+  const [rejection, setRejection] = useState('');
+  const previewRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    if (!image || !file || !previewRef.current) {
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    previewRef.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file, image]);
 
   return (
-    <FieldWrapper id={id} error={error} {...labelProps(field)}>
+    <Input.Wrapper
+      label={field.label}
+      description={field.description}
+      withAsterisk={field.required}
+      error={form.errors[path] || rejection}
+      withBlockChildren
+    >
       {file ? (
-        <Group wrap="nowrap" className={classes.result}>
-          <ThemeIcon variant="default" size="lg">
-            <IconFile size={18} />
-          </ThemeIcon>
-          <div className={classes.texts}>
-            <Text size="sm" truncate>
+        <Group className={classes.selected} wrap="nowrap">
+          {image && <Image ref={previewRef} alt={file.name} w={160} h={120} fit="cover" />}
+          <div className={classes.details}>
+            <Text size="sm" fw={500}>
               {file.name}
             </Text>
-            <Text size="xs">
-              <FileSize value={file.size} />
-            </Text>
+            <Text size="xs">{(file.size / 1024).toFixed(1)} KB</Text>
           </div>
-          <ActionIcon
-            variant="default"
-            size="lg"
-            aria-label={`Remove ${field.label}`}
-            data-path={dataPath}
-            onClick={() => onChange(null)}
-          >
-            <IconTrash size={18} color="var(--mantine-color-red-text)" />
-          </ActionIcon>
+          <Button variant="default" onClick={() => form.setFieldValue(path, null)}>
+            Remove {field.label.toLowerCase()}
+          </Button>
         </Group>
       ) : (
         <Dropzone
+          accept={image ? IMAGE_MIME_TYPE : undefined}
           maxFiles={1}
-          multiple={false}
-          onDrop={(files) => onChange(files[0])}
-          inputProps={{ id }}
-          data-path={dataPath}
-          className={classes.dropzone}
-          mod={{ invalid: !!error }}
+          mih={140}
+          data-path={`content-entry-${path}`}
+          data-invalid={form.errors[path] || rejection ? true : undefined}
+          onDrop={([next]) => {
+            form.setFieldValue(path, next);
+            setRejection('');
+          }}
+          onReject={() => setRejection(image ? 'File type must be an image' : 'Choose one file')}
         >
           <Stack align="center" justify="center" gap={4} mih={140}>
-            <IconUpload size={32} />
-            <Text size="sm">Drag a file here or click to select</Text>
-            <Text size="xs">One file of any type</Text>
+            {image ? <ImageSquare size={30} /> : <UploadSimple size={30} />}
+            <Text size="sm">Drag {image ? 'an image' : 'a file'} here or click to select</Text>
+            <Text size="xs">One {image ? 'image' : 'file'}</Text>
           </Stack>
         </Dropzone>
       )}
-    </FieldWrapper>
+    </Input.Wrapper>
   );
 }

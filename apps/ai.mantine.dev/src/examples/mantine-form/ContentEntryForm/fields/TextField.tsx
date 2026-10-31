@@ -1,35 +1,25 @@
 import { Text, Textarea, TextInput } from '@mantine/core';
-import { fieldPath } from '../entry';
-import type { FieldInputProps } from '../types';
-import { labelProps } from './field-props';
+import type { FieldProps } from './types';
 
-export function TextField({ form, field }: FieldInputProps<'text'>) {
-  const path = fieldPath(field);
-  const value = form.useWatchValue(path) as string;
-
-  const counter = field.maxLength !== null && (
-    <Text size="xs" ta="right" c={value.length >= field.maxLength ? 'red' : undefined}>
-      {value.length}/{field.maxLength}
+export function TextField({ field, form, path }: FieldProps) {
+  const limit = Number(field.options.maxLength) || undefined;
+  const length = String(form.values.values[field.key] ?? '').length;
+  const counter = limit ? (
+    <Text size="xs">
+      {length} / {limit}
     </Text>
-  );
-
+  ) : undefined;
   const props = {
-    ...labelProps(field),
+    label: field.label,
+    description: field.description,
+    withAsterisk: field.required,
     placeholder: field.label,
-    maxLength: field.maxLength ?? undefined,
     ...form.getInputProps(path),
   };
 
-  if (field.display === 'textarea') {
-    return <Textarea autosize minRows={3} maxRows={8} bottomSection={counter} {...props} />;
-  }
-
-  return (
-    <TextInput
-      rightSection={counter}
-      rightSectionWidth={64}
-      rightSectionPointerEvents="none"
-      {...props}
-    />
+  return field.options.display === 'textarea' ? (
+    <Textarea {...props} autosize minRows={3} maxRows={8} bottomSection={counter} />
+  ) : (
+    <TextInput {...props} rightSection={counter} rightSectionWidth={limit ? 72 : undefined} />
   );
 }

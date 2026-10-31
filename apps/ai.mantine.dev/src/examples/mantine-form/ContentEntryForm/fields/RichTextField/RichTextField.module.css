@@ -1,7 +1,0 @@
-.editor[data-invalid] {
-  border-color: var(--mantine-color-error);
-}
-
-.content :global(.ProseMirror) {
-  min-height: 160px;
-}

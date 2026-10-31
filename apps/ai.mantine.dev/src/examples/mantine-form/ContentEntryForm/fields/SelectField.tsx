@@ -1,17 +1,15 @@
 import { Select } from '@mantine/core';
-import { fieldPath } from '../entry';
-import type { FieldInputProps } from '../types';
-import { labelProps } from './field-props';
+import type { FieldProps } from './types';
 
-export function SelectField({ form, field }: FieldInputProps<'select'>) {
+export function SelectField({ field, form, path }: FieldProps) {
   return (
     <Select
-      {...labelProps(field)}
-      placeholder={field.label}
-      data={field.options}
-      allowDeselect={!field.required}
-      clearable={!field.required}
-      {...form.getInputProps(fieldPath(field))}
+      label={field.label}
+      description={field.description}
+      withAsterisk={field.required}
+      placeholder={`Select ${field.label.toLowerCase()}`}
+      data={field.options.options ?? []}
+      {...form.getInputProps(path)}
     />
   );
 }

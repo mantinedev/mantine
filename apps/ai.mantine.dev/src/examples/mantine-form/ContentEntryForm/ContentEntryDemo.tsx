@@ -1,26 +1,22 @@
 import { useState } from 'react';
-import { Input, SegmentedControl, Stack } from '@mantine/core';
+import { Select, Stack, Title } from '@mantine/core';
 import { ContentEntryForm } from './ContentEntryForm';
-import { EXAMPLE_MODELS } from './data';
-
-const MODEL_OPTIONS = EXAMPLE_MODELS.map((model) => ({ value: model.key, label: model.name }));
+import { MODELS } from './models';
 
 export function ContentEntryDemo() {
-  const [modelKey, setModelKey] = useState(EXAMPLE_MODELS[0].key);
-  const model = EXAMPLE_MODELS.find((item) => item.key === modelKey) ?? EXAMPLE_MODELS[0];
+  const [modelKey, setModelKey] = useState(MODELS[0].key);
+  const model = MODELS.find((item) => item.key === modelKey)!;
 
   return (
-    <Stack gap="xl">
-      <Input.Wrapper label="Model" labelElement="div">
-        <div>
-          <SegmentedControl
-            aria-label="Model"
-            data={MODEL_OPTIONS}
-            value={modelKey}
-            onChange={setModelKey}
-          />
-        </div>
-      </Input.Wrapper>
+    <Stack gap="lg">
+      <Title order={2}>Create content entry</Title>
+      <Select
+        label="Content model"
+        placeholder="Choose a model"
+        data={MODELS.map((item) => ({ label: item.name, value: item.key }))}
+        value={modelKey}
+        onChange={(value) => value && setModelKey(String(value))}
+      />
       <ContentEntryForm model={model} />
     </Stack>
   );
