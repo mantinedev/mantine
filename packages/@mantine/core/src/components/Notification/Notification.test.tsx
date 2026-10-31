@@ -93,7 +93,7 @@ describe('@mantine/core/Notification', () => {
     expect(getRoot(container)).toHaveStyle({
       '--notification-color': 'var(--mantine-color-red-filled)',
       '--notification-icon-bg': 'var(--mantine-color-red-filled)',
-      '--notification-icon-color': 'var(--mantine-color-white)',
+      '--notification-icon-color': 'var(--mantine-color-red-contrast)',
     });
   });
 

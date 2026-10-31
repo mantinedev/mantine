@@ -445,7 +445,7 @@ describe('@mantine/core/Slider', () => {
       autoContrast: true,
     });
     expect(container.querySelector('.mantine-Slider-root')).toHaveStyle({
-      '--slider-contrast-color': 'var(--mantine-color-black)',
+      '--slider-contrast-color': 'var(--mantine-color-yellow-contrast)',
     });
   });
 

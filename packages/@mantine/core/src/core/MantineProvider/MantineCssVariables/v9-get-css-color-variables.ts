@@ -1,4 +1,4 @@
-import { alpha, darken, getPrimaryShade } from '../color-functions';
+import { alpha, darken, getContrastColor, getPrimaryShade } from '../color-functions';
 import { MantineColor, MantineTheme } from '../theme.types';
 
 interface GetV9ColorVariablesInput {
@@ -24,6 +24,11 @@ export function getV9CSSColorVariables({
     const primaryShade = getPrimaryShade(theme, 'light');
 
     const dynamicVariables = {
+      [`--mantine-color-${name}-contrast`]: getContrastColor({
+        color: `${color}.${primaryShade}`,
+        theme,
+        autoContrast: true,
+      }),
       [`--mantine-color-${name}-text`]: `var(--mantine-color-${name}-filled)`,
       [`--mantine-color-${name}-filled`]: `var(--mantine-color-${name}-${primaryShade})`,
       [`--mantine-color-${name}-filled-hover`]: `var(--mantine-color-${name}-${
@@ -58,6 +63,11 @@ export function getV9CSSColorVariables({
 
   const primaryShade = getPrimaryShade(theme, 'dark');
   const dynamicVariables = {
+    [`--mantine-color-${name}-contrast`]: getContrastColor({
+      color: `${color}.${primaryShade}`,
+      theme,
+      autoContrast: true,
+    }),
     [`--mantine-color-${name}-text`]: `var(--mantine-color-${name}-4)`,
     [`--mantine-color-${name}-filled`]: `var(--mantine-color-${name}-${primaryShade})`,
     [`--mantine-color-${name}-filled-hover`]: `var(--mantine-color-${name}-${

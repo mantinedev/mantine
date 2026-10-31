@@ -1,13 +1,64 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createTheme } from '../create-theme/create-theme';
 import { DEFAULT_THEME } from '../default-theme';
 import { mergeMantineTheme } from '../merge-mantine-theme/merge-mantine-theme';
 import { defaultCssVariablesResolver } from './default-css-variables-resolver';
 import { getCSSColorVariables } from './get-css-color-variables';
+import { removeDefaultVariables } from './remove-default-variables';
 import { v8CssVariablesResolver } from './v8-css-variables-resolver';
 import { v9CssVariablesResolver } from './v9-css-variables-resolver';
 
 test('default-css-variables-resolver', () => {
   expect(defaultCssVariablesResolver(DEFAULT_THEME)).toMatchSnapshot();
+});
+
+test('palette contrast follows the filled shade in each color scheme', () => {
+  const theme = mergeMantineTheme(DEFAULT_THEME, {
+    primaryShade: { light: 6, dark: 4 },
+    colors: {
+      rust: [
+        '#fdeceb',
+        '#f9d4d1',
+        '#f5b4ad',
+        '#f29b92',
+        '#ef8478',
+        '#ec6b5f',
+        '#b8352c',
+        '#9c2c25',
+        '#7f241e',
+        '#5f1b17',
+      ],
+    },
+  });
+
+  [defaultCssVariablesResolver, v9CssVariablesResolver, v8CssVariablesResolver].forEach(
+    (resolver) => {
+      const variables = resolver(theme);
+      expect(variables.light['--mantine-color-rust-contrast']).toBe('var(--mantine-color-white)');
+      expect(variables.dark['--mantine-color-rust-contrast']).toBe('var(--mantine-color-black)');
+    }
+  );
+});
+
+test('deduplicated default palette contrast is available in the static stylesheet', () => {
+  const variables = defaultCssVariablesResolver(DEFAULT_THEME);
+  const cleaned = removeDefaultVariables(variables);
+  const css = readFileSync(join(__dirname, '../default-css-variables.css'), 'utf8');
+  const darkCss = css
+    .split(":root[data-mantine-color-scheme='dark']")[1]
+    .split(":root[data-mantine-color-scheme='light']")[0];
+  const lightCss = css.split(":root[data-mantine-color-scheme='light']")[1];
+
+  (['light', 'dark'] as const).forEach((scheme) => {
+    const section = scheme === 'light' ? lightCss : darkCss;
+    Object.entries(variables[scheme])
+      .filter(([key]) => key.endsWith('-contrast'))
+      .forEach(([key, value]) => {
+        expect(cleaned[scheme][key as keyof (typeof cleaned)[typeof scheme]]).toBeUndefined();
+        expect(section).toContain(`${key}: ${value};`);
+      });
+  });
 });
 
 describe('semantic color role variables', () => {

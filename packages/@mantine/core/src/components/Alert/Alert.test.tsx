@@ -169,9 +169,9 @@ describe('@mantine/core/Alert', () => {
     );
     expect(getRoot(container)).toHaveStyle({
       '--alert-bg': 'var(--mantine-color-red-filled)',
-      '--alert-color': 'var(--mantine-color-white)',
-      '--alert-title-color': 'var(--mantine-color-white)',
-      '--alert-icon-color': 'var(--mantine-color-white)',
+      '--alert-color': 'var(--mantine-color-red-contrast)',
+      '--alert-title-color': 'var(--mantine-color-red-contrast)',
+      '--alert-icon-color': 'var(--mantine-color-red-contrast)',
     });
   });
 

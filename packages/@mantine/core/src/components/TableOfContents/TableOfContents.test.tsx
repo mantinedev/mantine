@@ -62,7 +62,7 @@ describe('@mantine/core/TableOfContents', () => {
       const { container } = render(<TableOfContents variant="filled" />);
       const root = getRoot(container);
       expect(root.style.getPropertyValue('--toc-bg')).toBe('var(--mantine-color-blue-filled)');
-      expect(root.style.getPropertyValue('--toc-color')).toBe('var(--mantine-color-white)');
+      expect(root.style.getPropertyValue('--toc-color')).toBe('var(--mantine-color-blue-contrast)');
       expect(root.style.getPropertyValue('--toc-rail-color')).toBe('');
     });
 

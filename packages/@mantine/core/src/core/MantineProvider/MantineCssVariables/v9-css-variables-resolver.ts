@@ -1,5 +1,9 @@
 import { keys, rem } from '../../utils';
-import { getPrimaryContrastColor, getPrimaryShade } from '../color-functions';
+import {
+  getPrimaryContrastColor,
+  getPrimaryShade,
+  getVirtualColorContrast,
+} from '../color-functions';
 import { ConvertCSSVariablesInput } from '../convert-css-variables';
 import { CSSVariablesResolver } from './default-css-variables-resolver';
 import { getV9CSSColorVariables } from './v9-get-css-color-variables';
@@ -179,6 +183,17 @@ export const v9CssVariablesResolver: CSSVariablesResolver = (theme) => {
           colorScheme: 'dark',
           withColorValues: true,
         })
+      );
+
+      result.light[`--mantine-color-${value.name}-contrast`] = getVirtualColorContrast(
+        value,
+        theme,
+        'light'
+      );
+      result.dark[`--mantine-color-${value.name}-contrast`] = getVirtualColorContrast(
+        value,
+        theme,
+        'dark'
       );
 
       return;

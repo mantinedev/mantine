@@ -1,5 +1,11 @@
 import { keys, rem } from '../../utils';
-import { alpha, getPrimaryContrastColor, getPrimaryShade } from '../color-functions';
+import {
+  alpha,
+  getContrastColor,
+  getPrimaryContrastColor,
+  getPrimaryShade,
+  getVirtualColorContrast,
+} from '../color-functions';
 import { ConvertCSSVariablesInput } from '../convert-css-variables';
 import { MantineTheme } from '../theme.types';
 import { CSSVariablesResolver } from './default-css-variables-resolver';
@@ -28,6 +34,11 @@ function getV8CSSColorVariables({
     const primaryShade = getPrimaryShade(theme, 'light');
 
     const dynamicVariables = {
+      [`--mantine-color-${name}-contrast`]: getContrastColor({
+        color: `${color}.${primaryShade}`,
+        theme,
+        autoContrast: true,
+      }),
       [`--mantine-color-${name}-text`]: `var(--mantine-color-${name}-filled)`,
       [`--mantine-color-${name}-filled`]: `var(--mantine-color-${name}-${primaryShade})`,
       [`--mantine-color-${name}-filled-hover`]: `var(--mantine-color-${name}-${
@@ -62,6 +73,11 @@ function getV8CSSColorVariables({
 
   const primaryShade = getPrimaryShade(theme, 'dark');
   const dynamicVariables = {
+    [`--mantine-color-${name}-contrast`]: getContrastColor({
+      color: `${color}.${primaryShade}`,
+      theme,
+      autoContrast: true,
+    }),
     [`--mantine-color-${name}-text`]: `var(--mantine-color-${name}-4)`,
     [`--mantine-color-${name}-filled`]: `var(--mantine-color-${name}-${primaryShade})`,
     [`--mantine-color-${name}-filled-hover`]: `var(--mantine-color-${name}-${
@@ -223,6 +239,17 @@ export const v8CssVariablesResolver: CSSVariablesResolver = (theme) => {
           colorScheme: 'dark',
           withColorValues: true,
         })
+      );
+
+      result.light[`--mantine-color-${value.name}-contrast`] = getVirtualColorContrast(
+        value,
+        theme,
+        'light'
+      );
+      result.dark[`--mantine-color-${value.name}-contrast`] = getVirtualColorContrast(
+        value,
+        theme,
+        'dark'
       );
 
       return;

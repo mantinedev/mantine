@@ -5,9 +5,12 @@ import { getContrastColor } from './get-contrast-color';
 describe('@mantine/core/get-contrast-color', () => {
   it('returns correct contrast color', () => {
     expect(getContrastColor({ color: 'blue', theme: DEFAULT_THEME, autoContrast: true })).toBe(
-      'var(--mantine-color-white)'
+      'var(--mantine-color-blue-contrast)'
     );
     expect(getContrastColor({ color: 'red', theme: DEFAULT_THEME, autoContrast: true })).toBe(
+      'var(--mantine-color-red-contrast)'
+    );
+    expect(getContrastColor({ color: 'blue', theme: DEFAULT_THEME, colorScheme: 'light' })).toBe(
       'var(--mantine-color-white)'
     );
     expect(getContrastColor({ color: 'yellow.4', theme: DEFAULT_THEME, autoContrast: true })).toBe(

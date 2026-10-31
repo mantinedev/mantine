@@ -17,6 +17,14 @@ describe('@mantine/core/CheckboxIndicator', () => {
     stylesApiSelectors: ['indicator', 'icon'],
   });
 
+  it('uses scheme-aware contrast for an unshaded filled color', () => {
+    const { container } = render(<CheckboxIndicator color="blue" checked />);
+    const root = container.querySelector('.mantine-CheckboxIndicator-indicator') as HTMLElement;
+    expect(root.style.getPropertyValue('--checkbox-icon-color')).toBe(
+      'var(--mantine-color-blue-contrast)'
+    );
+  });
+
   it('does not override outline variant icon color with auto contrast color', () => {
     const { container } = render(<CheckboxIndicator variant="outline" checked />);
     const root = container.querySelector('.mantine-CheckboxIndicator-indicator') as HTMLElement;

@@ -1,7 +1,7 @@
 import { rem } from '../../../utils';
-import { isVirtualColor } from '../../MantineCssVariables/virtual-color/virtual-color';
 import { MantineColor, MantineGradient, MantineTheme } from '../../theme.types';
 import { darken } from '../darken/darken';
+import { getContrastColor } from '../get-contrast-color/get-contrast-color';
 import { getGradient } from '../get-gradient/get-gradient';
 import { parseThemeColor } from '../parse-theme-color/parse-theme-color';
 import { rgba } from '../rgba/rgba';
@@ -47,17 +47,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   }
 
   if (variant === 'filled') {
-    const isVirtual =
-      parsed.isThemeColor &&
-      parsed.shade === undefined &&
-      isVirtualColor(theme.colors[parsed.color]);
-    const textColor = _autoContrast
-      ? isVirtual
-        ? `var(--mantine-color-${parsed.color}-contrast)`
-        : parsed.isLight
-          ? 'var(--mantine-color-black)'
-          : 'var(--mantine-color-white)'
-      : 'var(--mantine-color-white)';
+    const textColor = getContrastColor({ color, theme, autoContrast: _autoContrast });
     if (parsed.isThemeColor) {
       if (parsed.shade === undefined) {
         return {

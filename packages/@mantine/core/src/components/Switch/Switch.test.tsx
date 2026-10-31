@@ -267,7 +267,7 @@ describe('@mantine/core/Switch', () => {
       autoContrast: true,
     });
     expect(container.querySelector('.mantine-Switch-root')).toHaveStyle({
-      '--switch-contrast-color': 'var(--mantine-color-black)',
+      '--switch-contrast-color': 'var(--mantine-color-yellow-contrast)',
     });
   });
 

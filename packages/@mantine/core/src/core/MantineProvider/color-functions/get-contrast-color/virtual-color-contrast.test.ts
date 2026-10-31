@@ -1,5 +1,7 @@
 import { DEFAULT_THEME } from '../../default-theme';
 import { defaultCssVariablesResolver } from '../../MantineCssVariables/default-css-variables-resolver';
+import { v8CssVariablesResolver } from '../../MantineCssVariables/v8-css-variables-resolver';
+import { v9CssVariablesResolver } from '../../MantineCssVariables/v9-css-variables-resolver';
 import { virtualColor } from '../../MantineCssVariables/virtual-color/virtual-color';
 import { mergeMantineTheme } from '../../merge-mantine-theme/merge-mantine-theme';
 import { colorsTuple } from '../colors-tuple/colors-tuple';
@@ -30,11 +32,17 @@ describe('@mantine/core/get-contrast-color (virtual colors)', () => {
   });
 
   it('generates per-scheme contrast variable for virtual colors', () => {
-    const variables = defaultCssVariablesResolver(theme);
-    // light scheme: primary resolves to black background -> white text
-    expect(variables.light['--mantine-color-primary-contrast']).toBe('var(--mantine-color-white)');
-    // dark scheme: primary resolves to white background -> black text
-    expect(variables.dark['--mantine-color-primary-contrast']).toBe('var(--mantine-color-black)');
+    [defaultCssVariablesResolver, v9CssVariablesResolver, v8CssVariablesResolver].forEach(
+      (resolver) => {
+        const variables = resolver(theme);
+        expect(variables.light['--mantine-color-primary-contrast']).toBe(
+          'var(--mantine-color-white)'
+        );
+        expect(variables.dark['--mantine-color-primary-contrast']).toBe(
+          'var(--mantine-color-black)'
+        );
+      }
+    );
   });
 
   it('fixes --mantine-primary-color-contrast for virtual primary colors', () => {

@@ -570,7 +570,7 @@ describe('@mantine/core/RangeSlider', () => {
       autoContrast: true,
     });
     expect(container.querySelector('.mantine-RangeSlider-root')).toHaveStyle({
-      '--slider-contrast-color': 'var(--mantine-color-black)',
+      '--slider-contrast-color': 'var(--mantine-color-yellow-contrast)',
     });
   });
 

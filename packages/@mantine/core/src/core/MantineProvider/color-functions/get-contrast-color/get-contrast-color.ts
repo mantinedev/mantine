@@ -26,7 +26,7 @@ export function getContrastColor({
   if (
     parsed.isThemeColor &&
     parsed.shade === undefined &&
-    isVirtualColor(theme.colors[parsed.color])
+    (colorScheme === undefined || isVirtualColor(theme.colors[parsed.color]))
   ) {
     return `var(--mantine-color-${parsed.color}-contrast)`;
   }
