@@ -35,7 +35,7 @@ function controlFontSize(size: unknown) {
 
 export const theme = createTheme({
   primaryColor: 'riverline',
-  primaryShade: { light: 6, dark: 5 },
+  primaryShade: { light: 6, dark: 6 },
   luminanceThreshold: 0.3,
   black: '#0d1412',
   colors: {
@@ -80,12 +80,12 @@ export const theme = createTheme({
       '#b5bdb9',
       '#919b96',
       '#6b7470',
-      '#454c49',
-      '#353b39',
-      '#2b302e',
-      '#242827',
-      '#1c1f1e',
-      '#141615',
+      '#404443',
+      '#303433',
+      '#272b2a',
+      '#202423',
+      '#181c1b',
+      '#101413',
     ],
   },
 
