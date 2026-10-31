@@ -41,6 +41,7 @@ function App() {
   const [showDetail, setShowDetail] = useState(true);
   const [callOpened, setCallOpened] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastOpened, setToastOpened] = useState(false);
   const toastTimeout = useRef<number>(undefined);
   const nextId = useRef(0);
 
@@ -48,8 +49,9 @@ function App() {
 
   const showToast = (text: string) => {
     setToast(text);
+    setToastOpened(true);
     window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(null), 2600);
+    toastTimeout.current = window.setTimeout(() => setToastOpened(false), 2600);
   };
 
   const updateDeal = (update: (current: Deal) => Deal) => {
@@ -141,7 +143,12 @@ function App() {
 
       <LogCallModal opened={callOpened} onClose={() => setCallOpened(false)} onSave={saveCall} />
 
-      <Transition mounted={toast !== null} transition="pop" duration={140} keepMounted={false}>
+      <Transition
+        mounted={toastOpened}
+        transition="pop"
+        duration={140}
+        onExited={() => setToast(null)}
+      >
         {(styles) => (
           <div className={classes.toast} style={styles} role="status">
             <ThemeIcon color="sage" radius="xl" size={22}>
