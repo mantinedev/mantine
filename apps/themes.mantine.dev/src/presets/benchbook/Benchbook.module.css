@@ -177,6 +177,7 @@
 
 .dealValue {
   font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 
 .dealProject {
@@ -185,7 +186,7 @@
 
 .dealDue {
   font-size: var(--mantine-font-size-xs);
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 
   &[data-late] {
