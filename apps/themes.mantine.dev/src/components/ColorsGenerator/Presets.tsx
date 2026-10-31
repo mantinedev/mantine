@@ -31,7 +31,7 @@ export function Presets({ onSelect }: PresetsProps) {
       <div className={classes.presets}>
         {COLOR_PRESETS.map((preset, index) => (
           <Button
-            key={preset.name}
+            key={`${preset.name}-${preset.color}`}
             variant="default"
             onClick={() => onSelect(preset)}
             leftSection={
