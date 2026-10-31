@@ -22,6 +22,7 @@ import {
   Title,
 } from '@mantine/core';
 import { DatePicker, DatePickerInput } from '@mantine/dates';
+import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
 function isPrimaryFilled(props: { variant?: string; color?: unknown }) {
@@ -257,6 +258,7 @@ const STATUS_COLORS = {
 export const cssVariablesResolver: CSSVariablesResolver = (resolvedTheme) => {
   const defaults = defaultCssVariablesResolver(resolvedTheme);
   const brandPrimary = resolvedTheme.primaryColor === 'fernhill';
+  const brandHover = shouldUseBrandHover(resolvedTheme, 'fernhill', 'fernhill.4');
   return {
     variables: defaults.variables,
     light: {
@@ -268,7 +270,6 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolvedTheme) => {
       '--mantine-color-border-strong': 'var(--mantine-color-gray-4)',
       '--mantine-color-default-hover': 'var(--mantine-color-gray-1)',
       '--mantine-color-hover': 'var(--mantine-color-gray-1)',
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#ffffff' }),
       '--mantine-shadow-lg':
         '0 18px 40px -16px rgba(23, 20, 31, 0.32), 0 3px 8px rgba(23, 20, 31, 0.08)',
     },
@@ -280,13 +281,16 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolvedTheme) => {
       '--mantine-color-border-strong': 'var(--mantine-color-dark-4)',
       '--mantine-color-default-hover': 'var(--mantine-color-dark-6)',
       '--mantine-color-hover': 'var(--mantine-color-dark-6)',
-      '--mantine-color-fernhill-filled-hover': 'var(--mantine-color-fernhill-4)',
+      ...(brandHover && {
+        '--mantine-color-fernhill-filled-hover': 'var(--mantine-color-fernhill-4)',
+      }),
       ...(brandPrimary
         ? {
             '--fh-primary-tint': '#2e2746',
             '--fh-primary-line': '#5a4a92',
-            '--mantine-primary-color-contrast': '#150f26',
-            '--mantine-primary-color-filled-hover': 'var(--mantine-color-fernhill-4)',
+            ...(brandHover && {
+              '--mantine-primary-color-filled-hover': 'var(--mantine-color-fernhill-4)',
+            }),
           }
         : {
             '--fh-primary-tint':

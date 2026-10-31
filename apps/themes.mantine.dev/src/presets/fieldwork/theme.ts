@@ -14,6 +14,7 @@ import {
   Tabs,
   Title,
 } from '@mantine/core';
+import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
 const BUTTON_SIZES: Record<string, { height: number; padding: number; fz: number }> = {
@@ -192,12 +193,11 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
-  const brandPrimary = theme.primaryColor === 'flamingo';
+  const brandHover = shouldUseBrandHover(theme, 'flamingo', 'flamingo.3');
   return {
     variables: defaults.variables,
     light: {
       ...defaults.light,
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#ffffff' }),
       '--mantine-color-text': 'var(--mantine-color-gray-8)',
       '--mantine-color-border': 'var(--mantine-color-gray-2)',
       '--mantine-color-border-strong': 'var(--mantine-color-gray-3)',
@@ -209,14 +209,15 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
     },
     dark: {
       ...defaults.dark,
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#2a0612' }),
       '--mantine-color-bright': '#f2f8f8',
       '--mantine-color-default-color': 'var(--mantine-color-bright)',
       '--mantine-color-border': 'var(--mantine-color-dark-5)',
       '--mantine-color-border-strong': 'var(--mantine-color-dark-4)',
       '--mantine-color-default-border': 'var(--mantine-color-dark-4)',
       '--mantine-color-focus-ring': 'var(--mantine-primary-color-4)',
-      '--mantine-color-flamingo-filled-hover': 'var(--mantine-color-flamingo-3)',
+      ...(brandHover && {
+        '--mantine-color-flamingo-filled-hover': 'var(--mantine-color-flamingo-3)',
+      }),
       '--mantine-color-anchor': 'var(--mantine-primary-color-4)',
       '--mantine-shadow-lg': '0 20px 48px -20px rgba(0, 0, 0, 0.8), 0 3px 8px rgba(0, 0, 0, 0.4)',
       '--fw-teal-ink': '#062226',

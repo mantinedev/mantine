@@ -15,6 +15,7 @@ import {
   Select,
   Title,
 } from '@mantine/core';
+import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
 const BUTTON_SIZES: Record<string, { height: number; padding: number; fz: string }> = {
@@ -177,6 +178,7 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
+  const brandHover = shouldUseBrandHover(theme, 'tomato', 'tomato.3');
   return {
     variables: {
       ...defaults.variables,
@@ -196,8 +198,9 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-default-border': 'var(--mantine-color-dark-4)',
       '--mantine-color-placeholder': 'var(--mantine-color-dark-2)',
       '--mantine-color-focus-ring': 'var(--mantine-color-tomato-4)',
-      '--mantine-primary-color-contrast': '#1a0702',
-      '--mantine-color-tomato-filled-hover': 'var(--mantine-color-tomato-3)',
+      ...(brandHover && {
+        '--mantine-color-tomato-filled-hover': 'var(--mantine-color-tomato-3)',
+      }),
       '--mantine-shadow-md': '0 18px 40px -16px rgba(0, 0, 0, 0.8)',
       '--larder-ink': '#ececea',
       '--larder-ink-contrast': '#121211',

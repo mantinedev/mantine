@@ -13,6 +13,7 @@ import {
   Title,
   type VariantColorsResolver,
 } from '@mantine/core';
+import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
 const BUTTON_HEIGHTS: Record<string, number> = { xs: 36, sm: 40, md: 46 };
@@ -189,7 +190,7 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
-  const brandPrimary = theme.primaryColor === 'saltwater';
+  const brandHover = shouldUseBrandHover(theme, 'saltwater', 'saltwater.3');
   return {
     variables: {
       ...defaults.variables,
@@ -211,7 +212,6 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-text': 'var(--mantine-color-gray-8)',
       '--mantine-color-default-border': 'var(--mantine-color-gray-4)',
       '--mantine-color-surface-sunken': 'var(--mantine-color-gray-0)',
-      ...(brandPrimary && { '--mantine-primary-color-contrast': 'var(--mantine-color-white)' }),
       '--sw-band': '#0b3a46',
       '--sw-band-2': '#0f4655',
       '--sw-land': '#17566a',
@@ -230,8 +230,9 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-surface-panel': 'var(--mantine-color-dark-7)',
       '--mantine-color-surface-sunken': '#0c242c',
       '--mantine-color-default-hover': '#0c242c',
-      ...(brandPrimary && { '--mantine-primary-color-contrast': 'var(--mantine-color-aqua-9)' }),
-      '--mantine-color-saltwater-filled-hover': 'var(--mantine-color-saltwater-3)',
+      ...(brandHover && {
+        '--mantine-color-saltwater-filled-hover': 'var(--mantine-color-saltwater-3)',
+      }),
       '--mantine-shadow-xl': '0 22px 44px -22px rgba(0, 0, 0, 0.85), 0 4px 10px rgba(0, 0, 0, 0.4)',
       '--sw-band': '#04161b',
       '--sw-band-2': '#08222a',

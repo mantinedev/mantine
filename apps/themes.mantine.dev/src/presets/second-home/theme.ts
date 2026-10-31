@@ -18,6 +18,7 @@ import {
   Tabs,
   Title,
 } from '@mantine/core';
+import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
 const BUTTON_SIZES: Record<string, { height: number; px: number; fz: number }> = {
@@ -278,14 +279,12 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
-  const brandPrimary = theme.primaryColor === 'clay';
+  const brandHover = shouldUseBrandHover(theme, 'clay', 'clay.3');
   return {
     variables: defaults.variables,
     light: {
       ...defaults.light,
       '--mantine-color-error': 'var(--mantine-color-brick-6)',
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#ffffff' }),
-      '--mantine-color-meadow-contrast': '#ffffff',
       '--mantine-color-text': 'var(--mantine-color-gray-8)',
       '--mantine-color-border': 'var(--mantine-color-gray-2)',
       '--mantine-color-default-border': 'var(--mantine-color-gray-4)',
@@ -295,14 +294,14 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
     dark: {
       ...defaults.dark,
       '--mantine-color-error': 'var(--mantine-color-brick-5)',
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#1e0f06' }),
-      '--mantine-color-meadow-contrast': '#08210f',
       '--mantine-color-bright': '#f4f6f2',
       '--mantine-color-default-color': 'var(--mantine-color-bright)',
       '--mantine-color-default-border': 'var(--mantine-color-dark-4)',
       '--mantine-color-hover': 'var(--mantine-color-dark-6)',
       '--mantine-color-default-hover': 'var(--mantine-color-dark-6)',
-      '--mantine-color-clay-filled-hover': 'var(--mantine-color-clay-3)',
+      ...(brandHover && {
+        '--mantine-color-clay-filled-hover': 'var(--mantine-color-clay-3)',
+      }),
       '--mantine-shadow-md': '0 18px 40px -18px rgba(0, 0, 0, 0.8), 0 3px 8px rgba(0, 0, 0, 0.35)',
     },
   };

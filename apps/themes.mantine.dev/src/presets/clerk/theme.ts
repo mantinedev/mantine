@@ -19,6 +19,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core';
+import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
 const BUTTON_SIZES: Record<string, { height: number; fz: number; px: number }> = {
@@ -258,7 +259,7 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
-  const brandPrimary = theme.primaryColor === 'ink';
+  const brandHover = shouldUseBrandHover(theme, 'ink', 'ink.0');
   return {
     variables: {
       ...defaults.variables,
@@ -276,7 +277,6 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-default-color': 'var(--mantine-color-bright)',
       '--mantine-color-default-hover': 'var(--mantine-color-gray-1)',
       '--mantine-color-hover': 'var(--mantine-color-gray-1)',
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#ffffff' }),
       '--mantine-color-focus-ring': 'var(--clerk-brass)',
       '--mantine-shadow-md':
         '0 18px 40px -16px rgba(20, 21, 23, 0.35), 0 2px 6px rgba(20, 21, 23, 0.08)',
@@ -305,10 +305,11 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-default-color': 'var(--mantine-color-bright)',
       '--mantine-color-default-hover': 'var(--mantine-color-dark-6)',
       '--mantine-color-hover': 'var(--mantine-color-dark-6)',
-      '--mantine-color-ink-filled-hover': 'var(--mantine-color-ink-0)',
-      ...(brandPrimary && {
+      ...(brandHover && {
+        '--mantine-color-ink-filled-hover': 'var(--mantine-color-ink-0)',
+      }),
+      ...(brandHover && {
         '--mantine-primary-color-filled-hover': 'var(--mantine-color-ink-0)',
-        '--mantine-primary-color-contrast': '#18191b',
       }),
       '--mantine-color-focus-ring': 'var(--clerk-brass)',
       '--mantine-shadow-md': '0 18px 40px -16px rgba(0, 0, 0, 0.8), 0 2px 6px rgba(0, 0, 0, 0.4)',

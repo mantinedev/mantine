@@ -16,6 +16,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
+import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
 const BUTTON_SIZES: Record<string, { height: number; px: number; fz: number }> = {
@@ -255,6 +256,7 @@ export const theme = createTheme({
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
   const brandPrimary = theme.primaryColor === 'sky';
+  const brandHover = shouldUseBrandHover(theme, 'sky', 'sky.4');
   return {
     variables: {
       ...defaults.variables,
@@ -263,7 +265,6 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
     },
     light: {
       ...defaults.light,
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#ffffff' }),
       '--roundabout-bubble': 'var(--mantine-primary-color-filled)',
       '--roundabout-bubble-color': 'var(--mantine-primary-color-contrast)',
       '--mantine-color-text': 'var(--mantine-color-gray-8)',
@@ -276,13 +277,16 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
     },
     dark: {
       ...defaults.dark,
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#04121f' }),
       '--roundabout-bubble': brandPrimary ? '#1f6fd1' : 'var(--mantine-primary-color-filled)',
       '--roundabout-bubble-color': brandPrimary
         ? 'var(--mantine-color-white)'
         : 'var(--mantine-primary-color-contrast)',
-      '--mantine-color-sky-filled-hover': 'var(--mantine-color-sky-4)',
-      '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      ...(brandHover && {
+        '--mantine-color-sky-filled-hover': 'var(--mantine-color-sky-4)',
+      }),
+      ...(brandHover && {
+        '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      }),
       '--mantine-color-bright': '#f1f6fb',
       '--mantine-color-default-color': '#f1f6fb',
       '--mantine-color-text': 'var(--mantine-color-dark-0)',

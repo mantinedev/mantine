@@ -17,6 +17,7 @@ import {
   Switch,
   Title,
 } from '@mantine/core';
+import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
 const CONTROL_HEIGHTS: Record<string, number> = { xs: 34, sm: 42 };
@@ -210,7 +211,7 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
-  const brandPrimary = theme.primaryColor === 'ember';
+  const brandHover = shouldUseBrandHover(theme, 'ember', 'ember.4');
   return {
     variables: defaults.variables,
     light: {
@@ -239,10 +240,13 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       ...defaults.dark,
       '--mantine-color-bright': '#f3f4fa',
       '--mantine-color-default-color': 'var(--mantine-color-text)',
-      ...(brandPrimary && { '--mantine-primary-color-contrast': '#1b0e04' }),
-      '--mantine-color-ember-filled-hover': 'var(--mantine-color-ember-4)',
+      ...(brandHover && {
+        '--mantine-color-ember-filled-hover': 'var(--mantine-color-ember-4)',
+      }),
       '--mantine-color-ember-outline': 'var(--mantine-color-ember-5)',
-      '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      ...(brandHover && {
+        '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      }),
       '--mantine-color-placeholder': 'var(--mantine-color-dark-2)',
       '--mantine-color-hover': 'var(--mantine-color-dark-6)',
       '--mantine-color-default-hover': 'var(--mantine-color-dark-6)',
