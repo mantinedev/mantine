@@ -23,6 +23,14 @@ export function getContrastColor({
   }
 
   const parsed = parseThemeColor({ color: color || theme.primaryColor, theme, colorScheme });
+  if (
+    parsed.isThemeColor &&
+    parsed.shade === undefined &&
+    isVirtualColor(theme.colors[parsed.color])
+  ) {
+    return `var(--mantine-color-${parsed.color}-contrast)`;
+  }
+
   return parsed.isLight ? 'var(--mantine-color-black)' : 'var(--mantine-color-white)';
 }
 

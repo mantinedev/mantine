@@ -4,6 +4,7 @@ import { virtualColor } from '../../MantineCssVariables/virtual-color/virtual-co
 import { mergeMantineTheme } from '../../merge-mantine-theme/merge-mantine-theme';
 import { colorsTuple } from '../colors-tuple/colors-tuple';
 import { defaultVariantColorsResolver } from '../default-variant-colors-resolver/default-variant-colors-resolver';
+import { getContrastColor } from './get-contrast-color';
 
 const theme = mergeMantineTheme(DEFAULT_THEME, {
   autoContrast: true,
@@ -16,6 +17,18 @@ const theme = mergeMantineTheme(DEFAULT_THEME, {
 });
 
 describe('@mantine/core/get-contrast-color (virtual colors)', () => {
+  it('uses the per-scheme contrast variable for virtual colors, including the primary color', () => {
+    expect(getContrastColor({ color: 'primary', theme })).toBe(
+      'var(--mantine-color-primary-contrast)'
+    );
+    expect(getContrastColor({ color: undefined, theme })).toBe(
+      'var(--mantine-color-primary-contrast)'
+    );
+    expect(getContrastColor({ color: 'primary', theme, autoContrast: false })).toBe(
+      'var(--mantine-color-white)'
+    );
+  });
+
   it('generates per-scheme contrast variable for virtual colors', () => {
     const variables = defaultCssVariablesResolver(theme);
     // light scheme: primary resolves to black background -> white text
