@@ -143,7 +143,6 @@
 
   &:where([data-active]) {
     border-color: var(--tli-color, var(--tl-color));
-    background-color: var(--mantine-color-white);
     color: var(--tl-icon-color, var(--mantine-color-white));
 
     &:where([data-with-child]) {
