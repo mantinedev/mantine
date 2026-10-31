@@ -63,9 +63,12 @@
   height: var(--switch-height);
   min-width: var(--switch-width);
   margin: 0;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
   appearance: none;
   display: flex;
   align-items: center;
@@ -120,9 +123,12 @@
   height: var(--switch-thumb-size);
   width: var(--switch-thumb-width);
   inset-inline-start: var(--switch-thumb-start, var(--switch-track-label-padding));
-  transition:
-    inset-inline-start 150ms ease,
-    width 150ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition:
+      inset-inline-start 150ms ease,
+      width 150ms ease;
+  }
 
   &:where([data-with-thumb-indicator])::before {
     content: '';
@@ -159,7 +165,10 @@
   min-width: calc(var(--switch-width) - var(--switch-thumb-size));
   padding-inline: var(--switch-track-label-padding);
   margin-inline-start: calc(var(--switch-thumb-size) + var(--switch-track-label-padding));
-  transition: margin 150ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition: margin 150ms ease;
+  }
 
   .input:checked + * > & {
     margin-inline-end: calc(var(--switch-thumb-size) + var(--switch-track-label-padding));

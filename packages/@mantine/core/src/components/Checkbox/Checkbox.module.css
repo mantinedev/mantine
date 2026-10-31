@@ -41,9 +41,12 @@
   padding: 0;
   display: block;
   margin: 0;
-  transition:
-    border-color 100ms ease,
-    background-color 100ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition:
+      border-color 100ms ease,
+      background-color 100ms ease;
+  }
   cursor: var(--mantine-cursor-type);
   -webkit-tap-highlight-color: transparent;
 
@@ -115,7 +118,10 @@
   pointer-events: none;
   transform: translateY(rem(5px)) scale(0.5);
   opacity: 0;
-  transition:
-    transform 100ms ease,
-    opacity 100ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition:
+      transform 100ms ease,
+      opacity 100ms ease;
+  }
 }
