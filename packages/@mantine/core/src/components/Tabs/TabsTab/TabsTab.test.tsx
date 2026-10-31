@@ -58,6 +58,19 @@ describe('@mantine/core/TabsTab', () => {
     expect(screen.getByText('test-icon')).toBeInTheDocument();
   });
 
+  it('wraps zero values in their label and section elements', () => {
+    render(
+      <TestContainer {...defaultProps} leftSection={0} rightSection={0}>
+        {0}
+      </TestContainer>
+    );
+
+    const tab = screen.getByRole('tab');
+    expect(tab.querySelector('[data-position="left"]')).toHaveTextContent('0');
+    expect(tab.querySelector('.mantine-Tabs-tabLabel')).toHaveTextContent('0');
+    expect(tab.querySelector('[data-position="right"]')).toHaveTextContent('0');
+  });
+
   it('sets data-active attribute to true if tab is active', () => {
     const ActiveContainer = createContextContainer(TabsTab, Tabs, { value: 'test' });
     const InactiveContainer = createContextContainer(TabsTab, Tabs, { value: 'test2' });

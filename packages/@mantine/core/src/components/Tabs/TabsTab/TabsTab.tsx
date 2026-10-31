@@ -44,6 +44,10 @@ export type TabsTabFactory = Factory<{
   compound: true;
 }>;
 
+function hasContent(value: React.ReactNode) {
+  return value === 0 || Boolean(value);
+}
+
 export const TabsTab = factory<TabsTabFactory>((_props) => {
   const props = useProps('TabsTab', null, _props);
   const {
@@ -110,13 +114,15 @@ export const TabsTab = factory<TabsTabFactory>((_props) => {
       })}
       {...others}
     >
-      {leftSection && (
+      {hasContent(leftSection) && (
         <span {...ctx.getStyles('tabSection', stylesApiProps)} data-position="left">
           {leftSection}
         </span>
       )}
-      {children && <span {...ctx.getStyles('tabLabel', stylesApiProps)}>{children}</span>}
-      {rightSection && (
+      {hasContent(children) && (
+        <span {...ctx.getStyles('tabLabel', stylesApiProps)}>{children}</span>
+      )}
+      {hasContent(rightSection) && (
         <span {...ctx.getStyles('tabSection', stylesApiProps)} data-position="right">
           {rightSection}
         </span>
