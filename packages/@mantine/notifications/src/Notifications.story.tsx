@@ -45,6 +45,26 @@ export function Usage() {
   );
 }
 
+const snackbarStore = createNotificationsStore();
+
+export function Snackbar() {
+  return (
+    <div style={{ padding: 40 }}>
+      <Notifications store={snackbarStore} presentation="snackbar" limit={2} />
+      <Group>
+        <Button
+          onClick={() => showNotification({ message: 'Note added', icon: '✓' }, snackbarStore)}
+        >
+          Show snackbar
+        </Button>
+        <Button variant="default" onClick={() => notifications.clean(snackbarStore)}>
+          Dismiss all
+        </Button>
+      </Group>
+    </div>
+  );
+}
+
 const renderStore = createNotificationsStore();
 
 export function RenderNotification() {

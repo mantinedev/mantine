@@ -27,7 +27,7 @@ import {
   positions,
 } from './get-grouped-notifications/get-grouped-notifications';
 import { getNotificationStateStyles } from './get-notification-state-styles';
-import { NotificationContainer } from './NotificationContainer';
+import { NotificationContainer, WHEEL_GESTURE_QUIET_TIMEOUT } from './NotificationContainer';
 import {
   hideNotification,
   NotificationData,
@@ -100,6 +100,9 @@ export interface NotificationsProps
   /** Controls how notifications are positioned in the stack, `'default'` – standard vertical list, `'stacked'` – only first notification is fully visible, rest are stacked behind @default 'default' @category appearance */
   layout?: 'default' | 'stacked';
 
+  /** Notification appearance, `'snackbar'` displays compact messages at the bottom center by default @default 'default' @category appearance */
+  presentation?: 'default' | 'snackbar';
+
   /** Determines whether a progress line that fills up until the notification auto closes is displayed at the bottom of every notification, can be overwritten for individual notifications in `notifications.show` and `notifications.update` functions @default false @category appearance */
   withAutoCloseProgress?: boolean;
 }
@@ -121,7 +124,6 @@ export type NotificationsFactory = Factory<{
 }>;
 
 const defaultProps = {
-  position: 'bottom-right',
   autoClose: 4000,
   transitionDuration: 250,
   allowDragDismiss: true,
@@ -134,6 +136,7 @@ const defaultProps = {
   withinPortal: true,
   pauseResetOnHover: 'all',
   layout: 'default',
+  presentation: 'default',
   withAutoCloseProgress: false,
 } satisfies Partial<NotificationsProps>;
 
@@ -154,7 +157,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
     unstyled,
     vars,
     attributes,
-    position,
+    position: configuredPosition,
     autoClose,
     transitionDuration,
     allowDragDismiss,
@@ -169,15 +172,19 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
     pauseResetOnHover,
     renderNotification,
     layout,
+    presentation,
     withAutoCloseProgress,
     ...others
   } = props;
+  const position =
+    configuredPosition ?? (presentation === 'snackbar' ? 'bottom-center' : 'bottom-right');
 
   const theme = useMantineTheme();
   const data = useNotifications(store);
   const forceUpdate = useForceUpdate();
   const shouldReduceMotion = useReducedMotion();
   const refs = useRef<Record<string, HTMLDivElement>>({});
+  const exitedIds = useRef(new Set<string>());
   const previousLength = useRef<number>(0);
   // Every position renders its own stack, so hover, expansion and pinning are tracked per
   // position – a single shared flag made hovering one corner expand all six of them.
@@ -192,6 +199,31 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
   >({});
   const [pinnedPosition, setPinnedPosition] = useState<NotificationPosition | null>(null);
   const collapseTimeouts = useRef<Partial<Record<NotificationPosition, number>>>({});
+  const wheelGestures = useRef<
+    Partial<Record<NotificationPosition, { id: string; timeout: number; expiresAt: number }>>
+  >({});
+
+  const claimWheelGesture = useCallback(
+    (pos: NotificationPosition, id: string, holdDuration = WHEEL_GESTURE_QUIET_TIMEOUT) => {
+      const current = wheelGestures.current[pos];
+      window.clearTimeout(current?.timeout);
+      const expiresAt = Math.max(current?.expiresAt ?? 0, Date.now() + holdDuration);
+      const timeout = window.setTimeout(() => {
+        delete wheelGestures.current[pos];
+      }, expiresAt - Date.now());
+      wheelGestures.current[pos] = { id: current?.id ?? id, timeout, expiresAt };
+      return wheelGestures.current[pos]?.id === id;
+    },
+    []
+  );
+
+  useEffect(
+    () => () =>
+      Object.values(wheelGestures.current).forEach((gesture) =>
+        window.clearTimeout(gesture?.timeout)
+      ),
+    []
+  );
 
   // `pauseResetOnHover="all"` is documented as pausing every notification when any one of
   // them is hovered, so this stays global while the stack state above does not.
@@ -221,9 +253,10 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
   // Kept apart from the notification counter above so that it can be released on its own –
   // the group has no unmount hook to fall back on the way a notification does.
   const getGroupHoverProps = useCallback(
-    (pos: NotificationPosition) =>
+    (pos: NotificationPosition, height?: number) =>
       layout === 'stacked'
         ? {
+            style: height ? { minHeight: height } : undefined,
             onMouseEnter: () => setHoveredGroups((current) => ({ ...current, [pos]: true })),
             onMouseLeave: () => setHoveredGroups((current) => ({ ...current, [pos]: false })),
           }
@@ -371,6 +404,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
             measureNotification(id, node);
             resizeObserver.current?.observe(node);
           } else {
+            exitedIds.current.delete(id);
             delete refs.current[id];
             delete refCallbacks.current[id];
             delete measuredHeights.current[id];
@@ -415,6 +449,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
     previousLength.current = data.notifications.length;
   }, [data.notifications]);
 
+  const stackHeights: Partial<Record<NotificationPosition, number>> = {};
   const groupedComponents = positions.reduce(
     (acc, pos) => {
       const groupLength = grouped[pos].length;
@@ -440,6 +475,16 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
             )
           : grouped[pos];
 
+      if (layout === 'stacked' && groupLength > 0) {
+        const heights = stackOrder.map(
+          (item) => measuredHeights.current[item.id!] || FALLBACK_NOTIFICATION_HEIGHT
+        );
+        stackHeights[pos] = stackExpanded
+          ? heights.reduce((sum, height) => sum + height, 0) +
+            (groupLength - 1) * STACK_EXPANDED_GAP
+          : Math.max(...heights) + Math.min(groupLength - 1, 4) * 10;
+      }
+
       if (stackExpanded && groupLength > 0) {
         const direction = pos.startsWith('top') ? 1 : -1;
         let cumOffset = 0;
@@ -460,6 +505,25 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
             key={notification.id}
             timeout={duration}
             onEnter={() => refs.current[notification.id!].offsetHeight}
+            onExited={() => {
+              exitedIds.current.add(notification.id!);
+              const node = refs.current[notification.id!];
+              if (
+                layout === 'stacked' &&
+                node?.parentElement &&
+                Array.from(node.parentElement.children).every((child) =>
+                  exitedIds.current.has(child.id)
+                ) &&
+                getGroupedNotifications(store!.getState().notifications, position)[pos].length === 0
+              ) {
+                setHoveredGroups((current) =>
+                  current[pos] ? { ...current, [pos]: false } : current
+                );
+                setExpandedPositions((current) =>
+                  current[pos] ? { ...current, [pos]: false } : current
+                );
+              }
+            }}
             nodeRef={{ current: refs.current[notification.id!] }}
           >
             {(state: TransitionStatus) => (
@@ -471,6 +535,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
                 transitionDuration={duration}
                 allowDragDismiss={allowDragDismiss}
                 allowScrollDismiss={allowScrollDismiss}
+                onWheelGesture={(id, holdDuration) => claimWheelGesture(pos, id, holdDuration)}
                 paused={
                   (pauseResetOnHover === 'all' ? hoveredCount > 0 : false) ||
                   (layout === 'stacked' && !stackExpanded && stackIndex > 0)
@@ -483,6 +548,8 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
                     ? notification.renderNotification
                     : renderNotification
                 }
+                presentation={presentation}
+                singleSnackbar={presentation === 'snackbar' && limit === 1}
                 layout={layout}
                 withAutoCloseProgress={withAutoCloseProgress}
                 progressProps={getStyles('progress')}
@@ -500,6 +567,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
                       transitionDuration: duration,
                       maxHeight: notificationMaxHeight,
                     }),
+                    ...(presentation === 'snackbar' ? { maxHeight: notificationMaxHeight } : {}),
                     ...notificationStyle,
                   },
                 })}
@@ -516,14 +584,26 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
 
   return (
     <OptionalPortal withinPortal={withinPortal} {...portalProps}>
-      <Box {...getStyles('root')} data-position="top-center" data-layout={layout} {...others}>
-        <TransitionGroup {...getGroupHoverProps('top-center')}>
+      <Box
+        {...getStyles('root')}
+        data-position="top-center"
+        data-layout={layout}
+        data-presentation={presentation}
+        {...others}
+      >
+        <TransitionGroup {...getGroupHoverProps('top-center', stackHeights['top-center'])}>
           {groupedComponents['top-center']}
         </TransitionGroup>
       </Box>
 
-      <Box {...getStyles('root')} data-position="top-left" data-layout={layout} {...others}>
-        <TransitionGroup {...getGroupHoverProps('top-left')}>
+      <Box
+        {...getStyles('root')}
+        data-position="top-left"
+        data-layout={layout}
+        data-presentation={presentation}
+        {...others}
+      >
+        <TransitionGroup {...getGroupHoverProps('top-left', stackHeights['top-left'])}>
           {groupedComponents['top-left']}
         </TransitionGroup>
       </Box>
@@ -532,9 +612,10 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
         {...getStyles('root', { className: RemoveScroll.classNames.fullWidth })}
         data-position="top-right"
         data-layout={layout}
+        data-presentation={presentation}
         {...others}
       >
-        <TransitionGroup {...getGroupHoverProps('top-right')}>
+        <TransitionGroup {...getGroupHoverProps('top-right', stackHeights['top-right'])}>
           {groupedComponents['top-right']}
         </TransitionGroup>
       </Box>
@@ -543,21 +624,34 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
         {...getStyles('root', { className: RemoveScroll.classNames.fullWidth })}
         data-position="bottom-right"
         data-layout={layout}
+        data-presentation={presentation}
         {...others}
       >
-        <TransitionGroup {...getGroupHoverProps('bottom-right')}>
+        <TransitionGroup {...getGroupHoverProps('bottom-right', stackHeights['bottom-right'])}>
           {groupedComponents['bottom-right']}
         </TransitionGroup>
       </Box>
 
-      <Box {...getStyles('root')} data-position="bottom-left" data-layout={layout} {...others}>
-        <TransitionGroup {...getGroupHoverProps('bottom-left')}>
+      <Box
+        {...getStyles('root')}
+        data-position="bottom-left"
+        data-layout={layout}
+        data-presentation={presentation}
+        {...others}
+      >
+        <TransitionGroup {...getGroupHoverProps('bottom-left', stackHeights['bottom-left'])}>
           {groupedComponents['bottom-left']}
         </TransitionGroup>
       </Box>
 
-      <Box {...getStyles('root')} data-position="bottom-center" data-layout={layout} {...others}>
-        <TransitionGroup {...getGroupHoverProps('bottom-center')}>
+      <Box
+        {...getStyles('root')}
+        data-position="bottom-center"
+        data-layout={layout}
+        data-presentation={presentation}
+        {...others}
+      >
+        <TransitionGroup {...getGroupHoverProps('bottom-center', stackHeights['bottom-center'])}>
           {groupedComponents['bottom-center']}
         </TransitionGroup>
       </Box>
