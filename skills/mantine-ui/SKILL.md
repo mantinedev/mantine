@@ -165,9 +165,10 @@ component you are about to use, then write the UI.
   `Input`-based component, never as a `Button` with chips under it: `PillsInput` with pills for
   several values (like `MultiSelect`), `InputBase readOnly pointer` with the value as text for one
   value (like `Select`); pills never show a single value. See [inputs](references/components/inputs.md#custom-inputs-that-open-a-picker).
-- **Notifications are one line.** Title plus a short message (`hello-world · Blog post`); data,
-  JSON and lists are shown on the page, never inside a notification. See
-  [notification](references/components/notification.md).
+- **Notifications are for short or medium messages only.** Confirm the event with a brief title
+  and message; never put JSON, code, lists or other long content in the notification. When a task
+  asks to show generated data on success, render it on the page and use the notification only to
+  confirm completion. See [notification](references/components/notification.md).
 - **Checkboxes, radios and switches in a list have no `description`.** A row that needs two
   lines or a badge is a `Checkbox.Card` / `Radio.Card`, see
   [inputs](references/components/inputs.md#lists-of-checkboxes-radios-and-switches).
