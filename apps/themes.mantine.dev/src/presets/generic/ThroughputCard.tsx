@@ -22,7 +22,7 @@ export function ThroughputCard() {
         curveType="monotone"
         series={[
           { name: 'closed', label: 'Closed', color: 'var(--mantine-primary-color-filled)' },
-          { name: 'opened', label: 'Opened', color: 'gray.5' },
+          { name: 'opened', label: 'Opened', color: 'teal.5' },
         ]}
       />
     </Paper>

@@ -27,6 +27,7 @@ import { TasksCard } from './TasksCard';
 import { TeamCard } from './TeamCard';
 import { theme } from './theme';
 import { ThroughputCard } from './ThroughputCard';
+import { WorkspaceFaqCard } from './WorkspaceFaqCard';
 
 function Workspace() {
   const [navbarOpened, navbar] = useDisclosure();
@@ -35,6 +36,7 @@ function Workspace() {
   return (
     <AppShell
       mode="static"
+      style={{ overflow: 'visible' }}
       header={{ height: 60 }}
       navbar={{ width: 240, breakpoint: 'sm', collapsed: { mobile: !navbarOpened } }}
       padding="lg"
@@ -43,7 +45,7 @@ function Workspace() {
         <AppHeader navbarOpened={navbarOpened} onNavbarToggle={navbar.toggle} />
       </AppShell.Header>
 
-      <AppShell.Navbar>
+      <AppShell.Navbar style={{ height: 'calc(100dvh - var(--app-shell-header-offset))' }}>
         <AppNavbar />
       </AppShell.Navbar>
 
@@ -87,7 +89,10 @@ function Workspace() {
 
           <Grid>
             <Grid.Col span={{ base: 12, md: 7 }}>
-              <SettingsCard />
+              <Stack gap="md">
+                <SettingsCard />
+                <WorkspaceFaqCard />
+              </Stack>
             </Grid.Col>
             <Grid.Col span={{ base: 12, md: 5 }}>
               <Stack gap="md">
