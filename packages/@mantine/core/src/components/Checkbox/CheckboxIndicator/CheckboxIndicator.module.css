@@ -27,9 +27,13 @@
   height: var(--checkbox-size);
   min-height: var(--checkbox-size);
   border-radius: var(--checkbox-radius, var(--mantine-radius-default));
-  transition:
-    border-color 100ms ease,
-    background-color 100ms ease;
+
+  &:where(:hover, :focus-within),
+  [role='checkbox']:where(:hover, :focus-within) & {
+    transition:
+      border-color 100ms ease,
+      background-color 100ms ease;
+  }
   cursor: var(--mantine-cursor-type);
   -webkit-tap-highlight-color: transparent;
   display: flex;
@@ -92,7 +96,11 @@
   pointer-events: none;
   transform: translateY(rem(5px)) scale(0.5);
   opacity: 1;
-  transition:
-    transform 100ms ease,
-    opacity 100ms ease;
+
+  .indicator:where(:hover, :focus-within) &,
+  [role='checkbox']:where(:hover, :focus-within) & {
+    transition:
+      transform 100ms ease,
+      opacity 100ms ease;
+  }
 }

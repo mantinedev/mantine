@@ -23,9 +23,14 @@
   height: var(--radio-size);
   min-height: var(--radio-size);
   border-radius: var(--radio-radius, 10000px);
-  transition:
-    border-color 100ms ease,
-    background-color 100ms ease;
+
+  &:where(:hover, :focus-within),
+  [role='radio']:where(:hover, :focus-within) &,
+  [role='radiogroup']:where(:hover, :focus-within) & {
+    transition:
+      border-color 100ms ease,
+      background-color 100ms ease;
+  }
   cursor: var(--mantine-cursor-type);
   -webkit-tap-highlight-color: transparent;
   display: flex;
@@ -86,7 +91,12 @@
   pointer-events: none;
   transform: translateY(rem(5px)) scale(0.5);
   opacity: 1;
-  transition:
-    transform 100ms ease,
-    opacity 100ms ease;
+
+  .indicator:where(:hover, :focus-within) &,
+  [role='radio']:where(:hover, :focus-within) &,
+  [role='radiogroup']:where(:hover, :focus-within) & {
+    transition:
+      transform 100ms ease,
+      opacity 100ms ease;
+  }
 }
