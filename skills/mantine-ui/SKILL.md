@@ -126,6 +126,10 @@ component you are about to use, then write the UI.
   skeleton per field in the real layout, so nothing shifts when the data arrives; a generic set
   of skeleton rows is only for forms whose fields come from the data. See
   [skeleton](references/components/skeleton.md).
+- **Persisted state must hydrate consistently.** In an SSR-rendered component whose markup depends
+  on `useLocalStorage`, keep the default `getInitialValueInEffect: true`. Setting it to `false`
+  reads storage on the first client render, which differs from the server when a value was saved.
+  Check a reload with populated storage, not only a fresh visit.
 - **Every control says what it does.** A select or input without a visible label (rows of
   field / operator / value, a conjunction, a unit) gets its meaning from a caption row over the
   grid (`size="xs"`, once per group) or from the sentence it sits in (`Match [all] of the
