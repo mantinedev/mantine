@@ -33,6 +33,9 @@ Rules:
   the two fields stop lining up. When one field needs a hint and the other does not, put the
   hint in the placeholder, or give the fields their own rows.
 - Labels are short nouns (`Email`, `Start date`), not sentences.
+- Character counters belong inside their input: use `rightSection` on `TextInput` (leave enough
+  `rightSectionWidth` for the count) and `bottomSection` on `Textarea`, not text below the field.
+  Keep the counter subscribed to the current value. See [textarea](textarea.md) for an example.
 - **Defaults only when nearly everyone keeps them.** A setting gets its sensible default (`Does
   not repeat`, the browser timezone, `en-US` when the product is English-first); a question
   starts empty (no preselected plan, country, reason or rating), and a required question is
@@ -47,6 +50,9 @@ usernames and IDs are typed in regular inputs. Monospace is fine in read-only te
 a label in a list row (`<span className={classes.key}>`).
 
 ## Non-input controls under a label
+
+`Input.Label` renders an HTML `<label>` by default. When it titles a list or a section rather
+than labeling one input, use `labelElement="div"` so it does not create an unassociated label.
 
 `Input.Wrapper` spaces only inputs from the description and the error, and `Input.Label` is
 `inline-block`. Any other child (`SegmentedControl`, `Dropzone`, `RichTextEditor`, a button with
