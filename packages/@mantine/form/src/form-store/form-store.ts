@@ -756,6 +756,48 @@ export function createFormStore(input: UseFormInput<any, any>) {
   const getInputNode = (path: unknown) =>
     document.querySelector(`[data-path="${getDataPath(options.name, path as PropertyKey)}"]`);
 
+  const focusInput = (path: unknown, options?: FocusOptions) => {
+    const node = getInputNode(path);
+    if (!(node instanceof HTMLElement)) {
+      return;
+    }
+
+    const focusable =
+      'input:not([type="hidden"]), textarea, select, button, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
+    const canFocus = (element: HTMLElement) => {
+      if (
+        !(element.matches(focusable) || element.hasAttribute('tabindex')) ||
+        element.matches('input[type="hidden"], :disabled') ||
+        element.closest('[hidden], [inert], [aria-hidden="true"]')
+      ) {
+        return false;
+      }
+
+      for (let parent: HTMLElement | null = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden') {
+          return false;
+        }
+      }
+
+      return true;
+    };
+
+    const targets = [
+      node,
+      ...node.querySelectorAll<HTMLElement>(`[data-form-focus], ${focusable}`),
+    ];
+    const preferred = targets.find(
+      (element) =>
+        element instanceof HTMLElement &&
+        element.hasAttribute('data-form-focus') &&
+        canFocus(element)
+    );
+    (
+      preferred ?? targets.find((element) => element instanceof HTMLElement && canFocus(element))
+    )?.focus(options);
+  };
+
   return {
     subscribe,
     getVersion: () => version,
@@ -807,6 +849,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
 
     getInputProps,
     getInputNode,
+    focusInput,
     getTransformedValues,
     onSubmit,
     onReset,

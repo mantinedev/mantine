@@ -268,6 +268,11 @@ export type GetInputNode<Values> = <NodeType extends HTMLElement, Field extends 
   path: Field
 ) => NodeType | null;
 
+export type FocusInput<Values> = <Field extends LooseKeys<Values>>(
+  path: Field,
+  options?: FocusOptions
+) => void;
+
 export interface UseFormInput<Values, TransformedValues = Values> {
   name?: string;
 
@@ -339,6 +344,8 @@ interface _UseFormReturnType<out Values, out TransformedValues = Values, Rules =
   useDirty: UseFormStatus<Values>;
   useTouched: UseFormStatus<Values>;
   getInputNode: GetInputNode<Values>;
+  /** Focuses a field's input, or a focusable child when its `data-path` is on a wrapper. */
+  focusInput: FocusInput<Values>;
   getField: GetField<Values>;
   resetField: <Field extends LooseKeys<Values>>(path: Field) => void;
 }

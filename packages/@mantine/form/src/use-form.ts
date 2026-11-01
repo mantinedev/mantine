@@ -8,6 +8,7 @@ import {
   FormErrors,
   FormFieldSubscriber,
   FormRulesRecord,
+  FocusInput,
   GetField,
   GetInputNode,
   GetInputProps,
@@ -159,6 +160,7 @@ export function useForm<
     store.getInputProps(path, options, form);
 
   const getInputNode: GetInputNode<Values> = (path) => store.getInputNode(path) as any;
+  const focusInput: FocusInput<Values> = (path, options) => store.focusInput(path, options);
 
   const errors = store.getErrors();
   const submitting = store.isSubmitting();
@@ -246,6 +248,7 @@ export function useForm<
     isValid,
     getTransformedValues: store.getTransformedValues,
     getInputNode,
+    focusInput,
     getField,
   };
 
