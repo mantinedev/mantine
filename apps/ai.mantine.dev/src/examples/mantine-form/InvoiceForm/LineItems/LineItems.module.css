@@ -1,35 +1,95 @@
-.legend {
-  font-size: var(--mantine-font-size-md);
-  font-weight: var(--mantine-font-weight-bold);
-}
-
 .list {
-  --line-item-columns: minmax(180px, 1fr) 170px 140px 130px 110px auto;
-
   container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
+  background-color: inherit;
 }
 
-.caption {
+.row {
   display: grid;
-  grid-template-columns: var(--line-item-columns);
-  gap: var(--mantine-spacing-xs);
+  grid-template-columns: 36px minmax(180px, 1fr) 90px 110px 120px 120px 125px 78px;
+  gap: 8px;
+  align-items: start;
+  padding: 4px 0;
+  background-color: inherit;
 }
 
-.required {
-  color: var(--mantine-color-error);
-  margin-inline-start: 4px;
+.captions {
+  padding: 0;
 }
 
-/* The rows reflow by the width of the list, not the viewport: the form may sit in a column */
-@container (max-width: 880px) {
-  .list {
-    gap: var(--mantine-spacing-md);
+.captionAmount,
+.amount {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  line-height: 36px;
+  white-space: nowrap;
+}
+
+.handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+.rowLabel {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+@container (max-width: 900px) {
+  .row {
+    grid-template-columns: 36px minmax(90px, 1fr) 100px 120px 120px 100px 78px;
   }
 
-  .caption {
+  .description {
+    grid-column: 2 / -1;
+  }
+
+  .captions {
     display: none;
+  }
+
+  .rowLabel {
+    display: block;
+  }
+
+  .amount {
+    padding-top: 22px;
+  }
+
+  .actions {
+    padding-top: 22px;
+  }
+}
+
+@container (max-width: 700px) {
+  .row {
+    grid-template-columns: 36px minmax(0, 1fr) 78px;
+  }
+
+  .description {
+    grid-column: 2 / -1;
+  }
+
+  .quantity,
+  .unit,
+  .unitPrice,
+  .taxRate {
+    grid-column: 2 / -1;
+  }
+
+  .amount {
+    grid-column: 2;
+    padding-top: 0;
+  }
+
+  .actions {
+    grid-column: 3;
+    padding-top: 0;
   }
 }

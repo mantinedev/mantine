@@ -1,101 +1,87 @@
-import { computeTotals, formatMoney } from './money';
-import type { LineItemValues } from './types';
+import { makeInitialValues } from './data';
+import { calculate, formatMoney, toPayload } from './money';
 
-const item = (overrides: Partial<LineItemValues>): LineItemValues => ({
-  id: 'item',
-  description: 'Work',
-  quantity: 1,
-  unit: 'hours',
-  unitPrice: 0,
-  taxRate: '19',
-  customTaxRate: '',
-  ...overrides,
+it('calculates item amounts, distributed discount, tax per rate and shipping tax', () => {
+  const values = makeInitialValues(new Date(2026, 10, 1));
+  values.items = [
+    {
+      id: 'a',
+      description: 'Design',
+      quantity: 2,
+      unit: 'hours',
+      unitPrice: 100,
+      taxRate: '19',
+      customTaxRate: '',
+    },
+    {
+      id: 'b',
+      description: 'License',
+      quantity: 1,
+      unit: 'flat',
+      unitPrice: 100,
+      taxRate: '7',
+      customTaxRate: '',
+    },
+  ];
+  values.discountType = 'percentage';
+  values.discountValue = 10;
+  values.shipping = 20;
+  expect(calculate(values)).toEqual({
+    subtotal: 30000,
+    discount: 3000,
+    tax: [
+      { rate: 19, amount: 3800 },
+      { rate: 7, amount: 630 },
+    ],
+    shipping: 2000,
+    total: 33430,
+    amounts: [20000, 10000],
+  });
 });
 
-const base = {
-  currency: 'USD' as const,
-  discountEnabled: false,
-  discountType: 'percentage' as const,
-  discountValue: '' as number | string,
-  shipping: '' as number | string,
-};
+it('saves yen without fractional minor units', () => {
+  const values = makeInitialValues(new Date(2026, 10, 1));
+  values.currency = 'JPY';
+  values.items[0].unitPrice = 1001;
+  values.discountType = 'fixed';
+  values.discountValue = 1;
+  expect(formatMoney(1001, 'JPY')).toBe('¥1,001');
+  expect(toPayload(values, 'issued').items[0]).toMatchObject({ unitPrice: 1001, amount: 1001 });
+  expect(toPayload(values, 'issued').discountValue).toBe(1);
+});
 
-describe('computeTotals', () => {
-  it('sums line amounts in minor units', () => {
-    const totals = computeTotals({
-      ...base,
-      items: [item({ quantity: 1.5, unitPrice: 80 }), item({ quantity: 3, unitPrice: 0.1 })],
-    });
-
-    expect(totals.lineAmounts).toEqual([12000, 30]);
-    expect(totals.subtotal).toBe(12030);
+it('reconciles discount rounding across items before calculating tax', () => {
+  const values = makeInitialValues(new Date(2026, 10, 1));
+  values.currency = 'JPY';
+  values.items = [0, 1, 2].map((index) => ({
+    id: `item-${index}`,
+    description: `Item ${index}`,
+    quantity: 1,
+    unit: 'pieces',
+    unitPrice: 1,
+    taxRate: 'custom',
+    customTaxRate: 100,
+  }));
+  values.discountType = 'fixed';
+  values.discountValue = 2;
+  expect(calculate(values)).toMatchObject({
+    subtotal: 3,
+    discount: 2,
+    tax: [{ rate: 100, amount: 1 }],
+    total: 2,
   });
+});
 
-  it('returns one tax line per distinct rate, highest rate first', () => {
-    const totals = computeTotals({
-      ...base,
-      items: [
-        item({ unitPrice: 100, taxRate: '7' }),
-        item({ unitPrice: 200, taxRate: '19' }),
-        item({ unitPrice: 50, taxRate: 'custom', customTaxRate: 19 }),
-      ],
-    });
-
-    expect(totals.taxes).toEqual([
-      { rate: 19, amount: 4750 },
-      { rate: 7, amount: 700 },
-    ]);
-  });
-
-  it('applies a percentage discount before tax', () => {
-    const totals = computeTotals({
-      ...base,
-      discountEnabled: true,
-      discountValue: 10,
-      items: [item({ unitPrice: 1000 })],
-    });
-
-    expect(totals).toMatchObject({
-      discount: 10000,
-      taxes: [{ rate: 19, amount: 17100 }],
-      total: 107100,
-    });
-  });
-
-  it('taxes shipping at the first item rate', () => {
-    const totals = computeTotals({
-      ...base,
-      shipping: 10,
-      items: [item({ unitPrice: 100, taxRate: '7' }), item({ unitPrice: 100, taxRate: '19' })],
-    });
-
-    expect(totals.taxes).toEqual([
-      { rate: 19, amount: 1900 },
-      { rate: 7, amount: 770 },
-    ]);
-    expect(totals.total).toBe(20000 + 1000 + 1900 + 770);
-  });
-
-  it('does not tax a negative base when a fixed discount exceeds the subtotal', () => {
-    const totals = computeTotals({
-      ...base,
-      discountEnabled: true,
-      discountType: 'fixed',
-      discountValue: 150,
-      items: [item({ unitPrice: 100 })],
-    });
-
-    expect(totals).toMatchObject({ taxes: [{ rate: 19, amount: 0 }], total: -5000 });
-  });
-
-  it('uses whole yen for JPY', () => {
-    const totals = computeTotals({
-      ...base,
-      currency: 'JPY',
-      items: [item({ quantity: 3, unitPrice: 1500 })],
-    });
-
-    expect(totals.subtotal).toBe(4500);
-    expect(formatMoney(totals.total, 'JPY')).toBe('¥5,355');
+it('does not produce a tax credit when a fixed discount exceeds the subtotal', () => {
+  const values = makeInitialValues(new Date(2026, 10, 1));
+  values.items[0].unitPrice = 100;
+  values.items[0].taxRate = '19';
+  values.discountType = 'fixed';
+  values.discountValue = 150;
+  expect(calculate(values)).toMatchObject({
+    subtotal: 10000,
+    discount: 15000,
+    tax: [{ rate: 19, amount: 0 }],
+    total: -5000,
   });
 });

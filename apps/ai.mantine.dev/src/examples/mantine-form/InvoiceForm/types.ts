@@ -1,26 +1,17 @@
 import type { UseFormReturnType } from '@mantine/form';
 
 export type Currency = 'USD' | 'EUR' | 'GBP' | 'JPY';
-export type Unit = 'hours' | 'days' | 'pieces' | 'flat';
-export type TaxRateOption = '0' | '7' | '19' | 'custom';
-export type DiscountType = 'percentage' | 'fixed';
 export type PaymentTerms = 'receipt' | 'net15' | 'net30' | 'net60' | 'custom';
-export type PaymentMethod = 'bank_transfer' | 'card' | 'paypal';
+export type MoneyInput = number | '';
 
-export interface Client {
-  id: string;
-  name: string;
-  address: string[];
-}
-
-export interface LineItemValues {
+export interface LineItem {
   id: string;
   description: string;
-  quantity: number | string;
-  unit: Unit;
-  unitPrice: number | string;
-  taxRate: TaxRateOption;
-  customTaxRate: number | string;
+  quantity: MoneyInput;
+  unit: 'hours' | 'days' | 'pieces' | 'flat';
+  unitPrice: MoneyInput;
+  taxRate: '0' | '7' | '19' | 'custom';
+  customTaxRate: MoneyInput;
 }
 
 export interface InvoiceValues {
@@ -30,68 +21,32 @@ export interface InvoiceValues {
   dueDate: string | null;
   currency: Currency;
   purchaseOrderNumber: string;
-  items: LineItemValues[];
-  discountEnabled: boolean;
-  discountType: DiscountType;
-  discountValue: number | string;
-  shipping: number | string;
+  items: LineItem[];
+  discountType: 'none' | 'percentage' | 'fixed';
+  discountValue: MoneyInput;
+  shipping: MoneyInput;
   paymentTerms: PaymentTerms;
-  customTermDays: number | string;
-  paymentMethods: PaymentMethod[];
+  customTermDays: MoneyInput;
+  paymentMethods: string[];
   notes: string;
   internalMemo: string;
 }
 
-export interface TaxLine {
-  rate: number;
-  amount: number;
-}
+export type InvoiceFormType = UseFormReturnType<InvoiceValues>;
 
-/** All amounts in minor units (cents, or whole yen) */
-export interface InvoiceTotals {
-  lineAmounts: number[];
-  subtotal: number;
-  discount: number;
-  taxes: TaxLine[];
-  shipping: number;
-  total: number;
-}
-
-export interface InvoicePayload {
+export interface InvoicePayload extends Omit<
+  InvoiceValues,
+  'items' | 'discountValue' | 'shipping'
+> {
   status: 'issued' | 'draft';
-  invoiceNumber: string;
-  client: Client | null;
-  issueDate: string | null;
-  dueDate: string | null;
-  currency: Currency;
-  purchaseOrderNumber: string | null;
-  items: {
-    description: string;
-    quantity: number;
-    unit: Unit;
-    unitPrice: number;
-    taxRate: number;
-    amount: number;
-  }[];
-  discount:
-    | { type: 'none'; amount: 0 }
-    | { type: 'percentage'; percentage: number; amount: number }
-    | { type: 'fixed'; amount: number };
+  items: (Omit<LineItem, 'unitPrice'> & { unitPrice: number; amount: number })[];
+  discountValue: number;
   shipping: number;
   totals: {
     subtotal: number;
     discount: number;
-    taxes: TaxLine[];
+    tax: { rate: number; amount: number }[];
     shipping: number;
     total: number;
   };
-  payment: {
-    terms: PaymentTerms;
-    termDays: number | null;
-    methods: PaymentMethod[];
-  };
-  notes: string;
-  internalMemo: string;
 }
-
-export type InvoiceFormType = UseFormReturnType<InvoiceValues, InvoicePayload>;

@@ -1,88 +1,81 @@
-import type { Currency, InvoiceTotals, InvoiceValues, LineItemValues, TaxLine } from './types';
-import { getCurrency } from './validation';
+import type { Currency, InvoicePayload, InvoiceValues, LineItem } from './types';
 
-type TotalsInput = Pick<
-  InvoiceValues,
-  'items' | 'currency' | 'discountEnabled' | 'discountType' | 'discountValue' | 'shipping'
->;
-
-const toNumber = (value: number | string) => {
-  const number = Number(value);
-  return value === '' || Number.isNaN(number) ? 0 : number;
-};
-
-export const toMinor = (amount: number | string, currency: Currency) =>
-  Math.round(toNumber(amount) * 10 ** getCurrency(currency).decimals);
-
-export function formatMoney(minor: number, currency: Currency) {
-  const { decimals } = getCurrency(currency);
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(minor / 10 ** decimals);
+export function minorFactor(currency: Currency) {
+  return currency === 'JPY' ? 1 : 100;
 }
 
-export function getMoneyInputProps(currency: Currency) {
-  const { symbol, decimals } = getCurrency(currency);
-  return {
-    prefix: symbol,
-    decimalScale: decimals,
-    allowDecimal: decimals > 0,
-    thousandSeparator: ',',
-    allowNegative: false,
-    hideControls: true,
-  };
-}
-
-export const getItemTaxRate = (item: LineItemValues) =>
-  item.taxRate === 'custom' ? toNumber(item.customTaxRate) : Number(item.taxRate);
-
-export const getLineAmount = (item: LineItemValues, currency: Currency) =>
-  Math.round(
-    toNumber(item.quantity) * toNumber(item.unitPrice) * 10 ** getCurrency(currency).decimals
+export function formatMoney(amount: number, currency: Currency) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(
+    amount / minorFactor(currency)
   );
+}
 
-export function computeTotals(values: TotalsInput): InvoiceTotals {
-  const { items, currency } = values;
-  const lineAmounts = items.map((item) => getLineAmount(item, currency));
-  const subtotal = lineAmounts.reduce((sum, amount) => sum + amount, 0);
+export function currencySymbol(currency: Currency) {
+  return (
+    new Intl.NumberFormat('en-US', { style: 'currency', currency })
+      .formatToParts(0)
+      .find((part) => part.type === 'currency')?.value ?? currency
+  );
+}
 
-  let discount = 0;
-  if (values.discountEnabled) {
-    discount =
-      values.discountType === 'percentage'
-        ? Math.round((subtotal * toNumber(values.discountValue)) / 100)
-        : toMinor(values.discountValue, currency);
-  }
+export function rateOf(item: LineItem) {
+  return Number(item.taxRate === 'custom' ? item.customTaxRate : item.taxRate) || 0;
+}
 
-  // The discount reduces every rate's base in proportion; a discount above the subtotal leaves nothing to tax
-  const discountedShare = subtotal > 0 ? Math.max(0, subtotal - discount) / subtotal : 0;
-  const shipping = toMinor(values.shipping, currency);
-
-  const bases = new Map<number, number>();
-  items.forEach((item, index) => {
-    const rate = getItemTaxRate(item);
-    bases.set(rate, (bases.get(rate) ?? 0) + lineAmounts[index] * discountedShare);
+export function calculate(values: InvoiceValues) {
+  const factor = minorFactor(values.currency);
+  const amounts = values.items.map((item) =>
+    Math.round(Number(item.quantity || 0) * Number(item.unitPrice || 0) * factor)
+  );
+  const subtotal = amounts.reduce((total, amount) => total + amount, 0);
+  const discount =
+    values.discountType === 'percentage'
+      ? Math.round((subtotal * Number(values.discountValue || 0)) / 100)
+      : values.discountType === 'fixed'
+        ? Math.round(Number(values.discountValue || 0) * factor)
+        : 0;
+  const shipping = Math.round(Number(values.shipping || 0) * factor);
+  const taxes = new Map<number, number>();
+  let cumulativeAmount = 0;
+  let cumulativeDiscount = 0;
+  amounts.forEach((amount, index) => {
+    const rate = rateOf(values.items[index]);
+    cumulativeAmount += amount;
+    const nextDiscount = subtotal ? Math.round((discount * cumulativeAmount) / subtotal) : 0;
+    const allocatedDiscount = nextDiscount - cumulativeDiscount;
+    cumulativeDiscount = nextDiscount;
+    taxes.set(
+      rate,
+      (taxes.get(rate) ?? 0) + Math.round((Math.max(0, amount - allocatedDiscount) * rate) / 100)
+    );
   });
-  if (items.length > 0 && shipping > 0) {
-    const shippingRate = getItemTaxRate(items[0]);
-    bases.set(shippingRate, (bases.get(shippingRate) ?? 0) + shipping);
+  if (shipping && values.items.length) {
+    const rate = rateOf(values.items[0]);
+    taxes.set(rate, (taxes.get(rate) ?? 0) + Math.round((shipping * rate) / 100));
   }
+  const tax = [...taxes]
+    .map(([rate, amount]) => ({ rate, amount }))
+    .sort((a, b) => b.rate - a.rate);
+  const total = subtotal - discount + shipping + tax.reduce((sum, entry) => sum + entry.amount, 0);
+  return { subtotal, discount, tax, shipping, total, amounts };
+}
 
-  const taxes: TaxLine[] = [...bases.entries()]
-    .sort(([a], [b]) => b - a)
-    .map(([rate, base]) => ({ rate, amount: Math.round((base * rate) / 100) }));
-
-  const taxTotal = taxes.reduce((sum, tax) => sum + tax.amount, 0);
-
+export function toPayload(values: InvoiceValues, status: InvoicePayload['status']): InvoicePayload {
+  const { amounts, ...totals } = calculate(values);
+  const factor = minorFactor(values.currency);
   return {
-    lineAmounts,
-    subtotal,
-    discount,
-    taxes,
-    shipping,
-    total: subtotal - discount + taxTotal + shipping,
+    ...values,
+    status,
+    items: values.items.map((item, index) => ({
+      ...item,
+      unitPrice: Math.round(Number(item.unitPrice || 0) * factor),
+      amount: amounts[index],
+    })),
+    discountValue:
+      values.discountType === 'fixed'
+        ? Math.round(Number(values.discountValue || 0) * factor)
+        : Number(values.discountValue || 0),
+    shipping: totals.shipping,
+    totals,
   };
 }
