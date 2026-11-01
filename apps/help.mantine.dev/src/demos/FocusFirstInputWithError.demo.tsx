@@ -23,7 +23,7 @@ function Demo() {
         () => {},
         (errors) => {
           const firstErrorPath = Object.keys(errors)[0];
-          form.getInputNode(firstErrorPath)?.focus();
+          form.focusInput(firstErrorPath);
         }
       )}
     >
@@ -69,7 +69,7 @@ function Demo() {
         () => {},
         (errors) => {
           const firstErrorPath = Object.keys(errors)[0];
-          form.getInputNode(firstErrorPath)?.focus();
+          form.focusInput(firstErrorPath);
         }
       )}
     >

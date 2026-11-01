@@ -26,7 +26,7 @@ function Demo() {
 
   const handleErrors = (errors: FormErrors) => {
     setSubmittedEmail(null);
-    form.getInputNode(Object.keys(errors)[0])?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   return (
@@ -77,7 +77,7 @@ function Demo() {
 
   const handleErrors = (errors: FormErrors) => {
     setSubmittedEmail(null);
-    form.getInputNode(Object.keys(errors)[0])?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   return (

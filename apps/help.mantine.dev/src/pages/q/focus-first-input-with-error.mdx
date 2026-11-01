@@ -39,7 +39,7 @@ form.getInputNode('user.email');
 
 The `form.onSubmit` handler accepts two functions: the first function is called
 with valid form values when validation passes, the second function is called
-with form errors when validation fails. You can use the second function and
-`form.getInputNode` to focus the first input with an error:
+with form errors when validation fails. Use `form.focusInput` in the second function
+to focus the first input with an error, including inputs inside groups:
 
 <Demo data={FocusFirstInputWithError} />
