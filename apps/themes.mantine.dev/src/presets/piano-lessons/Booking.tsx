@@ -40,6 +40,12 @@ function getInitialDay() {
   );
 }
 
+function getFirstAvailableSlot(day: number | null, typeId: string) {
+  return day === null
+    ? null
+    : (getDayInfo(day, typeId).slots.find((slot) => !slot.taken)?.time ?? null);
+}
+
 interface BookingProps {
   onToast: (message: string) => void;
 }
@@ -48,9 +54,11 @@ export function Booking({ onToast }: BookingProps) {
   const [typeId, setTypeId] = useState('single');
   const [weekStart, setWeekStart] = useState(FIRST_MONDAY);
   const [day, setDay] = useState<number | null>(getInitialDay);
-  const [slot, setSlot] = useState<string | null>(null);
+  const [slot, setSlot] = useState<string | null>(() =>
+    getFirstAvailableSlot(getInitialDay(), 'single')
+  );
   const [tz, setTz] = useState(0);
-  const [sound, setSound] = useState(false);
+  const [sound, setSound] = useState(true);
   const [details, setDetails] = useState(INITIAL_DETAILS);
   const [booked, setBooked] = useState<{ name: string; email: string } | null>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -84,7 +92,7 @@ export function Booking({ onToast }: BookingProps) {
       return;
     }
     setDay(t);
-    setSlot(null);
+    setSlot(getFirstAvailableSlot(t, typeId));
     play(index);
   };
 
@@ -95,7 +103,20 @@ export function Booking({ onToast }: BookingProps) {
 
   const changeType = (value: string) => {
     setTypeId(value);
-    setSlot(null);
+    const nextDay =
+      day !== null && getDayInfo(day, value).status === 'open'
+        ? day
+        : (Array.from({ length: 7 }, (_, index) => weekStart + index * DAY).find(
+            (t) => getDayInfo(t, value).status === 'open'
+          ) ?? null);
+    const available =
+      nextDay === null ? [] : getDayInfo(nextDay, value).slots.filter((item) => !item.taken);
+    setDay(nextDay);
+    setSlot(
+      nextDay === day && available.some((item) => item.time === slot)
+        ? slot
+        : (available[0]?.time ?? null)
+    );
   };
 
   const handleUnavailable = (status: DayStatus) =>
@@ -121,9 +142,9 @@ export function Booking({ onToast }: BookingProps) {
     setTypeId('single');
     setWeekStart(FIRST_MONDAY);
     setDay(getInitialDay());
-    setSlot(null);
+    setSlot(getFirstAvailableSlot(getInitialDay(), 'single'));
     setTz(0);
-    setSound(false);
+    setSound(true);
     setDetails(INITIAL_DETAILS);
     setBooked(null);
   };

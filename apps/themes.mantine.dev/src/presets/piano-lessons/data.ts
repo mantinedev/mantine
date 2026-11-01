@@ -29,7 +29,7 @@ export const LESSON_TYPES: LessonType[] = [
     name: 'Pack of 10',
     length: 45,
     price: 430,
-    meta: 'Ten 45-minute lessons, €43 each. Book the first one now.',
+    meta: 'Ten 45-minute lessons, €43 each. Book the first one.',
     where: 'Studio, Oudegracht 211',
   },
   {

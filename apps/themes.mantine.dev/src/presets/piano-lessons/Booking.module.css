@@ -15,7 +15,7 @@
     gap: var(--mantine-spacing-lg);
   }
 
-  @container preset (max-width: 860px) {
+  @container preset (max-width: 760px) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -121,6 +121,7 @@
 
 .range {
   min-width: 12em;
+  text-align: center;
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
@@ -252,7 +253,7 @@
   top: var(--mantine-spacing-md);
   padding: var(--mantine-spacing-lg);
 
-  @container preset (max-width: 860px) {
+  @container preset (max-width: 760px) {
     position: static;
   }
 }
