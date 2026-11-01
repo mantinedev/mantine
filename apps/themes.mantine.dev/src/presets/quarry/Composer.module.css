@@ -38,9 +38,11 @@
   align-self: center;
 }
 
-.input {
+.composer .input {
   min-height: 22px;
   padding: 5px 0;
+  border: 0;
+  scrollbar-width: none;
   font-size: var(--mantine-font-size-md);
   line-height: 1.45;
 }

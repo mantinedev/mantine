@@ -80,7 +80,7 @@
 
 .navLink {
   position: relative;
-  padding: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
   border-radius: var(--mantine-radius-md);
   background: transparent;
 

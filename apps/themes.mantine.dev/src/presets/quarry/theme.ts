@@ -42,16 +42,16 @@ export const theme = createTheme({
   black: '#0d1017',
   colors: {
     quarry: [
-      '#fdf4ff',
-      '#fae8ff',
-      '#f5d0fe',
-      '#f0abfc',
-      '#e879f9',
-      '#d946ef',
-      '#c026d3',
-      '#a21caf',
-      '#86198f',
-      '#701a75',
+      '#edf8fa',
+      '#d9f0f4',
+      '#b4e0e8',
+      '#84cbd8',
+      '#52b3c4',
+      '#2895aa',
+      '#147c94',
+      '#11657d',
+      '#124f66',
+      '#123d52',
     ],
     gray: [
       '#f4f5f8',
@@ -236,8 +236,12 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolvedTheme) => {
   return {
     variables: {
       ...defaults.variables,
-      '--quarry-avatar-bg': brandPrimary ? '#f5d0fa' : 'var(--mantine-primary-color-2)',
-      '--quarry-avatar-color': brandPrimary ? '#6b0f78' : 'var(--mantine-primary-color-9)',
+      '--quarry-avatar-bg': brandPrimary
+        ? 'var(--mantine-color-quarry-2)'
+        : 'var(--mantine-primary-color-2)',
+      '--quarry-avatar-color': brandPrimary
+        ? 'var(--mantine-color-quarry-8)'
+        : 'var(--mantine-primary-color-9)',
     },
     light: {
       ...defaults.light,
@@ -274,12 +278,6 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolvedTheme) => {
       '--mantine-color-placeholder': 'var(--mantine-color-dark-2)',
       '--mantine-color-dimmed': 'var(--mantine-color-dark-2)',
       '--mantine-color-track': 'var(--mantine-color-dark-3)',
-      '--mantine-color-quarry-filled': '#c832dc',
-      '--mantine-color-quarry-filled-hover': '#d653e7',
-      ...(brandPrimary && {
-        '--mantine-primary-color-filled': '#c832dc',
-        '--mantine-primary-color-filled-hover': '#d653e7',
-      }),
       '--mantine-shadow-md': '0 16px 36px -14px rgba(0, 0, 0, 0.75), 0 3px 8px rgba(0, 0, 0, 0.4)',
       '--quarry-surface-2': 'var(--mantine-color-dark-6)',
       '--quarry-ring':
