@@ -1,6 +1,7 @@
 import dynamic from 'next/dynamic';
 import type { SkillExample } from '../types';
 import type { OrganizationValues, ProfileValues } from './AccountSettings/types';
+import { makeAction } from './AutomationRuleForm/data';
 import type { RuleValues } from './AutomationRuleForm/types';
 import type { EntryValues } from './ContentEntryForm/types';
 import type { ContentModelValues, ModelField } from './ContentModelForm/types';
@@ -355,7 +356,7 @@ Write tests for the component.`,
 
 Rule:
 
-- name (required), description (optional), enabled switch (on by default)
+- name (required), description (optional)
 
 Trigger:
 
@@ -385,6 +386,7 @@ Write tests for the component.`,
     ),
     loadCode: () => import('./AutomationRuleForm/code.json'),
     fill: async (filler) => {
+      const [assign, comment, slack] = [makeAction(), makeAction(), makeAction()];
       filler.setValues<RuleValues>('automation-rule', {
         name: 'Escalate urgent bugs',
         description: 'Routes high-priority bugs to the on-call engineer.',
@@ -392,33 +394,33 @@ Write tests for the component.`,
         conditions: {
           id: 'root',
           combinator: 'and',
-          conditions: [
+          items: [
             { id: 'c1', field: 'priority', operator: 'any_of', value: ['high', 'urgent'] },
             { id: 'c2', field: 'labels', operator: 'any_of', value: ['bug'] },
-          ],
-          groups: [
             {
               id: 'g1',
               combinator: 'or',
-              conditions: [
-                { id: 'c3', field: 'storyPoints', operator: 'greater_than', value: 5 },
+              items: [
+                { id: 'c3', field: 'storyPoints', operator: 'greater_than', value: 4 },
                 { id: 'c4', field: 'isBlocked', operator: 'is_true', value: null },
               ],
-              groups: [],
             },
           ],
         },
         actions: [
-          { id: 'a1', type: 'assign_member', params: { memberId: 'ada' } },
+          { ...assign, type: 'assign_member', params: { ...assign.params, memberId: 'ada' } },
           {
-            id: 'a2',
+            ...comment,
             type: 'post_comment',
-            params: { body: 'Escalated: {{issue.title}} is assigned to {{issue.assignee}}.' },
+            params: {
+              ...comment.params,
+              body: 'Escalated: {{issue.title}} is assigned to {{issue.assignee}}.',
+            },
           },
           {
-            id: 'a3',
-            type: 'send_slack_message',
-            params: { channel: 'alerts', message: 'Urgent bug reported' },
+            ...slack,
+            type: 'send_slack',
+            params: { ...slack.params, channel: '#alerts', message: 'Urgent bug reported' },
           },
         ],
       });

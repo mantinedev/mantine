@@ -1,276 +1,219 @@
-import { screen, within } from '@test-utils';
-import { notifications } from '@mantine/notifications';
-import {
-  action,
-  conditionsFieldset,
-  fillRuleFields,
-  fillValidRule,
-  nestedGroup,
-  pick,
-  renderForm,
-  select,
-  setAction,
-  setCondition,
-  submit,
-  summary,
-  textbox,
-} from './test-helpers';
+import { act, render, screen, userEvent, waitFor, within } from '@test-utils';
+import { Notifications, notifications } from '@mantine/notifications';
+import { AutomationRuleForm } from './AutomationRuleForm';
 
-afterEach(() => {
-  notifications.clean();
-});
+function setup() {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Notifications />
+      <AutomationRuleForm />
+    </>
+  );
+  return user;
+}
+async function choose(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
+  await user.click(screen.getByRole('combobox', { name: label }));
+  await user.click(screen.getByRole('option', { name: option }));
+}
+afterEach(() => act(() => notifications.clean()));
 
-describe('rule fields', () => {
-  it('starts with one empty condition and one empty action', () => {
-    renderForm();
-
-    expect(select('Condition 1 field')).toHaveValue('');
-    expect(screen.queryByRole('combobox', { name: 'Condition 2 field' })).not.toBeInTheDocument();
-    expect(select('Action 1 type')).toHaveValue('');
-    expect(screen.queryByRole('group', { name: 'Action 2' })).not.toBeInTheDocument();
+describe('Automation rule builder', () => {
+  it('starts with one condition and one action', () => {
+    setup();
+    expect(screen.getByRole('combobox', { name: 'Condition 1 field' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Action 1 type' })).toBeInTheDocument();
   });
 
-  it('has no enabled switch', () => {
-    renderForm();
-
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-  });
-
-  it('hides the status fields until Status changed is picked', () => {
-    renderForm();
-
-    expect(screen.queryByRole('combobox', { name: 'From status' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'To status' })).not.toBeInTheDocument();
-  });
-
-  it('shows From status and To status when Status changed is picked', async () => {
-    const { user } = renderForm();
-
-    await pick(user, select('Event'), 'Status changed');
-
-    expect(select('From status')).toBeInTheDocument();
-    expect(select('To status')).toBeInTheDocument();
-  });
-
-  it('submits without from and to statuses when they are left empty', async () => {
-    const { user, onSubmit } = renderForm();
-    await fillValidRule(user);
-    await pick(user, select('Event'), 'Status changed');
-
-    await submit(user);
-
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        trigger: { event: 'status_changed', fromStatus: null, toStatus: null },
-      })
-    );
-  });
-
-  it('clears the statuses when the event changes away from Status changed', async () => {
-    const { user, onSubmit } = renderForm();
-    await fillValidRule(user);
-    await pick(user, select('Event'), 'Status changed');
-    await pick(user, select('To status'), 'Done');
-    await pick(user, select('Event'), 'Comment added');
-
-    await submit(user);
-
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        trigger: { event: 'comment_added', fromStatus: null, toStatus: null },
-      })
-    );
-  });
-});
-
-describe('submit', () => {
-  it('shows the name and event errors when submitted empty', async () => {
-    const { user } = renderForm();
-
-    await submit(user);
-
-    expect(screen.getByText('Name is required')).toBeInTheDocument();
-    expect(screen.getByText('Pick an event')).toBeInTheDocument();
-  });
-
-  it('focuses the name field when submitted empty', async () => {
-    const { user } = renderForm();
-
-    await submit(user);
-
-    expect(textbox('Name')).toHaveFocus();
-  });
-
-  it('focuses the first invalid condition when the rule fields are valid', async () => {
-    const { user } = renderForm();
-    await fillRuleFields(user);
-
-    await submit(user);
-
-    expect(select('Condition 1 field')).toHaveFocus();
-  });
-
-  it('focuses the first invalid action parameter when everything above is valid', async () => {
-    const { user } = renderForm();
-    await fillRuleFields(user);
-    await setCondition(user, { field: 'Is blocked', operator: 'is true' });
-    await setAction(user, 1, 'Set priority');
-
-    await submit(user);
-
-    expect(select('Priority', action(1))).toHaveFocus();
-  });
-
-  it('does not submit an invalid rule', async () => {
-    const { user, onSubmit } = renderForm();
-
-    await submit(user);
-
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it('clears the name error when the name is typed', async () => {
-    const { user } = renderForm();
-    await submit(user);
-
-    await user.type(textbox('Name'), 'E');
-
-    expect(screen.queryByText('Name is required')).not.toBeInTheDocument();
-  });
-
-  it('submits the rule enabled, with conditions and actions', async () => {
-    const { user, onSubmit } = renderForm();
-    await fillValidRule(user);
-    await user.type(textbox('Description'), 'High priority bugs go to Ada');
-
-    await submit(user);
-
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      name: 'Escalate bugs',
-      description: 'High priority bugs go to Ada',
-      enabled: true,
-      trigger: { event: 'issue_created' },
-      conditions: {
-        combinator: 'and',
-        conditions: [{ field: 'priority', operator: 'any_of', value: ['high'] }],
-        groups: [],
-      },
-      actions: [{ type: 'assign_member', params: { memberId: 'ada' } }],
-    });
-  });
-
-  it('shows a notification with the rule name and trigger', async () => {
-    const { user } = renderForm();
-    await fillValidRule(user);
-
-    await submit(user);
-
-    expect(await screen.findByText('Rule created')).toBeInTheDocument();
-    expect(screen.getByText('Escalate bugs · Issue created')).toBeInTheDocument();
-  });
-
-  it('shows the rule JSON under the form', async () => {
-    const { user } = renderForm();
-    await fillValidRule(user);
-
-    await submit(user);
-
-    const json = screen.getByText(/"name": "Escalate bugs"/);
-    expect(json).toHaveTextContent('"enabled": true');
-    expect(json).toHaveTextContent('"memberId": "ada"');
-  });
-
-  it('keeps the form values after submit', async () => {
-    const { user } = renderForm();
-    await fillValidRule(user);
-
-    await submit(user);
-
-    expect(textbox('Name')).toHaveValue('Escalate bugs');
-    expect(select('Event')).toHaveValue('Issue created');
-    expect(select('Member', action(1))).toHaveValue('Ada Lovelace');
-  });
-});
-
-describe('summary', () => {
-  it('asks for an event until one is picked', () => {
-    renderForm();
-
-    expect(summary()).toHaveTextContent('Pick an event to see what this rule does.');
-  });
-
-  it('describes the event, then the conditions, then the actions', async () => {
-    const { user } = renderForm();
-    await fillValidRule(user);
+  it('removes an unconfigured condition from the field right section without opening the select', async () => {
+    const user = setup();
     await user.click(screen.getByRole('button', { name: 'Add condition' }));
-    await setCondition(user, { field: 'Labels', operator: 'is any of', number: 2 });
-    await pick(user, select('Condition 2 value'), 'bug');
+    const remove = screen.getAllByRole('button', { name: 'Remove condition 1' })[0];
+    expect(remove.parentElement).toHaveAttribute('data-position', 'right');
+    await user.click(remove);
+    expect(screen.queryByRole('combobox', { name: 'Condition 2 field' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Condition 1 field' })).toBeInTheDocument();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('does not offer an enabled switch for a new rule', () => {
+    setup();
+    expect(screen.queryByRole('switch', { name: 'Enabled' })).not.toBeInTheDocument();
+  });
+
+  it('places the event in the main form instead of a one-field group', () => {
+    setup();
+    expect(screen.getByRole('combobox', { name: 'Event' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'When — trigger' })).not.toBeInTheDocument();
+  });
+
+  it('shows status filters only for status-changed triggers', async () => {
+    const user = setup();
+    await choose(user, 'Event', 'Status changed');
+    expect(screen.getByRole('combobox', { name: 'From status' })).toBeInTheDocument();
+    await choose(user, 'Event', 'Issue created');
+    expect(screen.queryByRole('combobox', { name: 'From status' })).not.toBeInTheDocument();
+  });
+
+  it('resets operator and value when a condition field changes', async () => {
+    const user = setup();
+    await choose(user, 'Condition 1 field', 'Title');
+    await choose(user, 'Condition 1 operator', 'contains');
+    await user.type(screen.getByRole('textbox', { name: 'Condition 1 value' }), 'login');
+    await choose(user, 'Condition 1 field', 'Story points');
+    expect(screen.getByRole('combobox', { name: 'Condition 1 operator' })).toHaveValue('');
+    expect(screen.queryByRole('textbox', { name: 'Condition 1 value' })).not.toBeInTheDocument();
+  });
+
+  it('keeps a condition value when its new operator uses the same input shape', async () => {
+    const user = setup();
+    await choose(user, 'Condition 1 field', 'Title');
+    await choose(user, 'Condition 1 operator', 'contains');
+    await user.type(screen.getByRole('textbox', { name: 'Condition 1 value' }), 'login');
+    await choose(user, 'Condition 1 operator', 'equals');
+    expect(screen.getByRole('textbox', { name: 'Condition 1 value' })).toHaveValue('login');
+  });
+
+  it('clears a condition value when the operator changes its shape', async () => {
+    const user = setup();
+    await choose(user, 'Condition 1 field', 'Story points');
+    await choose(user, 'Condition 1 operator', 'equals');
+    await user.type(screen.getByRole('textbox', { name: 'Condition 1 value' }), '5');
+    await choose(user, 'Condition 1 operator', 'between');
+    expect(screen.getByRole('textbox', { name: 'Minimum' })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'Maximum' })).toHaveValue('');
+  });
+
+  it('stops nesting groups at two levels', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Add group' }));
+    expect(screen.getAllByRole('button', { name: 'Add group' })).toHaveLength(2);
+    await user.click(screen.getAllByRole('button', { name: 'Add group' })[0]);
+    expect(screen.getAllByRole('button', { name: 'Add group' })).toHaveLength(2);
+  });
+
+  it('rejects an empty nested group', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Add group' }));
+    await user.click(screen.getAllByRole('button', { name: 'Remove condition 1' })[1]);
+    await user.click(screen.getByRole('button', { name: 'Create rule' }));
+    expect(screen.getAllByText('Add a condition to this group')).toHaveLength(2);
+  });
+
+  it('focuses the nested group add button when the group is empty', async () => {
+    const user = setup();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Triage');
+    await choose(user, 'Event', 'Issue created');
+    await choose(user, 'Condition 1 field', 'Is blocked');
+    await choose(user, 'Condition 1 operator', 'Is false');
+    await choose(user, 'Action 1 type', 'Set priority');
+    await choose(user, 'Priority', 'High');
+    await user.click(screen.getByRole('button', { name: 'Add group' }));
+    await user.click(screen.getAllByRole('button', { name: 'Remove condition 1' })[1]);
+    await user.click(screen.getByRole('button', { name: 'Create rule' }));
+    expect(screen.getAllByRole('button', { name: 'Add condition' })[0]).toHaveFocus();
+  });
+
+  it('rejects a between range whose minimum is not below its maximum', async () => {
+    const user = setup();
+    await choose(user, 'Condition 1 field', 'Story points');
+    await choose(user, 'Condition 1 operator', 'between');
+    await user.type(screen.getByRole('textbox', { name: 'Minimum' }), '8');
+    await user.type(screen.getByRole('textbox', { name: 'Maximum' }), '3');
+    await user.click(screen.getByRole('button', { name: 'Create rule' }));
+    expect(screen.getAllByText('Minimum must be lower than maximum')).toHaveLength(2);
+  });
+
+  it('does not offer a second unique action type', async () => {
+    const user = setup();
+    await choose(user, 'Action 1 type', 'Assign to member');
     await user.click(screen.getByRole('button', { name: 'Add action' }));
-    await setAction(user, 2, 'Post comment');
-
-    expect(within(summary()).getByText('When an issue is created')).toBeInTheDocument();
-    expect(within(summary()).getByText('If all of the following:')).toBeInTheDocument();
-    expect(
-      within(summary())
-        .getAllByRole('listitem')
-        .map((item) => item.textContent)
-    ).toEqual([
-      'Priority is High',
-      'Labels include bug',
-      'Assign to Ada Lovelace',
-      'Post a comment',
-    ]);
+    await user.click(screen.getByRole('combobox', { name: 'Action 2 type' }));
+    expect(screen.queryByRole('option', { name: 'Assign to member' })).not.toBeInTheDocument();
   });
 
-  it('says any when the root group matches any condition', async () => {
-    const { user } = renderForm();
-    await fillValidRule(user);
-
-    await pick(user, select('Match'), 'any');
-
-    expect(within(summary()).getByText('If any of the following:')).toBeInTheDocument();
+  it('limits actions to five', async () => {
+    const user = setup();
+    for (let index = 0; index < 4; index++) {
+      await user.click(screen.getByRole('button', { name: 'Add action' }));
+    }
+    expect(screen.getByRole('button', { name: 'Add action' })).toBeDisabled();
   });
 
-  it('includes the from and to statuses of a status change', async () => {
-    const { user } = renderForm();
-    await pick(user, select('Event'), 'Status changed');
-    await pick(user, select('From status'), 'In progress');
-    await pick(user, select('To status'), 'Done');
+  it('reorders actions with the keyboard', async () => {
+    const user = setup();
+    await choose(user, 'Action 1 type', 'Assign to member');
+    await user.click(screen.getByRole('button', { name: 'Add action' }));
+    await choose(user, 'Action 2 type', 'Set priority');
+    const rect = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const handle = this.querySelector?.('[aria-label^="Reorder action"]');
+        if (this.style.position === 'relative' && handle) {
+          const number = Number(handle.getAttribute('aria-label')?.at(-1));
+          return DOMRect.fromRect({ x: 0, y: number * 100, width: 600, height: 80 });
+        }
+        return DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 40 });
+      });
+    const handle = screen.getByRole('button', { name: 'Reorder action 1' });
+    handle.focus();
+    await user.keyboard('{Enter}');
+    await act(async () => {});
+    await user.keyboard('{ArrowDown}');
+    await act(async () => {});
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Action 1 type' })).toHaveValue('Set priority')
+    );
+    rect.mockRestore();
+  });
 
+  it('focuses the first invalid input on submit', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Create rule' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    expect(screen.getByText('There is a problem')).toBeInTheDocument();
+  });
+
+  it('shows evaluated sample conditions in the test modal', async () => {
+    const user = setup();
+    await choose(user, 'Condition 1 field', 'Is blocked');
+    await choose(user, 'Condition 1 operator', 'Is false');
+    await user.click(screen.getByRole('button', { name: 'Test rule' }));
     expect(
-      within(summary()).getByText('When the status changes from In progress to Done')
+      within(screen.getByRole('dialog')).getByText(/Matched: is blocked is false/i)
     ).toBeInTheDocument();
   });
 
-  it('lists the conditions of a nested group under its own heading', async () => {
-    const { user } = renderForm();
-    await fillValidRule(user);
-    await user.click(screen.getByRole('button', { name: 'Add group' }));
-    await pick(user, select('Group 1 match'), 'any');
-    await setCondition(user, {
-      field: 'Story points',
-      operator: 'greater than',
-      scope: nestedGroup('Group 1'),
-    });
-    await user.type(textbox('Condition 1 value', nestedGroup('Group 1')), '5');
-
-    const nested = within(summary())
-      .getByText(/any of the following:/)
-      .closest('li') as HTMLElement;
-    expect(within(nested).getByRole('listitem')).toHaveTextContent(
-      'Story points is greater than 5'
-    );
+  it('does not run actions for incomplete conditions in the test modal', async () => {
+    const user = setup();
+    await choose(user, 'Condition 1 field', 'Title');
+    await choose(user, 'Condition 1 operator', 'contains');
+    await user.click(screen.getByRole('button', { name: 'Test rule' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(
+      dialog.getByText('Complete the conditions before testing this rule.')
+    ).toBeInTheDocument();
+    expect(dialog.getByText('None — conditions did not match.')).toBeInTheDocument();
   });
 
-  it('updates as the user types a condition value', async () => {
-    const { user } = renderForm();
-    await fillRuleFields(user);
-    await setCondition(user, { field: 'Title', operator: 'contains' });
+  it('updates the summary while editing', async () => {
+    const user = setup();
+    await choose(user, 'Event', 'Comment added');
+    expect(screen.getByText(/When comment added, if/)).toBeInTheDocument();
+  });
 
-    await user.type(textbox('Condition 1 value', conditionsFieldset()), 'crash');
-
-    expect(within(summary()).getByText('Title contains "crash"')).toBeInTheDocument();
+  it('submits valid rule JSON without clearing the form', async () => {
+    const user = setup();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Triage bugs');
+    await choose(user, 'Event', 'Issue created');
+    await choose(user, 'Condition 1 field', 'Is blocked');
+    await choose(user, 'Condition 1 operator', 'Is false');
+    await choose(user, 'Action 1 type', 'Set priority');
+    await choose(user, 'Priority', 'High');
+    await user.click(screen.getByRole('button', { name: 'Create rule' }));
+    expect(await screen.findByText('Rule created')).toBeInTheDocument();
+    expect(screen.getByText('Created rule JSON')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Triage bugs');
   });
 });

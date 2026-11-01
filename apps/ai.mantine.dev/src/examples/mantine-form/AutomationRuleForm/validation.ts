@@ -1,160 +1,114 @@
 import type { FormErrors } from '@mantine/form';
-import { COMMENT_PLACEHOLDERS, getShape, MAX_DAYS } from './constants';
-import type {
-  ActionParams,
-  ActionType,
-  Condition,
-  ConditionGroup,
-  NumberRange,
-  RuleAction,
-  RuleValues,
-  ValueShape,
-} from './types';
+import { FIELDS } from './data';
+import { isGroup, type Condition, type ConditionGroup, type RuleValues, type Value } from './types';
 
-type Errors = Record<string, string>;
-
-const isBlank = (value: unknown) =>
-  value === null ||
-  value === undefined ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
-
-type ValueRule = (value: unknown, path: string, errors: Errors) => void;
-
-const required =
-  (message: string): ValueRule =>
-  (value, path, errors) => {
-    if (isBlank(value)) {
-      errors[path] = message;
-    }
-  };
-
-const VALUE_RULES: Record<ValueShape, ValueRule> = {
-  none: () => {},
-  text: (value, path, errors) => {
-    if (typeof value !== 'string' || value.trim() === '') {
-      errors[path] = 'Enter a value';
-    }
-  },
-  number: required('Enter a number'),
-  date: required('Pick a date'),
-  options: required('Pick at least one option'),
-  days: (value, path, errors) => {
-    const error = validateDays(value as number | '');
-    if (error) {
-      errors[path] = error;
-    }
-  },
-  range: (value, path, errors) => {
-    const { min, max } = (value ?? { min: '', max: '' }) as NumberRange;
-    if (min === '') {
-      errors[`${path}.min`] = 'Enter a minimum';
-    }
-    if (max === '') {
-      errors[`${path}.max`] = 'Enter a maximum';
-    } else if (min !== '' && min >= max) {
-      errors[`${path}.max`] = 'Must be greater than the minimum';
-    }
-  },
-};
-
-function validateCondition(condition: Condition, path: string, errors: Errors) {
-  if (!condition.field) {
-    errors[`${path}.field`] = 'Pick a field';
-    return;
-  }
-  const shape = getShape(condition.field, condition.operator);
-  if (!shape) {
-    errors[`${path}.operator`] = 'Pick an operator';
-    return;
-  }
-  VALUE_RULES[shape](condition.value, `${path}.value`, errors);
+function needsValue(operator: string | null) {
+  return operator !== 'is_empty' && operator !== 'is_true' && operator !== 'is_false';
 }
-
-export function countConditions(group: ConditionGroup): number {
+function missing(value: Value) {
   return (
-    group.conditions.length + group.groups.reduce((sum, child) => sum + countConditions(child), 0)
+    value == null ||
+    value === '' ||
+    (Array.isArray(value) && (value.length === 0 || value.some((entry) => entry === '')))
   );
 }
-
-function validateGroup(group: ConditionGroup, path: string, isRoot: boolean, errors: Errors) {
-  if (countConditions(group) === 0) {
-    errors[path] = isRoot
-      ? 'Add at least one condition'
-      : 'Add a condition to this group or remove it';
-  }
-  group.conditions.forEach((condition, index) => {
-    validateCondition(condition, `${path}.conditions.${index}`, errors);
-  });
-  group.groups.forEach((child, index) => {
-    validateGroup(child, `${path}.groups.${index}`, false, errors);
-  });
-}
-
-const PLACEHOLDER = /\{\{[^}]*\}\}/g;
-
-function validateComment(body: string) {
-  if (body.trim() === '') {
-    return 'Enter a comment';
-  }
-  const unknown = [...body.matchAll(PLACEHOLDER)]
-    .map((match) => match[0])
-    .find((placeholder) => !COMMENT_PLACEHOLDERS.includes(placeholder));
-  return unknown ? `Unknown placeholder ${unknown}` : null;
-}
-
-function validateDays(days: number | '') {
-  if (days === '') {
-    return 'Enter a number of days';
-  }
-  return days < 1 || days > MAX_DAYS ? `Enter 1 to ${MAX_DAYS} days` : null;
-}
-
-type ParamErrors = Record<string, string | null>;
-
-const PARAM_RULES: { [T in ActionType]: (params: ActionParams[T]) => ParamErrors } = {
-  assign_member: ({ memberId }) => ({ memberId: memberId ? null : 'Pick a member' }),
-  set_priority: ({ priority }) => ({ priority: priority ? null : 'Pick a priority' }),
-  add_labels: ({ labels }) => ({ labels: labels.length > 0 ? null : 'Pick at least one label' }),
-  move_to_status: ({ status }) => ({ status: status ? null : 'Pick a status' }),
-  post_comment: ({ body }) => ({ body: validateComment(body) }),
-  send_slack_message: ({ channel, message }) => ({
-    channel: channel ? null : 'Pick a channel',
-    message: message.trim() ? null : 'Enter a message',
-  }),
-  set_due_date: ({ days }) => ({ days: validateDays(days) }),
-};
-
-function validateAction(action: RuleAction, path: string, errors: Errors) {
-  if (action.type === null) {
-    errors[`${path}.type`] = 'Pick an action';
+function checkCondition(condition: Condition, path: string, errors: FormErrors) {
+  if (!condition.field) {
+    errors[`${path}.field`] = 'Choose a field';
     return;
   }
-  const paramErrors = (PARAM_RULES[action.type] as (params: unknown) => ParamErrors)(action.params);
-  Object.entries(paramErrors).forEach(([key, message]) => {
-    if (message) {
-      errors[`${path}.params.${key}`] = message;
+  if (!condition.operator) {
+    errors[`${path}.operator`] = 'Choose an operator';
+    return;
+  }
+  if (!needsValue(condition.operator)) {
+    return;
+  }
+  if (condition.operator === 'between' && Array.isArray(condition.value)) {
+    const emptyIndex = condition.value.findIndex((item) => item === '');
+    if (emptyIndex !== -1) {
+      errors[`${path}.value.${emptyIndex}`] = 'Enter a value';
+      return;
+    }
+    if (Number(condition.value[0]) >= Number(condition.value[1])) {
+      errors[`${path}.value.0`] = 'Minimum must be lower than maximum';
+    }
+    return;
+  }
+  if (missing(condition.value)) {
+    errors[`${path}.value`] = 'Enter a value';
+    return;
+  }
+  if (
+    condition.operator === 'within_next_days' &&
+    (Number(condition.value) < 1 || Number(condition.value) > 365)
+  ) {
+    errors[`${path}.value`] = 'Enter 1 to 365 days';
+  }
+  if (
+    FIELDS[condition.field]?.type === 'number' &&
+    !Array.isArray(condition.value) &&
+    Number.isNaN(Number(condition.value))
+  ) {
+    errors[`${path}.value`] = 'Enter a number';
+  }
+}
+function hasCondition(group: ConditionGroup): boolean {
+  return group.items.some((item) => !isGroup(item) || hasCondition(item));
+}
+function checkGroup(group: ConditionGroup, path: string, errors: FormErrors, root = false) {
+  if (!hasCondition(group)) {
+    errors[`${path}.items`] = root
+      ? 'Add at least one condition to the root group'
+      : 'Add a condition to this group';
+  }
+  group.items.forEach((item, index) => {
+    const itemPath = `${path}.items.${index}`;
+    if (isGroup(item)) {
+      checkGroup(item, itemPath, errors);
+    } else {
+      checkCondition(item, itemPath, errors);
     }
   });
 }
-
-// Errors are collected in the order fields appear on screen, so the first key is the field to focus
 export function validateRule(values: RuleValues): FormErrors {
-  const errors: Errors = {};
-
-  if (values.name.trim() === '') {
+  const errors: FormErrors = {};
+  if (!values.name.trim()) {
     errors.name = 'Name is required';
   }
   if (!values.trigger.event) {
-    errors['trigger.event'] = 'Pick an event';
+    errors['trigger.event'] = 'Choose an event';
   }
-
-  validateGroup(values.conditions, 'conditions', true, errors);
-
-  if (values.actions.length === 0) {
+  checkGroup(values.conditions, 'conditions', errors, true);
+  if (!values.actions.length) {
     errors.actions = 'Add at least one action';
   }
-  values.actions.forEach((action, index) => validateAction(action, `actions.${index}`, errors));
-
+  values.actions.forEach((action, index) => {
+    const path = `actions.${index}`;
+    if (!action.type) {
+      errors[`${path}.type`] = 'Choose an action';
+      return;
+    }
+    const key = (
+      {
+        assign_member: 'memberId',
+        set_priority: 'priority',
+        add_labels: 'labels',
+        move_status: 'status',
+        post_comment: 'body',
+        send_slack: 'channel',
+        set_due_date: 'days',
+      } as Record<string, keyof typeof action.params>
+    )[action.type];
+    if (key && missing(action.params[key])) {
+      errors[`${path}.params.${key}`] = 'Enter a value';
+    }
+    if (action.type === 'send_slack' && !action.params.message.trim()) {
+      errors[`${path}.params.message`] = 'Enter a message';
+    }
+    if (action.type === 'set_due_date' && Number(action.params.days) < 1) {
+      errors[`${path}.params.days`] = 'Enter at least one day';
+    }
+  });
   return errors;
 }
