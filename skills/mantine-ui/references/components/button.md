@@ -39,3 +39,7 @@
   `ActionIcon` at the end of their row; the container (a group of rows, a section, a card) is
   removed with a text button (`Remove group`, `variant="default"`) in its header. Two identical
   trash icons next to each other that delete different things make the user guess.
+- **Split buttons match their surface.** When a `Button.Group` divides a primary action from its
+  menu trigger, make the seam the color of the surface behind the group (for example, an inset
+  1px shadow on the trigger using the composer panel's background token), not a translucent white
+  line that changes appearance between light and dark modes.
