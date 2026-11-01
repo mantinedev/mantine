@@ -159,10 +159,12 @@ component you are about to use, then write the UI.
   (duplicate, remove) fill the last `auto` column; no per-row title, the row number lives in the
   `aria-label`s; an input most rows never
   show (a custom rate behind `Custom`) sits under its trigger in the same cell, not in a column
-  of its own. Rows whose fields depend
-  on the row's type (actions with per-type parameters) or that need more than one line of inputs
-  are blocks: a header row (small title, remove action) above labeled inputs. One pattern per
-  list. See [inputs](references/components/inputs.md#rows-of-unlabeled-inputs).
+  of its own. Use `Input.Label labelElement="div"` for captions, keep the gap to inputs tight,
+  and do not draw dividers between sortable grid rows. Give draggable rows an opaque background
+  matching their parent so underlying content cannot show through while they move. Rows whose
+  fields depend on the row's type (actions with per-type parameters) or that need more than one
+  line of inputs are blocks: a header row (small title, remove action) above labeled inputs. One
+  pattern per list. See [inputs](references/components/inputs.md#rows-of-unlabeled-inputs).
 - **Progress components show progress.** `Stepper` and `Timeline` are for sequences and states
   (a wizard, a history); parts of a form that are all editable at once are sections, with a
   `Fieldset` legend when their body is a list of rows. See [fieldset](references/components/fieldset.md).

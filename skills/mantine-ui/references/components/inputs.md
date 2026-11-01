@@ -237,9 +237,11 @@ media query); the button then spans the field's width.
 A grid of inputs that repeats per row (field / operator / value, quantity / unit / price) cannot
 carry a label on every input without doubling its height. Two tools replace the labels:
 
-- A caption row above the rows, one `Text size="xs"` per column, once per group, in the same
-  grid as the rows. The row inputs keep `aria-label`s for screen readers and placeholders for
-  the empty state.
+- A caption row above the rows, one `<Input.Label labelElement="div">` per column, once per
+  group, in the same grid as the rows. These headings do not label one input, so avoid the
+  default unassociated HTML `<label>`. The row inputs keep `aria-label`s for screen readers and
+  placeholders for the empty state. Keep the caption-to-input gap small: avoid stacking a list
+  gap on top of caption and row padding.
 - A sentence around a select that changes the meaning of the list: `Match [all ▾] of the
   following conditions`, `Repeat every [2] [weeks ▾]`. The select is inline, its `aria-label` is
   the sentence's subject, and no separate toggle sits above the list.
@@ -271,6 +273,9 @@ its own and the numbers share the next line with the controls (about 880px and b
 column (about 560px and below). Every input keeps its `label` and
 `withAsterisk` for screen readers and for the stacked state; the label is hidden with CSS
 (`classNames={{ label: classes.rowLabel }}`, `display: none` while the caption row is visible).
+Do not separate sortable grid rows with borders. Set each draggable row's background color to
+the same opaque color as its parent container (inherit from a parent with an explicit background
+or use its surface token), so rows cannot show content through gaps when translated during drag.
 
 Blocks with a header row (title left, remove action right, labeled inputs below, see
 [surface](surface.md)) are for rows whose fields differ by type or do not fit one line. A form
