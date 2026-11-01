@@ -149,14 +149,15 @@ order the first key is the first invalid field:
 
 ```tsx
 const handleErrors = (errors: FormErrors) => {
-  form.getInputNode(Object.keys(errors)[0])?.focus();
+  form.focusInput(Object.keys(errors)[0]);
 };
 
 <form onSubmit={form.onSubmit(handleSubmit, handleErrors)}>
 ```
 
-- `Radio.Group`, `Checkbox.Group` and other wrappers put `data-path` on the wrapper: focus
-  `(node?.querySelector('input') ?? node)?.focus()`.
+- `Radio.Group`, `Checkbox.Group` and other wrappers are supported by `focusInput`. It skips
+  hidden and disabled controls. For a custom composite, mark the intended focusable child with
+  `data-form-focus` if the first input is not the right target.
 - A list root error (`'skills'`) has no input: focus the first item input or the "Add" button
   through a ref.
 - Hidden fields (inactive tab, closed accordion, previous step) must be shown first, see
@@ -199,7 +200,7 @@ function ErrorSummary<Values>({
               type="button"
               size="sm"
               c="red"
-              onClick={() => form.getInputNode(path)?.focus()}
+              onClick={() => form.focusInput(path)}
             >
               {labels[path] ?? path}
             </Anchor>
@@ -326,7 +327,7 @@ const handleSubmit = async (values: SignUpValues) => {
 // Skip keys that have no input (root) when focusing
 const handleErrors = (errors: FormErrors) => {
   const path = Object.keys(errors).find((key) => key !== 'root');
-  path && form.getInputNode(path)?.focus();
+  path && form.focusInput(path);
 };
 
 {form.errors.root && <Alert color="red" title="Sign-up failed">{form.errors.root}</Alert>}
@@ -971,7 +972,7 @@ const STEP_FIELDS: (keyof WizardValues)[][] = [
 const nextStep = () => {
   const invalidFields = STEP_FIELDS[active].filter((field) => form.validateField(field).hasError);
   if (invalidFields.length > 0) {
-    form.getInputNode(invalidFields[0])?.focus();
+    form.focusInput(invalidFields[0]);
   } else {
     setActive((current) => current + 1);
   }
@@ -1003,7 +1004,7 @@ const handleErrors = (errors: FormErrors) => {
   if (firstTab) {
     flushSync(() => setActiveTab(firstTab.value)); // the panel must be visible before focus
     const firstField = TAB_FIELDS[firstTab.value].find((field) => field in errors);
-    firstField && form.getInputNode(firstField)?.focus();
+    firstField && form.focusInput(firstField);
   }
 };
 
@@ -1038,7 +1039,7 @@ form.useWatchValue('company');
 const handleErrors = (errors: FormErrors) => {
   const paths = Object.keys(errors);
   flushSync(() => paths.forEach((path) => accordion.expand(path.split('.')[0])));
-  form.getInputNode(paths[0])?.focus();
+  form.focusInput(paths[0]);
 };
 
 <Accordion controller={accordion} variant="separated">
@@ -1613,7 +1614,8 @@ function StarRating({
 
 - A component built on `useUncontrolled({ value, defaultValue, onChange })` is subscribed
   automatically, no `useFormField` call needed.
-- Put `data-path` on the focusable element so `form.getInputNode(path)?.focus()` works.
+- Put `data-path` on a focusable element or its wrapper so `form.focusInput(path)` works.
+  For custom composite inputs, mark a different preferred child with `data-form-focus`.
 - `onBlur` on a wrapper fires when focus moves between its parts. For an input made of several
   focusable parts, call `onBlur` only when `event.relatedTarget` is outside the component.
 - A field can hold an object (`{ country, number }`); its error is at the field path.

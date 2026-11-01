@@ -98,7 +98,7 @@ const handleSubmit = async (values: ProfileValues) => {
 
 // Rules object order decides the key order of errors: the first key is the first invalid field
 const handleErrors = (errors: FormErrors) => {
-  form.getInputNode(Object.keys(errors)[0])?.focus();
+  form.focusInput(Object.keys(errors)[0]);
 };
 
 <form onSubmit={form.onSubmit(handleSubmit, handleErrors)}>

@@ -169,7 +169,8 @@ typed as possibly async unless the rules type is passed as the third generic of 
 | Method          | Signature                                 | Description                                                                                                                                                                                          |
 | --------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `getInputProps` | `(path, options?) => object`              | Returns `{ value, onChange, error, onFocus, onBlur, 'data-path' }` (`checked` instead of `value` for `type: 'checkbox'`). Same props in both modes. `onChange` accepts a change event or a raw value |
-| `getInputNode`  | `(path) => HTMLElement \| null`           | DOM node that received `data-path` from `getInputProps(path)`, for example to focus it. For `Radio.Group` and other wrappers, focus `node.querySelector('input') ?? node`                            |
+| `getInputNode`  | `(path) => HTMLElement \| null`           | DOM node that received `data-path` from `getInputProps(path)`; may be a wrapper for grouped inputs |
+| `focusInput`    | `(path, options?: FocusOptions) => void` | Focuses the input or an enabled descendant of a grouped input; ignores hidden controls. A custom composite can mark its preferred focusable child with `data-form-focus` |
 | `getField`      | `(path, { type? }) => UseFieldReturnType` | Field object with the same type as `useField`, see [getField](#getfield)                                                                                                                             |
 
 **`getInputProps` options:**
