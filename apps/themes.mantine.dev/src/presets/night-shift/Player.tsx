@@ -55,7 +55,7 @@ export function Player({
           aria-label="Back 15 seconds"
         >
           <BackIcon />
-          <span>15</span>
+          <span className={classes.skipLabel}>15</span>
         </ActionIcon>
         <ActionIcon
           variant="filled"
@@ -73,7 +73,7 @@ export function Player({
           aria-label="Forward 30 seconds"
         >
           <ForwardIcon />
-          <span>30</span>
+          <span className={classes.skipLabel}>30</span>
         </ActionIcon>
       </div>
 

@@ -33,16 +33,16 @@
 
 .skip {
   position: relative;
+}
 
-  & span {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -40%);
-    font-size: 9px;
-    font-weight: 700;
-    pointer-events: none;
-  }
+.skipLabel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -40%);
+  font-size: 9px;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .waveCol {

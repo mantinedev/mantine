@@ -105,6 +105,6 @@
 
 .sliderThumb {
   border-width: 3px;
-  background-color: var(--mantine-color-bright);
+  background-color: var(--mantine-color-white);
   box-shadow: none;
 }
