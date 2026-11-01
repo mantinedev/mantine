@@ -86,7 +86,7 @@
 
 .caret {
   padding-inline: 8px;
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.35);
+  box-shadow: inset 1px 0 0 var(--mantine-color-surface-panel);
 }
 
 .menuTime {

@@ -239,9 +239,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
       '--mantine-shadow-xs': '0 2px 6px rgba(0, 0, 0, 0.3)',
       '--mantine-shadow-md': '0 16px 40px -12px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.4)',
-      '--slate-on-primary': brandPrimary
-        ? 'var(--mantine-color-white)'
-        : 'var(--mantine-primary-color-contrast)',
+      '--slate-on-primary': 'var(--mantine-primary-color-contrast)',
       '--slate-mention-bg': brandPrimary
         ? '#2c1f1f'
         : 'color-mix(in srgb, var(--mantine-primary-color-filled) 14%, var(--mantine-color-body))',

@@ -29,6 +29,7 @@ import {
   cssVariablesResolver as secondHomeResolver,
   theme as secondHomeTheme,
 } from './second-home/theme';
+import { cssVariablesResolver as slateResolver, theme as slateTheme } from './slate/theme';
 import {
   cssVariablesResolver as unionCanalResolver,
   theme as unionCanalTheme,
@@ -78,6 +79,14 @@ function darkHover(preset: (typeof presets)[number], dark: MantineColorShade) {
 describe('preset primary contrast', () => {
   it('uses shade 7 for Second Home in the light scheme', () => {
     expect(getPrimaryShade(mergeMantineTheme(DEFAULT_THEME, secondHomeTheme), 'light')).toBe(7);
+  });
+
+  it('matches the selected Slate channel contrast to filled buttons', () => {
+    const resolvedTheme = mergeMantineTheme(DEFAULT_THEME, slateTheme);
+    const resolved = slateResolver(resolvedTheme).dark;
+
+    expect(resolved['--mantine-primary-color-contrast']).toBe('var(--mantine-color-black)');
+    expect(resolved['--slate-on-primary']).toBe('var(--mantine-primary-color-contrast)');
   });
 
   it.each(presets)('$name follows the selected dark shade and primary color', (preset) => {
