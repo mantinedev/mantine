@@ -36,6 +36,10 @@ component you are about to use, then write the UI.
 - **Everything in one row shares one size.** A `ThemeIcon`, a drag handle and the action icons
   of a list row are all `size="lg"` (or all `size="md"`); a control next to an input is
   `size="input-sm"`. Mixed sizes with the same visual style read as a mistake.
+- **Switches on raised surfaces need a visible off state.** Check the track against its immediate
+  background in both schemes, not just the page. For a custom track, set `--switch-bg` on the track
+  (not `--switch-track-bg`, which Mantine does not use) and keep a visible edge; confirm the checked
+  color still wins. See [inputs](references/components/inputs.md#switch-contrast-on-raised-surfaces).
 - **Required is a red asterisk** after the label (`withAsterisk` on inputs, `Input.Label required`
   or a `*` span in `c="red"` in lists and summaries), never a badge or the word "required".
 - **Secondary text** (hints, counters, captions, summary labels) is smaller (`size="sm"` or

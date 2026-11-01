@@ -72,6 +72,13 @@ use the prop. Only when it is missing (9.x) wrap the control in a `div` with
 `margin-top: calc(var(--mantine-spacing-xs) / 2)` when a description is present (and the same
 `margin-bottom` before an error).
 
+## Switch contrast on raised surfaces
+
+A Switch's off track must be distinct from the surface directly behind it, including an elevated
+card or drawer inset. Check both schemes and both states. If custom styling is needed, set
+`--switch-bg` on the track and give it a visible edge; `--switch-track-bg` is not a Mantine Switch
+variable. Keep the checked track's `--switch-color` and its thumb legible.
+
 ## Lists of checkboxes, radios and switches
 
 - A `Checkbox`, `Radio` or `Switch` that is one of many rows (a picker, a permissions list, a
