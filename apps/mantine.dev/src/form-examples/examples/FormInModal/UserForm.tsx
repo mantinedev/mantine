@@ -32,7 +32,7 @@ export function UserForm({ user, isNew, onSave }: UserFormProps) {
   };
 
   const handleErrors = (errors: FormErrors) => {
-    form.getInputNode(Object.keys(errors)[0])?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   return (

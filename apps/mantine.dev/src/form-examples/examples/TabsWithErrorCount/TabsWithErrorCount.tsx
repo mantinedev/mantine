@@ -68,7 +68,7 @@ export function TabsWithErrorCount() {
       const firstField = TAB_FIELDS[firstTabWithError.value].find((field) => field in errors);
 
       if (firstField) {
-        form.getInputNode(firstField)?.focus();
+        form.focusInput(firstField);
       }
     }
   };

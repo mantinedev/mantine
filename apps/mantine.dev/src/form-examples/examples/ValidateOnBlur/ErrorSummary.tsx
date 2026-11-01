@@ -25,7 +25,7 @@ export function ErrorSummary<Values>({ form, labels }: ErrorSummaryProps<Values>
               component="button"
               type="button"
               size="sm"
-              onClick={() => form.getInputNode(path)?.focus()}
+              onClick={() => form.focusInput(path)}
             >
               {labels[path] ?? path}
             </Anchor>

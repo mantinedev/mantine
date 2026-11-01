@@ -9,6 +9,7 @@ import {
   DateTimePickerDemos,
   DrawerDemos,
   DropzoneDemos,
+  FormDemos,
   MenuDemos,
   NavLinkDemos,
   TableOfContentsDemos,
@@ -128,6 +129,13 @@ See [uncontrolled mode](/form/uncontrolled) for details.
 New [form examples](/form/examples/LoginForm) section contains complete forms built with `useForm`:
 
 <ExamplesButton link="/form/examples/LoginForm" label="Open form examples page" />
+
+## Focus form inputs
+
+`form.focusInput(path)` focuses an input or a control inside a group, such as `Radio.Group`.
+Use it to focus the first invalid field on submit, see [form submission](/form/submission):
+
+<Demo data={FormDemos.focusError} />
 
 ## Reusable form fields
 

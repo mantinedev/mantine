@@ -42,8 +42,7 @@ export function SelectAll() {
   };
 
   const handleErrors = (errors: FormErrors) => {
-    const node = form.getInputNode(Object.keys(errors)[0]);
-    (node?.querySelector('input') ?? node)?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   return (

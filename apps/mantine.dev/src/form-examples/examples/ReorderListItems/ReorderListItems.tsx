@@ -59,7 +59,11 @@ export function ReorderListItems() {
 
   const handleErrors = (errors: FormErrors) => {
     const path = Object.keys(errors)[0];
-    (path === 'items' ? newTaskRef.current : form.getInputNode(path))?.focus();
+    if (path === 'items') {
+      newTaskRef.current?.focus();
+    } else {
+      form.focusInput(path);
+    }
   };
 
   return (

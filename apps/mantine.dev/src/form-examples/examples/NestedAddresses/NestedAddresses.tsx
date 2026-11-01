@@ -60,11 +60,11 @@ export function NestedAddresses() {
 
   const handleErrors = (errors: FormErrors) => {
     const path = Object.keys(errors)[0];
-    const node =
-      path === 'addresses'
-        ? (firstSetPrimaryRef.current ?? addAddressRef.current)
-        : form.getInputNode(path);
-    node?.focus();
+    if (path === 'addresses') {
+      (firstSetPrimaryRef.current ?? addAddressRef.current)?.focus();
+    } else {
+      form.focusInput(path);
+    }
   };
 
   return (

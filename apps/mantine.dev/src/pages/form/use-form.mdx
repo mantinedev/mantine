@@ -127,6 +127,9 @@ form.getInputProps('path', { type: 'radio', value: 'option' });
 // DOM node of the input with the given path
 form.getInputNode('path');
 
+// Focus the input or a focusable control inside a group
+form.focusInput('path');
+
 // Field object for the path, same shape as useField return value
 form.getField('path');
 form.getField('accepted', { type: 'checkbox' });

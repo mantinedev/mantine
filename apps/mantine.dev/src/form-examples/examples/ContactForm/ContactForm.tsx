@@ -49,7 +49,7 @@ export function ContactForm() {
   };
 
   const handleErrors = (errors: FormErrors) => {
-    form.getInputNode(Object.keys(errors)[0])?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {

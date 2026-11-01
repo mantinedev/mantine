@@ -51,7 +51,7 @@ export function ValidateOnBlur() {
 
   const handleErrors = (errors: FormErrors) => {
     setShowSummary(true);
-    form.getInputNode(Object.keys(errors)[0])?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   return (

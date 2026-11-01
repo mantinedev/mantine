@@ -68,7 +68,7 @@ export function DateRange() {
     if (value && !form.getValues().checkOut) {
       // Move on to check-out as soon as check-in is picked
       const node = form.getInputNode('checkOut');
-      node?.focus();
+      form.focusInput('checkOut');
       node?.click();
     }
   });
@@ -92,7 +92,7 @@ export function DateRange() {
   };
 
   const handleErrors = (errors: FormErrors) => {
-    form.getInputNode(Object.keys(errors)[0])?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   return (

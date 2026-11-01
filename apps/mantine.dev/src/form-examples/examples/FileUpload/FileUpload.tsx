@@ -83,7 +83,11 @@ export function FileUpload() {
 
   const handleErrors = (errors: FormErrors) => {
     const path = Object.keys(errors)[0];
-    (path === 'files' ? dropzoneRef.current : form.getInputNode(path))?.focus();
+    if (path === 'files') {
+      dropzoneRef.current?.focus();
+    } else {
+      form.focusInput(path);
+    }
   };
 
   return (

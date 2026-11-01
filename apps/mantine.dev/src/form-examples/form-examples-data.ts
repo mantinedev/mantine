@@ -92,7 +92,7 @@ export const FORM_EXAMPLES_DATA: FormExample[] = [
     name: 'Validate on blur',
     description: 'Fields validated on blur, error summary and focus on the first invalid field',
     type: 'validation',
-    features: ['validateInputOnBlur', 'onSubmit', 'getInputNode'],
+    features: ['validateInputOnBlur', 'onSubmit', 'focusInput'],
   },
   {
     id: 'DateRange',

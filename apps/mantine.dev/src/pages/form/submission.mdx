@@ -40,8 +40,10 @@ with invalid values, for example, to show a notification:
 
 ## Focus the first invalid field
 
-`form.getInputNode('path')` returns the DOM node of an input that has `form.getInputProps('path')` spread on it.
-Combine it with `handleValidationFailure` to focus the first invalid field:
+`form.focusInput('path')` focuses an input or the first enabled control inside a group.
+Use it in `handleValidationFailure` to focus the first invalid field. `form.getInputNode('path')`
+still returns the element with `data-path` for DOM access. In a custom control, put
+`data-form-focus` on its preferred focusable child if it is not the first input:
 
 <Demo data={FormDemos.focusError} />
 

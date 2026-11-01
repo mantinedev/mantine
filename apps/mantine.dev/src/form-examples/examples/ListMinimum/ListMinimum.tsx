@@ -63,11 +63,15 @@ export function ListMinimum() {
 
   const handleErrors = (errors: FormErrors) => {
     const path = Object.keys(errors)[0];
-    const node =
-      path === 'skills'
-        ? (form.getInputNode('skills.0.name') ?? addSkillRef.current)
-        : form.getInputNode(path);
-    node?.focus();
+    if (path === 'skills') {
+      if (form.getInputNode('skills.0.name')) {
+        form.focusInput('skills.0.name');
+      } else {
+        addSkillRef.current?.focus();
+      }
+    } else {
+      form.focusInput(path);
+    }
   };
 
   const skills = form.getValues().skills.map((skill, index) => (

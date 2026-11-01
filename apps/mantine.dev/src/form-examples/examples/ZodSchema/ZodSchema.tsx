@@ -65,7 +65,11 @@ export function ZodSchema() {
 
   const handleErrors = (errors: FormErrors) => {
     const path = Object.keys(errors)[0];
-    (path === 'tickets' ? addTicketRef.current : form.getInputNode(path))?.focus();
+    if (path === 'tickets') {
+      addTicketRef.current?.focus();
+    } else {
+      form.focusInput(path);
+    }
   };
 
   return (

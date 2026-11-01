@@ -44,17 +44,16 @@ export function QuestionnaireBuilder() {
     });
   };
 
-  const getErrorNode = (path: string) => {
-    if (path === 'questions') {
-      return addQuestionRef.current;
-    }
-
-    const optionsList = path.match(/^questions\.(\d+)\.options$/);
-    return optionsList ? addOptionRefs.current[Number(optionsList[1])] : form.getInputNode(path);
-  };
-
   const handleErrors = (errors: FormErrors) => {
-    getErrorNode(Object.keys(errors)[0])?.focus();
+    const path = Object.keys(errors)[0];
+    const optionsList = path.match(/^questions\.(\d+)\.options$/);
+    if (path === 'questions') {
+      addQuestionRef.current?.focus();
+    } else if (optionsList) {
+      addOptionRefs.current[Number(optionsList[1])]?.focus();
+    } else {
+      form.focusInput(path);
+    }
   };
 
   return (

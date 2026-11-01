@@ -72,17 +72,17 @@ export function AccordionSections() {
     const paths = Object.keys(errors);
     flushSync(() => paths.forEach((path) => accordion.expand(path.split('.')[0])));
 
-    const node = form.getInputNode(paths[0]);
-    node?.focus();
+    form.focusInput(paths[0]);
 
-    if (node && document.activeElement !== node) {
+    const node = form.getInputNode(paths[0]);
+    if (node && !node.contains(document.activeElement)) {
       pendingFocusPath.current = paths[0];
     }
   };
 
   const focusPendingField = () => {
     if (pendingFocusPath.current) {
-      form.getInputNode(pendingFocusPath.current)?.focus();
+      form.focusInput(pendingFocusPath.current);
       pendingFocusPath.current = null;
     }
   };

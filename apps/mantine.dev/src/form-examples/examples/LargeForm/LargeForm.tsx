@@ -29,7 +29,7 @@ export function LargeForm() {
     const firstErrorPath = Object.keys(errors)[0];
     const node = form.getInputNode(firstErrorPath);
     node?.scrollIntoView({ block: 'center' });
-    node?.focus({ preventScroll: true });
+    form.focusInput(firstErrorPath, { preventScroll: true });
   };
 
   const handleFillAll = () => {

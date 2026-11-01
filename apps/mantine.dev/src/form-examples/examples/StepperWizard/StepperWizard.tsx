@@ -41,7 +41,7 @@ export function StepperWizard() {
     // Validate every field of the current step so all errors are shown at once
     const invalidFields = STEP_FIELDS[active].filter((field) => form.validateField(field).hasError);
     if (invalidFields.length > 0) {
-      form.getInputNode(invalidFields[0])?.focus();
+      form.focusInput(invalidFields[0]);
     } else {
       setActive((current) => current + 1);
     }

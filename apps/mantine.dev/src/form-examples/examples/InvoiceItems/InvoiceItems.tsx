@@ -51,7 +51,11 @@ export function InvoiceItems() {
 
   const handleErrors = (errors: FormErrors) => {
     const path = Object.keys(errors)[0];
-    (path === 'items' ? addItemRef.current : form.getInputNode(path))?.focus();
+    if (path === 'items') {
+      addItemRef.current?.focus();
+    } else {
+      form.focusInput(path);
+    }
   };
 
   return (

@@ -61,7 +61,7 @@ export function SubmitWithTransform() {
   };
 
   const handleErrors = (errors: FormErrors) => {
-    form.getInputNode(Object.keys(errors)[0])?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   const showPreview = () => {

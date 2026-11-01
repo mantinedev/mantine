@@ -1,11 +1,11 @@
 /* oxlint-disable no-console */
 
-import { Button, Group, TextInput } from '@mantine/core';
+import { Button, Group, Radio, TextInput } from '@mantine/core';
 import { isEmail, isNotEmpty, useForm } from '@mantine/form';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Button, Group, TextInput } from '@mantine/core';
+import { Button, Group, Radio, TextInput } from '@mantine/core';
 import { isEmail, isNotEmpty, useForm } from '@mantine/form';
 
 function Demo() {
@@ -14,11 +14,13 @@ function Demo() {
     initialValues: {
       name: '',
       email: '',
+      contact: '',
     },
 
     validate: {
       name: isNotEmpty('Name is required'),
       email: isEmail('Invalid email'),
+      contact: isNotEmpty('Choose how to contact you'),
     },
   });
 
@@ -28,7 +30,7 @@ function Demo() {
         (values) => console.log(values),
         (errors) => {
           const firstErrorPath = Object.keys(errors)[0];
-          form.getInputNode(firstErrorPath)?.focus();
+          form.focusInput(firstErrorPath);
         }
       )}
     >
@@ -46,6 +48,11 @@ function Demo() {
         mt="md"
         {...form.getInputProps('email')}
       />
+
+      <Radio.Group label="Preferred contact" withAsterisk mt="md" {...form.getInputProps('contact')}>
+        <Radio label="Email" value="email" />
+        <Radio label="Phone" value="phone" />
+      </Radio.Group>
 
       <Group justify="flex-end" mt="md">
         <Button type="submit">Submit</Button>
@@ -61,11 +68,13 @@ function Demo() {
     initialValues: {
       name: '',
       email: '',
+      contact: '',
     },
 
     validate: {
       name: isNotEmpty('Name is required'),
       email: isEmail('Invalid email'),
+      contact: isNotEmpty('Choose how to contact you'),
     },
   });
 
@@ -75,7 +84,7 @@ function Demo() {
         (values) => console.log(values),
         (errors) => {
           const firstErrorPath = Object.keys(errors)[0];
-          form.getInputNode(firstErrorPath)?.focus();
+          form.focusInput(firstErrorPath);
         }
       )}
     >
@@ -93,6 +102,16 @@ function Demo() {
         mt="md"
         {...form.getInputProps('email')}
       />
+
+      <Radio.Group
+        label="Preferred contact"
+        withAsterisk
+        mt="md"
+        {...form.getInputProps('contact')}
+      >
+        <Radio label="Email" value="email" />
+        <Radio label="Phone" value="phone" />
+      </Radio.Group>
 
       <Group justify="flex-end" mt="md">
         <Button type="submit">Submit</Button>
