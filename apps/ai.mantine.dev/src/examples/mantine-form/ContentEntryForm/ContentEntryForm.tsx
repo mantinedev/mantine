@@ -51,17 +51,7 @@ function EntryForm({ model }: { model: ContentModel }) {
   });
 
   function focusField(path: string) {
-    const node = form.getInputNode(path);
-    if (node) {
-      node.focus();
-      return;
-    }
-    const fallback = document.querySelector(`[data-path="content-entry-${path}"]`);
-    if (fallback instanceof HTMLElement) {
-      (
-        (fallback.querySelector('[contenteditable], input, button') ?? fallback) as HTMLElement
-      ).focus();
-    }
+    form.focusInput(path);
   }
 
   function handleErrors(errors: FormErrors) {

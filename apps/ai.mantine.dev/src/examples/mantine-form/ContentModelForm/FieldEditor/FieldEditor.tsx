@@ -157,7 +157,7 @@ export function FieldEditor({
         const first = Object.keys(errors)[0];
         const node = form.getInputNode(first);
         if (node) {
-          node.focus();
+          form.focusInput(first);
         } else {
           document.getElementById('add-option')?.focus();
         }

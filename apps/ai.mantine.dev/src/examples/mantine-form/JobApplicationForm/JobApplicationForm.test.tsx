@@ -133,6 +133,23 @@ describe('experience step', () => {
   });
 });
 
+describe('availability step', () => {
+  it('focuses the first radio when work arrangement is the first invalid field', async () => {
+    const user = setup();
+    await fillPersonal(user);
+    await next(user);
+    await fillExperience(user);
+    await next(user);
+    await user.click(screen.getByRole('spinbutton', { name: 'Earliest start date' }));
+    await user.click(screen.getByRole('button', { name: '20 October 2026' }));
+
+    await next(user);
+
+    expect(screen.getByText('Choose how you want to work')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Remote' })).toHaveFocus();
+  });
+});
+
 describe('review step', () => {
   it('shows the filled application without submitting it', async () => {
     const user = setup();

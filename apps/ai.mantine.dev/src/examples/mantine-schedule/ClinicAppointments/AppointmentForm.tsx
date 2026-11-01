@@ -135,9 +135,7 @@ export function AppointmentForm({
 
   return (
     <form
-      onSubmit={form.onSubmit(handleSubmit, (errors) =>
-        form.getInputNode(Object.keys(errors)[0])?.focus()
-      )}
+      onSubmit={form.onSubmit(handleSubmit, (errors) => form.focusInput(Object.keys(errors)[0]))}
     >
       <FocusTrap.InitialFocus />
       <Stack>

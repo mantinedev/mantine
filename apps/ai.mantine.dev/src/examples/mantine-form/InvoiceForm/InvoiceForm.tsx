@@ -56,12 +56,7 @@ export function InvoiceForm({
   useWholeAmountsForCurrency(form);
   useClearHiddenErrors(form);
 
-  const focusField = (path: string) => {
-    const node = form.getInputNode(path);
-    // Date inputs and checkbox groups put data-path on a wrapper
-    const target = node?.matches('input, textarea, select') ? node : node?.querySelector('input');
-    (target ?? node)?.focus();
-  };
+  const focusField = (path: string) => form.focusInput(path);
 
   const focusFirstError = (errors: FormErrors) => {
     const [first] = Object.keys(errors)

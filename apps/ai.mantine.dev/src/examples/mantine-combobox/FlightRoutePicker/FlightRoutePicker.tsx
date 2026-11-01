@@ -47,7 +47,7 @@ export function FlightRoutePicker() {
   };
 
   const handleErrors = (errors: FormErrors) => {
-    form.getInputNode(Object.keys(errors)[0])?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   return (
@@ -64,7 +64,7 @@ export function FlightRoutePicker() {
             recent={recent}
             onPick={(code) => {
               addRecent(code);
-              form.getInputNode('to')?.focus();
+              form.focusInput('to');
             }}
             inputContainer={(children) => (
               <Group align="flex-start" wrap="nowrap" gap="xs">

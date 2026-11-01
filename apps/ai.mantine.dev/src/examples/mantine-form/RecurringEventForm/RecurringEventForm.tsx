@@ -47,12 +47,6 @@ export function RecurringEventForm() {
     validate: validateEvent,
   });
 
-  function focusField(path: string) {
-    const node = form.getInputNode(path);
-    const input = node?.matches('input, button') ? node : node?.querySelector('input, button');
-    (input as HTMLElement | null)?.focus();
-  }
-
   function changeStart(value: string | null) {
     const previous = form.getValues();
     form.setFieldValue('start', value);
@@ -111,7 +105,7 @@ export function RecurringEventForm() {
               message: `${event.title} · ${getUpcomingOccurrences(values, 1)[0]?.date ?? 'No occurrences'}`,
             });
           },
-          (errors) => focusField(Object.keys(errors)[0])
+          (errors) => form.focusInput(Object.keys(errors)[0])
         )}
       >
         <Stack gap="xl">
@@ -124,7 +118,7 @@ export function RecurringEventForm() {
                       component="button"
                       type="button"
                       c="red"
-                      onClick={() => focusField(path)}
+                      onClick={() => form.focusInput(path)}
                     >
                       {ERROR_LABELS[path] ?? path}
                     </Anchor>

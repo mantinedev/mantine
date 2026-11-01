@@ -18,7 +18,7 @@ interface SectionErrors {
 const showErrors = (title: string, failed: SectionErrors[]) => {
   const { section, errors } = failed[0];
   const path = Object.keys(errors)[0];
-  path && section.form.getInputNode(path)?.focus();
+  path && section.form.focusInput(path);
 
   const labels = failed.map(({ section: { key } }) => SECTION_LABELS[key]).join(', ');
   notifications.show({ color: 'red', title, message: `Check the highlighted fields in ${labels}` });

@@ -69,9 +69,7 @@ export function TimeOffRequestForm() {
   };
 
   const handleErrors = (errors: FormErrors) => {
-    const node = form.getInputNode(Object.keys(errors)[0]);
-    const focusable = node?.matches('input, button') ? node : node?.querySelector('input');
-    focusable?.focus();
+    form.focusInput(Object.keys(errors)[0]);
   };
 
   return (

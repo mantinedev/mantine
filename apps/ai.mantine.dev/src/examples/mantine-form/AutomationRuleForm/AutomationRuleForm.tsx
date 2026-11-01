@@ -6,7 +6,6 @@ import { ActionList } from './ActionList/ActionList';
 import { ConditionGroupEditor } from './ConditionGroupEditor/ConditionGroupEditor';
 import { createInitialValues, FORM_NAME } from './constants';
 import { eventLabel } from './describe';
-import { focusFirstError } from './form-utils';
 import { RuleFields } from './RuleFields';
 import { RuleSummary } from './RuleSummary/RuleSummary';
 import { TestRuleResults } from './TestRuleResults/TestRuleResults';
@@ -49,7 +48,10 @@ export function AutomationRuleForm({ onSubmit }: AutomationRuleFormProps) {
 
   return (
     <Stack gap="xl">
-      <form onSubmit={form.onSubmit(handleSubmit, focusFirstError)} noValidate>
+      <form
+        onSubmit={form.onSubmit(handleSubmit, (errors) => form.focusInput(Object.keys(errors)[0]))}
+        noValidate
+      >
         <Stack gap="lg">
           <RuleFields form={form} />
 

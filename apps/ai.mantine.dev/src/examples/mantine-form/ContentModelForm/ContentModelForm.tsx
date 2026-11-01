@@ -118,7 +118,7 @@ export function ContentModelForm() {
           if (!form.getValues().fields.length) {
             addRef.current?.focus();
           } else {
-            form.getInputNode(first)?.focus();
+            form.focusInput(first);
           }
         })}
       >

@@ -52,11 +52,7 @@ export function BookingForm({
   const repeat = form.useWatchValue('repeat');
 
   return (
-    <form
-      onSubmit={form.onSubmit(onSubmit, (errors) =>
-        form.getInputNode(Object.keys(errors)[0])?.focus()
-      )}
-    >
+    <form onSubmit={form.onSubmit(onSubmit, (errors) => form.focusInput(Object.keys(errors)[0]))}>
       <Stack>
         <TextInput
           label="Title"

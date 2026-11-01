@@ -76,11 +76,7 @@ export function JobApplicationForm() {
     if (field === 'positions') {
       addPositionRef.current?.focus();
     } else {
-      const node = form.getInputNode(field);
-      const focusTarget = node?.matches('input, button, textarea')
-        ? node
-        : node?.querySelector<HTMLElement>('input:not([type="hidden"]), button, textarea');
-      focusTarget?.focus();
+      form.focusInput(field);
     }
   };
 
