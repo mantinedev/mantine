@@ -111,7 +111,6 @@ export const presets: Preset[] = [
   },
   { id: 'slate', label: 'Slate', description: 'Film crew chat', category: 'Chat' },
   { id: 'second-home', label: 'Second Home', description: 'Marketplace inbox', category: 'Chat' },
-  { id: 'roundabout', label: 'Roundabout', description: 'Group trip chat', category: 'Chat' },
   { id: 'clerk', label: 'Clerk', description: 'Legal review assistant', category: 'AI' },
   { id: 'quarry', label: 'Quarry', description: 'AI data analyst', category: 'AI' },
   { id: 'understory', label: 'Understory', description: 'AI garden planner', category: 'AI' },

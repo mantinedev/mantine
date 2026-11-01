@@ -21,10 +21,6 @@ import {
   theme as pianoLessonsTheme,
 } from './piano-lessons/theme';
 import {
-  cssVariablesResolver as roundaboutResolver,
-  theme as roundaboutTheme,
-} from './roundabout/theme';
-import {
   cssVariablesResolver as saltwaterResolver,
   theme as saltwaterTheme,
 } from './saltwater/theme';
@@ -44,7 +40,6 @@ const presets = [
   { name: 'Halcyon', theme: halcyonTheme, resolver: halcyonResolver },
   { name: 'Night Shift', theme: nightShiftTheme, resolver: nightShiftResolver },
   { name: 'Piano Lessons', theme: pianoLessonsTheme, resolver: pianoLessonsResolver },
-  { name: 'Roundabout', theme: roundaboutTheme, resolver: roundaboutResolver },
   { name: 'Saltwater', theme: saltwaterTheme, resolver: saltwaterResolver },
   { name: 'Second Home', theme: secondHomeTheme, resolver: secondHomeResolver },
   { name: 'Union Canal', theme: unionCanalTheme, resolver: unionCanalResolver },
@@ -105,13 +100,6 @@ describe('preset primary contrast', () => {
 
   it.each([
     { name: 'Clerk', theme: clerkTheme, resolver: clerkResolver, shade: 4, hover: 'ink.0' },
-    {
-      name: 'Roundabout',
-      theme: roundaboutTheme,
-      resolver: roundaboutResolver,
-      shade: 6,
-      hover: 'sky.4',
-    },
     {
       name: 'Saltwater',
       theme: saltwaterTheme,
