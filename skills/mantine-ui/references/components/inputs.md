@@ -245,12 +245,18 @@ carry a label on every input without doubling its height. Two tools replace the 
   the sentence's subject, and no separate toggle sits above the list.
 
 Row controls share one size (`size="input-sm"` icons next to `sm` inputs); the drag handle is the
-first column, the last column is `auto` for duplicate and remove, and a column whose input is sometimes absent keeps its track so rows
+first column, the last column is `auto` for standalone duplicate and remove actions, and a column whose input is sometimes absent keeps its track so rows
 stay aligned. That holds for a column most rows fill (the value of a condition, absent only for
 `is empty`). An input that most rows never show (a custom rate behind a `Custom` option, a note
 behind a toggle) is not a column: it renders under its trigger in the same cell, in a
 `Stack gap="xs"`, and only that row grows. A caption row never names a column that is usually
 empty.
+
+Never put a remove button between field, operator and value. If all three are always visible,
+put removal after the last input. When the value can be absent, embed `Input.ClearButton` in
+the field `Select`'s `rightSection` with `rightSectionPointerEvents="all"` and an accessible
+`aria-label` such as `Remove condition 1`. Stop its click from opening the select; keep removal
+available even before the field is chosen.
 
 This is the layout for every list whose rows have the same fields: line items (description,
 quantity with its unit, unit price, tax rate, amount), conditions, invitees, variants. A row has

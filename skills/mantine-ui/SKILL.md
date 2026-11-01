@@ -76,6 +76,9 @@ component you are about to use, then write the UI.
 - **Coupled fields are one block.** A field and the inputs it reveals (`Repeat` + `Repeat
   every`, `Ends` + count or date) sit in a `Stack gap="xs"` of their own, right under each
   other, so the form's larger gap separates groups, not members of a group.
+- **Input spacing is tighter than section spacing.** Put related plain fields in a `Stack
+  gap="md"` (or a grid with the same row gap), and use `gap="xl"` only between whole sections.
+  Do not make Name and Description as far apart as Conditions and Actions.
 - **`Select` is `searchable` only above about 15 options.** Twelve timezones or five statuses
   are scanned, not searched. See [select](references/components/select.md).
 - **Collected values are pills inside the input.** Several dates are
