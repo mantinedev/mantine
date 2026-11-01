@@ -50,7 +50,7 @@ function filledContrast(props: { variant?: string; color?: string }) {
 
 export const theme = createTheme({
   primaryColor: 'clay',
-  primaryShade: { light: 6, dark: 4 },
+  primaryShade: { light: 7, dark: 4 },
   black: '#161915',
   colors: {
     clay: [

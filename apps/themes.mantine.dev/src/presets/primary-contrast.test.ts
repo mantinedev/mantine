@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   DEFAULT_THEME,
   defaultCssVariablesResolver,
+  getPrimaryShade,
   type MantineColorShade,
   mergeMantineTheme,
 } from '@mantine/core';
@@ -75,6 +76,10 @@ function darkHover(preset: (typeof presets)[number], dark: MantineColorShade) {
 }
 
 describe('preset primary contrast', () => {
+  it('uses shade 7 for Second Home in the light scheme', () => {
+    expect(getPrimaryShade(mergeMantineTheme(DEFAULT_THEME, secondHomeTheme), 'light')).toBe(7);
+  });
+
   it.each(presets)('$name follows the selected dark shade and primary color', (preset) => {
     expect(darkContrast(preset, 9)).toBe('var(--mantine-color-white)');
     expect(darkContrast(preset, 0)).toBe('var(--mantine-color-black)');
