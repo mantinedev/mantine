@@ -60,7 +60,7 @@ export function TopBar({ pane, onPaneChange, onShare }: TopBarProps) {
         >
           Share plan
         </Button>
-        <ActionIcon onClick={toggleColorScheme} aria-label="Switch color scheme">
+        <ActionIcon size={32} onClick={toggleColorScheme} aria-label="Switch color scheme">
           <IconMoon {...ICON_PROPS} className={classes.moon} />
           <IconSun {...ICON_PROPS} className={classes.sun} />
         </ActionIcon>

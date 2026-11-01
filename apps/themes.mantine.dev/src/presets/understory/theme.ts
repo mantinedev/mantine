@@ -107,7 +107,11 @@ export const theme = createTheme({
 
   components: {
     Button: Button.extend({
-      classNames: { root: classes.button, section: classes.buttonSection },
+      classNames: {
+        root: classes.button,
+        label: classes.buttonLabel,
+        section: classes.buttonSection,
+      },
       vars: (_, props) => {
         const size = controlSize(props.size);
         const height = CONTROL_HEIGHTS[size];
