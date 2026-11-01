@@ -1,49 +1,53 @@
-import { hasLength, isEmail, isNotEmpty, isUrl, when } from '@mantine/form';
-import { BIO_MAX_LENGTH } from './constants';
-import type { BillingValues, NotificationsValues } from './types';
+import type { BillingValues } from './types';
 
-const requiredEmail = (requiredError: string) => (value: string) =>
-  value.trim() === '' ? requiredError : isEmail('Enter a valid email address')(value.trim());
+export function required(value: string | null, label: string) {
+  return value?.trim() ? null : `${label} is required`;
+}
 
-const optionalUrl = (value: string) =>
-  value.trim() === ''
-    ? null
-    : isUrl('Enter a valid URL, for example https://example.com')(value.trim());
+export function email(value: string) {
+  if (!value.trim()) {
+    return 'Email is required';
+  }
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? null : 'Enter a valid email';
+}
 
-export const addressRules = {
-  street: isNotEmpty('Enter a street'),
-  city: isNotEmpty('Enter a city'),
-  postalCode: isNotEmpty('Enter a postal code'),
-  country: isNotEmpty('Select a country'),
-};
+export function website(value: string) {
+  if (!value.trim()) {
+    return null;
+  }
+  try {
+    return /^https?:$/.test(new URL(value).protocol) ? null : 'Enter a valid URL';
+  } catch {
+    return 'Enter a valid URL';
+  }
+}
 
 export const profileRules = {
-  fullName: isNotEmpty('Enter your full name'),
-  email: requiredEmail('Enter your email'),
-  bio: hasLength({ max: BIO_MAX_LENGTH }, `Bio must be ${BIO_MAX_LENGTH} characters or fewer`),
+  fullName: (value: string) => required(value, 'Full name'),
+  email,
+  bio: (value: string) => (value.length <= 200 ? null : 'Bio must be 200 characters or fewer'),
 };
 
 export const organizationRules = {
-  name: isNotEmpty('Enter the organization name'),
-  website: optionalUrl,
-  address: addressRules,
-};
-
-const ownBillingAddress = (values: BillingValues) => !values.sameAsOrganization;
-
-export const billingRules = {
-  billingEmail: requiredEmail('Enter a billing email'),
+  name: (value: string) => required(value, 'Organization name'),
+  website,
   address: {
-    street: when(ownBillingAddress, addressRules.street),
-    city: when(ownBillingAddress, addressRules.city),
-    postalCode: when(ownBillingAddress, addressRules.postalCode),
-    country: when(ownBillingAddress, addressRules.country),
+    street: (value: string) => required(value, 'Street'),
+    city: (value: string) => required(value, 'City'),
+    postalCode: (value: string) => required(value, 'Postal code'),
+    country: (value: string | null) => required(value, 'Country'),
   },
 };
 
-export const hasDigestChannel = (values: NotificationsValues) =>
-  Object.values(values.events.weeklyDigest).some(Boolean);
+const billingAddressRule = (label: string) => (value: string | null, values: BillingValues) =>
+  values.sameAddress ? null : required(value, label);
 
-export const notificationsRules = {
-  digestDay: when(hasDigestChannel, isNotEmpty('Select a digest day')),
+export const billingRules = {
+  email,
+  address: {
+    street: billingAddressRule('Street'),
+    city: billingAddressRule('City'),
+    postalCode: billingAddressRule('Postal code'),
+    country: billingAddressRule('Country'),
+  },
 };

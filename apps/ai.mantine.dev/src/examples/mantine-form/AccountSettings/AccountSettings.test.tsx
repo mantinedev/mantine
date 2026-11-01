@@ -1,11 +1,9 @@
-import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { notifications, Notifications } from '@mantine/notifications';
+import { act, render, screen, userEvent, waitFor, within } from '@test-utils';
+import { Notifications, notifications } from '@mantine/notifications';
 import { AccountSettings } from './AccountSettings';
 
-type User = ReturnType<typeof userEvent.setup>;
-
 async function renderSettings() {
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  const user = userEvent.setup();
   render(
     <>
       <Notifications />
@@ -13,630 +11,263 @@ async function renderSettings() {
     </>
   );
   await screen.findByRole('textbox', { name: 'Full name' });
-  return { user };
+  return user;
 }
-
-const section = (name: string) => within(screen.getByRole('region', { name }));
-const bar = () => within(screen.getByRole('group', { name: 'Unsaved changes actions' }));
-const queryBar = () => screen.queryByRole('group', { name: 'Unsaved changes actions' });
-
-async function replaceText(user: User, field: HTMLElement, text: string) {
-  await user.clear(field);
-  text && (await user.type(field, text));
-}
-
-async function pickOption(user: User, field: HTMLElement, option: string) {
-  await user.click(field);
-  await user.click(screen.getByRole('option', { name: option }));
-}
-
-async function saveChanges(user: User) {
-  await user.click(bar().getByRole('button', { name: 'Save' }));
-}
-
-function dispatchBeforeUnload() {
-  const event = new Event('beforeunload', { cancelable: true });
-  fireEvent(window, event);
-  return event;
-}
-
-beforeEach(() => {
-  jest.useFakeTimers();
-});
 
 afterEach(() => {
-  notifications.clean();
-  jest.useRealTimers();
+  act(() => notifications.clean());
 });
 
-describe('loading', () => {
-  it('shows a loading state in every section until the settings load', async () => {
+describe('Account settings', () => {
+  it('shows loading skeletons before the async settings arrive', async () => {
     render(<AccountSettings />);
-
-    for (const name of ['Profile', 'Organization', 'Billing', 'Notifications', 'Danger zone']) {
-      expect(screen.getByRole('status', { name: `Loading ${name}` })).toBeInTheDocument();
-    }
-    expect(screen.queryByRole('textbox', { name: 'Full name' })).not.toBeInTheDocument();
-
+    expect(screen.getByLabelText('Loading profile')).toBeInTheDocument();
+    expect(screen.getByLabelText('Loading danger zone')).toBeInTheDocument();
     await screen.findByRole('textbox', { name: 'Full name' });
-    expect(screen.queryByRole('status', { name: /^Loading/ })).not.toBeInTheDocument();
   });
 
-  it('fills the sections with the loaded settings', async () => {
-    await renderSettings();
+  it('shows a save bar only in the dirty section', async () => {
+    const user = await renderSettings();
+    await user.type(screen.getByRole('textbox', { name: 'Full name' }), ' Jr.');
+    expect(screen.getAllByRole('button', { name: 'Save changes' })).toHaveLength(1);
+    await user.type(screen.getByRole('textbox', { name: 'Tax ID' }), '123');
+    expect(screen.getAllByRole('button', { name: 'Save changes' })).toHaveLength(2);
+  });
 
-    expect(section('Profile').getByRole('textbox', { name: 'Full name' })).toHaveValue(
-      'Ada Lovelace'
+  it('cancel resets only its own section to the last saved values', async () => {
+    const user = await renderSettings();
+    await user.clear(screen.getByRole('textbox', { name: 'Full name' }));
+    await user.type(screen.getByRole('textbox', { name: 'Full name' }), 'Grace Hopper');
+    await user.type(screen.getByRole('textbox', { name: 'Tax ID' }), '123');
+    await user.click(
+      within(screen.getByRole('region', { name: 'Profile' })).getByRole('button', {
+        name: 'Cancel',
+      })
     );
-    expect(section('Profile').getByRole('combobox', { name: 'Timezone' })).toHaveValue('London');
-    expect(section('Organization').getByRole('combobox', { name: 'Country' })).toHaveValue(
-      'United Kingdom'
+    expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Ada Lovelace');
+    expect(screen.getByRole('textbox', { name: 'Tax ID' })).toHaveValue('123');
+  });
+
+  it('validates the profile email and focuses it on submit', async () => {
+    const user = await renderSettings();
+    await user.clear(screen.getByRole('textbox', { name: 'Email' }));
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'not-an-email');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Enter a valid email')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveFocus();
+  });
+
+  it('requires a nonblank full name', async () => {
+    const user = await renderSettings();
+    await user.clear(screen.getByRole('textbox', { name: 'Full name' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Full name is required')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveFocus();
+  });
+
+  it('limits the bio to 200 characters and shows its counter', async () => {
+    const user = await renderSettings();
+    await user.type(screen.getByRole('textbox', { name: 'Bio' }), 'x'.repeat(201));
+    expect(screen.getByText('201/200')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Bio must be 200 characters or fewer')).toBeInTheDocument();
+  });
+
+  it('shows the simulated server error on the taken email field', async () => {
+    const user = await renderSettings();
+    await user.clear(screen.getByRole('textbox', { name: 'Email' }));
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'taken@example.com');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('This email is already in use')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveFocus();
+  });
+
+  it('uses successful saves as the new Cancel baseline', async () => {
+    const user = await renderSettings();
+    await user.type(screen.getByRole('textbox', { name: 'Full name' }), ' Jr.');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
     );
+    await user.type(screen.getByRole('textbox', { name: 'Full name' }), ' III');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Ada Lovelace Jr.');
   });
 
-  it('does not show the unsaved changes bar after loading', async () => {
-    await renderSettings();
-
-    expect(queryBar()).not.toBeInTheDocument();
+  it('rejects an invalid organization website', async () => {
+    const user = await renderSettings();
+    const website = screen.getByRole('textbox', { name: 'Website' });
+    await user.clear(website);
+    await user.type(website, 'not-a-url');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Enter a valid URL')).toBeInTheDocument();
+    expect(website).toHaveFocus();
   });
-});
-
-describe('unsaved changes bar', () => {
-  it('names the sections that have changes', async () => {
-    const { user } = await renderSettings();
-
-    await user.type(section('Profile').getByRole('textbox', { name: 'Job title' }), ' & CTO');
-    await user.type(section('Billing').getByRole('textbox', { name: 'Invoice notes' }), 'PO 42');
-
-    expect(bar().getByText('Unsaved changes in Profile, Billing')).toBeInTheDocument();
-  });
-
-  it('hides the bar when a change is undone by hand', async () => {
-    const { user } = await renderSettings();
-    const jobTitle = section('Profile').getByRole('textbox', { name: 'Job title' });
-
-    await user.type(jobTitle, 'x');
-    await user.type(jobTitle, '{Backspace}');
-
-    expect(queryBar()).not.toBeInTheDocument();
-  });
-
-  it('reverts every changed section on Cancel', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, section('Profile').getByRole('textbox', { name: 'Full name' }), 'Ada');
-    await replaceText(
-      user,
-      section('Organization').getByRole('textbox', { name: 'City' }),
-      'Cambridge'
-    );
-    await user.click(section('Notifications').getByRole('checkbox', { name: 'Comments: SMS' }));
-
-    await user.click(bar().getByRole('button', { name: 'Cancel' }));
-
-    expect(section('Profile').getByRole('textbox', { name: 'Full name' })).toHaveValue(
-      'Ada Lovelace'
-    );
-    expect(section('Organization').getByRole('textbox', { name: 'City' })).toHaveValue('London');
-    expect(
-      section('Notifications').getByRole('checkbox', { name: 'Comments: SMS' })
-    ).not.toBeChecked();
-    expect(queryBar()).not.toBeInTheDocument();
-  });
-
-  it('shows a notification naming the saved sections', async () => {
-    const { user } = await renderSettings();
-    await user.type(section('Profile').getByRole('textbox', { name: 'Display name' }), 'a');
-    await user.type(section('Organization').getByRole('textbox', { name: 'Tax ID' }), '0');
-
-    await saveChanges(user);
-
-    expect(await screen.findByText('Changes saved')).toBeInTheDocument();
-    expect(screen.getByText('Profile, Organization')).toBeInTheDocument();
-  });
-
-  it('shows Save as loading while the requests run', async () => {
-    const { user } = await renderSettings();
-    await user.type(section('Profile').getByRole('textbox', { name: 'Display name' }), 'a');
-
-    await saveChanges(user);
-
-    expect(bar().getByRole('button', { name: 'Save' })).toHaveAttribute('data-loading');
-    await screen.findByText('Changes saved');
-  });
-
-  it('hides the bar after saving', async () => {
-    const { user } = await renderSettings();
-    await user.type(section('Profile').getByRole('textbox', { name: 'Display name' }), 'a');
-
-    await saveChanges(user);
-
-    await waitFor(() => expect(queryBar()).not.toBeInTheDocument());
-  });
-
-  it('makes the saved values the baseline that Cancel returns to', async () => {
-    const { user } = await renderSettings();
-    const displayName = section('Profile').getByRole('textbox', { name: 'Display name' });
-    await replaceText(user, displayName, 'Countess');
-    await saveChanges(user);
-    await screen.findByText('Changes saved');
-
-    await replaceText(user, displayName, 'Lady Ada');
-    await user.click(bar().getByRole('button', { name: 'Cancel' }));
-
-    expect(displayName).toHaveValue('Countess');
-  });
-
-  it('does not save any section while one of them is invalid', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, section('Profile').getByRole('textbox', { name: 'Full name' }), '');
-    await user.type(section('Organization').getByRole('textbox', { name: 'Tax ID' }), '0');
-
-    await saveChanges(user);
-
-    expect(await screen.findByText('Changes not saved')).toBeInTheDocument();
-    expect(bar().getByText('Unsaved changes in Profile, Organization')).toBeInTheDocument();
-  });
-
-  it('focuses the first invalid field when saving fails validation', async () => {
-    const { user } = await renderSettings();
-    await replaceText(
-      user,
-      section('Organization').getByRole('textbox', { name: 'Organization name' }),
-      ''
-    );
-
-    await saveChanges(user);
-
-    expect(
-      section('Organization').getByRole('textbox', { name: 'Organization name' })
-    ).toHaveFocus();
-  });
-});
-
-describe('profile', () => {
-  it('requires a full name', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, section('Profile').getByRole('textbox', { name: 'Full name' }), '');
-
-    await saveChanges(user);
-
-    expect(section('Profile').getByText('Enter your full name')).toBeInTheDocument();
-  });
-
-  it('requires an email', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, section('Profile').getByRole('textbox', { name: 'Email' }), '');
-
-    await saveChanges(user);
-
-    expect(section('Profile').getByText('Enter your email')).toBeInTheDocument();
-  });
-
-  it('rejects an invalid email when the field loses focus', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, section('Profile').getByRole('textbox', { name: 'Email' }), 'ada@');
-
-    await user.tab();
-
-    expect(section('Profile').getByText('Enter a valid email address')).toBeInTheDocument();
-  });
-
-  it('clears the email error when the email is fixed', async () => {
-    const { user } = await renderSettings();
-    const email = section('Profile').getByRole('textbox', { name: 'Email' });
-    await replaceText(user, email, 'ada@');
-    await user.tab();
-
-    await user.type(email, 'example.com');
-
-    expect(section('Profile').queryByText('Enter a valid email address')).not.toBeInTheDocument();
-  });
-
-  it('counts the bio characters against the limit', async () => {
-    const { user } = await renderSettings();
-
-    await replaceText(user, section('Profile').getByRole('textbox', { name: 'Bio' }), 'Poet');
-
-    expect(section('Profile').getByText('4/200')).toBeInTheDocument();
-  });
-
-  it('does not accept a bio longer than 200 characters', async () => {
-    const { user } = await renderSettings();
-    const bio = section('Profile').getByRole('textbox', { name: 'Bio' });
-
-    await user.clear(bio);
-    await user.type(bio, 'a'.repeat(205));
-
-    expect(bio).toHaveValue('a'.repeat(200));
-    expect(section('Profile').getByText('200/200')).toBeInTheDocument();
-  });
-
-  it('shows the server error on the email field when the email is taken', async () => {
-    const { user } = await renderSettings();
-    await replaceText(
-      user,
-      section('Profile').getByRole('textbox', { name: 'Email' }),
-      'taken@example.com'
-    );
-
-    await saveChanges(user);
-
-    expect(
-      await section('Profile').findByText('This email is already used by another account')
-    ).toBeInTheDocument();
-    expect(section('Profile').getByRole('textbox', { name: 'Email' })).toHaveAttribute(
-      'aria-invalid',
-      'true'
-    );
-  });
-
-  it('keeps the profile unsaved when the server rejects the email', async () => {
-    const { user } = await renderSettings();
-    await replaceText(
-      user,
-      section('Profile').getByRole('textbox', { name: 'Email' }),
-      'taken@example.com'
-    );
-
-    await saveChanges(user);
-
-    expect(await screen.findByText('Some changes were not saved')).toBeInTheDocument();
-    expect(bar().getByText('Unsaved changes in Profile')).toBeInTheDocument();
-  });
-
-  it('saves the other sections when the server rejects the profile email', async () => {
-    const { user } = await renderSettings();
-    await replaceText(
-      user,
-      section('Profile').getByRole('textbox', { name: 'Email' }),
-      'taken@example.com'
-    );
-    await user.type(section('Organization').getByRole('textbox', { name: 'Tax ID' }), '0');
-
-    await saveChanges(user);
-
-    await screen.findByText('Some changes were not saved');
-    expect(bar().getByText('Unsaved changes in Profile')).toBeInTheDocument();
-  });
-});
-
-describe('organization', () => {
-  it('requires an organization name', async () => {
-    const { user } = await renderSettings();
-    await replaceText(
-      user,
-      section('Organization').getByRole('textbox', { name: 'Organization name' }),
-      ''
-    );
-
-    await saveChanges(user);
-
-    expect(section('Organization').getByText('Enter the organization name')).toBeInTheDocument();
-  });
-
-  it('rejects an invalid website when the field loses focus', async () => {
-    const { user } = await renderSettings();
-    await replaceText(
-      user,
-      section('Organization').getByRole('textbox', { name: 'Website' }),
-      'not a url'
-    );
-
-    await user.tab();
-
-    expect(
-      section('Organization').getByText('Enter a valid URL, for example https://example.com')
-    ).toBeInTheDocument();
-  });
-
-  it('saves without a website', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, section('Organization').getByRole('textbox', { name: 'Website' }), '');
-
-    await saveChanges(user);
-
-    expect(await screen.findByText('Changes saved')).toBeInTheDocument();
-  });
-
-  it('requires the address city', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, section('Organization').getByRole('textbox', { name: 'City' }), '');
-
-    await saveChanges(user);
-
-    expect(section('Organization').getByText('Enter a city')).toBeInTheDocument();
-  });
-
-  it('saves without a state or region', async () => {
-    const { user } = await renderSettings();
-    await user.type(
-      section('Organization').getByRole('textbox', { name: 'State or region' }),
-      'Greater London'
-    );
-    await saveChanges(user);
-    await screen.findByText('Changes saved');
-    act(() => notifications.clean());
-
-    await replaceText(
-      user,
-      section('Organization').getByRole('textbox', { name: 'State or region' }),
-      ''
-    );
-    await saveChanges(user);
-
-    expect(await screen.findByText('Changes saved')).toBeInTheDocument();
-  });
-});
-
-describe('billing', () => {
-  const billingAddress = () =>
-    within(section('Billing').getByRole('group', { name: 'Billing address' }));
-  const sameAsOrganization = () =>
-    section('Billing').getByRole('checkbox', { name: 'Same as organization address' });
 
   it('requires a billing email', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, section('Billing').getByRole('textbox', { name: 'Billing email' }), '');
-
-    await saveChanges(user);
-
-    expect(section('Billing').getByText('Enter a billing email')).toBeInTheDocument();
+    const user = await renderSettings();
+    const billing = screen.getByRole('textbox', { name: 'Billing email' });
+    await user.clear(billing);
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Email is required')).toBeInTheDocument();
+    expect(billing).toHaveFocus();
   });
 
-  it('copies the organization address into the billing address', async () => {
-    const { user } = await renderSettings();
-
-    await user.click(sameAsOrganization());
-
-    expect(billingAddress().getByRole('textbox', { name: 'Street' })).toHaveValue(
-      '12 Marylebone Road'
-    );
-    expect(billingAddress().getByRole('textbox', { name: 'City' })).toHaveValue('London');
-    expect(billingAddress().getByRole('textbox', { name: 'Postal code' })).toHaveValue('NW1 5LR');
-    expect(billingAddress().getByRole('textbox', { name: 'State or region' })).toHaveValue('');
+  it('requires the organization street when saving its address', async () => {
+    const user = await renderSettings();
+    const organization = within(screen.getByRole('region', { name: 'Organization' }));
+    const street = organization.getByRole('textbox', { name: 'Street' });
+    await user.clear(street);
+    await user.click(organization.getByRole('button', { name: 'Save changes' }));
+    expect(organization.getByText('Street is required')).toBeInTheDocument();
+    expect(street).toHaveFocus();
   });
 
-  it('copies organization address edits that are not saved yet', async () => {
-    const { user } = await renderSettings();
-    await replaceText(
-      user,
-      section('Organization').getByRole('textbox', { name: 'Street' }),
-      '221B Baker Street'
-    );
-
-    await user.click(sameAsOrganization());
-
-    expect(billingAddress().getByRole('textbox', { name: 'Street' })).toHaveValue(
-      '221B Baker Street'
-    );
+  it('requires the billing street only when it has its own address', async () => {
+    const user = await renderSettings();
+    const billing = within(screen.getByRole('region', { name: 'Billing' }));
+    await user.click(billing.getByRole('checkbox', { name: 'Same as organization address' }));
+    const street = billing.getByRole('textbox', { name: 'Street' });
+    await user.clear(street);
+    await user.click(billing.getByRole('button', { name: 'Save changes' }));
+    expect(billing.getByText('Street is required')).toBeInTheDocument();
+    expect(street).toHaveFocus();
   });
 
-  it('disables the billing address fields while the address is copied', async () => {
-    const { user } = await renderSettings();
-
-    await user.click(sameAsOrganization());
-
-    expect(billingAddress().getByRole('textbox', { name: 'Street' })).toBeDisabled();
-    expect(billingAddress().getByRole('combobox', { name: 'Country' })).toBeDisabled();
+  it('clears own-address errors when billing switches to the organization address', async () => {
+    const user = await renderSettings();
+    const billing = within(screen.getByRole('region', { name: 'Billing' }));
+    const toggle = billing.getByRole('checkbox', { name: 'Same as organization address' });
+    await user.click(toggle);
+    await user.clear(billing.getByRole('textbox', { name: 'Street' }));
+    await user.click(billing.getByRole('button', { name: 'Save changes' }));
+    expect(billing.getByText('Street is required')).toBeInTheDocument();
+    await user.click(toggle);
+    expect(billing.queryByText('Street is required')).not.toBeInTheDocument();
   });
 
-  it('keeps the billing address in sync with organization address edits while copied', async () => {
-    const { user } = await renderSettings();
-    await user.click(sameAsOrganization());
-
-    await replaceText(
-      user,
-      section('Organization').getByRole('textbox', { name: 'City' }),
-      'Leeds'
-    );
-
-    expect(billingAddress().getByRole('textbox', { name: 'City' })).toHaveValue('Leeds');
+  it('keeps copied billing address disabled and synchronizes organization edits', async () => {
+    const user = await renderSettings();
+    const streets = screen.getAllByRole('textbox', { name: 'Street' });
+    expect(streets[1]).toBeDisabled();
+    await user.clear(streets[0]);
+    await user.type(streets[0], '42 New Street');
+    await waitFor(() => expect(streets[1]).toHaveValue('42 New Street'));
   });
 
-  it('restores the previous billing address when the copy is turned off', async () => {
-    const { user } = await renderSettings();
-    await user.click(sameAsOrganization());
-
-    await user.click(sameAsOrganization());
-
-    expect(billingAddress().getByRole('textbox', { name: 'Street' })).toHaveValue(
-      '1 Finance Street'
-    );
-    expect(billingAddress().getByRole('textbox', { name: 'Street' })).toBeEnabled();
+  it('retains the copied address when same-address is switched off', async () => {
+    const user = await renderSettings();
+    const streets = screen.getAllByRole('textbox', { name: 'Street' });
+    await user.click(screen.getByRole('checkbox', { name: 'Same as organization address' }));
+    expect(streets[1]).toBeEnabled();
+    expect(streets[1]).toHaveValue('12 Engine Road');
+    await user.type(streets[1], ' Suite 5');
+    expect(streets[1]).toHaveValue('12 Engine Road Suite 5');
   });
 
-  it('leaves no unsaved changes after checking and unchecking the copy', async () => {
-    const { user } = await renderSettings();
-    await user.click(sameAsOrganization());
-
-    await user.click(sameAsOrganization());
-
-    expect(queryBar()).not.toBeInTheDocument();
-  });
-
-  it('restores a billing address the user typed before the copy', async () => {
-    const { user } = await renderSettings();
-    await replaceText(user, billingAddress().getByRole('textbox', { name: 'City' }), 'Bristol');
-    await user.click(sameAsOrganization());
-
-    await user.click(sameAsOrganization());
-
-    expect(billingAddress().getByRole('textbox', { name: 'City' })).toHaveValue('Bristol');
-  });
-});
-
-describe('notifications', () => {
-  it('keeps security alerts on for email', async () => {
-    await renderSettings();
-
-    const checkbox = section('Notifications').getByRole('checkbox', {
-      name: 'Security alerts: Email',
-    });
-
-    expect(checkbox).toBeChecked();
-    expect(checkbox).toBeDisabled();
-  });
-
-  it('lets security alerts be turned off for other channels', async () => {
-    const { user } = await renderSettings();
-    const sms = section('Notifications').getByRole('checkbox', { name: 'Security alerts: SMS' });
-
-    await user.click(sms);
-
-    expect(sms).not.toBeChecked();
-  });
-
-  it('shows the digest day while the weekly digest has a channel on', async () => {
-    await renderSettings();
-
-    expect(section('Notifications').getByRole('combobox', { name: 'Digest day' })).toHaveValue(
-      'Monday'
-    );
-  });
-
-  it('hides the digest day when every weekly digest channel is off', async () => {
-    const { user } = await renderSettings();
-
+  it('does not restore a stale billing address after canceling while linked', async () => {
+    const user = await renderSettings();
+    const streets = screen.getAllByRole('textbox', { name: 'Street' });
+    await user.clear(streets[0]);
+    await user.type(streets[0], 'New Street');
     await user.click(
-      section('Notifications').getByRole('checkbox', { name: 'Weekly digest: Email' })
+      within(screen.getByRole('region', { name: 'Organization' })).getByRole('button', {
+        name: 'Save changes',
+      })
     );
-
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('region', { name: 'Organization' })).queryByRole('button', {
+          name: 'Save changes',
+        })
+      ).not.toBeInTheDocument()
+    );
+    await user.click(
+      within(screen.getByRole('region', { name: 'Billing' })).getByRole('button', {
+        name: 'Cancel',
+      })
+    );
+    expect(streets[1]).toHaveValue('New Street');
     expect(
-      section('Notifications').queryByRole('combobox', { name: 'Digest day' })
+      within(screen.getByRole('region', { name: 'Billing' })).queryByRole('button', {
+        name: 'Save changes',
+      })
     ).not.toBeInTheDocument();
   });
 
-  it('shows the digest day again when a weekly digest channel is turned on', async () => {
-    const { user } = await renderSettings();
+  it('always keeps email security alerts enabled', async () => {
+    await renderSettings();
+    const emailAlerts = screen.getByRole('checkbox', { name: 'Security alerts by email' });
+    expect(emailAlerts).toBeChecked();
+    expect(emailAlerts).toBeDisabled();
+  });
+
+  it('shows digest day only while a weekly digest channel is on', async () => {
+    const user = await renderSettings();
+    expect(screen.getByRole('combobox', { name: 'Digest day' })).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Weekly digest by email' }));
+    expect(screen.queryByRole('combobox', { name: 'Digest day' })).not.toBeInTheDocument();
+  });
+
+  it('places the digest day before the notification matrix', async () => {
+    await renderSettings();
+    const digest = screen.getByRole('combobox', { name: 'Digest day' });
+    const matrix = screen.getByRole('table', { name: 'Notification channels' });
+    expect(digest.compareDocumentPosition(matrix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('saves notification changes independently', async () => {
+    const user = await renderSettings();
+    const updates = screen.getByRole('checkbox', { name: 'Product updates by email' });
+    await user.click(updates);
     await user.click(
-      section('Notifications').getByRole('checkbox', { name: 'Weekly digest: Email' })
+      within(screen.getByRole('region', { name: 'Notifications' })).getByRole('button', {
+        name: 'Save changes',
+      })
     );
-
-    await user.click(
-      section('Notifications').getByRole('checkbox', { name: 'Weekly digest: Push' })
-    );
-
-    expect(section('Notifications').getByRole('combobox', { name: 'Digest day' })).toHaveValue(
-      'Monday'
-    );
+    expect(await screen.findByText('Notifications saved')).toBeInTheDocument();
+    expect(updates).toBeChecked();
+    expect(
+      within(screen.getByRole('region', { name: 'Notifications' })).queryByRole('button', {
+        name: 'Save changes',
+      })
+    ).not.toBeInTheDocument();
   });
 
-  it('saves a new digest day', async () => {
-    const { user } = await renderSettings();
-    await pickOption(
-      user,
-      section('Notifications').getByRole('combobox', { name: 'Digest day' }),
-      'Friday'
-    );
-
-    await saveChanges(user);
-
-    const notification = await screen.findByRole('alert');
-    expect(within(notification).getByText('Changes saved')).toBeInTheDocument();
-    expect(within(notification).getByText('Notifications')).toBeInTheDocument();
-  });
-});
-
-describe('danger zone', () => {
-  async function openModal(user: User, button: string) {
-    await user.click(section('Danger zone').getByRole('button', { name: button }));
-    return within(screen.getByRole('dialog'));
-  }
-
-  it('asks for the new owner before transferring ownership', async () => {
-    const { user } = await renderSettings();
-    const dialog = await openModal(user, 'Transfer ownership');
-
-    await user.click(dialog.getByRole('button', { name: 'Transfer ownership' }));
-
-    expect(dialog.getByText('Select the new owner')).toBeInTheDocument();
-  });
-
-  it('transfers ownership to the selected member after confirmation', async () => {
-    const { user } = await renderSettings();
-    const dialog = await openModal(user, 'Transfer ownership');
-    await pickOption(user, dialog.getByRole('combobox', { name: 'New owner' }), 'Alan Turing');
-
-    await user.click(dialog.getByRole('button', { name: 'Transfer ownership' }));
-
-    const notification = await screen.findByRole('alert');
-    expect(within(notification).getByText('Ownership transferred')).toBeInTheDocument();
-    expect(within(notification).getByText('Alan Turing')).toBeInTheDocument();
-  });
-
-  it('closes the transfer modal on Cancel without transferring', async () => {
-    const { user } = await renderSettings();
-    const dialog = await openModal(user, 'Transfer ownership');
-
-    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByText('Ownership transferred')).not.toBeInTheDocument();
-  });
-
-  it('does not delete the organization until its name is typed', async () => {
-    const { user } = await renderSettings();
-    const dialog = await openModal(user, 'Delete organization');
-    await user.type(dialog.getByRole('textbox', { name: 'Organization name' }), 'Analytical');
-
-    await user.click(dialog.getByRole('button', { name: 'Delete organization' }));
-
-    expect(dialog.getByText('Type the organization name to confirm')).toBeInTheDocument();
-  });
-
-  it('deletes the organization when its name is typed', async () => {
-    const { user } = await renderSettings();
-    const dialog = await openModal(user, 'Delete organization');
+  it('requires the exact organization name to delete', async () => {
+    const user = await renderSettings();
+    await user.click(screen.getByRole('button', { name: 'Delete organization' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete organization' });
+    const confirm = within(dialog).getByRole('button', { name: 'Delete organization' });
+    expect(confirm).toBeDisabled();
     await user.type(
-      dialog.getByRole('textbox', { name: 'Organization name' }),
+      within(dialog).getByRole('textbox', { name: 'Organization name' }),
       'Analytical Engines'
     );
-
-    await user.click(dialog.getByRole('button', { name: 'Delete organization' }));
-
-    expect(await screen.findByText('Organization deleted')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(confirm).toBeEnabled();
   });
 
-  it('asks for the saved organization name, not an unsaved edit', async () => {
-    const { user } = await renderSettings();
-    await replaceText(
-      user,
-      section('Organization').getByRole('textbox', { name: 'Organization name' }),
-      'Difference Engines'
-    );
-    const dialog = await openModal(user, 'Delete organization');
-    await user.type(
-      dialog.getByRole('textbox', { name: 'Organization name' }),
-      'Difference Engines'
-    );
-
-    await user.click(dialog.getByRole('button', { name: 'Delete organization' }));
-
-    expect(dialog.getByText('Type the organization name to confirm')).toBeInTheDocument();
-  });
-});
-
-describe('leaving the page', () => {
-  it('asks for confirmation when a section has unsaved changes', async () => {
-    const { user } = await renderSettings();
-    await user.type(section('Billing').getByRole('textbox', { name: 'Invoice notes' }), 'PO 42');
-
-    expect(dispatchBeforeUnload().defaultPrevented).toBe(true);
+  it('uses the last saved name rather than unsaved edits for deletion confirmation', async () => {
+    const user = await renderSettings();
+    await user.clear(screen.getByRole('textbox', { name: 'Organization name' }));
+    await user.click(screen.getByRole('button', { name: 'Delete organization' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete organization' });
+    expect(within(dialog).getByRole('button', { name: 'Delete organization' })).toBeDisabled();
+    expect(within(dialog).getByText(/Analytical Engines/)).toBeInTheDocument();
   });
 
-  it('lets the page close without unsaved changes', async () => {
-    await renderSettings();
-
-    expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
-  });
-
-  it('lets the page close after the changes are saved', async () => {
-    const { user } = await renderSettings();
-    await user.type(section('Billing').getByRole('textbox', { name: 'Invoice notes' }), 'PO 42');
-    await saveChanges(user);
-    await screen.findByText('Changes saved');
-
-    expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
+  it('prompts on unload only when any section has unsaved changes', async () => {
+    const user = await renderSettings();
+    const clean = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+    await user.type(screen.getByRole('textbox', { name: 'Tax ID' }), '123');
+    const dirty = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    const restored = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(restored);
+    expect(restored.defaultPrevented).toBe(false);
   });
 });

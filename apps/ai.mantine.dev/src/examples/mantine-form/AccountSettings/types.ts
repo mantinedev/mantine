@@ -27,10 +27,10 @@ export interface OrganizationValues {
 }
 
 export interface BillingValues {
-  billingEmail: string;
-  sameAsOrganization: boolean;
+  email: string;
+  sameAddress: boolean;
   address: Address;
-  invoiceNotes: string;
+  notes: string;
 }
 
 export type NotificationEvent =
@@ -39,27 +39,21 @@ export type NotificationEvent =
   | 'weeklyDigest'
   | 'securityAlerts'
   | 'productUpdates';
+export type Channel = 'email' | 'push' | 'sms';
 
-export type NotificationChannel = 'email' | 'push' | 'sms';
-
-export type ChannelSettings = Record<NotificationChannel, boolean>;
-
-export interface NotificationsValues {
-  events: Record<NotificationEvent, ChannelSettings>;
+export interface NotificationValues {
+  channels: Record<NotificationEvent, Record<Channel, boolean>>;
   digestDay: string | null;
 }
 
-export interface AccountSettingsData {
+export interface Settings {
   profile: ProfileValues;
   organization: OrganizationValues;
   billing: BillingValues;
-  notifications: NotificationsValues;
+  notifications: NotificationValues;
 }
-
-export type SectionKey = keyof AccountSettingsData;
 
 export type ProfileFormType = UseFormReturnType<ProfileValues>;
 export type OrganizationFormType = UseFormReturnType<OrganizationValues>;
 export type BillingFormType = UseFormReturnType<BillingValues>;
-export type NotificationsFormType = UseFormReturnType<NotificationsValues>;
-export type AddressFormType = UseFormReturnType<{ address: Address }>;
+export type NotificationFormType = UseFormReturnType<NotificationValues>;
