@@ -31,7 +31,7 @@ function isPrimaryFilled(props: { variant?: string; color?: unknown }) {
 
 export const theme = createTheme({
   primaryColor: 'fernhill',
-  primaryShade: { light: 6, dark: 5 },
+  primaryShade: { light: 6, dark: 4 },
   black: '#17141f',
   white: '#ffffff',
   colors: {

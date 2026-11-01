@@ -54,17 +54,22 @@
   align-items: center;
   gap: var(--mantine-spacing-2xs);
   flex: none;
-  margin-left: var(--mantine-spacing-xs);
+  margin-left: var(--mantine-spacing-lg);
+
+  @container preset (max-width: 700px) {
+    margin-left: 0;
+  }
 }
 
 .today {
-  @container preset (max-width: 520px) {
+  @container preset (max-width: 620px) {
     display: none;
   }
 }
 
 .dayTitle {
   min-width: 172px;
+  margin-left: var(--mantine-spacing-sm);
   font-weight: var(--mantine-font-weight-bold);
   white-space: nowrap;
   color: var(--mantine-color-bright);
@@ -72,6 +77,10 @@
   @container preset (max-width: 760px) {
     min-width: 0;
     font-size: var(--mantine-font-size-sm);
+  }
+
+  @container preset (max-width: 700px) {
+    margin-left: var(--mantine-spacing-xs);
   }
 }
 

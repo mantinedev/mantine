@@ -75,11 +75,11 @@
 }
 
 .mast .tickets {
-  background: var(--mantine-primary-color-6);
+  background: var(--mantine-primary-color-filled);
   color: var(--mantine-primary-color-contrast);
 
   @mixin hover {
-    background: var(--mantine-primary-color-5);
+    background: var(--mantine-primary-color-filled-hover);
   }
 }
 

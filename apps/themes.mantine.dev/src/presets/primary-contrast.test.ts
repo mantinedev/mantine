@@ -30,6 +30,7 @@ import {
   theme as secondHomeTheme,
 } from './second-home/theme';
 import { cssVariablesResolver as slateResolver, theme as slateTheme } from './slate/theme';
+import { theme as tidewrackTheme } from './tidewrack/theme';
 import {
   cssVariablesResolver as unionCanalResolver,
   theme as unionCanalTheme,
@@ -77,6 +78,11 @@ function darkHover(preset: (typeof presets)[number], dark: MantineColorShade) {
 }
 
 describe('preset primary contrast', () => {
+  it('uses the intended dark shades for Fernhill and Tidewrack', () => {
+    expect(getPrimaryShade(mergeMantineTheme(DEFAULT_THEME, fernhillTheme), 'dark')).toBe(4);
+    expect(getPrimaryShade(mergeMantineTheme(DEFAULT_THEME, tidewrackTheme), 'dark')).toBe(8);
+  });
+
   it('uses shade 7 for Second Home in the light scheme', () => {
     expect(getPrimaryShade(mergeMantineTheme(DEFAULT_THEME, secondHomeTheme), 'light')).toBe(7);
   });

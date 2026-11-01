@@ -26,7 +26,7 @@ function controlHeight(size: unknown) {
 
 export const theme = createTheme({
   primaryColor: 'tide',
-  primaryShade: { light: 7, dark: 6 },
+  primaryShade: { light: 7, dark: 8 },
   white: '#ffffff',
   black: '#17143a',
   colors: {
