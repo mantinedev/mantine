@@ -15,8 +15,8 @@ export function Hero({ raised, people, onDonate }: HeroProps) {
       <figure className={classes.photo}>
         <div className={classes.photoFrame}>
           <Image
-            src={`${PHOTOS}/fountainbridge.jpg`}
-            alt="The Union Canal at Fountainbridge in low winter sun, with narrowboats moored beside new flats and people walking the towpath"
+            src={`${PHOTOS}/fountainbridge.webp`}
+            alt="Boats moored along the Union Canal at Fountainbridge, beside the waterside walkway and modern buildings"
             h="100%"
           />
           <figcaption>Fountainbridge, where the reopened bridge leads</figcaption>

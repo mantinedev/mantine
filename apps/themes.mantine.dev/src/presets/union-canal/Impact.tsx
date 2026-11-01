@@ -5,12 +5,12 @@ import sections from './Sections.module.css';
 
 const photos = [
   {
-    file: 'waterwitch-narrowboat.jpg',
-    alt: 'A blue narrowboat with hand-painted lettering moving along the Union Canal past bare winter trees',
+    file: 'union-canal-narrowboat.webp',
+    alt: 'A red and green narrowboat on the Union Canal west of Edinburgh, among bare winter trees',
     caption: 'Boats west of the bridge can only turn back.',
   },
   {
-    file: 'kingsknowe-towpath.jpg',
+    file: 'kingsknowe-towpath.webp',
     alt: 'The towpath at Kingsknowe in summer, running between trees and the canal on one side and flats on the other',
     caption: 'Kingsknowe, a daily route to school and work.',
   },

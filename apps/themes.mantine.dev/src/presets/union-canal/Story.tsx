@@ -9,8 +9,8 @@ export function Story() {
       <div className={classes.root}>
         <figure className={classes.boat}>
           <Image
-            src={`${PHOTOS}/edinburgh-quay.jpg`}
-            alt="Narrowboats moored at Edinburgh Quay, on the city side of the canal"
+            src={`${PHOTOS}/edinburgh-quay.webp`}
+            alt="Narrowboats moored at Edinburgh Quay beside the waterside buildings"
             radius="lg"
             className={classes.boatImage}
           />

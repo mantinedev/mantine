@@ -16,7 +16,7 @@ export function Plan() {
 
       <figure className={classes.photo}>
         <Image
-          src={`${PHOTOS}/wester-hailes-towpath.jpg`}
+          src={`${PHOTOS}/wester-hailes-towpath.webp`}
           alt="The towpath at Wester Hailes on a grey autumn day, with worn tarmac along the canal edge and tower blocks behind"
           radius="lg"
           className={classes.photoImage}

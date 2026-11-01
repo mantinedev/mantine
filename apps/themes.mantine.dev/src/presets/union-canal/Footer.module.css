@@ -67,6 +67,11 @@
   grid-column: 1 / -1;
   margin: 0;
   font-size: 13px;
+
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }
 
 .legal {
