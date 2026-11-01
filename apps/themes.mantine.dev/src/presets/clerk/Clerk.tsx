@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Drawer, Transition } from '@mantine/core';
+import { Drawer } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { Chat } from './Chat';
 import { CitationsContext, getCitedRefs } from './citations';
 import { type Change, changes, fallbackAnswer, type Mode, risks, suggestions } from './data';
@@ -41,21 +43,9 @@ function Workspace() {
   const [changeStates, setChangeStates] = useState<Record<string, ChangeState>>({});
   const [answers, setAnswers] = useState<StreamedAnswer[]>([]);
   const [mode, setMode] = useState<Mode>('Careful review');
-  const [toast, setToast] = useState({ text: '', visible: false });
-  const toastTimeout = useRef<number>(undefined);
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
   const docRef = useRef<HTMLElement>(null);
   const scrollId = useRef(0);
-
-  const showToast = useCallback((message: string) => {
-    setToast({ text: message, visible: true });
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(
-      () => setToast((current) => ({ ...current, visible: false })),
-      2200
-    );
-  }, []);
-
-  useEffect(() => () => window.clearTimeout(toastTimeout.current), []);
 
   const scrollToRef = useCallback((ref: string) => {
     scrollId.current += 1;
@@ -241,15 +231,15 @@ function Workspace() {
           <MattersList onSelect={selectMatter} />
         </Drawer>
 
-        <Transition mounted={toast.visible} transition="fade" duration={140}>
-          {(styles) => (
-            <div className={classes.toastAnchor}>
-              <div className={classes.toast} role="status" style={styles}>
-                {toast.text}
-              </div>
-            </div>
-          )}
-        </Transition>
+        <Notifications
+          store={snackbarStore}
+          presentation="snackbar"
+          limit={1}
+          autoClose={2200}
+          transitionDuration={140}
+          withinPortal={false}
+          classNames={{ root: classes.snackbarRoot }}
+        />
       </div>
     </CitationsContext>
   );

@@ -545,22 +545,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.toastAnchor {
-  position: fixed;
-  z-index: 400;
-  left: 50%;
+.snackbarRoot[data-position='bottom-center'] {
   bottom: 88px;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.toast {
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-radius: 999px;
-  white-space: nowrap;
-  font-size: var(--mantine-font-size-sm);
-  font-weight: var(--mantine-font-weight-bold);
-  color: var(--mantine-color-body);
-  background: var(--mantine-color-bright);
-  box-shadow: var(--mantine-shadow-md);
 }

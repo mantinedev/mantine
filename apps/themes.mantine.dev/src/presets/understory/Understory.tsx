@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
-import { ScrollArea, Transition } from '@mantine/core';
+import { useState } from 'react';
+import { ScrollArea } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { Chat } from './Chat';
 import { type Plant, type PlantKey, PLANTS, type Season } from './data';
 import { currentVersion, getPlant, type PlanState, type Swaps, type View } from './model';
@@ -31,18 +33,9 @@ function Planner() {
   const [swaps, setSwaps] = useState<Swaps>({});
   const [highlighted, setHighlighted] = useState<PlantKey | null>(null);
   const [pane, setPane] = useState<Pane>('plan');
-  const [toast, setToast] = useState('');
-  const [toastVisible, setToastVisible] = useState(false);
-  const timeout = useRef<number>(undefined);
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
 
   const state: PlanState = { season, versions, view, pets, swaps };
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    setToastVisible(true);
-    window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setToastVisible(false), 2400);
-  }, []);
 
   const compare = () => {
     setView('compare');
@@ -128,15 +121,15 @@ function Planner() {
         </section>
       </div>
 
-      <Transition mounted={toastVisible} transition="pop" duration={140} keepMounted={false}>
-        {(styles) => (
-          <div className={classes.toastWrap} style={styles}>
-            <div className={classes.toast} role="status">
-              {toast}
-            </div>
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2400}
+        transitionDuration={140}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

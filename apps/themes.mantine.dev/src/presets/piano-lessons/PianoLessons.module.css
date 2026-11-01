@@ -387,23 +387,6 @@
   font-size: 12.5px;
 }
 
-.toastAnchor {
-  position: fixed;
-  z-index: 300;
-  left: 50%;
+.snackbarRoot[data-position='bottom-center'] {
   bottom: 20px;
-  transform: translateX(-50%);
-}
-
-.toast {
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-radius: 999px;
-  background: var(--mantine-color-bright);
-  color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
-  font-family: var(--mantine-font-family);
-  font-size: var(--mantine-font-size-sm);
-  font-weight: var(--mantine-font-weight-medium);
-  line-height: 1.55;
-  white-space: nowrap;
-  box-shadow: var(--mantine-shadow-md);
 }

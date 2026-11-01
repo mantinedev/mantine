@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { IconAlertTriangle, IconBan, IconCheck, IconCircleX, IconSend } from '@tabler/icons-react';
-import { Transition } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { AppointmentDrawer } from './AppointmentDrawer';
 import { type BookingRequest, BookModal } from './BookModal';
 import {
@@ -72,13 +73,12 @@ function ClinicDay() {
   const [railOpen, setRailOpen] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ text: string; icon: ToastIcon } | null>(null);
+  const { store: snackbarStore, show } = usePresetNotifications();
   const [scrollRequest, setScrollRequest] = useState<{ y: number } | null>({
     y: slotY(NOW_MIN) - 120,
   });
   const gridRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const toastTimeout = useRef<number>(undefined);
 
   const current = fromKey(currentKey);
   const getDay = (date: Date) => store[dayKey(date)] ?? generateDay(date);
@@ -122,9 +122,8 @@ function ClinicDay() {
   }, [railOpen]);
 
   const showToast = (text: string, icon: ToastIcon = 'check') => {
-    setToast({ text, icon });
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(null), 2800);
+    const ToastIconComponent = TOAST_ICONS[icon];
+    show(text, { icon: <ToastIconComponent size={16} stroke={1.8} /> });
   };
 
   const scrollToMinute = (minutes: number, offset = 80) =>
@@ -390,8 +389,6 @@ function ClinicDay() {
     setSelectedId(appointment.id);
   };
 
-  const ToastIconComponent = toast ? TOAST_ICONS[toast.icon] : IconCheck;
-
   return (
     <div className={classes.root} ref={rootRef}>
       <TopBar
@@ -487,14 +484,15 @@ function ClinicDay() {
         onBook={book}
       />
 
-      <Transition mounted={toast !== null} transition="pop" duration={150} keepMounted={false}>
-        {(styles) => (
-          <div className={classes.toast} style={styles} role="status">
-            <ToastIconComponent size={16} stroke={1.8} />
-            <span>{toast?.text}</span>
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2800}
+        transitionDuration={150}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

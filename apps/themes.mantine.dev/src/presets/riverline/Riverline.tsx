@@ -1,19 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { IconCheck, IconUpload } from '@tabler/icons-react';
-import {
-  Button,
-  Notification,
-  SegmentedControl,
-  SimpleGrid,
-  Text,
-  ThemeIcon,
-  Title,
-  Transition,
-} from '@mantine/core';
+import { Button, SegmentedControl, SimpleGrid, Text, ThemeIcon, Title } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { CrewsCard } from './CrewsCard';
 import { KpiStrip } from './KpiStrip';
 import { RebalancingQueue } from './RebalancingQueue';
@@ -28,16 +21,19 @@ const FONTS_URL =
 
 function Dashboard() {
   const [selected, setSelected] = useState(['lovejoy', 'water']);
-  const [toast, setToast] = useState<string | null>(null);
-  const timeout = useRef<number>(undefined);
+  const { store: notificationsStore, show } = usePresetNotifications();
 
   const dispatch = () => {
     const count = selected.length;
-    setToast(
-      `Van 4 (Jordan Reyes) has ${count} new ${count === 1 ? 'stop' : 'stops'} on its route.`
-    );
-    window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setToast(null), 3200);
+    show(`Van 4 (Jordan Reyes) has ${count} new ${count === 1 ? 'stop' : 'stops'} on its route.`, {
+      title: 'Van dispatched',
+      icon: (
+        <ThemeIcon radius="xl" size={24}>
+          <IconCheck size={15} stroke={2.5} />
+        </ThemeIcon>
+      ),
+      role: 'status',
+    });
   };
 
   return (
@@ -81,24 +77,15 @@ function Dashboard() {
         <StationsTable />
       </main>
 
-      <Transition mounted={toast !== null} transition="slide-up" duration={160} keepMounted={false}>
-        {(styles) => (
-          <Notification
-            style={styles}
-            className={classes.toast}
-            title="Van dispatched"
-            icon={
-              <ThemeIcon radius="xl" size={24}>
-                <IconCheck size={15} stroke={2.5} />
-              </ThemeIcon>
-            }
-            withCloseButton={false}
-            role="status"
-          >
-            {toast}
-          </Notification>
-        )}
-      </Transition>
+      <Notifications
+        store={notificationsStore}
+        limit={1}
+        autoClose={3200}
+        transitionDuration={160}
+        containerWidth={360}
+        withinPortal={false}
+        classNames={{ root: classes.notificationsRoot, notification: classes.dispatchNotification }}
+      />
     </div>
   );
 }

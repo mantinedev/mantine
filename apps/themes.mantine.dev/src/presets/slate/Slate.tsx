@@ -1,18 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { IconMenu2, IconMessage2, IconSearch, IconWind, IconX } from '@tabler/icons-react';
-import {
-  ActionIcon,
-  Avatar,
-  Button,
-  ScrollArea,
-  ThemeIcon,
-  Title,
-  Transition,
-} from '@mantine/core';
+import { ActionIcon, Avatar, Button, ScrollArea, ThemeIcon, Title } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { Composer } from './Composer';
 import {
   BETHAN_FOLLOW_UP,
@@ -76,11 +70,10 @@ function Workspace() {
   const [navOpened, setNavOpened] = useState(false);
   const [typing, setTyping] = useState(true);
   const [scheduled, setScheduled] = useState<{ when: string; text: string } | null>(null);
-  const [toast, setToast] = useState({ text: '', visible: false });
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
 
   const minutes = useRef(10 * 60 + 24);
   const uid = useRef(100);
-  const toastTimeout = useRef<number>(undefined);
   const currentRef = useRef(current);
   const viewport = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -88,15 +81,6 @@ function Workspace() {
   const forceEnd = useRef(true);
 
   currentRef.current = current;
-
-  const showToast = useCallback((text: string) => {
-    setToast({ text, visible: true });
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(
-      () => setToast((previous) => ({ ...previous, visible: false })),
-      2200
-    );
-  }, []);
 
   const clock = () => {
     minutes.current += 1;
@@ -500,15 +484,15 @@ function Workspace() {
         />
       )}
 
-      <Transition mounted={toast.visible} transition="pop" duration={150}>
-        {(styles) => (
-          <div className={classes.toastAnchor}>
-            <div className={classes.toast} style={styles} role="status">
-              {toast.text}
-            </div>
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2200}
+        transitionDuration={150}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

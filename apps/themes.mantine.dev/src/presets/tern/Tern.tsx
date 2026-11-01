@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   IconActivity,
   IconAlertTriangle,
@@ -16,16 +16,16 @@ import {
   Code,
   Drawer,
   Paper,
-  Portal,
   ScrollArea,
   Table,
   TableOfContents,
   Text,
   Title,
-  Transition,
 } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { ExampleRequest, ResponseSample } from './CodeSamples';
 import { plans, sections } from './data';
 import { EndpointBar } from './EndpointBar';
@@ -114,13 +114,10 @@ function Rail() {
 
 function Docs() {
   const [navOpened, setNavOpened] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const timeout = useRef<number>(undefined);
+  const { store: snackbarStore, show } = usePresetNotifications();
 
   const showToast = (text: string) => {
-    setToast(text);
-    window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setToast(null), 2200);
+    show(text, { icon: <IconCheck size={16} stroke={1.75} /> });
   };
 
   const copy = (text: string, label: string) => {
@@ -279,18 +276,14 @@ function Docs() {
         <SideNav />
       </Drawer>
 
-      <Portal>
-        <div className={classes.toastAnchor}>
-          <Transition mounted={toast !== null} transition="pop" duration={120}>
-            {(styles) => (
-              <div className={classes.toast} style={styles} role="status">
-                <IconCheck size={16} stroke={1.75} />
-                {toast}
-              </div>
-            )}
-          </Transition>
-        </div>
-      </Portal>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2200}
+        transitionDuration={120}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

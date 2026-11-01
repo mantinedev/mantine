@@ -1,10 +1,12 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { Overlay, Transition } from '@mantine/core';
+import { Overlay } from '@mantine/core';
 import { useWindowEvent } from '@mantine/hooks';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { ArticleList } from './ArticleList';
 import { type Article, type ArticleStatus, initialArticles, initialRecipe } from './data';
 import { Manuscript } from './Manuscript';
@@ -31,9 +33,8 @@ function Editor() {
   const [panel, setPanel] = useState<Panel>(null);
   const [saving, setSaving] = useState(false);
   const [saveText, setSaveText] = useState(savedLabel('quince'));
-  const [toast, setToast] = useState<string | null>(null);
   const saveTimeout = useRef<number>(undefined);
-  const toastTimeout = useRef<number>(undefined);
+  const { store: snackbarStore, show } = usePresetNotifications();
 
   const article = useMemo(
     () => articles.find((item) => item.id === selectedId) ?? articles[0],
@@ -56,11 +57,7 @@ function Editor() {
     }, 900);
   };
 
-  const showToast = (text: string) => {
-    setToast(text);
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(null), 2600);
-  };
+  const showToast = (text: string) => show(text, { icon: <span className={classes.toastMark} /> });
 
   const updateArticle = (patch: Partial<Article>, edited = true) => {
     setArticles((current) =>
@@ -126,14 +123,15 @@ function Editor() {
 
       {panel && <Overlay className={classes.scrim} onClick={() => setPanel(null)} zIndex={9} />}
 
-      <Transition mounted={toast !== null} transition="fade-up" duration={140}>
-        {(styles) => (
-          <div className={classes.toast} style={styles} role="status">
-            <span className={classes.toastMark} aria-hidden="true" />
-            {toast}
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2600}
+        transitionDuration={140}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

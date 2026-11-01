@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { localStorageColorSchemeManager, Portal, Text, Transition } from '@mantine/core';
+import { localStorageColorSchemeManager, Text } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { Chapters } from './Chapters';
 import { DURATION, formatTime } from './data';
 import { Hero } from './Hero';
@@ -32,15 +34,8 @@ function Episode() {
   const [lastVolume, setLastVolume] = useState(70);
   const [follow, setFollow] = useState(true);
   const [miniVisible, setMiniVisible] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimeout = useRef<number>(undefined);
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
   const playerRef = useRef<HTMLElement>(null);
-
-  const showToast = (message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(null), 2400);
-  };
 
   useEffect(() => {
     if (!playing) {
@@ -69,8 +64,6 @@ function Episode() {
     observer.observe(player);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => () => window.clearTimeout(toastTimeout.current), []);
 
   const seek = (value: number) => setTime(clampTime(value));
   const togglePlay = () => setPlaying((current) => !current);
@@ -145,17 +138,14 @@ function Episode() {
 
       {miniVisible && <MiniPlayer time={time} playing={playing} onTogglePlay={togglePlay} />}
 
-      <Portal>
-        <div className={classes.toastAnchor}>
-          <Transition mounted={toast !== null} transition="pop" duration={120}>
-            {(styles) => (
-              <div className={classes.toast} style={styles} role="status">
-                {toast}
-              </div>
-            )}
-          </Transition>
-        </div>
-      </Portal>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2400}
+        transitionDuration={120}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

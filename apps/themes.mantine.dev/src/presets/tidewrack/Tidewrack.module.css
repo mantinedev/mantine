@@ -66,22 +66,6 @@
   }
 }
 
-.toastAnchor {
-  position: fixed;
-  z-index: 400;
-  left: 50%;
+.snackbarRoot[data-position='bottom-center'] {
   bottom: calc(var(--mantine-spacing-sm) * 1.5);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.toast {
-  padding: var(--mantine-spacing-xs) calc(var(--mantine-spacing-sm) * 1.5);
-  border-radius: 999px;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: var(--mantine-font-weight-bold);
-  color: var(--mantine-color-body);
-  background: var(--mantine-color-bright);
-  box-shadow: var(--mantine-shadow-md);
 }

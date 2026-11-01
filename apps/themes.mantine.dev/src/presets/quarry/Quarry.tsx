@@ -3,18 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconLayoutSidebarRight, IconMenu2, IconUpload } from '@tabler/icons-react';
 import { CodeHighlightAdapterProvider } from '@mantine/code-highlight';
-import {
-  ActionIcon,
-  Button,
-  Overlay,
-  ScrollArea,
-  SegmentedControl,
-  Title,
-  Transition,
-} from '@mantine/core';
+import { ActionIcon, Button, Overlay, ScrollArea, SegmentedControl, Title } from '@mantine/core';
 import { useWindowEvent } from '@mantine/hooks';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { Composer } from './Composer';
 import { AUTO_QUESTION, FOLLOW_UP, type HistoryItem, initialHistory } from './data';
 import { FirstAnswer } from './FirstAnswer';
@@ -58,18 +52,11 @@ function Workspace() {
   const [history, setHistory] = useState<HistoryItem[]>(initialHistory);
   const [streams, setStreams] = useState<Stream[]>([]);
   const [ask, setAsk] = useState('');
-  const [toast, setToast] = useState<string | null>(null);
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
 
   const nextId = useRef(100);
-  const toastTimer = useRef<number>(undefined);
   const threadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2200);
-  }, []);
 
   const scrollToEnd = useCallback(() => {
     const thread = threadRef.current;
@@ -292,13 +279,15 @@ function Workspace() {
         />
       )}
 
-      <Transition mounted={toast !== null} transition="fade" duration={150}>
-        {(styles) => (
-          <div className={classes.toast} style={styles} role="status">
-            {toast}
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2200}
+        transitionDuration={150}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

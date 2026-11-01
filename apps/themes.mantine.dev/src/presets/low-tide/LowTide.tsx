@@ -1,9 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { Anchor, Avatar, Button, Portal, Text, Title, Transition } from '@mantine/core';
+import { useState } from 'react';
+import { Anchor, Avatar, Button, Text, Title } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { Comments } from './Comments';
 import { ContentsRail } from './ContentsRail';
 import { footerLinks, relatedStories, tags } from './data';
@@ -24,14 +26,7 @@ const preventDefault = (event: React.MouseEvent) => event.preventDefault();
 function Article() {
   const [readingSize, setReadingSize] = useState('19');
   const [saved, setSaved] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const timeout = useRef<number>(undefined);
-
-  const showToast = (message: string) => {
-    setToast(message);
-    window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setToast(null), 2400);
-  };
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
 
   const copyLink = () => {
     const fallback = () => showToast('Copy the link from the address bar');
@@ -183,15 +178,14 @@ function Article() {
         </nav>
       </footer>
 
-      <Portal>
-        <Transition mounted={toast !== null} transition="fade-up" duration={160}>
-          {(styles) => (
-            <div className={classes.toast} style={styles} role="status">
-              {toast}
-            </div>
-          )}
-        </Transition>
-      </Portal>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2400}
+        transitionDuration={160}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

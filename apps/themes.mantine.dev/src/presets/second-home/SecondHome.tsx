@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Transition } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { ConversationList } from './ConversationList';
 import {
   CONVERSATIONS,
@@ -76,8 +77,7 @@ function Inbox() {
   const [safetyHidden, setSafetyHidden] = useState(false);
   const [pickup, setPickup] = useState<PickupState>({ day: PICKUP_DAYS[0], slot: PICKUP_SLOTS[1] });
   const [soldOpened, setSoldOpened] = useState(false);
-  const [toast, setToast] = useState({ opened: false, message: '' });
-  const toastTimeout = useRef<number>(undefined);
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
   const schedule = useTimeouts();
 
   const conversation = conversations.find((item) => item.id === activeId) ?? conversations[0];
@@ -96,15 +96,6 @@ function Inbox() {
         change(draft);
         return draft;
       })
-    );
-  };
-
-  const showToast = (message: string) => {
-    setToast({ opened: true, message });
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(
-      () => setToast((current) => ({ ...current, opened: false })),
-      2400
     );
   };
 
@@ -346,13 +337,15 @@ function Inbox() {
         onConfirm={markSold}
       />
 
-      <Transition mounted={toast.opened} transition="slide-up" duration={160}>
-        {(styles) => (
-          <div className={classes.toast} style={styles} role="status">
-            {toast.message}
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2400}
+        transitionDuration={160}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

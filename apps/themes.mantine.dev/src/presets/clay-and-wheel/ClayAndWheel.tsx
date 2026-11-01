@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Anchor, Avatar, Drawer, ScrollArea, Title, Transition } from '@mantine/core';
+import { useMemo, useRef, useState } from 'react';
+import { Anchor, Avatar, Drawer, ScrollArea, Title } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { CourseOutline } from './CourseOutline';
 import { CURRENT_LESSON, modules as initialModules } from './data';
 import { LessonPlayer } from './LessonPlayer';
@@ -22,12 +24,9 @@ function Lesson() {
   const [complete, setComplete] = useState(false);
   const [outlineOpened, setOutlineOpened] = useState(false);
   const [openedModules, setOpenedModules] = useState(['0']);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimeout = useRef<number>(undefined);
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
   const playerRef = useRef<HTMLDivElement>(null);
   const player = usePlayer();
-
-  useEffect(() => () => window.clearTimeout(toastTimeout.current), []);
 
   const modules = useMemo(
     () =>
@@ -43,12 +42,6 @@ function Lesson() {
   );
 
   const doneCount = complete ? 5 : 4;
-
-  const showToast = (message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(null), 2400);
-  };
 
   const toggleComplete = () => {
     setComplete(!complete);
@@ -127,15 +120,14 @@ function Lesson() {
         </Drawer>
       </div>
 
-      <Transition mounted={toast !== null} transition="pop" duration={150} keepMounted={false}>
-        {(styles) => (
-          <div className={classes.toastAnchor}>
-            <div className={classes.toast} style={styles} role="status">
-              {toast}
-            </div>
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2400}
+        transitionDuration={150}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </>
   );
 }

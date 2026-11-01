@@ -94,24 +94,12 @@
   top: 56px;
 }
 
-.toast {
+.snackbarRoot[data-position] {
   position: absolute;
-  z-index: 30;
-  inset-inline: 0;
-  bottom: var(--mantine-spacing-lg);
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  width: max-content;
-  max-width: calc(100% - 32px);
-  margin-inline: auto;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border-radius: var(--mantine-radius-xs);
-  background: var(--larder-ink);
-  box-shadow: var(--mantine-shadow-md);
-  font-size: var(--mantine-font-size-sm);
-  font-weight: var(--mantine-font-weight-medium);
-  color: var(--larder-ink-contrast);
+
+  &[data-position='bottom-center'] {
+    bottom: var(--mantine-spacing-lg);
+  }
 }
 
 .toastMark {

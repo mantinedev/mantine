@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-import { localStorageColorSchemeManager, Overlay, Transition } from '@mantine/core';
+import { localStorageColorSchemeManager, Overlay, ThemeIcon } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import type { ComposerMode } from './Composer';
 import { CustomerPanel } from './CustomerPanel';
 import {
@@ -60,8 +62,7 @@ function Desk() {
   const [sections, setSections] = useState(['devices', 'warranty']);
   const [showThread, setShowThread] = useState(true);
   const [customerOpened, setCustomerOpened] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimeout = useRef<number>(undefined);
+  const { store: snackbarStore, show } = usePresetNotifications();
   const elapsed = useElapsedMinutes();
 
   const ticket = tickets.find((item) => item.id === selected) ?? tickets[0];
@@ -79,11 +80,14 @@ function Desk() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [customerOpened]);
 
-  const showToast = (text: string) => {
-    setToast(text);
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(null), 2600);
-  };
+  const showToast = (text: string) =>
+    show(text, {
+      icon: (
+        <ThemeIcon color="fern" radius="xl" size={22}>
+          <IconCheck size={14} stroke={2.5} />
+        </ThemeIcon>
+      ),
+    });
 
   const updateTicket = (update: (current: Ticket) => Partial<Ticket>) =>
     setTickets((current) =>
@@ -187,16 +191,15 @@ function Desk() {
         />
       )}
 
-      <Transition mounted={toast !== null} transition="pop" duration={140} keepMounted={false}>
-        {(styles) => (
-          <div className={classes.toastWrap} style={styles}>
-            <div className={classes.toast} role="status">
-              <IconCheck size={16} stroke={2.5} />
-              {toast}
-            </div>
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2600}
+        transitionDuration={140}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

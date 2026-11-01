@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
-import { localStorageColorSchemeManager, Portal, Transition } from '@mantine/core';
+import { useMemo, useState } from 'react';
+import { localStorageColorSchemeManager } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { getTrip, INITIAL_TRIP, type Mode, STOPS, STOPS_BY_ID } from './data';
 import { Faq } from './Faq';
 import { Footer } from './Footer';
@@ -25,15 +27,8 @@ const colorSchemeManager = localStorageColorSchemeManager({ key: 'saltwater-colo
 function Landing() {
   const [selected, setSelected] = useState(INITIAL_TRIP);
   const [mode, setMode] = useState<Mode>('foot');
-  const [toast, setToast] = useState<string | null>(null);
-  const timeout = useRef<number>(undefined);
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
   const trip = useMemo(() => getTrip(selected, mode), [selected, mode]);
-
-  const showToast = (message: string) => {
-    setToast(message);
-    window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setToast(null), 2200);
-  };
 
   const toggle = (id: string, announce?: boolean) => {
     const adding = !selected.includes(id);
@@ -69,17 +64,14 @@ function Landing() {
       <Faq />
       <Footer />
 
-      <Portal>
-        <div className={classes.toastAnchor}>
-          <Transition mounted={toast !== null} transition="pop" duration={140}>
-            {(styles) => (
-              <div className={classes.toast} style={styles} role="status">
-                {toast}
-              </div>
-            )}
-          </Transition>
-        </div>
-      </Portal>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2200}
+        transitionDuration={140}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

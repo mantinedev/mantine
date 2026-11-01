@@ -235,11 +235,15 @@
   text-align: center;
 }
 
-.toast {
+.notificationsRoot[data-position] {
   position: absolute;
-  z-index: 20;
-  right: var(--mantine-spacing-lg);
-  bottom: var(--mantine-spacing-lg);
-  max-width: 360px;
+
+  &[data-position='bottom-right'] {
+    right: var(--mantine-spacing-lg);
+    bottom: var(--mantine-spacing-lg);
+  }
+}
+
+.dispatchNotification {
   box-shadow: var(--mantine-shadow-md);
 }

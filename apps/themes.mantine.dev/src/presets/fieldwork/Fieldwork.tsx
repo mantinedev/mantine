@@ -1,9 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { Button, Portal, Text, Title, Transition } from '@mantine/core';
+import { useState } from 'react';
+import { Button, Text, Title } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { audiences, footerColumns, type Speaker, sponsorTiers, trackColor } from './data';
 import { Hero } from './Hero';
 import { Logo } from './Logo';
@@ -131,14 +133,7 @@ function Site() {
   const [starred, setStarred] = useState(['thu-1', 'fri-3']);
   const [speaker, setSpeaker] = useState<Speaker | null>(null);
   const [modalOpened, setModalOpened] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const timeout = useRef<number>(undefined);
-
-  const showToast = (message: string) => {
-    setToast(message);
-    window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setToast(null), 2400);
-  };
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
 
   const toggleStar = (slotId: string) => {
     const isStarred = starred.includes(slotId);
@@ -174,17 +169,14 @@ function Site() {
         onToggleStar={toggleStar}
       />
 
-      <Portal>
-        <Transition mounted={toast !== null} transition="fade-up" duration={160}>
-          {(styles) => (
-            <div className={classes.toastAnchor}>
-              <div className={classes.toast} style={styles} role="status">
-                {toast}
-              </div>
-            </div>
-          )}
-        </Transition>
-      </Portal>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2400}
+        transitionDuration={160}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

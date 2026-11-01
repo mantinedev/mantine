@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { localStorageColorSchemeManager, Portal, Transition } from '@mantine/core';
+import { localStorageColorSchemeManager } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { About } from './About';
 import { Booking } from './Booking';
 import { Faq } from './Faq';
@@ -21,14 +22,7 @@ const FONTS_URL =
 const colorSchemeManager = localStorageColorSchemeManager({ key: 'piano-lessons-color-scheme' });
 
 function LessonsPage() {
-  const [toast, setToast] = useState<string | null>(null);
-  const timeout = useRef<number>(undefined);
-
-  const showToast = (message: string) => {
-    setToast(message);
-    window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setToast(null), 2400);
-  };
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
 
   return (
     <div className={classes.root}>
@@ -41,17 +35,14 @@ function LessonsPage() {
       <Faq />
       <Footer />
 
-      <Portal>
-        <div className={classes.toastAnchor}>
-          <Transition mounted={toast !== null} transition="slide-up" duration={160}>
-            {(styles) => (
-              <div className={classes.toast} style={styles} role="status">
-                {toast}
-              </div>
-            )}
-          </Transition>
-        </div>
-      </Portal>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2400}
+        transitionDuration={160}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

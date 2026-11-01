@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { localStorageColorSchemeManager, Text, Transition } from '@mantine/core';
+import { localStorageColorSchemeManager, Text } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
+import { usePresetNotifications } from '@/components/use-preset-notifications';
 import { ClashBanner } from './ClashBanner';
 import { Controls } from './Controls';
 import {
@@ -42,17 +44,8 @@ function Festival() {
   const [openSet, setOpenSet] = useState<string | null>(null);
   const [mapStage, setMapStage] = useState<StageId>('t');
   const [hoverStage, setHoverStage] = useState<StageId | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimeout = useRef<number>(undefined);
+  const { store: snackbarStore, show: showToast } = usePresetNotifications();
   const nowLineRef = useRef<HTMLDivElement>(null);
-
-  const showToast = (message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(null), 2400);
-  };
-
-  useEffect(() => () => window.clearTimeout(toastTimeout.current), []);
 
   useEffect(() => {
     if (live && nowLineRef.current) {
@@ -193,15 +186,14 @@ function Festival() {
         </Text>
       </footer>
 
-      <div className={classes.toastAnchor}>
-        <Transition mounted={toast !== null} transition="pop" duration={120}>
-          {(styles) => (
-            <div className={classes.toast} style={styles} role="status">
-              {toast}
-            </div>
-          )}
-        </Transition>
-      </div>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2400}
+        transitionDuration={120}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

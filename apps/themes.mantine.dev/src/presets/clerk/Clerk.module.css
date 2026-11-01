@@ -570,21 +570,10 @@
   font-size: 11.5px;
 }
 
-.toastAnchor {
+.snackbarRoot[data-position] {
   position: absolute;
-  z-index: 40;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-}
 
-.toast {
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-  border-radius: 999px;
-  background: var(--mantine-color-bright);
-  color: var(--clerk-page);
-  box-shadow: var(--mantine-shadow-md);
-  font-size: 13px;
-  font-weight: var(--mantine-font-weight-medium);
-  white-space: nowrap;
+  &[data-position='bottom-center'] {
+    bottom: 18px;
+  }
 }

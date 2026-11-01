@@ -98,24 +98,10 @@
   line-height: 1.5;
 }
 
-.toastWrap {
+.snackbarRoot[data-position] {
   position: absolute;
-  z-index: 30;
-  left: 0;
-  right: 0;
-  bottom: 20px;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
 
-.toast {
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-radius: 999px;
-  background: var(--mantine-color-bright);
-  color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
-  font-size: 13.5px;
-  font-weight: var(--mantine-font-weight-bold);
-  box-shadow: var(--mantine-shadow-md);
-  white-space: nowrap;
+  &[data-position='bottom-center'] {
+    bottom: 20px;
+  }
 }
