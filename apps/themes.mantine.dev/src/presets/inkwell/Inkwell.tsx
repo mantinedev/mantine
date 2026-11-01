@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-import { Notification, Transition } from '@mantine/core';
+import { ThemeIcon } from '@mantine/core';
+import { createNotificationsStore, Notifications, notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
 import { BoardView, type SortKey } from './BoardView';
@@ -33,13 +34,22 @@ function OrdersBoard() {
   const [activeColumn, setActiveColumn] = useState<StageId>('artwork');
   const [openId, setOpenId] = useState<number | null>(null);
   const [drawerOrderId, setDrawerOrderId] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const timeout = useRef<number>(undefined);
+  const [snackbarStore] = useState(createNotificationsStore);
 
   const showToast = (text: string) => {
-    setToast(text);
-    window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => setToast(null), 2600);
+    notifications.clean(snackbarStore);
+    notifications.show(
+      {
+        message: text,
+        icon: (
+          <ThemeIcon color="viridian" radius="xl" size={22}>
+            <IconCheck size={14} stroke={2.6} />
+          </ThemeIcon>
+        ),
+        withCloseButton: false,
+      },
+      snackbarStore
+    );
   };
 
   const updateOrder = (id: number, update: (order: Order) => Order) =>
@@ -162,20 +172,15 @@ function OrdersBoard() {
         onCollected={collect}
       />
 
-      <Transition mounted={toast !== null} transition="pop" duration={160} keepMounted={false}>
-        {(styles) => (
-          <div className={classes.toast} style={styles}>
-            <Notification
-              icon={<IconCheck size={14} stroke={2.6} />}
-              color="viridian"
-              withCloseButton={false}
-              role="status"
-            >
-              {toast}
-            </Notification>
-          </div>
-        )}
-      </Transition>
+      <Notifications
+        store={snackbarStore}
+        presentation="snackbar"
+        limit={1}
+        autoClose={2600}
+        transitionDuration={160}
+        withinPortal={false}
+        classNames={{ root: classes.snackbarRoot }}
+      />
     </div>
   );
 }

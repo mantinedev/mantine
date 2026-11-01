@@ -135,7 +135,7 @@ export function OrderDrawer({
                     {order.log.map((entry, entryIndex) => (
                       <li key={entryIndex}>
                         <PersonAvatar who={order.who} />
-                        <div>
+                        <div className={classes.logText}>
                           <b>{entry.text}</b>
                           <span>{entry.when}</span>
                         </div>

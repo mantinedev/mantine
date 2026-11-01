@@ -91,7 +91,7 @@
   gap: 2px;
   padding: var(--mantine-spacing-xs);
   border-radius: 12px;
-  background: var(--mantine-color-surface-panel);
+  background: var(--inkwell-card);
   box-shadow: var(--mantine-shadow-xs);
 
   @mixin hover {

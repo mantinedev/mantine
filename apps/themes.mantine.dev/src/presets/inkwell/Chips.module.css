@@ -69,7 +69,7 @@
   &[data-tone='late'] {
     background: var(--mantine-color-vermilion-filled);
     border-color: var(--mantine-color-vermilion-filled);
-    color: var(--mantine-color-white);
+    color: var(--badge-color);
   }
 
   &[data-tone='done'] {
@@ -90,6 +90,8 @@
   & > * {
     background: var(--tone-bg);
     color: var(--tone-color);
+    line-height: 1;
+    text-align: center;
   }
 
   &[data-tone='1'] {
@@ -119,7 +121,7 @@
   height: 24px;
   padding: 0 var(--mantine-spacing-xs);
   border-radius: 1000px;
-  background: var(--inkwell-column);
+  background: light-dark(var(--inkwell-column), var(--inkwell-card));
   font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);

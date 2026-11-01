@@ -54,7 +54,13 @@ export function DueChip({ order }: { order: Order }) {
   const Icon = tone === 'done' ? IconCheck : IconClock;
 
   return (
-    <Badge className={classes.due} data-tone={tone} leftSection={<Icon size={13} stroke={2.2} />}>
+    <Badge
+      className={classes.due}
+      data-tone={tone}
+      color={tone === 'late' ? 'vermilion' : undefined}
+      autoContrast={tone === 'late'}
+      leftSection={<Icon size={13} stroke={2.2} />}
+    >
       {label}
     </Badge>
   );

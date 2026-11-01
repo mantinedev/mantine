@@ -29,7 +29,7 @@ function controlHeight(size: unknown) {
 export const theme = createTheme({
   primaryColor: 'ink',
   primaryShade: { light: 6, dark: 5 },
-  luminanceThreshold: 0.45,
+  luminanceThreshold: 0.25,
   black: '#0e1222',
   colors: {
     ink: [
@@ -216,7 +216,7 @@ export const theme = createTheme({
       classNames: { root: classes.segmented, label: classes.segmentedLabel },
       vars: () => ({
         root: {
-          '--sc-color': 'var(--mantine-color-surface-panel)',
+          '--sc-color': 'var(--inkwell-card)',
           '--sc-shadow': 'var(--mantine-shadow-xs)',
           '--sc-font-size': 'var(--mantine-font-size-sm)',
           '--sc-padding': `0 ${rem(16)}`,

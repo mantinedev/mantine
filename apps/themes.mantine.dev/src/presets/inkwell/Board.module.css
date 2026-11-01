@@ -165,7 +165,7 @@
   gap: var(--mantine-spacing-xs);
   padding: var(--mantine-spacing-md) var(--mantine-spacing-md) var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-lg);
-  background: var(--mantine-color-surface-panel);
+  background: var(--inkwell-card);
   box-shadow: var(--mantine-shadow-xs);
   cursor: grab;
   transition:
