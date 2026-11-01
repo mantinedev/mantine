@@ -7,6 +7,7 @@ import {
   ColorSwatch,
   DEFAULT_THEME,
   Divider,
+  getPrimaryShade,
   type MantineColorShade,
   SimpleGrid,
   Stack,
@@ -38,6 +39,14 @@ import classes from './EditorSidebar.module.css';
 const RESERVED_NAMES = ['gray', 'dark', 'white', 'black'];
 const EMPTY_RAMP: string[] = [];
 const DRAFT_COLOR = '__draft';
+const LIBRARY_SWATCHES: PresetColorSwatch[] = Object.entries(DEFAULT_THEME.colors)
+  .filter(([name]) => !RESERVED_NAMES.includes(name))
+  .map(([name, shades]) => ({
+    name,
+    value: shades[getPrimaryShade(DEFAULT_THEME, 'light')],
+    shades: [...shades],
+    custom: false,
+  }));
 
 type ModalState = { type: 'add' } | { type: 'edit'; color: CustomColor } | null;
 
@@ -155,20 +164,6 @@ export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanel
     info?.swatches.filter(
       (swatch) => swatch.custom && !customColors.some((color) => color.name === swatch.name)
     ) ?? [];
-  const libraryShade = info?.primaryShade.light ?? 6;
-  const librarySwatches = useMemo(
-    () =>
-      Object.entries(DEFAULT_THEME.colors)
-        .filter(([name]) => !RESERVED_NAMES.includes(name))
-        .map(([name, shades]) => ({
-          name,
-          value: shades[libraryShade],
-          shades: [...shades],
-          custom: false,
-        })),
-    [libraryShade]
-  );
-
   const customPrimary = customPalettes.find((palette) => palette.name === overrides.primaryColor);
   const primaryColor = customPrimary
     ? customPrimary.name
@@ -184,7 +179,7 @@ export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanel
     customPrimary?.shades ??
     (colorScheme === 'dark' ? presetPrimary?.darkShades : undefined) ??
     presetPrimary?.shades ??
-    librarySwatches.find((swatch) => swatch.name === primaryColor)?.shades ??
+    LIBRARY_SWATCHES.find((swatch) => swatch.name === primaryColor)?.shades ??
     [];
 
   const takenNames = useMemo(() => {
@@ -280,7 +275,7 @@ export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanel
   return (
     <Stack gap="md">
       <Control label="Mantine colors">
-        <Swatches swatches={librarySwatches} value={primaryColor} onChange={selectPrimary} />
+        <Swatches swatches={LIBRARY_SWATCHES} value={primaryColor} onChange={selectPrimary} />
       </Control>
 
       <Control label="Preset colors">

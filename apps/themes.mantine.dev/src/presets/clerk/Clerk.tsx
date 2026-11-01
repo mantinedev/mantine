@@ -41,16 +41,21 @@ function Workspace() {
   const [changeStates, setChangeStates] = useState<Record<string, ChangeState>>({});
   const [answers, setAnswers] = useState<StreamedAnswer[]>([]);
   const [mode, setMode] = useState<Mode>('Careful review');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState({ text: '', visible: false });
   const toastTimeout = useRef<number>(undefined);
   const docRef = useRef<HTMLElement>(null);
   const scrollId = useRef(0);
 
   const showToast = useCallback((message: string) => {
-    setToast(message);
+    setToast({ text: message, visible: true });
     window.clearTimeout(toastTimeout.current);
-    toastTimeout.current = window.setTimeout(() => setToast(null), 2200);
+    toastTimeout.current = window.setTimeout(
+      () => setToast((current) => ({ ...current, visible: false })),
+      2200
+    );
   }, []);
+
+  useEffect(() => () => window.clearTimeout(toastTimeout.current), []);
 
   const scrollToRef = useCallback((ref: string) => {
     scrollId.current += 1;
@@ -236,11 +241,11 @@ function Workspace() {
           <MattersList onSelect={selectMatter} />
         </Drawer>
 
-        <Transition mounted={toast !== null} transition="fade" duration={140}>
+        <Transition mounted={toast.visible} transition="fade" duration={140}>
           {(styles) => (
             <div className={classes.toastAnchor}>
               <div className={classes.toast} role="status" style={styles}>
-                {toast}
+                {toast.text}
               </div>
             </div>
           )}
