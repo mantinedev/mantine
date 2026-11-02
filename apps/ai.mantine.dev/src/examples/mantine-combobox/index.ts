@@ -114,9 +114,7 @@ Value:
 
 Write tests for the component and for the parser.`,
     component: dynamic(() =>
-      import('./NaturalDateInput/NaturalDateInputDemo').then(
-        (module) => module.NaturalDateInputDemo
-      )
+      import('./NaturalDateInput/NaturalDateInput').then((module) => module.NaturalDateInputDemo)
     ),
     loadCode: () => import('./NaturalDateInput/code.json'),
   },

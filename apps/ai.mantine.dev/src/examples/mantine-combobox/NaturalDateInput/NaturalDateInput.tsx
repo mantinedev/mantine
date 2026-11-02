@@ -1,235 +1,239 @@
-import { useRef, useState } from 'react';
-import { IconAlertTriangle, IconCalendar } from '@tabler/icons-react';
-import { CloseButton, Combobox, Group, Text, TextInput, useCombobox } from '@mantine/core';
-import { formatDueDate, formatRelative, parseNaturalDate } from './parseNaturalDate';
-import { getSuggestions } from './suggestions';
-import classes from './NaturalDateInput.module.css';
+import { useEffect, useState } from 'react';
+import { IconCalendarEvent, IconCheck, IconClock, IconX } from '@tabler/icons-react';
+import { Combobox, Group, Input, Text, TextInput, useCombobox } from '@mantine/core';
+import { distanceFrom, formatDate, parseNaturalDate, suggestDates } from './date-language';
+import styles from './NaturalDateInput.module.css';
 
 export interface NaturalDateInputProps {
   label: string;
   value: Date | null;
-  onChange: (value: Date | null) => void;
-  placeholder?: string;
+  onChange: (date: Date | null) => void;
 }
 
-function sameDate(a: Date | null, b: Date | null) {
-  return (a?.getTime() ?? null) === (b?.getTime() ?? null);
+function valueLabel(value: Date | null): string {
+  return value
+    ? formatDate({
+        date: value,
+        hasTime: !(
+          value.getHours() === 23 &&
+          value.getMinutes() === 59 &&
+          value.getSeconds() === 59
+        ),
+      })
+    : '';
 }
 
-const PROPER_NAMES = new Set([
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-  'sunday',
-  'mon',
-  'tue',
-  'tues',
-  'wed',
-  'thu',
-  'thur',
-  'thurs',
-  'fri',
-  'sat',
-  'sun',
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-  'jan',
-  'feb',
-  'mar',
-  'apr',
-  'jun',
-  'jul',
-  'aug',
-  'sep',
-  'sept',
-  'oct',
-  'nov',
-  'dec',
-]);
-
-function toDisplayLabel(phrase: string) {
-  const label = phrase.replace(/[a-z]+/g, (word) =>
-    PROPER_NAMES.has(word) ? word.charAt(0).toUpperCase() + word.slice(1) : word
-  );
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-export function NaturalDateInput({
-  label,
-  value,
-  onChange,
-  placeholder = 'e.g. tomorrow at 3pm',
-}: NaturalDateInputProps) {
+export function NaturalDateInput({ label, value, onChange }: NaturalDateInputProps) {
+  const [query, setQuery] = useState(() => valueLabel(value));
+  const [error, setError] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const valueTime = value?.getTime() ?? null;
+  useEffect(() => {
+    setQuery(valueLabel(value));
+    setDirty(false);
+    setError('');
+  }, [valueTime]);
   const now = new Date();
-  const formattedValue = value ? formatDueDate(value, now) : '';
-
-  const [text, setText] = useState(formattedValue);
-  const [error, setError] = useState<string | null>(null);
-  const [previousValue, setPreviousValue] = useState(value);
-  const selectOnMouseUp = useRef(false);
-
-  // Show the new value when it changes from outside
-  if (!sameDate(previousValue, value)) {
-    setPreviousValue(value);
-    setText(formattedValue);
-    setError(null);
-  }
-
+  const display = dirty || error ? query : valueLabel(value);
+  const options = suggestDates(display === valueLabel(value) ? '' : display, now);
+  const resolved = parseNaturalDate(display, now);
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
   });
 
-  // The formatted value in the input is not a query: show presets for it
-  const query = text === formattedValue ? '' : text;
-  const suggestions = getSuggestions(query, now);
-
-  const commit = (date: Date | null) => {
-    onChange(date);
-    setText(date ? formatDueDate(date, now) : '');
-    setError(null);
-    combobox.closeDropdown();
-  };
-
-  const handleOptionSubmit = (optionValue: string) => {
-    const suggestion = suggestions[Number(optionValue)];
-    if (suggestion) {
-      commit(suggestion.date);
-    }
-  };
-
-  const handleEnter = () => {
-    if (text.trim() === '') {
-      commit(null);
+  useEffect(() => {
+    if (!combobox.dropdownOpened) {
       return;
     }
-    if (text === formattedValue) {
+    if (resolved || options.length === 0) {
+      combobox.resetSelectedOption();
+    } else {
+      combobox.selectFirstOption();
+    }
+  }, [display, combobox.dropdownOpened]);
+
+  function commit(text: string) {
+    const result = parseNaturalDate(text, new Date());
+    if (!result) {
+      setError(`Could not understand “${text.trim()}”`);
       combobox.closeDropdown();
       return;
     }
-    const parsed = parseNaturalDate(text, now);
-    if (parsed) {
-      commit(parsed.date);
-    }
-  };
-
-  const handleBlur = () => {
+    onChange(result.date);
+    setQuery(formatDate(result));
+    setError('');
+    setDirty(false);
     combobox.closeDropdown();
-    if (text.trim() === '') {
-      if (value) {
-        onChange(null);
-      }
-      setText('');
-      setError(null);
-      return;
-    }
-    if (text === formattedValue) {
-      return;
-    }
-    const parsed = parseNaturalDate(text, now);
-    if (parsed) {
-      commit(parsed.date);
-    } else {
-      setError(`Could not understand “${text.trim()}”`);
-    }
-  };
+  }
 
-  const isPast = value !== null && value.getTime() < now.getTime();
+  function clear() {
+    onChange(null);
+    setQuery('');
+    setError('');
+    setDirty(false);
+    combobox.closeDropdown();
+  }
 
-  const options = suggestions.map((suggestion, index) => (
-    <Combobox.Option value={String(index)} key={suggestion.label} className={classes.option}>
-      <Text size="sm">{toDisplayLabel(suggestion.label)}</Text>
-      <Text size="xs">
-        {formatDueDate(suggestion.date, now)} · {formatRelative(suggestion.date, now)}
-      </Text>
-    </Combobox.Option>
-  ));
-
-  const clearButton =
-    text !== '' || value ? (
-      <CloseButton
-        size="sm"
-        aria-label="Clear date"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => commit(null)}
-      />
-    ) : null;
+  const past = value && value.getTime() < Date.now();
 
   return (
-    <Combobox store={combobox} onOptionSubmit={handleOptionSubmit}>
-      <Combobox.Target>
-        <TextInput
-          label={label}
-          placeholder={placeholder}
-          value={text}
-          error={error}
-          description={
-            isPast && !error ? (
-              <Group gap={4} component="span" className={classes.warning}>
-                <IconAlertTriangle size={14} />
-                This date is in the past
-              </Group>
-            ) : undefined
-          }
-          inputWrapperOrder={['label', 'input', 'description', 'error']}
-          leftSection={<IconCalendar size={16} />}
-          rightSection={clearButton}
-          onChange={(event) => {
-            setText(event.currentTarget.value);
-            setError(null);
-            combobox.resetSelectedOption();
-            combobox.openDropdown();
-          }}
-          onFocus={(event) => {
-            if (value) {
-              event.currentTarget.select();
-              selectOnMouseUp.current = true;
+    <div className={styles.field}>
+      <Combobox
+        store={combobox}
+        position="bottom-start"
+        offset={6}
+        shadow="md"
+        classNames={{ dropdown: styles.dropdown, option: styles.option }}
+        onOptionSubmit={(phrase) => commit(phrase)}
+      >
+        <Combobox.Target>
+          <TextInput
+            label={label}
+            placeholder="Tomorrow at 3pm"
+            leftSection={<IconCalendarEvent size={18} stroke={1.7} />}
+            rightSection={
+              display ? (
+                <Input.ClearButton
+                  aria-label="Clear due date"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={clear}
+                />
+              ) : null
             }
-            combobox.openDropdown();
-          }}
-          onMouseUp={(event) => {
-            // Keep the text selected when focus came from a click
-            if (selectOnMouseUp.current) {
-              event.preventDefault();
-              selectOnMouseUp.current = false;
-            }
-          }}
-          onClick={() => combobox.openDropdown()}
-          onBlur={() => {
-            selectOnMouseUp.current = false;
-            handleBlur();
-          }}
-          onKeyDown={(event) => {
-            selectOnMouseUp.current = false;
-            if (event.key === 'Enter' && combobox.getSelectedOptionIndex() === -1) {
-              event.preventDefault();
-              handleEnter();
-            }
-          }}
-        />
-      </Combobox.Target>
+            rightSectionPointerEvents={display ? 'all' : 'none'}
+            value={display}
+            error={error}
+            onFocus={(event) => {
+              setQuery(display);
+              if (value) {
+                event.currentTarget.select();
+              }
+              combobox.openDropdown();
+            }}
+            onClick={() => combobox.openDropdown()}
+            onChange={(event) => {
+              setQuery(event.currentTarget.value);
+              setDirty(true);
+              setError('');
+              combobox.openDropdown();
+            }}
+            onKeyDown={(event) => {
+              if (
+                event.nativeEvent.isComposing ||
+                Reflect.get(event.nativeEvent, 'keyCode') === 229
+              ) {
+                return;
+              }
+              if (event.key === 'Escape') {
+                setQuery(valueLabel(value));
+                setError('');
+                setDirty(false);
+                combobox.closeDropdown();
+              } else if (event.key === 'Enter' && combobox.getSelectedOptionIndex() === -1) {
+                event.preventDefault();
+                if (!dirty && value) {
+                  combobox.closeDropdown();
+                } else if (display.trim()) {
+                  commit(display);
+                } else {
+                  clear();
+                }
+              }
+            }}
+            onBlur={() => {
+              if (combobox.dropdownOpened) {
+                if (dirty && display.trim()) {
+                  commit(display);
+                } else if (dirty && !display.trim()) {
+                  clear();
+                }
+                combobox.closeDropdown();
+              }
+            }}
+          />
+        </Combobox.Target>
+        <Combobox.Dropdown>
+          <Combobox.ScrollArea mah={300} viewportProps={{ tabIndex: -1 }}>
+            <Combobox.Options>
+              {options.length ? (
+                options.map((option) => (
+                  <Combobox.Option value={option.phrase} key={option.phrase}>
+                    <Group
+                      justify="space-between"
+                      gap="md"
+                      wrap="nowrap"
+                      className={styles.optionContent}
+                    >
+                      <div className={styles.phrase}>
+                        <Text size="sm" fw={500} className={styles.optionTitle}>
+                          {option.phrase}
+                        </Text>
+                        <Text size="xs" className={styles.optionDate}>
+                          {formatDate(option)}
+                        </Text>
+                      </div>
+                      <Text size="xs" className={styles.distance}>
+                        {distanceFrom(option.date, now)}
+                      </Text>
+                    </Group>
+                  </Combobox.Option>
+                ))
+              ) : (
+                <Combobox.Empty role="status" aria-live="polite">
+                  Could not understand “{display.trim()}”
+                </Combobox.Empty>
+              )}
+            </Combobox.Options>
+          </Combobox.ScrollArea>
+        </Combobox.Dropdown>
+      </Combobox>
+      {past && !error ? (
+        <Text size="xs" className={styles.warning} role="status">
+          <IconClock size={14} stroke={1.8} /> This date is in the past
+        </Text>
+      ) : null}
+    </div>
+  );
+}
 
-      <Combobox.Dropdown>
-        <Combobox.Options>
-          {options.length > 0 ? (
-            options
+export function NaturalDateInputDemo() {
+  const [date, setDate] = useState<Date | null>(null);
+  return (
+    <div className={styles.preview}>
+      <div className={styles.card}>
+        <div className={styles.headingIcon}>
+          <IconCalendarEvent size={22} stroke={1.6} />
+        </div>
+        <Text className={styles.eyebrow} size="xs" fw={700}>
+          TASK DETAILS
+        </Text>
+        <Text component="h1" className={styles.title} fw={650}>
+          Set a due date
+        </Text>
+        <Text size="sm" className={styles.description}>
+          Write it the way you would say it — “next Friday” or “in 3 weeks at noon”.
+        </Text>
+        <NaturalDateInput label="Due date" value={date} onChange={setDate} />
+        <div className={styles.selection} aria-live="polite">
+          {date ? (
+            <>
+              <IconCheck size={16} /> <span>Due date selected</span>
+            </>
           ) : (
-            <Combobox.Empty>Could not understand “{text.trim()}”</Combobox.Empty>
+            <>
+              <IconX size={16} /> <span>No due date yet</span>
+            </>
           )}
-        </Combobox.Options>
-      </Combobox.Dropdown>
-    </Combobox>
+        </div>
+        <div className={styles.jsonBlock}>
+          <Text size="xs" fw={600}>
+            Selected value
+          </Text>
+          <pre aria-label="Selected due date JSON">
+            {JSON.stringify(date?.toISOString() ?? null, null, 2)}
+          </pre>
+        </div>
+      </div>
+    </div>
   );
 }
