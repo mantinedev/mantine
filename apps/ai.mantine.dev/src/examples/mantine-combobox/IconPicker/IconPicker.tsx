@@ -1,405 +1,532 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { IconSearch } from '@tabler/icons-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
+  Button,
   Combobox,
   FocusTrap,
   Input,
   InputBase,
   Loader,
-  ScrollArea,
   SegmentedControl,
+  Stack,
   Text,
-  TextInput,
-  useCombobox,
+  Title,
+  useVirtualizedCombobox,
 } from '@mantine/core';
-import { useId, useLocalStorage, useUncontrolled } from '@mantine/hooks';
+import { createGrid, moveInGrid } from './icon-grid';
 import {
-  getIconLabel,
-  getLoadedIconSet,
-  loadIconSet,
-  searchIcons,
-  type IconEntry,
-  type IconSet,
+  getIcon,
+  iconLabel,
+  iconNames,
+  type IconModule,
   type IconStyle,
   type IconValue,
-} from './icon-data';
-import { buildIconGrid, moveInGrid, type GridMove, type IconGrid } from './icon-grid';
+} from './icons';
 import classes from './IconPicker.module.css';
 
-const COLUMNS = 8;
+const RECENT_KEY = 'project-icon-picker:recent';
 const ROW_HEIGHT = 44;
-const HEADER_HEIGHT = 28;
+const CELL_HEIGHT = 40;
+const GRID_PADDING = 4;
 const GRID_MAX_HEIGHT = ROW_HEIGHT * 7;
 const DROPDOWN_WIDTH = 376;
-const RECENT_LIMIT = 8;
+const MAX_RECENT = 8;
 
-const STYLE_OPTIONS = [
-  { label: 'Outline', value: 'outline' },
-  { label: 'Filled', value: 'filled' },
-];
-
-const KEY_MOVES: Record<string, GridMove> = {
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  PageUp: 'pageUp',
-  PageDown: 'pageDown',
-  Home: 'first',
-  End: 'last',
-};
-
-const EMPTY_GRID: IconGrid = { cells: [], rows: [], cellRows: [], resultsStart: 0 };
-
-export interface IconPickerProps {
-  label?: React.ReactNode;
-  description?: React.ReactNode;
-  error?: React.ReactNode;
-  placeholder?: string;
-  value?: IconValue | null;
-  defaultValue?: IconValue | null;
-  onChange?: (value: IconValue | null) => void;
-  /** Local storage key of the recently picked icons */
-  recentStorageKey?: string;
+function isIconValue(value: unknown): value is IconValue {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'style' in value &&
+    (value.style === 'outline' || value.style === 'filled')
+  );
 }
 
-export function IconPicker({
-  label,
-  description,
-  error,
-  placeholder = 'Pick an icon',
-  value,
-  defaultValue,
-  onChange,
-  recentStorageKey = 'icon-picker-recent',
-}: IconPickerProps) {
-  const [current, setCurrent] = useUncontrolled<IconValue | null>({
-    value,
-    defaultValue,
-    finalValue: null,
-    onChange,
-  });
-  const [iconSet, setIconSet] = useState<IconSet | null>(getLoadedIconSet);
+export function ProjectIconSettings() {
+  const [icons, setIcons] = useState<IconModule | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [value, setValue] = useState<IconValue | null>(null);
+  const [recent, setRecent] = useState<IconValue[]>([]);
+  const [style, setStyle] = useState<IconStyle>('outline');
   const [search, setSearch] = useState('');
-  const query = useDeferredValue(search);
-  const [style, setStyle] = useState<IconStyle>(current?.style ?? 'outline');
   const [highlighted, setHighlighted] = useState(-1);
   const [hovered, setHovered] = useState(-1);
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const [recentValues, setRecentValues] = useLocalStorage<IconValue[]>({
-    key: recentStorageKey,
-    defaultValue: [],
-  });
-  const searchRef = useRef<HTMLInputElement>(null);
-  const highlightValueOnOpen = useRef(false);
-  const listId = useId();
+  const [columns, setColumns] = useState(8);
+  const openingRef = useRef(false);
+  const scrollingToRef = useRef<number | null>(null);
+  const pointerStyleRef = useRef(false);
+  const highlightedRef = useRef(highlighted);
+  const columnsRef = useRef(columns);
+  highlightedRef.current = highlighted;
+  columnsRef.current = columns;
 
-  const combobox = useCombobox({
-    onDropdownClose: () => {
+  useEffect(() => {
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      if (Array.isArray(parsed)) {
+        setRecent(parsed.filter(isIconValue).slice(0, MAX_RECENT));
+      }
+    } catch {
+      setRecent([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!viewport) {
+      return;
+    }
+    const update = () => {
+      if (viewport.clientWidth > 0) {
+        const nextColumns = Math.max(3, Math.floor((viewport.clientWidth - 4) / 44));
+        if (highlightedRef.current >= 0 && nextColumns !== columnsRef.current) {
+          scrollingToRef.current = null;
+        }
+        setColumns(nextColumns);
+      }
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(viewport);
+    update();
+    return () => observer.disconnect();
+  }, [viewport]);
+
+  const names = useMemo(
+    () => (icons ? iconNames(icons, style, search) : []),
+    [icons, style, search]
+  );
+  const grid = useMemo(
+    () =>
+      createGrid(
+        names.map((name) => ({ name, style })),
+        search.trim() ? [] : recent,
+        columns
+      ),
+    [names, style, search, recent, columns]
+  );
+  const valueIndex = value?.style === style ? names.indexOf(value.name) : -1;
+  const activeIndex = valueIndex < 0 ? -1 : grid.resultsStart + valueIndex;
+  const estimateSize = useCallback(
+    (index: number) => (grid.rows[index].kind === 'header' ? 28 : ROW_HEIGHT),
+    [grid]
+  );
+  const getItemKey = useCallback((index: number) => `${grid.rows[index].kind}-${index}`, [grid]);
+  const virtualizer = useVirtualizer({
+    count: grid.rows.length,
+    getScrollElement: () => viewport,
+    estimateSize,
+    getItemKey,
+    overscan: 4,
+  });
+
+  function scrollToIndex(index: number) {
+    const row = grid.iconRows[index];
+    if (row === undefined) {
+      return;
+    }
+    scrollingToRef.current = row;
+    requestAnimationFrame(() => {
+      if (viewport) {
+        const top = grid.rowOffsets[row] + GRID_PADDING;
+        const bottom = top + CELL_HEIGHT;
+        const visibleTop = viewport.scrollTop;
+        const visibleBottom = viewport.scrollTop + viewport.clientHeight;
+
+        if (top < visibleTop) {
+          viewport.scrollTop = grid.rowOffsets[row];
+        } else if (bottom > visibleBottom) {
+          viewport.scrollTop = bottom - viewport.clientHeight;
+        }
+      }
+      requestAnimationFrame(() => {
+        if (scrollingToRef.current === row) {
+          scrollingToRef.current = null;
+        }
+      });
+    });
+  }
+
+  function loadIcons() {
+    setLoadError(false);
+    import('@tabler/icons-react').then(setIcons).catch(() => setLoadError(true));
+  }
+
+  function pick(item: IconValue) {
+    setValue(item);
+    const next = [
+      item,
+      ...recent.filter((entry) => entry.name !== item.name || entry.style !== item.style),
+    ].slice(0, MAX_RECENT);
+    setRecent(next);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    } catch {}
+    combobox.closeDropdown();
+  }
+
+  const combobox = useVirtualizedCombobox({
+    totalOptionsCount: grid.icons.length,
+    getOptionId: (index) =>
+      grid.icons[index]
+        ? index < grid.resultsStart
+          ? `project-icon-recent-${index}`
+          : `project-icon-${style}-${grid.icons[index].name}`
+        : null,
+    selectedOptionIndex: highlighted,
+    activeOptionIndex: activeIndex,
+    setSelectedOptionIndex: (index) => {
+      setHighlighted(index);
+      if (index >= 0) {
+        scrollToIndex(index);
+      }
+    },
+    onSelectedOptionSubmit: (index) => {
+      if (grid.icons[index]) {
+        pick(grid.icons[index]);
+      }
+    },
+    onDropdownOpen: () => {
+      openingRef.current = true;
+      scrollingToRef.current = null;
+      if (!icons) {
+        loadIcons();
+      }
       setSearch('');
+      setStyle(value?.style || 'outline');
+      setHighlighted(-1);
+      setHovered(-1);
+      if (viewport) {
+        viewport.scrollTop = 0;
+      }
+      requestAnimationFrame(() => combobox.focusSearchInput());
+    },
+    onDropdownClose: () => {
+      openingRef.current = false;
+      scrollingToRef.current = null;
       setHighlighted(-1);
       setHovered(-1);
       combobox.focusTarget();
     },
   });
-  const opened = combobox.dropdownOpened;
 
   useEffect(() => {
-    if (!iconSet && (opened || current !== null)) {
-      void loadIconSet().then(setIconSet);
+    if (!combobox.dropdownOpened || !icons || !viewport || !openingRef.current) {
+      return;
     }
-  }, [iconSet, opened, current]);
-
-  const grid = useMemo(() => {
-    if (!iconSet) {
-      return EMPTY_GRID;
+    const measuredColumns = Math.max(3, Math.floor((viewport.clientWidth - 4) / 44));
+    if (viewport.clientWidth === 0 || measuredColumns !== columns) {
+      setColumns(measuredColumns);
+      return;
     }
-
-    const results = searchIcons(style === 'filled' ? iconSet.filled : iconSet.outline, query);
-    const recent =
-      query.trim() === ''
-        ? recentValues.map(iconSet.find).filter((entry): entry is IconEntry => entry !== undefined)
-        : [];
-
-    return buildIconGrid(results, recent, COLUMNS);
-  }, [iconSet, style, query, recentValues]);
-
-  // Row sizes depend on the row kind: a new key function makes the virtualizer measure the new list
-  const getItemKey = useCallback((index: number) => `${grid.rows[index].kind}-${index}`, [grid]);
-  const virtualizer = useVirtualizer({
-    count: grid.rows.length,
-    getScrollElement: () => viewport,
-    estimateSize: (index) => (grid.rows[index].kind === 'header' ? HEADER_HEIGHT : ROW_HEIGHT),
-    getItemKey,
-    overscan: 4,
-  });
-
-  const scrollToCell = (index: number) => {
-    const rowIndex = grid.cellRows[index];
-    // The first row of a section scrolls together with its header
-    const target = grid.rows[rowIndex - 1]?.kind === 'header' ? rowIndex - 1 : rowIndex;
-    virtualizer.scrollToIndex(target, { align: 'auto' });
-  };
-
-  const highlight = (index: number) => {
+    openingRef.current = false;
+    const index = activeIndex >= 0 ? activeIndex : grid.icons.length ? 0 : -1;
     setHighlighted(index);
-    if (index !== -1) {
-      scrollToCell(index);
+    if (index >= 0) {
+      scrollToIndex(index);
     }
-  };
+  }, [combobox.dropdownOpened, icons, viewport, grid, activeIndex, columns]);
 
-  // The search field appears after the icons load, later than the focus trap activates
   useEffect(() => {
-    if (opened && iconSet) {
-      searchRef.current?.focus();
+    if (combobox.dropdownOpened && highlighted >= 0 && !openingRef.current) {
+      scrollToIndex(highlighted);
     }
-  }, [opened, iconSet]);
+  }, [columns]);
 
-  // A new list highlights its first cell; opening the dropdown highlights the current value
-  useEffect(() => {
-    if (!opened || !iconSet) {
-      return;
+  function changeSearch(next: string) {
+    setSearch(next);
+    setHighlighted(0);
+    setHovered(-1);
+    if (viewport) {
+      viewport.scrollTop = 0;
     }
+  }
 
-    if (highlightValueOnOpen.current) {
-      highlightValueOnOpen.current = false;
-      // The value is highlighted in the full grid, not in the recent row
-      const isValueCell = (entry: IconEntry, index: number) =>
-        index >= grid.resultsStart && entry.name === current?.name;
-      const valueIndex = current?.style === style ? grid.cells.findIndex(isValueCell) : -1;
-      const index = valueIndex !== -1 ? valueIndex : grid.cells.length > 0 ? 0 : -1;
-      setHighlighted(index);
-      if (index !== -1) {
-        requestAnimationFrame(() => scrollToCell(index));
-      }
-      return;
+  function changeStyle(next: string) {
+    setStyle(next as IconStyle);
+    setHighlighted(0);
+    setHovered(-1);
+    if (viewport) {
+      viewport.scrollTop = 0;
     }
-
-    setHighlighted(grid.cells.length > 0 ? 0 : -1);
-    virtualizer.scrollToOffset(0);
-  }, [grid, opened]);
-
-  const openDropdown = () => {
-    if (current) {
-      setStyle(current.style);
+    if (pointerStyleRef.current) {
+      combobox.focusSearchInput();
     }
-    highlightValueOnOpen.current = true;
-    combobox.openDropdown();
-  };
+    pointerStyleRef.current = false;
+  }
 
-  const pick = (entry: IconEntry) => {
-    const next: IconValue = { name: entry.name, style: entry.style };
-    const isNext = (item: IconValue) => item.name === next.name && item.style === next.style;
-    setCurrent(next);
-    setRecentValues((previous) =>
-      [next, ...previous.filter((item) => !isNext(item))].slice(0, RECENT_LIMIT)
-    );
-    combobox.closeDropdown();
-  };
-
-  const handleTargetKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!opened && ['Enter', ' ', 'ArrowDown'].includes(event.key)) {
+  function onSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (
+      [
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowUp',
+        'ArrowDown',
+        'Home',
+        'End',
+        'PageUp',
+        'PageDown',
+      ].includes(event.key)
+    ) {
       event.preventDefault();
-      openDropdown();
-    } else if (current && (event.key === 'Backspace' || event.key === 'Delete')) {
-      event.preventDefault();
-      setCurrent(null);
-    }
-  };
-
-  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    const move = KEY_MOVES[event.key];
-
-    if (move) {
-      event.preventDefault();
-      const viewportHeight = virtualizer.scrollRect?.height || GRID_MAX_HEIGHT;
-      const pageRows = Math.max(1, Math.floor(viewportHeight / ROW_HEIGHT));
-      highlight(moveInGrid(grid, highlighted, move, pageRows));
+      event.stopPropagation();
+      const firstVisible = grid.icons.findIndex(
+        (_, index) => grid.rowOffsets[grid.iconRows[index]] >= (viewport?.scrollTop || 0)
+      );
+      const base = highlighted < 0 ? firstVisible : highlighted;
+      const page = Math.max(
+        1,
+        Math.floor((viewport?.clientHeight || GRID_MAX_HEIGHT) / ROW_HEIGHT)
+      );
+      selectIndex(moveInGrid(grid, base, event.key, page));
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      if (highlighted !== -1) {
-        pick(grid.cells[highlighted]);
+      event.stopPropagation();
+      if (highlighted >= 0 && grid.icons[highlighted]) {
+        pick(grid.icons[highlighted]);
       }
     }
-  };
+  }
 
-  const handleDropdownKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
+  function onGridScroll(event: React.UIEvent<HTMLDivElement>) {
+    setHovered(-1);
+    const element = event.currentTarget;
+    if (
+      scrollingToRef.current !== null ||
+      Math.max(3, Math.floor((element.clientWidth - 4) / 44)) !== columns
+    ) {
+      return;
+    }
+    if (highlighted < 0) {
+      return;
+    }
+    const row = grid.iconRows[highlighted];
+    if (
+      grid.rowOffsets[row] + ROW_HEIGHT <= element.scrollTop ||
+      grid.rowOffsets[row] >= element.scrollTop + element.clientHeight
+    ) {
+      setHighlighted(-1);
+    }
+  }
+
+  function selectIndex(index: number) {
+    setHighlighted(index);
+    if (index >= 0) {
+      scrollToIndex(index);
+    }
+  }
+
+  const SelectedIcon = value ? getIcon(icons, value) : null;
+
+  function onTargetKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (!combobox.dropdownOpened && ['Enter', ' ', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
-      combobox.closeDropdown();
+      combobox.openDropdown();
+    } else if (value && (event.key === 'Backspace' || event.key === 'Delete')) {
+      event.preventDefault();
+      setValue(null);
     }
-  };
-
-  const cellId = (index: number) => `${listId}-cell-${index}`;
-  const currentEntry = current && iconSet ? iconSet.find(current) : undefined;
-  const CurrentIcon = currentEntry?.Component;
-  const footerEntry = grid.cells[hovered] ?? grid.cells[highlighted];
-
-  const renderRow = (rowIndex: number) => {
-    const row = grid.rows[rowIndex];
-
-    if (row.kind === 'header') {
-      return (
-        <Text size="xs" className={classes.sectionLabel} aria-hidden>
-          {row.label}
-        </Text>
-      );
-    }
-
-    const cells = grid.cells.slice(row.start, row.start + row.count).map((entry, offset) => {
-      const index = row.start + offset;
-      const isActive =
-        index >= grid.resultsStart && current?.name === entry.name && current.style === entry.style;
-
-      return (
-        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the search field handles the keyboard
-        <div
-          key={index}
-          id={cellId(index)}
-          role="option"
-          tabIndex={-1}
-          aria-label={entry.label}
-          aria-selected={index === highlighted}
-          className={classes.cell}
-          data-highlighted={index === highlighted || undefined}
-          data-active={isActive || undefined}
-          onMouseDown={(event) => event.preventDefault()}
-          onMouseEnter={() => setHovered(index)}
-          onClick={() => pick(entry)}
-        >
-          <entry.Component size={20} stroke={1.5} />
-        </div>
-      );
-    });
-
-    return row.group === 'recent' ? (
-      <div role="group" aria-label="Recent" className={classes.row}>
-        {cells}
-      </div>
-    ) : (
-      <div role="presentation" className={classes.row}>
-        {cells}
-      </div>
-    );
-  };
-
-  const renderOptions = () => {
-    if (!iconSet) {
-      return (
-        <div className={classes.loader}>
-          <Loader size="sm" aria-label="Loading icons" />
-        </div>
-      );
-    }
-
-    if (grid.cells.length === 0) {
-      return <Combobox.Empty className={classes.empty}>Nothing found for "{query}"</Combobox.Empty>;
-    }
-
-    return (
-      <ScrollArea.Autosize
-        mah={GRID_MAX_HEIGHT}
-        type="auto"
-        viewportRef={setViewport}
-        viewportProps={{ tabIndex: -1 }}
-      >
-        <div
-          id={listId}
-          role="listbox"
-          tabIndex={-1}
-          aria-label="Icons"
-          className={classes.grid}
-          style={{ height: virtualizer.getTotalSize() }}
-          onMouseLeave={() => setHovered(-1)}
-        >
-          {virtualizer.getVirtualItems().map((item) => (
-            <div
-              key={item.key}
-              role="presentation"
-              className={classes.virtualRow}
-              style={{ height: item.size, transform: `translateY(${item.start}px)` }}
-            >
-              {renderRow(item.index)}
-            </div>
-          ))}
-        </div>
-      </ScrollArea.Autosize>
-    );
-  };
-
-  const renderDropdownContent = () => (
-    <>
-      <div className={classes.controls}>
-        <TextInput
-          ref={searchRef}
-          data-autofocus
-          placeholder="Search icons"
-          aria-label="Search icons"
-          leftSection={<IconSearch size={16} />}
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-          onKeyDown={handleSearchKeyDown}
-          role="combobox"
-          aria-expanded={opened}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={highlighted !== -1 ? cellId(highlighted) : undefined}
-        />
-        <SegmentedControl
-          fullWidth
-          aria-label="Icon style"
-          data={STYLE_OPTIONS}
-          value={style}
-          onChange={(next) => {
-            setStyle(next as IconStyle);
-            searchRef.current?.focus();
-          }}
-        />
-      </div>
-
-      {renderOptions()}
-
-      <Combobox.Footer>
-        <Text size="xs" truncate>
-          {footerEntry ? footerEntry.label : ' '}
-        </Text>
-      </Combobox.Footer>
-    </>
-  );
+  }
 
   return (
-    <Combobox store={combobox} width={DROPDOWN_WIDTH} position="bottom-start">
-      <Combobox.Target withAriaAttributes={false} withKeyboardNavigation={false}>
-        <InputBase
-          readOnly
-          pointer
-          label={label}
-          description={description}
-          error={error}
-          placeholder={placeholder}
-          value={currentEntry?.label ?? (current ? getIconLabel(current.name) : '')}
-          leftSection={CurrentIcon ? <CurrentIcon size={16} /> : null}
-          rightSection={
-            current ? (
-              <Input.ClearButton aria-label="Clear icon" onClick={() => setCurrent(null)} />
-            ) : (
-              <Combobox.Chevron error={error} />
-            )
-          }
-          rightSectionPointerEvents={current ? 'all' : 'none'}
-          aria-haspopup="listbox"
-          aria-expanded={opened}
-          onClick={() => (opened ? combobox.closeDropdown() : openDropdown())}
-          onKeyDown={handleTargetKeyDown}
-        />
-      </Combobox.Target>
-
-      <Combobox.Dropdown onKeyDown={handleDropdownKeyDown}>
-        <FocusTrap active={opened}>
-          <div>{renderDropdownContent()}</div>
-        </FocusTrap>
-      </Combobox.Dropdown>
-    </Combobox>
+    <div className={classes.page}>
+      <Stack gap="xl">
+        <div>
+          <Title order={2}>Project settings</Title>
+          <Text size="sm">Choose an icon that makes this project easy to spot.</Text>
+        </div>
+        <Combobox
+          store={combobox}
+          resetSelectionOnOptionHover={false}
+          width={DROPDOWN_WIDTH}
+          position="bottom-start"
+        >
+          <Combobox.Target withAriaAttributes={false} withKeyboardNavigation={false}>
+            <InputBase
+              readOnly
+              label="Project icon"
+              pointer
+              value={value ? iconLabel(value.name) : ''}
+              placeholder="Pick an icon"
+              leftSection={SelectedIcon ? <SelectedIcon size={16} aria-hidden /> : null}
+              rightSection={
+                value ? (
+                  <Input.ClearButton
+                    aria-label="Clear icon"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setValue(null);
+                    }}
+                  />
+                ) : (
+                  <Combobox.Chevron />
+                )
+              }
+              rightSectionPointerEvents={value ? 'all' : 'none'}
+              aria-haspopup="listbox"
+              aria-expanded={combobox.dropdownOpened}
+              onClick={() => combobox.toggleDropdown()}
+              onKeyDown={onTargetKeyDown}
+              className={classes.trigger}
+            />
+          </Combobox.Target>
+          <Combobox.Dropdown
+            style={{ maxWidth: 'calc(100vw - 32px)' }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                combobox.closeDropdown();
+              }
+            }}
+          >
+            <FocusTrap active={combobox.dropdownOpened}>
+              <div className={classes.dropdown}>
+                <div className={classes.controls}>
+                  <Combobox.Search
+                    className={classes.search}
+                    placeholder="Search icons"
+                    aria-label="Search icons"
+                    leftSection={
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden
+                      >
+                        <circle cx="10" cy="10" r="7" />
+                        <path d="m15 15 6 6" />
+                      </svg>
+                    }
+                    value={search}
+                    onChange={(event) => changeSearch(event.currentTarget.value)}
+                    onKeyDown={onSearchKeyDown}
+                    withKeyboardNavigation={false}
+                    data-autofocus
+                  />
+                  <SegmentedControl
+                    fullWidth
+                    aria-label="Icon style"
+                    data={[
+                      { label: 'Outline', value: 'outline' },
+                      { label: 'Filled', value: 'filled' },
+                    ]}
+                    value={style}
+                    onChange={changeStyle}
+                    onPointerDownCapture={() => {
+                      pointerStyleRef.current = true;
+                    }}
+                    onKeyDownCapture={() => {
+                      pointerStyleRef.current = false;
+                    }}
+                  />
+                </div>
+                {loadError ? (
+                  <div className={classes.loading}>
+                    <Text size="sm">Could not load icons.</Text>
+                    <Button
+                      variant="default"
+                      size="xs"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={loadIcons}
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                ) : !icons ? (
+                  <div className={classes.loading}>
+                    <Loader size="sm" />
+                    <Text size="sm">Loading icons…</Text>
+                  </div>
+                ) : (
+                  <Combobox.ScrollArea
+                    mah={GRID_MAX_HEIGHT}
+                    classNames={{ viewport: classes.viewport }}
+                    viewportRef={setViewport}
+                    viewportProps={{ tabIndex: -1, onScroll: onGridScroll }}
+                  >
+                    {grid.icons.length === 0 && (
+                      <Text size="sm" className={classes.empty}>
+                        Nothing found for “{search}”
+                      </Text>
+                    )}
+                    <Combobox.Options>
+                      <div
+                        className={classes.virtual}
+                        style={
+                          {
+                            height: virtualizer.getTotalSize() + GRID_PADDING * 2,
+                            '--icon-columns': columns,
+                          } as React.CSSProperties
+                        }
+                      >
+                        {virtualizer.getVirtualItems().map((item) => {
+                          const row = grid.rows[item.index];
+                          return (
+                            <div
+                              key={item.key}
+                              className={row.kind === 'header' ? classes.sectionLabel : classes.row}
+                              style={{ transform: `translateY(${item.start}px)` }}
+                            >
+                              {row.kind === 'header'
+                                ? row.label
+                                : grid.icons
+                                    .slice(row.start, row.start + row.count)
+                                    .map((entry, offset) => {
+                                      const index = row.start + offset;
+                                      const Icon = getIcon(icons, entry);
+                                      return (
+                                        <Combobox.Option
+                                          key={`${entry.style}-${entry.name}`}
+                                          value={`${entry.style}-${entry.name}`}
+                                          id={
+                                            index < grid.resultsStart
+                                              ? `project-icon-recent-${index}`
+                                              : `project-icon-${style}-${entry.name}`
+                                          }
+                                          className={classes.option}
+                                          aria-label={
+                                            index < grid.resultsStart
+                                              ? `${iconLabel(entry.name)} (${entry.style})`
+                                              : iconLabel(entry.name)
+                                          }
+                                          title={iconLabel(entry.name)}
+                                          selected={index === highlighted}
+                                          active={index === activeIndex}
+                                          onMouseEnter={() => setHovered(index)}
+                                          onClick={() => pick(entry)}
+                                        >
+                                          {Icon && <Icon size={20} stroke={1.5} aria-hidden />}
+                                        </Combobox.Option>
+                                      );
+                                    })}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </Combobox.Options>
+                  </Combobox.ScrollArea>
+                )}
+                {icons && grid.icons.length > 0 && (
+                  <Text size="xs" className={classes.iconName} aria-live="polite">
+                    {hovered >= 0 || highlighted >= 0
+                      ? iconLabel(grid.icons[hovered >= 0 ? hovered : highlighted].name)
+                      : 'Hover or use arrow keys to preview a name'}
+                  </Text>
+                )}
+              </div>
+            </FocusTrap>
+          </Combobox.Dropdown>
+        </Combobox>
+        <div>
+          <Text size="sm" fw={600}>
+            Selected value
+          </Text>
+          <pre className={classes.json}>{JSON.stringify(value, null, 2)}</pre>
+        </div>
+      </Stack>
+    </div>
   );
 }

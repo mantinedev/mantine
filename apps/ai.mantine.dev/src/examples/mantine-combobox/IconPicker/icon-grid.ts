@@ -1,89 +1,79 @@
-import type { IconEntry } from './icon-data';
+import type { IconValue } from './icons';
 
 export type GridRow =
   | { kind: 'header'; label: string }
-  | { kind: 'cells'; start: number; count: number; group: 'recent' | 'all' };
+  | { kind: 'icons'; start: number; count: number };
 
-export interface IconGrid {
-  /** Every cell in navigation order: recent icons first, then the results */
-  cells: IconEntry[];
-  rows: GridRow[];
-  /** Index of the row that holds each cell */
-  cellRows: number[];
-  /** Index of the first cell of the results, after the recent row */
-  resultsStart: number;
-}
-
-export function buildIconGrid(
-  results: IconEntry[],
-  recent: IconEntry[],
-  columns: number
-): IconGrid {
-  const cells: IconEntry[] = [];
+export function createGrid(results: IconValue[], recent: IconValue[], columns: number) {
+  const icons: IconValue[] = [];
   const rows: GridRow[] = [];
-  const cellRows: number[] = [];
+  const iconRows: number[] = [];
+  const rowOffsets: number[] = [];
+  let offset = 0;
 
-  const addCells = (entries: IconEntry[], group: 'recent' | 'all') => {
-    for (let offset = 0; offset < entries.length; offset += columns) {
-      const chunk = entries.slice(offset, offset + columns);
+  const addRow = (row: GridRow) => {
+    rowOffsets.push(offset);
+    rows.push(row);
+    offset += row.kind === 'header' ? 28 : 44;
+  };
+
+  const addIcons = (items: IconValue[]) => {
+    for (let start = 0; start < items.length; start += columns) {
+      const chunk = items.slice(start, start + columns);
       const rowIndex = rows.length;
-      rows.push({ kind: 'cells', start: cells.length, count: chunk.length, group });
-      for (const entry of chunk) {
-        cells.push(entry);
-        cellRows.push(rowIndex);
-      }
+      addRow({ kind: 'icons', start: icons.length, count: chunk.length });
+      icons.push(...chunk);
+      iconRows.push(...chunk.map(() => rowIndex));
     }
   };
 
-  if (recent.length > 0) {
-    rows.push({ kind: 'header', label: 'Recent' });
-    addCells(recent, 'recent');
-    rows.push({ kind: 'header', label: 'All icons' });
+  if (recent.length) {
+    addRow({ kind: 'header', label: 'Recent' });
+    addIcons(recent);
+    addRow({ kind: 'header', label: 'All icons' });
   }
 
-  const resultsStart = cells.length;
-  addCells(results, 'all');
+  const resultsStart = icons.length;
+  addIcons(results);
 
-  return { cells, rows, cellRows, resultsStart };
+  return { icons, rows, iconRows, rowOffsets, resultsStart };
 }
 
-type CellsRow = Extract<GridRow, { kind: 'cells' }>;
-
-export type GridMove = 'left' | 'right' | 'up' | 'down' | 'pageUp' | 'pageDown' | 'first' | 'last';
-
-/** Next highlighted cell; up and down keep the column, clamped to the length of a shorter row */
-export function moveInGrid(grid: IconGrid, index: number, move: GridMove, pageRows: number) {
-  const last = grid.cells.length - 1;
-
+export function moveInGrid(
+  grid: ReturnType<typeof createGrid>,
+  index: number,
+  key: string,
+  pageRows: number
+) {
+  const last = grid.icons.length - 1;
   if (last < 0) {
     return -1;
   }
-
-  if (index < 0 || index > last) {
-    return move === 'last' ? last : 0;
+  if (key === 'Home') {
+    return 0;
+  }
+  if (key === 'End') {
+    return last;
+  }
+  if (index < 0) {
+    return 0;
+  }
+  if (key === 'ArrowLeft') {
+    return Math.max(0, index - 1);
+  }
+  if (key === 'ArrowRight') {
+    return Math.min(last, index + 1);
   }
 
-  switch (move) {
-    case 'left':
-      return Math.max(index - 1, 0);
-    case 'right':
-      return Math.min(index + 1, last);
-    case 'first':
-      return 0;
-    case 'last':
-      return last;
+  const iconRows = grid.rows.flatMap((row, rowIndex) => (row.kind === 'icons' ? [rowIndex] : []));
+  const current = iconRows.indexOf(grid.iconRows[index]);
+  const direction = key === 'ArrowUp' || key === 'PageUp' ? -1 : 1;
+  const distance = key === 'PageUp' || key === 'PageDown' ? pageRows : 1;
+  const targetRow =
+    grid.rows[iconRows[Math.max(0, Math.min(iconRows.length - 1, current + direction * distance))]];
+  const currentRow = grid.rows[grid.iconRows[index]];
+  if (targetRow.kind !== 'icons' || currentRow.kind !== 'icons') {
+    return index;
   }
-
-  const delta = move === 'up' ? -1 : move === 'down' ? 1 : move === 'pageUp' ? -pageRows : pageRows;
-  const cellRowIndexes = grid.rows.flatMap((row, rowIndex) =>
-    row.kind === 'cells' ? [rowIndex] : []
-  );
-  const currentRowIndex = grid.cellRows[index];
-  const currentRow = grid.rows[currentRowIndex] as CellsRow;
-  const column = index - currentRow.start;
-  const position = cellRowIndexes.indexOf(currentRowIndex);
-  const targetPosition = Math.min(Math.max(position + delta, 0), cellRowIndexes.length - 1);
-  const targetRow = grid.rows[cellRowIndexes[targetPosition]] as CellsRow;
-
-  return targetRow.start + Math.min(column, targetRow.count - 1);
+  return targetRow.start + Math.min(index - currentRow.start, targetRow.count - 1);
 }

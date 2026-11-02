@@ -1,66 +1,112 @@
+.page {
+  max-width: 560px;
+  margin: 60px auto;
+  padding: 0 20px;
+}
+
+.trigger {
+  width: 100%;
+}
+
+.dropdown {
+  min-width: 0;
+}
+
 .controls {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
-  padding: 4px 4px var(--mantine-spacing-xs);
+  padding: 4px 4px 8px;
 }
 
-.loader {
-  display: flex;
-  justify-content: center;
-  padding: var(--mantine-spacing-xl) 0;
+.search :global(.mantine-Combobox-search) {
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+
+  &:focus {
+    border-color: var(--mantine-primary-color-filled);
+  }
 }
 
-.empty {
-  padding-block: var(--mantine-spacing-lg);
+.viewport {
+  min-width: 0;
 }
 
-.grid {
+.virtual {
   position: relative;
 }
 
-.virtualRow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-}
-
 .row {
+  position: absolute;
+  top: 4px;
+  left: 4px;
   display: grid;
-  grid-template-columns: repeat(8, 40px);
+  width: calc(100% - 8px);
+  height: 44px;
+  grid-template-columns: repeat(var(--icon-columns), minmax(0, 1fr));
   gap: 4px;
-  padding-inline: 4px;
 }
 
 .sectionLabel {
-  padding: 8px 4px 4px;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(100% - 8px);
+  height: 28px;
+  padding: 6px 4px 0;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
 }
 
-.cell {
+.option {
+  display: grid;
+  min-width: 0;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.option[data-combobox-active] {
+  outline: 1px solid var(--mantine-primary-color-filled);
+  outline-offset: -1px;
+}
+
+.option[data-combobox-selected] {
+  color: white;
+}
+
+.empty,
+.loading {
+  padding: 18px 12px;
+}
+
+.empty {
+  text-align: center;
+}
+
+.iconName {
+  padding: 7px 12px;
+}
+
+.loading {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
+  gap: 8px;
+}
+
+.json {
+  margin: 6px 0 0;
+  padding: 12px;
+  background: var(--mantine-color-sunken);
+  border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-text);
-  cursor: pointer;
+}
 
-  &:hover {
-    background-color: var(--mantine-color-default-hover);
-  }
-
-  /* the icon that holds the current value */
-  &[data-active] {
-    outline: 1px solid var(--mantine-primary-color-filled);
-    outline-offset: -1px;
-  }
-
-  /* keyboard highlight */
-  &[data-highlighted] {
-    background-color: var(--mantine-primary-color-filled);
-    color: var(--mantine-primary-color-contrast);
+@media (max-width: 600px) {
+  .page {
+    margin: 24px auto;
   }
 }

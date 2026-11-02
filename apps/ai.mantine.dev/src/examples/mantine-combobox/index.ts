@@ -76,7 +76,7 @@ Value:
 
 Write tests for the component.`,
     component: dynamic(() =>
-      import('./IconPicker/ProjectIconSettings').then((module) => module.ProjectIconSettings)
+      import('./IconPicker/IconPicker').then((module) => module.ProjectIconSettings)
     ),
     loadCode: () => import('./IconPicker/code.json'),
   },

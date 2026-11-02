@@ -1,379 +1,314 @@
-import { icons, type Icon } from '@tabler/icons-react';
-import { render, screen, userEvent, waitFor, within } from '@test-utils';
-import { buildIconSet, type IconValue } from './icon-data';
-import { IconPicker } from './IconPicker';
-import { ProjectIconSettings } from './ProjectIconSettings';
+import { fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
+import { ProjectIconSettings } from './IconPicker';
 
-const COLUMNS = 8;
-// The grid viewport is 7 rows tall (44px each)
-const VIEWPORT_HEIGHT = 308;
-const PAGE_ROWS = 7;
-const { outline } = buildIconSet(icons as Record<string, Icon>);
-const ROCKET: IconValue = { name: 'Rocket', style: 'outline' };
-
-function renderPicker(props: { defaultValue?: IconValue | null } = {}) {
-  const onChange = jest.fn();
-  render(<IconPicker label="Project icon" onChange={onChange} {...props} />);
-  return { onChange, trigger: screen.getByRole('textbox', { name: 'Project icon' }) };
+function setup() {
+  const user = userEvent.setup();
+  render(<ProjectIconSettings />);
+  return user;
 }
 
-type User = ReturnType<typeof userEvent.setup>;
-
-async function openPicker(user: User) {
+async function open(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('textbox', { name: 'Project icon' }));
-  return screen.findByRole('combobox', { name: 'Search icons' });
+  await waitFor(() => expect(screen.queryByText('Loading icons…')).not.toBeInTheDocument());
 }
 
-function highlightedOption() {
-  const search = screen.getByRole('combobox', { name: 'Search icons' });
-  const id = search.getAttribute('aria-activedescendant');
-  return id ? document.getElementById(id) : null;
-}
+const isViewport = (element: Element) => element.classList.contains('mantine-ScrollArea-viewport');
+const originalRect = HTMLElement.prototype.getBoundingClientRect;
+const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+const originalClientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+const originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+const originalScrollTo = HTMLElement.prototype.scrollTo;
 
-function recentOptions() {
-  return within(screen.getByRole('group', { name: 'Recent' })).getAllByRole('option');
-}
-
-/** Picks the icon whose name is the query, e.g. `rocket` */
-async function pickBySearch(user: User, query: string) {
-  const search = await openPicker(user);
-  await user.type(search, query);
-  await waitFor(() => {
-    expect(highlightedOption()?.getAttribute('aria-label')?.toLowerCase()).toBe(query);
+beforeAll(() => {
+  HTMLElement.prototype.getBoundingClientRect = function () {
+    return isViewport(this)
+      ? ({
+          x: 0,
+          y: 0,
+          width: 370,
+          height: 308,
+          top: 0,
+          left: 0,
+          bottom: 308,
+          right: 370,
+          toJSON: () => ({}),
+        } as DOMRect)
+      : originalRect.call(this);
+  };
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get() {
+      return isViewport(this) ? 370 : (originalClientWidth?.get?.call(this) ?? 0);
+    },
   });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get() {
+      return isViewport(this) ? 308 : (originalClientHeight?.get?.call(this) ?? 0);
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+    configurable: true,
+    get() {
+      return isViewport(this) ? 370 : (originalOffsetWidth?.get?.call(this) ?? 0);
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get() {
+      return isViewport(this) ? 308 : (originalOffsetHeight?.get?.call(this) ?? 0);
+    },
+  });
+  HTMLElement.prototype.scrollTo = function (options?: ScrollToOptions | number, y?: number) {
+    this.scrollTop = typeof options === 'number' ? y || 0 : options?.top || 0;
+  };
+});
+
+afterAll(() => {
+  HTMLElement.prototype.getBoundingClientRect = originalRect;
+  if (originalClientWidth) {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
+  }
+  if (originalClientHeight) {
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', originalClientHeight);
+  }
+  if (originalOffsetWidth) {
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalOffsetWidth);
+  }
+  if (originalOffsetHeight) {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', originalOffsetHeight);
+  }
+  HTMLElement.prototype.scrollTo = originalScrollTo;
+});
+
+beforeEach(() => localStorage.clear());
+
+it('opens with the search field focused and only visible options mounted', async () => {
+  const user = setup();
+  expect(screen.getByRole('textbox', { name: 'Project icon' })).toHaveAttribute(
+    'aria-haspopup',
+    'listbox'
+  );
+  expect(screen.getByRole('textbox', { name: 'Project icon' })).toHaveAttribute(
+    'aria-expanded',
+    'false'
+  );
+  await open(user);
+  expect(screen.getByRole('textbox', { name: 'Project icon' })).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  );
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveFocus();
+  expect(screen.getByRole('listbox')).toBeInTheDocument();
+  expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+  expect(screen.getAllByRole('option').length).toBeLessThan(200);
+  expect(document.querySelector('.mantine-Combobox-dropdown')).toHaveStyle({
+    maxWidth: 'calc(100vw - 32px)',
+  });
+  expect(screen.getByRole('listbox').closest('.mantine-ScrollArea-viewport')).toBeInTheDocument();
+});
+
+it('reveals a new keyboard row only after it leaves the viewport', async () => {
+  const user = setup();
+  await open(user);
+  const viewport = screen
+    .getByRole('listbox')
+    .closest('.mantine-ScrollArea-viewport') as HTMLDivElement;
+
+  await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+  await new Promise(requestAnimationFrame);
+  expect(viewport.scrollTop).toBe(0);
+
+  await user.keyboard('{ArrowDown}');
+  await waitFor(() => expect(viewport.scrollTop).toBe(44));
+
+  await user.keyboard('{ArrowUp}');
+  await new Promise(requestAnimationFrame);
+  expect(viewport.scrollTop).toBe(44);
+});
+
+it('finds icon names split into words and ranks names starting with the query first', async () => {
+  const user = setup();
+  await open(user);
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'arrow left');
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveAttribute(
+    'aria-activedescendant',
+    'project-icon-outline-ArrowLeft'
+  );
+  expect(screen.getByRole('option', { name: 'Arrow Left' })).toBeInTheDocument();
+});
+
+it('picks a highlighted icon with Enter and displays its value', async () => {
+  const user = setup();
+  await open(user);
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'rocket');
   await user.keyboard('{Enter}');
-}
-
-// jsdom has no layout: give the grid viewport a size and room to scroll
-beforeEach(() => {
-  jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(VIEWPORT_HEIGHT);
-  jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(360);
-  jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1_000_000);
+  expect(screen.getByText(/"name": "Rocket"/)).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Project icon' })).toHaveValue('Rocket');
 });
 
-afterEach(() => {
-  jest.restoreAllMocks();
-  window.localStorage.clear();
+it('allows switching to filled icons while keeping the search focused', async () => {
+  const user = setup();
+  await open(user);
+  await user.click(screen.getByText('Filled'));
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveFocus();
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'accessible');
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveAttribute(
+    'aria-activedescendant',
+    'project-icon-filled-Accessible'
+  );
+  expect(screen.getByRole('option', { name: 'Accessible' })).toBeInTheDocument();
 });
 
-describe('trigger', () => {
-  it('shows a placeholder when no icon is selected', () => {
-    const { trigger } = renderPicker();
-    expect(trigger).toHaveValue('');
-    expect(trigger).toHaveAttribute('placeholder', 'Pick an icon');
-  });
-
-  it('shows the name of the selected icon', () => {
-    const { trigger } = renderPicker({ defaultValue: ROCKET });
-    expect(trigger).toHaveValue('Rocket');
-  });
-
-  it('shows the name of a multi-word icon as words', () => {
-    const { trigger } = renderPicker({ defaultValue: { name: 'ArrowBigLeft', style: 'filled' } });
-    expect(trigger).toHaveValue('Arrow big left');
-  });
-
-  it('clears the selected icon with the clear button', async () => {
-    const user = userEvent.setup();
-    const { trigger, onChange } = renderPicker({ defaultValue: ROCKET });
-
-    await user.click(screen.getByRole('button', { name: 'Clear icon' }));
-
-    expect(onChange).toHaveBeenLastCalledWith(null);
-    expect(trigger).toHaveValue('');
-  });
-
-  it('opens the dropdown with the keyboard', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await user.tab();
-    await user.keyboard('{ArrowDown}');
-
-    expect(await screen.findByRole('combobox', { name: 'Search icons' })).toBeInTheDocument();
-  });
+it('keeps the column when moving up from the first row', async () => {
+  const user = setup();
+  await open(user);
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'arrow left');
+  await user.keyboard('{Home}{ArrowRight}');
+  const selected = screen
+    .getByRole('textbox', { name: 'Search icons' })
+    .getAttribute('aria-activedescendant');
+  await user.keyboard('{ArrowUp}');
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveAttribute(
+    'aria-activedescendant',
+    selected
+  );
 });
 
-describe('dropdown', () => {
-  it('focuses the search field when opened', async () => {
-    renderPicker();
-    const search = await openPicker(userEvent.setup());
-    await waitFor(() => expect(search).toHaveFocus());
-  });
-
-  it('finds icons by the words of their names', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await user.type(await openPicker(user), 'arrow left');
-
-    const grid = screen.getByRole('listbox', { name: 'Icons' });
-    expect(within(grid).getByRole('option', { name: 'Arrow left' })).toBeInTheDocument();
-    expect(within(grid).getByRole('option', { name: 'Arrow big left' })).toBeInTheDocument();
-  });
-
-  it('lists names that start with the query first', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await user.type(await openPicker(user), 'Arrow Left');
-
-    const options = within(screen.getByRole('listbox', { name: 'Icons' })).getAllByRole('option');
-    expect(options[0]).toHaveAccessibleName('Arrow left');
-  });
-
-  it('shows only icons that have a filled version in the filled set', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-    const search = await openPicker(user);
-
-    await user.click(screen.getByRole('radio', { name: 'Filled' }));
-    await user.type(search, 'arrow left');
-
-    const grid = screen.getByRole('listbox', { name: 'Icons' });
-    expect(within(grid).getByRole('option', { name: 'Arrow big left' })).toBeInTheDocument();
-    expect(within(grid).queryByRole('option', { name: 'Arrow left' })).not.toBeInTheDocument();
-  });
-
-  it('returns focus to the search field after switching the style', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-    const search = await openPicker(user);
-
-    await user.click(screen.getByRole('radio', { name: 'Filled' }));
-
-    expect(search).toHaveFocus();
-  });
-
-  it('shows the query when nothing is found', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await user.type(await openPicker(user), 'qwertyzz');
-
-    expect(screen.getByText('Nothing found for "qwertyzz"')).toBeInTheDocument();
-  });
-
-  it('renders only the visible rows of the grid', async () => {
-    renderPicker();
-    await openPicker(userEvent.setup());
-
-    const options = within(screen.getByRole('listbox', { name: 'Icons' })).getAllByRole('option');
-    expect(options.length).toBeGreaterThan(0);
-    expect(options.length).toBeLessThan(COLUMNS * 20);
-  });
-
-  it('shows the name of the hovered icon', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await user.type(await openPicker(user), 'rocket');
-    await user.hover(screen.getByRole('option', { name: 'Rocket off' }));
-
-    expect(screen.getByText('Rocket off')).toBeInTheDocument();
-  });
-
-  it('shows the name of the highlighted icon', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await user.type(await openPicker(user), 'rocket');
-    await user.keyboard('{ArrowRight}');
-
-    expect(screen.getByText('Rocket off')).toBeInTheDocument();
-  });
+it('moves by a visible page while the search keeps focus', async () => {
+  const user = setup();
+  await open(user);
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'arrow left');
+  await user.keyboard('{Home}');
+  const selected = screen
+    .getByRole('textbox', { name: 'Search icons' })
+    .getAttribute('aria-activedescendant');
+  await user.keyboard('{PageDown}');
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveFocus();
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).not.toHaveAttribute(
+    'aria-activedescendant',
+    selected
+  );
 });
 
-describe('recent icons', () => {
-  it('shows the last picked icons above the grid, most recent first', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await pickBySearch(user, 'rocket');
-    await pickBySearch(user, 'anchor');
-    // Opening scrolls to the selected icon, Home scrolls back to the top
-    await openPicker(user);
-    await user.keyboard('{Home}');
-
-    await screen.findByRole('group', { name: 'Recent' });
-    const labels = recentOptions().map((option) => option.getAttribute('aria-label'));
-    expect(labels).toEqual(['Anchor', 'Rocket']);
-  });
-
-  it('keeps at most 8 recent icons', async () => {
-    const picked = outline.slice(1, 10).map((entry) => ({ name: entry.name, style: 'outline' }));
-    window.localStorage.setItem('icon-picker-recent', JSON.stringify(picked));
-    renderPicker();
-    const user = userEvent.setup();
-
-    await pickBySearch(user, outline[0].label.toLowerCase());
-    await openPicker(user);
-
-    expect(recentOptions()).toHaveLength(8);
-  });
-
-  it('hides the recent icons while searching', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await pickBySearch(user, 'rocket');
-    await user.type(await openPicker(user), 'anchor');
-
-    expect(screen.queryByRole('group', { name: 'Recent' })).not.toBeInTheDocument();
-  });
-
-  it('starts keyboard navigation in the recent row', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await pickBySearch(user, 'rocket');
-    await openPicker(user);
-    await user.keyboard('{Home}');
-
-    expect(highlightedOption()).toBe(recentOptions()[0]);
-  });
+it('drops the offscreen highlight after manually scrolling the grid', async () => {
+  const user = setup();
+  await open(user);
+  const input = screen.getByRole('textbox', { name: 'Search icons' });
+  const viewport = screen
+    .getByRole('listbox')
+    .closest('.mantine-ScrollArea-viewport') as HTMLDivElement;
+  await new Promise(requestAnimationFrame);
+  await new Promise(requestAnimationFrame);
+  viewport.scrollTop = 1500;
+  fireEvent.scroll(viewport);
+  expect(input).not.toHaveAttribute('aria-activedescendant');
+  await user.keyboard('{Enter}');
+  expect(screen.getByText('null')).toBeInTheDocument();
 });
 
-describe('keyboard', () => {
-  it('keeps focus in the search field while the arrows move the highlight', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-    const search = await openPicker(user);
-
-    await user.keyboard('{ArrowDown}{ArrowRight}');
-
-    expect(search).toHaveFocus();
-  });
-
-  it('highlights the first icon when opened without a value', async () => {
-    renderPicker();
-    await openPicker(userEvent.setup());
-
-    await waitFor(() => expect(highlightedOption()).toHaveAccessibleName(outline[0].label));
-  });
-
-  it('moves the highlight by one cell with the left and right arrows', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-    await openPicker(user);
-
-    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowLeft}');
-
-    expect(highlightedOption()).toHaveAccessibleName(outline[1].label);
-  });
-
-  it('moves by one row and keeps the column with the up and down arrows', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-    await openPicker(user);
-
-    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowDown}{ArrowDown}');
-    expect(highlightedOption()).toHaveAccessibleName(outline[2 * COLUMNS + 2].label);
-
-    await user.keyboard('{ArrowUp}');
-    expect(highlightedOption()).toHaveAccessibleName(outline[COLUMNS + 2].label);
-  });
-
-  it('moves by one visible page with Page Down and Page Up', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-    await openPicker(user);
-
-    await user.keyboard('{ArrowRight}{PageDown}');
-    expect(highlightedOption()).toHaveAccessibleName(outline[PAGE_ROWS * COLUMNS + 1].label);
-
-    await user.keyboard('{PageUp}');
-    expect(highlightedOption()).toHaveAccessibleName(outline[1].label);
-  });
-
-  it('jumps to the last icon with End and scrolls it into view', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-    await openPicker(user);
-
-    await user.keyboard('{End}');
-
-    const last = outline[outline.length - 1];
-    await waitFor(() => expect(highlightedOption()).toHaveAccessibleName(last.label));
-  });
-
-  it('jumps to the first icon with Home', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-    await openPicker(user);
-
-    await user.keyboard('{ArrowDown}{ArrowDown}{Home}');
-
-    expect(highlightedOption()).toHaveAccessibleName(outline[0].label);
-  });
-
-  it('picks the highlighted icon with Enter', async () => {
-    const { onChange } = renderPicker();
-    const user = userEvent.setup();
-
-    await user.type(await openPicker(user), 'rocket');
-    await user.keyboard('{ArrowRight}{Enter}');
-
-    expect(onChange).toHaveBeenLastCalledWith({ name: 'RocketOff', style: 'outline' });
-  });
-
-  it('closes the dropdown after a pick', async () => {
-    renderPicker();
-    const user = userEvent.setup();
-
-    await pickBySearch(user, 'rocket');
-
-    expect(screen.queryByRole('combobox', { name: 'Search icons' })).not.toBeInTheDocument();
-  });
-
-  it('closes the dropdown with Escape without changing the value', async () => {
-    const { onChange, trigger } = renderPicker({ defaultValue: ROCKET });
-    const user = userEvent.setup();
-
-    await user.type(await openPicker(user), 'anchor');
-    await user.keyboard('{Escape}');
-
-    expect(screen.queryByRole('combobox', { name: 'Search icons' })).not.toBeInTheDocument();
-    expect(onChange).not.toHaveBeenCalled();
-    expect(trigger).toHaveValue('Rocket');
-  });
-
-  it('highlights the selected icon when opened', async () => {
-    const last = outline[outline.length - 1];
-    renderPicker({ defaultValue: { name: last.name, style: 'outline' } });
-
-    await openPicker(userEvent.setup());
-
-    await waitFor(() => expect(highlightedOption()).toHaveAccessibleName(last.label));
-  });
-
-  it('switches to the style of the selected icon when opened', async () => {
-    renderPicker({ defaultValue: { name: 'ArrowBigLeft', style: 'filled' } });
-
-    await openPicker(userEvent.setup());
-
-    expect(screen.getByRole('radio', { name: 'Filled' })).toBeChecked();
-  });
+it('shows a query-specific empty state', async () => {
+  const user = setup();
+  await open(user);
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'zzzx');
+  expect(screen.getByText('Nothing found for “zzzx”')).toBeInTheDocument();
 });
 
-describe('project icon setting', () => {
-  it('shows null as the value when no icon is selected', () => {
-    render(<ProjectIconSettings />);
-    expect(screen.getByLabelText('Project icon value')).toHaveTextContent('null');
-  });
+it('returns to the first option after clearing a no-match search from a scrolled grid', async () => {
+  const user = setup();
+  await open(user);
+  const input = screen.getByRole('textbox', { name: 'Search icons' });
+  const viewport = screen
+    .getByRole('listbox')
+    .closest('.mantine-ScrollArea-viewport') as HTMLDivElement;
+  viewport.scrollTop = 1500;
+  await user.type(input, 'zzzx');
+  expect(screen.getByText('Nothing found for “zzzx”')).toBeInTheDocument();
+  expect(viewport.isConnected).toBe(true);
+  await user.clear(input);
+  expect(viewport.scrollTop).toBe(0);
+  expect(input).toHaveAttribute('aria-activedescendant', 'project-icon-outline-123');
+  await user.keyboard('{Enter}');
+  expect(screen.getByText(/"name": "123"/)).toBeInTheDocument();
+});
 
-  it('shows the picked icon with its style as JSON', async () => {
-    render(<ProjectIconSettings />);
-    const user = userEvent.setup();
+it('keeps the latest choice in the recent row and clears the selected value', async () => {
+  const user = setup();
+  await open(user);
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'rocket');
+  await user.keyboard('{Enter}');
+  await open(user);
+  await user.keyboard('{Home}');
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveAttribute(
+    'aria-activedescendant',
+    'project-icon-recent-0'
+  );
+  await user.keyboard('{ArrowDown}{ArrowUp}{Enter}');
+  expect(screen.getByRole('textbox', { name: 'Project icon' })).toHaveValue('Rocket');
+  await open(user);
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Clear icon' }));
+  expect(screen.getByText('null')).toBeInTheDocument();
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+});
 
-    const search = await openPicker(user);
-    await user.click(screen.getByRole('radio', { name: 'Filled' }));
-    await user.type(search, 'arrow big left');
-    await user.keyboard('{Enter}');
+it('keeps focus on the style control when changing it with arrow keys', async () => {
+  const user = setup();
+  await open(user);
+  await user.tab();
+  expect(screen.getByRole('radio', { name: 'Outline' })).toHaveFocus();
+  await user.keyboard('{ArrowRight}');
+  expect(screen.getByRole('radio', { name: 'Filled' })).toHaveFocus();
+  expect(screen.getByRole('radio', { name: 'Filled' })).toBeChecked();
+  await user.keyboard('{ArrowLeft}');
+  expect(screen.getByRole('radio', { name: 'Outline' })).toHaveFocus();
+});
 
-    expect(JSON.parse(screen.getByLabelText('Project icon value').textContent!)).toEqual({
-      name: 'ArrowBigLeft',
-      style: 'filled',
-    });
-  });
+it('keeps a recent filled icon navigable while the outline filter is selected', async () => {
+  localStorage.setItem(
+    'project-icon-picker:recent',
+    JSON.stringify([{ name: 'Rocket', style: 'filled' }])
+  );
+  const user = setup();
+  await open(user);
+  expect(screen.getByRole('option', { name: 'Rocket (filled)' })).toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: 'Outline' })).toBeChecked();
+  await user.keyboard('{Home}{Enter}');
+  expect(screen.getByText(/"style": "filled"/)).toBeInTheDocument();
+});
+
+it('restores the selected icon and its name when the picker reopens', async () => {
+  const user = setup();
+  await open(user);
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'rocket');
+  await user.keyboard('{Enter}');
+  await open(user);
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveAttribute(
+    'aria-activedescendant',
+    'project-icon-outline-Rocket'
+  );
+  expect(screen.getByText('Rocket', { selector: '[aria-live="polite"]' })).toBeInTheDocument();
+});
+
+it('shows a hovered icon name without changing the keyboard highlight', async () => {
+  const user = setup();
+  await open(user);
+  await user.hover(screen.getByRole('option', { name: '12 Hours' }));
+  expect(screen.getByText('12 Hours', { selector: '[aria-live="polite"]' })).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Search icons' })).toHaveAttribute(
+    'aria-activedescendant',
+    'project-icon-outline-123'
+  );
+});
+
+it('closes on Escape without changing the chosen icon', async () => {
+  const user = setup();
+  await open(user);
+  await user.type(screen.getByRole('textbox', { name: 'Search icons' }), 'rocket');
+  await user.keyboard('{Enter}');
+  await open(user);
+  await user.keyboard('{Escape}');
+  expect(screen.getByText(/"name": "Rocket"/)).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Project icon' })).toHaveFocus();
 });
