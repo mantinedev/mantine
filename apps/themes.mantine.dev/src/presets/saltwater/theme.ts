@@ -239,6 +239,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--sw-land': '#0f3f4d',
       '--sw-land-edge': '#17566a',
       '--sw-paper': '#f4f1ea',
+      '--sw-paper-well': '#ffffff',
       '--sw-stamp-ground': '#0c242c',
       '--sw-postmark': 'var(--mantine-color-postmark-4)',
       '--sw-postmark-blend': 'normal',

@@ -114,6 +114,7 @@
   margin-top: calc(var(--mantine-spacing-sm) * 1.5);
   border: 0;
   background: var(--sw-paper-well);
+  box-shadow: inset 0 0 0 1px light-dark(transparent, var(--sw-paper-line));
 
   & label {
     height: 36px;
