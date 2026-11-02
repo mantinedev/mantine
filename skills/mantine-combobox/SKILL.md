@@ -197,6 +197,12 @@ colors, sizes and the input + button row come from there.
   an effect keyed on the text (the new options exist only after the next render):
   `useEffect(() => { if (!combobox.dropdownOpened) return; isComplete(text) ?
   combobox.resetSelectedOption() : combobox.selectFirstOption(); }, [text])`.
+- **An explicit drill-down keeps keyboard navigation continuous.** When ArrowRight picks a folder
+  and replaces its options with its children, highlight the first child after the new list renders
+  so another ArrowRight can continue without ArrowDown. Treat this as a one-shot exception to the
+  complete-value rule above, then clear the drill-down intent. Directly typing or focusing a
+  complete path still leaves nothing highlighted so Enter saves and Tab leaves the field; an empty
+  child list has nothing to highlight.
 - **Enter is never ignored silently.** An input that cannot commit what was typed (a date parser,
   a picker with a fixed list) takes the highlighted suggestion on Enter, or shows the error it
   would show on blur. Typed text that does nothing on Enter while suggestions are visible reads
