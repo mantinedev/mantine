@@ -1,10 +1,10 @@
 @keyframes slide {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: rotate(2deg) translate3d(0, 0, 0);
   }
 
   100% {
-    transform: translate3d(0, -2076px, 0); /* The image width */
+    transform: rotate(2deg) translate3d(0, -2076px, 0);
   }
 }
 
@@ -30,14 +30,15 @@
 }
 
 .image {
-  height: calc(2052px * 3);
+  height: calc(2076px * 3);
   position: absolute;
   width: 1000px;
-  background-size: contain;
+  background-size: 100% 2076px;
   z-index: 1;
-  right: 0;
+  right: -40px;
   top: 0;
   background-repeat: repeat-y;
+  transform-origin: top right;
   animation: slide 120s linear infinite;
 
   @mixin smaller-than $mantine-breakpoint-md {
@@ -56,7 +57,7 @@
   z-index: 2;
   background: linear-gradient(
     -95deg,
-    alpha(var(--mantine-color-body), 0.5) 0%,
+    alpha(var(--mantine-color-body), 0.15) 0%,
     var(--mantine-color-body) 60%
   );
 }
