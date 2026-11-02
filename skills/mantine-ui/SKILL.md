@@ -88,7 +88,9 @@ component you are about to use, then write the UI.
 - **Collected values are pills inside the input.** Several dates are
   `DatePickerInput type="multiple" valueDisplay="pills"`; keys and tags picked elsewhere live in
   a `PillsInput`-based input (no `leftSection` icon in front of the pills; Backspace removes
-  the last pill whole); never bordered rows with trash icons. See [inputs](references/components/inputs.md#values-collected-one-at-a-time).
+  the last pill whole). Keep its size and height the same as `MultiSelect` (no custom minimum
+  height); use `Input.ClearButton`, not `ActionIcon`, to clear it from `rightSection`. Never
+  bordered rows with trash icons. See [inputs](references/components/inputs.md#values-collected-one-at-a-time).
 - **Dates are typed first.** `MaskedDateInput` for a single date and `MaskedDateInput withTime`
   for a moment; `DatePickerInput` only for dates found by browsing a calendar and for ranges
   (two months from `sm` up, one on phones: `numberOfColumns={useMatches({ base: 1, sm: 2 })}`);

@@ -179,6 +179,10 @@ attendees) shows what was collected inside the input, as compactly as the input 
 - A `PillsInput` has no `leftSection` icon (no search icon in front of the pills): the pills
   start at the input's edge. Backspace in the empty text part removes the last pill whole, like
   `MultiSelect`; it never turns the pill back into editable text.
+- Match `MultiSelect` sizing for pill-based fields: use the same `size` and let `PillsInput`
+  determine the field height, including when pills wrap. Do not add a custom `min-height`.
+  For a clear action in `rightSection`, use `Input.ClearButton` instead of `ActionIcon`;
+  stop click propagation if the field itself opens a picker or dropdown on click.
 - Never a stack of bordered `Surface` rows with a trash `ActionIcon` for values that have no
   fields of their own: such rows are taller than the input above them, and five skipped dates
   become a card taller than the rest of the form. Bordered rows are for items with several fields
