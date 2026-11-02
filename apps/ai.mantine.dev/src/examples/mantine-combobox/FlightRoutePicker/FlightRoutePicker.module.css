@@ -1,16 +1,150 @@
-.route {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--mantine-spacing-md);
-  align-items: start;
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--mantine-spacing-xs);
-  }
+.page {
+  min-height: 100vh;
+  padding: clamp(40px, 8vw, 112px) 24px 48px;
+  background: light-dark(#f8f7f4, #15191e);
+  color: var(--mantine-color-text);
 }
 
-.field {
-  flex: 1;
+.layout {
+  max-width: 940px;
+  margin: 0 auto;
+}
+
+.intro {
+  max-width: 620px;
+  margin-bottom: 36px;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mantine-primary-color-filled);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.intro h1 {
+  margin: 14px 0 8px;
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.lead {
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.form {
+  padding: 28px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: 14px;
+  background: var(--mantine-color-surface-page);
+  box-shadow: 0 12px 32px light-dark(rgb(17 24 39 / 4%), rgb(0 0 0 / 12%));
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.swap {
+  margin-top: 26px;
+}
+
+.dropdown {
+  max-width: calc(100vw - 32px);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+}
+
+.optionIcon {
+  flex: none;
+}
+
+.optionCopy {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  gap: 2px;
+}
+
+.optionTitle {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionSubtitle {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option[data-combobox-selected] .optionSubtitle {
+  color: inherit;
+}
+
+.output {
+  margin-top: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: 10px;
+  background: var(--mantine-color-surface-page);
+}
+
+.output pre {
+  margin: 0;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.footnote {
+  margin-top: 24px;
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .page {
+    padding: 48px 16px;
+  }
+
+  .form {
+    padding: 20px;
+  }
+
+  .fields {
+    grid-template-columns: minmax(0, 1fr) 36px;
+    gap: 8px;
+  }
+
+  .fields > :first-child,
+  .fields > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .swap {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+    transform: rotate(90deg);
+  }
+
+  .footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }
