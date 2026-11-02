@@ -231,10 +231,29 @@ colors, sizes and the input + button row come from there.
 - **The current value is marked without tints.** The `active` option gets a check icon in a list
   and a `1px solid var(--mantine-primary-color-filled)` outline in a grid; never a `-light`
   background (`--mantine-primary-color-light` is the banned `light` variant in CSS form).
-- **Controls in the dropdown keep focus in the search field when clicked.**
+- **A virtualized grid uses `Combobox.ScrollArea`, a bounded dropdown and minimal reveal scrolling.**
+  Pass its viewport to the virtualizer with `viewportRef`, set `mah`, and keep that viewport mounted
+  through empty searches. Give the dropdown an explicit width for the grid instead of `width="target"`;
+  cap it against the screen with `Combobox.Dropdown`'s `maxWidth`. On keyboard movement, scroll only
+  when the highlighted cell is outside the actual viewport: bring the next row just into view at
+  the bottom (or the previous row at the top), rather than calling `scrollToIndex` on every key.
+  `scrollToIndex({ align: 'auto' })` can move the entire grid on every Arrow Down, keeping the
+  highlight stuck in the first visible row. See [Virtualized list](references/patterns.md#virtualized-list).
+- **An icon picker stays compact and navigable across sections.** Within a roughly 376px dropdown,
+  prefer eight 40px cells per row with 4px gaps and icons no larger than 20px. Keep recently picked
+  icons in the same scrollable listbox and keyboard order as search results, with section labels
+  instead of separate buttons and dividing borders. Preserve each recent icon's style, even when
+  the selected style filter differs. Keep the search and style controls together without a divider,
+  center the empty state, and use a subtle outline only for the current value. Put a search icon
+  inside an outlined search field and the clear control inside the button-like input target. The
+  default `Combobox.Search` has edge-to-edge styling: override its input element (not merely its
+  wrapper) when the controls should be inset and the search field fully bordered. See
+  [Clear button](references/patterns.md#clear-button) for a trigger that does not reopen on clear.
+- **Controls in the dropdown keep focus in the search field when clicked, but not on keyboard changes.**
   `onMouseDown={(event) => event.preventDefault()}` is enough for buttons, not for controls built
   on labels and inputs (`SegmentedControl`, `Chip`, `Checkbox`): clicking a label focuses its
-  input anyway. Also call `combobox.focusSearchInput()` in their `onChange`.
+  input anyway. Refocus search after pointer changes, but allow Arrow Left/Right on a focused
+  `SegmentedControl` to change its value without moving focus away from its radio inputs.
 - **A dropdown with controls besides the options traps focus.** When the keyboard user must reach
   something other than the search field and the options (a style switch, tabs, filters), Tab
   would otherwise move focus out of the dropdown and leave it open behind the page. Wrap the
@@ -244,11 +263,22 @@ colors, sizes and the input + button row come from there.
   (`closeDropdown()` in the search field's `onBlur`).
 
   ```tsx
+  const pointerChange = useRef(false);
+
   <Combobox.Dropdown>
     <FocusTrap active={combobox.dropdownOpened}>
       <div>
         <Combobox.Search />
-        <SegmentedControl data={STYLES} onChange={(next) => { setStyle(next); combobox.focusSearchInput(); }} />
+        <SegmentedControl
+          data={STYLES}
+          onPointerDownCapture={() => { pointerChange.current = true; }}
+          onKeyDownCapture={() => { pointerChange.current = false; }}
+          onChange={(next) => {
+            setStyle(next);
+            if (pointerChange.current) combobox.focusSearchInput();
+            pointerChange.current = false;
+          }}
+        />
         <Combobox.Options>{/* … */}</Combobox.Options>
       </div>
     </FocusTrap>
@@ -297,4 +327,3 @@ If the references do not cover what you need, do not guess:
 
 - If the Mantine MCP server (`@mantine/mcp-server`) is connected, use `search_docs` and `get_item_doc`
 - Otherwise fetch `https://mantine.dev/llms.txt` and open the Combobox page. More than 50 complete examples are at `https://mantine.dev/combobox/`
-

@@ -264,6 +264,39 @@ const rightSection = value ? (
 />
 ```
 
+For a button-like, read-only input target, keep the clear button inside its right section rather
+than next to the field. Stop its click from reaching the target's dropdown toggle, and leave the
+right section interactive only while the clear button is present:
+
+```tsx
+<Combobox.Target withAriaAttributes={false} withKeyboardNavigation={false}>
+  <InputBase
+    readOnly
+    pointer
+    value={value?.name ?? ''}
+    placeholder="Pick an icon"
+    onClick={() => combobox.toggleDropdown()}
+    rightSection={value ? (
+      <Input.ClearButton
+        aria-label="Clear icon"
+        onClick={(event) => {
+          event.stopPropagation();
+          setValue(null);
+        }}
+      />
+    ) : <Combobox.Chevron />}
+    rightSectionPointerEvents={value ? 'all' : 'none'}
+  />
+</Combobox.Target>
+```
+
+Make the read-only target keyboard-operable too: Enter, Space and Arrow Down open the dropdown;
+Backspace and Delete may clear an existing value. The search inside the dropdown takes focus on
+open. For an inset search field, `className` on `Combobox.Search` applies to its wrapper, while the
+edge-to-edge margin, width and missing top border belong to `.mantine-Combobox-search` on the input.
+Style that descendant with `width: 100%`, `margin: 0`, and a complete border and radius; keep the
+search and style controls together without a separator.
+
 ---
 
 ## Form integration (hidden input)
@@ -618,11 +651,22 @@ function Demo({ data }: { data: { value: string; label: string }[] }) {
     overscan: 5,
   });
 
+  function revealIndex(index: number) {
+    if (!scrollParent) return;
+    const top = index * ITEM_HEIGHT;
+    const bottom = top + ITEM_HEIGHT;
+    if (top < scrollParent.scrollTop) {
+      scrollParent.scrollTop = top;
+    } else if (bottom > scrollParent.scrollTop + scrollParent.clientHeight) {
+      scrollParent.scrollTop = bottom - scrollParent.clientHeight;
+    }
+  }
+
   const combobox = useVirtualizedCombobox({
     onDropdownOpen: () => {
       if (activeOptionIndex !== -1) {
         setSelectedOptionIndex(activeOptionIndex);
-        requestAnimationFrame(() => virtualizer.scrollToIndex(activeOptionIndex, { align: 'auto' }));
+        requestAnimationFrame(() => revealIndex(activeOptionIndex));
       }
     },
     totalOptionsCount: data.length,
@@ -632,7 +676,7 @@ function Demo({ data }: { data: { value: string; label: string }[] }) {
     setSelectedOptionIndex: (index) => {
       setSelectedOptionIndex(index);
       if (index !== -1) {
-        virtualizer.scrollToIndex(index, { align: 'auto' });
+        requestAnimationFrame(() => revealIndex(index));
       }
     },
     onSelectedOptionSubmit: handleSubmit,
@@ -646,13 +690,13 @@ function Demo({ data }: { data: { value: string; label: string }[] }) {
   }
 
   return (
-    <Combobox store={combobox} resetSelectionOnOptionHover={false} keepMounted>
+    <Combobox store={combobox} width={320} resetSelectionOnOptionHover={false} keepMounted>
       <Combobox.Target targetType="button">
         <InputBase component="button" type="button" pointer onClick={() => combobox.toggleDropdown()}>
           {value || <Input.Placeholder>Pick a value</Input.Placeholder>}
         </InputBase>
       </Combobox.Target>
-      <Combobox.Dropdown>
+      <Combobox.Dropdown style={{ maxWidth: 'calc(100vw - 32px)' }}>
         <Combobox.ScrollArea
           mah={220}
           viewportProps={{ tabIndex: -1 }}
@@ -691,9 +735,25 @@ function Demo({ data }: { data: { value: string; label: string }[] }) {
 ```
 
 - 9.x: no `Combobox.ScrollArea`, use `<ScrollArea.Autosize mah={220} type="scroll" viewportRef={setScrollParent}>` inside `Combobox.Options`.
-- `keepMounted` keeps the scroll element in the DOM so that `scrollToIndex` works when the dropdown opens.
+- `keepMounted` keeps the scroll element in the DOM so a selected value can be revealed when the dropdown opens.
+- For a virtualized grid, calculate `top` and `bottom` from the cell's row index, row height and
+  any grid padding. Compare those bounds with `viewport.scrollTop` and `viewport.clientHeight`;
+  leave scroll position alone while the cell is visible. When it leaves below, scroll only enough
+  to reveal that row at the bottom; when it leaves above, reveal it at the top. Do not rely on
+  `scrollToIndex({ align: 'auto' })` for each arrow press: it can align every row at the top.
+- For an icon grid with a recent section, build one keyboard index across recent and result cells.
+  Render section headings as non-options inside the same virtualized `Combobox.ScrollArea` and
+  include their heights in each row's scroll offset; `Home` starts at the first recent icon and
+  Arrow Down crosses into results without losing the column. Keep recent cells borderless like
+  result cells, and use an outline to mark the current value separately from keyboard highlight.
+  A fixed-width desktop dropdown around 376px fits eight 40px cells with 4px gaps; scale columns
+  down on narrow viewports rather than enlarging icons beyond 20px.
+- Keep the `Combobox.ScrollArea` viewport mounted while showing an empty search result, otherwise
+  clearing that query can restore an old virtualizer offset and lose the first highlight. A grid
+  needs its own bounded width rather than `width="target"`; a numeric `width` and a dropdown
+  `maxWidth` keep it usable on narrow screens.
 - With search, filter the data first and pass the filtered length as `totalOptionsCount`. After the
-  query changes, set `selectedOptionIndex` to `0` and call `virtualizer.scrollToIndex(0)`.
+  query changes, set `selectedOptionIndex` to `0` and reset the viewport's `scrollTop` to `0`.
 - When the value can be set from outside, derive `activeOptionIndex` from the value
   (`data.findIndex(...)`) instead of storing it, so that opening scrolls to the right row.
 
