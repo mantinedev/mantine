@@ -1,29 +1,61 @@
+.page {
+  max-width: 640px;
+  margin: 64px auto;
+  padding: 0 var(--mantine-spacing-md);
+}
+
+.header {
+  color: var(--mantine-color-bright);
+}
+
 .field {
+  width: 100%;
+}
+
+.saveButton {
+  align-self: flex-start;
+}
+
+.optionContent {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+.optionName {
   flex: 1;
   min-width: 0;
 }
 
-.name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.icon {
+.optionMeta {
   flex-shrink: 0;
+  font-size: var(--mantine-font-size-xs);
 }
 
-.meta {
-  flex-shrink: 0;
-}
-
-.hintSpace {
-  flex-shrink: 0;
-  width: 16px;
-}
-
-.option[data-combobox-selected] :is(.icon, .meta) {
+.option[data-combobox-selected] :is(.optionMeta, .folderIcon, .newMarker) {
   color: inherit;
+}
+
+.folderIcon {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.newMarker {
+  font-size: var(--mantine-font-size-xs);
+}
+
+.result {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-default);
+}
+
+@media (max-width: 480px) {
+  .page {
+    margin-top: var(--mantine-spacing-xl);
+  }
 }
