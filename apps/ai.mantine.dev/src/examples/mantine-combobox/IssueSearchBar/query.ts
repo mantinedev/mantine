@@ -1,240 +1,200 @@
-import dayjs from 'dayjs';
-import { Issue, LABELS, MEMBERS } from './data';
+import { addDays, FILTER_KEYS, ISSUES, LABELS, MEMBERS, type FilterKey, type Issue } from './data';
 
-export type FilterKey = 'status' | 'author' | 'assignee' | 'label' | 'priority' | 'due';
-
-export interface FilterValue {
-  value: string;
-  label: string;
-  /** Texts the typed query is matched against */
-  terms: string[];
-}
-
-export interface FilterDefinition {
-  key: FilterKey;
-  description: string;
-  /** Repeatable keys accept several tokens (OR), the others keep one token */
-  repeatable: boolean;
-  values: FilterValue[];
-}
-
-export interface Token {
+export interface FilterToken {
   key: FilterKey;
   value: string;
 }
 
 export interface SearchQuery {
-  tokens: Token[];
+  tokens: FilterToken[];
   text: string;
 }
 
-const simpleValues = (values: [string, string][]): FilterValue[] =>
-  values.map(([value, label]) => ({ value, label, terms: [value, label.toLowerCase()] }));
+const STATUSES = ['open', 'in progress', 'closed'];
+const PRIORITIES = ['urgent', 'high', 'medium', 'low'];
+const DUE_VALUES = ['today', 'this week', 'next week', 'overdue', 'none'];
+const SINGLE_KEYS: FilterKey[] = ['status', 'priority', 'due', 'author'];
 
-const memberValues: FilterValue[] = MEMBERS.map((member) => ({
-  value: member.username,
-  label: member.name,
-  terms: [member.username, member.name.toLowerCase()],
-}));
-
-export const FILTERS: FilterDefinition[] = [
-  {
-    key: 'status',
-    description: 'Open, in progress or closed',
-    repeatable: false,
-    values: simpleValues([
-      ['open', 'Open'],
-      ['in-progress', 'In progress'],
-      ['closed', 'Closed'],
-    ]),
-  },
-  {
-    key: 'author',
-    description: 'Team member who opened the issue',
-    repeatable: false,
-    values: memberValues,
-  },
-  {
-    key: 'assignee',
-    description: 'Team member working on the issue',
-    repeatable: true,
-    values: [
-      { value: 'none', label: 'No assignee', terms: ['none', 'no assignee'] },
-      ...memberValues,
-    ],
-  },
-  {
-    key: 'label',
-    description: 'Issue label',
-    repeatable: true,
-    values: LABELS.map((label) => ({ value: label.name, label: label.name, terms: [label.name] })),
-  },
-  {
-    key: 'priority',
-    description: 'Urgent, high, medium or low',
-    repeatable: false,
-    values: simpleValues([
-      ['urgent', 'Urgent'],
-      ['high', 'High'],
-      ['medium', 'Medium'],
-      ['low', 'Low'],
-    ]),
-  },
-  {
-    key: 'due',
-    description: 'Due date relative to today',
-    repeatable: false,
-    values: simpleValues([
-      ['today', 'Today'],
-      ['this-week', 'This week'],
-      ['next-week', 'Next week'],
-      ['overdue', 'Overdue'],
-      ['none', 'No due date'],
-    ]),
-  },
-];
-
-export function getFilter(key: string) {
-  return FILTERS.find((filter) => filter.key === key.toLowerCase());
+export function isFilterKey(value: string): value is FilterKey {
+  return FILTER_KEYS.some(({ key }) => key === value);
 }
 
-export function getFilterValue(key: FilterKey, value: string) {
-  return getFilter(key)?.values.find((item) => item.value === value);
-}
-
-/** Values of a key whose value or label contains the typed text */
-export function matchValues(filter: FilterDefinition, query: string) {
-  const search = query.trim().toLowerCase();
-  if (search === '') {
-    return filter.values;
+export function getValues(key: FilterKey) {
+  switch (key) {
+    case 'status':
+      return STATUSES;
+    case 'priority':
+      return PRIORITIES;
+    case 'due':
+      return DUE_VALUES;
+    case 'label':
+      return LABELS.map((label) => label.name);
+    case 'author':
+      return MEMBERS.map((member) => member.username);
+    case 'assignee':
+      return [...MEMBERS.map((member) => member.username), 'none'];
   }
-  const dashed = search.replace(/\s+/g, '-');
-  return filter.values.filter((item) =>
-    item.terms.some((term) => term.includes(search) || term.includes(dashed))
+}
+
+export function resolveValue(key: FilterKey, input: string) {
+  const value = input.trim().toLowerCase();
+  if (key === 'author' || key === 'assignee') {
+    return (
+      MEMBERS.find((member) => member.username === value || member.name.toLowerCase() === value)
+        ?.username ?? (key === 'assignee' && value === 'none' ? 'none' : null)
+    );
+  }
+  return getValues(key).find((option) => option === value) ?? null;
+}
+
+export function appendToken(tokens: FilterToken[], token: FilterToken) {
+  if (SINGLE_KEYS.includes(token.key)) {
+    return [...tokens.filter(({ key }) => key !== token.key), token];
+  }
+  return tokens.some(({ key, value }) => key === token.key && value === token.value)
+    ? tokens
+    : [...tokens, token];
+}
+
+export function commitFilters(query: SearchQuery, includeFinal = false): SearchQuery {
+  const extracted: FilterToken[] = [];
+  let remaining = query.text;
+  const matches = [...remaining.matchAll(/(^|\s)([a-z]+):/gi)].reverse();
+
+  for (const match of matches) {
+    const key = match[2].toLowerCase();
+    if (!isFilterKey(key)) {
+      continue;
+    }
+    const valueStart = match.index! + match[0].length;
+    const after = remaining.slice(valueStart);
+    const candidates = [
+      ...getValues(key),
+      ...(key === 'author' || key === 'assignee' ? MEMBERS.map((member) => member.name) : []),
+    ].sort((a, b) => b.length - a.length);
+    const candidate = candidates.find((value) => {
+      if (!after.toLowerCase().startsWith(value.toLowerCase())) {
+        return false;
+      }
+      const next = after[value.length];
+      if ((key === 'author' || key === 'assignee') && /^[A-Z]/.test(after)) {
+        const matchingName = MEMBERS.find((member) =>
+          member.name.toLowerCase().startsWith(after.trim().toLowerCase())
+        );
+        if (matchingName && value === matchingName.username) {
+          return false;
+        }
+      }
+      return next === undefined ? includeFinal : /\s/.test(next);
+    });
+    if (!candidate) {
+      continue;
+    }
+    const value = resolveValue(key, candidate);
+    if (!value) {
+      continue;
+    }
+    const end = valueStart + candidate.length;
+    extracted.unshift({ key, value });
+    remaining = `${remaining.slice(0, match.index!)}${remaining.slice(end)}`;
+  }
+
+  if (extracted.length === 0) {
+    return query;
+  }
+  const tokens = extracted.reduce(appendToken, query.tokens);
+  const text = remaining.replace(/\s+/g, ' ').trim();
+  return {
+    tokens,
+    text: text && tokens !== query.tokens && query.text.endsWith(' ') ? `${text} ` : text,
+  };
+}
+
+export function getContext(text: string): { key: FilterKey; value: string; start: number } | null {
+  if (/\s$/.test(text)) {
+    return null;
+  }
+  const match = [...text.matchAll(/(^|\s)([a-z]+):/gi)].at(-1);
+  if (!match || !isFilterKey(match[2].toLowerCase())) {
+    return null;
+  }
+  return {
+    key: match[2].toLowerCase() as FilterKey,
+    value: text.slice(match.index! + match[0].length),
+    start: match.index! + match[1].length,
+  };
+}
+
+export function getFreeText(text: string) {
+  const context = getContext(text);
+  const free = context ? text.slice(0, context.start) : text;
+  return free.trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+export function matchIssues(query: SearchQuery, today = new Date()) {
+  const words = getFreeText(query.text);
+  const tokensByKey = new Map<FilterKey, string[]>();
+  query.tokens.forEach(({ key, value }) =>
+    tokensByKey.set(key, [...(tokensByKey.get(key) ?? []), value])
+  );
+
+  const startOfWeek = addDays(today, -((today.getDay() + 6) % 7));
+  const nextWeek = addDays(startOfWeek, 7);
+  const followingWeek = addDays(nextWeek, 7);
+  const currentDay = addDays(today, 0).getTime();
+
+  const matchesDue = (issue: Issue, value: string) => {
+    const due = issue.dueOffset === null ? null : addDays(today, issue.dueOffset).getTime();
+    if (value === 'none') {
+      return due === null;
+    }
+    if (due === null) {
+      return false;
+    }
+    if (value === 'today') {
+      return due === currentDay;
+    }
+    if (value === 'overdue') {
+      return due < currentDay;
+    }
+    if (value === 'this week') {
+      return due >= startOfWeek.getTime() && due < nextWeek.getTime();
+    }
+    return due >= nextWeek.getTime() && due < followingWeek.getTime();
+  };
+
+  return ISSUES.filter(
+    (issue) =>
+      words.every((word) => issue.title.toLowerCase().includes(word)) &&
+      [...tokensByKey].every(([key, values]) =>
+        values.some((value) => {
+          switch (key) {
+            case 'status':
+              return issue.status === value;
+            case 'priority':
+              return issue.priority === value;
+            case 'author':
+              return issue.author === value;
+            case 'assignee':
+              return value === 'none'
+                ? issue.assignees.length === 0
+                : issue.assignees.includes(value);
+            case 'label':
+              return issue.labels.includes(value);
+            case 'due':
+              return matchesDue(issue, value);
+          }
+          return false;
+        })
+      )
   );
 }
 
-/** Splits `key:value` into its parts, or returns null when the word has no colon */
-export function splitWord(word: string) {
-  const index = word.indexOf(':');
-  if (index === -1) {
-    return null;
-  }
-  return { key: word.slice(0, index), value: word.slice(index + 1) };
-}
-
-/** Returns the token for a complete `key:value` word with a known key and value */
-export function parseToken(word: string): Token | null {
-  const parts = splitWord(word);
-  const filter = parts && getFilter(parts.key);
-  if (!parts || !filter) {
-    return null;
-  }
-  const value = filter.values.find((item) => item.value === parts.value.toLowerCase());
-  return value ? { key: filter.key, value: value.value } : null;
-}
-
-/** Adds a token: replaces the token of a single-value key, skips a repeated value */
-export function withToken(tokens: Token[], token: Token): Token[] {
-  const filter = getFilter(token.key)!;
-  if (filter.repeatable) {
-    const exists = tokens.some((item) => item.key === token.key && item.value === token.value);
-    return exists ? tokens : [...tokens, token];
-  }
-  const index = tokens.findIndex((item) => item.key === token.key);
-  if (index === -1) {
-    return [...tokens, token];
-  }
-  return tokens.map((item, i) => (i === index ? token : item));
-}
-
-/** Moves every valid `key:value` word of the text into tokens */
-export function normalizeQuery(query: SearchQuery): SearchQuery {
-  let tokens = query.tokens;
-  const words: string[] = [];
-  query.text
-    .split(/\s+/)
-    .filter(Boolean)
-    .forEach((word) => {
-      const token = parseToken(word);
-      if (token) {
-        tokens = withToken(tokens, token);
-      } else {
-        words.push(word);
-      }
-    });
-  return { tokens, text: words.join(' ') };
-}
-
-export function formatQuery(query: SearchQuery) {
-  return [...query.tokens.map((token) => `${token.key}:${token.value}`), query.text.trim()]
+export function serializeQuery(query: SearchQuery) {
+  return [
+    ...query.tokens.map(({ key, value }) => `${key}:${value.includes(' ') ? `"${value}"` : value}`),
+    query.text.trim(),
+  ]
     .filter(Boolean)
     .join(' ');
-}
-
-export function isEmptyQuery(query: SearchQuery) {
-  return query.tokens.length === 0 && query.text.trim() === '';
-}
-
-function matchesDue(issue: Issue, value: string, today: dayjs.Dayjs) {
-  if (value === 'none') {
-    return issue.due === null;
-  }
-  if (issue.due === null) {
-    return false;
-  }
-  const due = dayjs(issue.due);
-  // Weeks start on Monday
-  const weekStart = today.subtract((today.day() + 6) % 7, 'day');
-  const daysFromWeekStart = due.diff(weekStart, 'day');
-  switch (value) {
-    case 'today':
-      return due.isSame(today, 'day');
-    case 'this-week':
-      return daysFromWeekStart >= 0 && daysFromWeekStart < 7;
-    case 'next-week':
-      return daysFromWeekStart >= 7 && daysFromWeekStart < 14;
-    case 'overdue':
-      return issue.status !== 'closed' && due.isBefore(today, 'day');
-    default:
-      return false;
-  }
-}
-
-function matchesToken(issue: Issue, token: Token, today: dayjs.Dayjs) {
-  switch (token.key) {
-    case 'status':
-      return issue.status === token.value;
-    case 'author':
-      return issue.author === token.value;
-    case 'assignee':
-      return token.value === 'none'
-        ? issue.assignees.length === 0
-        : issue.assignees.includes(token.value);
-    case 'label':
-      return issue.labels.includes(token.value);
-    case 'priority':
-      return issue.priority === token.value;
-    case 'due':
-      return matchesDue(issue, token.value, today);
-  }
-}
-
-/** Tokens of one key are OR, different keys are AND, every text word must be in the title */
-export function filterIssues(issues: Issue[], query: SearchQuery, now = new Date()) {
-  const today = dayjs(now).startOf('day');
-  const words = query.text.toLowerCase().split(/\s+/).filter(Boolean);
-  const keys = [...new Set(query.tokens.map((token) => token.key))];
-
-  return issues.filter((issue) => {
-    const title = issue.title.toLowerCase();
-    return (
-      words.every((word) => title.includes(word)) &&
-      keys.every((key) =>
-        query.tokens
-          .filter((token) => token.key === key)
-          .some((token) => matchesToken(issue, token, today))
-      )
-    );
-  });
 }

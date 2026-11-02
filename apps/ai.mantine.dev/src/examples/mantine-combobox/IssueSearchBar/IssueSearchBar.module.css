@@ -1,57 +1,93 @@
-.tokenKey {
-  font-weight: 500;
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
 }
 
-.keyOption {
-  display: flex;
-  align-items: baseline;
-  gap: var(--mantine-spacing-sm);
+.optionTitle {
+  font-weight: var(--mantine-font-weight-medium);
+  color: inherit;
 }
 
-.keyName {
-  flex: 0 0 72px;
-  font-weight: 500;
+.optionMeta {
+  color: inherit;
+  opacity: 0.7;
 }
 
-.valueOption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-sm);
+.option[data-combobox-selected] .optionMeta {
+  opacity: 1;
 }
 
-.optionIcon {
-  flex-shrink: 0;
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mantine-color-blue-filled);
 }
 
-.count {
-  font-weight: 500;
-  color: var(--mantine-color-bright);
+.dot[data-color='red'] {
+  background: var(--mantine-color-red-filled);
 }
 
-.issues {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.dot[data-color='blue'] {
+  background: var(--mantine-color-blue-filled);
 }
 
-.issue {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-
-  & + & {
-    border-top: 1px solid var(--mantine-color-default-border);
-  }
+.dot[data-color='violet'] {
+  background: var(--mantine-color-violet-filled);
 }
 
-.issueBody {
-  flex: 1;
+.dot[data-color='teal'] {
+  background: var(--mantine-color-teal-filled);
+}
+
+.dot[data-color='grape'] {
+  background: var(--mantine-color-grape-filled);
+}
+
+.dot[data-color='orange'] {
+  background: var(--mantine-color-orange-filled);
+}
+
+.dot[data-color='pink'] {
+  background: var(--mantine-color-pink-filled);
+}
+
+.dot[data-color='cyan'] {
+  background: var(--mantine-color-cyan-filled);
+}
+
+.dot[data-color='indigo'] {
+  background: var(--mantine-color-indigo-filled);
+}
+
+.dot[data-color='green'] {
+  background: var(--mantine-color-green-filled);
+}
+
+.issueContent {
   min-width: 0;
 }
 
 .issueTitle {
-  font-weight: 500;
+  font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-bright);
+}
+
+.issueState {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 500px) {
+  .page {
+    padding: var(--mantine-spacing-md) var(--mantine-spacing-sm);
+  }
+
+  .issueState {
+    white-space: normal;
+    text-align: end;
+  }
 }
