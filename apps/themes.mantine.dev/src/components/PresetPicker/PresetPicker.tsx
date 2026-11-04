@@ -17,8 +17,12 @@ const CATEGORIES: PresetCategory[] = [
 
 const SCHEMES = ['light', 'dark'] as const;
 
-function getPreviewUrl(presetId: string, scheme: (typeof SCHEMES)[number]) {
-  return `/previews/${presetId}-${scheme}.webp`;
+function getPreviewUrl(
+  presetId: string,
+  scheme: (typeof SCHEMES)[number],
+  format: 'avif' | 'webp'
+) {
+  return `/previews/${presetId}-${scheme}.${format}`;
 }
 
 function usePreviewsWarmup() {
@@ -30,7 +34,7 @@ function usePreviewsWarmup() {
           const image = new Image();
           image.decoding = 'async';
           image.fetchPriority = 'low';
-          image.src = getPreviewUrl(preset.id, scheme);
+          image.src = getPreviewUrl(preset.id, scheme, 'avif');
           images.push(image);
         });
       });
@@ -54,14 +58,15 @@ function PresetThumbnail({ preset, eager, className }: PresetThumbnailProps) {
   return (
     <span className={`${classes.thumbnail} ${className ?? ''}`}>
       {SCHEMES.map((scheme) => (
-        <img
-          key={scheme}
-          src={getPreviewUrl(preset.id, scheme)}
-          alt=""
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          className={classes[scheme]}
-        />
+        <picture key={scheme} className={classes[scheme]}>
+          <source srcSet={getPreviewUrl(preset.id, scheme, 'avif')} type="image/avif" />
+          <img
+            src={getPreviewUrl(preset.id, scheme, 'webp')}
+            alt=""
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        </picture>
       ))}
     </span>
   );
