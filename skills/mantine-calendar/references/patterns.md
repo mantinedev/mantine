@@ -140,6 +140,11 @@ export function StayPicker({ nights, value, onChange }: StayPickerProps) {
 - The header control size equals the day width, so the header spans the wider grid.
 - `excludeDate` reads the current selection: while check-out is being picked, days after the
   first booked night are disabled and the booked night itself is enabled as a check-out.
+- When booked cells need to stand apart from other disabled days, render their status in the cell
+  and give consecutive booked nights a shared surface. Join only adjacent dates in the same
+  visible month and week row; `hideOutsideDates` does not make the next month's hidden cell a
+  visible neighbor. Keep the range preview continuous, and give booked, available, preview and
+  invalid-checkout states matching legend swatches that remain visible before selection.
 
 ## Rental range that cannot cross closed days
 

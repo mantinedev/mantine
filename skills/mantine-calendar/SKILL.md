@@ -209,10 +209,18 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
 - **Every limit and every cell look is explained next to the calendar.** A maximum length,
   minimum stay or quota that disables days is stated as text while it applies ("Up to 366
   days"). Every look a cell can take (crossed out, dimmed, outlined, shaded, marked) has a legend
-  entry, and each legend swatch looks exactly like the cell. Markers you add never reuse a
-  built-in look (the today border, selected, in-range, weekend): drop `highlightToday` or pick
-  another style. States that must be told apart differ by more than the dash pattern of a 1px
-  border.
+  entry, and each legend swatch looks exactly like the cell. Keep the full legend visible before
+  selection, including states that appear only while a range is being chosen. Markers you add
+  never reuse a built-in look (the today border, selected, in-range, weekend): drop
+  `highlightToday` or pick another style. States that must be told apart differ by more than
+  the dash pattern of a 1px border.
+- **Unavailable dates stay distinguishable from past dates.** If booked or closed days have a
+  meaningful state, give them visible content and a distinct surface in both color schemes rather
+  than relying on the disabled opacity alone. Join consecutive unavailable cells only within the
+  visible month and week row; hidden outside-month dates must not flatten a visible edge.
+- **A range preview reads as one period.** With `withCellSpacing={false}`, mark every day between the
+  endpoints `inRange` for hover and keyboard-focus previews, not just the endpoints. Keep any
+  invalid-checkout styling off days inside that preview; the range's fill should remain continuous.
 - **Rules about the picked range show their error when the range is completed.** Validate in
   `onChange` and show the error right away; a summary (working days, total price, balance) never
   shows totals for a value that will be rejected on submit.

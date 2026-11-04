@@ -49,6 +49,9 @@ component you are about to use, then write the UI.
   right-side values share a right/end edge across the list, regardless of their digit count;
   use `text-align: end` and tabular numerals rather than leaving each value start-aligned in
   an auto-width column. See [text](references/components/text.md#trailing-values-in-rows).
+- **Summary values do not inherit label emphasis.** In a label/value card, keep ordinary dates,
+  counts and amounts at regular weight and the same readable size as their labels; reserve larger
+  or stronger type for a deliberate headline total. See [text](references/components/text.md).
 - **Nested form content follows the form's text rhythm.** A picker, option card or repeated row
   inside a form with `sm` inputs uses `sm` primary text and `xs` secondary text, with compact
   spacing; do not let default-sized text and roomy card padding make it look like a separate view.

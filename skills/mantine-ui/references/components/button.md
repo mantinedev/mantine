@@ -9,7 +9,10 @@
 - Async actions: `loading={submitting}` on the button that triggered them, `disabled` on the
   rest while the request runs.
 - Button rows: `Group justify="flex-end"` for a form footer, `justify="space-between"` when a
-  `Back` action sits on the left. The primary button is the last one.
+  `Back` action sits on the left. The primary button is the last one. Keep a card's secondary and
+  primary actions together at the end rather than separating them across its width; when the card
+  is too narrow for intrinsic-width buttons, let both share the available width without clipping
+  their labels. Size that transition against the card or container, not just the viewport.
 - **The submit button is never disabled.** A disabled button gives no reason and is skipped by
   screen readers; submit validates and shows the errors instead. The only state change is
   `loading` while the request runs. `disabled` is for actions that truly cannot run (no items
