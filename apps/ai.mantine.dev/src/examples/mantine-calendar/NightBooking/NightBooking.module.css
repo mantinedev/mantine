@@ -1,135 +1,229 @@
+.page {
+  max-width: 832px;
+  margin: 0 auto;
+  padding: var(--mantine-spacing-xl);
+}
+
 .layout {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xl);
-
-  @media (min-width: $mantine-breakpoint-md) {
-    flex-direction: row;
-    align-items: flex-start;
-  }
+  display: grid;
+  grid-template-areas:
+    'calendar proposals'
+    'calendar summary'
+    'calendar requests';
+  grid-template-columns: minmax(0, 392px) minmax(0, 360px);
+  gap: var(--mantine-spacing-lg) var(--mantine-spacing-xl);
+  align-items: start;
 }
 
-.calendarColumn {
-  flex-shrink: 0;
+.proposals {
+  grid-area: proposals;
 }
 
-.panel {
-  flex: 1;
+.calendarPanel {
+  grid-area: calendar;
+  container: sky-calendar / inline-size;
   min-width: 0;
-  max-width: 360px;
 }
 
-.header {
-  --dch-control-size: 48px;
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    --dch-control-size: 56px;
-  }
+.calendarPanel .calendarHeader {
+  --dch-control-size: min(56px, calc(100cqi / 7));
 }
 
-.day {
-  width: 48px;
-  height: 56px;
+.calendarPanel .day {
+  --day-size: min(56px, calc(100cqi / 7));
+
+  height: 60px;
   line-height: 1.1;
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    width: 56px;
-    height: 60px;
-  }
-
-  &[data-maintenance],
-  &[data-bright] {
-    opacity: var(--mantine-disabled-opacity);
-    cursor: not-allowed;
-  }
-
-  &[data-taken] {
-    cursor: not-allowed;
-    background-image: repeating-linear-gradient(
-      135deg,
-      var(--mantine-color-default-border) 0 1px,
-      transparent 1px 6px
-    );
-  }
-
-  &[data-pending] {
-    cursor: not-allowed;
-    outline: 1px dashed currentColor;
-    outline-offset: -3px;
-  }
-
-  &[data-approved] {
-    cursor: not-allowed;
-    outline: 1px solid currentColor;
-    outline-offset: -3px;
-  }
 }
 
-.night {
+.dayContent {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
 }
 
 .hours {
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendarPanel .day[data-maintenance]:not([data-selected], [data-in-range]),
+.calendarPanel
+  .day[data-bright-restricted]:not(
+    [data-selected],
+    [data-in-range],
+    [data-taken],
+    [data-pending],
+    [data-approved]
+  ) {
+  background: var(--mantine-color-default-border);
+  opacity: var(--mantine-disabled-opacity);
+}
+
+.calendarPanel .day[data-taken]:not([data-selected], [data-in-range]) {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--mantine-color-default-border) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+.calendarPanel .day[data-pending]:not([data-selected], [data-in-range]) {
+  outline: 2px dashed currentColor;
+  outline-offset: -3px;
+}
+
+.calendarPanel .day[data-approved]:not([data-selected], [data-in-range]) {
+  background: var(--mantine-color-default-border);
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.calendarPanel .day:is([data-pending], [data-approved]):focus-visible {
+  outline: 2px solid var(--mantine-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.calendarPanel .day[data-invalid-end]:not([data-in-range]) {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.calendarPanel .day[data-in-range]:not([data-selected]) {
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 16%, transparent);
 }
 
 .hint {
-  min-height: 42px;
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.hintLine {
+  min-height: 2lh;
 }
 
 .legend {
-  max-width: 392px;
+  margin-top: var(--mantine-spacing-md);
 }
 
 .legendItem {
   display: flex;
   align-items: center;
   gap: 6px;
-
-  &::before {
-    content: '';
-    width: 14px;
-    height: 14px;
-    border-radius: 3px;
-    border: 1px solid var(--mantine-color-default-border);
-  }
-
-  &[data-legend='taken']::before {
-    background-image: repeating-linear-gradient(
-      135deg,
-      var(--mantine-color-default-border) 0 1px,
-      transparent 1px 4px
-    );
-  }
-
-  &[data-legend='unavailable']::before {
-    background-color: var(--mantine-color-default-border);
-    opacity: var(--mantine-disabled-opacity);
-  }
-
-  &[data-legend='pending']::before {
-    border: 1px dashed currentColor;
-  }
-
-  &[data-legend='approved']::before {
-    border-color: currentColor;
-  }
 }
 
-.cardTexts {
-  flex: 1;
-  min-width: 0;
+.legendItem::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 3px;
 }
 
-.medium {
-  font-weight: var(--mantine-font-weight-medium);
+.legendItem[data-state='taken']::before {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--mantine-color-default-border) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+.legendItem[data-state='unavailable']::before {
+  background: var(--mantine-color-default-border);
+  opacity: var(--mantine-disabled-opacity);
+}
+
+.legendItem[data-state='pending']::before {
+  border: 2px dashed currentColor;
+}
+
+.legendItem[data-state='approved']::before {
+  border: 2px solid currentColor;
+  background: var(--mantine-color-default-border);
+}
+
+.legendItem[data-state='invalid']::before {
+  opacity: 0.5;
+  background-image: linear-gradient(135deg, transparent 46%, currentColor 46% 54%, transparent 54%);
+}
+
+.legendItem[data-state='selected']::before {
+  background: var(--mantine-primary-color-filled);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.legendItem[data-state='preview']::before {
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 16%, transparent);
+  border-color: transparent;
+}
+
+.summary {
+  grid-area: summary;
+}
+
+.summaryRows {
+  display: grid;
+  gap: 6px;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--mantine-spacing-md);
+}
+
+.summaryRow > :last-child {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 .requests {
+  grid-area: requests;
+}
+
+.requestList {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.requestList li > div > div:first-child {
+  min-width: 0;
+}
+
+.status {
+  flex: none;
+}
+
+.json {
+  margin-top: var(--mantine-spacing-xl);
+  overflow-x: auto;
+}
+
+@media (max-width: 850px) {
+  .layout {
+    grid-template-areas:
+      'proposals'
+      'calendar'
+      'summary'
+      'requests';
+    grid-template-columns: minmax(0, 392px);
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: var(--mantine-spacing-md);
+  }
+}
+
+@container sky-calendar (max-width: 330px) {
+  .calendarPanel .day {
+    height: 56px;
+  }
 }
