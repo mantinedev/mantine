@@ -239,9 +239,13 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
 - **Separate the measure from the booking state.** A moon, price or activity mark describes the
   day; availability belongs on the cell. For several states, prefer restrained neutral textures,
   surfaces and outlines (for example, a hatch for allocated, a muted fill for maintenance and
-  an outline for your request), reserving the primary fill for selection. Give states distinguishable
-  silhouettes or contrast, not just different 1px dash patterns. Match every state in the legend
-  and both color schemes. See [unavailable days with reasons](references/patterns.md#unavailable-days-with-reasons).
+  an inset outline for your request), reserving the primary fill for selection. In a dense
+  multi-status month, start with the default day size: put tiny teammate or event dots at the
+  bottom of the cell instead of making every day taller, and use a short edge mark for a blackout
+  rather than a full-cell hatch. A 1px inset status border is usually enough; reserve a stronger
+  ring for keyboard focus. Give states distinguishable fill, marks or contrast as well as border
+  styles, not just different 1px dash patterns. Match every state in the legend and both color
+  schemes. See [unavailable days with reasons](references/patterns.md#unavailable-days-with-reasons).
 - **Compact month grids stay readable.** Small months in a year overview use one-letter weekday
   labels (`weekdayFormat={(date) => dayjs(date).format("dd").charAt(0)}`, or `size="xs"`) and are checked at their
   narrowest column. On phones the interactive panel (a picker, the details of the picked week)
@@ -262,7 +266,8 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   `aria-label`, which overrides its content. Every price, count or status you render must also be
   in `getDayAriaLabel`.
 - **Day content fits the cell and follows its state.** Days are fixed squares (36px at `sm`).
-  Two-line content needs a taller `day` via `classNames`/`styles` or a larger `size`. Text and
+  Small dots or edge marks fit inside the default square with absolute positioning; only a real
+  second line of content needs a taller `day` via `classNames`/`styles` or a larger `size`. Text and
   dots inside a day use `currentColor`, `inherit` and smaller `font-size` instead of their own
   colors, so they stay readable on the filled background of selected days. Pass
   `weekendDays={[]}` when your cells carry their own color coding (weekends are red by default).

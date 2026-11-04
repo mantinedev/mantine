@@ -462,11 +462,15 @@ export function AppointmentDayPicker({ value, onChange, unavailable }: Appointme
 
 When the day also carries a measure (moon phase, energy use, occupancy), keep its mark small and
 monochrome. A data-driven SVG using `currentColor` follows the day through normal, selected and
-dark-mode states; emoji do not. Put availability on the **cell**, not on the measure: use a subtle
-diagonal hatch for an allocation, a neutral fill for maintenance, and an outline plus a distinct
-fill or mark for the user's request. Keep the primary color for the selected run. Style the legend
-swatches with the same treatments, and include the measure, status and reason in the day aria label.
-Do not rely on dashed versus solid 1px borders alone to distinguish request statuses.
+dark-mode states; emoji do not. Put availability on the **cell**, not on the measure. For a busy
+request calendar, keep the default 36px day: place up to three 4px event dots near its bottom,
+use a short top-edge mark for a blackout, and a 1px inset pseudo-element for an existing request.
+These overlays do not enlarge the day or replace its focus ring. Use a quiet neutral fill for
+non-working days and another treatment for approved versus pending/rejected requests; thin border
+styles alone are not enough when statuses must be distinguished. On a booking calendar with fewer
+overlapping states, a hatch for an allocation and a muted fill for maintenance may be clearer.
+Keep the primary color for the selected run. Style the legend swatches with the same treatments,
+and include the measure, status and reason in the day aria label.
 
 ```css
 .day[data-allocated]:not([data-selected], [data-in-range]) {
@@ -482,9 +486,43 @@ Do not rely on dashed versus solid 1px borders alone to distinguish request stat
   opacity: var(--mantine-disabled-opacity);
 }
 
-.day[data-requested]:not([data-selected], [data-in-range]) {
-  outline: 2px solid currentColor;
-  outline-offset: -3px;
+.day {
+  position: relative;
+}
+
+.day[data-blackout]::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 2px;
+  background: currentColor;
+}
+
+.day[data-requested]::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid currentColor;
+  border-radius: var(--mantine-radius-sm);
+  pointer-events: none;
+}
+
+.eventDots {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.eventDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
 }
 ```
 
