@@ -109,6 +109,15 @@ export interface PhoneInputProps
 
   /** Message displayed when no countries match the search query */
   nothingFoundMessage?: React.ReactNode;
+
+  /** Placeholder of the search input in the dropdown @default 'Search countries' */
+  searchPlaceholder?: string;
+
+  /** `aria-label` of the country button when no country is selected @default 'Select country' */
+  selectCountryLabel?: string;
+
+  /** Returns a localized country name, used as the country button `aria-label` and matched in search in addition to the English name */
+  getCountryLabel?: (country: PhoneInputCountryData) => string;
 }
 
 export type PhoneInputFactory = Factory<{
@@ -131,6 +140,8 @@ const defaultProps = {
   searchable: true,
   international: true,
   maxDropdownHeight: 250,
+  searchPlaceholder: 'Search countries',
+  selectCountryLabel: 'Select country',
 } satisfies Partial<PhoneInputProps>;
 
 export const PhoneInput = factory<PhoneInputFactory>((_props) => {
@@ -165,7 +176,11 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     onDropdownClose,
     withChevron,
     nothingFoundMessage,
+    searchPlaceholder,
+    selectCountryLabel,
+    getCountryLabel,
     autoComplete,
+    onKeyDown,
     ref,
     ...others
   } = props;
@@ -188,6 +203,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   const internalRef = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRef(ref, internalRef);
   const countryLockedRef = useRef(false);
+  const lastEmittedValueRef = useRef<string | undefined>(undefined);
 
   const { countries: filteredCountries, preferredList } = useMemo(
     () =>
@@ -215,6 +231,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     initialCountry
   );
   const [search, setSearch] = useState('');
+  const [activeOptionId, setActiveOptionId] = useState<string | null>(null);
 
   const [_value, setValue] = useUncontrolled({
     value,
@@ -235,6 +252,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     },
     onDropdownClose: () => {
       setSearch('');
+      setActiveOptionId(null);
       onDropdownClose?.();
     },
   });
@@ -248,7 +266,8 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     (detected.dialCode !== current?.dialCode || matchesAreaCode(detected, rawValue));
 
   useEffect(() => {
-    const detected = value ? guessCountry(value, filteredCountries) : undefined;
+    const isOwnEcho = value !== undefined && value === lastEmittedValueRef.current;
+    const detected = value && !isOwnEcho ? guessCountry(value, filteredCountries) : undefined;
 
     if (detected) {
       if (isDetectedCountryDifferent(detected, selectedCountry, value ?? '')) {
@@ -266,6 +285,12 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       }
     }
   }, [value, filteredCountries]);
+
+  useEffect(() => {
+    if (combobox.dropdownOpened) {
+      combobox.selectFirstOption();
+    }
+  }, [search]);
 
   const toDisplayValue = (formatted: string, country: PhoneInputCountryData | null) =>
     international || !country ? formatted : formatted.replace(`+${country.dialCode} `, '');
@@ -293,32 +318,39 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     [international]
   );
 
+  const emitChange = (rawValue: string, details: PhoneInputChangeDetails) => {
+    lastEmittedValueRef.current = rawValue;
+    setValue(rawValue);
+    onChange?.(rawValue, details);
+  };
+
   const handleValueChange = (rawValue: string, country: PhoneInputCountryData | null) => {
     const formattedValue = country ? formatPhoneNumber(rawValue, country) : rawValue;
-    setValue(rawValue);
-    onChange?.(rawValue, { formattedValue, country });
+    emitChange(rawValue, { formattedValue, country });
   };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
-    const inputValue = input.value;
-    const cursorPos = input.selectionStart ?? inputValue.length;
+    const restartIndex = Math.max(input.value.lastIndexOf('+'), 0);
+    const inputValue = input.value.slice(restartIndex);
+    const cursorPos = Math.max((input.selectionStart ?? input.value.length) - restartIndex, 0);
     const digitsOnly = getDigits(inputValue).replace(/^\+/, '');
     const hasPlus = inputValue.includes('+');
-    const canAutoDetect = (withCountryAutoDetect || !selectedCountry) && !countryLockedRef.current;
+    const autoDetectEnabled = withCountryAutoDetect || !selectedCountry;
+    const canAutoDetect = autoDetectEnabled && !countryLockedRef.current;
 
     if (!digitsOnly) {
       if (withCountryAutoDetect || !selectedCountry) {
         countryLockedRef.current = false;
-        if (hasPlus) {
-          setValue('+');
-          onChange?.('+', { formattedValue: '+', country: selectedCountry });
-          requestAnimationFrame(() => {
-            input.setSelectionRange(1, 1);
-          });
-        } else {
-          handleValueChange('', selectedCountry);
-        }
+      }
+
+      if (hasPlus) {
+        emitChange('+', { formattedValue: '+', country: selectedCountry });
+        requestAnimationFrame(() => {
+          input.setSelectionRange(1, 1);
+        });
+      } else if (withCountryAutoDetect || !selectedCountry) {
+        handleValueChange('', selectedCountry);
       } else if (!international) {
         handleValueChange('', selectedCountry);
       } else {
@@ -332,10 +364,29 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       return;
     }
 
-    const fullRaw = buildRawValue(inputValue, { canAutoDetect, international, selectedCountry });
+    const typedRaw = getDigits(inputValue);
+    const hasInternationalPrefix = typedRaw.startsWith('+');
+    const dialCodeTyped = hasInternationalPrefix || (autoDetectEnabled && international);
+    const typedCountry =
+      selectedCountry && dialCodeTyped && (countryLockedRef.current || !autoDetectEnabled)
+        ? guessCountry(typedRaw, filteredCountries)
+        : undefined;
+    const dialCodeChanged = !!typedCountry && typedCountry.dialCode !== selectedCountry?.dialCode;
+    const dialCodeIncomplete = hasInternationalPrefix && !canAutoDetect && !typedCountry;
+    const detectNow = canAutoDetect || dialCodeChanged || dialCodeIncomplete;
+
+    if (dialCodeChanged) {
+      countryLockedRef.current = false;
+    }
+
+    const fullRaw = buildRawValue(inputValue, {
+      canAutoDetect: detectNow,
+      international,
+      selectedCountry,
+    });
     let country = selectedCountry;
 
-    if (canAutoDetect) {
+    if (detectNow) {
       const detected = guessCountry(fullRaw, filteredCountries);
       if (detected && isDetectedCountryDifferent(detected, selectedCountry, fullRaw)) {
         country = detected;
@@ -344,7 +395,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       }
     }
 
-    const newRaw = canAutoDetect ? fullRaw : clampToMask(fullRaw, country);
+    const newRaw = detectNow ? fullRaw : clampToMask(fullRaw, country);
     const newFormatted = country ? formatPhoneNumber(newRaw, country) : newRaw;
     const newDisplayRaw =
       international || !country ? newRaw : newRaw.slice(country.dialCode.length + 1);
@@ -355,12 +406,32 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       toDisplayValue(newFormatted, country)
     );
 
-    setValue(newRaw);
-    onChange?.(newRaw, { formattedValue: newFormatted, country });
+    emitChange(newRaw, { formattedValue: newFormatted, country });
 
     requestAnimationFrame(() => {
       input.setSelectionRange(newCursor, newCursor);
     });
+  };
+
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown?.(event);
+
+    if (readOnly || !combobox.dropdownOpened || event.nativeEvent.isComposing) {
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveOptionId(combobox.selectNextOption());
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveOptionId(combobox.selectPreviousOption());
+    } else if (event.key === 'Enter' && combobox.getSelectedOptionIndex() !== -1) {
+      event.preventDefault();
+      combobox.clickSelectedOption();
+    } else if (event.key === 'Escape') {
+      combobox.closeDropdown('keyboard');
+    }
   };
 
   const handleCountrySelect = (iso2: string) => {
@@ -406,9 +477,17 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     [filteredCountries, preferredIso2Set]
   );
 
-  const searchedCountries = search ? filterCountries(mainCountries, search) : mainCountries;
+  const searchedCountries = search
+    ? filterCountries(mainCountries, search, getCountryLabel)
+    : mainCountries;
 
-  const searchedPreferred = search ? filterCountries(preferredList, search) : preferredList;
+  const searchedPreferred = search
+    ? filterCountries(preferredList, search, getCountryLabel)
+    : preferredList;
+
+  const countryButtonLabel = selectedCountry
+    ? (getCountryLabel?.(selectedCountry) ?? selectedCountry.name)
+    : selectCountryLabel;
 
   const countryButtonContent = renderFlag ? (
     <span {...getStyles('countryButtonFlag')}>{renderFlag(selectedCountry)}</span>
@@ -428,17 +507,22 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       onOptionSubmit={handleCountrySelect}
       {...comboboxProps}
     >
-      <Combobox.Target targetType="input" autoComplete={autoComplete}>
+      <Combobox.Target targetType="input" withKeyboardNavigation={false} withAriaAttributes={false}>
         <InputBase
           ref={inputRef}
           type="tel"
           __staticSelector="PhoneInput"
+          autoComplete={autoComplete ?? 'off'}
+          aria-controls={combobox.dropdownOpened && combobox.listId ? combobox.listId : undefined}
+          aria-activedescendant={combobox.dropdownOpened ? activeOptionId || undefined : undefined}
+          data-expanded={combobox.dropdownOpened || undefined}
+          data-mantine-stop-propagation={combobox.dropdownOpened || undefined}
           leftSection={
             <UnstyledButton
               type="button"
               disabled={disabled || readOnly}
               onClick={() => combobox.toggleDropdown()}
-              aria-label={selectedCountry ? selectedCountry.name : 'Select country'}
+              aria-label={countryButtonLabel}
               aria-haspopup="listbox"
               aria-expanded={combobox.dropdownOpened}
               aria-controls={
@@ -462,6 +546,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
           error={error}
           value={displayValue}
           onChange={handleInputChange}
+          onKeyDown={handleInputKeyDown}
           attributes={attributes}
         />
       </Combobox.Target>
@@ -474,7 +559,8 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
               setSearch(event.currentTarget.value);
               combobox.resetSelectedOption();
             }}
-            placeholder="Search countries"
+            placeholder={searchPlaceholder}
+            autoComplete="search-countries"
           />
         )}
 
