@@ -1,4 +1,7 @@
 .root {
+  max-width: 840px;
+  min-width: 0;
+  margin-inline: auto;
   container-type: inline-size;
 }
 
@@ -9,6 +12,15 @@
   align-items: start;
 }
 
+.quarterLabel {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.quarterDetail {
+  text-align: right;
+}
+
 .summary {
   display: flex;
   flex-direction: column;
@@ -16,12 +28,14 @@
   margin-top: var(--mantine-spacing-xs);
 }
 
-.quarterOption {
-  display: flex;
-  flex: 1;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-md);
+.output {
+  padding: var(--mantine-spacing-md) 0;
+}
+
+.output pre {
+  margin: 0;
+  overflow: auto;
+  font-size: 12px;
 }
 
 @container (max-width: 640px) {

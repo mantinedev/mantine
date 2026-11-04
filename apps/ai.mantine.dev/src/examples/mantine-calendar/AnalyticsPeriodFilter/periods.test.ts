@@ -1,162 +1,82 @@
 import {
-  getComparison,
-  getDataBounds,
-  getFiscalQuarterLabel,
-  getFiscalQuarters,
-  getFiscalQuarterStart,
-  getFiscalYear,
-  getPeriodSelection,
-  getRangePresets,
-  PeriodFilterValue,
-  switchMode,
+  bounds,
+  comparisonPeriod,
+  fiscalYear,
+  initialPeriod,
+  length,
+  monthPeriod,
+  presetPeriods,
+  quarterPeriod,
+  valid,
 } from './periods';
 
-const bounds = getDataBounds('2026-10-29');
-
-const baseValue: PeriodFilterValue = {
-  mode: 'range',
-  range: ['2026-09-29', '2026-10-28'],
-  month: null,
-  quarter: null,
-  compareTo: 'previous-period',
-};
-
-describe('getDataBounds', () => {
-  it('starts on January 1 two years ago and ends yesterday', () => {
-    expect(bounds).toEqual({ first: '2024-01-01', last: '2026-10-28' });
-  });
-});
-
-describe('fiscal years', () => {
-  it('names the fiscal year by the year it ends in', () => {
-    expect(getFiscalYear('2026-04-01')).toBe(2027);
-    expect(getFiscalYear('2027-03-31')).toBe(2027);
-    expect(getFiscalYear('2026-03-31')).toBe(2026);
+describe('period calculations', () => {
+  it('starts data on January 1 two years ago and stops at yesterday across a new year', () => {
+    expect(bounds('2027-01-01')).toEqual({ first: '2025-01-01', last: '2026-12-31' });
+    expect(initialPeriod('2027-01-01')).toEqual({ start: '2026-12-02', end: '2026-12-31' });
   });
 
-  it('starts fiscal quarters in April, July, October and January', () => {
-    expect(getFiscalQuarterStart('2026-05-15')).toBe('2026-04-01');
-    expect(getFiscalQuarterStart('2026-09-30')).toBe('2026-07-01');
-    expect(getFiscalQuarterStart('2026-10-29')).toBe('2026-10-01');
-    expect(getFiscalQuarterStart('2027-03-01')).toBe('2027-01-01');
-  });
-
-  it('labels quarters with the fiscal year and the quarter number', () => {
-    expect(getFiscalQuarterLabel('2026-04-01')).toBe('FY2027 Q1');
-    expect(getFiscalQuarterLabel('2027-01-01')).toBe('FY2027 Q4');
-  });
-
-  it('lists every quarter of the fiscal years that have data', () => {
-    const quarters = getFiscalQuarters(bounds);
-    expect(quarters[0].label).toBe('FY2024 Q1');
-    expect(quarters.at(-1)?.label).toBe('FY2027 Q4');
-    expect(quarters).toHaveLength(16);
-  });
-
-  it('marks quarters by their data', () => {
-    const status = Object.fromEntries(
-      getFiscalQuarters(bounds).map((quarter) => [quarter.label, quarter.status])
+  it('accepts a 366-day inclusive range and rejects 367 days or dates outside bounds', () => {
+    expect(valid({ start: '2024-01-01', end: '2024-12-31' }, '2024-01-01', '2026-11-03')).toBe(
+      true
     );
-    expect(status['FY2024 Q3']).toBe('no-data');
-    expect(status['FY2024 Q4']).toBe('available');
-    expect(status['FY2027 Q2']).toBe('available');
-    expect(status['FY2027 Q3']).toBe('incomplete');
-    expect(status['FY2027 Q4']).toBe('not-started');
+    expect(valid({ start: '2024-01-01', end: '2025-01-01' }, '2024-01-01', '2026-11-03')).toBe(
+      false
+    );
+    expect(valid({ start: '2023-12-31', end: '2024-01-02' }, '2024-01-01', '2026-11-03')).toBe(
+      false
+    );
+    expect(valid({ start: '2026-11-04', end: '2026-11-05' }, '2024-01-01', '2026-11-03')).toBe(
+      false
+    );
   });
 
-  it('treats a quarter that starts today as not started', () => {
-    const status = getFiscalQuarters(getDataBounds('2026-10-01')).find(
-      (quarter) => quarter.label === 'FY2027 Q3'
-    )?.status;
-    expect(status).toBe('not-started');
-  });
-});
-
-describe('getComparison', () => {
-  const period = { start: '2026-10-01', end: '2026-10-28', days: 28 };
-
-  it('returns the same number of days right before the period', () => {
-    expect(getComparison(period, 'previous-period')).toEqual({
-      start: '2026-09-03',
-      end: '2026-09-30',
-      days: 28,
+  it('ends an incomplete current month yesterday', () => {
+    expect(monthPeriod('2026-11-01', '2026-11-03')).toEqual({
+      start: '2026-11-01',
+      end: '2026-11-03',
     });
   });
 
-  it('returns the same dates one year earlier', () => {
-    expect(getComparison(period, 'previous-year')).toEqual({
-      start: '2025-10-01',
-      end: '2025-10-28',
-      days: 28,
+  it('uses April as fiscal Q1 and names March by its ending fiscal year', () => {
+    expect(fiscalYear('2026-04-01')).toBe(2027);
+    expect(fiscalYear('2027-03-31')).toBe(2027);
+    expect(quarterPeriod(2027, 4)).toEqual({ start: '2027-01-01', end: '2027-03-31' });
+  });
+
+  it('compares the previous period by length and the prior year by calendar dates', () => {
+    const range = { start: '2024-02-28', end: '2024-03-01' };
+    expect(length(range)).toBe(3);
+    expect(comparisonPeriod(range, 'previous', '2024-01-01')).toEqual({
+      start: '2024-02-25',
+      end: '2024-02-27',
     });
-  });
-
-  it('returns null without a comparison', () => {
-    expect(getComparison(period, 'none')).toBeNull();
-  });
-});
-
-describe('getPeriodSelection', () => {
-  it('counts both ends of a custom range', () => {
-    expect(getPeriodSelection(baseValue, bounds)?.period.days).toBe(30);
-  });
-
-  it('returns null while a custom range has no end', () => {
-    expect(getPeriodSelection({ ...baseValue, range: ['2026-10-01', null] }, bounds)).toBeNull();
-  });
-
-  it('ends the current month yesterday and marks it incomplete', () => {
-    const selection = getPeriodSelection(
-      { ...baseValue, mode: 'month', month: '2026-10-01' },
-      bounds
-    );
-    expect(selection).toMatchObject({
-      label: 'October 2026',
-      period: { start: '2026-10-01', end: '2026-10-28', days: 28 },
-      complete: false,
+    expect(comparisonPeriod(range, 'year', '2023-01-01')).toEqual({
+      start: '2023-02-28',
+      end: '2023-03-01',
     });
+    expect(
+      comparisonPeriod({ start: '2025-02-28', end: '2025-03-01' }, 'year', '2024-01-01')
+    ).toEqual({ start: '2024-02-28', end: '2024-03-01' });
   });
 
-  it('covers a whole past fiscal quarter', () => {
-    const selection = getPeriodSelection(
-      { ...baseValue, mode: 'quarter', quarter: '2026-01-01' },
-      bounds
+  it('omits presets and comparisons that have no data', () => {
+    expect(presetPeriods('2026-01-01').map(({ label }) => label)).toEqual([
+      'Last 7 days',
+      'Last 30 days',
+      'Last month',
+    ]);
+    expect(
+      comparisonPeriod({ start: '2024-01-01', end: '2024-01-07' }, 'previous', '2024-01-01')
+    ).toBeNull();
+  });
+
+  it('uses the preceding calendar month on the first day of a month', () => {
+    expect(presetPeriods('2026-11-01').find(({ label }) => label === 'Last month')?.period).toEqual(
+      {
+        start: '2026-10-01',
+        end: '2026-10-31',
+      }
     );
-    expect(selection).toMatchObject({
-      label: 'FY2026 Q4',
-      period: { start: '2026-01-01', end: '2026-03-31', days: 90 },
-      complete: true,
-    });
-  });
-});
-
-describe('getRangePresets', () => {
-  it('ends the rolling presets yesterday', () => {
-    const presets = Object.fromEntries(
-      getRangePresets(bounds).map((preset) => [preset.label, preset.value])
-    );
-    expect(presets).toEqual({
-      'Last 7 days': ['2026-10-22', '2026-10-28'],
-      'Last 30 days': ['2026-09-29', '2026-10-28'],
-      'This month': ['2026-10-01', '2026-10-28'],
-      'Last month': ['2026-09-01', '2026-09-30'],
-      'Year to date': ['2026-01-01', '2026-10-28'],
-    });
-  });
-
-  it('drops This month and Year to date on the first day of a year', () => {
-    const presets = Object.fromEntries(
-      getRangePresets(getDataBounds('2027-01-01')).map((preset) => [preset.label, preset.value])
-    );
-    expect(Object.keys(presets)).toEqual(['Last 7 days', 'Last 30 days', 'Last month']);
-    expect(presets['Last month']).toEqual(['2026-12-01', '2026-12-31']);
-  });
-});
-
-describe('switchMode', () => {
-  it('picks the month and the quarter that contain the end of the current period', () => {
-    const range = { ...baseValue, range: ['2026-06-01', '2026-06-30'] as [string, string] };
-    expect(switchMode(range, 'month', bounds).month).toBe('2026-06-01');
-    expect(switchMode(range, 'quarter', bounds).quarter).toBe('2026-04-01');
   });
 });

@@ -143,8 +143,8 @@ The component is shown on a demo page that already has a title: do not add a pag
 
 Write tests for the component.`,
     component: dynamic(() =>
-      import('./AnalyticsPeriodFilter/AnalyticsPeriodFilterDemo').then(
-        (module) => module.AnalyticsPeriodFilterDemo
+      import('./AnalyticsPeriodFilter/AnalyticsPeriodFilter').then(
+        (module) => module.AnalyticsPeriodFilter
       )
     ),
     loadCode: () => import('./AnalyticsPeriodFilter/code.json'),
