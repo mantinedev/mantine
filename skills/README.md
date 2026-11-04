@@ -129,6 +129,21 @@ Example prompts:
 - "Build a room booking page: rooms as rows, drag across free slots to book, no double booking"
 - "Add a clinic appointments calendar with recurring lunch breaks that cannot be booked and an edit modal"
 
+### `mantine-theming`
+
+Apply a theme preset from [themes.mantine.dev](https://themes.mantine.dev/) to your application: pick a preset, tweak colors, fonts and sizes in the theme editor, share the link, and the skill wires the theme, CSS variables resolver, preset component styles and fonts into your `MantineProvider`. Includes a script that generates Mantine palettes exactly like the site's colors generator.
+
+Use when: sharing a themes.mantine.dev preset or editor link, naming a preset, handing over the theme ZIP from the editor, changing the app's colors, fonts or sizes starting from a preset, generating a palette from a brand color or a colors generator link, or building pages in a preset's style.
+
+```sh
+npx skills add https://github.com/mantinedev/skills --skill mantine-theming
+```
+
+Example prompts:
+
+- "Apply this theme to my app: https://themes.mantine.dev/?preset=slate&colors=brand:%23176d75&primary=brand"
+- "Use the Saltwater Pass preset, but with our brand color #e8590c as the primary color"
+
 ## Install All Skills
 
 ```sh
@@ -140,6 +155,7 @@ npx skills add https://github.com/mantinedev/skills --skill mantine-testing
 npx skills add https://github.com/mantinedev/skills --skill mantine-schedule
 npx skills add https://github.com/mantinedev/skills --skill mantine-calendar
 npx skills add https://github.com/mantinedev/skills --skill mantine-data-grid
+npx skills add https://github.com/mantinedev/skills --skill mantine-theming
 ```
 
 ## Maintainers
