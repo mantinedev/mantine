@@ -271,6 +271,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     openOnFocus,
     loading,
     loadingPosition,
+    loaderProps,
     withPillsReorder,
     store: storeProp,
     ...others
@@ -371,7 +372,12 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
       store.toggleDropdown();
     }
 
-    if (event.key === 'Backspace' && !readOnly && _searchValue.length === 0) {
+    if (
+      event.key === 'Backspace' &&
+      !readOnly &&
+      !event.nativeEvent.isComposing &&
+      _searchValue.length === 0
+    ) {
       let removableIndex = _value.length - 1;
       while (removableIndex >= 0 && optionsLockup[`${_value[removableIndex]}`]?.disabled) {
         removableIndex -= 1;
@@ -523,6 +529,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             leftSectionProps={leftSectionProps}
             loading={loading}
             loadingPosition={loadingPosition}
+            loaderProps={loaderProps}
             inputContainer={inputContainer}
             inputWrapperOrder={inputWrapperOrder}
             withAsterisk={withAsterisk}

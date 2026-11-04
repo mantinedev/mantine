@@ -149,6 +149,8 @@ export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
   const ctx = useDatesContext();
   const firstDayOfWeek = ctx.getFirstDayOfWeek(calendarProps.firstDayOfWeek);
   const [hoveredWeek, setHoveredWeek] = useState<DateStringValue | null>(null);
+  const isWeekDisabled = (weekStart: DateStringValue) =>
+    !!getWeekControlProps?.(weekStart)?.disabled;
 
   const normalizedValue = useMemo(
     () => normalizeWeekValue(value as any, firstDayOfWeek),
@@ -210,11 +212,15 @@ export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
   return (
     <Presets
       presets={presets}
-      onPresetSelect={selection.createPresetSelectHandler({
-        controller,
-        targetLevel: 'month',
-        normalize: (val) => normalizeWeekValue(val as any, firstDayOfWeek) as typeof val,
-      })}
+      onPresetSelect={(value) => {
+        const first = Array.isArray(value) ? value[0] : value;
+
+        if (first !== undefined) {
+          first && controller.setDate(first);
+          controller.setLevel('month');
+          selection.setValue(normalizeWeekValue(value as any, firstDayOfWeek) as any);
+        }
+      }}
       getStyles={getStyles}
       rootSelector="weekPickerRoot"
       size={size}
@@ -223,8 +229,12 @@ export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
       <CalendarOptionsProvider
         value={{
           selection: {
-            onDayClick: (_event, date) =>
-              selection.onDateChange(getStartOfWeek(date, firstDayOfWeek)),
+            onDayClick: (_event, date) => {
+              const weekStart = getStartOfWeek(date, firstDayOfWeek);
+              if (!isWeekDisabled(weekStart)) {
+                selection.onDateChange(weekStart);
+              }
+            },
             onDayMouseEnter: (_event, date) => {
               const weekStart = getStartOfWeek(date, firstDayOfWeek);
               setHoveredWeek(weekStart);
@@ -248,7 +258,9 @@ export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
                 ...userProps,
                 onClick: (event) => {
                   userProps?.onClick?.(event);
-                  selection.onDateChange(weekStart);
+                  if (!userProps?.disabled) {
+                    selection.onDateChange(weekStart);
+                  }
                 },
                 onMouseEnter: (event) => {
                   userProps?.onMouseEnter?.(event);
@@ -278,6 +290,7 @@ export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
               hoveredWeek,
               getControlProps: selection.getControlProps,
             }),
+            ...(isWeekDisabled(getStartOfWeek(date, firstDayOfWeek)) ? { disabled: true } : {}),
             ...calendarProps.getDayProps?.(date),
           })}
           getMonthControlProps={(date) => ({

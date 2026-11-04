@@ -137,11 +137,12 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
     leftSectionPointerEvents,
     withErrorStyles,
     withSuccessStyles,
+    loading,
+    loadingPosition,
+    loaderProps,
     mod,
     attributes,
     dir,
-    loading,
-    loadingPosition,
     inputSize,
     ...others
   } = props;
@@ -266,12 +267,13 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
         rightSectionProps={rightSectionProps}
         leftSectionProps={leftSectionProps}
         leftSectionPointerEvents={leftSectionPointerEvents}
+        loading={loading}
+        loadingPosition={loadingPosition}
+        loaderProps={loaderProps}
         withAria={false}
         withErrorStyles={withErrorStyles}
         withSuccessStyles={withSuccessStyles}
         attributes={attributes}
-        loading={loading}
-        loadingPosition={loadingPosition}
       >
         <PasswordInputField
           required={required}

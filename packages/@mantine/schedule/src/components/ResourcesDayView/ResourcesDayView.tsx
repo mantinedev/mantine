@@ -64,6 +64,7 @@ import {
   toDateString,
 } from '../../utils';
 import { getClippedEdges } from '../../utils/clip-event-to-day/clip-event-to-day';
+import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
 import { resolveNow } from '../../utils/resolve-now/resolve-now';
 import {
   getInlineTimeAxisEventStyle,
@@ -697,7 +698,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
   );
 
   const timeLabels = slots.map((interval) => {
-    const intervalTime = dayjs(`${dateStr} ${interval.startTime}`);
+    const intervalTime = getSlotLabelDate(date, interval.startTime);
     const label = formatDate({
       date: intervalTime,
       locale: ctx.getLocale(locale),

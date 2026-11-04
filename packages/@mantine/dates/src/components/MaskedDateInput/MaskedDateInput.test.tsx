@@ -303,4 +303,26 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByLabelText('test-day')).toHaveValue('15');
     expect(screen.getByLabelText('test-year')).toHaveValue('2025');
   });
+
+  it('clamps an out-of-range date on blur while retaining its time', async () => {
+    const spy = jest.fn();
+    render(
+      <MaskedDateInput
+        {...defaultProps}
+        withTime
+        withSeconds
+        defaultValue="2025-06-15 10:30:45"
+        minDate="2024-01-01"
+        maxDate="2024-12-31"
+        onChange={spy}
+      />
+    );
+
+    await userEvent.click(screen.getByLabelText('test-year'));
+    await userEvent.tab();
+
+    expect(spy).toHaveBeenLastCalledWith('2024-12-31 10:30:45');
+    expect(screen.getByLabelText('test-day')).toHaveValue('31');
+    expect(screen.getByLabelText('test-year')).toHaveValue('2024');
+  });
 });

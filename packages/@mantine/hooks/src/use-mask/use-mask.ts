@@ -14,6 +14,7 @@ import {
 } from './mask-engine';
 
 export { formatMask, generatePattern, isMaskComplete, unformatMask } from './mask-engine';
+export type { MaskState } from './mask-engine';
 
 export interface UseMaskOptions extends MaskOptions {
   /** Clear value on blur when mask is incomplete, `false` by default */
@@ -377,6 +378,10 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      if (typeof e.key !== 'string') {
+        return;
+      }
+
       const input = e.target as HTMLInputElement;
       if (e.isComposing || composingRef.current) {
         return;

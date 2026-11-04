@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useDirection } from '@mantine/core';
 import { usePendingControlFocus } from '../../../hooks';
 import { CalendarLevel, DateStringValue, DayOfWeek } from '../../../types';
 import { ControlEdgeCrossPayload, handleControlKeyDown } from '../../../utils';
@@ -54,6 +55,7 @@ export function useControlsNavigation({
   onPrevious,
   onNext,
 }: UseControlsNavigationInput): CalendarNavigation {
+  const { dir } = useDirection();
   const controlsRef = useRef<HTMLButtonElement[][][]>([]);
   const daysRefs = useRef<HTMLButtonElement[][][]>([]);
   const weekControlsRefs = useRef<HTMLButtonElement[][][]>([]);
@@ -72,6 +74,7 @@ export function useControlsNavigation({
 
   const { handleDayKeyDown, handleWeekControlKeyDown, preserveFocusOnShift } = useDaysNavigation({
     month: date,
+    dir,
     numberOfColumns,
     firstDayOfWeek,
     consistentWeeks,

@@ -11,6 +11,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  Input,
   InputBase,
   InputVariant,
   MantineSize,
@@ -150,25 +151,25 @@ export interface MaskedDateInputProps
   /** `form` prop passed down to the hidden input */
   form?: string;
 
-  /** `aria-label` of day input @category accessibility */
+  /** `aria-label` of day input @default 'Day' @category accessibility */
   dayInputLabel?: string;
 
-  /** `aria-label` of month input @category accessibility */
+  /** `aria-label` of month input @default 'Month' @category accessibility */
   monthInputLabel?: string;
 
-  /** `aria-label` of year input @category accessibility */
+  /** `aria-label` of year input @default 'Year' @category accessibility */
   yearInputLabel?: string;
 
-  /** `aria-label` of hours input @category accessibility */
+  /** `aria-label` of hours input @default 'Hours' @category accessibility */
   hoursInputLabel?: string;
 
-  /** `aria-label` of minutes input @category accessibility */
+  /** `aria-label` of minutes input @default 'Minutes' @category accessibility */
   minutesInputLabel?: string;
 
-  /** `aria-label` of seconds input @category accessibility */
+  /** `aria-label` of seconds input @default 'Seconds' @category accessibility */
   secondsInputLabel?: string;
 
-  /** `aria-label` of am/pm input @category accessibility */
+  /** `aria-label` of am/pm input @default 'AM/PM' @category accessibility */
   amPmInputLabel?: string;
 
   /** Props passed to day input */
@@ -273,6 +274,13 @@ const defaultProps = {
   hoursPlaceholder: '--',
   minutesPlaceholder: '--',
   secondsPlaceholder: '--',
+  dayInputLabel: 'Day',
+  monthInputLabel: 'Month',
+  yearInputLabel: 'Year',
+  hoursInputLabel: 'Hours',
+  minutesInputLabel: 'Minutes',
+  secondsInputLabel: 'Seconds',
+  amPmInputLabel: 'AM/PM',
 } satisfies Partial<MaskedDateInputProps>;
 
 export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
@@ -343,6 +351,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     onBlurCapture,
     rightSection,
     size,
+    label,
     labelProps,
     pasteSplit,
     locale,
@@ -351,6 +360,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     getMonthControlProps,
     getYearControlProps,
     controller: controllerProp,
+    ref,
     ...others
   } = props;
 
@@ -408,16 +418,15 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   const _amPmRef = useMergedRef(controller.refs.amPm, amPmRef);
 
   const dayInputId = useId();
+  const labelId = `${dayInputId}-label`;
   const hasFocusRef = useRef(false);
   const [dropdownOpened, setDropdownOpened] = useState(false);
 
-  const _wrapperRef = useRef<HTMLDivElement>(null);
-  const _dropdownRef = useRef<HTMLDivElement>(null);
+  const [wrapperNode, setWrapperNode] = useState<HTMLDivElement | null>(null);
+  const [dropdownNode, setDropdownNode] = useState<HTMLDivElement | null>(null);
+  const _wrapperRef = useMergedRef(setWrapperNode, ref);
 
-  useClickOutside(() => setDropdownOpened(false), undefined, [
-    _wrapperRef.current,
-    _dropdownRef.current,
-  ]);
+  useClickOutside(() => setDropdownOpened(false), undefined, [wrapperNode, dropdownNode]);
 
   const handleFocus = (event: React.FocusEvent<any>) => {
     if (!hasFocusRef.current) {
@@ -429,6 +438,9 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) {
       hasFocusRef.current = false;
+      if (!readOnly && !disabled) {
+        controller.clampToRange();
+      }
       onBlur?.(event);
     }
   };
@@ -474,8 +486,10 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     }
   };
 
+  const yearComplete = controller.year !== null && controller.year >= 1000;
+
   const currentDateValue =
-    controller.day !== null && controller.month !== null && controller.year !== null
+    controller.day !== null && controller.month !== null && yearComplete
       ? `${String(controller.year).padStart(4, '0')}-${String(controller.month).padStart(2, '0')}-${String(controller.day).padStart(2, '0')}`
       : null;
 
@@ -510,7 +524,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     },
   });
 
-  const dayMax = getDaysInMonth(controller.month, controller.year);
+  const dayMax = getDaysInMonth(controller.month, yearComplete ? controller.year : null);
 
   const dateFields: Record<string, React.ReactNode> = {
     day: (
@@ -660,7 +674,8 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           }
           __clearable={isClearable}
           __clearSectionMode={clearSectionMode}
-          labelProps={{ htmlFor: dayInputId, ...labelProps }}
+          label={label}
+          labelProps={{ htmlFor: dayInputId, id: labelId, ...labelProps }}
           style={style}
           className={className}
           classNames={resolvedClassNames}
@@ -677,7 +692,14 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                 scrollAreaProps: undefined,
               }}
             >
-              <div {...getStyles('fieldsGroup')} onBlur={handleBlur} onKeyDown={handleKeyDown}>
+              <div
+                {...getStyles('fieldsGroup')}
+                role="group"
+                aria-labelledby={label ? labelProps?.id || labelId : undefined}
+                onBlur={handleBlur}
+                onKeyDown={handleKeyDown}
+                onClickCapture={() => setDropdownOpened(true)}
+              >
                 {fieldsOrder!.map((field, index) => (
                   <Fragment key={field}>
                     {index > 0 && <span {...getStyles('dateSeparator')}>{dateSeparator}</span>}
@@ -813,7 +835,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
       <Popover.Dropdown
         {...getStyles('dropdown')}
         onMouseDown={(event) => event.preventDefault()}
-        ref={_dropdownRef}
+        ref={setDropdownNode}
       >
         <div className={unstyled ? undefined : classes.dropdownContent}>
           <DatesDropdownProvider value={DROPDOWN_CONTEXT}>
@@ -849,7 +871,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
 });
 
 MaskedDateInput.displayName = '@mantine/dates/MaskedDateInput';
-MaskedDateInput.classes = { ...classes, ...Calendar.classes };
+MaskedDateInput.classes = { ...Input.classes, ...Calendar.classes, ...classes };
 
 export namespace MaskedDateInput {
   export type Props = MaskedDateInputProps;

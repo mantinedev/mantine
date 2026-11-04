@@ -163,6 +163,9 @@ export interface MaskedDateInputController {
   /** Clears all fields and moves focus to the first date field */
   clear: () => void;
 
+  /** Clamps an out-of-range date to `minDate` or `maxDate`, retaining the time fields */
+  clampToRange: () => void;
+
   /** Moves focus to the given field, no-op until the associated MaskedDateInput is mounted */
   focus: (field: MaskedDateInputField) => void;
 
@@ -407,6 +410,22 @@ export function useMaskedDateInput(
     focus(fieldsOrderRef.current[0] ?? 'day');
   });
 
+  const clampToRange = useCallbackRef(() => {
+    const current = build(fieldsRef.current);
+
+    if (!current.valid || !isOutOfRange(current.value)) {
+      return;
+    }
+
+    const dateOnly = current.value.split(' ')[0];
+    const clampedDate = minDate && dayjs(dateOnly).isBefore(minDate, 'day') ? minDate : maxDate;
+
+    if (clampedDate) {
+      const { day, month, year } = parseDateString(clampedDate);
+      commit({ ...fieldsRef.current, day, month, year });
+    }
+  });
+
   const setValue = useCallbackRef((nextValue: MaskedDateInputValue) => {
     if (!nextValue) {
       commit(EMPTY_FIELDS, 'always');
@@ -549,6 +568,7 @@ export function useMaskedDateInput(
       setSeconds,
       setAmPm,
       clear,
+      clampToRange,
       focus,
       refs,
       registerFieldsOrder,

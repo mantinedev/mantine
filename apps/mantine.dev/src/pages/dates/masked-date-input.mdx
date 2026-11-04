@@ -62,8 +62,8 @@ Use the `fieldsOrder` prop to change the order of day, month and year fields:
 
 ## Min and max dates
 
-Set the `minDate` and `maxDate` props to restrict the selectable date range.
-While the entered date is outside the range, the value is `null`:
+Set `minDate` and `maxDate` to restrict the date range.
+An out-of-range date is clamped to the nearest valid date when the input loses focus:
 
 <Demo data={MaskedDateInputDemos.minMax} />
 
@@ -95,8 +95,8 @@ Use `hoursStep`, `minutesStep` and `secondsStep` props to change the arrow keys 
 
 ## Paste events
 
-By default, only pasted dates in the value format are handled.
-Use the `pasteSplit` prop to parse other formats:
+By default, `MaskedDateInput` handles pasted ISO dates and date-times.
+Use `pasteSplit` to parse other formats:
 
 <Demo data={MaskedDateInputDemos.pasteSplit} />
 
@@ -222,7 +222,8 @@ function Demo() {
 
 ## Accessibility
 
-Set a label for each field with the corresponding prop, and an `aria-label` for the clear button when `clearable` is set:
+Each field has an English `aria-label` by default. Use the corresponding props to translate the labels.
+If `clearable` is set, also label the clear button:
 
 ```tsx
 import { MaskedDateInput } from '@mantine/dates';
@@ -230,14 +231,11 @@ import { MaskedDateInput } from '@mantine/dates';
 function Demo() {
   return (
     <MaskedDateInput
-      dayInputLabel="Day"
-      monthInputLabel="Month"
-      yearInputLabel="Year"
-      hoursInputLabel="Hours"
-      minutesInputLabel="Minutes"
-      secondsInputLabel="Seconds"
-      amPmInputLabel="AM/PM"
-      clearButtonProps={{ 'aria-label': 'Clear date' }}
+      label="Fecha de nacimiento"
+      dayInputLabel="Día"
+      monthInputLabel="Mes"
+      yearInputLabel="Año"
+      clearButtonProps={{ 'aria-label': 'Borrar fecha' }}
     />
   );
 }

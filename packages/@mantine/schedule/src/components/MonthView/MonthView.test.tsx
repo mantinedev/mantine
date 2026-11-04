@@ -724,6 +724,33 @@ describe('@mantine/schedule/MonthView', () => {
       expect(document.activeElement).toBe(nov2);
     });
 
+    it('mirrors ArrowLeft and ArrowRight in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <MonthView {...defaultProps} />
+        </DirectionProvider>
+      );
+
+      screen.getByRole('button', { name: 'October 28, 2025' }).focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(screen.getByRole('button', { name: 'October 27, 2025' })).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'October 29, 2025' })).toHaveFocus();
+    });
+
+    it('ArrowLeft at end of week moves to first day of next week in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <MonthView {...defaultProps} />
+        </DirectionProvider>
+      );
+
+      screen.getByRole('button', { name: 'November 2, 2025' }).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'November 3, 2025' })).toHaveFocus();
+    });
+
     it('navigates to outside days with arrow keys', async () => {
       render(<MonthView {...defaultProps} />);
       const nov1 = screen.getByRole('button', { name: 'November 1, 2025' });

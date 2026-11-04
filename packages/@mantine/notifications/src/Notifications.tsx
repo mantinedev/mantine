@@ -30,6 +30,7 @@ import { getNotificationStateStyles } from './get-notification-state-styles';
 import { NotificationContainer, WHEEL_GESTURE_QUIET_TIMEOUT } from './NotificationContainer';
 import {
   hideNotification,
+  NotificationAutoCloseProgressPosition,
   NotificationData,
   NotificationPosition,
   notifications,
@@ -105,6 +106,9 @@ export interface NotificationsProps
 
   /** Determines whether a progress line that fills up until the notification auto closes is displayed at the bottom of every notification, can be overwritten for individual notifications in `notifications.show` and `notifications.update` functions @default false @category appearance */
   withAutoCloseProgress?: boolean;
+
+  /** Position of the auto close progress line, can be overwritten for individual notifications in `notifications.show` and `notifications.update` functions @default 'bottom' */
+  autoCloseProgressPosition?: NotificationAutoCloseProgressPosition;
 }
 
 export type NotificationsFactory = Factory<{
@@ -138,6 +142,7 @@ const defaultProps = {
   layout: 'default',
   presentation: 'default',
   withAutoCloseProgress: false,
+  autoCloseProgressPosition: 'bottom',
 } satisfies Partial<NotificationsProps>;
 
 const varsResolver = createVarsResolver<NotificationsFactory>((_, { zIndex, containerWidth }) => ({
@@ -174,6 +179,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
     layout,
     presentation,
     withAutoCloseProgress,
+    autoCloseProgressPosition,
     ...others
   } = props;
   const position =
@@ -552,6 +558,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
                 singleSnackbar={presentation === 'snackbar' && limit === 1}
                 layout={layout}
                 withAutoCloseProgress={withAutoCloseProgress}
+                autoCloseProgressPosition={autoCloseProgressPosition}
                 progressProps={getStyles('progress')}
                 stackIndex={stackIndex}
                 stackSize={groupLength}
