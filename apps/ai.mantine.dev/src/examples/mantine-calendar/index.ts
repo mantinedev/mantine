@@ -112,6 +112,7 @@ Write tests for the component.`,
     component: dynamic(() =>
       import('./TimeOffRequestForm/TimeOffRequestForm').then((module) => module.TimeOffRequestForm)
     ),
+    fullWidth: true,
     loadCode: () => import('./TimeOffRequestForm/code.json'),
   },
   {
