@@ -12,6 +12,7 @@ import { HomePageJumbotron } from './HomePageJumbotron/HomePageJumbotron';
 import { HomePageLLM } from './HomePageLLM/HomePageLLM';
 import { HomePageSponsors } from './HomePageSponsors/HomePageSponsors';
 import { HomePageStyles } from './HomePageStyles/HomePageStyles';
+import { HomePageThemes } from './HomePageThemes/HomePageThemes';
 import { HomePageUI } from './HomePageUI/HomePageUI';
 import classes from './HomePage.module.css';
 
@@ -22,6 +23,7 @@ export function HomePage() {
         <HomePageJumbotron />
         <HomePageSponsors />
         <HomePageLLM />
+        <HomePageThemes />
         <HomePageComponents />
         <HomePageHooks />
         <HomePageStyles />
