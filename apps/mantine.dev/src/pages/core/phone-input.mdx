@@ -42,6 +42,9 @@ Use `preferredCountries` prop to pin countries to the top of the dropdown:
 Use `onlyCountries` to show only specific countries or `excludeCountries` to hide some of them:
 
 <Demo data={PhoneInputDemos.onlyCountries} />
+
+<br />
+
 <Demo data={PhoneInputDemos.excludeCountries} />
 
 ## Custom flags
@@ -58,8 +61,8 @@ Country search is enabled by default. Set `searchable={false}` to disable it:
 
 ## Country auto-detection
 
-Set `withCountryAutoDetect` to switch the country when the user types a dial code,
-for example `+44` for United Kingdom:
+Set `withCountryAutoDetect` to switch the country as the user types a dial code.
+It also detects area codes, such as `+1 204` for Canada:
 
 <Demo data={PhoneInputDemos.countryAutoDetect} />
 
@@ -67,6 +70,12 @@ for example `+44` for United Kingdom:
 
 Use `renderCountryOption` to change how countries are displayed in the dropdown,
 for example to translate country names:
+
+`getCountryLabel` returns the translated name of a country. It is used as the
+country button label for screen readers and in the dropdown search, so users
+can search by translated names. `searchPlaceholder` and `selectCountryLabel`
+translate the search input placeholder and the button label shown before a
+country is selected:
 
 <Demo data={PhoneInputDemos.localization} />
 
@@ -76,7 +85,8 @@ for example to translate country names:
 
 ## Use within Popover
 
-To use `PhoneInput` within `Popover` or another overlay, set `comboboxProps={{ withinPortal: false }}`:
+To use `PhoneInput` within `Popover` or another overlay, set `comboboxProps={{ withinPortal: false }}`.
+To keep the `Popover` open when the country list closes with `Escape`, set `closeOnEscape={false}`:
 
 <Demo data={PhoneInputDemos.withinPopover} />
 

@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import {
   AnyDateValue,
   DateTimeStringValue,
@@ -12,6 +13,7 @@ import {
   getOverlapClusters,
   isAllDayEvent,
   isEventsOverlap,
+  isMultidayEvent,
   sortEvents,
 } from '../../../utils';
 import { clipEventToDay } from '../../../utils/clip-event-to-day/clip-event-to-day';
@@ -28,6 +30,18 @@ export interface DayLayoutEventPositionData extends DayEventPositionData {
 export type DayLayoutEventData = ScheduleEventData & {
   position: DayLayoutEventPositionData;
 };
+
+interface IsAllDayOnDateInput {
+  event: ScheduleEventData;
+  date: AnyDateValue;
+}
+
+function isAllDayOnDate({ event, date }: IsAllDayOnDateInput) {
+  return (
+    isAllDayEvent({ event, date }) ||
+    (isMultidayEvent(event) && dayjs(event.start).isSame(dayjs(date).startOf('day')))
+  );
+}
 
 interface ColumnHasConflictOptions {
   columns: ScheduleEventData[][];
@@ -49,7 +63,7 @@ function columnHasConflict({
   }
 
   return columns[columnIndex].some((e) => {
-    const eAllDay = isAllDayEvent({ event: e, date });
+    const eAllDay = isAllDayOnDate({ event: e, date });
     const hasTimeConflict = isEventsOverlap(e, event);
 
     // Don't count all-day events as overlaps
@@ -115,7 +129,7 @@ export function getDayPositionedEvents({
   const sorted = sortEvents([...clippedToOriginal.keys()]);
 
   for (const event of sorted) {
-    const allDay = isAllDayEvent({ event, date });
+    const allDay = isAllDayOnDate({ event, date });
 
     let column = 0;
 

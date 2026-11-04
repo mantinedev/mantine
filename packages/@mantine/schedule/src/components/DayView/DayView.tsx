@@ -58,6 +58,7 @@ import {
   toDateString,
 } from '../../utils';
 import { getClippedEdges } from '../../utils/clip-event-to-day/clip-event-to-day';
+import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
 import { resolveNow } from '../../utils/resolve-now/resolve-now';
 import { AgendaView, AgendaViewStylesNames } from '../AgendaView/AgendaView';
 import {
@@ -310,6 +311,9 @@ export interface DayViewProps
 
   /** If set, displays an Agenda button in the header that opens an agenda list view @default false @category appearance */
   withAgenda?: boolean;
+
+  /** Format of event start and end time in the agenda displayed with `withAgenda` @default 'HH:mm' @category appearance */
+  eventTimeFormat?: DateLabelFormat;
 }
 
 export type DayViewFactory = Factory<{
@@ -425,6 +429,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
     recurrenceExpansionLimit,
     getTimeSlotProps,
     withAgenda,
+    eventTimeFormat,
     ...others
   } = props;
 
@@ -865,7 +870,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
     const label = group.isLabelStart
       ? formatDate({
           locale: ctx.getLocale(locale),
-          date: dayjs(`${dayjs(date).format('YYYY-MM-DD')} ${group.startTime}`),
+          date: getSlotLabelDate(date, group.startTime),
           format: slotLabelFormat,
         })
       : null;
@@ -1015,6 +1020,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
           mode={mode}
           onEventClick={onEventClick}
           recurrenceExpansionLimit={recurrenceExpansionLimit}
+          eventTimeFormat={eventTimeFormat}
           {...stylesApiProps}
         />
       )}

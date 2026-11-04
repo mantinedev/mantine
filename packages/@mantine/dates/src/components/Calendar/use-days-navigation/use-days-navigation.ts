@@ -7,16 +7,16 @@ type Direction = 'up' | 'down' | 'left' | 'right';
 
 const STEPS: Record<Direction, number> = { up: -7, down: 7, left: -1, right: 1 };
 
-function getDirection(key: string): Direction | null {
+function getDirection(key: string, dir: 'ltr' | 'rtl'): Direction | null {
   switch (key) {
     case 'ArrowDown':
       return 'down';
     case 'ArrowUp':
       return 'up';
     case 'ArrowRight':
-      return 'right';
+      return dir === 'rtl' ? 'left' : 'right';
     case 'ArrowLeft':
-      return 'left';
+      return dir === 'rtl' ? 'right' : 'left';
     default:
       return null;
   }
@@ -32,6 +32,7 @@ function isFocusable(node: HTMLButtonElement) {
 
 interface UseDaysNavigationInput {
   month: DateStringValue;
+  dir: 'ltr' | 'rtl';
   numberOfColumns: number;
   firstDayOfWeek: DayOfWeek;
   consistentWeeks: boolean;
@@ -50,6 +51,7 @@ interface PendingFocus {
   step: number;
   month: DateStringValue;
   weekControls: boolean;
+  revert?: boolean;
 }
 
 interface FocusDateInput {
@@ -61,6 +63,7 @@ interface FocusDateInput {
 
 export function useDaysNavigation({
   month,
+  dir,
   numberOfColumns,
   firstDayOfWeek,
   consistentWeeks,
@@ -141,7 +144,7 @@ export function useDaysNavigation({
 
       if (nodes.length === 0) {
         allowCrossing && crossPeriod(current, step, weekControls);
-        return;
+        return false;
       }
 
       const enabled = nodes.filter(isFocusable);
@@ -149,11 +152,31 @@ export function useDaysNavigation({
 
       if (node) {
         node.focus();
-        return;
+        return true;
       }
 
       current = addDays(current, step);
     }
+
+    return false;
+  };
+
+  const revertCrossing = (request: PendingFocus) => {
+    const handler = request.step < 0 ? onNext : onPrevious;
+    const disabled = request.step < 0 ? nextDisabled : previousDisabled;
+
+    if (!handler || disabled) {
+      return;
+    }
+
+    pending.current = {
+      date: addDays(request.date, -request.step),
+      step: -request.step,
+      month,
+      weekControls: request.weekControls,
+      revert: true,
+    };
+    handler();
   };
 
   useEffect(() => {
@@ -161,12 +184,16 @@ export function useDaysNavigation({
     pending.current = null;
 
     if (request && request.month !== month) {
-      focusDate({
+      const focused = focusDate({
         date: request.date,
         step: request.step,
         weekControls: request.weekControls,
         allowCrossing: false,
       });
+
+      if (!focused && !request.revert) {
+        revertCrossing(request);
+      }
     }
   });
 
@@ -211,7 +238,7 @@ export function useDaysNavigation({
     event: React.KeyboardEvent<HTMLButtonElement>,
     payload: { date: DateStringValue }
   ) => {
-    const direction = getDirection(event.key);
+    const direction = getDirection(event.key, dir);
 
     if (!direction || event.ctrlKey || event.metaKey) {
       return;
@@ -231,7 +258,7 @@ export function useDaysNavigation({
     event: React.KeyboardEvent<HTMLButtonElement>,
     payload: { date: DateStringValue }
   ) => {
-    const direction = getDirection(event.key);
+    const direction = getDirection(event.key, dir);
 
     if ((direction !== 'up' && direction !== 'down') || event.ctrlKey || event.metaKey) {
       return;

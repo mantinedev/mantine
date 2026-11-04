@@ -136,6 +136,7 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
       ref={useMergedRef(itemRef, ref)}
       role="menuitem"
       disabled={disabled}
+      aria-disabled={_others['aria-disabled'] ?? (disabled || dataDisabled || undefined)}
       data-menu-item
       data-with-color={color && ctx.variant !== 'filled' ? true : undefined}
       data-disabled={disabled || dataDisabled || undefined}

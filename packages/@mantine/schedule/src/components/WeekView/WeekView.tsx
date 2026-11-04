@@ -65,6 +65,7 @@ import {
 } from '../../utils';
 import { getClippedEdges } from '../../utils/clip-event-to-day/clip-event-to-day';
 import { getLogicalArrowKey } from '../../utils/get-logical-arrow-key/get-logical-arrow-key';
+import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
 import { resolveNow } from '../../utils/resolve-now/resolve-now';
 import { AgendaView, AgendaViewStylesNames } from '../AgendaView/AgendaView';
 import {
@@ -346,6 +347,9 @@ export interface WeekViewProps
 
   /** If set, displays an Agenda button in the header that opens an agenda list view @default false @category appearance */
   withAgenda?: boolean;
+
+  /** Format of event start and end time in the agenda displayed with `withAgenda` @default 'HH:mm' @category appearance */
+  eventTimeFormat?: DateLabelFormat;
 }
 
 export type WeekViewFactory = Factory<{
@@ -473,6 +477,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
     recurrenceExpansionLimit,
     getTimeSlotProps,
     withAgenda,
+    eventTimeFormat,
     ...others
   } = props;
 
@@ -745,7 +750,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
   const timeValues = getSlotLabelGroups(slots).map((group) => {
     const label = group.isLabelStart
       ? formatDate({
-          date: dayjs(`${dayjs(date).format('YYYY-MM-DD')} ${group.startTime}`),
+          date: getSlotLabelDate(date, group.startTime),
           locale: ctx.getLocale(locale),
           format: slotLabelFormat,
         })
@@ -1292,6 +1297,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
           mode={mode}
           onEventClick={onEventClick}
           recurrenceExpansionLimit={recurrenceExpansionLimit}
+          eventTimeFormat={eventTimeFormat}
           {...stylesApiProps}
         />
       )}

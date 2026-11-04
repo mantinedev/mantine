@@ -16,8 +16,8 @@ export interface TourStepProps {
   /** Called when this step is deactivated @category behavior */
   onStepClose?: () => void;
 
-  /** Tooltip position relative to the target element @default 'bottom' @category appearance */
-  position?: FloatingPosition;
+  /** Tooltip position relative to the target element; `'center'` places it over the target @default 'bottom' @category appearance */
+  position?: FloatingPosition | 'center';
 
   /** Whether to display the overlay for this step (per-step override) @category appearance */
   withOverlay?: boolean;

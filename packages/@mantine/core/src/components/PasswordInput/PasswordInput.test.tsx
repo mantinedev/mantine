@@ -308,4 +308,12 @@ describe('@mantine/core/PasswordInput', () => {
     expect(container.querySelector('.mantine-Loader-root')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Password')).not.toHaveAttribute('aria-busy');
   });
+
+  it('displays loader with loaderProps when loading prop is set', () => {
+    const { container } = render(
+      <PasswordInput loading loaderProps={{ className: 'test-loader' }} />
+    );
+    expect(container.querySelector('.test-loader')).toBeInTheDocument();
+    expect(container.querySelector('input')).not.toHaveAttribute('loading');
+  });
 });

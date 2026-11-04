@@ -95,7 +95,10 @@ export function useClipboard(options: UseClipboardInput = {}): UseClipboardRetur
           setError(null);
           handleCopyResult(true);
         })
-        .catch((err) => setError(err));
+        .catch((err) => {
+          setError(err);
+          setCopied(false);
+        });
       return;
     }
 
@@ -112,9 +115,13 @@ export function useClipboard(options: UseClipboardInput = {}): UseClipboardRetur
           setError(null);
           handleCopyResult(true);
         })
-        .catch((err) => setError(err));
+        .catch((err) => {
+          setError(err);
+          setCopied(false);
+        });
     } catch (err) {
       setError(err instanceof Error ? err : new Error('useClipboard: failed to copy value'));
+      setCopied(false);
     }
   };
 

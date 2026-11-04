@@ -3,5 +3,5 @@ export {
   generateColorFormats,
   generateColors,
   generateColorsMap,
-} from './generate-colors';
-export type { GenerateColorsOptions, MantineColorsTuple } from './generate-colors';
+} from './generate-colors.js';
+export type { GenerateColorsOptions, MantineColorsTuple } from './generate-colors.js';

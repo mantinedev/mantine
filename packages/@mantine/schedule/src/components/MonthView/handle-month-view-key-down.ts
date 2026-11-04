@@ -173,7 +173,6 @@ export interface HandleMonthViewKeyDownInput {
   weekIndex: number;
   dayIndex: number;
   event: React.KeyboardEvent<HTMLButtonElement>;
-
   /** Text direction, `ArrowLeft` and `ArrowRight` are swapped in `rtl` @default 'ltr' */
   dir?: 'ltr' | 'rtl';
 }
@@ -183,7 +182,7 @@ export function handleMonthViewKeyDown({
   weekIndex,
   dayIndex,
   event,
-  dir,
+  dir = 'ltr',
 }: HandleMonthViewKeyDownInput): void {
   const direction = getDirection(getLogicalArrowKey(event.key, dir));
 

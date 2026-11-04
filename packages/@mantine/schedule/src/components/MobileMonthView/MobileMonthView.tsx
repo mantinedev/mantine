@@ -166,6 +166,9 @@ export interface MobileMonthViewProps
   /** Format for the events list header date @default 'dddd, MMMM D' @category appearance */
   eventsHeaderFormat?: DateLabelFormat;
 
+  /** Format of event start and end time in the events list @default 'HH:mm' @category appearance */
+  eventTimeFormat?: DateLabelFormat;
+
   /** Called when the year back button in the header is clicked @category behavior */
   onYearClick?: () => void;
 
@@ -194,6 +197,7 @@ const defaultProps = {
   highlightToday: true,
   mode: 'default',
   eventsHeaderFormat: 'dddd, MMMM D',
+  eventTimeFormat: 'HH:mm',
 } satisfies Partial<MobileMonthViewProps>;
 
 const varsResolver = createVarsResolver<MobileMonthViewFactory>((_theme, { radius }) => ({
@@ -238,6 +242,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     mode,
     renderEvent,
     eventsHeaderFormat,
+    eventTimeFormat,
     onYearClick,
     onEventClick,
     renderHeader,
@@ -554,8 +559,16 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
   }, [selectedDay, isSelectedDayDisplayed, groupedEvents, events, recurrenceExpansionLimit]);
 
   const eventsList = selectedDateEvents.map((event) => {
-    const startTime = dayjs(event.start).format('HH:mm');
-    const endTime = dayjs(event.end).format('HH:mm');
+    const startTime = formatDate({
+      locale: ctx.getLocale(locale),
+      date: event.start,
+      format: eventTimeFormat,
+    });
+    const endTime = formatDate({
+      locale: ctx.getLocale(locale),
+      date: event.end,
+      format: eventTimeFormat,
+    });
     const isAllDay = isMultidayEvent(event) || isAllDayEvent({ event, date: _selectedDate! });
 
     const eventChildren = (

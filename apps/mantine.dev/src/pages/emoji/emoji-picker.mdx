@@ -111,8 +111,8 @@ Detection draws each emoji on a canvas and is not reliable on every platform, so
 
 ## Keyboard navigation
 
-The emoji grid is a single tab stop.
-`ArrowDown`, `ArrowUp` and `Enter` also work when the search input is focused, `Enter` selects the first search result.
+The category navigation and emoji grid are each a single tab stop.
+`ArrowDown`, `ArrowUp` and `Enter` also work in search; `Enter` selects the first result.
 
 <KeyboardEventsTable
   data={[
@@ -124,5 +124,9 @@ The emoji grid is a single tab stop.
     { key: 'Space', description: 'Selects focused emoji (grid only)' },
     { key: 'Escape', description: 'Moves focus from the grid back to the search input (only when the search input is displayed)' },
     { key: 'Tab', description: 'Moves focus between sections (search, category nav, grid, skin tone)' },
+    { key: 'ArrowRight', description: 'Category nav: moves focus to the next category button, wraps around' },
+    { key: 'ArrowLeft', description: 'Category nav: moves focus to the previous category button, wraps around' },
+    { key: 'Home', description: 'Category nav: moves focus to the first category button' },
+    { key: 'End', description: 'Category nav: moves focus to the last category button' },
   ]}
 />
