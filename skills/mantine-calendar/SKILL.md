@@ -41,20 +41,27 @@ itself differs.
 |---|---|
 | A date, several dates or a range, inline | `DatePicker` with `type="default" \| "multiple" \| "range"` |
 | The same in an input with a dropdown | `DatePickerInput` (controller: `useDatePickerInput`) |
-| Whole weeks, months, quarters or years | `WeekPicker`, `MonthPicker`, `QuarterPicker`, `YearPicker` and their `*Input` versions |
+| Whole weeks, months, calendar-year quarters or years | `WeekPicker`, `MonthPicker`, `QuarterPicker`, `YearPicker` and their `*Input` versions |
+| Fiscal quarters in a compact dropdown | Grouped `Select` with `FY2027 Q1` labels, month spans and unavailable/in-progress states; see [fiscal quarter dropdown](references/patterns.md#fiscal-quarter-dropdown) |
 | Date and time | `DateTimePicker` (input), `InlineDateTimePicker` (inline) |
 | A short strip of days (next 7 days) | `MiniCalendar` (`numberOfDays`, single date only) |
 | Time slots for a picked day | `TimeGrid` (`data` from `getTimeRange` or your API) |
 | Month grid with your own selection rules, or display only | `Calendar` (+ `useCalendar` for an outside toolbar) |
 | One month grid without header and navigation (year overview, heatmap) | `Month` |
 | Header with previous/next and a label for your own grid | `CalendarHeader` |
-| A button for one period in your own grid (fiscal quarter, sprint, 4-4-5 period) | `PickerControl` |
+| A button for one period in a custom grid (sprint, 4-4-5 period, fiscal grid requiring calendar navigation) | `PickerControl` |
 | Weekday names row, a single day cell | `WeekdaysRow`, `Day` |
 | Submit a custom picker's value with a native form | `HiddenDatesInput` |
 
 `Calendar` takes the grid props of `DatePicker` (levels, columns, formats, `getDayProps`,
 `renderDay`, `excludeDate`, `minDate`/`maxDate`) plus `static`, but not `type`, `value`,
 `onChange`, `presets` or `allowDeselect`: selection is yours.
+
+`QuarterPickerInput` already handles **calendar-year** quarters. Its year level and values are
+calendar-based, so changing a cell's label does not turn the year into April–March FY2027. For a
+fiscal quarter chosen from a dashboard filter, a grouped `Select` is simpler than a hand-built
+popover or a re-labelled `QuarterPickerInput`. Use `PickerControl` and `CalendarHeader` only when
+the quarter picker itself must be an interactive grid.
 
 ## How dates are represented
 
@@ -241,6 +248,16 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   comes before a long overview, or the overview gets shorter (fewer months, collapsible).
 - **Stacked layouts keep the task order.** When panels stack on phones, the control a user must
   use first comes first, and an error caused by a click appears next to the clicked control.
+- **A dashboard period filter is a compact row of peer controls.** Put the mode in an
+  `Input.Wrapper label="Period type" labelElement="div"` with a
+  `SegmentedControl aria-label="Period type" fullWidth`, followed by one labeled period input and
+  a labeled comparison `Select`. Switch the period control between
+  `DatePickerInput type="range"`, `MonthPickerInput`
+  and a grouped fiscal-quarter `Select`; keep the three slots aligned and the selected-period
+  summary in plain text immediately below. When the host page supplies the title, do not wrap
+  this toolbar in another titled card or add a separate heading. Stack the slots at a narrow
+  **container** width, not just at a narrow viewport width, so an embedded dashboard panel works.
+  See [fiscal quarter dropdown](references/patterns.md#fiscal-quarter-dropdown).
 - **Content added by `renderDay` is invisible to screen readers.** Each day has an
   `aria-label`, which overrides its content. Every price, count or status you render must also be
   in `getDayAriaLabel`.
@@ -295,7 +312,7 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   outside. Picker inputs have `useDatePickerInput`, `useWeekPickerInput`, `useMonthPickerInput`,
   `useQuarterPickerInput` and `useYearPickerInput`.
 - Hand-built week pickers (a `Calendar` with week hover in `getDayProps`) can be replaced with
-  `WeekPicker` (9.8+); hand-built quarter pickers with `QuarterPicker`.
+  `WeekPicker` (9.8+); hand-built calendar-year quarter pickers with `QuarterPicker`.
 
 ## References
 
@@ -303,7 +320,8 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   nightly prices and booked nights, rental range that cannot cross closed days, day + time slots,
   event dots with a day agenda, unavailable days with reasons, fixed-length period with hover
   preview, multi-month range input with presets and a maximum length, activity heatmap with
-  streaks, fiscal quarter picker from primitives, toolbar and per-month data loading.
+  streaks, fiscal quarter dropdown, custom quarter grid from primitives, toolbar and per-month
+  data loading.
 - **[`references/api.md`](references/api.md)**: exports, `Calendar`/`Month`/`Day`/
   `PickerControl`/`CalendarHeader` props, `useCalendar` controller, picker value types, Styles API
   names and data attributes.

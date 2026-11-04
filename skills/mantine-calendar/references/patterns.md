@@ -13,6 +13,7 @@ the event calendar, the sprint picker's hover preview works on any period.
 - [Fixed-length period with hover preview](#fixed-length-period-with-hover-preview)
 - [Range input with presets and a maximum length](#range-input-with-presets-and-a-maximum-length)
 - [Activity heatmap with streaks](#activity-heatmap-with-streaks)
+- [Fiscal quarter dropdown](#fiscal-quarter-dropdown)
 - [Fiscal quarter picker from primitives](#fiscal-quarter-picker-from-primitives)
 - [Toolbar and per-month data loading](#toolbar-and-per-month-data-loading)
 
@@ -550,18 +551,20 @@ export function SprintPicker({ value, onChange }: SprintPickerProps) {
 
 ## Range input with presets and a maximum length
 
-Report filters: a range input with two months, presets for common periods and a cap on the
-length. Everything is built in except the cap, which reads the first picked date.
+Report filters: a range input with two months on wider screens, presets for common periods and a
+cap on the length. Everything is built in except the cap, which reads the first picked date.
 
 ```tsx
 import dayjs from 'dayjs';
 import { useState } from 'react';
+import { useMatches } from '@mantine/core';
 import { DatePickerInput, DatePickerPreset, DatesRangeValue, toDateString } from '@mantine/dates';
 
 const MAX_DAYS = 90;
 
 export function ReportPeriodInput() {
   const [value, setValue] = useState<DatesRangeValue<string>>([null, null]);
+  const columns = useMatches({ base: 1, sm: 2 });
   const [start, end] = value;
   const today = dayjs();
 
@@ -583,7 +586,13 @@ export function ReportPeriodInput() {
       type="range"
       label="Report period"
       placeholder="Start date – end date"
-      numberOfColumns={2}
+      numberOfColumns={columns}
+      applyOnSubmit={false}
+      drawerProps={{
+        title: 'Pick report period',
+        withCloseButton: true,
+        closeButtonProps: { 'aria-label': 'Close date picker' },
+      }}
       presets={presets}
       maxDate={toDateString(today)}
       excludeDate={(date) =>
@@ -599,8 +608,12 @@ export function ReportPeriodInput() {
 
 - A preset sets the value and moves the calendar to its first date. Presets are not checked
   against `excludeDate`, so keep them inside the limits.
-- Below the `sm` breakpoint the dropdown is a bottom drawer that applies the value on its
-  Save button (`applyOnSubmit`); with `type="range"` the button waits for both dates.
+- Below the `sm` breakpoint the dropdown is a bottom drawer. When `excludeDate` depends on the
+  first picked date, set `applyOnSubmit={false}` so the outer range updates on that first click;
+  otherwise the drawer keeps its own draft and distant invalid endpoints do not dim. With the
+  default `applyOnSubmit`, the drawer waits for **Save** and the outer `value` stays unchanged
+  until then. Give a non-submit drawer an accessible close button if the user can leave a range
+  half-picked.
 - The inline equivalent is `DatePicker` with the same props; presets render beside it.
 
 ## Activity heatmap with streaks
@@ -716,11 +729,143 @@ export function ActivityYear({ year, counts }: ActivityYearProps) {
   should get a text or table summary of the data, not 365 unlabeled cells.
 - A compact single-row strip (GitHub style) is not a month grid: build it from your own cells.
 
+## Fiscal quarter dropdown
+
+For a reporting filter, fiscal quarters are a short list of named periods, not a calendar to
+navigate. Use a grouped `Select`: one group per fiscal year, with `FY2027 Q1` as the option label,
+the month span as secondary text, and future/no-data quarters disabled. `QuarterPickerInput`
+already exists for **calendar-year** quarters, but its year level cannot become an April–March
+fiscal year just by changing the labels. Avoid building a `Popover` and quarter grid for this
+ordinary input.
+
+```tsx
+import dayjs from 'dayjs';
+import { Group, Select, Text } from '@mantine/core';
+
+interface FiscalQuarterOption {
+  value: string;
+  label: string;
+  months: string;
+  status: 'No data' | 'Not started' | 'In progress' | null;
+}
+
+function fiscalYear(date: string) {
+  const day = dayjs(date);
+  return day.year() + (day.month() >= 3 ? 1 : 0);
+}
+
+function fiscalQuarterGroups(first: string, last: string) {
+  return Array.from(
+    { length: fiscalYear(last) - fiscalYear(first) + 1 },
+    (_, index) => fiscalYear(last) - index
+  ).map((year) => ({
+    group: `FY${year}`,
+    items: [0, 1, 2, 3].map((index): FiscalQuarterOption => {
+      const start = dayjs(`${year - 1}-04-01`).add(index * 3, 'month');
+      const end = start.add(3, 'month').subtract(1, 'day');
+      const value = start.format('YYYY-MM-DD');
+      const endDate = end.format('YYYY-MM-DD');
+      return {
+        value,
+        label: `FY${year} Q${index + 1}`,
+        months: `${start.format('MMM')} – ${end.format('MMM YYYY')}`,
+        status:
+          value > last
+            ? 'Not started'
+            : endDate < first
+              ? 'No data'
+              : endDate > last
+                ? 'In progress'
+                : null,
+      };
+    }),
+  }));
+}
+
+function FiscalQuarterSelect({
+  first,
+  last,
+  value,
+  onChange,
+}: {
+  first: string;
+  last: string;
+  value: string | null;
+  onChange: (value: string) => void;
+}) {
+  const groups = fiscalQuarterGroups(first, last);
+  const byValue = new Map(
+    groups.flatMap(({ items }) => items.map((item) => [item.value, item] as const))
+  );
+
+  return (
+    <Select
+      label="Period"
+      placeholder="Pick a fiscal quarter"
+      allowDeselect={false}
+      maxDropdownHeight={320}
+      value={value}
+      onChange={(next) => next && onChange(next)}
+      data={groups.map(({ group, items }) => ({
+        group,
+        items: items.map(({ value: quarter, label, status }) => ({
+          value: quarter,
+          label,
+          disabled: status === 'No data' || status === 'Not started',
+        })),
+      }))}
+      renderOption={({ option }) => {
+        const quarter = byValue.get(option.value)!;
+        return (
+          <Group justify="space-between" wrap="nowrap" w="100%" gap="sm">
+            <Text size="sm">{quarter.label}</Text>
+            <Text size="xs">
+              {quarter.months}
+              {quarter.status && ` · ${quarter.status}`}
+            </Text>
+          </Group>
+        );
+      }}
+    />
+  );
+}
+```
+
+The value is the quarter's first day. Derive the reporting range from that value and clip its
+start/end to the data bounds; mark a quarter as in progress when its end is after the last day
+with data. In a dashboard header, put this `Select` in the same **Period** slot as the custom
+`DatePickerInput type="range"` and `MonthPickerInput`; a
+`SegmentedControl aria-label="Period type" fullWidth` wrapped in
+`Input.Wrapper label="Period type" labelElement="div"` switches modes. The **Compare to** `Select`
+is the last slot, and a short text summary sits under the row. Stack the three slots when their
+**container** becomes narrow. Do not add a second card or page title around a filter when the
+host page already supplies one.
+
+```css
+.root {
+  container-type: inline-size;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto minmax(240px, 1fr) minmax(180px, 220px);
+  gap: var(--mantine-spacing-sm);
+  align-items: start;
+}
+
+@container (max-width: 640px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
 ## Fiscal quarter picker from primitives
 
-When periods do not follow the calendar year (fiscal years, 4-4-5 retail periods, school terms),
-the `Calendar` levels cannot show them. Build the grid from `CalendarHeader` and `PickerControl`:
-they look and behave like the built-in header and month/quarter controls.
+Only when the interaction itself requires a **grid** of custom periods (for example, a fiscal
+quarter overview with year arrows or a 4-4-5 retail calendar), build it from `CalendarHeader`
+and `PickerControl`. Do not do this for a single quarter field in a reporting toolbar; use the
+grouped `Select` above. These primitives look and behave like the built-in header and controls.
 
 ```tsx
 import dayjs from 'dayjs';

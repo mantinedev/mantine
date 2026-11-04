@@ -219,9 +219,11 @@ Value conventions:
   Partial<MonthWeekControlProps>` (`selected`, `disabled`, `aria-label`, handlers). No
   `withWeekNumbers`.
 - `MonthPicker`: first day of the month. `getMonthControlProps`, `getYearControlProps`.
-- `QuarterPicker`: first day of the quarter (`getQuarterStart`). Levels `QuarterPickerLevel =
-  'year' | 'decade'`. Extra: `getQuarterControlProps`, `quartersListFormat`,
-  `onQuarterMouseEnter`.
+- `QuarterPicker`: first day of a **calendar-year** quarter (`getQuarterStart`). Levels
+  `QuarterPickerLevel = 'year' | 'decade'`. Extra: `getQuarterControlProps`,
+  `quartersListFormat`, `onQuarterMouseEnter`. Its year level is calendar-based; for fiscal
+  April–March labels such as FY2027 Q1–Q4 in a compact filter, use a grouped `Select` instead
+  of re-labelling these quarters or making a custom popover.
 - `YearPicker`: first day of the year. `getYearControlProps`.
 
 `DatePicker` and `WeekPicker` take the [Calendar](#calendar) props except `static` and
