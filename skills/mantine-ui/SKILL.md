@@ -45,6 +45,11 @@ component you are about to use, then write the UI.
 - **Secondary text** (hints, counters, captions, summary labels) is smaller (`size="sm"` or
   `size="xs"`), never `c="dimmed"`. Important values (headline numbers, titles) use
   `c="var(--mantine-color-bright)"`.
+- **Dynamic text keeps its footprint.** Hover/focus details that replace helper text do not switch
+  from larger wrapping copy to smaller copy when their line counts are uncertain: the next section
+  will jump. Keep the typography consistent and reserve enough lines for both states, or keep the
+  instruction visible and put details in a separate reserved area. Check the narrow layout.
+  See [text](references/components/text.md#dynamic-helper-text).
 - **Trailing values in repeated rows align at the end.** Prices, amounts, counts and similar
   right-side values share a right/end edge across the list, regardless of their digit count;
   use `text-align: end` and tabular numerals rather than leaving each value start-aligned in

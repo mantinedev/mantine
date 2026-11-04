@@ -60,6 +60,16 @@ on a nested `Text`:
 .key { font-family: var(--mantine-font-family-monospace); }
 ```
 
+## Dynamic helper text
+
+When hover or focus swaps an instruction for a date, status or detailed explanation, the text
+below it must not move. Keep the replacement at the same text size and reserve enough lines for
+both states at the narrowest supported width (`min-height` on each line or a fixed details area).
+Do not assume that a smaller `xs` detail line occupies less height than a wrapping `sm` instruction:
+different wording can still add a line and shift every control below it. Measure both states in
+the browser; if the length cannot be bounded, leave the instruction in place and show details in
+a separate area that does not reflow the surrounding layout.
+
 ## Required marker
 
 Required is shown with a red asterisk after the label, the same mark inputs use:

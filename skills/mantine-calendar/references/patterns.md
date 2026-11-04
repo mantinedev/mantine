@@ -459,6 +459,34 @@ export function AppointmentDayPicker({ value, onChange, unavailable }: Appointme
 - The reason is in the accessible name, so screen reader users hear it on focus without a live region.
 - `mih` reserves the line so the layout does not jump when the hint appears.
 
+When the day also carries a measure (moon phase, energy use, occupancy), keep its mark small and
+monochrome. A data-driven SVG using `currentColor` follows the day through normal, selected and
+dark-mode states; emoji do not. Put availability on the **cell**, not on the measure: use a subtle
+diagonal hatch for an allocation, a neutral fill for maintenance, and an outline plus a distinct
+fill or mark for the user's request. Keep the primary color for the selected run. Style the legend
+swatches with the same treatments, and include the measure, status and reason in the day aria label.
+Do not rely on dashed versus solid 1px borders alone to distinguish request statuses.
+
+```css
+.day[data-allocated]:not([data-selected], [data-in-range]) {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--mantine-color-default-border) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+.day[data-maintenance]:not([data-selected], [data-in-range]) {
+  background: var(--mantine-color-default-border);
+  opacity: var(--mantine-disabled-opacity);
+}
+
+.day[data-requested]:not([data-selected], [data-in-range]) {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+```
+
 ## Fixed-length period with hover preview
 
 Any "click a day, get its period" picker: sprints, billing cycles, 7-night packages, custom

@@ -226,7 +226,15 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   shows totals for a value that will be rejected on submit.
 - **Icons keep their meaning in both color schemes.** An icon that shows light or intensity
   (moon phase, fill level) never paints the bright part with the dark ink of light mode; check
-  the legend and cells in both schemes.
+  the legend and cells in both schemes. In a data-dense calendar, use a small monochrome,
+  data-driven SVG in `currentColor` for a changing measure such as moon phase; colorful emoji
+  dominate the day number and vary by platform. Keep the secondary number quieter than the date.
+- **Separate the measure from the booking state.** A moon, price or activity mark describes the
+  day; availability belongs on the cell. For several states, prefer restrained neutral textures,
+  surfaces and outlines (for example, a hatch for allocated, a muted fill for maintenance and
+  an outline for your request), reserving the primary fill for selection. Give states distinguishable
+  silhouettes or contrast, not just different 1px dash patterns. Match every state in the legend
+  and both color schemes. See [unavailable days with reasons](references/patterns.md#unavailable-days-with-reasons).
 - **Compact month grids stay readable.** Small months in a year overview use one-letter weekday
   labels (`weekdayFormat={(date) => dayjs(date).format("dd").charAt(0)}`, or `size="xs"`) and are checked at their
   narrowest column. On phones the interactive panel (a picker, the details of the picked week)
