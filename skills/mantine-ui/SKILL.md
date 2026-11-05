@@ -45,6 +45,10 @@ component you are about to use, then write the UI.
 - **Secondary text** (hints, counters, captions, summary labels) is smaller (`size="sm"` or
   `size="xs"`), never `c="dimmed"`. Important values (headline numbers, titles) use
   `c="var(--mantine-color-bright)"`.
+- **Disabled controls use the theme's opacity.** Prefer `opacity: var(--mantine-disabled-opacity)`
+  (from `theme.disabledOpacity`) instead of a hard-coded gray or opacity. Keep the appropriate
+  foreground for the immediate surface before applying opacity: disabled text inside a filled
+  selected row needs its contrast color, not the default page text color.
 - **Dynamic text keeps its footprint.** Hover/focus details that replace helper text do not switch
   from larger wrapping copy to smaller copy when their line counts are uncertain: the next section
   will jump. Keep the typography consistent and reserve enough lines for both states, or keep the

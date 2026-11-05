@@ -246,10 +246,24 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   ring for keyboard focus. Give states distinguishable fill, marks or contrast as well as border
   styles, not just different 1px dash patterns. Match every state in the legend and both color
   schemes. See [unavailable days with reasons](references/patterns.md#unavailable-days-with-reasons).
-- **Compact month grids stay readable.** Small months in a year overview use one-letter weekday
-  labels (`weekdayFormat={(date) => dayjs(date).format("dd").charAt(0)}`, or `size="xs"`) and are checked at their
-  narrowest column. On phones the interactive panel (a picker, the details of the picked week)
-  comes before a long overview, or the overview gets shorter (fewer months, collapsible).
+- **A year overview is an overview, not twelve full-size calendars.** Set the month grid's
+  breakpoints against the space left after any adjacent detail panel: a four-column desktop
+  overview must still fit four small `Month` grids beside that panel, not switch to two columns
+  just because the viewport is narrower than an unrelated breakpoint. Use `size="xs"`, short
+  weekday labels, restrained month spacing and equal-width columns; check the narrowest column
+  with real month names and six-row months. `fullWidth` stretches each `Month` to its column;
+  avoid it when that makes individual day cells oversized. A day with no activity remains
+  unfilled (and is not a fifth shaded level); only positive amounts receive the four shades in
+  the legend. Do not hide the day number on an empty day. On phones the interactive week picker
+  comes before twelve months, or the overview gets shorter (fewer months, collapsible).
+- **Dense activity details should be scannable, not a miniature data table.** Keep overview stats
+  in a quiet, consistent text scale so they do not push the months down. Beside the heatmap, a
+  picker and its selected-week detail are peers; avoid an extra titled card and nested dividers
+  unless the host interface actually calls for that separation. For each workout, show the type
+  and distance together, with duration and pace as secondary text below; this stays legible in a
+  narrow detail column. If days use marks for multiple workout types, make the types differ by
+  shape or fill as well as giving them a matching legend. Ensure a goal mark remains visible on
+  the selected week, where the entire row receives the primary fill.
 - **Stacked layouts keep the task order.** When panels stack on phones, the control a user must
   use first comes first, and an error caused by a click appears next to the clicked control.
 - **A dashboard period filter is a compact row of peer controls.** Put the mode in an
@@ -271,6 +285,15 @@ and `onMouseLeave` on the `Calendar` root. Complete versions: [patterns](referen
   dots inside a day use `currentColor`, `inherit` and smaller `font-size` instead of their own
   colors, so they stay readable on the filled background of selected days. Pass
   `weekendDays={[]}` when your cells carry their own color coding (weekends are red by default).
+- **Disabled dates inside a selected week keep the selected foreground.** `WeekPicker` fills the
+  entire selected row, including future or out-of-bounds days. Those day buttons can remain
+  disabled without inheriting the row's contrast color: default dark or dimmed text on the filled
+  row becomes hard to read. Give disabled days in that selected row
+  `color: var(--mantine-primary-color-contrast)` and
+  `opacity: var(--mantine-disabled-opacity)` rather than a hard-coded gray or opacity. Keep
+  the rest of the calendar's disabled styling intact. When week numbers have a visible ring or
+  border, check the narrowest picker width: all seven days plus the week-number column must fit
+  without squeezing that ring into an oval. Use a smaller picker size if needed.
 - **Per-cell callbacks are hot paths.** `getDayProps` and `excludeDate` run several times per
   day on every render (state, tab order, keyboard). Index your data once (`Map`/`Set`/object keyed
   by `YYYY-MM-DD`, or values computed once per render) and keep the callbacks to lookups and

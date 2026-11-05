@@ -739,7 +739,7 @@ export function ActivityYear({ year, counts }: ActivityYearProps) {
         </div>
       </Group>
 
-      <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }} spacing="lg">
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="lg">
         {months.map((month) => (
           <Stack key={month} gap={4}>
             <Text size="sm" fw="var(--mantine-font-weight-medium)">
@@ -761,8 +761,15 @@ export function ActivityYear({ year, counts }: ActivityYearProps) {
 }
 ```
 
-- One hue in steps of opacity (`color-mix` with `transparent`) reads in both color schemes; the
-  text switches to the contrast color where the tint gets dark.
+- One hue in steps of opacity (`color-mix` with `transparent`) reads in both color schemes. Check
+  the contrast of the **actual blended fill** against small day numbers in both schemes: white
+  text on a 75% primary tint can fail even when white works on the full primary color. Set the
+  text color separately for each level when needed. The `count === 0` branch above leaves the
+  day unfilled; do not paint inactive days as a fifth activity level.
+- When a week-detail panel shares the row, choose the four-column breakpoint for the **remaining
+  overview width**, not the full viewport. Keep month cells small enough for four columns to fit
+  beside the panel. A 12-month overview should read in three rows on a wide desktop; ensure
+  `fullWidth` does not blow up cells in a one-column phone layout.
 - Static days are `div`s: `title` gives mouse users the count, screen readers get the streaks and
   should get a text or table summary of the data, not 365 unlabeled cells.
 - A compact single-row strip (GitHub style) is not a month grid: build it from your own cells.
