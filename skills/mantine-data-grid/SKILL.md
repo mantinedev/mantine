@@ -312,6 +312,12 @@ hierarchy and surfaces come from there.
 
 ## UX rules
 
+- **Dense cells use regular weight.** Do not make identifiers, customer names, totals or other
+  repeated cell values bold or semibold just to establish hierarchy; column position and alignment
+  already identify them. For color-coded statuses repeated in rows, use a small
+  `Badge variant="dot"` with a meaningful theme `color` and regular-weight label rather than a
+  filled color badge. Keep the badge surface neutral so the color is a mild cue, not the only way
+  to read the status.
 - **Selection survives search, filters, sorting and pages.** People select a row, search for
   another and select it too: clearing the selection when the query changes throws away their
   work. Clear it only after a bulk action finishes or from an explicit "Clear selection".
