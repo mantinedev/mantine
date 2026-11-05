@@ -1,303 +1,486 @@
-import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  PaginationState,
-  RowSelectionState,
-  SortingState,
-  Updater,
-} from '@tanstack/react-table';
-import { Badge, Button, ColorSwatch, Stack, Text, useModal } from '@mantine/core';
-import { DataGrid, DataGridColumnDef, useDataGrid } from '@mantine/data-grid';
-import { notifications } from '@mantine/notifications';
-import { BULK_ACTIONS, BulkAction, BulkActionConfirm, pluralizeOrders } from './BulkActionConfirm';
+import type { PaginationState, RowSelectionState, SortingState } from '@tanstack/react-table';
 import {
-  ACTION_ALLOWED_STATUSES,
-  Order,
-  OrdersApi,
-  ordersApi,
-  OrderSortField,
-  OrdersPage,
-  OrderStatus,
-  STATUS_LABELS,
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Pill,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  useModal,
+  useModalCloseGuard,
+} from '@mantine/core';
+import { DataGrid, useDataGrid, type DataGridColumnDef } from '@mantine/data-grid';
+import { DatePickerInput } from '@mantine/dates';
+import { useDebouncedValue, useMediaQuery } from '@mantine/hooks';
+import { readOrderQuery, writeOrderQuery } from './order-url';
+import {
+  queryOrders,
+  STATUSES,
+  updateOrders,
+  type Order,
+  type OrderQuery,
+  type OrderResponse,
+  type OrderStatus,
 } from './orders-api';
-import { OrdersFilters } from './OrdersFilters/OrdersFilters';
-import { hasActiveFilters, PAGE_SIZE_OPTIONS, useOrdersView } from './url-state';
 import classes from './OrdersTable.module.css';
 
-const EMPTY_ROWS: Order[] = [];
-
+const EMPTY: Order[] = [];
+const PAGE_SIZES = [10, 20, 25, 50, 100];
+const SORT_OPTIONS = [
+  { value: 'default', label: 'Default order' },
+  { value: 'number:asc', label: 'Order number: ascending' },
+  { value: 'number:desc', label: 'Order number: descending' },
+  { value: 'total:asc', label: 'Total: lowest first' },
+  { value: 'total:desc', label: 'Total: highest first' },
+  { value: 'created:asc', label: 'Created: oldest first' },
+  { value: 'created:desc', label: 'Created: newest first' },
+];
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const STATUS_COLORS: Record<OrderStatus, string> = {
-  pending: 'var(--mantine-color-gray-5)',
-  paid: 'var(--mantine-color-blue-6)',
-  shipped: 'var(--mantine-color-teal-6)',
-  refunded: 'var(--mantine-color-orange-6)',
-  cancelled: 'var(--mantine-color-red-6)',
+  pending: 'orange',
+  paid: 'blue',
+  shipped: 'teal',
+  refunded: 'gray',
+  cancelled: 'red',
 };
 
-const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+function StatusBadge({ status }: { status: OrderStatus }) {
+  return (
+    <Badge variant="dot" color={STATUS_COLORS[status]} size="sm" fw={400} tt="capitalize">
+      {status}
+    </Badge>
+  );
+}
 
 const columns: DataGridColumnDef<Order>[] = [
-  { accessorKey: 'number', header: 'Order', enableSorting: true, size: 130 },
   {
-    accessorKey: 'customerName',
+    accessorKey: 'number',
+    header: 'Order',
+    enableSorting: true,
+    size: 128,
+    cell: ({ row }) => <Text size="sm">{row.original.number}</Text>,
+  },
+  {
+    accessorKey: 'customer',
     header: 'Customer',
-    size: 260,
+    size: 218,
     cell: ({ row }) => (
-      <div className={classes.customer}>
-        <Text size="sm" truncate>
-          {row.original.customerName}
-        </Text>
-        <Text size="xs" truncate>
-          {row.original.customerEmail}
-        </Text>
+      <div>
+        <Text size="sm">{row.original.customer}</Text>
+        <Text size="xs">{row.original.email}</Text>
       </div>
     ),
   },
   {
     accessorKey: 'status',
     header: 'Status',
-    size: 130,
-    cell: ({ row }) => (
-      <Badge
-        variant="default"
-        size="sm"
-        leftSection={
-          <ColorSwatch color={STATUS_COLORS[row.original.status]} size={8} withShadow={false} />
-        }
-      >
-        {STATUS_LABELS[row.original.status]}
-      </Badge>
-    ),
+    size: 112,
+    cell: ({ getValue }) => <StatusBadge status={getValue<OrderStatus>()} />,
   },
-  { accessorKey: 'items', header: 'Items', size: 90, meta: { align: 'end' } },
+  { accessorKey: 'items', header: 'Items', size: 82, meta: { align: 'end' } },
   {
     accessorKey: 'total',
     header: 'Total',
     enableSorting: true,
-    size: 120,
+    size: 112,
     meta: { align: 'end' },
-    cell: ({ row }) => currency.format(row.original.total),
+    cell: ({ getValue }) => money.format(getValue<number>()),
   },
   {
-    accessorKey: 'createdAt',
+    accessorKey: 'created',
     header: 'Created',
     enableSorting: true,
-    size: 140,
-    cell: ({ row }) => dayjs(row.original.createdAt).format('MMM D, YYYY'),
+    size: 126,
+    cell: ({ getValue }) =>
+      new Date(`${getValue<string>()}T12:00:00`).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
   },
 ];
 
-function resolveUpdater<T>(updater: Updater<T>, current: T): T {
-  return typeof updater === 'function' ? (updater as (value: T) => T)(current) : updater;
+function ConfirmAction({
+  ids,
+  action,
+  onCancel,
+  onDone,
+}: {
+  ids: string[];
+  action: 'ship' | 'refund';
+  onCancel: () => void;
+  onDone: (outcome: Awaited<ReturnType<typeof updateOrders>>) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const submitted = useRef(false);
+  useModalCloseGuard(() => !submitted.current);
+  const label = action === 'ship' ? 'Mark as shipped' : 'Refund';
+
+  async function submit() {
+    if (submitted.current) {
+      return;
+    }
+    submitted.current = true;
+    setPending(true);
+    try {
+      onDone(await updateOrders(ids, action));
+    } catch {
+      submitted.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <Stack gap="md">
+      <Text size="sm">
+        {label} {ids.length} selected {ids.length === 1 ? 'order' : 'orders'}? Ineligible orders
+        will be skipped.
+      </Text>
+      <Group justify="flex-end">
+        <Button variant="default" disabled={pending} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button loading={pending} onClick={submit}>
+          {label}
+        </Button>
+      </Group>
+    </Stack>
+  );
 }
 
-interface OrdersTableProps {
-  /** Orders API, the shared mock API by default */
-  api?: OrdersApi;
-}
-
-export function OrdersTable({ api = ordersApi }: OrdersTableProps) {
-  const { view, updateView } = useOrdersView();
-  const [response, setResponse] = useState<OrdersPage | null>(null);
+export function OrdersTable() {
+  const [query, setQuery] = useState<OrderQuery>(() => readOrderQuery(''));
+  const queryRef = useRef(query);
+  const [debouncedSearch] = useDebouncedValue(query.search, 300);
+  const [response, setResponse] = useState<OrderResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  // Selected rows can be on pages that are no longer loaded; remember every order seen
-  const knownOrders = useRef(new Map<string, Order>());
-  const modal = useModal();
-
-  const queryKey = JSON.stringify({
-    page: view.page,
-    pageSize: view.pageSize,
-    sort: view.sort,
-    status: view.status,
-    createdFrom: view.createdFrom,
-    createdTo: view.createdTo,
-    search: view.search,
-  });
+  const [selection, setSelection] = useState<RowSelectionState>({});
+  const [result, setResult] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const mobile = useMediaQuery('(max-width: 48em)');
+  const modal = useModal({ closeOnClickOutside: false });
 
   useEffect(() => {
-    let active = true;
+    if (window.location.search) {
+      const next = readOrderQuery();
+      queryRef.current = next;
+      setQuery(next);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readOrderQuery();
+      const current = queryRef.current;
+      if (
+        next.search !== current.search ||
+        next.status !== current.status ||
+        next.from !== current.from ||
+        next.to !== current.to
+      ) {
+        setSelection({});
+      }
+      queryRef.current = next;
+      setQuery(next);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
-    api
-      .fetchOrders(JSON.parse(queryKey))
-      .then((page) => {
-        if (active) {
-          page.rows.forEach((order) => knownOrders.current.set(order.id, order));
-          setResponse(page);
+    queryOrders({ ...query, search: debouncedSearch }, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          if (query.page > 0 && query.page * query.pageSize >= data.total) {
+            const next = {
+              ...query,
+              page: Math.max(0, Math.ceil(data.total / query.pageSize) - 1),
+            };
+            queryRef.current = next;
+            setQuery(next);
+            writeOrderQuery(next, true);
+            return;
+          }
+          setResponse(data);
           setError(null);
         }
       })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : String(reason));
+      .catch((reason: Error) => {
+        if (!controller.signal.aborted) {
+          setError(reason.message);
         }
       })
       .finally(() => {
-        if (active) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       });
-    return () => {
-      active = false;
-    };
-  }, [api, queryKey, reloadKey]);
+    return () => controller.abort();
+  }, [
+    query.page,
+    query.pageSize,
+    query.sort,
+    query.desc,
+    query.status,
+    query.from,
+    query.to,
+    debouncedSearch,
+    revision,
+  ]);
 
-  // A shared link can point past the last page once the data has changed
-  useEffect(() => {
-    if (response && response.rows.length === 0 && response.total > 0 && view.page > 1) {
-      updateView({ page: Math.ceil(response.total / view.pageSize) }, { replace: true });
+  function change(
+    patch: Partial<OrderQuery>,
+    resetPage = false,
+    resetSelection = false,
+    replace = false
+  ) {
+    const current = queryRef.current;
+    const next = { ...current, ...patch, page: resetPage ? 0 : (patch.page ?? current.page) };
+    queryRef.current = next;
+    setQuery(next);
+    writeOrderQuery(next, replace);
+    if (resetSelection) {
+      setSelection({});
     }
-  }, [response]);
+    setResult(null);
+  }
 
-  const filterKey = `${view.search}|${view.status}|${view.createdFrom}|${view.createdTo}`;
-  const previousFilterKey = useRef(filterKey);
-  useEffect(() => {
-    if (previousFilterKey.current !== filterKey) {
-      previousFilterKey.current = filterKey;
-      setRowSelection({});
-    }
-  }, [filterKey]);
-
-  const sorting = useMemo<SortingState>(
-    () => [{ id: view.sort.field, desc: view.sort.direction === 'desc' }],
-    [view.sort.field, view.sort.direction]
-  );
-  const pagination = useMemo<PaginationState>(
-    () => ({ pageIndex: view.page - 1, pageSize: view.pageSize }),
-    [view.page, view.pageSize]
-  );
-
+  const sorting: SortingState = query.sort ? [{ id: query.sort, desc: query.desc }] : [];
+  const pagination: PaginationState = { pageIndex: query.page, pageSize: query.pageSize };
+  const selectionEnabled = !loading && !error && query.search === debouncedSearch;
   const store = useDataGrid({
-    data: error ? EMPTY_ROWS : (response?.rows ?? EMPTY_ROWS),
+    data: response?.rows ?? EMPTY,
     columns,
     getRowId: (row) => row.id,
     manualSorting: true,
-    enableSortingRemoval: false,
     enableMultiSort: false,
     sorting,
     onSortingChange: (updater) => {
-      const [next] = resolveUpdater(updater, sorting);
-      if (next) {
-        updateView({
-          sort: { field: next.id as OrderSortField, direction: next.desc ? 'desc' : 'asc' },
-        });
-      }
+      const next = typeof updater === 'function' ? updater(sorting) : updater;
+      change(
+        { sort: (next[0]?.id as OrderQuery['sort']) ?? null, desc: next[0]?.desc ?? false },
+        true
+      );
     },
     manualPagination: true,
     pagination,
     onPaginationChange: (updater) => {
-      const next = resolveUpdater(updater, pagination);
-      if (next.pageSize !== pagination.pageSize) {
-        updateView({ pageSize: next.pageSize });
-      } else if (next.pageIndex !== pagination.pageIndex) {
-        updateView({ page: next.pageIndex + 1 });
-      }
+      const next = typeof updater === 'function' ? updater(pagination) : updater;
+      change({ page: next.pageIndex, pageSize: next.pageSize }, next.pageSize !== query.pageSize);
     },
     rowCount: response?.total ?? 0,
-    rowSelection,
-    onRowSelectionChange: setRowSelection,
+    rowSelection: selection,
+    enableRowSelection: selectionEnabled,
+    onRowSelectionChange: (updater) =>
+      setSelection((current) => (typeof updater === 'function' ? updater(current) : updater)),
   });
 
-  const filtered = hasActiveFilters(view);
-  const clearFilters = () =>
-    updateView({ search: '', status: null, createdFrom: null, createdTo: null });
-  const reload = () => setReloadKey((key) => key + 1);
-  const selectedIds = Object.keys(rowSelection);
+  const selectedCount = Object.keys(selection).length;
+  const statusOptions = useMemo(
+    () =>
+      STATUSES.map((status) => ({
+        value: status,
+        label: `${status[0].toUpperCase()}${status.slice(1)} · ${response?.counts[status] ?? 0}`,
+      })),
+    [response?.counts]
+  );
+  const range: [string | null, string | null] = [query.from, query.to];
+  const chips = [
+    query.search
+      ? {
+          key: 'search',
+          label: `Search: ${query.search}`,
+          clear: () => change({ search: '' }, true, true),
+        }
+      : null,
+    query.status
+      ? {
+          key: 'status',
+          label: `Status: ${query.status}`,
+          clear: () => change({ status: null }, true, true),
+        }
+      : null,
+    query.from || query.to
+      ? {
+          key: 'dates',
+          label: `Created: ${query.from ?? 'Any'} – ${query.to ?? 'Any'}`,
+          clear: () => change({ from: null, to: null }, true, true),
+        }
+      : null,
+  ].filter((item) => item !== null);
 
-  const runAction = async (action: BulkAction, ids: string[]) => {
-    const result = await (action === 'ship' ? api.markAsShipped(ids) : api.refund(ids));
-    const config = BULK_ACTIONS[action];
-    modal.close();
-    setRowSelection({});
-    reload();
-    notifications.show({
-      title: config.done(pluralizeOrders(result.updated.length)),
-      message:
-        result.skipped.length > 0
-          ? `${pluralizeOrders(result.skipped.length)} skipped. ${config.rule}`
-          : 'No orders skipped',
-    });
-  };
-
-  const openAction = (action: BulkAction) => {
-    const allowed = ACTION_ALLOWED_STATUSES[action];
-    // Orders the table has not seen are left to the server to check
-    const eligibleCount = selectedIds.filter((id) => {
-      const order = knownOrders.current.get(id);
-      return !order || allowed.includes(order.status);
-    }).length;
-
+  function confirmBulk(action: 'ship' | 'refund') {
+    const ids = Object.keys(selection);
+    const label = action === 'ship' ? 'Mark as shipped' : 'Refund';
     modal.open({
-      title: BULK_ACTIONS[action].title,
+      title: `${label} orders`,
       children: (
-        <BulkActionConfirm
+        <ConfirmAction
+          ids={ids}
           action={action}
-          selectedCount={selectedIds.length}
-          eligibleCount={eligibleCount}
-          onConfirm={() => runAction(action, selectedIds)}
+          onCancel={modal.close}
+          onDone={(outcome) => {
+            setResult(
+              `${outcome.updated} ${action === 'ship' ? 'shipped' : 'refunded'} · ${outcome.skipped} skipped`
+            );
+            setSelection({});
+            setRevision((value) => value + 1);
+            modal.close();
+          }}
         />
       ),
     });
-  };
+  }
 
   return (
-    <Stack>
-      <OrdersFilters
-        view={view}
-        statusCounts={response?.statusCounts ?? null}
-        onChange={updateView}
-      />
+    <div className={classes.page}>
+      <Stack gap="md">
+        <div className={classes.filters}>
+          <TextInput
+            label="Search orders"
+            placeholder="Order number, customer or email"
+            value={query.search}
+            onChange={(event) => change({ search: event.currentTarget.value }, true, true, true)}
+          />
+          <Select
+            label="Status"
+            placeholder="All statuses"
+            clearable
+            data={statusOptions}
+            value={query.status}
+            onChange={(value) => change({ status: value as OrderStatus | null }, true, true)}
+          />
+          <DatePickerInput
+            type="range"
+            label="Created"
+            placeholder="Date range"
+            value={range}
+            numberOfColumns={mobile ? 1 : 2}
+            clearable
+            onChange={([from, to]) => change({ from, to }, true, true)}
+          />
+          {mobile && (
+            <Select
+              label="Sort orders"
+              data={SORT_OPTIONS}
+              allowDeselect={false}
+              value={query.sort ? `${query.sort}:${query.desc ? 'desc' : 'asc'}` : 'default'}
+              onChange={(value) => {
+                const [sort, direction] = (value ?? 'default').split(':');
+                change(
+                  {
+                    sort: sort === 'default' ? null : (sort as OrderQuery['sort']),
+                    desc: direction === 'desc',
+                  },
+                  true
+                );
+              }}
+            />
+          )}
+        </div>
 
-      <DataGrid
-        store={store}
-        highlightOnHover
-        loading={loading}
-        loadingVariant="bar"
-        labels={{ selectionBarSelected: `${pluralizeOrders(selectedIds.length)} selected` }}
-        emptyState={
-          error ? (
-            <Stack align="center" gap="xs" py="xl">
-              <Text fw={500}>Could not load orders</Text>
+        {chips.length > 0 && (
+          <Group gap="xs" aria-label="Active filters">
+            {chips.map((chip) => (
+              <Pill key={chip.key} withRemoveButton onRemove={chip.clear}>
+                {chip.label}
+              </Pill>
+            ))}
+            <Button
+              size="compact-sm"
+              variant="default"
+              onClick={() => change({ search: '', status: null, from: null, to: null }, true, true)}
+            >
+              Clear all
+            </Button>
+          </Group>
+        )}
+
+        {error && (
+          <Alert color="red" title="Could not load orders" role="alert">
+            <Group justify="space-between">
               <Text size="sm">{error}</Text>
-              <Button variant="default" onClick={reload}>
+              <Button
+                size="compact-sm"
+                variant="default"
+                onClick={() => setRevision((value) => value + 1)}
+              >
                 Retry
               </Button>
-            </Stack>
-          ) : filtered ? (
+            </Group>
+          </Alert>
+        )}
+        {result && (
+          <Text size="sm" role="status">
+            {result}
+          </Text>
+        )}
+
+        <DataGrid
+          store={store}
+          loading={loading}
+          loadingVariant="bar"
+          listView={mobile ? 'cards' : false}
+          renderListItem={({ row }) => (
+            <Group justify="space-between" wrap="nowrap" className={classes.cardRow}>
+              <Checkbox
+                checked={row.getIsSelected()}
+                disabled={!selectionEnabled}
+                onChange={() => row.toggleSelected()}
+                aria-label={`Select order ${row.original.number}`}
+              />
+              <div>
+                <Text size="sm">{row.original.number}</Text>
+                <Text size="xs">{row.original.customer}</Text>
+                <StatusBadge status={row.original.status} />
+              </div>
+              <Text size="sm">{money.format(row.original.total)}</Text>
+            </Group>
+          )}
+          emptyState={() => (
             <Stack align="center" gap="xs" py="xl">
-              <Text fw={500}>No orders match the filters</Text>
-              <Text size="sm">Try another search or remove some filters.</Text>
-              <Button variant="default" onClick={clearFilters}>
+              <Text size="sm">No orders match these filters</Text>
+              <Button
+                variant="default"
+                onClick={() =>
+                  change({ search: '', status: null, from: null, to: null }, true, true)
+                }
+              >
                 Clear filters
               </Button>
             </Stack>
-          ) : (
-            <Stack align="center" gap="xs" py="xl">
-              <Text fw={500}>No orders yet</Text>
-            </Stack>
-          )
-        }
-      >
-        <DataGrid.SelectionBar floating>
-          <Button
-            size={store.getControlSize()}
-            variant="default"
-            onClick={() => openAction('ship')}
-          >
-            {BULK_ACTIONS.ship.label}
-          </Button>
-          <Button
-            size={store.getControlSize()}
-            variant="default"
-            onClick={() => openAction('refund')}
-          >
-            {BULK_ACTIONS.refund.label}
-          </Button>
-        </DataGrid.SelectionBar>
-        <DataGrid.Footer pageSizeOptions={PAGE_SIZE_OPTIONS} />
-      </DataGrid>
-    </Stack>
+          )}
+        >
+          <DataGrid.Footer pageSizeOptions={PAGE_SIZES} />
+        </DataGrid>
+      </Stack>
+
+      {selectedCount > 0 && (
+        <div className={classes.selectionBar} role="region" aria-label="Bulk actions">
+          <Text size="sm" fw={600}>
+            {selectedCount} selected
+          </Text>
+          <Group gap="xs">
+            <Button size="compact-sm" variant="default" onClick={() => setSelection({})}>
+              Clear selection
+            </Button>
+            <Button size="compact-sm" variant="default" onClick={() => confirmBulk('refund')}>
+              Refund
+            </Button>
+            <Button size="compact-sm" onClick={() => confirmBulk('ship')}>
+              Mark as shipped
+            </Button>
+          </Group>
+        </div>
+      )}
+    </div>
   );
 }

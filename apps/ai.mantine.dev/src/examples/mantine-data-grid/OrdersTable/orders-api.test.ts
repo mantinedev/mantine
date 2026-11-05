@@ -1,102 +1,49 @@
-import { createOrdersApi, generateOrders, OrdersQuery } from './orders-api';
+import { queryOrders, updateOrders, type OrderQuery } from './orders-api';
 
-const NOW = new Date(2026, 9, 30, 12);
-
-const BASE_QUERY: OrdersQuery = {
-  page: 1,
-  pageSize: 25,
-  sort: { field: 'createdAt', direction: 'desc' },
+const query: OrderQuery = {
+  page: 0,
+  pageSize: 20,
+  sort: null,
+  desc: false,
   status: null,
-  createdFrom: null,
-  createdTo: null,
+  from: null,
+  to: null,
   search: '',
 };
 
-function createApi() {
-  return createOrdersApi({ orders: generateOrders(2000, 7, NOW), latency: [0, 0], failureRate: 0 });
-}
-
-describe('generateOrders', () => {
-  it('creates orders dated within the last 6 months', () => {
-    const orders = generateOrders(2000, 7, NOW);
-    const earliest = new Date(2026, 3, 30, 12).toISOString();
-
-    expect(orders).toHaveLength(2000);
-    expect(
-      orders.every((order) => order.createdAt >= earliest && order.createdAt <= NOW.toISOString())
-    ).toBe(true);
-  });
-
-  it('creates the same orders for the same seed', () => {
-    expect(generateOrders(10, 3, NOW)).toEqual(generateOrders(10, 3, NOW));
-  });
+it('paginates 2,000 orders on the server', async () => {
+  const first = await queryOrders(query);
+  const second = await queryOrders({ ...query, page: 1 });
+  expect(first.total).toBe(2000);
+  expect(first.rows).toHaveLength(20);
+  expect(second.rows[0].id).not.toBe(first.rows[0].id);
 });
 
-describe('fetchOrders', () => {
-  it('returns one page with the total count', async () => {
-    const page = await createApi().fetchOrders({ ...BASE_QUERY, page: 3, pageSize: 50 });
-
-    expect(page.rows).toHaveLength(50);
-    expect(page.total).toBe(2000);
+it('searches and filters before sorting and pagination', async () => {
+  const result = await queryOrders({
+    ...query,
+    search: 'Amelia Chen',
+    status: 'pending',
+    sort: 'total',
+    desc: true,
+    pageSize: 10,
   });
-
-  it('sorts by total', async () => {
-    const { rows } = await createApi().fetchOrders({
-      ...BASE_QUERY,
-      sort: { field: 'total', direction: 'asc' },
-    });
-    const totals = rows.map((row) => row.total);
-
-    expect(totals).toEqual([...totals].sort((a, b) => a - b));
-  });
-
-  it('counts orders per status without the status filter', async () => {
-    const api = createApi();
-    const all = await api.fetchOrders(BASE_QUERY);
-    const paid = await api.fetchOrders({ ...BASE_QUERY, status: 'paid' });
-
-    expect(paid.statusCounts).toEqual(all.statusCounts);
-    expect(paid.total).toBe(all.statusCounts.paid);
-  });
-
-  it('fails about one request in fifteen', async () => {
-    const api = createOrdersApi({ orders: [], latency: [0, 0] });
-    const results = await Promise.allSettled(
-      Array.from({ length: 600 }, () => api.fetchOrders(BASE_QUERY))
-    );
-    const failures = results.filter((result) => result.status === 'rejected').length;
-
-    expect(failures).toBeGreaterThan(15);
-    expect(failures).toBeLessThan(80);
-  });
+  expect(result.rows.length).toBeGreaterThan(0);
+  expect(
+    result.rows.every((row) => row.customer === 'Amelia Chen' && row.status === 'pending')
+  ).toBe(true);
+  expect(result.rows.map((row) => row.total)).toEqual(
+    [...result.rows.map((row) => row.total)].sort((a, b) => b - a)
+  );
+  expect(result.counts.pending).toBeGreaterThanOrEqual(result.total);
 });
 
-describe('bulk actions', () => {
-  it('ships only paid orders and reports the others as skipped', async () => {
-    const api = createApi();
-    const { rows } = await api.fetchOrders({ ...BASE_QUERY, pageSize: 100 });
-    const ids = rows.map((row) => row.id);
-    const paidIds = rows.filter((row) => row.status === 'paid').map((row) => row.id);
-
-    const result = await api.markAsShipped(ids);
-
-    expect(result.updated.sort()).toEqual(paidIds.sort());
-    expect(result.skipped).toHaveLength(ids.length - paidIds.length);
-  });
-
-  it('refunds paid and shipped orders', async () => {
-    const api = createApi();
-    const { rows } = await api.fetchOrders({ ...BASE_QUERY, pageSize: 100 });
-    const refundable = rows.filter((row) => row.status === 'paid' || row.status === 'shipped');
-
-    const result = await api.refund(rows.map((row) => row.id));
-
-    expect(result.updated).toHaveLength(refundable.length);
-    const after = await api.fetchOrders({ ...BASE_QUERY, pageSize: 100 });
-    expect(
-      after.rows
-        .filter((row) => refundable.some((order) => order.id === row.id))
-        .every((row) => row.status === 'refunded')
-    ).toBe(true);
-  });
+it('skips ineligible orders in bulk updates', async () => {
+  const first = await queryOrders(query);
+  const paid = first.rows.find((row) => row.status === 'paid')!;
+  const cancelled = first.rows.find((row) => row.status === 'cancelled')!;
+  const result = await updateOrders([paid.id, cancelled.id], 'ship');
+  expect(result).toEqual({ updated: 1, skipped: 1 });
+  const refreshed = await queryOrders({ ...query, search: paid.id });
+  expect(refreshed.rows[0].status).toBe('shipped');
 });

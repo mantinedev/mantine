@@ -1,304 +1,133 @@
-import dayjs from 'dayjs';
-
-export const ORDER_STATUSES = ['pending', 'paid', 'shipped', 'refunded', 'cancelled'] as const;
-
-export type OrderStatus = (typeof ORDER_STATUSES)[number];
-
-export const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: 'Pending',
-  paid: 'Paid',
-  shipped: 'Shipped',
-  refunded: 'Refunded',
-  cancelled: 'Cancelled',
-};
+export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'refunded' | 'cancelled';
+export type SortKey = 'number' | 'total' | 'created';
 
 export interface Order {
   id: string;
   number: string;
-  customerName: string;
-  customerEmail: string;
+  customer: string;
+  email: string;
   status: OrderStatus;
   items: number;
   total: number;
-  /** ISO date-time string */
-  createdAt: string;
+  /** ISO calendar date in `YYYY-MM-DD` format */
+  created: string;
 }
 
-export type OrderSortField = 'number' | 'total' | 'createdAt';
-
-export interface OrdersQuery {
-  /** 1-based page number */
+export interface OrderQuery {
+  /** Zero-based page index */
   page: number;
   pageSize: number;
-  sort: { field: OrderSortField; direction: 'asc' | 'desc' };
+  sort: SortKey | null;
+  desc: boolean;
   status: OrderStatus | null;
   /** `YYYY-MM-DD`, inclusive */
-  createdFrom: string | null;
+  from: string | null;
   /** `YYYY-MM-DD`, inclusive */
-  createdTo: string | null;
+  to: string | null;
   search: string;
 }
 
-export interface OrdersPage {
+export interface OrderResponse {
   rows: Order[];
   total: number;
-  /** Orders per status for the search and date filters (the status filter itself is not applied) */
-  statusCounts: Record<OrderStatus, number>;
+  /** Orders per status for the search and date filters, before applying the status filter */
+  counts: Record<OrderStatus, number>;
 }
 
-export interface BulkActionResult {
-  updated: string[];
-  skipped: string[];
-}
-
-export interface OrdersApi {
-  fetchOrders: (query: OrdersQuery) => Promise<OrdersPage>;
-  markAsShipped: (ids: string[]) => Promise<BulkActionResult>;
-  refund: (ids: string[]) => Promise<BulkActionResult>;
-}
-
-/** Statuses an order must have for each bulk action */
-export const ACTION_ALLOWED_STATUSES = {
-  ship: ['paid'] as OrderStatus[],
-  refund: ['paid', 'shipped'] as OrderStatus[],
-};
-
+export const STATUSES: OrderStatus[] = ['pending', 'paid', 'shipped', 'refunded', 'cancelled'];
 const FIRST_NAMES = [
-  'Olivia',
-  'Liam',
-  'Emma',
-  'Noah',
-  'Ava',
-  'Elijah',
-  'Sophia',
-  'Lucas',
-  'Mia',
-  'Mateo',
   'Amelia',
-  'Levi',
-  'Harper',
+  'Noah',
+  'Isla',
+  'Oliver',
+  'Maya',
   'Ethan',
-  'Evelyn',
-  'James',
-  'Luna',
-  'Henry',
-  'Chloe',
+  'Sofia',
   'Leo',
-  'Nora',
-  'Kai',
-  'Zoe',
-  'Omar',
-  'Priya',
-  'Yuki',
-  'Ines',
-  'Tomas',
-  'Hana',
-  'Ravi',
+  'Ava',
+  'Liam',
 ];
+const LAST_NAMES = ['Chen', 'Baker', 'Singh', 'Martin', 'Rivera', 'Khan', 'Park', 'Wright'];
+const today = new Date();
+const day = 86400000;
+const orders: Order[] = Array.from({ length: 2000 }, (_, index) => {
+  const first = FIRST_NAMES[(index * 7) % FIRST_NAMES.length];
+  const last = LAST_NAMES[(index * 13) % LAST_NAMES.length];
+  const number = `ORD-${String(20001 + index).padStart(5, '0')}`;
+  return {
+    id: number,
+    number,
+    customer: `${first} ${last}`,
+    email: `${first.toLowerCase()}.${last.toLowerCase()}${index % 19}@example.com`,
+    status: STATUSES[(index * 3 + Math.floor(index / 11)) % STATUSES.length],
+    items: 1 + ((index * 7) % 9),
+    total: Math.round((24 + ((index * 97) % 4200) / 10) * 100) / 100,
+    created: new Date(today.getTime() - ((index * 37) % 180) * day).toISOString().slice(0, 10),
+  };
+});
 
-const LAST_NAMES = [
-  'Smith',
-  'Johnson',
-  'Garcia',
-  'Miller',
-  'Davis',
-  'Rodriguez',
-  'Martinez',
-  'Lopez',
-  'Wilson',
-  'Anderson',
-  'Thomas',
-  'Taylor',
-  'Moore',
-  'Jackson',
-  'Martin',
-  'Lee',
-  'Perez',
-  'Thompson',
-  'White',
-  'Harris',
-  'Clark',
-  'Lewis',
-  'Walker',
-  'Young',
-  'Nakamura',
-  'Novak',
-  'Kowalski',
-  'Silva',
-  'Patel',
-  'Okafor',
-];
+let requestNumber = 0;
 
-const EMAIL_DOMAINS = ['example.com', 'mail.com', 'inbox.dev', 'post.net'];
+export function resetOrderRequests() {
+  requestNumber = 0;
+}
 
-/** Weighted so most orders are paid or shipped */
-const STATUS_WEIGHTS: [OrderStatus, number][] = [
-  ['pending', 0.15],
-  ['paid', 0.3],
-  ['shipped', 0.35],
-  ['refunded', 0.1],
-  ['cancelled', 0.1],
-];
-
-function createRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state |= 0;
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+export async function queryOrders(query: OrderQuery, signal?: AbortSignal): Promise<OrderResponse> {
+  requestNumber += 1;
+  const request = requestNumber;
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, 300 + (request % 7) * 100);
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(new DOMException('Cancelled', 'AbortError'));
+      },
+      { once: true }
+    );
+  });
+  if (request % 15 === 0) {
+    throw new Error('The order service did not respond. Try again.');
+  }
+  const term = query.search.trim().toLowerCase();
+  const matched = orders.filter(
+    (order) =>
+      (!term || `${order.number} ${order.customer} ${order.email}`.toLowerCase().includes(term)) &&
+      (!query.from || order.created >= query.from) &&
+      (!query.to || order.created <= query.to)
+  );
+  const counts = Object.fromEntries(
+    STATUSES.map((status) => [status, matched.filter((order) => order.status === status).length])
+  ) as Record<OrderStatus, number>;
+  const filtered = query.status
+    ? matched.filter((order) => order.status === query.status)
+    : matched;
+  const sorted = query.sort
+    ? [...filtered].sort((a, b) => {
+        const difference =
+          query.sort === 'total' ? a.total - b.total : a[query.sort!].localeCompare(b[query.sort!]);
+        return query.desc ? -difference : difference;
+      })
+    : filtered;
+  return {
+    rows: sorted.slice(query.page * query.pageSize, (query.page + 1) * query.pageSize),
+    total: sorted.length,
+    counts,
   };
 }
 
-function pickStatus(value: number): OrderStatus {
-  let sum = 0;
-  for (const [status, weight] of STATUS_WEIGHTS) {
-    sum += weight;
-    if (value < sum) {
-      return status;
+export async function updateOrders(ids: string[], action: 'ship' | 'refund') {
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  let updated = 0;
+  for (const id of ids) {
+    const order = orders.find((item) => item.id === id);
+    if (
+      order &&
+      (action === 'ship' ? order.status === 'paid' : ['paid', 'shipped'].includes(order.status))
+    ) {
+      order.status = action === 'ship' ? 'shipped' : 'refunded';
+      updated += 1;
     }
   }
-  return 'shipped';
+  return { updated, skipped: ids.length - updated };
 }
-
-export function generateOrders(count = 2000, seed = 42, now = new Date()): Order[] {
-  const random = createRandom(seed);
-  const end = now.getTime();
-  const start = dayjs(now).subtract(6, 'month').valueOf();
-
-  const timestamps = Array.from({ length: count }, () => start + random() * (end - start)).sort(
-    (a, b) => a - b
-  );
-
-  return timestamps.map((timestamp, index) => {
-    const firstName = FIRST_NAMES[Math.floor(random() * FIRST_NAMES.length)];
-    const lastName = LAST_NAMES[Math.floor(random() * LAST_NAMES.length)];
-    const domain = EMAIL_DOMAINS[Math.floor(random() * EMAIL_DOMAINS.length)];
-    const items = 1 + Math.floor(random() * 8);
-    const total = Math.round(items * (8 + random() * 120) * 100) / 100;
-    const number = `ORD-${10001 + index}`;
-
-    return {
-      id: number,
-      number,
-      customerName: `${firstName} ${lastName}`,
-      customerEmail:
-        `${firstName}.${lastName}${index % 7 === 0 ? index % 100 : ''}@${domain}`.toLowerCase(),
-      status: pickStatus(random()),
-      items,
-      total,
-      createdAt: new Date(timestamp).toISOString(),
-    };
-  });
-}
-
-function compareOrders(field: OrderSortField) {
-  return (a: Order, b: Order) => {
-    if (field === 'total') {
-      return a.total - b.total;
-    }
-    if (field === 'createdAt') {
-      return a.createdAt.localeCompare(b.createdAt);
-    }
-    return a.number.localeCompare(b.number, undefined, { numeric: true });
-  };
-}
-
-export interface CreateOrdersApiOptions {
-  orders?: Order[];
-  /** Response delay range in ms, `[300, 900]` by default */
-  latency?: [number, number];
-  /** Share of requests that fail, `1 / 15` by default */
-  failureRate?: number;
-}
-
-export function createOrdersApi({
-  orders = generateOrders(),
-  latency = [300, 900],
-  failureRate = 1 / 15,
-}: CreateOrdersApiOptions = {}): OrdersApi {
-  // The "database": a private copy the bulk actions write to
-  let records = orders.map((order) => ({ ...order }));
-
-  const request = <T>(handler: () => T) =>
-    new Promise<T>((resolve, reject) => {
-      const [min, max] = latency;
-      setTimeout(
-        () => {
-          if (Math.random() < failureRate) {
-            reject(new Error('The server did not respond. Try again.'));
-          } else {
-            resolve(handler());
-          }
-        },
-        min + Math.random() * (max - min)
-      );
-    });
-
-  const updateStatus = (ids: string[], allowed: OrderStatus[], next: OrderStatus) => {
-    const idSet = new Set(ids);
-    const result: BulkActionResult = { updated: [], skipped: [] };
-    records = records.map((order) => {
-      if (!idSet.has(order.id)) {
-        return order;
-      }
-      if (allowed.includes(order.status)) {
-        result.updated.push(order.id);
-        return { ...order, status: next };
-      }
-      result.skipped.push(order.id);
-      return order;
-    });
-    // Ids that no longer exist are skipped too
-    const known = new Set([...result.updated, ...result.skipped]);
-    result.skipped.push(...ids.filter((id) => !known.has(id)));
-    return result;
-  };
-
-  return {
-    fetchOrders: (query) =>
-      request(() => {
-        const search = query.search.trim().toLowerCase();
-        const matchesOthers = records.filter((order) => {
-          const day = dayjs(order.createdAt).format('YYYY-MM-DD');
-          return (
-            (!query.createdFrom || day >= query.createdFrom) &&
-            (!query.createdTo || day <= query.createdTo) &&
-            (!search ||
-              order.number.toLowerCase().includes(search) ||
-              order.customerName.toLowerCase().includes(search) ||
-              order.customerEmail.toLowerCase().includes(search))
-          );
-        });
-
-        const statusCounts = Object.fromEntries(
-          ORDER_STATUSES.map((status) => [status, 0])
-        ) as Record<OrderStatus, number>;
-        matchesOthers.forEach((order) => {
-          statusCounts[order.status] += 1;
-        });
-
-        const filtered = query.status
-          ? matchesOthers.filter((order) => order.status === query.status)
-          : matchesOthers;
-        const sorted = [...filtered].sort(compareOrders(query.sort.field));
-        if (query.sort.direction === 'desc') {
-          sorted.reverse();
-        }
-        const offset = (query.page - 1) * query.pageSize;
-
-        return {
-          rows: sorted.slice(offset, offset + query.pageSize),
-          total: filtered.length,
-          statusCounts,
-        };
-      }),
-    markAsShipped: (ids) =>
-      request(() => updateStatus(ids, ACTION_ALLOWED_STATUSES.ship, 'shipped')),
-    refund: (ids) => request(() => updateStatus(ids, ACTION_ALLOWED_STATUSES.refund, 'refunded')),
-  };
-}
-
-/** Shared instance used by the demo */
-export const ordersApi = createOrdersApi();
