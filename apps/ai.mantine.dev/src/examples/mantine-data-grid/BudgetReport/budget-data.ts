@@ -1,282 +1,265 @@
-export const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'] as const;
+export type Period = 'year' | 'q1' | 'q2' | 'q3' | 'q4';
+export type SortField = 'planned' | 'actual' | 'variance';
 
-export type Quarter = (typeof QUARTERS)[number];
-export type Period = 'year' | Quarter;
-export type QuarterAmounts = Record<Quarter, number>;
+export interface QuarterAmounts {
+  planned: number;
+  actual: number;
+}
 
-export interface CostLine {
+export interface BudgetLine {
   id: string;
+  department: string;
+  team: string;
   name: string;
-  planned: QuarterAmounts;
-  actual: QuarterAmounts;
+  quarters: [QuarterAmounts, QuarterAmounts, QuarterAmounts, QuarterAmounts];
 }
-
-export interface Team {
-  id: string;
-  name: string;
-  costLines: CostLine[];
-}
-
-export interface Department {
-  id: string;
-  name: string;
-  teams: Team[];
-}
-
-export interface Budget {
-  year: number;
-  departments: Department[];
-}
-
-export type BudgetRowKind = 'department' | 'team' | 'costLine' | 'costLineGroup' | 'teamLine';
 
 export interface BudgetRow {
   id: string;
   name: string;
-  /** Secondary label shown next to the name (the department of a team in "Group by cost line") */
-  context?: string;
-  kind: BudgetRowKind;
+  kind: 'department' | 'team' | 'line' | 'costLine';
   planned: number;
   actual: number;
+  variance: number;
+  variancePercent: number | null;
   children?: BudgetRow[];
 }
 
-export interface BudgetTotals {
-  planned: number;
-  actual: number;
-}
-
-const DEPARTMENTS: { name: string; teams: string[] }[] = [
-  { name: 'Engineering', teams: ['Platform', 'Mobile', 'Data', 'Security'] },
-  { name: 'Sales', teams: ['Enterprise', 'Mid-market', 'Sales operations'] },
-  { name: 'Marketing', teams: ['Brand', 'Growth'] },
-  { name: 'Operations', teams: ['Facilities', 'IT', 'Finance'] },
-  { name: 'People', teams: ['Recruiting', 'Learning and development'] },
+const DEPARTMENTS = [
+  { name: 'Engineering', teams: ['Platform', 'Product', 'Security', 'Quality'] },
+  { name: 'Operations', teams: ['Logistics', 'Facilities', 'Procurement'] },
+  { name: 'Sales', teams: ['Field sales', 'Partnerships', 'Enablement'] },
+  { name: 'Finance', teams: ['Accounting', 'Planning'] },
+  { name: 'People', teams: ['Talent', 'Workplace'] },
 ];
 
-/** Cost line names with the typical quarterly planned amount range in dollars */
-const COST_LINES: { name: string; min: number; max: number }[] = [
-  { name: 'Salaries', min: 180_000, max: 620_000 },
-  { name: 'Contractors', min: 20_000, max: 140_000 },
-  { name: 'Cloud hosting', min: 15_000, max: 120_000 },
-  { name: 'Software licenses', min: 4_000, max: 36_000 },
-  { name: 'Travel', min: 3_000, max: 45_000 },
-  { name: 'Equipment', min: 5_000, max: 40_000 },
-  { name: 'Training', min: 2_000, max: 18_000 },
-  { name: 'Events', min: 8_000, max: 90_000 },
-  { name: 'Advertising', min: 20_000, max: 160_000 },
-  { name: 'Office rent', min: 30_000, max: 110_000 },
+const COST_LINES = [
+  'Cloud hosting',
+  'Contractors',
+  'Travel',
+  'Equipment',
+  'Training',
+  'Software licenses',
+  'Events',
+  'Office services',
 ];
 
-function mulberry32(seed: number) {
+function randomGenerator(seed: number) {
   let state = seed;
   return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
   };
 }
 
-function slug(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-}
-
-/** Generates a deterministic budget: the same seed always gives the same amounts */
-export function generateBudget(seed = 2026, year = 2026): Budget {
-  const random = mulberry32(seed);
-  const between = (min: number, max: number) => min + random() * (max - min);
-  const roundTo = (value: number, step: number) => Math.round(value / step) * step;
-
-  const departments = DEPARTMENTS.map((department) => {
-    const departmentId = slug(department.name);
-    const teams = department.teams.map((teamName) => {
-      const teamId = `${departmentId}/${slug(teamName)}`;
-      const pool = [...COST_LINES];
-      for (let index = pool.length - 1; index > 0; index -= 1) {
-        const swap = Math.floor(random() * (index + 1));
-        [pool[index], pool[swap]] = [pool[swap], pool[index]];
-      }
-      const count = 3 + Math.floor(random() * 4);
-
-      const costLines = pool.slice(0, count).map((line) => {
-        const base = between(line.min, line.max);
-        const planned = {} as QuarterAmounts;
-        const actual = {} as QuarterAmounts;
-        QUARTERS.forEach((quarter) => {
-          planned[quarter] = roundTo(base * between(0.85, 1.15), 500);
-          actual[quarter] = roundTo(planned[quarter] * between(0.78, 1.22), 10);
-        });
-        return { id: `${teamId}/${slug(line.name)}`, name: line.name, planned, actual };
+export function generateBudgetLines(seed = 2026): BudgetLine[] {
+  const random = randomGenerator(seed);
+  return DEPARTMENTS.flatMap((department, departmentIndex) =>
+    department.teams.flatMap((team, teamIndex) => {
+      const count = 3 + ((departmentIndex + teamIndex) % 4);
+      return Array.from({ length: count }, (_, lineIndex) => {
+        const costIndex = (departmentIndex * 2 + teamIndex * 3 + lineIndex) % COST_LINES.length;
+        const base = 2200 + Math.round(random() * 8500);
+        const quarters = Array.from({ length: 4 }, (_, quarterIndex) => {
+          const planned =
+            Math.round((base * (0.82 + quarterIndex * 0.09 + random() * 0.28)) / 100) * 100;
+          const actual = Math.round((planned * (0.8 + random() * 0.49)) / 100) * 100;
+          return { planned, actual };
+        }) as BudgetLine['quarters'];
+        return {
+          id: `${departmentIndex}-${teamIndex}-${lineIndex}`,
+          department: department.name,
+          team,
+          name: COST_LINES[costIndex],
+          quarters,
+        };
       });
-
-      return { id: teamId, name: teamName, costLines };
-    });
-
-    return { id: departmentId, name: department.name, teams };
-  });
-
-  return { year, departments };
+    })
+  );
 }
 
-export function amountForPeriod(amounts: QuarterAmounts, period: Period) {
-  return period === 'year'
-    ? QUARTERS.reduce((sum, quarter) => sum + amounts[quarter], 0)
-    : amounts[period];
-}
-
-function sumRows(rows: BudgetRow[]): BudgetTotals {
-  return rows.reduce(
-    (totals, row) => ({
-      planned: totals.planned + row.planned,
-      actual: totals.actual + row.actual,
+export function getLineAmounts(line: BudgetLine, period: Period): QuarterAmounts {
+  if (period !== 'year') {
+    return line.quarters[Number(period[1]) - 1];
+  }
+  return line.quarters.reduce(
+    (total, quarter) => ({
+      planned: total.planned + quarter.planned,
+      actual: total.actual + quarter.actual,
     }),
     { planned: 0, actual: 0 }
   );
 }
 
-function costLineRow(line: CostLine, period: Period) {
+function makeRow(
+  id: string,
+  name: string,
+  kind: BudgetRow['kind'],
+  values: QuarterAmounts,
+  children?: BudgetRow[]
+): BudgetRow {
+  const variance = values.actual - values.planned;
   return {
-    planned: amountForPeriod(line.planned, period),
-    actual: amountForPeriod(line.actual, period),
+    id,
+    name,
+    kind,
+    planned: values.planned,
+    actual: values.actual,
+    variance,
+    variancePercent: values.planned === 0 ? null : variance / values.planned,
+    children,
   };
 }
 
-/** Department → team → cost line, each parent holds the sum of its children */
-export function buildDepartmentTree(budget: Budget, period: Period): BudgetRow[] {
-  return budget.departments.map((department) => {
-    const teams = department.teams.map((team) => {
-      const costLines: BudgetRow[] = team.costLines.map((line) => ({
-        id: line.id,
-        name: line.name,
-        kind: 'costLine',
-        ...costLineRow(line, period),
-      }));
-      return {
-        id: team.id,
-        name: team.name,
-        kind: 'team',
-        ...sumRows(costLines),
-        children: costLines,
-      } as BudgetRow;
+function sumRows(rows: BudgetRow[]): QuarterAmounts {
+  return rows.reduce(
+    (total, row) => ({ planned: total.planned + row.planned, actual: total.actual + row.actual }),
+    { planned: 0, actual: 0 }
+  );
+}
+
+export function getCompanyTotal(lines: BudgetLine[], period: Period): BudgetRow {
+  const values = lines.reduce(
+    (total, line) => {
+      const amount = getLineAmounts(line, period);
+      return { planned: total.planned + amount.planned, actual: total.actual + amount.actual };
+    },
+    { planned: 0, actual: 0 }
+  );
+  return makeRow('company', 'Company total', 'department', values);
+}
+
+export function buildBudgetTree(
+  lines: BudgetLine[],
+  period: Period,
+  groupByCostLine = false
+): BudgetRow[] {
+  if (groupByCostLine) {
+    return Array.from(new Set(lines.map((line) => line.name))).map((name) => {
+      const matching = lines.filter((line) => line.name === name);
+      const departments = Array.from(new Set(matching.map((line) => line.department))).map(
+        (department) => {
+          const leaves = matching
+            .filter((line) => line.department === department)
+            .map((line) =>
+              makeRow(`cost:${line.id}`, line.team, 'line', getLineAmounts(line, period))
+            );
+          return makeRow(
+            `cost:${name}:${department}`,
+            department,
+            'department',
+            sumRows(leaves),
+            leaves
+          );
+        }
+      );
+      return makeRow(`cost:${name}`, name, 'costLine', sumRows(departments), departments);
     });
-    return {
-      id: department.id,
-      name: department.name,
-      kind: 'department',
-      ...sumRows(teams),
-      children: teams,
-    } as BudgetRow;
+  }
+
+  return Array.from(new Set(lines.map((line) => line.department))).map((department) => {
+    const departmentLines = lines.filter((line) => line.department === department);
+    const teams = Array.from(new Set(departmentLines.map((line) => line.team))).map((team) => {
+      const leaves = departmentLines
+        .filter((line) => line.team === team)
+        .map((line) => makeRow(`line:${line.id}`, line.name, 'line', getLineAmounts(line, period)));
+      return makeRow(`team:${department}:${team}`, team, 'team', sumRows(leaves), leaves);
+    });
+    return makeRow(`department:${department}`, department, 'department', sumRows(teams), teams);
   });
 }
 
-/** Cost line name → every team that has it, each group holds the sum of its teams */
-export function buildCostLineTree(budget: Budget, period: Period): BudgetRow[] {
-  const groups = new Map<string, BudgetRow[]>();
+export function sortBudgetTree(
+  rows: BudgetRow[],
+  sorting: { field: SortField; desc: boolean } | null
+): BudgetRow[] {
+  if (!sorting) {
+    return rows;
+  }
+  const { field, desc } = sorting;
+  return rows
+    .map((row) => ({
+      ...row,
+      children: row.children ? sortBudgetTree(row.children, sorting) : undefined,
+    }))
+    .sort((a, b) => (a[field] - b[field]) * (desc ? -1 : 1) || a.name.localeCompare(b.name));
+}
 
-  budget.departments.forEach((department) =>
-    department.teams.forEach((team) =>
-      team.costLines.forEach((line) => {
-        const rows = groups.get(line.name) ?? [];
-        rows.push({
-          id: `cost-line:${line.id}`,
-          name: team.name,
-          context: department.name,
-          kind: 'teamLine',
-          ...costLineRow(line, period),
-        });
-        groups.set(line.name, rows);
-      })
-    )
+export function countVisibleRows(
+  rows: BudgetRow[],
+  expanded: true | Record<string, boolean>
+): number {
+  return rows.reduce(
+    (count, row) =>
+      count +
+      1 +
+      (row.children && (expanded === true || expanded[row.id])
+        ? countVisibleRows(row.children, expanded)
+        : 0),
+    0
   );
-
-  return [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, rows]) => ({
-      id: `cost-line:${slug(name)}`,
-      name,
-      kind: 'costLineGroup',
-      ...sumRows(rows),
-      children: rows,
-    }));
 }
 
-export function getTotals(rows: BudgetRow[]): BudgetTotals {
-  return sumRows(rows);
-}
-
-export function getVariance(row: BudgetTotals) {
-  return row.actual - row.planned;
-}
-
-/** Variance as a percent of the planned amount, `null` when nothing was planned */
-export function getVariancePercent(row: BudgetTotals) {
-  return row.planned === 0 ? null : ((row.actual - row.planned) / row.planned) * 100;
-}
-
-export const currencyFormatter = new Intl.NumberFormat('en-US', {
+const currency = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
 });
-
-const varianceFormatter = new Intl.NumberFormat('en-US', {
+const signedCurrency = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
   signDisplay: 'exceptZero',
 });
-
-const percentFormatter = new Intl.NumberFormat('en-US', {
+const percentage = new Intl.NumberFormat('en-US', {
+  style: 'percent',
   maximumFractionDigits: 1,
-  minimumFractionDigits: 1,
   signDisplay: 'exceptZero',
 });
 
-export function formatCurrency(value: number) {
-  return currencyFormatter.format(value);
+export function formatMoney(value: number): string {
+  return currency.format(value);
 }
 
-export function formatVariance(value: number) {
-  return varianceFormatter.format(value);
+export function formatVariance(value: number): string {
+  return signedCurrency.format(value);
 }
 
-export function formatPercent(value: number | null) {
-  return value === null ? '—' : `${percentFormatter.format(value)}%`;
+export function formatPercent(value: number | null): string {
+  return value === null ? '—' : percentage.format(value);
 }
 
-export interface CsvRow {
-  /** Names from the top level down to this row */
-  path: string[];
-  planned: number;
-  actual: number;
+function escapeCsv(value: string): string {
+  return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
-function escapeCsv(value: string) {
-  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
-
-/** CSV with plain numbers; the name column holds the full path ("Engineering > Platform > Travel") */
-export function buildCsv(rows: CsvRow[], totals: BudgetTotals) {
-  const header = ['Name', 'Level', 'Planned', 'Actual', 'Variance', 'Variance %'];
-  const line = (name: string, level: number | string, values: BudgetTotals) => {
-    const percent = getVariancePercent(values);
-    return [
-      escapeCsv(name),
-      String(level),
-      String(values.planned),
-      String(values.actual),
-      String(getVariance(values)),
-      percent === null ? '' : percent.toFixed(1),
-    ].join(',');
-  };
-
-  return [
-    header.join(','),
-    ...rows.map((row) => line(row.path.join(' > '), row.path.length, row)),
-    line('Total', '', totals),
-  ].join('\n');
+export function buildBudgetCsv(
+  rows: BudgetRow[],
+  expanded: true | Record<string, boolean>,
+  total: BudgetRow
+): string {
+  const lines = [['Name', 'Planned', 'Actual', 'Variance', 'Variance %']];
+  function visit(items: BudgetRow[], depth: number) {
+    items.forEach((row) => {
+      lines.push([
+        `${'  '.repeat(depth)}${row.name}`,
+        formatMoney(row.planned),
+        formatMoney(row.actual),
+        formatVariance(row.variance),
+        row.variancePercent === null ? '' : formatPercent(row.variancePercent),
+      ]);
+      if (row.children && (expanded === true || expanded[row.id])) {
+        visit(row.children, depth + 1);
+      }
+    });
+  }
+  visit(rows, 0);
+  lines.push([
+    total.name,
+    formatMoney(total.planned),
+    formatMoney(total.actual),
+    formatVariance(total.variance),
+    total.variancePercent === null ? '' : formatPercent(total.variancePercent),
+  ]);
+  return lines.map((line) => line.map(escapeCsv).join(',')).join('\r\n');
 }
