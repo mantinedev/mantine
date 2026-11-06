@@ -1,30 +1,111 @@
-/* The grid fills the height of its parent: toolbar and footer keep their size, the rows take the rest */
 .root {
+  max-width: 1520px;
+  min-height: 100dvh;
+  padding: clamp(16px, 2vw, 28px);
+  margin-inline: auto;
+}
+
+.filters {
   display: flex;
-  flex-direction: column;
-  height: 70dvh;
-  min-height: 480px;
-}
-
-.root > div:has(> .scrollContainer) {
-  flex: 1;
-  min-height: 0;
-}
-
-.root .scrollContainer {
-  height: 100%;
-}
-
-/* The message column takes the width left over by the other columns */
-.cell[data-column-id='message'] {
-  flex-grow: 1;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .search {
-  flex: 1;
-  max-width: 360px;
+  flex: 1 1 280px;
+  min-width: 220px;
 }
 
-.spacer {
+.filter {
+  flex: 0 1 210px;
+  min-width: 170px;
+}
+
+.timestamp {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.message {
+  min-width: 0;
+}
+
+.toolbarSpacer {
   flex: 1;
+}
+
+.expanded {
+  width: 100%;
+  padding: 12px;
+  background: var(--mantine-color-body);
+}
+
+.expandedMessage {
+  flex: 1;
+  min-width: 0;
+}
+
+.copyButton {
+  flex-shrink: 0;
+}
+
+.json {
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  overflow: auto;
+  max-height: 260px;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.footer {
+  padding-inline: 4px;
+}
+
+.mobileViewport {
+  height: calc(100dvh - 280px);
+  min-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.mobileRow {
+  padding: 12px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+  display: grid;
+  gap: 6px;
+}
+
+.duration {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 48em) {
+  .root {
+    padding: 16px;
+  }
+
+  .filters {
+    display: grid;
+  }
+
+  .search,
+  .filter {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .expandedHeader {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .copyButton {
+    align-self: flex-start;
+  }
 }

@@ -1,5 +1,6 @@
+import { rankItem } from '@tanstack/match-sorter-utils';
 import type { DataGridFilterFn } from '@mantine/data-grid';
-import type { LogEntry } from './generate-logs';
+import type { LogEntry } from './log-data';
 
 interface SearchTerm {
   term: string;
@@ -178,7 +179,8 @@ export function matchesSearch(value: string, query: SearchQuery) {
 
 /** Global filter of the log grid: every search term must appear in the cell, allowing small typos */
 export const typoTolerantFilter: DataGridFilterFn<LogEntry> = (row, columnId, query: SearchQuery) =>
-  matchesSearch(String(row.getValue(columnId) ?? ''), query);
+  matchesSearch(String(row.getValue(columnId) ?? ''), query) ||
+  rankItem(String(row.getValue(columnId) ?? ''), query.text).passed;
 
 typoTolerantFilter.resolveFilterValue = (value) => parseSearch(value);
 typoTolerantFilter.autoRemove = (value) => typeof value !== 'string' || !value.trim();
