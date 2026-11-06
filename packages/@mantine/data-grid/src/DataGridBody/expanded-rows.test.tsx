@@ -72,6 +72,14 @@ describe('@mantine/data-grid/expanded-rows', () => {
     expect(container.querySelector('tr[data-row-id="b"]')).not.toHaveAttribute('data-expanded');
   });
 
+  it('spans the trailing fill column when the last data column is resizable', () => {
+    const { container } = render(
+      <Grid storeOptions={{ withColumnResizing: true }} withLastColumnResizing />
+    );
+    const panel = container.querySelector('tr[data-expanded-row]')!;
+    expect(panel.querySelector('.mantine-DataGrid-expandedRow')).toHaveAttribute('colspan', '3');
+  });
+
   it('keeps the data-row index unbroken around the panel', () => {
     const { container } = render(<Grid striped />);
     const rows = container.querySelectorAll('tbody tr[data-row-id]');

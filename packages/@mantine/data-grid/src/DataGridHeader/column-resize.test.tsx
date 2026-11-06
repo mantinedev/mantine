@@ -71,6 +71,118 @@ describe('@mantine/data-grid/DataGridHeader column resize', () => {
     expect(headers[3].querySelector(HANDLE)).not.toBeInTheDocument();
   });
 
+  it('renders a handle on the last column when enabled', () => {
+    const { container } = render(<Grid withLastColumnResizing />);
+    expect(container.querySelectorAll('thead th')[3].querySelector(HANDLE)).toBeInTheDocument();
+  });
+
+  it('keeps the last column sized and leaves a zero-width fill column', () => {
+    const { container } = render(<Grid withLastColumnResizing />);
+    expect(container.querySelectorAll('colgroup col')).toHaveLength(5);
+    expect(container.querySelector('colgroup col:last-child')).not.toHaveAttribute('style');
+    expect(container.querySelectorAll('thead th')[3]).toHaveStyle({ width: '150px' });
+  });
+
+  it('does not add a fill column when resizing is disabled', () => {
+    const { container } = render(
+      <Grid storeOptions={{ withColumnResizing: false }} withLastColumnResizing />
+    );
+    expect(container.querySelector('colgroup')).not.toBeInTheDocument();
+    expect(container.querySelector(HANDLE)).not.toBeInTheDocument();
+  });
+
+  it('renders a handle on the last virtual column when enabled', () => {
+    const { container } = render(<Grid virtualize="rows" height={200} withLastColumnResizing />);
+    expect(
+      container.querySelectorAll('[role="columnheader"]')[3].querySelector(HANDLE)
+    ).toBeInTheDocument();
+  });
+
+  it('resizes the last column with the opt-in handle', () => {
+    const { container } = render(<Grid withLastColumnResizing />);
+    const handle = container.querySelectorAll('thead th')[3].querySelector(HANDLE)!;
+    fireEvent.pointerDown(handle, { clientX: 100, button: 0 });
+    fireEvent.mouseMove(document, { clientX: 140 });
+    fireEvent.mouseUp(document, { clientX: 140 });
+    expect(lastStore!.columnSizing.country).toBe(190);
+  });
+
+  it('shrinks the last column while the fill column keeps the table width', () => {
+    const { container } = render(<Grid withLastColumnResizing />);
+    const handle = container.querySelectorAll('thead th')[3].querySelector(HANDLE)!;
+    fireEvent.pointerDown(handle, { clientX: 100, button: 0 });
+    fireEvent.mouseMove(document, { clientX: 60 });
+    fireEvent.mouseUp(document, { clientX: 60 });
+    expect(lastStore!.columnSizing.country).toBe(110);
+    expect(container.querySelector('colgroup col:last-child')).not.toHaveAttribute('style');
+  });
+
+  it('uses the final visible column and still respects enableResizing: false', () => {
+    const hidden = render(
+      <Grid
+        withLastColumnResizing
+        storeOptions={{ withColumnVisibility: true, columnVisibility: { country: false } }}
+      />
+    );
+    expect(
+      hidden.container.querySelectorAll('thead th')[2].querySelector(HANDLE)
+    ).toBeInTheDocument();
+    hidden.unmount();
+
+    const disabled = render(
+      <Grid
+        withLastColumnResizing
+        storeOptions={{
+          columns: [
+            ...columns.slice(0, 3),
+            { accessorKey: 'country', header: 'Country', enableResizing: false },
+          ],
+        }}
+      />
+    );
+    expect(
+      disabled.container.querySelectorAll('thead th')[3].querySelector(HANDLE)
+    ).not.toBeInTheDocument();
+    expect(disabled.container.querySelector('colgroup')).not.toBeInTheDocument();
+  });
+
+  it('uses the rendered last column after pinning to decide whether to add a fill column', () => {
+    const pinnedDisabled = render(
+      <Grid
+        withLastColumnResizing
+        storeOptions={{
+          withColumnPinning: true,
+          columnPinning: { start: ['country'], end: [] },
+          columns: [
+            ...columns.slice(0, 3),
+            { accessorKey: 'country', header: 'Country', enableResizing: false },
+          ],
+        }}
+      />
+    );
+    const headers = pinnedDisabled.container.querySelectorAll('thead th');
+    expect(headers[headers.length - 1]).toHaveAttribute('data-column-id', 'city');
+    expect(headers[headers.length - 1].querySelector(HANDLE)).toBeInTheDocument();
+    expect(pinnedDisabled.container.querySelector('colgroup col:last-child')).not.toHaveAttribute(
+      'style'
+    );
+    pinnedDisabled.unmount();
+
+    const pinnedLast = render(
+      <Grid
+        withLastColumnResizing
+        storeOptions={{
+          withColumnPinning: true,
+          columnPinning: { start: [], end: ['age'] },
+        }}
+      />
+    );
+    const lastHeader = pinnedLast.container.querySelector('thead th:last-child')!;
+    expect(lastHeader).toHaveAttribute('data-column-id', 'age');
+    expect(lastHeader.querySelector(HANDLE)).not.toBeInTheDocument();
+    expect(pinnedLast.container.querySelector('colgroup')).not.toBeInTheDocument();
+  });
+
   it('shows the guide while resizing and commits the size on release', () => {
     const { container } = render(<Grid />);
     const handle = container.querySelector(HANDLE)!;

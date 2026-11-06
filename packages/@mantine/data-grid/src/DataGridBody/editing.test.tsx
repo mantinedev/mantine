@@ -481,25 +481,47 @@ describe('@mantine/data-grid/editing', () => {
     });
 
     it('shows the floating edit actions again when the editing virtual row mounts back', async () => {
-      const { container } = render(
-        <Grid
-          storeOptions={{ editingMode: 'row', withGlobalFilter: true }}
-          withFloatingEditActions
-          virtualize="rows"
-          height={300}
-        />
-      );
-      act(() => lastStore!.table.startEditing('a'));
-      const actions = () => container.querySelector('.mantine-DataGrid-editActions')!;
-      expect(actions()).not.toHaveAttribute('data-hidden');
+      const originalRect = HTMLElement.prototype.getBoundingClientRect;
+      const rect = jest
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockImplementation(function (this: HTMLElement) {
+          if (this.matches('[role="row"][data-row-id]')) {
+            return {
+              x: 0,
+              y: 40,
+              top: 40,
+              left: 0,
+              right: 100,
+              bottom: 72,
+              width: 100,
+              height: 32,
+            } as DOMRect;
+          }
+          return originalRect.call(this);
+        });
+      try {
+        const { container } = render(
+          <Grid
+            storeOptions={{ editingMode: 'row', withGlobalFilter: true }}
+            withFloatingEditActions
+            virtualize="rows"
+            height={300}
+          />
+        );
+        act(() => lastStore!.table.startEditing('a'));
+        const actions = () => container.querySelector('.mantine-DataGrid-editActions')!;
+        expect(actions()).not.toHaveAttribute('data-hidden');
 
-      act(() => lastStore!.table.setGlobalFilter('zzz'));
-      await flushFrame();
-      expect(actions()).toHaveAttribute('data-hidden');
+        act(() => lastStore!.table.setGlobalFilter('zzz'));
+        await flushFrame();
+        expect(actions()).toHaveAttribute('data-hidden');
 
-      act(() => lastStore!.table.setGlobalFilter(''));
-      await flushFrame();
-      expect(actions()).not.toHaveAttribute('data-hidden');
+        act(() => lastStore!.table.setGlobalFilter(''));
+        await flushFrame();
+        expect(actions()).not.toHaveAttribute('data-hidden');
+      } finally {
+        rect.mockRestore();
+      }
     });
 
     it('coalesces floating edit actions measurements on scroll into one frame', async () => {

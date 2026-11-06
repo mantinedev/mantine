@@ -53,6 +53,18 @@ describe('@mantine/data-grid/states/empty-state', () => {
     expect(row.querySelectorAll('td')).toHaveLength(1);
   });
 
+  it('includes the trailing fill column in the table empty state', () => {
+    const { container } = render(
+      <Grid
+        rows={[]}
+        storeOptions={{ withColumnResizing: true }}
+        withLastColumnResizing
+        emptyState="Nothing here"
+      />
+    );
+    expect(container.querySelector('tbody tr[data-empty-row] td')).toHaveAttribute('colspan', '3');
+  });
+
   it('calls the function form with the payload', () => {
     const emptyState = jest.fn((payload: DataGridEmptyStatePayload) => (
       <div>

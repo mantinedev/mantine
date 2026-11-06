@@ -79,7 +79,10 @@ export function HeaderCellContent({ header, isLast }: HeaderCellContentProps) {
     !meta?.disableColumnMenu;
 
   const withHandle =
-    ctx.withColumnResizing && !isLast && !header.isPlaceholder && column.getCanResize();
+    ctx.withColumnResizing &&
+    (!isLast || ctx.withLastColumnResizing) &&
+    !header.isPlaceholder &&
+    column.getCanResize();
 
   return (
     <>

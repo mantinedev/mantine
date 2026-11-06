@@ -18,13 +18,16 @@ export function DataGridHeader() {
   const headerGroups = ctx.table.getHeaderGroups();
   const withFixedWidths = ctx.withColumnResizing || ctx.tableLayout === 'fixed';
   const withLeafColumnWidths = headerGroups.length > 1 && withFixedWidths;
-  const fillColumnId = ctx.tableLayout === 'fixed' ? getFillColumnId(ctx.table) : null;
+  const withFillBuffer =
+    ctx.withLastColumnResizeBuffer && ctx.table.getVisibleLeafColumns().length > 0;
+  const fillColumnId =
+    ctx.tableLayout === 'fixed' && !withFillBuffer ? getFillColumnId(ctx.table) : null;
   const isFillHeader = (header: (typeof headerGroups)[number]['headers'][number]) =>
     fillColumnId !== null && getLeafHeaders(header).some((leaf) => leaf.column.id === fillColumnId);
 
   return (
     <>
-      {withLeafColumnWidths && (
+      {(withLeafColumnWidths || withFillBuffer) && (
         <colgroup>
           {headerGroups[headerGroups.length - 1].headers.map((header) => (
             <col
@@ -32,6 +35,7 @@ export function DataGridHeader() {
               style={{ width: header.column.id === fillColumnId ? undefined : header.getSize() }}
             />
           ))}
+          {withFillBuffer && <col />}
         </colgroup>
       )}
       <thead ref={ctx.theadRef} {...ctx.getStyles('thead')}>

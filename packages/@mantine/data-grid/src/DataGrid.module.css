@@ -166,6 +166,12 @@
   }
 }
 
+:where(.root[data-last-column-resize-buffer]) :where(.thead) > .tr::after {
+  content: '';
+  display: table-cell;
+  box-shadow: inset 0 -1px 0 var(--dg-border-color);
+}
+
 .th {
   --dg-th-shadow-focus: 0 0 0 0 transparent;
   --dg-th-shadow-divider: 0 0 0 0 transparent;
@@ -676,6 +682,12 @@
   }
 }
 
+:where(.root[data-last-column-resize-buffer])
+  :is(.virtualGridHeader, .virtualRow:not([data-expanded-row], [data-empty-row]))::after {
+  content: '';
+  flex: 1 0 0;
+}
+
 .virtualCell {
   position: relative;
   padding: var(--dg-cell-padding-y) var(--dg-cell-padding-x);
@@ -831,6 +843,10 @@
 
 :where(.th, .virtualCell):has(> .columnMenu) > .headerCell {
   width: calc(100% - var(--dg-icon-size) - rem(8px));
+}
+
+:where(.th, .virtualCell)[data-align='end']:has(> .columnMenu) > .headerCell {
+  margin-inline-end: calc(var(--dg-icon-size) + rem(8px));
 }
 
 .dragHandle {

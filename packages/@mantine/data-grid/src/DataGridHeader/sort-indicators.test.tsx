@@ -75,6 +75,15 @@ describe('@mantine/data-grid/DataGridHeader sort indicators', () => {
     );
   });
 
+  it('renders the default sorted icon at 12px without changing the unsorted icon', async () => {
+    const { container } = render(<Grid />);
+    const sortIcon = container.querySelector('.mantine-DataGrid-sortIcon')!;
+    expect(sortIcon.querySelector('svg')).toHaveStyle({ width: 'var(--dg-icon-size)' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect(sortIcon.querySelector('svg')).toHaveStyle({ width: '12px', height: '12px' });
+  });
+
   it('renders the same header structure in the virtual header', () => {
     const { container } = render(<Grid virtualize="rows" height={200} />);
     const sortable = container.querySelector('[role="columnheader"][data-sortable]')!;

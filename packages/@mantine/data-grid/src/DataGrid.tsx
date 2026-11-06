@@ -24,6 +24,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useMergedRef } from '@mantine/hooks';
+import { getOrderedVisibleColumns } from './column-cell-props';
 import { DataGridProvider } from './DataGrid.context';
 import { DataGridColumnDef, DataGridEmptyStatePayload } from './DataGrid.types';
 import { DataGridBody } from './DataGridBody/DataGridBody';
@@ -194,6 +195,9 @@ export interface DataGridProps<TData extends RowData = any>
   /** Determines whether a column menu button is rendered in column headers, @default false @category appearance */
   withColumnMenu?: boolean;
 
+  /** Renders a resize handle on the last visible column when column resizing is enabled, @default false @category behavior */
+  withLastColumnResizing?: boolean;
+
   /** Additional items rendered at the end of every column menu, separated by a divider @category appearance */
   columnMenuItems?: (column: Column<DataGridFeatures, TData, unknown>) => React.ReactNode;
 
@@ -327,6 +331,7 @@ const defaultProps = {
   sortIndicator: 'hover',
   sortIndicatorPosition: 'trailing',
   withColumnMenu: false,
+  withLastColumnResizing: false,
   withScrollArea: true,
   tableLayout: 'fixed',
   textOverflow: 'ellipsis',
@@ -409,6 +414,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     sortIndicator,
     sortIndicatorPosition,
     withColumnMenu,
+    withLastColumnResizing,
     columnMenuItems,
     loading,
     striped,
@@ -521,6 +527,13 @@ export const DataGrid = genericFactory<DataGridFactory>(((
   const theadRef = useTheadHeight(rootRef);
   const headerInteractions = useHeaderInteractions({ store, rootRef });
   const listViewMode = listView === true ? 'cards' : listView || false;
+  const lastVisibleColumn = getOrderedVisibleColumns(store.table).at(-1);
+  const withLastColumnResizeBuffer =
+    withLastColumnResizing &&
+    store.withColumnResizing &&
+    tableLayout === 'fixed' &&
+    !listViewMode &&
+    !!lastVisibleColumn?.getCanResize();
   const overflow = useOverflowState(store.withColumnPinning);
   const scrollContainerRef = store.scrollContainerRef;
   const viewportRef = useScrollViewportRef({
@@ -711,6 +724,8 @@ export const DataGrid = genericFactory<DataGridFactory>(((
         withGlobalFilter: store.withGlobalFilter,
         withPagination: store.withPagination,
         withColumnResizing: store.withColumnResizing,
+        withLastColumnResizing,
+        withLastColumnResizeBuffer,
         withColumnPinning: store.withColumnPinning,
         withColumnVisibility: store.withColumnVisibility,
         withColumnReorder: store.withColumnReorder,
@@ -772,6 +787,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
             'tabular-nums': tabularNums,
             'sticky-header': stickyHeader || undefined,
             'table-layout': tableLayout === 'auto' ? 'auto' : undefined,
+            'last-column-resize-buffer': withLastColumnResizeBuffer || undefined,
             'text-overflow': textOverflow !== 'ellipsis' ? textOverflow : undefined,
             'sort-indicator': sortIndicator,
             'sort-indicator-position': sortIndicatorPosition,

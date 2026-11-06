@@ -14,7 +14,7 @@ export function SortIcon() {
       strokeWidth="24"
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={iconSizeStyle}
+      style={{ ...iconSizeStyle, width: 12, height: 12 }}
     >
       <path d="M128 40v176M56 144l72 72 72-72" />
     </svg>

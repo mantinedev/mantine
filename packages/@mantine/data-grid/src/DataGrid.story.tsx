@@ -459,6 +459,35 @@ export function ColumnResizing() {
   );
 }
 
+export function LastColumnResizing() {
+  const store = useDataGrid({
+    data: employees,
+    columns: [
+      { accessorKey: 'firstName', header: 'Name', size: 250, enableSorting: true },
+      {
+        accessorKey: 'salary',
+        header: 'Salary',
+        size: 210,
+        enableSorting: true,
+        meta: { align: 'end' },
+        cell: ({ getValue }) => `$${getValue<number>().toLocaleString()}`,
+      },
+    ] as DataGridColumnDef<Employee>[],
+    getRowId: (row) => row.id,
+    withColumnResizing: true,
+    tableOptions: { initialState: { sorting: [{ id: 'salary', desc: true }] } },
+  });
+
+  return (
+    <Stack p="md" w="100%">
+      <Text size="sm">
+        Hover the Salary header to inspect its menu, then drag the right edge to resize it.
+      </Text>
+      <DataGrid store={store} withColumnMenu withLastColumnResizing height={360} stickyHeader />
+    </Stack>
+  );
+}
+
 export function ColumnPinning() {
   const store = useDataGrid({
     data: employees,

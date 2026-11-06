@@ -21,6 +21,8 @@ export interface DataGridContextValue {
   withGlobalFilter: boolean;
   withPagination: boolean;
   withColumnResizing: boolean;
+  withLastColumnResizing: boolean;
+  withLastColumnResizeBuffer: boolean;
   withColumnPinning: boolean;
   withColumnVisibility: boolean;
   withColumnReorder: boolean;

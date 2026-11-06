@@ -91,7 +91,10 @@ export function DataGridBody() {
           {hasExpandedPanel(ctx, row) && (
             <tr data-expanded-row {...ctx.getStyles('tr')}>
               <ExpandedRowUtilityCells virtual={false} columns={visibleColumns} />
-              <td colSpan={dataColumnCount} {...ctx.getStyles('expandedRow')}>
+              <td
+                colSpan={dataColumnCount + (ctx.withLastColumnResizeBuffer ? 1 : 0)}
+                {...ctx.getStyles('expandedRow')}
+              >
                 {ctx.renderExpandedRow!({ row })}
               </td>
             </tr>
@@ -118,7 +121,10 @@ export function DataGridBody() {
       <tbody ref={setSectionRef(1)} {...ctx.getStyles('tbody')}>
         {emptyStateContent != null ? (
           <tr data-empty-row {...ctx.getStyles('tr')}>
-            <td colSpan={totalColumns} {...ctx.getStyles('emptyState')}>
+            <td
+              colSpan={totalColumns + (ctx.withLastColumnResizeBuffer ? 1 : 0)}
+              {...ctx.getStyles('emptyState')}
+            >
               {emptyStateContent}
             </td>
           </tr>
