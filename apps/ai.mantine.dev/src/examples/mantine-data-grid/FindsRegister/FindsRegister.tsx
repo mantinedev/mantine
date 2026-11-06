@@ -1,169 +1,558 @@
-import { useMemo, useState } from 'react';
-import { GroupingState, SortingState, Updater } from '@tanstack/react-table';
-import { Stack, Text, useModal } from '@mantine/core';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-import { useMediaQuery } from '@mantine/hooks';
-import { columns } from './columns';
-import { generateFinds } from './data';
-import { DeleteFindConfirm } from './DeleteFindConfirm';
-import { EditFindForm } from './EditFindForm';
-import { FindCard } from './FindCard/FindCard';
-import { FindsRegisterContext } from './FindsRegister.context';
-import { MoveFindForm } from './MoveFindForm';
-import { RegisterToolbar } from './RegisterToolbar/RegisterToolbar';
-import { Find, GroupingMode, Layer } from './types';
-import { moveFindToLayer } from './utils';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { IconDots, IconSearch } from '@tabler/icons-react';
+import type { GroupingState, SortingState } from '@tanstack/react-table';
+import {
+  ActionIcon,
+  Button,
+  Menu,
+  MultiSelect,
+  SegmentedControl,
+  Text,
+  TextInput,
+  useModal,
+} from '@mantine/core';
+import {
+  DataGrid,
+  fuzzyFilter,
+  type DataGridColumnDef,
+  type DataGridStore,
+  useDataGrid,
+} from '@mantine/data-grid';
+import { useDebouncedValue, useMediaQuery } from '@mantine/hooks';
+import {
+  CONDITIONS,
+  formatWeight,
+  makeFinds,
+  MATERIALS,
+  moveToLayer,
+  type Find,
+  type Layer,
+} from './field-data';
+import { DeleteFindForm, EditFindForm, MoveFindForm } from './FindForms';
+import classes from './FindsRegister.module.css';
 
-const GROUPING_COLUMNS: Record<GroupingMode, GroupingState> = {
-  location: ['trench', 'layer'],
-  material: ['material'],
-  none: [],
-};
+const DEFAULT_FINDS = makeFinds();
+const GROUP_OPTIONS = [
+  { label: 'Trench and layer', value: 'trench' },
+  { label: 'Material', value: 'material' },
+  { label: 'None', value: 'none' },
+];
 
-function getGroupingMode(grouping: GroupingState) {
-  const key = grouping.join();
-  return (Object.keys(GROUPING_COLUMNS) as GroupingMode[]).find(
-    (mode) => GROUPING_COLUMNS[mode].join() === key
-  );
-}
-
-function resolve<T>(updater: Updater<T>, current: T) {
-  return typeof updater === 'function' ? (updater as (value: T) => T)(current) : updater;
-}
-
-// Grouped columns always lead the sort so groups keep their order (layers by depth) while the
-// sort picked in a column menu orders the finds inside each group
-function withGroupSorting(sorting: SortingState, grouping: string[]): SortingState {
+function keepGroupOrder(grouping: GroupingState, sorting: SortingState): SortingState {
   return [
     ...grouping.map((id) => sorting.find((item) => item.id === id) ?? { id, desc: false }),
     ...sorting.filter((item) => !grouping.includes(item.id)),
   ];
 }
 
-interface FindsRegisterProps {
+type RecordActions = {
+  edit: (find: Find) => void;
+  move: (find: Find) => void;
+  remove: (find: Find) => void;
+};
+
+const RecordActionsContext = createContext<RecordActions | null>(null);
+
+function RecordMenu({ find }: { find: Find }) {
+  const actions = useContext(RecordActionsContext);
+  if (!actions) {
+    throw new Error('Record menu requires a FindsRegister');
+  }
+
+  return (
+    <span
+      role="presentation"
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <Menu position="bottom-end" withinPortal>
+        <Menu.Target>
+          <ActionIcon variant="default" size="xs" aria-label={`Actions for ${find.number}`}>
+            <IconDots size={14} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item onClick={() => actions.edit(find)}>Edit</Menu.Item>
+          <Menu.Item onClick={() => actions.move(find)}>Move to layer</Menu.Item>
+          <Menu.Divider />
+          <Menu.Item color="red" onClick={() => actions.remove(find)}>
+            Delete
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </span>
+  );
+}
+
+function formatDate(value: string) {
+  return new Date(`${value}T12:00:00.000Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+const columns: DataGridColumnDef<Find>[] = [
+  {
+    accessorKey: 'trench',
+    header: 'Trench',
+    size: 82,
+    enableSorting: true,
+    enableGlobalFilter: false,
+  },
+  {
+    accessorKey: 'layer',
+    header: 'Layer',
+    size: 76,
+    enableSorting: true,
+    sortFn: (a, b) => Number(a.original.layer.slice(1)) - Number(b.original.layer.slice(1)),
+    enableGlobalFilter: false,
+  },
+  {
+    accessorKey: 'number',
+    header: 'Find number',
+    size: 138,
+    enableSorting: true,
+    enableGlobalFilter: true,
+    cell: ({ getValue }) => <span className={classes.number}>{getValue<string>()}</span>,
+  },
+  {
+    accessorKey: 'material',
+    header: 'Material',
+    size: 110,
+    enableSorting: true,
+    filterFn: 'arrHas',
+    enableGlobalFilter: false,
+  },
+  {
+    accessorKey: 'description',
+    header: 'Description',
+    size: 280,
+    enableSorting: true,
+    enableGlobalFilter: true,
+    cell: ({ getValue }) => (
+      <Text size="sm" truncate>
+        {getValue<string>()}
+      </Text>
+    ),
+  },
+  {
+    accessorKey: 'weight',
+    header: 'Weight',
+    size: 112,
+    enableSorting: true,
+    enableGlobalFilter: false,
+    aggregationFn: 'sum',
+    aggregatedCell: ({ getValue }) => formatWeight(Number(getValue())),
+    cell: ({ getValue }) => formatWeight(getValue<number>()),
+    meta: {
+      align: 'end',
+      aggregationLabel: 'Total weight',
+      formatAggregatedValue: (value) => formatWeight(Number(value)),
+    },
+  },
+  {
+    accessorKey: 'condition',
+    header: 'Condition',
+    size: 112,
+    enableSorting: true,
+    filterFn: 'arrHas',
+    enableGlobalFilter: false,
+  },
+  {
+    accessorKey: 'dateFound',
+    header: 'Date found',
+    size: 125,
+    enableSorting: true,
+    enableGlobalFilter: false,
+    cell: ({ getValue }) => formatDate(getValue<string>()),
+  },
+  {
+    accessorKey: 'finder',
+    header: 'Finder',
+    size: 105,
+    enableSorting: true,
+    enableGlobalFilter: false,
+  },
+  {
+    id: 'actions',
+    header: '',
+    size: 52,
+    meta: { type: 'actions' },
+    cell: ({ row }) => <RecordMenu find={row.original} />,
+  },
+];
+
+interface FiltersProps {
+  search: string;
+  onSearch: (value: string) => void;
+  materials: string[];
+  onMaterials: (value: string[]) => void;
+  conditions: string[];
+  onConditions: (value: string[]) => void;
+}
+
+function Filters({
+  search,
+  onSearch,
+  materials,
+  onMaterials,
+  conditions,
+  onConditions,
+}: FiltersProps) {
+  return (
+    <div className={classes.filters}>
+      <TextInput
+        aria-label="Search finds"
+        placeholder="Search by find number or description"
+        leftSection={<IconSearch size={16} />}
+        value={search}
+        onChange={(event) => onSearch(event.currentTarget.value)}
+        className={classes.search}
+      />
+      <MultiSelect
+        aria-label="Material"
+        placeholder="Any material"
+        data={[...MATERIALS]}
+        value={materials}
+        onChange={onMaterials}
+        clearable
+        className={classes.filter}
+      />
+      <MultiSelect
+        aria-label="Condition"
+        placeholder="Any condition"
+        data={[...CONDITIONS]}
+        value={conditions}
+        onChange={onConditions}
+        clearable
+        className={classes.filter}
+      />
+    </div>
+  );
+}
+
+function GroupControls({
+  mode,
+  onMode,
+  expanded,
+  onExpand,
+  columns,
+}: {
+  mode: string;
+  onMode: (value: string) => void;
+  expanded: boolean;
+  onExpand: () => void;
+  columns: ReactNode;
+}) {
+  return (
+    <div className={classes.groupControls}>
+      <Text size="sm">Group by</Text>
+      <SegmentedControl
+        aria-label="Group by"
+        size="xs"
+        data={GROUP_OPTIONS}
+        value={mode}
+        onChange={onMode}
+      />
+      <Button size="xs" variant="default" onClick={onExpand}>
+        {expanded ? 'Collapse all' : 'Expand all'}
+      </Button>
+      {columns}
+    </div>
+  );
+}
+
+function PhoneColumns({ store }: { store: DataGridStore<Find> }) {
+  const fields = [
+    { id: 'weight', label: 'Weight' },
+    { id: 'material', label: 'Material' },
+    { id: 'description', label: 'Description' },
+  ];
+
+  return (
+    <Menu position="bottom-end">
+      <Menu.Target>
+        <Button size="xs" variant="default">
+          Columns
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {fields.map(({ id, label }) => {
+          const column = store.table.getColumn(id)!;
+          return (
+            <Menu.CheckboxItem
+              key={id}
+              checked={column.getIsVisible()}
+              onChange={(checked) => column.toggleVisibility(checked)}
+            >
+              {label}
+            </Menu.CheckboxItem>
+          );
+        })}
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
+function PhoneFinds({
+  store,
+  grouping,
+  emptyContent,
+}: {
+  store: DataGridStore<Find>;
+  grouping: GroupingState;
+  emptyContent: ReactNode;
+}) {
+  const rows = store.table.getRowModel().rows;
+  const groupedByMaterial = grouping.includes('material');
+  const ungrouped = grouping.length === 0;
+  const showWeight = store.table.getColumn('weight')!.getIsVisible();
+  const showMaterial = store.table.getColumn('material')!.getIsVisible();
+  const showDescription = store.table.getColumn('description')!.getIsVisible();
+
+  return (
+    <div role="list" aria-label="Excavation finds" className={classes.phoneList}>
+      {rows.length === 0 && emptyContent}
+      {rows.map((row) => {
+        if (row.getIsGrouped()) {
+          const count = row.getLeafRows().filter((leaf) => !leaf.getIsGrouped()).length;
+          const kind =
+            row.groupingColumnId === 'layer'
+              ? 'Layer'
+              : row.groupingColumnId === 'trench'
+                ? 'Trench'
+                : 'Material';
+          return (
+            <div role="listitem" key={row.id} className={classes.groupItem} data-depth={row.depth}>
+              <button
+                type="button"
+                aria-expanded={row.getIsExpanded()}
+                onClick={() => row.toggleExpanded()}
+                className={classes.groupButton}
+              >
+                <span>
+                  {kind}: {String(row.groupingValue)}
+                </span>
+                <span>
+                  {formatWeight(Number(row.getValue('weight')))}{' '}
+                  <span className={classes.groupCount}>({count})</span>
+                </span>
+              </button>
+            </div>
+          );
+        }
+
+        const find = row.original;
+        return (
+          <div role="listitem" key={row.id} className={classes.findCard}>
+            <div className={classes.cardTop}>
+              <span className={classes.number}>{find.number}</span>
+              <span className={classes.cardActions}>
+                {showWeight && <span className={classes.weight}>{formatWeight(find.weight)}</span>}
+                <RecordMenu find={find} />
+              </span>
+            </div>
+            {showMaterial && (
+              <Text size="sm">
+                {groupedByMaterial ? `${find.trench} · ${find.layer}` : find.material}
+              </Text>
+            )}
+            {showDescription && (
+              <Text size="sm" className={classes.cardDescription}>
+                {find.description}
+              </Text>
+            )}
+            {ungrouped && (
+              <Text size="xs">
+                {find.trench} · {find.layer} · {formatDate(find.dateFound)}
+              </Text>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface FindsRegisterProps {
+  /** Optional initial records for a smaller register or tests */
   initialFinds?: Find[];
 }
 
-export function FindsRegister({ initialFinds }: FindsRegisterProps) {
-  const [finds, setFinds] = useState<Find[]>(() => initialFinds ?? generateFinds());
-  const [grouping, setGrouping] = useState<GroupingState>(GROUPING_COLUMNS.location);
-  const [userSorting, setUserSorting] = useState<SortingState>([]);
-  const listView = useMediaQuery('(max-width: 47.99em)') ?? false;
-  const modal = useModal();
+export function FindsRegister({ initialFinds = DEFAULT_FINDS }: FindsRegisterProps) {
+  const [finds, setFinds] = useState(initialFinds);
+  const [grouping, setGrouping] = useState<GroupingState>(['trench', 'layer']);
+  const [sortingChoice, setSortingChoice] = useState<SortingState>([]);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch] = useDebouncedValue(search, 180);
+  const [materials, setMaterials] = useState<string[]>([]);
+  const [conditions, setConditions] = useState<string[]>([]);
+  const phone = useMediaQuery('(max-width: 48em)');
+  const modal = useModal({ size: 'md', fullScreenBelow: 'sm', closeOnClickOutside: false });
+  const filters = useMemo(
+    () => [
+      ...(materials.length ? [{ id: 'material', value: materials }] : []),
+      ...(conditions.length ? [{ id: 'condition', value: conditions }] : []),
+    ],
+    [materials, conditions]
+  );
+  const sorting = useMemo(() => keepGroupOrder(grouping, sortingChoice), [grouping, sortingChoice]);
 
-  const sorting = useMemo(() => withGroupSorting(userSorting, grouping), [userSorting, grouping]);
+  const actions = useMemo<RecordActions>(
+    () => ({
+      edit: (find) =>
+        modal.open({
+          title: `Edit ${find.number}`,
+          children: (
+            <EditFindForm
+              find={find}
+              onCancel={modal.close}
+              onSave={(updated) => {
+                setFinds((current) =>
+                  current.map((item) => (item.id === find.id ? updated : item))
+                );
+                modal.close();
+              }}
+            />
+          ),
+        }),
+      move: (find) =>
+        modal.open({
+          title: 'Move to layer',
+          children: (
+            <MoveFindForm
+              find={find}
+              onCancel={modal.close}
+              onMove={(layer: Layer) => {
+                setFinds((current) => moveToLayer(current, find.id, layer));
+                modal.close();
+              }}
+            />
+          ),
+        }),
+      remove: (find) =>
+        modal.open({
+          title: 'Delete find',
+          children: (
+            <DeleteFindForm
+              find={find}
+              onCancel={modal.close}
+              onDelete={() => {
+                setFinds((current) => current.filter((item) => item.id !== find.id));
+                modal.close();
+              }}
+            />
+          ),
+        }),
+    }),
+    [modal]
+  );
 
-  const store = useDataGrid({
+  const store = useDataGrid<Find>({
     data: finds,
     columns,
-    getRowId: (row) => row.id,
-    withGlobalFilter: true,
-    withColumnVisibility: true,
-    withColumnPinning: true,
-    sorting,
-    onSortingChange: (updater) => setUserSorting(resolve(updater, sorting)),
-    enableMultiSort: false,
+    getRowId: (find) => find.id,
     grouping,
-    onGroupingChange: (updater) => setGrouping((current) => resolve(updater, current)),
+    onGroupingChange: setGrouping,
+    groupedColumnMode: false,
+    sorting,
+    onSortingChange: (updater) =>
+      setSortingChoice(typeof updater === 'function' ? updater(sorting) : updater),
+    enableMultiSort: false,
+    withColumnPinning: true,
+    withColumnVisibility: true,
+    withGlobalFilter: true,
+    globalFilter: debouncedSearch,
+    globalFilterFn: fuzzyFilter,
+    columnFilters: filters,
     tableOptions: {
-      autoResetExpanded: false,
       initialState: { expanded: true, columnPinning: { start: [], end: ['actions'] } },
+      autoResetExpanded: false,
+      defaultColumn: { enableGrouping: false },
     },
   });
 
-  const controlSize = store.getControlSize();
-  const context = useMemo(() => {
-    const handleEdit = (find: Find) => {
-      modal.open({
-        title: `Edit find ${find.number}`,
-        size: 'lg',
-        fullScreenBelow: 'sm',
-        closeOnClickOutside: false,
-        children: (
-          <EditFindForm
-            find={find}
-            onSave={(updated) => {
-              setFinds((current) =>
-                current.map((item) => (item.id === updated.id ? updated : item))
-              );
-              modal.close();
-            }}
-          />
-        ),
-      });
-    };
-
-    const handleMove = (find: Find) => {
-      modal.open({
-        title: `Move find ${find.number}`,
-        size: 'md',
-        fullScreenBelow: undefined,
-        closeOnClickOutside: false,
-        children: (
-          <MoveFindForm
-            find={find}
-            finds={finds}
-            onMove={(layer: Layer) => {
-              setFinds((current) => moveFindToLayer(current, find.id, layer));
-              modal.close();
-            }}
-          />
-        ),
-      });
-    };
-
-    const handleDelete = (find: Find) => {
-      modal.open({
-        title: `Delete find ${find.number}?`,
-        size: 'md',
-        fullScreenBelow: undefined,
-        closeOnClickOutside: true,
-        children: (
-          <DeleteFindConfirm
-            find={find}
-            onConfirm={() => {
-              setFinds((current) => current.filter((item) => item.id !== find.id));
-              modal.close();
-            }}
-          />
-        ),
-      });
-    };
-
-    return {
-      controlSize,
-      listView,
-      onEdit: handleEdit,
-      onMove: handleMove,
-      onDelete: handleDelete,
-    };
-  }, [controlSize, listView, finds, modal]);
+  const mode =
+    grouping.join(',') === 'trench,layer'
+      ? 'trench'
+      : grouping.join(',') === 'material'
+        ? 'material'
+        : 'none';
+  const expanded = store.table.getIsAllRowsExpanded();
+  const sharedFilters = (
+    <Filters
+      search={search}
+      onSearch={setSearch}
+      materials={materials}
+      onMaterials={setMaterials}
+      conditions={conditions}
+      onConditions={setConditions}
+    />
+  );
+  const controls = (columns: ReactNode) => (
+    <GroupControls
+      mode={mode}
+      onMode={(value) =>
+        setGrouping(
+          value === 'trench' ? ['trench', 'layer'] : value === 'material' ? ['material'] : []
+        )
+      }
+      expanded={expanded}
+      onExpand={() => store.table.toggleAllRowsExpanded()}
+      columns={columns}
+    />
+  );
+  const emptyContent = (
+    <div className={classes.emptyState} role="status">
+      <Text size="sm">
+        {finds.length === 0 ? 'No finds recorded' : 'No finds match the search and filters'}
+      </Text>
+      {finds.length > 0 && (
+        <Button
+          size="xs"
+          variant="default"
+          onClick={() => {
+            setSearch('');
+            setMaterials([]);
+            setConditions([]);
+          }}
+        >
+          Clear filters
+        </Button>
+      )}
+    </div>
+  );
 
   return (
-    <FindsRegisterContext.Provider value={context}>
-      <DataGrid
-        store={store}
-        stickyHeader
-        highlightOnHover
-        withColumnMenu
-        withTintedGroupRows
-        listView={listView ? 'cards' : false}
-        renderListItem={({ row }) => <FindCard find={row.original} />}
-        emptyState={({ isFiltered }) => (
-          <Stack align="center" gap={4} py="xl">
-            <Text fw={500}>{isFiltered ? 'No finds match the filters' : 'No finds recorded'}</Text>
-            {isFiltered && <Text size="sm">Change the search or clear the filters</Text>}
-          </Stack>
-        )}
-      >
-        <DataGrid.Toolbar>
-          <RegisterToolbar
-            store={store}
-            grouping={getGroupingMode(grouping)}
-            onGroupingChange={(mode) => setGrouping(GROUPING_COLUMNS[mode])}
-          />
-        </DataGrid.Toolbar>
-      </DataGrid>
-    </FindsRegisterContext.Provider>
+    <RecordActionsContext.Provider value={actions}>
+      {phone ? (
+        <div className={classes.phoneFrame}>
+          <div className={classes.phoneToolbar}>
+            {sharedFilters}
+            {controls(<PhoneColumns store={store} />)}
+          </div>
+          <PhoneFinds store={store} grouping={grouping} emptyContent={emptyContent} />
+        </div>
+      ) : (
+        <DataGrid
+          store={store}
+          tableLayout="auto"
+          withColumnMenu
+          withTintedGroupRows
+          emptyState={emptyContent}
+          className={classes.grid}
+          classNames={{ th: classes.columnHeader }}
+        >
+          <DataGrid.Toolbar>
+            {sharedFilters}
+            <div className={classes.rightControls}>
+              {controls(<DataGrid.ColumnVisibilityToggle />)}
+            </div>
+          </DataGrid.Toolbar>
+        </DataGrid>
+      )}
+    </RecordActionsContext.Provider>
   );
 }
