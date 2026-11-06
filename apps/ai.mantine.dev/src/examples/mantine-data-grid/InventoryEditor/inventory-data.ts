@@ -1,13 +1,9 @@
-export const WAREHOUSES = [
-  'Berlin Central',
-  'Hamburg Port',
-  'Munich South',
-  'Leipzig East',
-] as const;
+export const WAREHOUSES = ['North hub', 'South hub', 'East depot', 'West depot'] as const;
 
 export type Warehouse = (typeof WAREHOUSES)[number];
 
 export interface Product {
+  id: string;
   sku: string;
   name: string;
   category: string;
@@ -15,155 +11,97 @@ export interface Product {
   stock: number;
   reorderLevel: number;
   unitPrice: number;
-  /** ISO date, YYYY-MM-DD */
+  /** ISO calendar date in `YYYY-MM-DD` format */
   lastCounted: string;
 }
 
 export type EditableField = 'warehouse' | 'stock' | 'reorderLevel' | 'unitPrice';
 
-export const EDITABLE_FIELDS: EditableField[] = ['warehouse', 'stock', 'reorderLevel', 'unitPrice'];
+const NAMES = [
+  'Canvas storage bin',
+  'Steel shelf bracket',
+  'Padded mailer',
+  'Packing tape',
+  'Label roll',
+  'Utility knife',
+  'Safety gloves',
+  'Cable tie kit',
+  'Foldable crate',
+  'Shipping sleeve',
+  'Foam wrap',
+  'Pallet strap',
+];
+const CATEGORIES = ['Storage', 'Hardware', 'Packaging', 'Supplies'];
 
-export function isLowStock(product: Pick<Product, 'stock' | 'reorderLevel'>) {
-  return product.stock <= product.reorderLevel;
-}
+export const LOCKED_SKUS = ['INV-1007', 'INV-1018'];
 
-export function hasChanges(product: Product, saved: Product) {
-  return EDITABLE_FIELDS.some((field) => product[field] !== saved[field]);
-}
-
-const CATALOG: Record<string, { items: string[]; price: [number, number] }> = {
-  Fasteners: {
-    items: [
-      'Hex bolt M8',
-      'Wood screw 4x40',
-      'Wall anchor 8 mm',
-      'Lock nut M10',
-      'Washer M6',
-      'Rivet 4 mm',
-    ],
-    price: [0.05, 3],
-  },
-  Tools: {
-    items: [
-      'Claw hammer',
-      'Torque wrench',
-      'Utility knife',
-      'Spirit level 60 cm',
-      'Hacksaw',
-      'Pliers set',
-    ],
-    price: [8, 120],
-  },
-  Electrical: {
-    items: [
-      'Cable 3x1.5 mm²',
-      'Wall socket',
-      'LED bulb E27',
-      'Junction box',
-      'Circuit breaker 16 A',
-      'Cable ties',
-    ],
-    price: [1.5, 45],
-  },
-  Plumbing: {
-    items: [
-      'PVC pipe 32 mm',
-      'Ball valve ½"',
-      'Pipe elbow 90°',
-      'Teflon tape',
-      'Sink trap',
-      'Hose clamp',
-    ],
-    price: [0.8, 60],
-  },
-  Paint: {
-    items: [
-      'Wall paint white 10 l',
-      'Primer 5 l',
-      'Paint roller',
-      'Masking tape',
-      'Brush set',
-      'Wood stain 1 l',
-    ],
-    price: [3, 90],
-  },
-  Safety: {
-    items: [
-      'Work gloves',
-      'Safety glasses',
-      'Ear defenders',
-      'Dust mask FFP2',
-      'Hard hat',
-      'Hi-vis vest',
-    ],
-    price: [2, 40],
-  },
-};
-
-const VARIANTS = ['', ' Pro', ' XL', ' Compact', ' Plus'];
-
-/** Small seeded generator so the data (and the locked SKUs) are the same on every load */
-function createRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function generateProducts(count = 300, seed = 42): Product[] {
-  const random = createRandom(seed);
-  const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
-  const categories = Object.keys(CATALOG);
-
+export function generateProducts(count = 300): Product[] {
   return Array.from({ length: count }, (_, index) => {
-    const category = categories[index % categories.length];
-    const { items, price } = CATALOG[category];
-    const reorderLevel = 5 + Math.floor(random() * 46);
-    const lowStock = random() < 0.15;
-    const stock = lowStock
-      ? Math.floor(random() * (reorderLevel + 1))
-      : reorderLevel + 1 + Math.floor(random() * 400);
-    const unitPrice = Math.round((price[0] + random() * (price[1] - price[0])) * 100) / 100;
-    const counted = new Date(Date.UTC(2026, 6, 1) + Math.floor(random() * 120) * 86400000);
-
+    const sku = `INV-${String(1001 + index).padStart(4, '0')}`;
+    const day = String(1 + ((index * 7) % 28)).padStart(2, '0');
     return {
-      sku: `INV-${String(1001 + index)}`,
-      name: `${pick(items)}${pick(VARIANTS)}`,
-      category,
-      warehouse: pick(WAREHOUSES),
-      stock,
-      reorderLevel,
-      unitPrice: Math.max(unitPrice, 0.01),
-      lastCounted: counted.toISOString().slice(0, 10),
+      id: sku,
+      sku,
+      name: `${NAMES[index % NAMES.length]} ${Math.floor(index / NAMES.length) + 1}`,
+      category: CATEGORIES[index % CATEGORIES.length],
+      warehouse: WAREHOUSES[(index * 3) % WAREHOUSES.length],
+      stock: (index * 17) % 95,
+      reorderLevel: 12 + (index % 4) * 8,
+      unitPrice: Number((6.5 + ((index * 137) % 5000) / 100).toFixed(2)),
+      lastCounted: `2026-10-${day}`,
     };
   });
 }
 
-export const PRODUCTS = generateProducts();
+export function isLowStock(product: Product): boolean {
+  return product.stock <= product.reorderLevel;
+}
 
-/** Products locked for an ongoing count: the server rejects any save that contains them */
-export const LOCKED_SKUS = [PRODUCTS[6].sku, PRODUCTS[17].sku];
+export function validateField(field: EditableField, value: unknown): string | null {
+  if (field === 'warehouse') {
+    return WAREHOUSES.includes(value as Warehouse) ? null : 'Choose a warehouse';
+  }
 
-export class LockedProductsError extends Error {
-  skus: string[];
+  const number =
+    typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : value;
+  if (typeof number !== 'number' || !Number.isFinite(number)) {
+    return 'Enter a number';
+  }
 
-  constructor(skus: string[]) {
-    super(`Locked for an ongoing count: ${skus.join(', ')}`);
-    this.name = 'LockedProductsError';
-    this.skus = skus;
+  if (field === 'unitPrice') {
+    if (number <= 0) {
+      return 'Price must be above $0';
+    }
+    const places = typeof value === 'string' ? (value.split('.')[1]?.length ?? 0) : 0;
+    return places <= 2 && Number(number.toFixed(2)) === number
+      ? null
+      : 'Use at most 2 decimal places';
+  }
+
+  return number >= 0 && Number.isInteger(number) ? null : 'Enter a whole number of 0 or more';
+}
+
+export function normalizeProductNumbers(product: Product): Product {
+  return {
+    ...product,
+    stock: Number(product.stock),
+    reorderLevel: Number(product.reorderLevel),
+    unitPrice: Number(product.unitPrice),
+  };
+}
+
+export class InventoryLockedError extends Error {
+  constructor(public readonly skus: string[]) {
+    super('One or more products are locked for an ongoing count');
   }
 }
 
-/** Mock API: saves all products or none of them */
-export async function saveProducts(products: Product[]): Promise<void> {
+export async function mockSaveProducts(changed: Product[]): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 600));
-  const locked = products
+  const locked = changed
     .filter((product) => LOCKED_SKUS.includes(product.sku))
-    .map((product) => product.sku);
+    .map((item) => item.sku);
   if (locked.length > 0) {
-    throw new LockedProductsError(locked);
+    throw new InventoryLockedError(locked);
   }
 }
