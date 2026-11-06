@@ -663,7 +663,15 @@ const columns: DataGridColumnDef<Sale>[] = [
 
 function SalesGrid({ sales }: { sales: Sale[] }) {
   const [grouping, setGrouping] = useState<GroupingState>(['region']);
-  const store = useDataGrid({ data: sales, columns, getRowId: (row) => row.id, grouping, onGroupingChange: setGrouping });
+  const store = useDataGrid({
+    data: sales,
+    columns,
+    getRowId: (row) => row.id,
+    grouping,
+    onGroupingChange: setGrouping,
+    groupedColumnMode: false,
+    tableOptions: { initialState: { expanded: true }, autoResetExpanded: false },
+  });
 
   return (
     <DataGrid store={store} withColumnMenu withTintedGroupRows>
@@ -684,6 +692,9 @@ function SalesGrid({ sales }: { sales: Sale[] }) {
   `count`, `first`, `last`. Custom: `constructAggregationFn({ aggregate: ({ rows, getValue }) => … })`
   from `@tanstack/react-table`.
 - `groupedColumnMode: 'remove'` hides grouped columns; `false` leaves them in place.
+- For a register people browse, start with the records visible and keep group dimensions in the
+  desktop table. Put search, filters, a short grouping switch and expand/collapse control inside
+  `DataGrid.Toolbar`; let the toolbar wrap on narrow screens.
 - Server-side grouping: `tableOptions: { manualGrouping: true }` and grouped rows from the API.
 
 ---
@@ -892,6 +903,24 @@ function OrdersGrid({ orders }: { orders: Order[] }) {
 
 Without `renderListItem`, each item shows label/value pairs of the visible columns. List view has no
 editing or row reorder; `listView="flat"` renders divided items instead of cards.
+Its built-in grouped row shows the group name and count, not aggregated values. If a phone group
+header also needs a total, render a custom mobile list from `store.table.getRowModel().rows`:
+
+```tsx
+{store.table.getRowModel().rows.map((row) =>
+  row.getIsGrouped() ? (
+    <button key={row.id} type="button" aria-expanded={row.getIsExpanded()} onClick={() => row.toggleExpanded()}>
+      {String(row.groupingValue)} ({row.getLeafRows().filter((leaf) => !leaf.getIsGrouped()).length})
+      {' · '}{formatWeight(Number(row.getValue('weight')))}
+    </button>
+  ) : (
+    <FindCard key={row.id} find={row.original} />
+  )
+)}
+```
+
+The card's first line keeps the identifier, key value and action menu together. Do not repeat
+dimensions already supplied by the group heading in every card.
 
 ---
 

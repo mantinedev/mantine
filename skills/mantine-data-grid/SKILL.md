@@ -351,9 +351,27 @@ hierarchy and surfaces come from there.
   `td[data-editable]`) and a short hint in the toolbar or the empty selection bar ("Double-click a
   cell to edit"). Keep double-click editing unless the task explicitly calls for single-click;
   switching to `editTrigger: 'click'` can interfere with selection and inspection.
-- **Grouped columns are hidden while grouped.** The group row already shows the trench and the
-  layer: repeating them in every leaf row wastes two columns. Hide the grouped columns
-  (`columnVisibility`) while the grouping is on and show them again when it is off.
+- **Grouped registers show records, not just a collapsed outline.** In a browse/review grid,
+  start useful groups expanded and offer a compact collapse control. Keep grouping columns visible
+  on desktop when their values help scan and sort individual records; use `groupedColumnMode: false`
+  instead of removing them by default. Show count and aggregated values in group rows, including
+  on phones. Reserve `groupedColumnMode: 'remove'` for grids where the group label truly replaces
+  those columns.
+- **Put record-browser controls in the grid toolbar.** Search and a few filters belong above the
+  rows inside the same frame as the grouping switch, collapse control and column menu. Use compact
+  inputs with accessible names; wrap them into short rows on phones instead of putting four large
+  labeled fields above the data. Do not add a second page title or an explanatory banner.
+- **Keep row actions at the edge.** On desktop, use a narrow trailing actions column instead of
+  squeezing its menu beside the identifier. Check that the action column stays narrow at full
+  width and the description or other main-content column takes spare space.
+- **Phone cards inherit group context.** Keep grouped rows visible and expanded where useful;
+  each group header shows its item count and aggregate. Put the identifier, key numeric value and
+  actions on the card's first line, then only the few details needed to identify the item. Do not
+  repeat trench, layer or date on every card when the group heading already gives that context.
+  `listView="cards"` preserves group rows but its built-in group label shows only the count; render
+  a custom grouped list from `store.table.getRowModel().rows` if phone group totals are required.
+  When replacing the grid with a custom phone list, a Columns menu must toggle fields that the
+  cards actually render; `DataGrid.ColumnVisibilityToggle` only works inside `DataGrid`.
 - **Sorting the user did not pick is not shown as theirs.** Ordering groups by depth or rows by a
   default key goes into the data or into `initialState.sorting` the user can change. A sort that is
   re-added on every change shows arrows in headers the user never clicked and cannot remove.
