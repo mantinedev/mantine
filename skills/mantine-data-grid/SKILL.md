@@ -316,9 +316,14 @@ hierarchy and surfaces come from there.
   repeated text bold or semibold just to establish hierarchy; column position and alignment
   already identify them. Components rendered in cells keep their own default typography: do not
   override a `Badge` or another component's built-in weight to enforce this rule. For repeated
-  color-coded statuses, use a small `Badge variant="dot"` with a meaningful theme `color` rather
-  than a filled color badge. Keep the badge surface neutral so color is a mild cue, not the only
-  way to read the status.
+  named statuses in nonnumeric columns, use a small `Badge variant="dot"` with a meaningful theme
+  `color` rather than a filled color badge. Keep the badge surface neutral so color is a mild cue,
+  not the only way to read the status.
+- **Numeric columns keep a common end edge.** Do not append a badge, status word or action after
+  a value: rows without it end at a different position and amounts stop lining up. For signed
+  variances, use semantic color and, when the status needs a noncolor cue, a compact accessible
+  icon *before* the number. Keep the number last and end-aligned with tabular figures. Put longer
+  status labels in a name/status column or detail view instead.
 - **Selection survives search, filters, sorting and pages.** People select a row, search for
   another and select it too: clearing the selection when the query changes throws away their
   work. Clear it only after a bulk action finishes or from an explicit "Clear selection".
@@ -344,7 +349,8 @@ hierarchy and surfaces come from there.
 - **Editable cells show that they are editable.** Nothing tells a user that double-click edits a
   cell. Give editable cells a hover style (`cursor: text`, a subtle border or background on
   `td[data-editable]`) and a short hint in the toolbar or the empty selection bar ("Double-click a
-  cell to edit"); when editing is the page's main job, use `editTrigger: 'click'`.
+  cell to edit"). Keep double-click editing unless the task explicitly calls for single-click;
+  switching to `editTrigger: 'click'` can interfere with selection and inspection.
 - **Grouped columns are hidden while grouped.** The group row already shows the trench and the
   layer: repeating them in every leaf row wastes two columns. Hide the grouped columns
   (`columnVisibility`) while the grouping is on and show them again when it is off.
