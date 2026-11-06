@@ -51,7 +51,7 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
 
 function StatusBadge({ status }: { status: OrderStatus }) {
   return (
-    <Badge variant="dot" color={STATUS_COLORS[status]} size="sm" fw={400} tt="capitalize">
+    <Badge variant="dot" color={STATUS_COLORS[status]} size="sm" tt="capitalize">
       {status}
     </Badge>
   );
