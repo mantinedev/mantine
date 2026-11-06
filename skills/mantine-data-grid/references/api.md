@@ -128,7 +128,7 @@ listed option is passed. Set the `with*` flag to `false` to force it off.
 
 **Frame and rows**: `withTableBorder` (default `true`), `radius`, `borderColor`, `withRowBorders` (`boolean | 'subtle'`, default `true`), `withColumnBorders` (`boolean | 'data'`), `striped` (`boolean | 'odd' | 'even'`), `stripedColor`, `highlightOnHover`, `highlightOnHoverColor`, `tabularNums`, `tableLayout` (`'fixed'` default | `'auto'`), `textOverflow` (`'ellipsis'` default | `'wrap'` | `'clip'`).
 
-**Header**: `stickyHeader`, `stickyHeaderOffset` (number → rem), `sortIndicator` (`'hover'` default | `'always'`), `sortIndicatorPosition` (`'trailing'` default | `'inline'`), `sortedIcon` (must point down, rotated for ascending), `unsortedIcon`, `withColumnMenu`, `columnMenuItems: (column) => ReactNode`.
+**Header**: `stickyHeader`, `stickyHeaderOffset` (number → rem), `sortIndicator` (`'hover'` default | `'always'`), `sortIndicatorPosition` (`'trailing'` default | `'inline'`), `sortedIcon` (must point down, rotated for ascending), `unsortedIcon`, `withColumnMenu`, `columnMenuItems: (column) => ReactNode`, `withLastColumnResizing` (default `false`; opt-in handle on the last visible column, with a trailing fill buffer in the default fixed layout when column resizing is enabled).
 
 **Rows**: `onRowClick(row, event)`, `onRowDoubleClick(row, event)`, `onCellClick(cell, event)`, `selectOnRowClick` (click selects, Shift + click range, Ctrl/Cmd + click toggles), `expandOnRowClick`, `renderExpandedRow: ({ row }) => ReactNode`, `withTintedExpandedRows`, `withTintedGroupRows`, `withTreeLines` (default `true`), `withFloatingEditActions` (row editing only).
 

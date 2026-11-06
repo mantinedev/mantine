@@ -390,7 +390,7 @@ function OrdersGrid({ orders }: { orders: Order[] }) {
   `columnPinning` + `onColumnPinningChange`, always with both `start` and `end`.
 - `enableHiding: false` keeps a column out of the visibility menu; `enableResizing: false` locks its
   width. Double-click a resize handle to fit content; `autosizeColumns(store.table, rootElement)` does
-  it from code.
+  it from code. Set `withLastColumnResizing` on `DataGrid` to add a handle to the last visible column.
 - A column moves only within its pin region and header group; utility columns stay first.
 - Layout persisted to the server instead of `localStorage`: control the slices and save them in the
   change handlers (debounced).
