@@ -10,13 +10,13 @@ It is not a way to mark a field as required, important or selected.
   color: ten colored badges in a list read loud and the colors stop meaning anything. Use
   `variant="dot"` when the color identifies the item, or `variant="default"` when it does not.
 - Size `sm` in list rows and tables, `md` in headers next to a title.
-- In a dense table, keep badge labels regular weight (`fw={400}`); the dot and status word carry
-  the meaning without bolding every row.
+- Keep the Badge component's default font weight, including in dense tables. The regular-weight
+  guidance for raw cell values does not apply to text inside a Badge.
 - Text is one or two words in sentence case: `Required` is not a badge, see
   [text](text.md#required-marker).
 - A badge is never interactive: a removable chip is `Pill` or `Chip`, a filter is `Chip.Group`.
 
 ```tsx
 <Badge variant="default" size="sm">Draft</Badge>
-<Badge variant="dot" color="green" size="sm" fw={400}>Shipped</Badge>
+<Badge variant="dot" color="green" size="sm">Shipped</Badge>
 ```
