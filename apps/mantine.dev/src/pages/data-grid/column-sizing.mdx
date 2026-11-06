@@ -14,6 +14,8 @@ column boundaries. Set the initial column width with the `size` property of a co
 ## Resize handles
 
 A resize handle is displayed at the boundary between two columns when one of them is hovered.
+The last column has no handle by default. Set `withLastColumnResizing` on `DataGrid` to resize it too.
+With the default fixed layout, an empty trailing column fills unused space as you drag.
 Double-click a handle to fit the column width to its content. To do the same from your code,
 use the `autosizeColumns` function exported from the package.
 
@@ -85,7 +87,7 @@ const store = useDataGrid({
 
 Use the `tableLayout` prop of `DataGrid` to change how column widths are applied:
 
-- `fixed` (default) – every column has the width set with `size`, the last column takes the remaining space and the grid scrolls horizontally when columns do not fit
+- `fixed` (default) – every column has the width set with `size`, the last column (or the empty buffer when `withLastColumnResizing` is set) takes the remaining space and the grid scrolls horizontally when columns do not fit
 - `auto` – the browser distributes the remaining space between columns, `size` is a hint
 
 Use the `textOverflow` prop (`ellipsis`, `wrap` or `clip`) to change how content
