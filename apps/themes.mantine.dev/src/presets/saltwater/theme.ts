@@ -142,7 +142,7 @@ export const theme = createTheme({
         return {
           root: {
             '--button-height': height ? rem(height) : undefined,
-            '--button-fz': height ? rem(15) : undefined,
+            '--button-fz': height ? 'calc(var(--mantine-font-size-sm) * 1.071)' : undefined,
             '--button-padding-x': height ? rem(22) : undefined,
             '--button-color': primaryFilled ? 'var(--mantine-primary-color-contrast)' : undefined,
           },

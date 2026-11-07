@@ -80,7 +80,7 @@
 
 .accordionLabel {
   padding: 0;
-  font-size: 17px;
+  font-size: calc(var(--mantine-font-size-md) * 1.063);
   font-weight: var(--mantine-font-weight-bold);
   line-height: 1.55;
   color: var(--mantine-color-bright);

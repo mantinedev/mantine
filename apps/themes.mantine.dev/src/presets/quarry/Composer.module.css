@@ -13,7 +13,7 @@
 
 .suggestion {
   height: 30px;
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
   font-weight: var(--mantine-font-weight-medium);
 }
 
@@ -53,5 +53,5 @@
   flex-wrap: wrap;
   gap: var(--mantine-spacing-sm);
   margin-top: var(--mantine-spacing-2xs);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
 }

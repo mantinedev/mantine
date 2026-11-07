@@ -3,7 +3,11 @@ import { Avatar } from '@mantine/core';
 import { type AvatarTone, type Channel, PRIORITY_LABEL } from './data';
 import classes from './parts.module.css';
 
-const PLACEHOLDER_SIZES: Record<number, number> = { 24: 10, 32: 11, 44: 15 };
+const PLACEHOLDER_SIZES: Record<number, string> = {
+  24: 'calc(var(--mantine-font-size-xs) * 0.833)',
+  32: 'calc(var(--mantine-font-size-xs) * 0.917)',
+  44: 'calc(var(--mantine-font-size-md) * 1.071)',
+};
 
 interface PersonAvatarProps {
   initials: string;
@@ -19,7 +23,7 @@ export function PersonAvatar({ initials, tone, size = 24 }: PersonAvatarProps) {
       data-tone={tone}
       style={
         {
-          '--avatar-placeholder-fz': `${PLACEHOLDER_SIZES[size] ?? 10}px`,
+          '--avatar-placeholder-fz': PLACEHOLDER_SIZES[size] ?? PLACEHOLDER_SIZES[24],
         } as React.CSSProperties
       }
     >

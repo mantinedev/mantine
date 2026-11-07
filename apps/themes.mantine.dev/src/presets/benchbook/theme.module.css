@@ -196,7 +196,7 @@
 .modalTitle {
   font-family: var(--mantine-font-family-headings);
   font-weight: 500;
-  font-size: 24px;
+  font-size: var(--mantine-h2-font-size);
   line-height: 1.2;
   color: var(--mantine-color-bright);
 }

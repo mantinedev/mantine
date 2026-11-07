@@ -234,7 +234,7 @@ export function DealDetail({
 
           <div className={classes.recordHead}>
             <div className={classes.recordMain}>
-              <Title order={2} className={classes.recordTitle}>
+              <Title order={2} size="h1" className={classes.recordTitle}>
                 {deal.client}
               </Title>
               <div className={classes.recordSub}>

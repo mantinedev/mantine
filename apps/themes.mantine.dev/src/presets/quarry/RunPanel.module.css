@@ -76,12 +76,12 @@
 
   & b {
     display: block;
-    font-size: 13px;
+    font-size: var(--mantine-font-size-sm);
     color: var(--mantine-color-bright);
   }
 
   & span {
-    font-size: 12px;
+    font-size: var(--mantine-font-size-xs);
   }
 }
 
@@ -89,7 +89,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: var(--mantine-spacing-3xs);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .history {
@@ -106,7 +106,7 @@
     gap: 2px var(--mantine-spacing-xs);
     padding: var(--mantine-spacing-xs) 0;
     border-bottom: 1px solid var(--mantine-color-border);
-    font-size: 12.5px;
+    font-size: calc(var(--mantine-font-size-sm) * 0.962);
 
     &:last-child {
       border-bottom: 0;
@@ -139,5 +139,5 @@
 
 .time {
   font-family: var(--mantine-font-family-monospace);
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
 }

@@ -21,10 +21,10 @@ import {
 import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
-const BUTTON_SIZES: Record<string, { height: number; px: number; fz: number }> = {
-  xs: { height: 34, px: 12, fz: 13 },
-  sm: { height: 40, px: 16, fz: 14 },
-  'compact-sm': { height: 30, px: 12, fz: 13 },
+const BUTTON_SIZES: Record<string, { height: number; px: number; fz: string }> = {
+  xs: { height: 34, px: 12, fz: 'var(--mantine-font-size-sm)' },
+  sm: { height: 40, px: 16, fz: 'calc(var(--mantine-font-size-md) * 0.933)' },
+  'compact-sm': { height: 30, px: 12, fz: 'var(--mantine-font-size-sm)' },
 };
 
 function buttonSize(size: unknown) {
@@ -152,7 +152,7 @@ export const theme = createTheme({
           root: {
             '--button-height': size ? rem(size.height) : undefined,
             '--button-padding-x': size ? rem(size.px) : undefined,
-            '--button-fz': size ? rem(size.fz) : undefined,
+            '--button-fz': size ? size.fz : undefined,
             '--button-color': filledContrast(props),
           },
         };
@@ -205,7 +205,7 @@ export const theme = createTheme({
           '--chip-size': rem(30),
           '--chip-padding': rem(12),
           '--chip-checked-padding': rem(12),
-          '--chip-fz': rem(13),
+          '--chip-fz': 'var(--mantine-font-size-sm)',
           '--chip-bg': 'var(--mantine-color-bright)',
           '--chip-hover': 'var(--mantine-color-bright)',
           '--chip-color': 'var(--mantine-color-body)',
@@ -232,7 +232,9 @@ export const theme = createTheme({
       vars: (_, props) => ({
         root: {
           '--avatar-placeholder-fz':
-            props.size === undefined || props.size === 40 ? rem(14) : undefined,
+            props.size === undefined || props.size === 40
+              ? 'calc(var(--mantine-font-size-md) * 0.933)'
+              : undefined,
           '--avatar-bg': 'light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5))',
           '--avatar-color': 'var(--mantine-color-bright)',
         },

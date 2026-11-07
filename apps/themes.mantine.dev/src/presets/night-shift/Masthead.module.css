@@ -22,7 +22,7 @@
   text-decoration: none;
   font-family: var(--mantine-font-family-headings);
   font-weight: 800;
-  font-size: 24px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.923);
   letter-spacing: -0.01em;
   white-space: nowrap;
   color: var(--mantine-color-bright);

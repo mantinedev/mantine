@@ -64,7 +64,7 @@
 .days {
   grid-row: 1 / 3;
   font-family: var(--mantine-font-family-headings);
-  font-size: 64px;
+  font-size: calc(var(--mantine-h1-font-size) * 0.78);
   font-weight: 800;
   line-height: 0.9;
   letter-spacing: -0.05em;
@@ -73,7 +73,7 @@
   & small {
     display: block;
     margin-top: var(--mantine-spacing-xs);
-    font-size: 14px;
+    font-size: var(--mantine-font-size-sm);
     font-weight: 700;
     letter-spacing: 0;
     color: var(--sw-paper-ink);
@@ -81,7 +81,7 @@
 
   @container preset (max-width: 520px) {
     grid-row: auto;
-    font-size: 52px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.238);
   }
 }
 
@@ -90,7 +90,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--mantine-spacing-sm);
-  font-size: 19px;
+  font-size: calc(var(--mantine-h3-font-size) * 0.864);
   font-weight: var(--mantine-font-weight-bold);
 }
 
@@ -99,12 +99,12 @@
   border-radius: 999px;
   background: var(--sw-paper-accent);
   color: var(--sw-paper-accent-ink);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
 }
 
 .desc {
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-sm) * 1.071);
 }
 
 .stub {
@@ -127,7 +127,7 @@
 
 .price {
   font-family: var(--mantine-font-family-headings);
-  font-size: 34px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.81);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -135,7 +135,7 @@
   & small {
     margin-left: calc(var(--mantine-spacing-xs) / 2);
     font-family: var(--mantine-font-family);
-    font-size: 13px;
+    font-size: calc(var(--mantine-font-size-xs) * 1.083);
     font-weight: 500;
     letter-spacing: 0;
     white-space: nowrap;

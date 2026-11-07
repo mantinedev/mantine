@@ -133,7 +133,10 @@ export const theme = createTheme({
         root: {
           '--button-height': controlHeight(props.size),
           '--button-padding-x': props.size === 'xs' ? rem(12) : rem(18),
-          '--button-fz': props.size === 'xs' ? 'var(--mantine-font-size-sm)' : rem(14),
+          '--button-fz':
+            props.size === 'xs'
+              ? 'var(--mantine-font-size-sm)'
+              : 'calc(var(--mantine-font-size-md) * 0.933)',
           ...(props.color === 'peach'
             ? {
                 '--button-bg': 'var(--tw-peach)',

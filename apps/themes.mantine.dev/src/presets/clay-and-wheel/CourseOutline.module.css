@@ -1,6 +1,6 @@
 .title {
   margin-bottom: var(--mantine-spacing-sm);
-  font-size: 17px;
+  font-size: calc(var(--mantine-h3-font-size) * 0.944);
   line-height: 1.6;
 }
 

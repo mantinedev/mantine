@@ -73,7 +73,7 @@
     position: absolute;
     right: var(--mantine-spacing-xs);
     translate: 0 -50%;
-    font-size: 11.5px;
+    font-size: var(--mantine-font-size-xs);
     font-variant-numeric: tabular-nums;
     color: var(--mantine-color-dimmed);
   }
@@ -190,7 +190,7 @@
 }
 
 .time {
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -215,7 +215,7 @@
   align-items: center;
   gap: var(--mantine-spacing-3xs);
   margin-top: auto;
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--fh-status);
 
@@ -291,7 +291,7 @@
   padding: 1px var(--mantine-spacing-3xs);
   border-radius: var(--mantine-radius-xs);
   background: var(--fh-now);
-  font-size: 11px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.917);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #fff;

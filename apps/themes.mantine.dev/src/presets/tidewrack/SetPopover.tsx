@@ -75,7 +75,7 @@ export function SetPopover({
           <dt>Genre</dt>
           <dd>{GENRE_NAMES[set.genre]}</dd>
         </dl>
-        <Text size="sm" fz={14} mt="xs">
+        <Text size="sm" fz="calc(var(--mantine-font-size-md) * 0.933)" mt="xs">
           {BLURBS[set.name]}
         </Text>
 

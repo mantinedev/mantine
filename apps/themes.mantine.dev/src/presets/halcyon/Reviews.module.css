@@ -12,7 +12,7 @@
 
 .score {
   display: block;
-  font-size: 64px;
+  font-size: calc(var(--mantine-h1-font-size) * 1.185);
   font-weight: 300;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -21,7 +21,7 @@
 
 .count {
   margin-top: var(--mantine-spacing-xs);
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
 }
 
 .bars {
@@ -31,7 +31,7 @@
   margin: calc(var(--mantine-spacing-md) * 1.1) 0 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 
   & li {
     display: grid;
@@ -69,12 +69,12 @@
 
 .body {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--mantine-font-size-md);
 }
 
 .who {
   margin-top: auto;
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 
   & b {
     font-weight: var(--mantine-font-weight-bold);

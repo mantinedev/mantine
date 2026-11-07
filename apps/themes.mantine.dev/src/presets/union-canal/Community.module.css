@@ -72,7 +72,7 @@ section.root {
 }
 
 .volunteerTitle {
-  font-size: 32px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.8);
   line-height: 1.1;
 }
 
@@ -98,7 +98,7 @@ section.root {
 }
 
 .error {
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-xs) * 1.077);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-error);
 }

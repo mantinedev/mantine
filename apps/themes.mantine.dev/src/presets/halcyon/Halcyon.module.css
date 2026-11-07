@@ -4,7 +4,7 @@
   position: relative;
   background: var(--hc-page);
   color: var(--mantine-color-text);
-  font-size: 17px;
+  font-size: calc(var(--mantine-font-size-lg) * 0.944);
   line-height: 1.6;
 
   @container preset (max-width: 980px) {
@@ -36,13 +36,13 @@
 
 .secTitle {
   @container preset (max-width: 780px) {
-    font-size: 34px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.81);
   }
 }
 
 .secLead {
   margin: var(--mantine-spacing-sm) 0 0;
-  font-size: 18px;
+  font-size: var(--mantine-font-size-lg);
 }
 
 .tabular {

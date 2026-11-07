@@ -100,7 +100,7 @@ export function Venue() {
             <Title order={3} mb="xs">
               Getting there
             </Title>
-            <List fz={15}>
+            <List fz="calc(var(--mantine-font-size-md) * 0.938)">
               <List.Item>
                 Ten minutes on foot from Bedminster station, twenty from Temple Meads.
               </List.Item>
@@ -114,7 +114,7 @@ export function Venue() {
             <Title order={3} mb="xs">
               Access
             </Title>
-            <List fz={15}>
+            <List fz="calc(var(--mantine-font-size-md) * 0.938)">
               <List.Item>Step-free entrance and lifts to every floor.</List.Item>
               <List.Item>Live captions and BSL interpretation on the main stage.</List.Item>
               <List.Item>A quiet room on the second floor, open all day.</List.Item>

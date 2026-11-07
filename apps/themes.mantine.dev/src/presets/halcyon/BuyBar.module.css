@@ -31,7 +31,7 @@
 
 .ships {
   display: block;
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-regular);
   color: var(--mantine-color-text);
 

@@ -22,7 +22,7 @@
   padding: 0 6px;
   border-radius: 10px;
   background: var(--mantine-color-hover);
-  font-size: 12px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.923);
   font-weight: var(--mantine-font-weight-bold);
   font-variant-numeric: tabular-nums;
   color: var(--mantine-color-text);

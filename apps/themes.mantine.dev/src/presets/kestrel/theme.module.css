@@ -62,7 +62,7 @@
 
 .badge {
   --badge-height-md: 22px;
-  --badge-fz-md: 12px;
+  --badge-fz-md: calc(var(--mantine-font-size-xs) * 0.923);
   --badge-padding-x-md: 8px;
 }
 
@@ -73,7 +73,7 @@
 }
 
 .avatarPlaceholder {
-  font-size: 12px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.923);
   font-weight: 700;
 }
 

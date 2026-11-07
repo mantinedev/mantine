@@ -27,7 +27,7 @@
 .brandName {
   font-family: var(--mantine-font-family-headings);
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--mantine-h3-font-size);
   color: var(--mantine-color-bright);
   white-space: nowrap;
 

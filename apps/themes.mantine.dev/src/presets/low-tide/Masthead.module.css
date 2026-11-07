@@ -24,7 +24,7 @@
   align-items: center;
   gap: var(--mantine-spacing-xs);
   font-family: var(--mantine-font-family-headings);
-  font-size: 27px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.9);
   line-height: 1;
   white-space: nowrap;
   color: var(--mantine-color-bright);

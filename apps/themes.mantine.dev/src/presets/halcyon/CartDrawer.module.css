@@ -45,7 +45,7 @@
 }
 
 .sub {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .stepper {
@@ -86,7 +86,7 @@
 .remove {
   margin-left: var(--mantine-spacing-sm);
   padding: calc(var(--mantine-spacing-xs) / 2) 0;
-  font-size: 13px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.929);
   text-decoration: underline;
   text-underline-offset: 3px;
   color: var(--mantine-color-text);
@@ -110,12 +110,12 @@
 .total {
   display: flex;
   justify-content: space-between;
-  font-size: 18px;
+  font-size: var(--mantine-font-size-lg);
   font-weight: var(--mantine-font-weight-bold);
   font-variant-numeric: tabular-nums;
   color: var(--mantine-color-bright);
 }
 
 .note {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 }

@@ -103,14 +103,14 @@
     right: 0;
     bottom: 0;
     padding: var(--mantine-spacing-sm);
-    font-size: 13px;
+    font-size: var(--mantine-font-size-sm);
     background: linear-gradient(180deg, transparent, rgba(14, 11, 42, 0.85));
   }
 
   & b {
     display: block;
     font-family: var(--tw-font-display);
-    font-size: 26px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.182);
     font-weight: 900;
     line-height: 1;
     text-transform: uppercase;

@@ -22,9 +22,9 @@ import {
 import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
-const BUTTON_SIZES: Record<string, { height: number; fz: number; px: number }> = {
-  xs: { height: 28, fz: 12.5, px: 10 },
-  sm: { height: 34, fz: 13, px: 13 },
+const BUTTON_SIZES: Record<string, { height: number; fz: string; px: number }> = {
+  xs: { height: 28, fz: 'var(--mantine-font-size-sm)', px: 10 },
+  sm: { height: 34, fz: 'var(--mantine-font-size-sm)', px: 13 },
 };
 
 function buttonSize(size: unknown) {
@@ -146,7 +146,7 @@ export const theme = createTheme({
         return {
           root: {
             '--button-height': size ? rem(size.height) : undefined,
-            '--button-fz': size ? rem(size.fz) : undefined,
+            '--button-fz': size ? size.fz : undefined,
             '--button-padding-x': size ? rem(size.px) : undefined,
             '--button-color': isFilled(props.variant)
               ? 'var(--mantine-primary-color-contrast)'

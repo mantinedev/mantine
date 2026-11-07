@@ -10,7 +10,7 @@
 
   & blockquote {
     @container preset (max-width: 520px) {
-      font-size: 22px;
+      font-size: calc(var(--mantine-h3-font-size) * 1.1);
     }
   }
 }
@@ -21,7 +21,7 @@
 
   & figcaption {
     margin-top: var(--mantine-spacing-xs);
-    font-size: 14px;
+    font-size: calc(var(--mantine-font-size-xs) * 1.077);
   }
 
   @container preset (max-width: 780px) {

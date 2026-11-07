@@ -64,7 +64,7 @@ section.root {
 
   & figcaption {
     margin-top: var(--mantine-spacing-xs);
-    font-size: 14px;
+    font-size: calc(var(--mantine-font-size-xs) * 1.077);
   }
 }
 

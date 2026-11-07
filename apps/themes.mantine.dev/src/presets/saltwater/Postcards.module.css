@@ -86,7 +86,7 @@
   left: 14px;
   bottom: 12px;
   font-family: var(--mantine-font-family-headings);
-  font-size: 22px;
+  font-size: var(--mantine-h3-font-size);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -102,7 +102,7 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
   color: var(--sw-paper-ink);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
 }
 
@@ -121,11 +121,11 @@
   padding-right: var(--mantine-spacing-sm);
   border-right: 1px solid var(--sw-paper-rule);
   font-family: var(--sw-font-hand);
-  font-size: 21px;
+  font-size: calc(var(--mantine-font-size-xl) * 1.105);
   line-height: 1.12;
 
   @container preset (max-width: 520px) {
-    font-size: 18px;
+    font-size: var(--mantine-font-size-lg);
   }
 }
 
@@ -157,7 +157,7 @@
   overflow: hidden;
   border-bottom: 1px solid var(--sw-paper-line);
   font-family: var(--sw-font-hand);
-  font-size: 18px;
+  font-size: var(--mantine-font-size-lg);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -165,7 +165,7 @@
 .who {
   display: block;
   margin-top: var(--mantine-spacing-sm);
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 
   & b {
     color: var(--mantine-color-bright);

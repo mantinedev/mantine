@@ -111,7 +111,8 @@ export const theme = createTheme({
       classNames: { root: classes.button, section: classes.buttonSection },
       vars: (_, props) => ({
         root: {
-          '--button-fz': props.size === 'xs' ? rem(13) : rem(14),
+          '--button-fz':
+            props.size === 'xs' ? 'var(--mantine-font-size-sm)' : 'var(--mantine-font-size-md)',
           '--button-padding-x': props.size === 'xs' ? rem(10) : rem(14),
           '--button-color': isPrimaryFilled(props)
             ? 'var(--mantine-primary-color-contrast)'
@@ -126,7 +127,7 @@ export const theme = createTheme({
 
     Input: Input.extend({
       classNames: { input: classes.input },
-      vars: () => ({ wrapper: { '--input-fz': rem(14) } }),
+      vars: () => ({ wrapper: { '--input-fz': 'var(--mantine-font-size-md)' } }),
     }),
 
     InputWrapper: InputWrapper.extend({
@@ -175,7 +176,7 @@ export const theme = createTheme({
           '--switch-height': rem(20),
           '--switch-width': rem(34),
           '--switch-thumb-size': rem(16),
-          '--switch-label-font-size': rem(14),
+          '--switch-label-font-size': 'var(--mantine-font-size-md)',
         },
       }),
     }),

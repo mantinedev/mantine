@@ -47,7 +47,7 @@
   }
 
   & dt {
-    font-size: 11.5px;
+    font-size: var(--mantine-font-size-xs);
     font-weight: var(--mantine-font-weight-medium);
   }
 
@@ -55,7 +55,7 @@
     margin: 0;
     overflow: hidden;
     font-family: var(--mantine-font-family-monospace);
-    font-size: 14px;
+    font-size: var(--mantine-font-size-md);
     font-weight: var(--mantine-font-weight-semibold);
     color: var(--mantine-color-bright);
     text-overflow: ellipsis;
@@ -72,19 +72,19 @@
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm) var(--mantine-spacing-2xs);
 
   & b {
-    font-size: 15px;
+    font-size: var(--mantine-h3-font-size);
     color: var(--mantine-color-bright);
   }
 
   & span {
-    font-size: 12.5px;
+    font-size: var(--mantine-font-size-sm);
   }
 }
 
 .sheet {
   --table-border-color: var(--mantine-color-border);
 
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
 
   & th,
   & td {
@@ -124,7 +124,7 @@
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-xs);
   font-family: var(--mantine-font-family-monospace);
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-semibold);
   color: var(--mantine-color-bright);
 
@@ -139,7 +139,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-semibold);
 
   &::before {
@@ -167,5 +167,5 @@
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border-top: 1px solid var(--mantine-color-border);
   background: var(--mantine-color-surface-muted);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 }

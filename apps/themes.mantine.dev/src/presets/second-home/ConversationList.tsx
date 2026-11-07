@@ -50,10 +50,10 @@ function EmptyState({ archived }: { archived: boolean }) {
           strokeLinecap="round"
         />
       </svg>
-      <Text fw={600} fz={16} className={classes.emptyTitle}>
+      <Text fw={600} fz="h5" className={classes.emptyTitle}>
         {archived ? 'No archived chats' : 'Nothing here yet'}
       </Text>
-      <Text size="md" fz={14} maw="24em">
+      <Text size="md" fz="calc(var(--mantine-font-size-md) * 0.933)" maw="24em">
         {archived
           ? 'Archive a chat from its menu to tidy your inbox. It comes back if the other person replies.'
           : 'Chats about things you buy or sell show up here.'}

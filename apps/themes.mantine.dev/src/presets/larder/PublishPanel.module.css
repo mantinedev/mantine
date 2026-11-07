@@ -136,7 +136,7 @@
 
 .serpTitle {
   margin-top: 2px;
-  font-size: 15px;
+  font-size: var(--mantine-h2-font-size);
   font-weight: var(--mantine-font-weight-bold);
   line-height: 1.3;
   color: var(--mantine-color-bright);

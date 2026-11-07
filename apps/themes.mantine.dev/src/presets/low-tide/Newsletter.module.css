@@ -21,7 +21,7 @@
 }
 
 .root .title {
-  font-size: 34px;
+  font-size: calc(var(--mantine-h2-font-size) * 1.133);
   line-height: 1.1;
   color: inherit;
 }
@@ -30,7 +30,7 @@
   max-width: 34em;
   margin: var(--mantine-spacing-xs) 0 0;
   font-family: var(--lt-font-read);
-  font-size: 17px;
+  font-size: var(--mantine-font-size-lg);
   line-height: 1.55;
 }
 

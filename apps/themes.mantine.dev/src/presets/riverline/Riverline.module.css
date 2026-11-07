@@ -24,7 +24,7 @@
 
 .pageTitle {
   @container preset (max-width: 760px) {
-    font-size: 28px;
+    font-size: calc(var(--mantine-h1-font-size) * 0.875);
   }
 }
 
@@ -111,7 +111,7 @@
   text-align: right;
   font-family: var(--mantine-font-family-headings);
   font-weight: 600;
-  font-size: 22px;
+  font-size: calc(var(--mantine-h2-font-size) * 1.1);
   line-height: 1.05;
   color: var(--mantine-color-bright);
   font-variant-numeric: tabular-nums;
@@ -186,9 +186,9 @@
   border: 1px solid var(--mantine-color-border);
   border-radius: 10px;
   background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
-  font-size: 12px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.923);
   font-weight: var(--mantine-font-weight-bold);
-  line-height: 18px;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
   color: var(--mantine-color-text);
 }

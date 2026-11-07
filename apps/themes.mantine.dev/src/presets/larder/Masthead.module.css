@@ -13,7 +13,7 @@
   align-items: baseline;
   gap: 2px;
   font-family: var(--larder-font-serif);
-  font-size: 24px;
+  font-size: calc(var(--mantine-h4-font-size) * 1.333);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;

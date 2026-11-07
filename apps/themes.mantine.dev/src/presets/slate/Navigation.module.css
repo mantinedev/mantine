@@ -103,7 +103,7 @@
 }
 
 .production {
-  font-size: 15px;
+  font-size: var(--mantine-h3-font-size);
   font-weight: var(--mantine-font-weight-bold);
   line-height: 1.25;
   color: var(--slate-side-bright);
@@ -111,7 +111,7 @@
 
 .productionSub {
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .scroll {
@@ -150,7 +150,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs) var(--mantine-spacing-2xs);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
 
   & button {

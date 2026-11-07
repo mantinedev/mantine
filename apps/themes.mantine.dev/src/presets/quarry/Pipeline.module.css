@@ -13,13 +13,13 @@
   line-height: 1.25;
 
   & b {
-    font-size: 14px;
+    font-size: var(--mantine-font-size-md);
     color: var(--mantine-color-bright);
   }
 }
 
 .headSub {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .bot {
@@ -144,7 +144,7 @@
 
 .stepMeta {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   white-space: nowrap;
 }
 
@@ -182,7 +182,7 @@
   border: 1px solid var(--mantine-color-border);
   background: var(--quarry-surface-2);
   font-family: var(--mantine-font-family-monospace);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-bright);
 }
 
@@ -196,7 +196,7 @@
 
   & p {
     margin: 0;
-    font-size: 14.5px;
+    font-size: var(--mantine-font-size-md);
     line-height: 1.55;
     color: var(--mantine-color-bright);
   }
@@ -211,7 +211,7 @@
   border-radius: 999px;
   border: 1px solid var(--mantine-color-default-border);
   background: var(--mantine-color-surface-panel);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 700;
   color: var(--mantine-color-bright);
 
@@ -227,7 +227,7 @@
 .caveats {
   margin: 0;
   padding-left: var(--mantine-spacing-lg);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   list-style-type: circle;
 
   & li + li {
@@ -252,7 +252,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-2xs);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--quarry-warning);
 }

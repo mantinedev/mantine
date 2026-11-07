@@ -22,7 +22,7 @@
 .brandName {
   font-family: var(--mantine-font-family-headings);
   font-weight: 700;
-  font-size: 21px;
+  font-size: calc(var(--mantine-h2-font-size) * 1.05);
   letter-spacing: 0.01em;
   color: var(--mantine-color-bright);
 }
@@ -76,7 +76,7 @@
 
 .count {
   --badge-height-sm: 20px;
-  --badge-fz-sm: 12px;
+  --badge-fz-sm: calc(var(--mantine-font-size-xs) * 0.923);
 
   font-variant-numeric: tabular-nums;
 }

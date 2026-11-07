@@ -121,7 +121,7 @@
   right: 0;
   font-family: var(--mantine-font-family-headings);
   font-style: italic;
-  font-size: 17px;
+  font-size: calc(var(--mantine-h4-font-size) * 0.944);
   color: var(--mantine-color-brass-text);
 
   @container preset (max-width: 980px) {
@@ -130,7 +130,7 @@
 
   @container preset (max-width: 560px) {
     top: 78px;
-    font-size: 14px;
+    font-size: var(--mantine-h6-font-size);
   }
 }
 
@@ -142,7 +142,7 @@
 .day {
   margin: 2px 0 4px;
   font-family: var(--mantine-font-family-headings);
-  font-size: 30px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.154);
   line-height: 1;
   color: #16140f;
 
@@ -155,20 +155,20 @@
   }
 
   @container preset (max-width: 980px) {
-    font-size: 26px;
+    font-size: var(--mantine-h3-font-size);
   }
 
   @container preset (max-width: 560px) {
-    font-size: 20px;
+    font-size: calc(var(--mantine-h4-font-size) * 1.111);
   }
 }
 
 .avail {
-  font-size: 12px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.923);
   font-weight: var(--mantine-font-weight-medium);
 
   @container preset (max-width: 560px) {
-    font-size: 10.5px;
+    font-size: calc(var(--mantine-font-size-xs) * 0.808);
   }
 }
 

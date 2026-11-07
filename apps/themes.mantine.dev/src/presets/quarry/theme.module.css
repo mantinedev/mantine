@@ -46,7 +46,7 @@
 
 .inputLabel {
   margin-bottom: var(--mantine-spacing-2xs);
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-bright);
 }
@@ -64,7 +64,7 @@
 }
 
 .badgeLabel {
-  font-size: 11px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.917);
   line-height: 1.5;
   font-weight: 700;
   text-transform: none;
@@ -72,7 +72,7 @@
 }
 
 .avatarPlaceholder {
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 700;
   background: var(--quarry-avatar-bg);
   color: var(--quarry-avatar-color);
@@ -106,7 +106,7 @@
 }
 
 .navLinkLabel {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
   line-height: 1.5;
   color: var(--mantine-color-bright);
@@ -116,7 +116,7 @@
 }
 
 .navLinkDescription {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   line-height: 1.5;
   color: var(--mantine-color-text);
   opacity: 1;
@@ -134,7 +134,7 @@
   display: flex;
   align-items: center;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-text);
   white-space: nowrap;
@@ -167,7 +167,7 @@
 
 .switchLabel {
   padding: 0;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-bright);
 }
@@ -202,13 +202,13 @@
 
 .statLabel {
   display: block;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-text);
 }
 
 .statValue {
-  font-size: 16px;
+  font-size: var(--mantine-h1-font-size);
   font-weight: 700;
   line-height: 1.5;
   color: var(--mantine-color-bright);
@@ -217,7 +217,7 @@
 
 .th {
   padding: 0;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
   white-space: nowrap;
   background: var(--quarry-surface-2);
@@ -234,7 +234,7 @@
 
 .code {
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
   line-height: 1.6;
   color: #e4e7ee;
   tab-size: 2;

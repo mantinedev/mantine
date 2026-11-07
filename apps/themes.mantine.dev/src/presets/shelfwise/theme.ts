@@ -19,10 +19,10 @@ import {
 } from '@mantine/core';
 import classes from './theme.module.css';
 
-const BUTTON_SIZES: Record<string, { height: number; fz: number; px: number }> = {
-  sm: { height: 38, fz: 14, px: 14 },
-  md: { height: 44, fz: 15, px: 20 },
-  lg: { height: 52, fz: 16, px: 26 },
+const BUTTON_SIZES: Record<string, { height: number; fz: string; px: number }> = {
+  sm: { height: 38, fz: 'var(--mantine-font-size-sm)', px: 14 },
+  md: { height: 44, fz: 'calc(var(--mantine-font-size-md) * 0.938)', px: 20 },
+  lg: { height: 52, fz: 'var(--mantine-font-size-md)', px: 26 },
 };
 
 function buttonSize(size: unknown) {
@@ -130,7 +130,7 @@ export const theme = createTheme({
           root: size
             ? {
                 '--button-height': rem(size.height),
-                '--button-fz': rem(size.fz),
+                '--button-fz': size.fz,
                 '--button-padding-x': rem(size.px),
               }
             : {},

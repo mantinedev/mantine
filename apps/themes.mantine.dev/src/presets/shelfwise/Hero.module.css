@@ -25,18 +25,18 @@
   letter-spacing: -0.01em;
 
   @container preset (max-width: 780px) {
-    font-size: 44px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.1);
   }
 
   @container preset (max-width: 520px) {
-    font-size: 36px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.9);
   }
 }
 
 .lead {
   max-width: 32em;
   margin-top: var(--mantine-spacing-md);
-  font-size: 19px;
+  font-size: var(--mantine-font-size-xl);
   line-height: 1.55;
 }
 

@@ -34,18 +34,18 @@
 }
 
 .title.title {
-  font-size: 40px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.952);
   line-height: 1.05;
   color: #fff;
 
   @container preset (max-width: 780px) {
-    font-size: 34px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.81);
   }
 }
 
 .lead {
   margin-top: calc(var(--mantine-spacing-sm) * 1.5);
-  font-size: 18px;
+  font-size: var(--mantine-font-size-lg);
   line-height: 1.55;
 }
 

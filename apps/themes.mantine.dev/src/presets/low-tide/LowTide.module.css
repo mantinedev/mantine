@@ -35,15 +35,15 @@
   letter-spacing: -0.01em;
 
   @container preset (max-width: 980px) {
-    font-size: 52px;
+    font-size: calc(var(--mantine-h1-font-size) * 0.867);
   }
 
   @container preset (max-width: 780px) {
-    font-size: 44px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.467);
   }
 
   @container preset (max-width: 520px) {
-    font-size: 36px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.2);
   }
 }
 
@@ -51,12 +51,12 @@
   max-width: 34em;
   margin: 0;
   font-family: var(--lt-font-read);
-  font-size: 21px;
+  font-size: calc(var(--mantine-font-size-xl) * 1.105);
   line-height: 1.5;
   text-wrap: pretty;
 
   @container preset (max-width: 780px) {
-    font-size: 19px;
+    font-size: var(--mantine-font-size-xl);
   }
 }
 
@@ -109,7 +109,7 @@
 
   & text {
     font-family: var(--mantine-font-family);
-    font-size: 13px;
+    font-size: var(--mantine-font-size-xs);
     font-weight: var(--mantine-font-weight-medium);
     fill: var(--mantine-color-bright);
   }
@@ -226,20 +226,20 @@
 
 .authorCard .authorInitials {
   font-family: var(--mantine-font-family-headings);
-  font-size: 20px;
+  font-size: calc(var(--mantine-font-size-xl) * 1.053);
   font-weight: 400;
 }
 
 .authorName {
   font-family: var(--mantine-font-family-headings);
-  font-size: 22px;
+  font-size: var(--mantine-h3-font-size);
   line-height: 1.2;
   color: var(--mantine-color-bright);
 }
 
 .authorBio {
   font-family: var(--lt-font-read);
-  font-size: 16px;
+  font-size: calc(var(--mantine-font-size-lg) * 0.941);
   line-height: 1.6;
 }
 
@@ -330,7 +330,7 @@
 .cardDescription {
   margin: 0;
   font-family: var(--lt-font-read);
-  font-size: 15px;
+  font-size: var(--mantine-font-size-md);
   line-height: 1.55;
 }
 

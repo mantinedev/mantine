@@ -89,7 +89,7 @@
   flex-wrap: wrap;
   gap: calc(var(--mantine-spacing-sm) * 1.5);
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm) calc(var(--mantine-spacing-xs) / 2);
-  font-size: 13px;
+  font-size: calc(var(--mantine-font-size-xs) * 1.083);
 
   & span {
     display: inline-flex;

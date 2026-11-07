@@ -78,7 +78,7 @@
 
 .time {
   display: block;
-  font-size: 18px;
+  font-size: var(--mantine-font-size-lg);
   font-weight: var(--mantine-font-weight-bold);
   font-variant-numeric: tabular-nums;
   color: var(--mantine-color-bright);
@@ -87,13 +87,13 @@
 .stepTitle {
   display: block;
   margin-top: calc(var(--mantine-spacing-xs) / 2);
-  font-size: 16px;
+  font-size: var(--mantine-h5-font-size);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
 
 .body {
   margin: var(--mantine-spacing-xs) 0 0;
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   line-height: 1.55;
 }

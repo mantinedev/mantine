@@ -16,7 +16,7 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
   font-family: var(--mantine-font-family-headings);
-  font-size: 28px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.474);
   line-height: 1;
   color: var(--mantine-color-bright);
   text-decoration: none;
@@ -56,7 +56,7 @@
 .navLinks {
   display: flex;
   gap: var(--mantine-spacing-lg);
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   font-weight: var(--mantine-font-weight-medium);
 
   & a {
@@ -145,7 +145,7 @@
 .lead {
   margin: 0;
   max-width: 30em;
-  font-size: 20px;
+  font-size: var(--mantine-font-size-xl);
   line-height: 1.5;
   color: var(--mantine-color-bright);
 }
@@ -171,7 +171,7 @@
     display: block;
     font-family: var(--mantine-font-family-headings);
     font-weight: 400;
-    font-size: 54px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.75);
     line-height: 0.95;
   }
 
@@ -187,7 +187,7 @@
 
   & b {
     display: block;
-    font-size: 18px;
+    font-size: calc(var(--mantine-font-size-lg) * 1.059);
     font-weight: var(--mantine-font-weight-bold);
   }
 }
@@ -198,7 +198,7 @@
 }
 
 .countdownLabel {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
 }
 
@@ -212,13 +212,13 @@
     display: block;
     font-family: var(--mantine-font-family-headings);
     font-weight: 400;
-    font-size: 40px;
+    font-size: calc(var(--mantine-h3-font-size) * 2.105);
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
 
   & span {
-    font-size: 12px;
+    font-size: calc(var(--mantine-font-size-xs) * 0.923);
     font-weight: var(--mantine-font-weight-medium);
   }
 }
@@ -239,7 +239,7 @@
 
   & p {
     margin: 0;
-    font-size: 15px;
+    font-size: calc(var(--mantine-font-size-md) * 0.938);
   }
 }
 
@@ -248,7 +248,7 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
   margin-bottom: var(--mantine-spacing-2xs);
-  font-size: 18px;
+  font-size: calc(var(--mantine-h3-font-size) * 0.947);
   line-height: 1.55;
 
   & i {
@@ -296,7 +296,7 @@
 .sectionLead {
   max-width: 32em;
   margin-top: var(--mantine-spacing-sm);
-  font-size: 17px;
+  font-size: var(--mantine-font-size-lg);
 }
 
 .venue {
@@ -356,7 +356,7 @@
 }
 
 .tierRowTitle {
-  font-size: 15px;
+  font-size: calc(var(--mantine-h5-font-size) * 0.938);
 }
 
 .logos {
@@ -386,16 +386,16 @@
 
   .tierRow[data-size='lg'] & {
     font-family: var(--mantine-font-family-headings);
-    font-size: 26px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.368);
     font-weight: 400;
   }
 
   .tierRow[data-size='md'] & {
-    font-size: 19px;
+    font-size: var(--mantine-h3-font-size);
   }
 
   .tierRow[data-size='sm'] & {
-    font-size: 16px;
+    font-size: var(--mantine-h5-font-size);
     font-weight: 600;
   }
 }
@@ -412,14 +412,14 @@
 }
 
 .root .newsTitle {
-  font-size: 56px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.778);
   line-height: 0.95;
   color: inherit;
 }
 
 .newsLead {
   margin-top: var(--mantine-spacing-sm);
-  font-size: 17px;
+  font-size: var(--mantine-font-size-lg);
 }
 
 .newsForm {
@@ -468,7 +468,7 @@
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-color-body);
   color: var(--fw-critical);
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
 }
 
@@ -476,7 +476,7 @@
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  font-size: 18px;
+  font-size: calc(var(--mantine-font-size-lg) * 1.059);
   font-weight: var(--mantine-font-weight-bold);
 }
 
@@ -486,7 +486,7 @@
   gap: var(--mantine-spacing-xl);
   padding-top: var(--mantine-spacing-3xl);
   padding-bottom: var(--mantine-spacing-2xl);
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 
   & a {
     color: inherit;
@@ -519,7 +519,7 @@
   gap: var(--mantine-spacing-sm);
   padding-top: var(--mantine-spacing-md);
   border-top: 2px solid var(--mantine-color-bright);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .snackbarRoot[data-position='bottom-center'] {
@@ -533,7 +533,7 @@
   }
 
   .root .heroTitle {
-    font-size: 140px;
+    font-size: calc(var(--mantine-h1-font-size) * 0.833);
   }
 
   .hero {
@@ -541,7 +541,7 @@
   }
 
   .when b {
-    font-size: 46px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.639);
   }
 
   .venue,
@@ -565,7 +565,7 @@
   }
 
   .root .heroTitle {
-    font-size: 120px;
+    font-size: calc(var(--mantine-h1-font-size) * 0.714);
   }
 
   .heroSide {
@@ -596,7 +596,7 @@
   }
 
   .root .sectionTitle {
-    font-size: 58px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.806);
   }
 
   .tierRow {
@@ -620,7 +620,7 @@
   }
 
   .root .heroTitle {
-    font-size: 84px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.167);
   }
 
   .heroSide {
@@ -632,15 +632,15 @@
   }
 
   .countdownGrid b {
-    font-size: 32px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.684);
   }
 
   .root .sectionTitle {
-    font-size: 46px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.639);
   }
 
   .root .newsTitle {
-    font-size: 42px;
+    font-size: calc(var(--mantine-h3-font-size) * 2.211);
   }
 
   .newsRow {

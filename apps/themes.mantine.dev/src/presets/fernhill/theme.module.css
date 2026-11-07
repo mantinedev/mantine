@@ -44,7 +44,7 @@
 
 .inputDescription {
   margin-top: var(--mantine-spacing-3xs);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-text);
 }
 
@@ -82,7 +82,7 @@
 
 .weekday {
   padding: var(--mantine-spacing-3xs) 0;
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-dimmed);
 }
@@ -151,7 +151,7 @@
 }
 
 .avatarPlaceholder {
-  --avatar-placeholder-fz: var(--fh-avatar-fz, 11.5px);
+  --avatar-placeholder-fz: var(--fh-avatar-fz, var(--mantine-font-size-xs));
 
   font-weight: 700;
   color: var(--fh-avatar-color, var(--mantine-color-bright));
@@ -166,7 +166,7 @@
 }
 
 .badgeLabel {
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
   text-transform: none;
   letter-spacing: 0;

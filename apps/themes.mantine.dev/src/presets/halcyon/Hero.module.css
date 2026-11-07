@@ -14,18 +14,18 @@
 
 .title {
   @container preset (max-width: 780px) {
-    font-size: 44px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.048);
   }
 
   @container preset (max-width: 520px) {
-    font-size: 36px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.857);
   }
 }
 
 .lead {
   max-width: 30em;
   margin: calc(var(--mantine-spacing-md) * 1.1) 0 0;
-  font-size: 18px;
+  font-size: var(--mantine-font-size-lg);
 }
 
 .finish {
@@ -35,7 +35,7 @@
 .finishLabel {
   line-height: 1.6;
   margin: 0;
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-text);
 
@@ -81,7 +81,7 @@
 }
 
 .price {
-  font-size: 40px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.952);
   font-weight: 300;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -89,7 +89,7 @@
 }
 
 .priceNote {
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
 }
 
 .ctas {
@@ -104,7 +104,7 @@
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
   margin-top: calc(var(--mantine-spacing-md) * 0.8);
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 
   & span {
     display: inline-flex;

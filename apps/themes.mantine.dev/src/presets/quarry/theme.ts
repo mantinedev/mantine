@@ -24,7 +24,10 @@ import {
 import classes from './theme.module.css';
 
 const CONTROL_HEIGHTS: Record<string, number> = { xs: 28, sm: 34 };
-const BUTTON_FONT_SIZES: Record<string, number> = { xs: 12.5, sm: 13 };
+const BUTTON_FONT_SIZES: Record<string, string> = {
+  xs: 'calc(var(--mantine-font-size-sm) * 0.962)',
+  sm: 'var(--mantine-font-size-sm)',
+};
 const BUTTON_PADDING: Record<string, number> = { xs: 9, sm: 12 };
 
 function sizeKey(size: unknown) {
@@ -116,7 +119,7 @@ export const theme = createTheme({
       vars: (_, props) => ({
         root: {
           '--button-height': fromScale(CONTROL_HEIGHTS, props.size),
-          '--button-fz': fromScale(BUTTON_FONT_SIZES, props.size),
+          '--button-fz': BUTTON_FONT_SIZES[sizeKey(props.size)],
           '--button-padding-x': fromScale(BUTTON_PADDING, props.size),
         },
       }),

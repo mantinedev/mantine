@@ -34,7 +34,7 @@
 
 .count {
   font-family: var(--mantine-font-family);
-  font-size: 18px;
+  font-size: calc(var(--mantine-font-size-xl) * 0.947);
   font-weight: var(--mantine-font-weight-medium);
 }
 
@@ -49,7 +49,7 @@
   min-height: 96px;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);
   font-family: var(--lt-font-read);
-  font-size: 16px;
+  font-size: calc(var(--mantine-font-size-lg) * 0.941);
   line-height: 1.55;
 }
 
@@ -101,7 +101,7 @@
 
 .authorBadge {
   --badge-height-sm: 20px;
-  --badge-fz-sm: 11px;
+  --badge-fz-sm: calc(var(--mantine-font-size-xs) * 0.846);
   --badge-padding-x-sm: var(--mantine-spacing-xs);
 
   margin-right: var(--mantine-spacing-xs);
@@ -110,7 +110,7 @@
 
 .body {
   font-family: var(--lt-font-read);
-  font-size: 16px;
+  font-size: calc(var(--mantine-font-size-lg) * 0.941);
   line-height: 1.6;
 }
 

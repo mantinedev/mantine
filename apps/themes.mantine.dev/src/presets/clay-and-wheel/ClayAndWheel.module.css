@@ -45,7 +45,7 @@
   letter-spacing: -0.01em;
 
   @container preset (max-width: 760px) {
-    font-size: 30px;
+    font-size: calc(var(--mantine-h1-font-size) * 0.833);
   }
 }
 

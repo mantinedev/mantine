@@ -89,7 +89,7 @@
   gap: 8px;
   height: 36px;
   padding: 0 14px;
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-md) * 0.933);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-text);
   border-radius: var(--mantine-radius-md);
@@ -106,7 +106,7 @@
 }
 
 .switchLabel {
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-md) * 0.933);
   font-weight: var(--mantine-font-weight-bold);
   padding-inline-start: 10px;
 }

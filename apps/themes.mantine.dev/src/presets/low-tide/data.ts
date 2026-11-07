@@ -8,9 +8,19 @@ export const contents = [
 ];
 
 export const readingSizes = [
-  { value: '17', label: 'Smaller text', fontSize: 14 },
-  { value: '19', label: 'Default text size', fontSize: 16 },
-  { value: '21', label: 'Larger text', fontSize: 19 },
+  { value: '17', label: 'Smaller text', fontSize: 14, readSize: 'var(--mantine-font-size-lg)' },
+  {
+    value: '19',
+    label: 'Default text size',
+    fontSize: 16,
+    readSize: 'var(--mantine-font-size-xl)',
+  },
+  {
+    value: '21',
+    label: 'Larger text',
+    fontSize: 19,
+    readSize: 'calc(var(--mantine-font-size-xl) * 1.105)',
+  },
 ];
 
 export type Trend = 'up' | 'down' | 'flat';

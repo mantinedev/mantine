@@ -22,7 +22,10 @@ import {
 import classes from './theme.module.css';
 
 const CONTROL_HEIGHTS: Record<string, number> = { xs: 32, sm: 38 };
-const CONTROL_FONT_SIZES: Record<string, number> = { xs: 13, sm: 14 };
+const CONTROL_FONT_SIZES: Record<string, string> = {
+  xs: 'var(--mantine-font-size-sm)',
+  sm: 'calc(var(--mantine-font-size-md) * 0.933)',
+};
 
 function controlSize(size: unknown) {
   return typeof size === 'string' ? size : 'sm';
@@ -118,7 +121,7 @@ export const theme = createTheme({
         return {
           root: {
             '--button-height': height ? rem(height) : undefined,
-            '--button-fz': height ? rem(CONTROL_FONT_SIZES[size]) : undefined,
+            '--button-fz': height ? CONTROL_FONT_SIZES[size] : undefined,
             '--button-padding-x': height ? rem(size === 'xs' ? 12 : 16) : undefined,
           },
         };
@@ -197,7 +200,12 @@ export const theme = createTheme({
     }),
 
     Table: Table.extend({
-      defaultProps: { horizontalSpacing: 0, verticalSpacing: 7, fz: 14, withRowBorders: false },
+      defaultProps: {
+        horizontalSpacing: 0,
+        verticalSpacing: 7,
+        fz: 'calc(var(--mantine-font-size-md) * 0.933)',
+        withRowBorders: false,
+      },
       classNames: { td: classes.td },
     }),
   },

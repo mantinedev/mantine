@@ -18,9 +18,9 @@ import {
 } from '@mantine/core';
 import classes from './theme.module.css';
 
-const BUTTON_SIZES: Record<string, { height: number; px: number; fz: number }> = {
-  sm: { height: 40, px: 18, fz: 15 },
-  md: { height: 48, px: 26, fz: 16 },
+const BUTTON_SIZES: Record<string, { height: number; px: number; fz: string }> = {
+  sm: { height: 40, px: 18, fz: 'calc(var(--mantine-font-size-md) * 0.938)' },
+  md: { height: 48, px: 26, fz: 'var(--mantine-font-size-md)' },
 };
 
 export const theme = createTheme({
@@ -125,7 +125,7 @@ export const theme = createTheme({
               ? {
                   '--button-height': rem(size.height),
                   '--button-padding-x': rem(size.px),
-                  '--button-fz': rem(size.fz),
+                  '--button-fz': size.fz,
                 }
               : {}),
             ...(primaryFilled ? { '--button-color': 'var(--mantine-primary-color-contrast)' } : {}),

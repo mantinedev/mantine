@@ -69,7 +69,7 @@
 .initials {
   position: relative;
   font-family: var(--mantine-font-family-headings);
-  font-size: 54px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.75);
   line-height: 1;
   color: var(--mantine-color-bright);
 
@@ -80,7 +80,7 @@
 
 .speakerName {
   display: block;
-  font-size: 17px;
+  font-size: calc(var(--mantine-h5-font-size) * 1.063);
   font-weight: var(--mantine-font-weight-bold);
   line-height: 1.25;
   color: var(--mantine-color-bright);
@@ -88,14 +88,14 @@
 
 .speakerRole {
   display: block;
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   line-height: 1.4;
 }
 
 .speakerTalk {
   padding-top: var(--mantine-spacing-xs);
   border-top: 2px solid var(--mantine-color-bright);
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   font-weight: var(--mantine-font-weight-medium);
   line-height: 1.35;
   color: var(--mantine-color-bright);
@@ -105,7 +105,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-2xs);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-medium);
 
   & i {
@@ -118,7 +118,7 @@
 .dayName {
   display: block;
   font-family: var(--mantine-font-family-headings);
-  font-size: 34px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.789);
   font-weight: 400;
   line-height: 1;
   color: var(--mantine-color-bright);
@@ -131,7 +131,7 @@
 }
 
 .dayDate {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-text);
 }
@@ -157,7 +157,7 @@
 
 .slotTime {
   font-family: var(--mantine-font-family-headings);
-  font-size: 24px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.263);
   line-height: 1;
   color: var(--mantine-color-bright);
   font-variant-numeric: tabular-nums;
@@ -170,7 +170,7 @@
 
 .slotTitle {
   display: block;
-  font-size: 17px;
+  font-size: calc(var(--mantine-h5-font-size) * 1.063);
   font-weight: var(--mantine-font-weight-bold);
   line-height: 1.3;
   color: var(--mantine-color-bright);
@@ -178,11 +178,11 @@
 
 .slotBy {
   display: block;
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .slotRoom {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
 }
 
@@ -201,7 +201,7 @@
   & b {
     display: block;
     margin-bottom: calc(var(--mantine-spacing-xs) / 2);
-    font-size: 18px;
+    font-size: calc(var(--mantine-h3-font-size) * 0.947);
     color: var(--mantine-color-bright);
   }
 }
@@ -245,21 +245,21 @@
 
 .tierDescription {
   grid-column: 1;
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .price {
   grid-row: 1 / 3;
   grid-column: 2;
   font-family: var(--mantine-font-family-headings);
-  font-size: 38px;
+  font-size: calc(var(--mantine-h3-font-size) * 2);
   line-height: 1;
   text-align: right;
   color: var(--mantine-color-bright);
   font-variant-numeric: tabular-nums;
 
   & s {
-    font-size: 24px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.263);
     opacity: 0.6;
   }
 }
@@ -301,7 +301,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
 
   & li {
     display: flex;
@@ -312,7 +312,7 @@
 }
 
 .orderNone {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .total {
@@ -328,7 +328,7 @@
 
   & b {
     font-family: var(--mantine-font-family-headings);
-    font-size: 40px;
+    font-size: calc(var(--mantine-h3-font-size) * 2.105);
     font-weight: 400;
     line-height: 1;
     color: var(--mantine-color-bright);
@@ -337,7 +337,7 @@
 }
 
 .orderNote {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .modalTop {
@@ -353,13 +353,13 @@
   width: 112px;
 
   & .initials {
-    font-size: 54px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.75);
   }
 }
 
 .modalName {
   font-family: var(--mantine-font-family-headings);
-  font-size: 40px;
+  font-size: calc(var(--mantine-h3-font-size) * 2.105);
   font-weight: 400;
   line-height: 0.95;
   color: var(--mantine-color-bright);
@@ -367,7 +367,7 @@
 
 .modalRole {
   margin-top: var(--mantine-spacing-2xs);
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
 }
 
 .modalBody {
@@ -375,7 +375,7 @@
   flex-direction: column;
   gap: var(--mantine-spacing-md);
   padding: var(--mantine-spacing-lg);
-  font-size: 16px;
+  font-size: var(--mantine-font-size-md);
   line-height: 1.55;
   color: var(--mantine-color-text);
 
@@ -385,11 +385,11 @@
 }
 
 .modalTalk {
-  font-size: 20px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.053);
 }
 
 .modalWhen {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
 }
 
@@ -466,7 +466,7 @@
     grid-row: auto;
     grid-column: 1;
     text-align: left;
-    font-size: 32px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.684);
   }
 
   .qty {

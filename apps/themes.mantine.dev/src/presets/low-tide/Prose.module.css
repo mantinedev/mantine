@@ -59,7 +59,7 @@
 }
 
 .prose {
-  --lt-read-size: 19px;
+  --lt-read-size: var(--mantine-font-size-xl);
 
   min-width: 0;
   font-family: var(--lt-font-read);

@@ -256,7 +256,10 @@ export const theme = createTheme({
       classNames: { placeholder: classes.avatarPlaceholder },
       vars: (_, props) => ({
         root: {
-          '--avatar-placeholder-fz': rem(props.size === 26 || props.size === 'sm' ? 11 : 12),
+          '--avatar-placeholder-fz':
+            props.size === 26 || props.size === 'sm'
+              ? 'calc(var(--mantine-font-size-xs) * 0.917)'
+              : 'var(--mantine-font-size-xs)',
           '--avatar-bg': 'var(--mantine-color-track)',
           '--avatar-color': 'var(--mantine-color-bright)',
           '--avatar-bd': '0',

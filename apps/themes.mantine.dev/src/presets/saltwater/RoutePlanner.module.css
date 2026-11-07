@@ -75,12 +75,12 @@
 
 .gd {
   margin-left: var(--mantine-spacing-xs);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-xs);
   font-style: italic;
 }
 
 .nights {
-  font-size: 13px;
+  font-size: calc(var(--mantine-font-size-xs) * 1.083);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -101,7 +101,7 @@
   padding: calc(var(--mantine-spacing-sm) * 1.5);
   border: 2px dashed var(--sw-paper-line);
   border-radius: 14px;
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-sm) * 1.071);
 }
 
 .mode.mode {
@@ -134,7 +134,7 @@
   margin-top: calc(var(--mantine-spacing-sm) * 1.5);
   padding-top: calc(var(--mantine-spacing-sm) * 1.5);
   border-top: 2px dashed var(--sw-paper-rule);
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-sm) * 1.071);
 }
 
 .value {
@@ -150,7 +150,7 @@
 
 .total {
   font-family: var(--mantine-font-family-headings);
-  font-size: 32px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.762);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -164,6 +164,6 @@
 
 .note {
   margin-top: var(--mantine-spacing-sm);
-  font-size: 13px;
+  font-size: calc(var(--mantine-font-size-xs) * 1.083);
   text-align: center;
 }

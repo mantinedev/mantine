@@ -22,7 +22,7 @@
   gap: var(--mantine-spacing-xs);
   flex: none;
   font-weight: 800;
-  font-size: 17px;
+  font-size: var(--mantine-h2-font-size);
   letter-spacing: -0.02em;
   color: var(--mantine-color-bright);
 }
@@ -43,7 +43,7 @@
   align-items: center;
   gap: var(--mantine-spacing-xs);
   min-width: 0;
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-md) * 0.933);
 
   & b {
     overflow: hidden;

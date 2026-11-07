@@ -15,7 +15,7 @@
 
 .title {
   font-family: var(--larder-font-serif);
-  font-size: 20px;
+  font-size: calc(var(--mantine-h4-font-size) * 1.111);
   line-height: 1.2;
 }
 

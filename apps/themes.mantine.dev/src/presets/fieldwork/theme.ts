@@ -17,11 +17,11 @@ import {
 import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
-const BUTTON_SIZES: Record<string, { height: number; padding: number; fz: number }> = {
-  xs: { height: 36, padding: 14, fz: 14 },
-  sm: { height: 38, padding: 14, fz: 14 },
-  md: { height: 44, padding: 20, fz: 15 },
-  lg: { height: 54, padding: 28, fz: 17 },
+const BUTTON_SIZES: Record<string, { height: number; padding: number; fz: string }> = {
+  xs: { height: 36, padding: 14, fz: 'var(--mantine-font-size-sm)' },
+  sm: { height: 38, padding: 14, fz: 'var(--mantine-font-size-sm)' },
+  md: { height: 44, padding: 20, fz: 'calc(var(--mantine-font-size-md) * 0.938)' },
+  lg: { height: 54, padding: 28, fz: 'var(--mantine-font-size-lg)' },
 };
 
 function isPrimaryFilled(props: { variant?: string; color?: string }) {
@@ -127,7 +127,7 @@ export const theme = createTheme({
           root: {
             '--button-height': size ? rem(size.height) : undefined,
             '--button-padding-x': size ? rem(size.padding) : undefined,
-            '--button-fz': size ? rem(size.fz) : undefined,
+            '--button-fz': size ? size.fz : undefined,
             '--button-color': isPrimaryFilled(props)
               ? 'var(--mantine-primary-color-contrast)'
               : undefined,
@@ -164,7 +164,9 @@ export const theme = createTheme({
 
     Input: Input.extend({
       classNames: { input: classes.input },
-      vars: () => ({ wrapper: { '--input-height': rem(44), '--input-fz': rem(16) } }),
+      vars: () => ({
+        wrapper: { '--input-height': rem(44), '--input-fz': 'var(--mantine-font-size-md)' },
+      }),
     }),
 
     Title: Title.extend({ classNames: { root: classes.title } }),

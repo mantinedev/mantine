@@ -32,7 +32,7 @@
   gap: var(--mantine-spacing-sm);
   color: #fff;
   font-family: var(--mantine-font-family-headings);
-  font-size: 17px;
+  font-size: calc(var(--mantine-h5-font-size) * 1.063);
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
@@ -49,7 +49,7 @@
 
 .sectionTitle {
   @container preset (max-width: 780px) {
-    font-size: 34px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.81);
   }
 
   .sectionHead[data-on-band] & {
@@ -129,7 +129,7 @@
   margin: var(--mantine-spacing-sm) 0 0;
   padding-top: calc(var(--mantine-spacing-sm) * 1.5);
   border-top: 1px solid rgba(217, 238, 240, 0.18);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-xs);
   line-height: 1.6;
 }
 

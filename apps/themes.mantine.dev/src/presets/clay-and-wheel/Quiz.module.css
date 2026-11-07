@@ -19,7 +19,7 @@
 .score {
   font-family: var(--mantine-font-family-headings);
   font-weight: 700;
-  font-size: 22px;
+  font-size: var(--mantine-h2-font-size);
   color: var(--mantine-color-bright);
   white-space: nowrap;
 

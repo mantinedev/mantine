@@ -14,7 +14,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  font-size: 26px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.238);
   font-weight: 300;
   letter-spacing: 0.04em;
   color: var(--mantine-color-bright);
@@ -32,7 +32,7 @@
 .links {
   display: flex;
   gap: var(--mantine-spacing-lg);
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   font-weight: var(--mantine-font-weight-medium);
 
   @container preset (max-width: 780px) {

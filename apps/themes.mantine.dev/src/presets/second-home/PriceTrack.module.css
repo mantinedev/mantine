@@ -11,7 +11,7 @@
   font-size: var(--mantine-font-size-sm);
 
   & b {
-    font-size: 14px;
+    font-size: calc(var(--mantine-font-size-md) * 0.933);
     font-weight: var(--mantine-font-weight-bold);
     color: var(--mantine-color-bright);
   }
@@ -44,7 +44,7 @@
     top: 18px;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 11px;
+    font-size: calc(var(--mantine-font-size-xs) * 0.917);
     white-space: nowrap;
   }
 }

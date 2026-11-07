@@ -168,7 +168,7 @@
 
 .badge {
   --badge-height-md: 24px;
-  --badge-fz-md: 12px;
+  --badge-fz-md: calc(var(--mantine-font-size-xs) * 0.923);
   --badge-padding-x-md: 10px;
 
   border-color: var(--mantine-color-default-border);
@@ -235,7 +235,7 @@
 }
 
 .weekday {
-  font-size: 12px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.923);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-text);
 }

@@ -73,7 +73,7 @@
 .latin {
   font-family: var(--understory-font-read);
   font-style: italic;
-  font-size: 13.5px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .meta {
@@ -82,7 +82,7 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
   margin-top: var(--mantine-spacing-3xs);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .months {
@@ -124,7 +124,7 @@
   border: 0;
 
   & span {
-    font-size: 12px;
+    font-size: var(--mantine-font-size-xs);
     font-weight: var(--mantine-font-weight-bold);
   }
 }
@@ -155,7 +155,7 @@
 .note {
   grid-column: 3 / -1;
   font-family: var(--understory-font-read);
-  font-size: 13.5px;
+  font-size: var(--mantine-font-size-sm);
   line-height: 1.5;
 }
 
@@ -176,7 +176,7 @@
 }
 
 .pot {
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .amount {
@@ -189,7 +189,7 @@
 .total td {
   padding-top: var(--mantine-spacing-sm);
   border-bottom: 0;
-  font-size: 18px;
+  font-size: calc(var(--mantine-font-size-lg) * 1.059);
   font-weight: 800;
   color: var(--mantine-color-bright);
 }

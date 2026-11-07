@@ -29,7 +29,7 @@
   border-radius: 14px 14px 4px;
   background: var(--understory-ink);
   color: var(--understory-ink-contrast);
-  font-size: 14.5px;
+  font-size: var(--mantine-font-size-md);
 }
 
 .assistant {
@@ -44,14 +44,14 @@
 
 .assistantName {
   margin-bottom: 2px;
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
 
 .prose {
   font-family: var(--understory-font-read);
-  font-size: 15.5px;
+  font-size: var(--mantine-font-size-md);
   line-height: 1.6;
 
   & p {
@@ -147,7 +147,7 @@
   margin: 0;
   padding: var(--mantine-spacing-2xs) var(--mantine-spacing-sm) var(--mantine-spacing-sm);
   list-style: none;
-  font-size: 13.5px;
+  font-size: var(--mantine-font-size-sm);
 
   & li {
     display: flex;
@@ -214,7 +214,7 @@
 .composerInput {
   min-height: 46px;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm) var(--mantine-spacing-3xs);
-  font-size: 14.5px;
+  font-size: var(--mantine-font-size-md);
   border-color: var(--mantine-color-default-border);
 }
 
@@ -223,7 +223,7 @@
   gap: var(--mantine-spacing-xs);
   padding: 0 var(--mantine-spacing-xs) var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   align-items: center;
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
   line-height: 1.5;
   color: var(--mantine-color-text);
 

@@ -14,7 +14,7 @@
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs) var(--mantine-spacing-xs)
     var(--mantine-spacing-md);
   border-bottom: 1px solid var(--quarry-code-line);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   color: #a9afbd;
 }
 
@@ -25,7 +25,7 @@
 .headButton {
   height: 26px;
   padding-inline: 9px;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   border-radius: 6px;
 
   & [data-position='left'] {
@@ -55,7 +55,7 @@
   resize: none;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   font-family: var(--mantine-font-family-monospace);
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
   line-height: 1.6;
   color: #e4e7ee;
   tab-size: 2;

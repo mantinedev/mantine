@@ -29,12 +29,12 @@
   & b {
     display: block;
     font-family: var(--uc-font-slab);
-    font-size: 18px;
+    font-size: var(--mantine-h4-font-size);
     font-weight: 700;
   }
 
   & span span {
-    font-size: 13px;
+    font-size: calc(var(--mantine-h6-font-size) * 0.929);
   }
 }
 
@@ -47,7 +47,7 @@
 .links {
   display: flex;
   gap: var(--mantine-spacing-lg);
-  font-size: 16px;
+  font-size: calc(var(--mantine-font-size-sm) * 1.067);
   font-weight: var(--mantine-font-weight-medium);
 
   & a {

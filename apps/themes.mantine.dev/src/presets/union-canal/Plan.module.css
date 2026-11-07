@@ -3,7 +3,7 @@
 
   & figcaption {
     margin-top: var(--mantine-spacing-xs);
-    font-size: 14px;
+    font-size: calc(var(--mantine-font-size-xs) * 1.077);
   }
 }
 
@@ -89,7 +89,7 @@
   gap: var(--mantine-spacing-md);
   margin-top: var(--mantine-spacing-sm);
   padding: 0 calc(var(--mantine-spacing-xs) / 2);
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-xs) * 1.077);
 
   & span {
     display: inline-flex;

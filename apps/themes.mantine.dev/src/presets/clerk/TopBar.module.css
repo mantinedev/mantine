@@ -28,7 +28,7 @@
   gap: var(--mantine-spacing-sm);
   font-family: var(--clerk-font-doc);
   font-weight: 600;
-  font-size: 22px;
+  font-size: var(--mantine-h2-font-size);
   line-height: 1.5;
   letter-spacing: 0.01em;
   color: var(--mantine-color-bright);
@@ -55,7 +55,7 @@
 .firm {
   padding-left: var(--mantine-spacing-md);
   border-left: 1px solid var(--mantine-color-border);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
 
   @container preset (max-width: 980px) {
     display: none;

@@ -38,7 +38,7 @@
 
 .statValue {
   font-family: var(--mantine-font-family-headings);
-  font-size: 36px;
+  font-size: calc(var(--mantine-h1-font-size) * 1.125);
   font-weight: 600;
   line-height: 1.05;
 }

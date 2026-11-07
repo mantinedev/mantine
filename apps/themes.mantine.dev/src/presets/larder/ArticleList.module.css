@@ -15,7 +15,7 @@
   --larder-sc-padding-x: 2px;
 
   @container preset (max-width: 1000px) {
-    --sc-font-size: 12px;
+    --sc-font-size: var(--mantine-font-size-xs);
   }
 }
 

@@ -39,7 +39,7 @@
 }
 
 .avatar {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 700;
 }
 
@@ -120,7 +120,7 @@
 
 .checkboxLabel {
   padding-inline-start: 10px;
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-md) * 0.933);
   cursor: pointer;
 }
 
@@ -135,7 +135,7 @@
 }
 
 .badgeLabel {
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
   letter-spacing: 0;
 }
@@ -153,7 +153,7 @@
 
 .menuItem {
   padding: var(--mantine-spacing-xs);
-  font-size: 13.5px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .menuItemDescription {

@@ -42,7 +42,7 @@ export function SoldModal({ conversation, opened, onClose, onConfirm }: SoldModa
         }}
       >
         <Stack gap="md">
-          <Text fz={14}>
+          <Text fz="calc(var(--mantine-font-size-md) * 0.933)">
             Who bought the {conversation.item.title.toLowerCase()}? Other people chatting about it
             will see that it’s gone.
           </Text>

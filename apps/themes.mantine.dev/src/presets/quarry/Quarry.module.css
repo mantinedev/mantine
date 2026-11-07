@@ -101,7 +101,7 @@
 .questionMeta {
   align-self: flex-end;
   margin-top: -16px;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .snackbarRoot[data-position] {

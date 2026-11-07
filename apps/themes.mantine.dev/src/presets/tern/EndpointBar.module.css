@@ -15,7 +15,7 @@
 .verb {
   --badge-height: 34px;
   --badge-padding-x: 12px;
-  --badge-fz: 13px;
+  --badge-fz: calc(var(--mantine-font-size-sm) * 0.929);
 
   flex: none;
   font-family: var(--mantine-font-family-monospace);
@@ -30,7 +30,7 @@
   flex: 1;
   min-width: 0;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: var(--mantine-font-size-md);
   color: var(--mantine-color-bright);
 }
 

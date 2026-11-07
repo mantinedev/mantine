@@ -71,7 +71,7 @@
   border-bottom-width: 2px;
   border-radius: var(--mantine-radius-sm);
   font-family: var(--mantine-font-family);
-  font-size: 11px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.917);
   font-weight: var(--mantine-font-weight-regular);
   line-height: 1.6;
   background-color: var(--tern-subtle);
@@ -254,7 +254,7 @@
 
 .codeContent {
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
-  font-size: 13px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.929);
   line-height: 1.7;
   tab-size: 2;
 }

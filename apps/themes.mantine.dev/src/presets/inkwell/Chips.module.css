@@ -12,7 +12,7 @@
   padding: 0 var(--mantine-spacing-xs) 0 var(--mantine-spacing-3xs);
   border-radius: 1000px;
   background: var(--mantine-color-hover);
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-bright);
   white-space: nowrap;
@@ -83,7 +83,7 @@
 }
 
 .person {
-  --avatar-placeholder-fz: 10.5px;
+  --avatar-placeholder-fz: calc(var(--mantine-font-size-xs) * 0.875);
 
   flex: none;
 

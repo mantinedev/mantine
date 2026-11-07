@@ -44,7 +44,7 @@
 
 .title {
   @container preset (max-width: 480px) {
-    font-size: 18px;
+    font-size: var(--mantine-h4-font-size);
   }
 }
 

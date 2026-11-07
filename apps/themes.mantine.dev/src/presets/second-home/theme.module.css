@@ -72,7 +72,7 @@
 
   &:where([data-variant='dot']) {
     --badge-height: 22px;
-    --badge-fz: 11.5px;
+    --badge-fz: var(--mantine-font-size-xs);
     --badge-padding-x: 8px;
     --badge-dot-size: 6px;
     --badge-bd: 1px solid var(--mantine-color-default-border);
@@ -84,7 +84,7 @@
 
   &:where([data-circle]) {
     --badge-height: 20px;
-    --badge-fz: 11px;
+    --badge-fz: calc(var(--mantine-font-size-xs) * 0.917);
   }
 }
 
@@ -119,7 +119,7 @@
   height: 38px;
   padding-inline: 10px;
   border-radius: var(--mantine-radius-sm);
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-md) * 0.933);
 
   &:where(:not([data-with-color])) {
     color: var(--mantine-color-bright);
@@ -142,7 +142,7 @@
   gap: calc(var(--mantine-spacing-sm) * 1.2);
   padding: var(--mantine-spacing-sm) calc(var(--mantine-spacing-sm) * 1.2);
   border: 1px solid var(--mantine-color-default-border);
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-md) * 0.933);
   color: var(--mantine-color-bright);
 
   &:where([data-checked]) {

@@ -48,7 +48,7 @@
 }
 
 .where {
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-md) * 0.933);
   font-weight: var(--mantine-font-weight-medium);
 }
 
@@ -106,25 +106,24 @@
 .mast .wordmark {
   margin: 0;
   color: #fff;
-  font-size: 128px;
   line-height: 0.8;
 
   @container preset (max-width: 980px) {
-    font-size: 104px;
+    font-size: calc(var(--mantine-h1-font-size) * 0.813);
   }
 
   @container preset (max-width: 780px) {
-    font-size: 84px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.826);
   }
 
   @container preset (max-width: 520px) {
-    font-size: 60px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.304);
   }
 }
 
 .dates {
   font-family: var(--tw-font-display);
-  font-size: 30px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.364);
   font-weight: 800;
   line-height: 1;
   text-align: right;
@@ -133,12 +132,12 @@
     display: block;
     margin-top: var(--mantine-spacing-2xs);
     font-family: var(--mantine-font-family);
-    font-size: 14px;
+    font-size: calc(var(--mantine-font-size-md) * 0.933);
     font-weight: var(--mantine-font-weight-medium);
   }
 
   @container preset (max-width: 780px) {
-    font-size: 24px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.091);
   }
 
   @container preset (max-width: 520px) {
@@ -158,7 +157,7 @@
   border-radius: 999px;
   background: var(--tw-peach);
   color: var(--tw-peach-ink);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
 
   & i {

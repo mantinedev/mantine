@@ -37,7 +37,7 @@
 .badge {
   --badge-height-sm: 20px;
   --badge-height-md: 20px;
-  --badge-fz-sm: 11px;
+  --badge-fz-sm: calc(var(--mantine-font-size-xs) * 0.917);
   --badge-fz-md: var(--mantine-font-size-xs);
   --badge-padding-x-sm: 7px;
   --badge-padding-x-md: 7px;

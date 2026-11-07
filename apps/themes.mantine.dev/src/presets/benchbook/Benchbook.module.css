@@ -38,7 +38,7 @@
   color: var(--mantine-primary-color-contrast);
   font-family: var(--mantine-font-family-headings);
   font-weight: 600;
-  font-size: 21px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.875);
   line-height: 1;
 }
 
@@ -273,7 +273,6 @@
 }
 
 .recordTitle {
-  font-size: 30px;
   line-height: 1.1;
 }
 
@@ -535,7 +534,7 @@
   border-radius: 10px;
   background: var(--mantine-color-surface-muted);
   color: var(--mantine-primary-color-filled);
-  font-size: 11px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.917);
   font-weight: var(--mantine-font-weight-bold);
 }
 

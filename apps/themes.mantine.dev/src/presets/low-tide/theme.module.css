@@ -34,7 +34,7 @@
 }
 
 .alertTitle {
-  font-size: 16px;
+  font-size: calc(var(--mantine-font-size-lg) * 0.941);
   font-weight: var(--mantine-font-weight-bold);
 }
 

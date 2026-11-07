@@ -59,7 +59,7 @@
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.72);
   color: #fff;
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   line-height: 1.4;
   text-align: center;
 }
@@ -101,7 +101,7 @@
 
 .speed {
   padding: 0 var(--mantine-spacing-xs);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
 }
 
@@ -121,7 +121,7 @@
 }
 
 .time {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 

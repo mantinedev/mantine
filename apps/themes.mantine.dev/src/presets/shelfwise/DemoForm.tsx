@@ -27,9 +27,7 @@ export function DemoForm() {
     return (
       <div className={classes.form} role="status">
         <div className={classes.sent}>
-          <Title order={3} className={classes.sentTitle}>
-            Demo request sent
-          </Title>
+          <Title order={3}>Demo request sent</Title>
           <span>
             We’ll email you within one working day to pick a time. Have your stock list for{' '}
             {sentFor} ready to send.

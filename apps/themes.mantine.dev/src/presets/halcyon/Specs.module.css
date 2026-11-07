@@ -23,7 +23,7 @@
   }
 
   & dt {
-    font-size: 15px;
+    font-size: calc(var(--mantine-font-size-md) * 0.938);
     font-weight: var(--mantine-font-weight-medium);
   }
 
@@ -34,7 +34,7 @@
 
   & small {
     display: block;
-    font-size: 14px;
+    font-size: var(--mantine-font-size-sm);
     color: var(--mantine-color-text);
   }
 

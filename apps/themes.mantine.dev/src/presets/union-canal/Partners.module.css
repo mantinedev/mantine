@@ -58,13 +58,13 @@
 .lothian {
   & b {
     font-family: var(--uc-font-slab);
-    font-size: 19px;
+    font-size: calc(var(--mantine-h3-font-size) * 0.95);
     font-weight: 700;
   }
 
   & span span {
     display: block;
-    font-size: 13px;
+    font-size: calc(var(--mantine-h6-font-size) * 0.929);
     font-weight: 600;
     letter-spacing: 0.02em;
   }
@@ -72,35 +72,35 @@
 
 .council {
   & b {
-    font-size: 16px;
+    font-size: var(--mantine-h5-font-size);
     font-weight: 700;
     letter-spacing: -0.01em;
   }
 
   & span span {
     display: block;
-    font-size: 13px;
+    font-size: calc(var(--mantine-h6-font-size) * 0.929);
   }
 }
 
 .boatClub {
   & span span {
     display: block;
-    font-size: 12px;
+    font-size: calc(var(--mantine-h6-font-size) * 0.857);
     font-weight: 600;
     letter-spacing: 0.06em;
   }
 
   & b {
     font-family: var(--mantine-font-family-headings);
-    font-size: 18px;
+    font-size: var(--mantine-h4-font-size);
     font-weight: 400;
   }
 }
 
 .heritage {
   font-family: var(--uc-font-slab);
-  font-size: 16px;
+  font-size: var(--mantine-h5-font-size);
   font-style: italic;
   font-weight: 500;
 }

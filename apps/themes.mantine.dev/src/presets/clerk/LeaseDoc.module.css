@@ -32,7 +32,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
@@ -68,7 +68,7 @@
   background: var(--mantine-color-surface-panel);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   font-family: var(--clerk-font-doc);
-  font-size: 16px;
+  font-size: var(--mantine-font-size-lg);
   line-height: 1.58;
   color: var(--mantine-color-bright);
 
@@ -85,7 +85,7 @@
 .between {
   margin: var(--mantine-spacing-xs) 0 var(--mantine-spacing-lg);
   text-align: center;
-  font-size: 14.5px;
+  font-size: var(--mantine-font-size-md);
   font-style: italic;
   color: var(--mantine-color-text);
 }
@@ -159,7 +159,7 @@
     padding: 0 var(--mantine-spacing-xs);
     background: var(--mantine-color-surface-panel);
     font-family: var(--mantine-font-family);
-    font-size: 11px;
+    font-size: calc(var(--mantine-font-size-xs) * 0.917);
     line-height: 1.5;
     color: var(--mantine-color-dimmed);
   }

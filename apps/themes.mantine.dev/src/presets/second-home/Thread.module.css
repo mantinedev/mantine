@@ -162,7 +162,7 @@
 
 .safety {
   flex: none;
-  font-size: 13.5px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .safetyLead {
@@ -248,7 +248,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-2xs);
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
 
   &[data-seen] svg {
     color: var(--mantine-primary-color-filled);
@@ -304,7 +304,7 @@
   }
 
   & b {
-    font-size: 26px;
+    font-size: calc(var(--mantine-h1-font-size) * 1.182);
     font-weight: var(--mantine-font-weight-bold);
     letter-spacing: -0.02em;
     color: var(--mantine-color-bright);
@@ -313,7 +313,7 @@
 
 .offerNote {
   padding: 0 var(--mantine-spacing-md) calc(var(--mantine-spacing-sm) * 1.2);
-  font-size: 13.5px;
+  font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-bright);
 }
 
@@ -354,7 +354,7 @@
 }
 
 .money {
-  font-size: 16px;
+  font-size: calc(var(--mantine-font-size-lg) * 0.941);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
@@ -388,7 +388,7 @@
 }
 
 .fieldError {
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
 }
 

@@ -26,12 +26,12 @@
 .text {
   margin: 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: 30px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.25);
   line-height: 1.28;
   text-wrap: pretty;
 
   @container preset (max-width: 780px) {
-    font-size: 25px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.042);
   }
 }
 
@@ -46,7 +46,7 @@
     display: block;
     font-family: var(--mantine-font-family-headings);
     font-weight: 400;
-    font-size: 28px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.167);
     line-height: 1.1;
   }
 }
@@ -69,5 +69,5 @@
 .who .avatar > * {
   background: var(--sw-marigold);
   color: var(--sw-marigold-ink);
-  font-size: 20px;
+  font-size: calc(var(--mantine-font-size-xl) * 1.053);
 }

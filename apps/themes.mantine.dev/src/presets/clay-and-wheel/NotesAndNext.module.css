@@ -17,7 +17,7 @@
 }
 
 .title {
-  font-size: 19px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.056);
   line-height: 1.6;
 }
 

@@ -63,7 +63,7 @@
 }
 
 .badgeLabel {
-  font-size: 12px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.923);
   font-weight: var(--mantine-font-weight-bold);
   line-height: 1.5;
   text-transform: none;

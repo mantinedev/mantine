@@ -53,7 +53,7 @@
   padding: var(--mantine-spacing-md) var(--mantine-spacing-md) var(--mantine-spacing-sm);
 
   & b {
-    font-size: 13px;
+    font-size: var(--mantine-font-size-sm);
     font-weight: var(--mantine-font-weight-bold);
     color: var(--mantine-color-bright);
   }
@@ -145,7 +145,7 @@
 
 .answer {
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
-  font-size: 14.5px;
+  font-size: var(--mantine-font-size-md);
   line-height: 1.6;
 
   & p {
@@ -217,13 +217,13 @@
 }
 
 .riskTitle {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-md);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
 
 .fix {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
 
   & em {
     font-style: normal;
@@ -244,7 +244,7 @@
   background: var(--clerk-brass-wash);
   color: var(--clerk-brass-ink);
   font-family: var(--mantine-font-family);
-  font-size: 11px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.917);
   font-weight: 700;
   line-height: 1;
   vertical-align: 1px;
@@ -327,7 +327,7 @@
 
 .diff {
   font-family: var(--clerk-font-doc);
-  font-size: 16px;
+  font-size: var(--mantine-font-size-lg);
   line-height: 1.55;
   color: var(--mantine-color-bright);
 
@@ -514,7 +514,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
@@ -526,7 +526,7 @@
 
 .fileEmpty {
   padding: var(--mantine-spacing-sm);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .filesFoot {
@@ -553,7 +553,7 @@
 
 .modeTitle {
   display: block;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
@@ -567,7 +567,7 @@
 .composerNote {
   margin-top: var(--mantine-spacing-xs);
   text-align: center;
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .snackbarRoot[data-position] {

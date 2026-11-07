@@ -70,7 +70,7 @@
   margin-top: var(--mantine-spacing-sm);
 
   @container preset (max-width: 760px) {
-    font-size: 28px;
+    font-size: calc(var(--mantine-h1-font-size) * 0.824);
   }
 }
 
@@ -135,7 +135,7 @@
 
   & code {
     font-family: var(--mantine-font-family-monospace);
-    font-size: 13.5px;
+    font-size: var(--mantine-font-size-sm);
     font-weight: var(--mantine-font-weight-bold);
     color: var(--mantine-color-bright);
   }
@@ -144,7 +144,7 @@
 .required {
   --badge-height: 20px;
   --badge-padding-x: 6px;
-  --badge-fz: 11px;
+  --badge-fz: calc(var(--mantine-font-size-xs) * 0.917);
 
   min-width: max-content;
   margin-top: var(--mantine-spacing-2xs);
@@ -160,14 +160,14 @@
 .optional {
   display: inline-block;
   margin-top: var(--mantine-spacing-2xs);
-  font-size: 11px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.917);
   font-weight: var(--mantine-font-weight-medium);
-  line-height: 18px;
+  line-height: 1.636;
 }
 
 .ptype {
   font-family: var(--mantine-font-family-monospace);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-xs);
   white-space: nowrap;
 }
 

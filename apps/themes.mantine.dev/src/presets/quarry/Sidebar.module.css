@@ -30,7 +30,7 @@
 }
 
 .brandName {
-  font-size: 17px;
+  font-size: calc(var(--mantine-h4-font-size) * 0.944);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.01em;
@@ -38,7 +38,7 @@
 }
 
 .workspace {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .newQuestion {
@@ -59,7 +59,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs) var(--mantine-spacing-2xs);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 
@@ -106,13 +106,13 @@
 .sourceName {
   flex: 1;
   font-family: var(--mantine-font-family-monospace);
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
   color: var(--mantine-color-bright);
 }
 
 .sourceRows {
   font-family: var(--mantine-font-family-monospace);
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .schema {
@@ -130,12 +130,12 @@
 
   & b {
     font-family: var(--mantine-font-family-monospace);
-    font-size: 13px;
+    font-size: var(--mantine-font-size-sm);
     color: var(--mantine-color-bright);
   }
 
   & span {
-    font-size: 12px;
+    font-size: var(--mantine-font-size-xs);
   }
 }
 
@@ -149,18 +149,18 @@
     align-items: center;
     gap: var(--mantine-spacing-xs);
     padding: var(--mantine-spacing-2xs) var(--mantine-spacing-sm);
-    font-size: 12.5px;
+    font-size: calc(var(--mantine-font-size-sm) * 0.962);
   }
 
   & code {
     font-family: var(--mantine-font-family-monospace);
-    font-size: 12px;
+    font-size: var(--mantine-font-size-xs);
     color: var(--mantine-color-bright);
   }
 }
 
 .key {
-  font-size: 10.5px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.875);
   font-weight: 700;
   color: var(--mantine-primary-color-filled);
 }
@@ -172,7 +172,7 @@
   border: 1px solid var(--mantine-color-border);
   background: var(--quarry-surface-2);
   font-family: var(--mantine-font-family-monospace);
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .schemaFoot {
@@ -197,12 +197,12 @@
 
   & b {
     display: block;
-    font-size: 13px;
+    font-size: var(--mantine-font-size-sm);
     color: var(--mantine-color-bright);
   }
 
   & span {
-    font-size: 12px;
+    font-size: var(--mantine-font-size-xs);
   }
 }
 

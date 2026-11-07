@@ -38,11 +38,11 @@
   }
 
   @container preset (max-width: 760px) {
-    font-size: 44px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.294);
   }
 
   @container preset (max-width: 480px) {
-    font-size: 36px;
+    font-size: calc(var(--mantine-h2-font-size) * 1.059);
   }
 }
 
@@ -79,7 +79,7 @@
 
   & b {
     display: block;
-    font-size: 26px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.238);
     font-weight: 700;
     line-height: 1.1;
     color: var(--mantine-color-bright);
@@ -156,7 +156,7 @@
 
 .featuredTitle {
   @container preset (max-width: 980px) {
-    font-size: 28px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.824);
   }
 
   .featured:hover & {

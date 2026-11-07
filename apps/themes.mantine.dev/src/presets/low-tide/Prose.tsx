@@ -1,6 +1,6 @@
 import { IconInfoCircle } from '@tabler/icons-react';
 import { Accordion, Alert, Anchor, Paper, Table, ThemeIcon, Title } from '@mantine/core';
-import { contents, speciesCounts } from './data';
+import { contents, readingSizes, speciesCounts } from './data';
 import { TextSizeControl } from './ReaderTools';
 import { TideChart } from './TideChart';
 import classes from './Prose.module.css';
@@ -32,7 +32,11 @@ export function Prose({ readingSize, onReadingSizeChange }: ProseProps) {
   return (
     <div
       className={classes.prose}
-      style={{ '--lt-read-size': `${readingSize}px` } as React.CSSProperties}
+      style={
+        {
+          '--lt-read-size': readingSizes.find((size) => size.value === readingSize)?.readSize,
+        } as React.CSSProperties
+      }
     >
       <Accordion
         variant="contained"

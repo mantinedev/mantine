@@ -166,7 +166,7 @@
 
 .calNote {
   margin-top: var(--mantine-spacing-xs);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .tzRow {
@@ -292,7 +292,7 @@
   & b {
     font-family: var(--mantine-font-family-headings);
     font-weight: 400;
-    font-size: 34px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.81);
     line-height: 1;
     color: var(--mantine-color-bright);
   }
@@ -315,7 +315,7 @@
 }
 
 .confirmTitle {
-  font-size: 38px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.905);
   line-height: 1.05;
 }
 

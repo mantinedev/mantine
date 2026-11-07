@@ -51,14 +51,14 @@
 
 .time {
   font-family: var(--mantine-font-family-monospace);
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .appTag {
   padding: 1px 6px;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-xs);
-  font-size: 10.5px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.875);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
@@ -80,7 +80,7 @@
     border-radius: var(--mantine-radius-xs);
     background: var(--mantine-color-surface-muted);
     font-family: var(--mantine-font-family-monospace);
-    font-size: 12.5px;
+    font-size: var(--mantine-font-size-sm);
   }
 }
 
@@ -236,7 +236,7 @@
 }
 
 .fileMeta {
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .boards {
@@ -271,7 +271,7 @@
     gap: var(--mantine-spacing-3xs);
     padding: var(--mantine-spacing-3xs) var(--mantine-spacing-2xs);
     border-top: 1px solid var(--mantine-color-border);
-    font-size: 11.5px;
+    font-size: var(--mantine-font-size-xs);
   }
 
   & b {
@@ -319,7 +319,7 @@
 
   & > b {
     font-family: var(--mantine-font-family-monospace);
-    font-size: 12.5px;
+    font-size: var(--mantine-font-size-sm);
     color: var(--mantine-color-bright);
   }
 
@@ -344,7 +344,7 @@
 
 .pollFoot {
   margin-top: var(--mantine-spacing-xs);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 }
 
 .avatar {

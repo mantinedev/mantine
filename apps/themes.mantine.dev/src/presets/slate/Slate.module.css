@@ -106,7 +106,7 @@
 
   & p {
     margin: 2px 0 0;
-    font-size: 13.5px;
+    font-size: var(--mantine-font-size-md);
   }
 
   @container preset (max-width: 480px) {
@@ -148,7 +148,7 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm) var(--slate-gutter) var(--mantine-spacing-2xs);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-semibold);
   color: var(--mantine-color-bright);
 
@@ -185,7 +185,7 @@
   gap: var(--mantine-spacing-xs);
   height: 22px;
   padding: var(--mantine-spacing-3xs) var(--slate-gutter) 0;
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 
   & b {
     font-weight: var(--mantine-font-weight-semibold);
@@ -270,11 +270,11 @@
   height: 56px;
   padding: 0 var(--mantine-spacing-sm) 0 var(--mantine-spacing-md);
   border-bottom: 1px solid var(--mantine-color-border);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 
   & b {
     display: block;
-    font-size: 15px;
+    font-size: var(--mantine-h3-font-size);
     line-height: 1.2;
     color: var(--mantine-color-bright);
   }

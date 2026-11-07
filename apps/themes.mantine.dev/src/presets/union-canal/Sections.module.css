@@ -22,12 +22,12 @@
 
   & h2 {
     @container preset (max-width: 780px) {
-      font-size: 34px;
+      font-size: calc(var(--mantine-h2-font-size) * 0.85);
     }
   }
 
   & p {
     margin: var(--mantine-spacing-sm) 0 0;
-    font-size: 18px;
+    font-size: calc(var(--mantine-font-size-md) * 1.059);
   }
 }

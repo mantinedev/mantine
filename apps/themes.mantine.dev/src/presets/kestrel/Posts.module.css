@@ -40,7 +40,7 @@
 }
 
 .count {
-  font-size: 12px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.923);
   font-variant-numeric: tabular-nums;
 }
 
@@ -137,7 +137,7 @@
 
 .excerpt {
   margin-top: calc(var(--mantine-spacing-sm) / 2);
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   line-height: 1.55;
 
   .posts[data-view='grid'] & {
@@ -162,10 +162,10 @@
 }
 
 .by .byAvatar {
-  --avatar-placeholder-fz: 10px;
+  --avatar-placeholder-fz: calc(var(--mantine-font-size-xs) * 0.769);
 
   & > * {
-    font-size: 10px;
+    font-size: calc(var(--mantine-font-size-xs) * 0.769);
   }
 }
 
@@ -212,7 +212,7 @@
   padding: var(--mantine-spacing-2xl) 0;
 
   & b {
-    font-size: 20px;
+    font-size: calc(var(--mantine-h3-font-size) * 0.952);
     color: var(--mantine-color-bright);
   }
 }

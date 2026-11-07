@@ -53,6 +53,6 @@
 
 .status {
   font-family: var(--mantine-font-family-monospace);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   color: #7fd6a0;
 }

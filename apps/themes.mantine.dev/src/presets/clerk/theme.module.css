@@ -52,7 +52,7 @@
 }
 
 .avatarPlaceholder {
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
 }
 
@@ -70,7 +70,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--clerk-tone);
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-medium);
   line-height: 1.5;
 
@@ -194,7 +194,7 @@
 }
 
 .navLinkLabel {
-  font-size: 13.5px;
+  font-size: var(--mantine-font-size-md);
   font-weight: var(--mantine-font-weight-bold);
   line-height: 1.5;
   color: var(--mantine-color-bright);

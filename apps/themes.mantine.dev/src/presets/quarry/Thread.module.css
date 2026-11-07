@@ -3,11 +3,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--mantine-spacing-md);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
 
   & b {
     font-family: var(--mantine-font-family-monospace);
-    font-size: 12.5px;
+    font-size: calc(var(--mantine-font-size-sm) * 0.962);
     font-weight: var(--mantine-font-weight-bold);
     color: var(--mantine-color-bright);
   }

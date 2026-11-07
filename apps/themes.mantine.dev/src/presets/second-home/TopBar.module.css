@@ -13,7 +13,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  font-size: 18px;
+  font-size: var(--mantine-h4-font-size);
   font-weight: var(--mantine-font-weight-bold);
   letter-spacing: -0.01em;
   color: var(--mantine-color-bright);

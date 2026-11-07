@@ -12,19 +12,19 @@
 }
 
 .title {
-  font-size: 14px;
+  font-size: var(--mantine-h6-font-size);
   font-weight: 700;
   color: var(--mantine-color-bright);
 }
 
 .sub {
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
 }
 
 .legend {
   display: flex;
   gap: var(--mantine-spacing-md);
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
 
   & span {
     display: inline-flex;
@@ -70,7 +70,7 @@
 .tooltip {
   min-width: 150px;
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  font-size: 12.5px;
+  font-size: calc(var(--mantine-font-size-sm) * 0.962);
   font-variant-numeric: tabular-nums;
 
   & b {

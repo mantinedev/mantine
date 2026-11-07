@@ -64,7 +64,7 @@
   background: var(--tw-peach);
   color: var(--tw-peach-ink);
   font-family: var(--tw-font-display);
-  font-size: 16px;
+  font-size: var(--mantine-h5-font-size);
   font-weight: 900;
 }
 
@@ -75,7 +75,7 @@
   right: 10px;
   bottom: 8px;
   font-family: var(--tw-font-display);
-  font-size: 27px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.227);
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: 0.01em;
@@ -85,14 +85,14 @@
     display: block;
     margin-top: var(--mantine-spacing-2xs);
     font-family: var(--mantine-font-family);
-    font-size: 12px;
+    font-size: var(--mantine-font-size-xs);
     font-weight: var(--mantine-font-weight-medium);
     letter-spacing: 0;
     text-transform: none;
   }
 
   @container preset (max-width: 980px) {
-    font-size: 23px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.045);
   }
 }
 
@@ -104,7 +104,7 @@
     right: 8px;
     transform: translateY(-50%);
     font-family: var(--tw-font-display);
-    font-size: 26px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.182);
     font-weight: 800;
     line-height: 1;
     color: var(--mantine-color-bright);
@@ -113,7 +113,7 @@
 
   & small {
     margin-left: 1px;
-    font-size: 13px;
+    font-size: var(--mantine-font-size-sm);
     font-weight: 700;
     vertical-align: top;
   }
@@ -202,7 +202,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-text);
   font-variant-numeric: tabular-nums;
@@ -219,31 +219,31 @@
 .setName {
   margin-top: 3px;
   font-family: var(--tw-font-display);
-  font-size: 19px;
+  font-size: calc(var(--mantine-h4-font-size) * 1.056);
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: 0.01em;
   text-transform: uppercase;
 
   .set[data-head] & {
-    font-size: 30px;
+    font-size: calc(var(--mantine-h3-font-size) * 1.364);
     font-weight: 900;
   }
 
   .set[data-compact] & {
     margin-top: 0;
-    font-size: 16px;
+    font-size: var(--mantine-h5-font-size);
   }
 
   @container preset (max-width: 980px) {
-    font-size: 17px;
+    font-size: calc(var(--mantine-h4-font-size) * 0.944);
 
     .set[data-head] & {
-      font-size: 25px;
+      font-size: calc(var(--mantine-h3-font-size) * 1.136);
     }
 
     .set[data-compact] & {
-      font-size: 16px;
+      font-size: var(--mantine-h5-font-size);
     }
   }
 }
@@ -253,7 +253,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: calc(var(--mantine-font-size-xs) * 0.917);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--tw-clash);
 
@@ -312,7 +312,7 @@
     background: var(--tw-now);
     color: var(--tw-peach-ink);
     font-family: var(--tw-font-display);
-    font-size: 16px;
+    font-size: var(--mantine-h5-font-size);
     font-weight: 900;
   }
 }
@@ -322,7 +322,7 @@
   flex-wrap: wrap;
   gap: calc(var(--mantine-spacing-sm) * 1.5);
   margin-top: var(--mantine-spacing-sm);
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
 
   & span {
     display: inline-flex;
@@ -374,7 +374,7 @@
 
 .popTitle {
   padding-right: 32px;
-  font-size: 30px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.364);
   line-height: 0.95;
 }
 
@@ -383,7 +383,7 @@
   grid-template-columns: auto 1fr;
   gap: 3px var(--mantine-spacing-xs);
   margin: var(--mantine-spacing-xs) 0 0;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-sm);
 
   & dt {
     font-weight: var(--mantine-font-weight-medium);
@@ -398,7 +398,7 @@
 
 .popLabel {
   margin-top: var(--mantine-spacing-sm);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-medium);
 }
 

@@ -31,7 +31,7 @@
   flex: none;
   text-decoration: none;
   white-space: nowrap;
-  font-size: 18px;
+  font-size: var(--mantine-h4-font-size);
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--mantine-color-bright);

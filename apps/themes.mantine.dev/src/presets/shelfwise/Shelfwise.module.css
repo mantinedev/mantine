@@ -52,7 +52,7 @@
 
 .shop {
   font-family: var(--mantine-font-family-headings);
-  font-size: 19px;
+  font-size: calc(var(--mantine-h4-font-size) * 1.056);
   white-space: nowrap;
   color: var(--mantine-color-bright);
 
@@ -70,11 +70,11 @@
 
 .sectionHead .sectionTitle {
   @container preset (max-width: 780px) {
-    font-size: 34px;
+    font-size: calc(var(--mantine-h2-font-size) * 0.85);
   }
 }
 
 .sectionDescription {
   margin-top: var(--mantine-spacing-sm);
-  font-size: 18px;
+  font-size: calc(var(--mantine-font-size-xl) * 0.947);
 }

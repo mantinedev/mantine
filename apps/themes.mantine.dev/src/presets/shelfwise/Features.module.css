@@ -83,14 +83,14 @@
 }
 
 .tabTitle {
-  font-size: 17px;
+  font-size: var(--mantine-font-size-lg);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
 
 .tabDescription {
   display: none;
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
 
   .tab[data-active] & {
     display: block;
@@ -177,7 +177,7 @@
 }
 
 .rowSub {
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 

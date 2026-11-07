@@ -24,9 +24,9 @@ import {
 import { shouldUseBrandHover } from '../brand-hover';
 import classes from './theme.module.css';
 
-const BUTTON_SIZES: Record<string, { height: number; px: number; fz: number }> = {
-  sm: { height: 38, px: 14, fz: 15 },
-  md: { height: 46, px: 20, fz: 16 },
+const BUTTON_SIZES: Record<string, { height: number; px: number; fz: string }> = {
+  sm: { height: 38, px: 14, fz: 'var(--mantine-font-size-sm)' },
+  md: { height: 46, px: 20, fz: 'calc(var(--mantine-font-size-sm) * 1.067)' },
 };
 
 export const theme = createTheme({
@@ -127,7 +127,7 @@ export const theme = createTheme({
             ? {
                 '--button-height': rem(size.height),
                 '--button-padding-x': rem(size.px),
-                '--button-fz': rem(size.fz),
+                '--button-fz': size.fz,
               }
             : {},
         };
@@ -136,7 +136,9 @@ export const theme = createTheme({
 
     Input: Input.extend({
       classNames: { input: classes.input },
-      vars: () => ({ wrapper: { '--input-height': rem(46), '--input-fz': rem(17) } }),
+      vars: () => ({
+        wrapper: { '--input-height': rem(46), '--input-fz': 'var(--mantine-font-size-md)' },
+      }),
     }),
 
     InputWrapper: InputWrapper.extend({

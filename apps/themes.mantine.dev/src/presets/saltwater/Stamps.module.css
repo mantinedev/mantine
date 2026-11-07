@@ -84,7 +84,7 @@
   background: rgba(255, 255, 255, 0.92);
   color: var(--sw-paper-ink);
   font-family: var(--mantine-font-family-headings);
-  font-size: 13px;
+  font-size: calc(var(--mantine-font-size-xs) * 1.083);
   font-weight: 800;
 }
 
@@ -98,13 +98,13 @@
 
   & b {
     font-family: var(--mantine-font-family-headings);
-    font-size: 14px;
+    font-size: var(--mantine-font-size-sm);
     font-weight: 700;
     letter-spacing: -0.01em;
   }
 
   & span {
-    font-size: 12px;
+    font-size: var(--mantine-font-size-xs);
     font-style: italic;
   }
 }
@@ -141,7 +141,7 @@
   align-items: center;
   gap: var(--mantine-spacing-xs);
   margin-top: var(--mantine-spacing-sm);
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 
@@ -153,5 +153,5 @@
 .note {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: calc(var(--mantine-font-size-xs) * 1.083);
 }

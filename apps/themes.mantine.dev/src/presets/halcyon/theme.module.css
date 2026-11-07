@@ -27,7 +27,7 @@
 .indicator {
   height: 20px;
   padding-inline: 5px;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--mantine-primary-color-contrast);
@@ -71,7 +71,7 @@
 }
 
 .th {
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
   vertical-align: top;
@@ -100,7 +100,7 @@
 
 .accordionLabel {
   padding-block: calc(var(--mantine-spacing-md) * 1.1);
-  font-size: 19px;
+  font-size: calc(var(--mantine-font-size-lg) * 1.056);
   font-weight: var(--mantine-font-weight-medium);
   line-height: 1.6;
   color: var(--mantine-color-bright);
@@ -118,7 +118,7 @@
 
 .accordionContent {
   padding: 0 calc(var(--mantine-spacing-md) * 1.9) calc(var(--mantine-spacing-md) * 1.1) 0;
-  font-size: 17px;
+  font-size: calc(var(--mantine-font-size-lg) * 0.944);
   line-height: 1.6;
 }
 
@@ -145,7 +145,7 @@
 }
 
 .drawerTitle {
-  font-size: 22px;
+  font-size: calc(var(--mantine-h3-font-size) * 1.048);
   font-weight: var(--mantine-font-weight-medium);
   line-height: 1.3;
   color: var(--mantine-color-bright);

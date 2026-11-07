@@ -26,7 +26,10 @@ import classes from './theme.module.css';
 
 const CONTROL_HEIGHTS: Record<string, number> = { xs: 36, sm: 44 };
 const CONTROL_PADDING: Record<string, number> = { xs: 14, sm: 20 };
-const CONTROL_FONT_SIZES: Record<string, number> = { xs: 14, sm: 15 };
+const CONTROL_FONT_SIZES: Record<string, string> = {
+  xs: 'var(--mantine-font-size-sm)',
+  sm: 'calc(var(--mantine-font-size-md) * 0.938)',
+};
 
 function controlSize(size: unknown) {
   return typeof size === 'string' ? size : size === undefined ? 'sm' : '';
@@ -137,7 +140,7 @@ export const theme = createTheme({
           root: {
             '--button-height': CONTROL_HEIGHTS[size] ? rem(CONTROL_HEIGHTS[size]) : undefined,
             '--button-padding-x': CONTROL_PADDING[size] ? rem(CONTROL_PADDING[size]) : undefined,
-            '--button-fz': CONTROL_FONT_SIZES[size] ? rem(CONTROL_FONT_SIZES[size]) : undefined,
+            '--button-fz': CONTROL_FONT_SIZES[size],
             '--button-color': primaryContrast(props.variant, props.color),
           },
         };

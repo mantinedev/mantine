@@ -68,13 +68,13 @@
 }
 
 .scrubLabel {
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }
 
 .readout {
-  font-size: 14px;
+  font-size: var(--mantine-font-size-sm);
   font-variant-numeric: tabular-nums;
 
   & b {
@@ -90,6 +90,6 @@
 .ticks {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   font-variant-numeric: tabular-nums;
 }

@@ -15,7 +15,7 @@
 }
 
 .avatar {
-  --fh-avatar-fz: 13px;
+  --fh-avatar-fz: var(--mantine-font-size-sm);
 }
 
 .headText {

@@ -175,11 +175,11 @@ function Festival() {
       />
 
       <footer className={classes.footer}>
-        <Text size="sm" fz={12.5}>
+        <Text size="sm">
           <b>Tidewrack</b> is a fictional festival. Acts, times and the site are made up for this
           mockup.
         </Text>
-        <Text size="sm" fz={12.5}>
+        <Text size="sm">
           Photos from Wikimedia Commons: open-air stage by Gortyna (CC BY-SA 4.0); stage lights by
           Tadeáš Bednarz (CC BY-SA 4.0); fire performance by Artem Kavalerov (CC0); Cheswick dunes
           by Richard West (CC BY-SA 2.0); dune sunset by M.Fitzsimmons (CC BY-SA 3.0).

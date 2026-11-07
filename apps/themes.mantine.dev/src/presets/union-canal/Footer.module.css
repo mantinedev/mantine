@@ -42,7 +42,7 @@
 
 .root .logo {
   font-family: var(--uc-font-slab);
-  font-size: 18px;
+  font-size: var(--mantine-h4-font-size);
   font-weight: 700;
   line-height: 1.05;
 }
@@ -66,7 +66,7 @@
 .credits {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--mantine-font-size-xs);
 
   & a {
     text-decoration: underline;
@@ -82,5 +82,5 @@
   gap: var(--mantine-spacing-sm);
   padding-top: var(--mantine-spacing-md);
   border-top: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 14px;
+  font-size: calc(var(--mantine-font-size-xs) * 1.077);
 }

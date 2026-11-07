@@ -13,7 +13,7 @@
 .nav {
   display: flex;
   gap: var(--mantine-spacing-lg);
-  font-size: 15px;
+  font-size: calc(var(--mantine-font-size-sm) * 1.071);
   font-weight: var(--mantine-font-weight-medium);
 
   & a {

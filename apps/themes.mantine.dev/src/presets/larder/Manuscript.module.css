@@ -87,14 +87,14 @@
 }
 
 .titleField {
-  font-size: 38px;
+  font-size: calc(var(--mantine-h4-font-size) * 2.111);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.015em;
   color: var(--mantine-color-bright);
 
   @container preset (max-width: 760px) {
-    font-size: 32px;
+    font-size: calc(var(--mantine-h4-font-size) * 1.778);
   }
 }
 
@@ -103,7 +103,7 @@
 }
 
 .standfirst {
-  font-size: 20px;
+  font-size: calc(var(--mantine-font-size-xl) * 1.111);
   font-style: italic;
   line-height: 1.45;
   color: var(--mantine-color-text);
@@ -139,7 +139,7 @@
   & h2 {
     margin: 1.4em 0 0.5em;
     font-family: var(--larder-font-serif);
-    font-size: 24px;
+    font-size: calc(var(--mantine-h4-font-size) * 1.333);
     line-height: 1.2;
     color: var(--mantine-color-bright);
   }
@@ -148,7 +148,7 @@
     margin: 1.2em 0;
     padding-inline-start: var(--mantine-spacing-md);
     border-inline-start: 3px solid var(--mantine-primary-color-filled);
-    font-size: 21px;
+    font-size: calc(var(--mantine-h4-font-size) * 1.167);
     font-style: italic;
     line-height: 1.45;
     color: var(--mantine-color-bright);

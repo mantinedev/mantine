@@ -23,7 +23,7 @@
 }
 
 .demo .title {
-  font-size: 38px;
+  font-size: calc(var(--mantine-h2-font-size) * 0.95);
   color: inherit;
 }
 
@@ -48,8 +48,4 @@
   flex-direction: column;
   gap: calc(var(--mantine-spacing-sm) / 2);
   padding: var(--mantine-spacing-xs) 0;
-}
-
-.sentTitle {
-  font-size: 24px;
 }

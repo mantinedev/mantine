@@ -46,7 +46,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--mantine-spacing-2xs);
-  font-size: 12.5px;
+  font-size: var(--mantine-font-size-sm);
 
   & b {
     font-size: var(--mantine-font-size-sm);
