@@ -52,7 +52,12 @@ export function resolveFontStack(family: string | null, fonts: Map<string, Googl
   return font ? getFontStack(font.family, font) : undefined;
 }
 
-export function getGoogleFontsUrl(fonts: GoogleFont[]) {
+/**
+ * Returns Google Fonts stylesheet URL for the given fonts.
+ * `text` limits the font files to its characters. Subsets always request the same weights as the full font:
+ * a subset with other weights is selected over the full font and characters missing from it fall back to another font.
+ */
+export function getGoogleFontsUrl(fonts: GoogleFont[], text?: string) {
   if (fonts.length === 0) {
     return null;
   }
@@ -60,6 +65,7 @@ export function getGoogleFontsUrl(fonts: GoogleFont[]) {
   const query = fonts
     .map((font) => `family=${encodeURIComponent(font.family)}:wght@${font.weights}`)
     .join('&');
+  const subset = text ? `&text=${encodeURIComponent(text)}` : '';
 
-  return `https://fonts.googleapis.com/css2?${query}&display=swap`;
+  return `https://fonts.googleapis.com/css2?${query}${subset}&display=swap`;
 }

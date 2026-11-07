@@ -12,6 +12,7 @@ import {
 } from '@mantine/core';
 import {
   getFontStack,
+  getGoogleFontsUrl,
   type GoogleFont,
   loadGoogleFonts,
   SYSTEM_FONT,
@@ -59,20 +60,8 @@ interface FontOption {
   font?: GoogleFont;
 }
 
-function getPreviewWeight(weights: string) {
-  if (weights.includes('..')) {
-    const [min, max] = weights.split('..').map(Number);
-    return min <= 400 && max >= 400 ? 400 : min;
-  }
-
-  const list = weights.split(';').map(Number);
-  return list.includes(400) ? 400 : list[0];
-}
-
 function getPreviewUrl(font: GoogleFont) {
-  const family = encodeURIComponent(font.family);
-  const text = encodeURIComponent(font.family);
-  return `https://fonts.googleapis.com/css2?family=${family}:wght@${getPreviewWeight(font.weights)}&text=${text}&display=swap`;
+  return getGoogleFontsUrl([font], font.family);
 }
 
 function getOptionFamily(option: FontOption | undefined) {
