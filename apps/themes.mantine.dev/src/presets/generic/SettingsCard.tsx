@@ -92,7 +92,6 @@ export function SettingsCard() {
           </Text>
           <Slider
             defaultValue={6}
-            styles={{ thumb: { backgroundColor: 'var(--mantine-color-body)' } }}
             min={1}
             max={12}
             marks={[
