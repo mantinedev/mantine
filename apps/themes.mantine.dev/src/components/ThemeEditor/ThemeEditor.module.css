@@ -10,6 +10,7 @@
 }
 
 .tab {
+  height: 60px;
   justify-content: center;
   font-weight: var(--mantine-font-weight-medium);
 }
