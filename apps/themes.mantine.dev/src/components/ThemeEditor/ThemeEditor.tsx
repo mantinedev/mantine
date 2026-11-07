@@ -28,15 +28,16 @@ export function ThemeEditor() {
               root: classes.tabs,
               list: classes.tabsList,
               tab: classes.tab,
+              tabSection: classes.tabSection,
               tabLabel: classes.tabLabel,
               panel: classes.tabsPanel,
             }}
           >
             <Tabs.List grow>
-              <Tabs.Tab value="editor" leftSection={<IconAdjustments size={16} stroke={1.5} />}>
+              <Tabs.Tab value="editor" leftSection={<IconAdjustments size={20} stroke={1.5} />}>
                 Editor
               </Tabs.Tab>
-              <Tabs.Tab value="code" leftSection={<IconCode size={16} stroke={1.5} />}>
+              <Tabs.Tab value="code" leftSection={<IconCode size={20} stroke={1.5} />}>
                 Code
               </Tabs.Tab>
             </Tabs.List>

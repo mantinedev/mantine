@@ -45,6 +45,10 @@
   font-weight: var(--mantine-font-weight-medium);
 }
 
+.sidebarTabSection {
+  margin-inline-end: var(--mantine-spacing-sm);
+}
+
 .sidebarTabLabel {
   flex: 0 0 auto;
 }

@@ -19,6 +19,10 @@
   font-weight: var(--mantine-font-weight-medium);
 }
 
+.tabSection {
+  margin-inline-end: var(--mantine-spacing-sm);
+}
+
 .tabLabel {
   flex: 0 0 auto;
 }

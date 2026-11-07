@@ -13,7 +13,7 @@ import {
   SYSTEM_FONT,
   SYSTEM_MONO_FONT,
 } from '@/preview';
-import { DraftNumberInput, ScaleControl } from '../EditorSidebar/controls';
+import { ScaleControl } from '../EditorSidebar/controls';
 import { FontPicker } from '../FontPicker';
 import {
   DEFAULT_TYPOGRAPHY_STATE,
@@ -117,19 +117,25 @@ function Section({ title, action, children }: SectionProps) {
 
 interface WeightSelectProps {
   label: string;
-  value: number;
+  value: number | null;
+  placeholder?: string;
   onChange: (value: number) => void;
+
+  /** Called when the value is cleared, the select is not clearable if not set */
+  onClear?: () => void;
 }
 
-function WeightSelect({ label, value, onChange }: WeightSelectProps) {
+function WeightSelect({ label, value, placeholder, onChange, onClear }: WeightSelectProps) {
   return (
     <Select
       label={label}
       size="xs"
       data={FONT_WEIGHTS}
-      value={String(value)}
-      onChange={(next) => next && onChange(Number(next))}
-      allowDeselect={false}
+      value={value === null ? null : String(value)}
+      placeholder={placeholder}
+      onChange={(next) => (next ? onChange(Number(next)) : onClear?.())}
+      clearable={!!onClear}
+      allowDeselect={!!onClear}
       comboboxProps={{ withinPortal: false }}
     />
   );
@@ -290,15 +296,11 @@ export function TypographyControls({ state, onChange, onReset }: TypographyContr
           </Text>
           <SimpleGrid cols={3} spacing="xs" verticalSpacing="xs">
             {HEADING_KEYS.map((key) => (
-              <DraftNumberInput
+              <WeightSelect
                 key={key}
-                size="xs"
                 label={key}
                 value={state.headings[key].weight}
                 placeholder={String(state.headingsWeight)}
-                min={100}
-                max={900}
-                step={100}
                 onChange={(weight) => setHeading(key, { weight })}
                 onClear={() => setHeading(key, { weight: null })}
               />

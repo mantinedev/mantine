@@ -236,15 +236,16 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
             root: classes.sidebarTabs,
             list: classes.sidebarTabsList,
             tab: classes.sidebarTab,
+            tabSection: classes.sidebarTabSection,
             tabLabel: classes.sidebarTabLabel,
             panel: classes.sidebarPanel,
           }}
         >
           <Tabs.List grow>
-            <Tabs.Tab value="editor" leftSection={<IconAdjustments size={16} stroke={1.5} />}>
+            <Tabs.Tab value="editor" leftSection={<IconAdjustments size={20} stroke={1.5} />}>
               Editor
             </Tabs.Tab>
-            <Tabs.Tab value="code" leftSection={<IconCode size={16} stroke={1.5} />}>
+            <Tabs.Tab value="code" leftSection={<IconCode size={20} stroke={1.5} />}>
               Code
             </Tabs.Tab>
           </Tabs.List>
