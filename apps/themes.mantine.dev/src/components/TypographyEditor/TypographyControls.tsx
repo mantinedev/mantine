@@ -25,6 +25,7 @@ import {
   type TypographyState,
 } from './params';
 import { getTypeScaleSizes, matchTypeScale, TYPE_SCALE_RATIOS } from './theme';
+import { TypographyPresets } from './TypographyPresets';
 import classes from './TypographyEditor.module.css';
 
 const CUSTOM_SCALE = 'custom';
@@ -167,7 +168,7 @@ export function TypographyControls({ state, onChange, onReset }: TypographyContr
   return (
     <Stack gap="xl">
       <Section
-        title="Fonts"
+        title="Presets"
         action={
           !isDefaultTypographyState(state) && (
             <Button variant="default" size="compact-xs" onClick={onReset}>
@@ -176,6 +177,10 @@ export function TypographyControls({ state, onChange, onReset }: TypographyContr
           )
         }
       >
+        <TypographyPresets state={state} onSelect={onChange} />
+      </Section>
+
+      <Section title="Fonts">
         <FontPicker
           label="Body font"
           defaultFamily={SYSTEM_FONT}
