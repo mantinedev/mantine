@@ -1,21 +1,41 @@
 'use client';
 
 import React, { useMemo, useRef } from 'react';
+import { IconCheck, IconHeart, IconHome, IconPalette, IconSettings } from '@tabler/icons-react';
 import {
+  ActionIcon,
   Alert,
+  Anchor,
+  Avatar,
+  Badge,
+  Blockquote,
+  Button,
   Checkbox,
   Chip,
   createTheme,
+  Divider,
+  Group,
+  Indicator,
+  Loader,
   type MantineColorShade,
   type MantineColorsTuple,
   MantineProvider,
+  NavLink,
+  Notification,
   Pagination,
   Progress,
   Radio,
+  RingProgress,
+  SegmentedControl,
+  SimpleGrid,
   Slider,
+  Stepper,
   Switch,
   Tabs,
   Text,
+  ThemeIcon,
+  Timeline,
+  Toggle,
   useComputedColorScheme,
   useMantineTheme,
   virtualColor,
@@ -53,6 +73,25 @@ function VariantsPreview({ color }: { color: string }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+interface PreviewBlockProps {
+  title: string;
+
+  /** `wide` spans two columns when the grid has them, `wide-lg` only in the three columns layout, `full` spans the whole row */
+  span?: 'wide' | 'wide-lg' | 'full';
+  children: React.ReactNode;
+}
+
+function PreviewBlock({ title, span, children }: PreviewBlockProps) {
+  return (
+    <div className={classes.previewBlock} data-span={span}>
+      <Text size="sm" className={classes.previewTitle}>
+        {title}
+      </Text>
+      {children}
     </div>
   );
 }
@@ -99,54 +138,140 @@ export function ComponentsPreview({ name, light, dark }: ComponentsPreviewProps)
       >
         <VariantsPreview color={name} />
 
-        <div className={classes.previewGroup}>
-          <div className={classes.previewBlock}>
-            <Text size="sm" className={classes.previewTitle}>
-              Inputs
-            </Text>
-            <div className={classes.previewGroup} style={{ marginTop: 0 }}>
+        <Divider my="xl" />
+
+        <div className={classes.previewGrid}>
+          <PreviewBlock title="Buttons and badges">
+            <Group gap="xs">
+              <Button>Save</Button>
+              <ActionIcon size="lg" aria-label="Like">
+                <IconHeart size={18} />
+              </ActionIcon>
+              <Badge>New</Badge>
+              <Badge variant="dot">Online</Badge>
+            </Group>
+          </PreviewBlock>
+
+          <PreviewBlock title="Inputs">
+            <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
               <Checkbox defaultChecked label="Checkbox" />
               <Switch defaultChecked label="Switch" />
               <Radio defaultChecked label="Radio" readOnly />
               <Chip defaultChecked>Chip</Chip>
-            </div>
-          </div>
+            </SimpleGrid>
+          </PreviewBlock>
 
-          <div className={classes.previewBlock}>
-            <Text size="sm" className={classes.previewTitle}>
-              Slider and progress
-            </Text>
+          <PreviewBlock title="Segmented control">
+            <SegmentedControl
+              color={name}
+              fullWidth
+              data={['Day', 'Week', 'Month']}
+              defaultValue="Week"
+            />
+          </PreviewBlock>
+
+          <PreviewBlock title="Slider and progress">
             <Slider defaultValue={40} thumbLabel="Preview slider" mb="md" />
             <Progress value={65} />
-          </div>
+          </PreviewBlock>
 
-          <div className={classes.previewBlock}>
-            <Text size="sm" className={classes.previewTitle}>
-              Tabs
-            </Text>
-            <Tabs defaultValue="first">
+          <PreviewBlock title="Tabs">
+            <Tabs defaultValue="overview">
               <Tabs.List>
-                <Tabs.Tab value="first">Overview</Tabs.Tab>
-                <Tabs.Tab value="second">Activity</Tabs.Tab>
-                <Tabs.Tab value="third">Settings</Tabs.Tab>
+                <Tabs.Tab value="overview">Overview</Tabs.Tab>
+                <Tabs.Tab value="activity">Activity</Tabs.Tab>
+                <Tabs.Tab value="files">Files</Tabs.Tab>
               </Tabs.List>
             </Tabs>
-          </div>
+          </PreviewBlock>
 
-          <div className={classes.previewBlock}>
-            <Text size="sm" className={classes.previewTitle}>
-              Pagination
-            </Text>
-            <Pagination total={5} defaultValue={2} />
-          </div>
+          <PreviewBlock title="Pagination">
+            <Pagination total={5} defaultValue={2} size="sm" />
+          </PreviewBlock>
 
-          <div className={classes.previewBlock}>
-            <Alert title="Palette ready">
+          <PreviewBlock title="Stepper" span="wide">
+            <Stepper active={1} size="sm">
+              <Stepper.Step label="Account" />
+              <Stepper.Step label="Verify" />
+              <Stepper.Step label="Done" />
+            </Stepper>
+          </PreviewBlock>
+
+          <PreviewBlock title="Toggle">
+            <Group gap={4}>
+              <Toggle active aria-label="Bold">
+                B
+              </Toggle>
+              <Toggle aria-label="Italic">I</Toggle>
+              <Toggle active aria-label="Underline">
+                U
+              </Toggle>
+            </Group>
+          </PreviewBlock>
+
+          <PreviewBlock title="Timeline">
+            <Timeline active={1} bulletSize={18} lineWidth={2}>
+              <Timeline.Item title="Palette created">
+                <Text size="xs">Base color picked</Text>
+              </Timeline.Item>
+              <Timeline.Item title="Shades adjusted">
+                <Text size="xs">Lightest and darkest set</Text>
+              </Timeline.Item>
+              <Timeline.Item title="Theme exported">
+                <Text size="xs">Waiting for review</Text>
+              </Timeline.Item>
+            </Timeline>
+          </PreviewBlock>
+
+          <PreviewBlock title="Navigation">
+            <NavLink variant="rail" label="Dashboard" leftSection={<IconHome size={16} />} />
+            <NavLink
+              variant="rail"
+              label="Palettes"
+              active
+              leftSection={<IconPalette size={16} />}
+            />
+            <NavLink variant="rail" label="Settings" leftSection={<IconSettings size={16} />} />
+          </PreviewBlock>
+
+          <PreviewBlock title="Indicators">
+            <Group gap="lg">
+              <Loader size="sm" />
+              <ThemeIcon size="lg" radius="xl">
+                <IconPalette size={18} />
+              </ThemeIcon>
+              <Indicator color={name} offset={4}>
+                <Avatar color={name} variant="light" radius="xl">
+                  MT
+                </Avatar>
+              </Indicator>
+              <RingProgress size={56} thickness={6} sections={[{ value: 65, color: name }]} />
+            </Group>
+          </PreviewBlock>
+
+          <PreviewBlock title="Notification">
+            <Notification title="Theme saved" withCloseButton={false}>
+              New shades are applied to every component
+            </Notification>
+          </PreviewBlock>
+
+          <PreviewBlock title="Blockquote and link" span="wide-lg">
+            <Blockquote cite="Mantine documentation">
+              Every color in the theme is an array of ten shades. Read more about{' '}
+              <Anchor href="https://mantine.dev/theming/colors/" target="_blank" inherit>
+                colors in the theme
+              </Anchor>
+              .
+            </Blockquote>
+          </PreviewBlock>
+
+          <PreviewBlock title="Alert" span="full">
+            <Alert title="Palette ready" icon={<IconCheck size={18} />}>
               {dark && dark.baseColorIndex !== light.baseColorIndex
                 ? `Shade ${light.baseColorIndex} in light and shade ${dark.baseColorIndex} in dark color scheme are used for filled components.`
                 : `Shade ${light.baseColorIndex} is used for filled components in both color schemes.`}
             </Alert>
-          </div>
+          </PreviewBlock>
         </div>
       </MantineProvider>
     </div>

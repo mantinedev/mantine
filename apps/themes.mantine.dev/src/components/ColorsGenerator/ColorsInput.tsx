@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconCheck, IconCopy } from '@tabler/icons-react';
-import { Button, Input, SegmentedControl, Switch, TextInput } from '@mantine/core';
-import { useClipboard } from '@mantine/hooks';
+import { Input, SegmentedControl, Switch, TextInput } from '@mantine/core';
 import { isColorName, isVirtualBackingName } from '@/preview';
 import { ColorField } from './ColorField';
 import { OUTPUT_FORMATS, type OutputFormat } from './params';
@@ -15,10 +13,6 @@ interface ColorsInputProps {
   name: string;
   nameOverride: string | null;
   onNameChange: (value: string | null) => void;
-  format: OutputFormat;
-  onFormatChange: (value: OutputFormat) => void;
-  displayInfo: boolean;
-  onDisplayInfoChange: (value: boolean) => void;
   mode: 'page' | 'overlay';
 }
 
@@ -28,14 +22,9 @@ export function ColorsInput({
   name,
   nameOverride,
   onNameChange,
-  format,
-  onFormatChange,
-  displayInfo,
-  onDisplayInfoChange,
   mode,
 }: ColorsInputProps) {
   const [nameDraft, setNameDraft] = useState(name);
-  const clipboard = useClipboard();
 
   useEffect(() => {
     setNameDraft(name);
@@ -81,7 +70,25 @@ export function ColorsInput({
           }}
         />
       )}
+    </div>
+  );
+}
 
+interface OutputControlsProps {
+  format: OutputFormat;
+  onFormatChange: (value: OutputFormat) => void;
+  displayInfo: boolean;
+  onDisplayInfoChange: (value: boolean) => void;
+}
+
+export function OutputControls({
+  format,
+  onFormatChange,
+  displayInfo,
+  onDisplayInfoChange,
+}: OutputControlsProps) {
+  return (
+    <div className={classes.column}>
       <div>
         <Input.Label>Output format</Input.Label>
         <SegmentedControl
@@ -99,16 +106,6 @@ export function ColorsInput({
         onChange={(event) => onDisplayInfoChange(event.currentTarget.checked)}
         classNames={{ label: classes.label }}
       />
-
-      {mode === 'page' && (
-        <Button
-          variant="default"
-          leftSection={clipboard.copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
-          onClick={() => clipboard.copy(window.location.href)}
-        >
-          {clipboard.copied ? 'Copied' : 'Copy URL'}
-        </Button>
-      )}
     </div>
   );
 }

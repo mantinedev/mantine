@@ -97,6 +97,7 @@ export function EditorSidebar({ info, loading }: EditorSidebarProps) {
                 <FontPicker
                   label="Monospace font"
                   defaultFamily={info?.fonts.mono ?? ''}
+                  defaultFilter="mono"
                   value={overrides.monoFont}
                   onChange={(monoFont) => setParams({ monoFont })}
                 />

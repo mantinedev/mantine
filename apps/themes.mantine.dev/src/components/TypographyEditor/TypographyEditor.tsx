@@ -1,12 +1,12 @@
 'use client';
 
 import { Suspense, useMemo } from 'react';
-import { Text, Title, useMantineColorScheme } from '@mantine/core';
-import { useHotkeys, useLocalStorage } from '@mantine/hooks';
+import { IconAdjustments, IconCode } from '@tabler/icons-react';
+import { ScrollArea, Tabs, useMantineColorScheme } from '@mantine/core';
+import { useHotkeys } from '@mantine/hooks';
 import { useGoogleFonts } from '@/hooks/use-google-fonts';
 import { getGoogleFontsUrl, useStylesheets } from '@/preview';
 import { AppHeader } from '../AppHeader';
-import type { ArticleMode } from './Article';
 import { useTypographyParams } from './params';
 import { buildTypographyTheme } from './theme';
 import { TypographyCode } from './TypographyCode';
@@ -17,11 +17,6 @@ import classes from './TypographyEditor.module.css';
 function TypographyPage() {
   const { state, update, reset } = useTypographyParams();
   const fonts = useGoogleFonts([state.font, state.headingsFont, state.monoFont]);
-  const [mode, setMode] = useLocalStorage<ArticleMode>({
-    key: 'typography-article-mode',
-    defaultValue: 'components',
-    getInitialValueInEffect: true,
-  });
 
   const theme = useMemo(() => buildTypographyTheme(state, fonts), [state, fonts]);
   const fontList = useMemo(() => Array.from(fonts.values()), [fonts]);
@@ -29,29 +24,43 @@ function TypographyPage() {
 
   return (
     <main className={classes.main}>
-      <aside className={classes.controls}>
-        <TypographyControls state={state} onChange={update} onReset={reset} />
+      <aside className={classes.controls} aria-label="Typography settings">
+        <Tabs
+          defaultValue="editor"
+          keepMounted={false}
+          classNames={{
+            root: classes.sidebarTabs,
+            list: classes.sidebarTabsList,
+            tab: classes.sidebarTab,
+            tabLabel: classes.sidebarTabLabel,
+            panel: classes.sidebarPanel,
+          }}
+        >
+          <Tabs.List grow>
+            <Tabs.Tab value="editor" leftSection={<IconAdjustments size={16} stroke={1.5} />}>
+              Editor
+            </Tabs.Tab>
+            <Tabs.Tab value="code" leftSection={<IconCode size={16} stroke={1.5} />}>
+              Code
+            </Tabs.Tab>
+          </Tabs.List>
+
+          <Tabs.Panel value="editor">
+            <ScrollArea h="100%" scrollbarSize={4}>
+              <div className={classes.controlsInner}>
+                <TypographyControls state={state} onChange={update} onReset={reset} />
+              </div>
+            </ScrollArea>
+          </Tabs.Panel>
+
+          <Tabs.Panel value="code">
+            <TypographyCode theme={theme} fonts={fontList} />
+          </Tabs.Panel>
+        </Tabs>
       </aside>
 
       <div className={classes.content}>
-        <div className={classes.intro}>
-          <Title order={1} className={classes.title}>
-            Mantine typography editor
-          </Title>
-          <Text size="sm" className={classes.description}>
-            Pick fonts, sizes, line heights and weights and read the result as an article. Every
-            change is stored in the URL, copy it to share the settings or to continue later.
-          </Text>
-        </div>
-
-        <TypographyPreview
-          theme={theme}
-          smoothing={state.smoothing}
-          mode={mode}
-          onModeChange={setMode}
-        />
-
-        <TypographyCode theme={theme} fonts={fontList} />
+        <TypographyPreview theme={theme} state={state} />
       </div>
     </main>
   );

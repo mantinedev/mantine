@@ -7,6 +7,10 @@
 
 .tabsList {
   flex-shrink: 0;
+
+  &::before {
+    border-width: 1px 0 0;
+  }
 }
 
 .tab {

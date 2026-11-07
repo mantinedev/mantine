@@ -13,11 +13,14 @@ import { upperFirst } from '@mantine/hooks';
 import {
   COLOR_OPTION_KEYS,
   type ColorOptions,
+  type CustomColor,
   DEFAULT_COLOR,
   DEFAULT_COLOR_OPTIONS,
   isColorName,
+  isDefaultColorOptions,
   isVirtualBackingName,
   normalizeColorOptions,
+  toBaseColor,
 } from '@/preview';
 
 export const OUTPUT_FORMATS = ['oklch', 'hex', 'rgb', 'hsl'] as const;
@@ -70,6 +73,24 @@ export const DEFAULT_GENERATOR_STATE: GeneratorState = {
   light: DEFAULT_COLOR_OPTIONS,
   dark: DEFAULT_COLOR_OPTIONS,
 };
+
+export type GeneratorResult = Omit<CustomColor, 'name'>;
+
+export function toGeneratorResult(state: GeneratorState): GeneratorResult | null {
+  const value = toBaseColor(state.color);
+  if (!value) {
+    return null;
+  }
+
+  const darkValue = state.virtual && state.darkColor ? toBaseColor(state.darkColor) : null;
+
+  return {
+    value,
+    ...(!isDefaultColorOptions(state.light) && { light: state.light }),
+    ...(state.virtual && { dark: state.dark }),
+    ...(darkValue && darkValue !== value && { darkValue }),
+  };
+}
 
 const generatorParsers = {
   color: parseAsColor.withDefault(DEFAULT_COLOR),

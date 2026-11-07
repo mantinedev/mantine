@@ -1,17 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Group, Modal, ScrollArea } from '@mantine/core';
-import {
-  type CustomColor,
-  DEFAULT_COLOR_OPTIONS,
-  isDefaultColorOptions,
-  toBaseColor,
-} from '@/preview';
+import { Button, Group, Modal } from '@mantine/core';
+import { DEFAULT_COLOR_OPTIONS } from '@/preview';
 import { GeneratorContent } from './ColorsGenerator';
-import { DEFAULT_GENERATOR_STATE, type GeneratorState } from './params';
-
-export type GeneratorResult = Omit<CustomColor, 'name'>;
+import {
+  DEFAULT_GENERATOR_STATE,
+  type GeneratorResult,
+  type GeneratorState,
+  toGeneratorResult,
+} from './params';
+import classes from './ColorsGenerator.module.css';
 
 interface ColorsGeneratorModalProps {
   opened: boolean;
@@ -35,25 +34,17 @@ function ModalContent({ name, initial, submitLabel, onSubmit, onClose }: ModalCo
     dark: initial.dark ?? DEFAULT_COLOR_OPTIONS,
   }));
 
-  const value = toBaseColor(state.color);
-  const darkValue = state.virtual && state.darkColor ? toBaseColor(state.darkColor) : null;
+  const result = toGeneratorResult(state);
 
   const submit = () => {
-    if (!value) {
-      return;
+    if (result) {
+      onSubmit(result);
     }
-
-    onSubmit({
-      value,
-      ...(!isDefaultColorOptions(state.light) && { light: state.light }),
-      ...(state.virtual && { dark: state.dark }),
-      ...(darkValue && darkValue !== value && { darkValue }),
-    });
   };
 
   return (
     <>
-      <Modal.Body>
+      <Modal.Body className={classes.modalBody}>
         <GeneratorContent
           state={state}
           onChange={(update) => setState((current) => ({ ...current, ...update, name }))}
@@ -61,12 +52,12 @@ function ModalContent({ name, initial, submitLabel, onSubmit, onClose }: ModalCo
           mode="overlay"
         />
       </Modal.Body>
-      <Modal.Footer>
+      <Modal.Footer className={classes.modalFooter}>
         <Group justify="flex-end" gap="xs" w="100%">
           <Button variant="default" onClick={onClose}>
             Discard
           </Button>
-          <Button onClick={submit} disabled={!value}>
+          <Button onClick={submit} disabled={!result}>
             {submitLabel}
           </Button>
         </Group>
@@ -77,12 +68,7 @@ function ModalContent({ name, initial, submitLabel, onSubmit, onClose }: ModalCo
 
 export function ColorsGeneratorModal({ opened, onClose, ...others }: ColorsGeneratorModalProps) {
   return (
-    <Modal.Root
-      opened={opened}
-      onClose={onClose}
-      fullScreen
-      scrollAreaComponent={ScrollArea.Autosize}
-    >
+    <Modal.Root opened={opened} onClose={onClose} fullScreen>
       <Modal.Overlay />
       <Modal.Content>
         <Modal.Header>

@@ -19,7 +19,7 @@ function getPresetStorageKey(presetId: string) {
   return `mantine-themes:preset:${presetId}`;
 }
 
-function readStorage(key: string) {
+export function readStorage(key: string) {
   try {
     return window.localStorage.getItem(key) ?? '';
   } catch {
@@ -27,7 +27,7 @@ function readStorage(key: string) {
   }
 }
 
-function writeStorage(key: string, value: string) {
+export function writeStorage(key: string, value: string) {
   try {
     if (value) {
       window.localStorage.setItem(key, value);

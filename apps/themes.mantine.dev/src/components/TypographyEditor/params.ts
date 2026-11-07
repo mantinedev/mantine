@@ -1,5 +1,9 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import {
+  createLoader,
+  createSerializer,
+  type inferParserType,
   parseAsBoolean,
   parseAsInteger,
   parseAsString,
@@ -8,6 +12,7 @@ import {
   useQueryStates,
 } from 'nuqs';
 import { DEFAULT_THEME } from '@mantine/core';
+import { readStorage, writeStorage } from '@/hooks/preset-storage';
 import { createNumberRecordParser, HEADING_WRAPS } from '@/preview';
 
 export const SIZE_KEYS = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -115,6 +120,14 @@ const urlKeys = {
   headingWeights: 'heading-weights',
 };
 
+const STORAGE_KEY = 'mantine-themes:typography';
+const serializeParams = createSerializer(parsers, { urlKeys });
+const loadParams = createLoader(parsers, { urlKeys });
+
+function toQuery(values: Partial<inferParserType<typeof parsers>>) {
+  return serializeParams(values).replace(/^\?/, '');
+}
+
 function diffRecord<K extends string>(
   keys: readonly K[],
   values: Record<K, number | null>,
@@ -135,6 +148,35 @@ export function useTypographyParams() {
   });
 
   const key = JSON.stringify(params);
+  const router = useRouter();
+  const pathname = usePathname();
+  const checked = useRef(false);
+  const pendingRestore = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (checked.current) {
+      return;
+    }
+
+    checked.current = true;
+    const stored = toQuery(loadParams(new URLSearchParams(readStorage(STORAGE_KEY))));
+    if (stored && toQuery(params) === '') {
+      pendingRestore.current = stored;
+      router.replace(`${pathname}?${stored}`, { scroll: false });
+    }
+  }, [params, pathname, router]);
+
+  useEffect(() => {
+    const query = toQuery(params);
+    if (pendingRestore.current !== null) {
+      if (query !== pendingRestore.current) {
+        return;
+      }
+      pendingRestore.current = null;
+    }
+    writeStorage(STORAGE_KEY, query);
+  }, [key]);
+
   const state = useMemo<TypographyState>(
     () => ({
       font: params.font,
@@ -163,6 +205,7 @@ export function useTypographyParams() {
 
   const update = useCallback(
     (next: Partial<TypographyState>) => {
+      pendingRestore.current = null;
       const patch: Partial<typeof params> = {};
 
       if ('font' in next) {
@@ -217,7 +260,10 @@ export function useTypographyParams() {
     [setParams]
   );
 
-  const reset = useCallback(() => setParams(null), [setParams]);
+  const reset = useCallback(() => {
+    pendingRestore.current = null;
+    return setParams(null);
+  }, [setParams]);
 
   return { state, update, reset };
 }

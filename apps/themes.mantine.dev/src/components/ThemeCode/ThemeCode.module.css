@@ -9,15 +9,6 @@
   padding: var(--mantine-spacing-md);
 }
 
-.agent {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--mantine-spacing-xs);
-  padding-bottom: var(--mantine-spacing-md);
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
 .list {
   padding-inline-start: var(--mantine-spacing-sm);
 }

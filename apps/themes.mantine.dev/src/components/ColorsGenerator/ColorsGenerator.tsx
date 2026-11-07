@@ -1,18 +1,34 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { Switch, Text, Title, useMantineColorScheme } from '@mantine/core';
-import { useHotkeys, useLocalStorage } from '@mantine/hooks';
-import { DEFAULT_COLOR_OPTIONS, suggestColorName, toGenerateColorsOptions } from '@/preview';
+import Link from 'next/link';
+import { IconAdjustments, IconCheck, IconCode, IconCopy, IconPalette } from '@tabler/icons-react';
+import {
+  Button,
+  Divider,
+  ScrollArea,
+  Stack,
+  Switch,
+  Tabs,
+  Text,
+  useMantineColorScheme,
+} from '@mantine/core';
+import { useClipboard, useHotkeys, useLocalStorage } from '@mantine/hooks';
+import {
+  DEFAULT_COLOR_OPTIONS,
+  serializeThemeParams,
+  suggestColorName,
+  toGenerateColorsOptions,
+} from '@/preview';
 import { AppHeader } from '../AppHeader';
 import { CodeOutput } from './CodeOutput';
 import type { ColorPreset } from './color-presets';
 import { ColorField } from './ColorField';
-import { ColorsInput } from './ColorsInput';
+import { ColorsInput, OutputControls } from './ColorsInput';
 import { ComponentsPreview } from './ComponentsPreview';
 import { OptionsControls } from './OptionsControls';
 import { buildGeneratorPalette } from './palette';
-import { DEFAULT_NAME, type GeneratorState, useGeneratorParams } from './params';
+import { DEFAULT_NAME, type GeneratorState, toGeneratorResult, useGeneratorParams } from './params';
 import { Presets } from './Presets';
 import { ShadesList } from './ShadesList';
 import classes from './ColorsGenerator.module.css';
@@ -40,11 +56,12 @@ export interface GeneratorContentProps {
   onChange: (update: Partial<GeneratorState>) => void;
   /** Resolved color name, used in the preview and generated code */
   name: string;
-  /** `page` shows the name input, Copy URL button and code output, `overlay` hides them */
+  /** `page` shows the name input, Copy URL and theme editor buttons and code output, `overlay` hides them */
   mode: 'page' | 'overlay';
 }
 
 export function GeneratorContent({ state, onChange, name, mode }: GeneratorContentProps) {
+  const clipboard = useClipboard();
   const [displayInfo, setDisplayInfo] = useLocalStorage({
     key: 'colors-generator-display-info',
     defaultValue: true,
@@ -64,6 +81,12 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
     [darkColor, state.format, state.virtual, state.dark]
   );
 
+  const result = toGeneratorResult(state);
+  const themeEditorUrl =
+    mode === 'page' && result
+      ? serializeThemeParams('/', { customColors: [{ name, ...result }], primaryColor: name })
+      : null;
+
   const applyPreset = (preset: ColorPreset) =>
     onChange({
       color: preset.color,
@@ -74,116 +97,172 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
       dark: { ...DEFAULT_COLOR_OPTIONS, ...preset.dark },
     });
 
-  const Root = mode === 'page' ? 'main' : 'div';
+  const editor = (
+    <div className={classes.editorInner}>
+      <Presets state={state} onSelect={applyPreset} />
+      <Divider />
 
-  return (
-    <Root className={classes.main}>
-      {mode === 'page' && (
-        <>
-          <Title order={1} className={classes.title}>
-            Mantine colors generator
-          </Title>
-          <Text size="sm" className={classes.description}>
-            Generate 10 shades for theme.colors from a single color. The base color is kept as is,
-            the other shades are built around it. Every change is stored in the URL, copy it to
-            share the palette or to continue later.
-          </Text>
-        </>
-      )}
+      <ColorsInput
+        color={state.color}
+        onColorChange={(color) => onChange({ color })}
+        name={name}
+        nameOverride={state.name}
+        onNameChange={(value) => onChange({ name: value })}
+        mode={mode}
+      />
+      <Divider />
 
-      <div className={classes.top} data-mode={mode}>
-        <ColorsInput
-          color={state.color}
-          onColorChange={(color) => onChange({ color })}
-          name={name}
-          nameOverride={state.name}
-          onNameChange={(value) => onChange({ name: value })}
-          format={state.format}
-          onFormatChange={(format) => onChange({ format })}
-          displayInfo={displayInfo}
-          onDisplayInfoChange={setDisplayInfo}
-          mode={mode}
+      <div className={classes.column}>
+        <OptionsControls
+          title={state.virtual ? 'Light color scheme shades' : 'Shades'}
+          values={state.light}
+          resolvedShade={light?.baseColorIndex ?? 6}
+          onChange={(update) => onChange({ light: { ...state.light, ...update } })}
         />
 
-        <div className={classes.column}>
-          <OptionsControls
-            title={state.virtual ? 'Light color scheme shades' : 'Shades'}
-            values={state.light}
-            resolvedShade={light?.baseColorIndex ?? 6}
-            onChange={(update) => onChange({ light: { ...state.light, ...update } })}
-          />
-
-          <Switch
-            label="Different shades in dark color scheme"
-            description="The palette is exported as a virtual color with separate light and dark shades"
-            checked={state.virtual}
-            onChange={(event) => onChange({ virtual: event.currentTarget.checked })}
-            classNames={{ label: classes.label }}
-            mt="xs"
-          />
-
-          {state.virtual && (
-            <ColorField
-              label="Dark color scheme base color"
-              description="Used as is in the dark color scheme palette, for example a lighter tint of the light base color"
-              value={darkColor}
-              onChange={(value) => onChange({ darkColor: value })}
-            />
-          )}
-
-          {state.virtual && (
-            <OptionsControls
-              title="Dark color scheme shades"
-              values={state.dark}
-              resolvedShade={dark?.baseColorIndex ?? 7}
-              onChange={(update) => onChange({ dark: { ...state.dark, ...update } })}
-            />
-          )}
-        </div>
+        <Switch
+          label="Different shades in dark color scheme"
+          description="The palette is exported as a virtual color with separate light and dark shades"
+          checked={state.virtual}
+          onChange={(event) => onChange({ virtual: event.currentTarget.checked })}
+          classNames={{ label: classes.label }}
+          mt="xs"
+        />
       </div>
 
-      <div className={classes.section}>
-        <Presets onSelect={applyPreset} />
-      </div>
-
-      {light && (
+      {state.virtual && (
         <>
-          <div className={classes.section}>
-            <div className={classes.schemeShades}>
-              <div>
-                {dark && (
-                  <Text size="sm" className={classes.sectionLabel} mb="sm">
-                    Light color scheme
-                  </Text>
-                )}
-                <ShadesList palette={light} displayInfo={displayInfo} />
-              </div>
-              {dark && (
-                <div>
-                  <Text size="sm" className={classes.sectionLabel} mb="sm">
-                    Dark color scheme
-                  </Text>
-                  <ShadesList palette={dark} displayInfo={displayInfo} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className={classes.section}>
-            <Text size="sm" className={classes.sectionLabel} mb="sm">
-              Components preview
-            </Text>
-            <ComponentsPreview name={name} light={light} dark={dark} />
-          </div>
-
-          {mode === 'page' && (
-            <div className={classes.section}>
-              <CodeOutput name={name} light={light} dark={dark} />
-            </div>
-          )}
+          <Divider />
+          <ColorField
+            label="Dark color scheme base color"
+            description="Used as is in the dark color scheme palette, for example a lighter tint of the light base color"
+            value={darkColor}
+            onChange={(value) => onChange({ darkColor: value })}
+          />
+          <OptionsControls
+            title="Dark color scheme shades"
+            values={state.dark}
+            resolvedShade={dark?.baseColorIndex ?? 7}
+            onChange={(update) => onChange({ dark: { ...state.dark, ...update } })}
+          />
         </>
       )}
-    </Root>
+      <Divider />
+
+      <OutputControls
+        format={state.format}
+        onFormatChange={(format) => onChange({ format })}
+        displayInfo={displayInfo}
+        onDisplayInfoChange={setDisplayInfo}
+      />
+
+      {mode === 'page' && (
+        <>
+          <Divider />
+          <Stack gap="xs">
+            <Button
+              variant="default"
+              leftSection={clipboard.copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
+              onClick={() => clipboard.copy(window.location.href)}
+            >
+              {clipboard.copied ? 'Copied' : 'Copy URL'}
+            </Button>
+            {themeEditorUrl && (
+              <Button
+                variant="default"
+                component={Link}
+                href={themeEditorUrl}
+                leftSection={<IconPalette size={18} stroke={1.5} />}
+              >
+                Use in theme editor
+              </Button>
+            )}
+          </Stack>
+        </>
+      )}
+    </div>
+  );
+
+  const preview = light && (
+    <div className={classes.contentInner}>
+      <section className={classes.schemeShades}>
+        <div>
+          <Text size="sm" className={classes.sectionLabel} mb="sm">
+            {dark ? 'Light color scheme shades' : 'Shades'}
+          </Text>
+          <ShadesList palette={light} displayInfo={displayInfo} />
+        </div>
+        {dark && (
+          <div>
+            <Text size="sm" className={classes.sectionLabel} mb="sm">
+              Dark color scheme shades
+            </Text>
+            <ShadesList palette={dark} displayInfo={displayInfo} />
+          </div>
+        )}
+      </section>
+
+      <section>
+        <Text size="sm" className={classes.sectionLabel} mb="sm">
+          Components preview
+        </Text>
+        <ComponentsPreview name={name} light={light} dark={dark} />
+      </section>
+    </div>
+  );
+
+  if (mode === 'overlay') {
+    return (
+      <div className={classes.main} data-mode="overlay">
+        <aside className={classes.editor} aria-label="Colors settings">
+          <ScrollArea h="100%" scrollbarSize={4}>
+            {editor}
+          </ScrollArea>
+        </aside>
+        <div className={classes.content}>
+          <ScrollArea h="100%">{preview}</ScrollArea>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className={classes.main} data-mode="page">
+      <aside className={classes.editor} aria-label="Colors settings">
+        <Tabs
+          defaultValue="editor"
+          keepMounted={false}
+          classNames={{
+            root: classes.sidebarTabs,
+            list: classes.sidebarTabsList,
+            tab: classes.sidebarTab,
+            tabLabel: classes.sidebarTabLabel,
+            panel: classes.sidebarPanel,
+          }}
+        >
+          <Tabs.List grow>
+            <Tabs.Tab value="editor" leftSection={<IconAdjustments size={16} stroke={1.5} />}>
+              Editor
+            </Tabs.Tab>
+            <Tabs.Tab value="code" leftSection={<IconCode size={16} stroke={1.5} />}>
+              Code
+            </Tabs.Tab>
+          </Tabs.List>
+
+          <Tabs.Panel value="editor">
+            <ScrollArea h="100%" scrollbarSize={4}>
+              {editor}
+            </ScrollArea>
+          </Tabs.Panel>
+
+          <Tabs.Panel value="code">
+            {light && <CodeOutput name={name} light={light} dark={dark} />}
+          </Tabs.Panel>
+        </Tabs>
+      </aside>
+
+      <div className={classes.content}>{preview}</div>
+    </main>
   );
 }
 

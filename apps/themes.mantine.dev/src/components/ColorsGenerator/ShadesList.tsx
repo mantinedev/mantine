@@ -18,11 +18,7 @@ export function ShadesList({ palette, displayInfo }: ShadesListProps) {
     <div className={classes.shades}>
       {palette.shadeInfo.map((shade) => (
         <div key={shade.index} className={classes.shade}>
-          <Tooltip
-            label={clipboard.copied ? 'Copied' : `Copy ${shade.value}`}
-            position="top"
-            withinPortal={false}
-          >
+          <Tooltip label={clipboard.copied ? 'Copied' : 'Copy'} position="top" withinPortal={false}>
             <UnstyledButton
               className={classes.swatch}
               style={{ backgroundColor: shade.hex }}

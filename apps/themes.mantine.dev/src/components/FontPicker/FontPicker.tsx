@@ -102,13 +102,22 @@ interface FontPickerProps {
   value: string | null;
   onChange: (value: string | null) => void;
   defaultFamily: string;
+
+  /** Category filter selected when the picker mounts @default 'all' */
+  defaultFilter?: FontFilter;
 }
 
-export function FontPicker({ label, value, onChange, defaultFamily }: FontPickerProps) {
+export function FontPicker({
+  label,
+  value,
+  onChange,
+  defaultFamily,
+  defaultFilter = 'all',
+}: FontPickerProps) {
   const id = useId();
   const fonts = useFontCatalog();
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<FontFilter>('all');
+  const [filter, setFilter] = useState<FontFilter>(defaultFilter);
   const [selectedOptionIndex, setSelectedOptionIndex] = useState(-1);
   const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
 

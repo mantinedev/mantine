@@ -91,12 +91,35 @@ function getOverview({ themeExport, styledComponents }: AgentPromptInput) {
     .join('\n');
 }
 
+export function getVersionRequirements() {
+  return [
+    `- The theme targets Mantine ${MANTINE_VERSION}. Check the version of \`@mantine/core\` in package.json. If it is older, stop and ask the user whether to upgrade first, the migration guide is ${MIGRATION_GUIDE}.`,
+    '- The application must render `MantineProvider` from `@mantine/core`. If it does not use Mantine, stop and tell the user.',
+  ];
+}
+
+export function getFontsStep(fonts: string[]) {
+  return fonts.length > 0
+    ? `Load ${fonts.join(', ')} from Google Fonts. If the framework has its own font loader, use it and point the theme at the loaded fonts: with \`next/font/google\` in Next.js, set the \`variable\` option, add the font class names to \`<html>\` and replace the family names in the font stacks of \`theme.ts\` with these CSS variables, because Next.js renames the loaded fonts. Otherwise add the tags from \`index.html\` to the document head. Remove font imports that the new theme no longer uses.`
+    : null;
+}
+
+export const FINAL_STEPS = [
+  'Do not change application components, pages or their styles. The theme alone must produce the new look.',
+  'Run the type checker, linter and build of the project and fix errors caused by the change.',
+  'Report which files you changed and any theme values you could not apply.',
+];
+
+export function formatSteps(steps: (string | null)[]) {
+  return steps.filter(Boolean).map((step, index) => `${index + 1}. ${step}`);
+}
+
 function getFence(code: string) {
   const longest = Math.max(2, ...(code.match(/`+/g) ?? []).map((ticks) => ticks.length));
   return '`'.repeat(longest + 1);
 }
 
-function formatFile(file: AgentPromptFile) {
+export function formatFile(file: AgentPromptFile) {
   const fence = getFence(file.code);
   const language = file.language === 'scss' ? 'css' : file.language;
   return `### ${file.fileName}\n\n${fence}${language}\n${file.code.trimEnd()}\n${fence}`;
@@ -111,29 +134,19 @@ export function generateAgentPrompt(input: AgentPromptInput) {
   const providerProps = withResolver ? '`theme` and `cssVariablesResolver`' : '`theme`';
 
   const requirements = [
-    `- The theme targets Mantine ${MANTINE_VERSION}. Check the version of \`@mantine/core\` in package.json. If it is older, stop and ask the user whether to upgrade first, the migration guide is ${MIGRATION_GUIDE}.`,
-    '- The application must render `MantineProvider` from `@mantine/core`. If it does not use Mantine, stop and tell the user.',
+    ...getVersionRequirements(),
     has('theme.module.css')
       ? `- \`theme.module.css\` uses mixins and functions of \`postcss-preset-mantine\`. Install and configure it if the project does not have it, see ${POSTCSS_PRESET_DOCS}.`
       : null,
   ].filter(Boolean);
 
-  const fontsStep =
-    fonts.length > 0
-      ? `Load ${fonts.join(', ')} from Google Fonts. If the framework has its own font loader, use it and point the theme at the loaded fonts: with \`next/font/google\` in Next.js, set the \`variable\` option, add the font class names to \`<html>\` and replace the family names in the font stacks of \`theme.ts\` with these CSS variables, because Next.js renames the loaded fonts. Otherwise add the tags from \`index.html\` to the document head. Remove font imports that the new theme no longer uses.`
-      : null;
-
-  const steps = [
+  const steps = formatSteps([
     'Find the component that renders `MantineProvider` and the current theme object, usually created with `createTheme` in a separate file.',
     `Save \`theme.ts\`${has('theme.module.css') ? ' and `theme.module.css`' : ''} next to that component. If the project already has a theme, replace it instead of creating a second one. A value missing from the theme below means the Mantine default, so remove existing overrides of colors, fonts, sizes, radius, spacing, shadows and other appearance values that the new theme does not set. Keep only what the application code depends on: color palettes referenced by name in components, \`other\`, and \`components\` default props that change behavior. Ask the user when unsure.`,
     `Pass ${providerProps} to \`MantineProvider\` as shown in \`App.tsx\`. Keep other props of \`MantineProvider\` (\`defaultColorScheme\`, \`colorSchemeManager\` and others) unchanged.`,
-    fontsStep,
-    'Do not change application components, pages or their styles. The theme alone must produce the new look.',
-    'Run the type checker, linter and build of the project and fix errors caused by the change.',
-    'Report which files you changed and any theme values you could not apply.',
-  ]
-    .filter(Boolean)
-    .map((step, index) => `${index + 1}. ${step}`);
+    getFontsStep(fonts),
+    ...FINAL_STEPS,
+  ]);
 
   return [
     '# Apply a Mantine theme',

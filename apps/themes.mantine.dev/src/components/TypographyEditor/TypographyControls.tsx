@@ -1,36 +1,114 @@
 'use client';
 
+import { useState } from 'react';
 import { Button, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core';
 import { upperFirst } from '@mantine/hooks';
-import { FONT_WEIGHTS, HEADING_WRAPS, SYSTEM_FONT, SYSTEM_MONO_FONT } from '@/preview';
-import { DraftNumberInput } from '../EditorSidebar/controls';
+import {
+  FONT_WEIGHTS,
+  getScaledValue,
+  HEADING_WRAPS,
+  SCALE_GROUPS,
+  type ScaleGroup,
+  type ScaleValue,
+  SYSTEM_FONT,
+  SYSTEM_MONO_FONT,
+} from '@/preview';
+import { DraftNumberInput, ScaleControl } from '../EditorSidebar/controls';
 import { FontPicker } from '../FontPicker';
 import {
+  DEFAULT_TYPOGRAPHY_STATE,
   type FontWeights,
   HEADING_KEYS,
   type HeadingKey,
   type HeadingSettings,
   isDefaultTypographyState,
-  SIZE_KEYS,
-  type SizeKey,
   type TypographyState,
 } from './params';
 import { getTypeScaleSizes, matchTypeScale, TYPE_SCALE_RATIOS } from './theme';
 import classes from './TypographyEditor.module.css';
 
 const CUSTOM_SCALE = 'custom';
+const SCALE_STEP = 5;
+
+function toScaleValues(values: Record<string, number>): ScaleValue[] {
+  return Object.entries(values).map(([key, value]) => ({ key, value }));
+}
+
+function pickHeadings(field: 'size' | 'lineHeight', headings: TypographyState['headings']) {
+  return Object.fromEntries(HEADING_KEYS.map((key) => [key, headings[key][field]])) as Record<
+    HeadingKey,
+    number
+  >;
+}
+
+const SCALE_BASES: Record<ScaleGroup, ScaleValue[]> = {
+  fontSizes: toScaleValues(DEFAULT_TYPOGRAPHY_STATE.fontSizes),
+  lineHeights: toScaleValues(DEFAULT_TYPOGRAPHY_STATE.lineHeights),
+  headingSizes: toScaleValues(pickHeadings('size', DEFAULT_TYPOGRAPHY_STATE.headings)),
+  headingLineHeights: toScaleValues(pickHeadings('lineHeight', DEFAULT_TYPOGRAPHY_STATE.headings)),
+  spacing: [],
+  radius: [],
+};
+
+function scaleValues(group: ScaleGroup, percent: number) {
+  return Object.fromEntries(
+    SCALE_BASES[group].map((item) => [item.key, getScaledValue(item.value, percent, group)])
+  );
+}
+
+function findScalePercent(group: ScaleGroup, values: Record<string, number>) {
+  const { scaleMin, scaleMax } = SCALE_GROUPS[group];
+  for (let percent = scaleMin; percent <= scaleMax; percent += SCALE_STEP) {
+    if (
+      SCALE_BASES[group].every(
+        (item) => getScaledValue(item.value, percent, group) === values[item.key]
+      )
+    ) {
+      return percent;
+    }
+  }
+
+  return null;
+}
+
+interface ScaleSettingProps {
+  group: ScaleGroup;
+  values: Record<string, number>;
+  onChange: (values: Record<string, number>) => void;
+}
+
+function ScaleSetting({ group, values, onChange }: ScaleSettingProps) {
+  const [editEach, setEditEach] = useState(false);
+  const percent = findScalePercent(group, values);
+  const individual = editEach || percent === null;
+
+  return (
+    <ScaleControl
+      group={group}
+      base={SCALE_BASES[group]}
+      percent={percent ?? 100}
+      values={individual ? values : null}
+      onChange={(change) => {
+        setEditEach(change.values !== null);
+        onChange(change.values ?? scaleValues(group, change.percent));
+      }}
+    />
+  );
+}
 
 interface SectionProps {
   title: string;
+  action?: React.ReactNode;
   children: React.ReactNode;
 }
 
-function Section({ title, children }: SectionProps) {
+function Section({ title, action, children }: SectionProps) {
   return (
     <section className={classes.controlsSection}>
-      <Text size="sm" className={classes.sectionLabel}>
-        {title}
-      </Text>
+      <div className={classes.sectionHead}>
+        <Text className={classes.sectionTitle}>{title}</Text>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -66,41 +144,38 @@ export function TypographyControls({ state, onChange, onReset }: TypographyContr
   const setWeight = (key: keyof FontWeights, value: number) =>
     onChange({ weights: { ...state.weights, [key]: value } });
 
-  const setSize = (group: 'fontSizes' | 'lineHeights', key: SizeKey, value: number) =>
-    onChange({ [group]: { ...state[group], [key]: value } });
-
   const setHeading = (key: HeadingKey, patch: Partial<HeadingSettings>) =>
     onChange({ headings: { ...state.headings, [key]: { ...state.headings[key], ...patch } } });
+
+  const setHeadings = (field: 'size' | 'lineHeight', values: Record<string, number>) =>
+    onChange({
+      headings: Object.fromEntries(
+        HEADING_KEYS.map((key) => [key, { ...state.headings[key], [field]: values[key] }])
+      ) as TypographyState['headings'],
+    });
 
   const applyScale = (ratio: string | null) => {
     if (!ratio || ratio === CUSTOM_SCALE) {
       return;
     }
 
-    const sizes = getTypeScaleSizes(state.headings.h6.size, Number(ratio));
-    onChange({
-      headings: Object.fromEntries(
-        HEADING_KEYS.map((key) => [key, { ...state.headings[key], size: sizes[key] }])
-      ) as TypographyState['headings'],
-    });
+    setHeadings('size', getTypeScaleSizes(state.headings.h6.size, Number(ratio)));
   };
 
   const scale = matchTypeScale(state) ?? CUSTOM_SCALE;
 
   return (
     <Stack gap="xl">
-      <div className={classes.controlsHead}>
-        <Text size="sm" className={classes.controlsTitle}>
-          Typography
-        </Text>
-        {!isDefaultTypographyState(state) && (
-          <Button variant="default" size="compact-xs" onClick={onReset}>
-            Reset
-          </Button>
-        )}
-      </div>
-
-      <Section title="Fonts">
+      <Section
+        title="Fonts"
+        action={
+          !isDefaultTypographyState(state) && (
+            <Button variant="default" size="compact-xs" onClick={onReset}>
+              Reset all
+            </Button>
+          )
+        }
+      >
         <FontPicker
           label="Body font"
           defaultFamily={SYSTEM_FONT}
@@ -116,6 +191,7 @@ export function TypographyControls({ state, onChange, onReset }: TypographyContr
         <FontPicker
           label="Monospace font"
           defaultFamily={SYSTEM_MONO_FONT}
+          defaultFilter="mono"
           value={state.monoFont}
           onChange={(monoFont) => onChange({ monoFont })}
         />
@@ -147,43 +223,18 @@ export function TypographyControls({ state, onChange, onReset }: TypographyContr
           />
         </SimpleGrid>
 
-        <div className={classes.table} style={{ '--table-cols': 2 } as React.CSSProperties}>
-          <span />
-          <Text size="xs" className={classes.tableHead}>
-            Font size
-          </Text>
-          <Text size="xs" className={classes.tableHead}>
-            Line height
-          </Text>
-          {SIZE_KEYS.map((key) => (
-            <div key={key} className={classes.tableRow}>
-              <Text size="sm" className={classes.tableKey}>
-                {key}
-              </Text>
-              <DraftNumberInput
-                size="xs"
-                aria-label={`${key} font size`}
-                value={state.fontSizes[key]}
-                min={8}
-                max={64}
-                step={1}
-                decimalScale={2}
-                suffix="px"
-                onChange={(value) => setSize('fontSizes', key, value)}
-              />
-              <DraftNumberInput
-                size="xs"
-                aria-label={`${key} line height`}
-                value={state.lineHeights[key]}
-                min={1}
-                max={2.5}
-                step={0.05}
-                decimalScale={2}
-                onChange={(value) => setSize('lineHeights', key, value)}
-              />
-            </div>
-          ))}
-        </div>
+        <ScaleSetting
+          group="fontSizes"
+          values={state.fontSizes}
+          onChange={(fontSizes) => onChange({ fontSizes: { ...state.fontSizes, ...fontSizes } })}
+        />
+        <ScaleSetting
+          group="lineHeights"
+          values={state.lineHeights}
+          onChange={(lineHeights) =>
+            onChange({ lineHeights: { ...state.lineHeights, ...lineHeights } })
+          }
+        />
       </Section>
 
       <Section title="Headings">
@@ -217,46 +268,27 @@ export function TypographyControls({ state, onChange, onReset }: TypographyContr
           comboboxProps={{ withinPortal: false }}
         />
 
-        <div className={classes.table} style={{ '--table-cols': 3 } as React.CSSProperties}>
-          <span />
-          <Text size="xs" className={classes.tableHead}>
-            Font size
+        <ScaleSetting
+          group="headingSizes"
+          values={pickHeadings('size', state.headings)}
+          onChange={(values) => setHeadings('size', values)}
+        />
+        <ScaleSetting
+          group="headingLineHeights"
+          values={pickHeadings('lineHeight', state.headings)}
+          onChange={(values) => setHeadings('lineHeight', values)}
+        />
+
+        <div>
+          <Text size="sm" className={classes.controlLabel}>
+            Heading weights
           </Text>
-          <Text size="xs" className={classes.tableHead}>
-            Line height
-          </Text>
-          <Text size="xs" className={classes.tableHead}>
-            Weight
-          </Text>
-          {HEADING_KEYS.map((key) => (
-            <div key={key} className={classes.tableRow}>
-              <Text size="sm" className={classes.tableKey}>
-                {key}
-              </Text>
+          <SimpleGrid cols={3} spacing="xs" verticalSpacing="xs">
+            {HEADING_KEYS.map((key) => (
               <DraftNumberInput
+                key={key}
                 size="xs"
-                aria-label={`${key} font size`}
-                value={state.headings[key].size}
-                min={8}
-                max={160}
-                step={1}
-                decimalScale={2}
-                suffix="px"
-                onChange={(value) => setHeading(key, { size: value })}
-              />
-              <DraftNumberInput
-                size="xs"
-                aria-label={`${key} line height`}
-                value={state.headings[key].lineHeight}
-                min={0.8}
-                max={2.5}
-                step={0.05}
-                decimalScale={2}
-                onChange={(value) => setHeading(key, { lineHeight: value })}
-              />
-              <DraftNumberInput
-                size="xs"
-                aria-label={`${key} font weight`}
+                label={key}
                 value={state.headings[key].weight}
                 placeholder={String(state.headingsWeight)}
                 min={100}
@@ -265,8 +297,8 @@ export function TypographyControls({ state, onChange, onReset }: TypographyContr
                 onChange={(weight) => setHeading(key, { weight })}
                 onClear={() => setHeading(key, { weight: null })}
               />
-            </div>
-          ))}
+            ))}
+          </SimpleGrid>
         </div>
       </Section>
     </Stack>
