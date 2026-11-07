@@ -94,27 +94,6 @@
     border-color: var(--mantine-color-border);
   }
 
-  & :where(pre) {
-    padding: var(--mantine-spacing-xs);
-    line-height: var(--mantine-line-height);
-    margin: 0;
-    margin-top: var(--mantine-spacing-md);
-    margin-bottom: var(--mantine-spacing-md);
-    overflow-x: auto;
-    font-family: var(--mantine-font-family-monospace);
-    font-size: var(--mantine-font-size-xs);
-    border-radius: var(--mantine-radius-sm);
-    background-color: var(--mantine-color-surface-muted);
-
-    & :where(code) {
-      background-color: transparent;
-      padding: 0;
-      border-radius: 0;
-      color: inherit;
-      border: 0;
-    }
-  }
-
   & :where(kbd) {
     --kbd-fz: 12px;
     --kbd-padding: 3px 5px;
@@ -146,6 +125,27 @@
 
     @mixin where-dark {
       color: var(--mantine-color-white);
+    }
+  }
+
+  & :where(pre) {
+    padding: var(--mantine-spacing-xs);
+    line-height: var(--mantine-line-height);
+    margin: 0;
+    margin-top: var(--mantine-spacing-md);
+    margin-bottom: var(--mantine-spacing-md);
+    overflow-x: auto;
+    font-family: var(--mantine-font-family-monospace);
+    font-size: var(--mantine-font-size-xs);
+    border-radius: var(--mantine-radius-sm);
+    background-color: var(--mantine-color-surface-muted);
+
+    & :where(code) {
+      background-color: transparent;
+      padding: 0;
+      border-radius: 0;
+      color: inherit;
+      border: 0;
     }
   }
 
