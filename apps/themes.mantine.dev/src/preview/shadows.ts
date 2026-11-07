@@ -29,9 +29,6 @@ export interface ShadowSettings {
   /** Opacity of generated shadows in percent */
   strength: number;
 
-  /** Dark color scheme opacity in percent of the light one, `null` uses the same opacity */
-  darkOpacity: number | null;
-
   /** Blur of generated shadows in percent of the base blur */
   size: number;
 
@@ -53,7 +50,6 @@ export interface ShadowSettings {
 
 export const SHADOW_RANGES = {
   strength: { min: 0, max: 40 },
-  darkOpacity: { min: 100, max: 400 },
   size: { min: 25, max: 250 },
   distance: { min: 0, max: 100 },
   offset: { min: -100, max: 100 },
@@ -63,12 +59,11 @@ export const SHADOW_RANGES = {
 
 export const SHADOW_DEFAULTS: ShadowSettings = {
   color: 'black',
-  strength: 12,
-  darkOpacity: null,
-  size: 100,
-  distance: 50,
+  strength: 18,
+  size: 50,
+  distance: 40,
   offset: 0,
-  spread: -12,
+  spread: 0,
   layers: 2,
   custom: {},
 };
@@ -100,10 +95,6 @@ export function normalizeShadowSettings(settings: Partial<ShadowSettings>): Shad
   return {
     color: settings.color && isShadowColor(settings.color) ? settings.color : SHADOW_DEFAULTS.color,
     strength: value('strength', settings.strength ?? SHADOW_DEFAULTS.strength),
-    darkOpacity:
-      settings.darkOpacity === null || settings.darkOpacity === undefined
-        ? null
-        : value('darkOpacity', settings.darkOpacity),
     size: value('size', settings.size ?? SHADOW_DEFAULTS.size),
     distance: value('distance', settings.distance ?? SHADOW_DEFAULTS.distance),
     offset: value('offset', settings.offset ?? SHADOW_DEFAULTS.offset),
@@ -111,17 +102,6 @@ export function normalizeShadowSettings(settings: Partial<ShadowSettings>): Shad
     layers: value('layers', settings.layers ?? SHADOW_DEFAULTS.layers),
     custom: settings.custom ?? {},
   };
-}
-
-export function isDefaultGenerator(settings: ShadowSettings) {
-  return (
-    settings.strength === SHADOW_DEFAULTS.strength &&
-    settings.size === SHADOW_DEFAULTS.size &&
-    settings.distance === SHADOW_DEFAULTS.distance &&
-    settings.offset === SHADOW_DEFAULTS.offset &&
-    settings.spread === SHADOW_DEFAULTS.spread &&
-    settings.layers === SHADOW_DEFAULTS.layers
-  );
 }
 
 export function getCustomSizes(settings: Pick<ShadowSettings, 'custom'>) {
@@ -209,7 +189,7 @@ function toLength(value: number) {
   return value === 0 ? '0' : `${round(value)}px`;
 }
 
-export function toShadowValue(layers: ShadowLayer[], color: string, darkOpacity: number | null) {
+export function toShadowValue(layers: ShadowLayer[], color: string) {
   if (layers.length === 0) {
     return 'none';
   }
@@ -217,13 +197,7 @@ export function toShadowValue(layers: ShadowLayer[], color: string, darkOpacity:
   return layers
     .map((layer) => {
       const lengths = [layer.x, layer.y, layer.blur, layer.spread].map(toLength).join(' ');
-      const layerColor = layer.color ?? color;
-      const light = withOpacity(layerColor, layer.opacity);
-      const value =
-        darkOpacity === null
-          ? light
-          : `light-dark(${light}, ${withOpacity(layerColor, (layer.opacity * darkOpacity) / 100)})`;
-      return `${lengths} ${value}`;
+      return `${lengths} ${withOpacity(layer.color ?? color, layer.opacity)}`;
     })
     .join(', ');
 }
@@ -234,7 +208,7 @@ export function createShadows(
 ): MantineTheme['shadows'] {
   const layers = getShadowLayers(settings);
   return Object.fromEntries(
-    SHADOW_SIZES.map((size) => [size, toShadowValue(layers[size], color, settings.darkOpacity)])
+    SHADOW_SIZES.map((size) => [size, toShadowValue(layers[size], color)])
   ) as MantineTheme['shadows'];
 }
 

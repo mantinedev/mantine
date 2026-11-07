@@ -4,7 +4,7 @@ import { ShadowsGenerator } from '@/components/ShadowsGenerator';
 export const metadata: Metadata = {
   title: 'Mantine shadows generator',
   description:
-    'Generate theme.shadows for Mantine with adjustable opacity, blur, elevation and layers, then edit every shadow layer by hand',
+    'Generate theme.shadows for Mantine from presets with adjustable opacity, blur, elevation and layers',
 };
 
 export default function ShadowsGeneratorPage() {

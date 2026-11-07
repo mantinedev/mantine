@@ -1,10 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Button, Group, Modal, ScrollArea } from '@mantine/core';
+import { Button, Group, Modal } from '@mantine/core';
 import { parseShadows, type ShadowColor, type ShadowSettings, type ShadowSize } from '@/preview';
 import type { ShadowPreset } from './shadow-presets';
 import { ShadowsEditorContent } from './ShadowsGenerator';
+import classes from './ShadowsGenerator.module.css';
 
 interface ShadowsGeneratorModalProps {
   opened: boolean;
@@ -37,7 +38,7 @@ function ModalContent({
 
   return (
     <>
-      <Modal.Body>
+      <Modal.Body className={classes.modalBody}>
         <ShadowsEditorContent
           state={state}
           onChange={(update) => setState((current) => ({ ...current, ...update }))}
@@ -46,7 +47,7 @@ function ModalContent({
           extraPresets={extraPresets}
         />
       </Modal.Body>
-      <Modal.Footer>
+      <Modal.Footer className={classes.modalFooter}>
         <Group justify="flex-end" gap="xs" w="100%">
           <Button variant="default" onClick={onClose}>
             Discard
@@ -60,12 +61,7 @@ function ModalContent({
 
 export function ShadowsGeneratorModal({ opened, onClose, ...others }: ShadowsGeneratorModalProps) {
   return (
-    <Modal.Root
-      opened={opened}
-      onClose={onClose}
-      fullScreen
-      scrollAreaComponent={ScrollArea.Autosize}
-    >
+    <Modal.Root opened={opened} onClose={onClose} fullScreen>
       <Modal.Overlay />
       <Modal.Content>
         <Modal.Header>

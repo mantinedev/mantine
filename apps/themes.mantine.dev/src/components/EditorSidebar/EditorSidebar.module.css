@@ -208,14 +208,7 @@
   gap: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-md) var(--mantine-spacing-sm) var(--mantine-spacing-lg);
   border-radius: var(--mantine-radius-md);
-
-  @mixin light {
-    background-color: var(--mantine-color-gray-0);
-  }
-
-  @mixin dark {
-    background-color: var(--mantine-color-dark-8);
-  }
+  background-color: var(--mantine-color-gray-0);
 }
 
 .shadowTile {
@@ -226,12 +219,6 @@
   padding-bottom: 4px;
   border-radius: var(--mantine-radius-sm);
   transition: box-shadow 150ms ease;
-
-  @mixin light {
-    background-color: var(--mantine-color-white);
-  }
-
-  @mixin dark {
-    background-color: var(--mantine-color-dark-7);
-  }
+  background-color: var(--mantine-color-white);
+  color: var(--mantine-color-black);
 }

@@ -73,7 +73,6 @@ const SHADOW_OVERRIDE_KEYS = [
   'shadowSize',
   'shadowDistance',
   'shadowColor',
-  'shadowDarkOpacity',
   'shadowOffset',
   'shadowSpread',
   'shadowLayers',
@@ -90,7 +89,6 @@ export function getShadowSettings(overrides: ShadowOverrides): ShadowSettings {
   return normalizeShadowSettings({
     color: overrides.shadowColor ?? undefined,
     strength: overrides.shadowStrength ?? undefined,
-    darkOpacity: overrides.shadowDarkOpacity,
     size: overrides.shadowSize ?? undefined,
     distance: overrides.shadowDistance ?? undefined,
     offset: overrides.shadowOffset ?? undefined,
@@ -119,7 +117,6 @@ export function toShadowOverrides(
     shadowSize: value(settings.size, SHADOW_DEFAULTS.size),
     shadowDistance: value(settings.distance, SHADOW_DEFAULTS.distance),
     shadowColor: value(settings.color, SHADOW_DEFAULTS.color),
-    shadowDarkOpacity: settings.darkOpacity,
     shadowOffset: value(settings.offset, SHADOW_DEFAULTS.offset),
     shadowSpread: value(settings.spread, SHADOW_DEFAULTS.spread),
     shadowLayers: value(settings.layers, SHADOW_DEFAULTS.layers),

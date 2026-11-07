@@ -89,41 +89,27 @@ function PreviewComponents() {
   );
 }
 
-interface SchemePreviewProps {
-  scheme: 'light' | 'dark';
-  shadows: Record<ShadowSize, string>;
-}
-
-function SchemePreview({ scheme, shadows }: SchemePreviewProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const id = `shadows-preview-${scheme}-${useId().replace(/[^a-z0-9]/gi, '')}`;
-  const theme = useMemo(() => createTheme({ shadows }), [shadows]);
-
-  return (
-    <div ref={ref} id={id} className={classes.previewScheme} data-scheme={scheme}>
-      <MantineProvider
-        theme={theme}
-        cssVariablesSelector={`#${id}`}
-        getRootElement={() => ref.current ?? undefined}
-        forceColorScheme={scheme}
-        deduplicateCssVariables={false}
-        withGlobalClasses={false}
-      >
-        <PreviewComponents />
-      </MantineProvider>
-    </div>
-  );
-}
-
 interface ShadowsPreviewProps {
   shadows: Record<ShadowSize, string>;
 }
 
 export function ShadowsPreview({ shadows }: ShadowsPreviewProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const id = `shadows-preview-${useId().replace(/[^a-z0-9]/gi, '')}`;
+  const theme = useMemo(() => createTheme({ shadows }), [shadows]);
+
   return (
-    <div className={classes.preview}>
-      <SchemePreview scheme="light" shadows={shadows} />
-      <SchemePreview scheme="dark" shadows={shadows} />
+    <div ref={ref} id={id} className={classes.preview}>
+      <MantineProvider
+        theme={theme}
+        cssVariablesSelector={`#${id}`}
+        getRootElement={() => ref.current ?? undefined}
+        forceColorScheme="light"
+        deduplicateCssVariables={false}
+        withGlobalClasses={false}
+      >
+        <PreviewComponents />
+      </MantineProvider>
     </div>
   );
 }

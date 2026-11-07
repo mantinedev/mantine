@@ -28,9 +28,16 @@ interface AppHeaderContentProps {
 
   /** Rendered before the tool links, used for the navbar burger on small screens */
   leftSection?: React.ReactNode;
+
+  /** Displays the color scheme toggle, `true` by default */
+  withColorSchemeControl?: boolean;
 }
 
-export function AppHeaderContent({ current, leftSection }: AppHeaderContentProps) {
+export function AppHeaderContent({
+  current,
+  leftSection,
+  withColorSchemeControl = true,
+}: AppHeaderContentProps) {
   const active = TOOLS.find((tool) => tool.id === current) ?? TOOLS[0];
 
   return (
@@ -82,20 +89,20 @@ export function AppHeaderContent({ current, leftSection }: AppHeaderContentProps
 
       <div className={classes.controls}>
         <GithubControl link="https://github.com/mantinedev/mantine" />
-        <ColorSchemeControl />
+        {withColorSchemeControl && <ColorSchemeControl />}
       </div>
     </div>
   );
 }
 
-interface AppHeaderProps {
+interface AppHeaderProps extends Pick<AppHeaderContentProps, 'withColorSchemeControl'> {
   current: ToolId;
 }
 
-export function AppHeader({ current }: AppHeaderProps) {
+export function AppHeader({ current, withColorSchemeControl }: AppHeaderProps) {
   return (
     <header className={classes.header}>
-      <AppHeaderContent current={current} />
+      <AppHeaderContent current={current} withColorSchemeControl={withColorSchemeControl} />
     </header>
   );
 }

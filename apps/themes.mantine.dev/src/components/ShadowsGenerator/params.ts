@@ -13,7 +13,6 @@ const KEYS = [
   'shadowSize',
   'shadowDistance',
   'shadowColor',
-  'shadowDarkOpacity',
   'shadowOffset',
   'shadowSpread',
   'shadowLayers',

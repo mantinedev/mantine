@@ -6,21 +6,22 @@ import {
   normalizeShadowSettings,
   parseCustomShadows,
   parseShadows,
-  SHADOW_DEFAULTS,
   serializeCustomShadows,
   toShadowValue,
 } from './shadows';
 
 describe('shadows', () => {
-  it('generates contact and ambient layers with default settings', () => {
-    expect(generateShadowLayers(SHADOW_DEFAULTS, 'md')).toEqual([
+  const base = { strength: 12, size: 100, distance: 50, spread: -12 };
+
+  it('generates contact and ambient layers', () => {
+    expect(generateShadowLayers(normalizeShadowSettings({ ...base, layers: 2 }), 'md')).toEqual([
       { x: 0, y: 1, blur: 2, spread: 0, opacity: 6 },
       { x: 0, y: 3, blur: 12, spread: -1.4, opacity: 12 },
     ]);
   });
 
   it('moves layers horizontally with offset and removes shadows with zero opacity', () => {
-    const settings = normalizeShadowSettings({ offset: 50, layers: 1 });
+    const settings = normalizeShadowSettings({ ...base, offset: 50, layers: 1 });
     expect(generateShadowLayers(settings, 'lg')).toEqual([
       { x: 3, y: 6, blur: 24, spread: -2.9, opacity: 12 },
     ]);
@@ -34,15 +35,14 @@ describe('shadows', () => {
     expect(createShadows(settings).sm).toBe('0 2px 4px 0 rgba(0, 0, 0, 0.2)');
   });
 
-  it('wraps colors with light-dark when dark color scheme opacity is set', () => {
-    expect(toShadowValue([{ x: 0, y: 1, blur: 3, spread: 0, opacity: 10 }], '#000', 250)).toBe(
-      '0 1px 3px 0 light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.25))'
+  it('converts layer opacity to rgba for hex colors and color-mix for CSS variables', () => {
+    expect(toShadowValue([{ x: 0, y: 1, blur: 3, spread: 0, opacity: 10 }], '#000')).toBe(
+      '0 1px 3px 0 rgba(0, 0, 0, 0.1)'
     );
     expect(
       toShadowValue(
         [{ x: 0, y: 1, blur: 3, spread: 0, opacity: 10 }],
-        'var(--mantine-color-gray-9)',
-        null
+        'var(--mantine-color-gray-9)'
       )
     ).toBe('0 1px 3px 0 color-mix(in srgb, var(--mantine-color-gray-9) 10%, transparent)');
   });

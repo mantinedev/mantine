@@ -28,6 +28,12 @@ export const metadata: Metadata = {
   icons: { shortcut: '/favicon.svg' },
 };
 
+const lightOnlyPagesScript = `try {
+  if (window.location.pathname.indexOf('/shadows-generator') === 0) {
+    window.localStorage.setItem('mantine-color-scheme-value', 'light');
+  }
+} catch (e) {}`;
+
 interface RootLayoutProps {
   children: React.ReactNode;
 }
@@ -36,6 +42,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en" {...mantineHtmlProps}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: lightOnlyPagesScript }} />
         <ColorSchemeScript />
       </head>
       <body>

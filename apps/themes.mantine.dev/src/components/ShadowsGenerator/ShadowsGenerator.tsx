@@ -3,22 +3,20 @@
 import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconCheck, IconCopy, IconPalette } from '@tabler/icons-react';
-import { Button, Group, Text, Title, useMantineColorScheme } from '@mantine/core';
-import { useClipboard, useHotkeys } from '@mantine/hooks';
+import { Button, Divider, Group, ScrollArea, Text, useMantineColorScheme } from '@mantine/core';
+import { useClipboard, useIsomorphicEffect } from '@mantine/hooks';
 import {
   createShadows,
-  getCustomSizes,
   getShadowColorValue,
   serializeThemeParams,
+  SHADOW_DEFAULTS,
   type ShadowColor,
   type ShadowSettings,
-  type ShadowSize,
   toShadowOverrides,
 } from '@/preview';
 import { AppHeader } from '../AppHeader';
-import { LayersEditor } from './LayersEditor';
 import { useShadowsParams } from './params';
-import { SHADOW_PRESETS, type ShadowPreset } from './shadow-presets';
+import { isShadowPresetActive, SHADOW_PRESETS, type ShadowPreset } from './shadow-presets';
 import { ColorControls, GeneratorControls } from './ShadowControls';
 import { ShadowPresets } from './ShadowPresets';
 import { ShadowsCode } from './ShadowsCode';
@@ -47,101 +45,89 @@ export function ShadowsEditorContent({
   getColorValue = getShadowColorValue,
   extraPresets = [],
 }: ShadowsEditorContentProps) {
-  const [size, setSize] = useState<ShadowSize>('md');
   const clipboard = useClipboard();
   const shadows = useMemo(
     () => createShadows(state, getColorValue(state.color)),
     [state, getColorValue]
   );
-  const customSizes = getCustomSizes(state);
   const presets = useMemo(() => [...extraPresets, ...SHADOW_PRESETS], [extraPresets]);
+  const [baseColor, setBaseColor] = useState<ShadowColor>(() =>
+    presets.find((preset) => isShadowPresetActive(preset, state))?.settings.color
+      ? SHADOW_DEFAULTS.color
+      : state.color
+  );
   const Root = mode === 'page' ? 'main' : 'div';
 
-  return (
-    <Root className={classes.main} data-mode={mode}>
-      {mode === 'page' && (
-        <>
-          <Title order={1} className={classes.title}>
-            Mantine shadows generator
-          </Title>
-          <Text size="sm" className={classes.description}>
-            Generate theme.shadows from a few settings, then fine-tune the layers of any size by
-            hand. Every change is stored in the URL, copy it to share the shadows or to continue
-            later.
-          </Text>
-        </>
-      )}
+  const preview = (
+    <div className={classes.contentInner}>
+      <ShadowSurfaces shadows={shadows} />
 
-      <div className={classes.top}>
-        <div className={classes.stage}>
-          <ShadowSurfaces
-            shadows={shadows}
-            customSizes={customSizes}
-            selected={size}
-            onSelect={setSize}
-          />
-        </div>
-
-        <div className={classes.column}>
-          <ColorControls state={state} onChange={onChange} />
-          <GeneratorControls state={state} onChange={onChange} />
-
-          {mode === 'page' && (
-            <Group gap="xs" grow>
-              <Button
-                variant="default"
-                leftSection={clipboard.copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
-                onClick={() => clipboard.copy(window.location.href)}
-              >
-                {clipboard.copied ? 'Copied' : 'Copy URL'}
-              </Button>
-              <Button
-                variant="default"
-                component={Link}
-                href={serializeThemeParams('/', toShadowOverrides(state))}
-                leftSection={<IconPalette size={18} stroke={1.5} />}
-              >
-                Use in theme editor
-              </Button>
-            </Group>
-          )}
-        </div>
-      </div>
-
-      <section className={classes.section}>
-        <ShadowPresets
-          presets={presets}
-          state={state}
-          getColorValue={getColorValue}
-          onSelect={(settings) => onChange(settings)}
-        />
-      </section>
-
-      <section className={classes.section}>
-        <Text size="sm" className={classes.sectionLabel} mb="sm">
-          Layers
-        </Text>
-        <LayersEditor
-          state={state}
-          onChange={onChange}
-          size={size}
-          onSizeChange={setSize}
-          color={getShadowColorValue(state.color)}
-        />
-      </section>
-
-      <section className={classes.section}>
+      <section>
         <Text size="sm" className={classes.sectionLabel} mb="sm">
           Components preview
         </Text>
         <ShadowsPreview shadows={shadows} />
       </section>
 
-      {mode === 'page' && (
-        <section className={classes.section}>
-          <ShadowsCode settings={state} />
-        </section>
-      )}
+      {mode === 'page' && <ShadowsCode settings={state} />}
+    </div>
+  );
+
+  return (
+    <Root className={classes.main} data-mode={mode}>
+      <aside className={classes.editor} aria-label="Shadows settings">
+        <ScrollArea h="100%">
+          <div className={classes.editorInner}>
+            <ShadowPresets
+              presets={presets}
+              state={state}
+              baseColor={baseColor}
+              getColorValue={getColorValue}
+              onSelect={(settings) => onChange(settings)}
+            />
+            <Divider />
+            <ColorControls
+              state={state}
+              onChange={(update) => {
+                if (update.color) {
+                  setBaseColor(update.color);
+                }
+                onChange(update);
+              }}
+            />
+            <GeneratorControls state={state} onChange={onChange} />
+
+            {mode === 'page' && (
+              <>
+                <Divider />
+                <Group gap="xs" grow>
+                  <Button
+                    variant="default"
+                    leftSection={
+                      clipboard.copied ? <IconCheck size={18} /> : <IconCopy size={18} />
+                    }
+                    onClick={() => clipboard.copy(window.location.href)}
+                  >
+                    {clipboard.copied ? 'Copied' : 'Copy URL'}
+                  </Button>
+                  <Button
+                    variant="default"
+                    component={Link}
+                    href={serializeThemeParams('/', toShadowOverrides(state))}
+                    leftSection={<IconPalette size={18} stroke={1.5} />}
+                  >
+                    Use in theme editor
+                  </Button>
+                </Group>
+              </>
+            )}
+          </div>
+        </ScrollArea>
+      </aside>
+
+      <div className={classes.content}>
+        {mode === 'overlay' ? <ScrollArea h="100%">{preview}</ScrollArea> : preview}
+      </div>
     </Root>
   );
 }
@@ -152,12 +138,15 @@ function ShadowsPage() {
 }
 
 export function ShadowsGenerator() {
-  const { toggleColorScheme } = useMantineColorScheme();
-  useHotkeys([['mod + J', toggleColorScheme]]);
+  const { setColorScheme } = useMantineColorScheme();
+
+  useIsomorphicEffect(() => {
+    setColorScheme('light');
+  }, []);
 
   return (
     <>
-      <AppHeader current="shadows" />
+      <AppHeader current="shadows" withColorSchemeControl={false} />
       <Suspense>
         <ShadowsPage />
       </Suspense>
