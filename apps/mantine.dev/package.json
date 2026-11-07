@@ -9,6 +9,7 @@
     "build:v8": "next build && echo 'v8.mantine.dev' > out/CNAME && echo '' > out/.nojekyll",
     "clean": "rm -rf .next",
     "dev": "next dev -p 7545",
+    "generate:social-image": "node scripts/generate-social-image.mjs",
     "postbuild": "next-sitemap",
     "start": "next start",
     "typecheck": "tsc --noEmit"

@@ -84,10 +84,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
         <meta name="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:creator" content="@mantinedev" />
-        <meta
-          name="og:image"
-          content="https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/social-preview.png"
-        />
+        <meta name="og:image" content="https://mantine.dev/social-image.png" />
       </Head>
       <GaScript />
       <DirectionProvider initialDirection="ltr" detectDirection={false}>
