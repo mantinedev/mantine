@@ -1,5 +1,16 @@
 .github {
-  [data-mantine-color-scheme] & {
+  @mixin light {
+    background-color: var(--mantine-color-black);
+    border-color: var(--mantine-color-black);
+    color: var(--mantine-color-white);
+
+    @mixin hover {
+      background-color: var(--mantine-color-dark-6);
+      border-color: var(--mantine-color-dark-6);
+    }
+  }
+
+  @mixin dark {
     background-color: var(--mantine-color-white);
     border-color: var(--mantine-color-gray-3);
     color: var(--mantine-color-black);
