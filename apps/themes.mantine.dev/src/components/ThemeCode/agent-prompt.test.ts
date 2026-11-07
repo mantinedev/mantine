@@ -76,7 +76,8 @@ describe('generateAgentPrompt', () => {
     expect(prompt).not.toContain('cssVariablesResolver');
     expect(prompt).toContain('- Fonts: Mantine default system fonts');
     expect(prompt).toContain('3. Pass `theme` to `MantineProvider`');
-    expect(prompt).toContain('4. Do not change application components');
+    expect(prompt).toContain('4. Find colors (hex values');
+    expect(prompt).toContain('Recommend replacing them.');
   });
 
   it('uses a longer fence when a file contains a code fence', () => {

@@ -18,6 +18,7 @@ describe('generateColorsAgentPrompt', () => {
     expect(prompt).toContain('Add the `ocean` palette to `colors` of the theme');
     expect(prompt).toContain('`primaryShade` (shade 6)');
     expect(prompt).toContain('Ask the user whether `ocean` should become the primary color');
+    expect(prompt).toContain('where the `ocean` color is meant');
     expect(prompt).toContain('### theme.ts\n\n```tsx\nconst ocean = [];\n```');
   });
 

@@ -31,6 +31,6 @@ describe('generateTypographyAgentPrompt', () => {
     const prompt = generateTypographyAgentPrompt({ url, files: [themeFile], fonts: [] });
 
     expect(prompt).not.toContain('Google Fonts');
-    expect(prompt).toContain('3. Do not change application components');
+    expect(prompt).toContain('3. Find font families, font sizes, line heights and font weights');
   });
 });

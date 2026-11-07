@@ -104,11 +104,17 @@ export function getFontsStep(fonts: string[]) {
     : null;
 }
 
+export function getHardcodedValuesStep(values: string) {
+  return `Find ${values} that application components and styles hardcode instead of taking them from the theme. List them and ask the user whether to replace them with theme values (CSS variables, theme props). Recommend replacing them. Replace only what the user approves, without changes to layout or behavior.`;
+}
+
 export const FINAL_STEPS = [
-  'Do not change application components, pages or their styles. The theme alone must produce the new look.',
   'Run the type checker, linter and build of the project and fix errors caused by the change.',
-  'Report which files you changed and any theme values you could not apply.',
+  'Report which files you changed, any theme values you could not apply and the hardcoded values you left unchanged.',
 ];
+
+const THEME_HARDCODED_VALUES =
+  'colors (hex values, fixed shades for page, card, text and border colors such as `var(--mantine-color-gray-0)`, `color="blue"` where the primary color is meant), font families, radius and shadows';
 
 export function formatSteps(steps: (string | null)[]) {
   return steps.filter(Boolean).map((step, index) => `${index + 1}. ${step}`);
@@ -145,6 +151,7 @@ export function generateAgentPrompt(input: AgentPromptInput) {
     `Save \`theme.ts\`${has('theme.module.css') ? ' and `theme.module.css`' : ''} next to that component. If the project already has a theme, replace it instead of creating a second one. A value missing from the theme below means the Mantine default, so remove existing overrides of colors, fonts, sizes, radius, spacing, shadows and other appearance values that the new theme does not set. Keep only what the application code depends on: color palettes referenced by name in components, \`other\`, and \`components\` default props that change behavior. Ask the user when unsure.`,
     `Pass ${providerProps} to \`MantineProvider\` as shown in \`App.tsx\`. Keep other props of \`MantineProvider\` (\`defaultColorScheme\`, \`colorSchemeManager\` and others) unchanged.`,
     getFontsStep(fonts),
+    getHardcodedValuesStep(THEME_HARDCODED_VALUES),
     ...FINAL_STEPS,
   ]);
 

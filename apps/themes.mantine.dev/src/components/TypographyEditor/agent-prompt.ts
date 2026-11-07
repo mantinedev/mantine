@@ -4,6 +4,7 @@ import {
   formatFile,
   formatSteps,
   getFontsStep,
+  getHardcodedValuesStep,
   getVersionRequirements,
 } from '../ThemeCode/agent-prompt';
 
@@ -26,6 +27,7 @@ export function generateTypographyAgentPrompt({ url, files, fonts }: TypographyA
     'Find the component that renders `MantineProvider` and the current theme object, usually created with `createTheme` in a separate file. If the application has no theme, save `theme.ts` from the files below next to that component and pass it to `MantineProvider`.',
     `Merge the typography values of \`theme.ts\` into the existing theme: ${TYPOGRAPHY_KEYS}. A typography value missing from \`theme.ts\` means the Mantine default, so remove existing overrides of these keys that \`theme.ts\` does not set. Keep all other theme values (colors, radius, spacing, shadows, \`components\` and others) unchanged.`,
     getFontsStep(fonts),
+    getHardcodedValuesStep('font families, font sizes, line heights and font weights'),
     ...FINAL_STEPS,
   ]);
 
