@@ -70,6 +70,26 @@ describe('@mantine/colors-generator/generate-colors', () => {
     expect(lightness(yellow.colors)[7]).toBeGreaterThan(lightness(blue.colors)[7]);
   });
 
+  it('moves dark colors to a lighter shade instead of a steep drop to darkest', () => {
+    const roasted = generateColorsMap('#795548', { darkest: 0.28 });
+    expect(roasted.baseColorIndex).toBe(7);
+    expect(formatHex(oklch(roasted.colors[7])!)).toBe('#795548');
+
+    const l = lightness(roasted.colors);
+    const lightStep = (l[0] - l[7]) / 7;
+    expect(l[8] - l[9]).toBeLessThan(lightStep * 1.6);
+    expect(l[9]).toBeCloseTo(0.28, 4);
+  });
+
+  it('keeps the base shade of dark colors when the drop to darkest is even', () => {
+    expect(generateColorsMap('#87513d').baseColorIndex).toBe(8);
+    expect(generateColorsMap('#803920', { darkest: 0.28 }).baseColorIndex).toBe(9);
+  });
+
+  it('respects baseShade option even when the drop to darkest is steep', () => {
+    expect(generateColorsMap('#795548', { darkest: 0.28, baseShade: 8 }).baseColorIndex).toBe(8);
+  });
+
   it('respects baseShade option', () => {
     const { colors, baseColorIndex } = generateColorsMap('#1971c2', { baseShade: 8 });
     expect(baseColorIndex).toBe(8);

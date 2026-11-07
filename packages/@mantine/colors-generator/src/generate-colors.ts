@@ -34,7 +34,9 @@ export interface GenerateColorsOptions {
   /**
    * Index of the shade that is set to the input color, `0`–`9`.
    * With `'auto'`, the shade is picked by the lightness of the input color,
-   * bright hues (yellow, lime, orange) land on lighter shades.
+   * bright hues (yellow, lime, orange) land on lighter shades. Dark colors are moved
+   * to a lighter shade when the remaining one or two shades would need a much steeper
+   * lightness step than the rest of the scale to reach `darkest`.
    * @default 'auto'
    */
   baseShade?: number | 'auto';
@@ -87,6 +89,7 @@ const NEUTRAL_CHROMA_THRESHOLD = 0.015;
 const MIN_LIGHTNESS_STEP = 0.01;
 const MAX_LIGHTNESS = 0.995;
 const MIN_LIGHTNESS = 0.02;
+const MAX_STEP_RATIO = 1.25;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -132,12 +135,88 @@ function formatOklch(color: Oklch) {
   return `oklch(${color.l} ${color.c} ${color.h})`;
 }
 
-function resolveBaseShade(seed: Oklch, baseShade: number | 'auto', neutral: boolean) {
+interface LightnessRange {
+  lightest: number;
+  darkest: number;
+}
+
+function getLightnessRange(l: number, baseColorIndex: number, range: LightnessRange) {
+  return {
+    top: clamp(Math.max(range.lightest, l + baseColorIndex * MIN_LIGHTNESS_STEP), l, MAX_LIGHTNESS),
+    bottom: clamp(
+      Math.min(range.darkest, l - (9 - baseColorIndex) * MIN_LIGHTNESS_STEP),
+      MIN_LIGHTNESS,
+      l
+    ),
+  };
+}
+
+/**
+ * Compares the lightness step below the base shade with the step above it. The allowed
+ * ratio follows the reference ramp of the hue, bright hues get steeper dark steps.
+ * Returns a positive value when the dark side is too steep, a negative value when the
+ * light side is too steep and `0` when both sides are within `MAX_STEP_RATIO`.
+ */
+function getStepViolation(
+  l: number,
+  baseColorIndex: number,
+  ramp: readonly number[],
+  range: LightnessRange
+) {
+  if (baseColorIndex <= 0 || baseColorIndex >= 9) {
+    return 0;
+  }
+
+  const { top, bottom } = getLightnessRange(l, baseColorIndex, range);
+  const lightStep = (top - l) / baseColorIndex;
+  const darkStep = (l - bottom) / (9 - baseColorIndex);
+
+  if (lightStep <= 0 || darkStep <= 0) {
+    return 0;
+  }
+
+  const rampRatio =
+    (ramp[baseColorIndex] - ramp[9]) /
+    (9 - baseColorIndex) /
+    ((ramp[0] - ramp[baseColorIndex]) / baseColorIndex);
+  const ratio = darkStep / lightStep;
+  const maxDarkRatio = MAX_STEP_RATIO * Math.max(1, rampRatio);
+  const maxLightRatio = MAX_STEP_RATIO * Math.max(1, 1 / rampRatio);
+
+  if (ratio > maxDarkRatio) {
+    return Math.log(ratio / maxDarkRatio);
+  }
+
+  if (1 / ratio > maxLightRatio) {
+    return -Math.log(1 / ratio / maxLightRatio);
+  }
+
+  return 0;
+}
+
+function resolveBaseShade(
+  seed: Oklch,
+  baseShade: number | 'auto',
+  neutral: boolean,
+  range: LightnessRange
+) {
   if (baseShade !== 'auto' && Number.isFinite(baseShade)) {
     return clamp(Math.round(baseShade), 0, 9);
   }
 
-  return nearestIndex(seed.l, neutral ? STANDARD_LIGHTNESS_RAMP : lightnessRampForHue(seed.h ?? 0));
+  const ramp = neutral ? STANDARD_LIGHTNESS_RAMP : lightnessRampForHue(seed.h ?? 0);
+  let index = nearestIndex(seed.l, ramp);
+
+  while (index >= 7) {
+    const violation = getStepViolation(seed.l, index, ramp, range);
+    if (violation <= 0 || Math.abs(getStepViolation(seed.l, index - 1, ramp, range)) >= violation) {
+      break;
+    }
+
+    index -= 1;
+  }
+
+  return index;
 }
 
 /**
@@ -160,18 +239,9 @@ export function generateColorsMap(input: string, options?: GenerateColorsOptions
   const seedChroma = seed.c ?? 0;
   const seedHue = seed.h ?? 0;
   const neutral = seedChroma < NEUTRAL_CHROMA_THRESHOLD;
-  const baseColorIndex = resolveBaseShade(seed, baseShade, neutral);
-
-  const top = clamp(
-    Math.max(lightest, seed.l + baseColorIndex * MIN_LIGHTNESS_STEP),
-    seed.l,
-    MAX_LIGHTNESS
-  );
-  const bottom = clamp(
-    Math.min(darkest, seed.l - (9 - baseColorIndex) * MIN_LIGHTNESS_STEP),
-    MIN_LIGHTNESS,
-    seed.l
-  );
+  const range = { lightest, darkest };
+  const baseColorIndex = resolveBaseShade(seed, baseShade, neutral, range);
+  const { top, bottom } = getLightnessRange(seed.l, baseColorIndex, range);
 
   const colors = Array.from({ length: 10 }, (_, index) => {
     if (index === baseColorIndex) {
