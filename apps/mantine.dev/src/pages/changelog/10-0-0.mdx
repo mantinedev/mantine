@@ -674,6 +674,7 @@ with the same font size as other inputs:
 - [Stepper.Step](/core/stepper#wrapping-stepperstep) and [Timeline.Item](/core/timeline#wrapping-timelineitem) can now be wrapped in other components.
 - [Textarea](/core/textarea#bottom-section) `bottomSection` no longer blocks clicks: a click on it focuses the textarea. Set `bottomSectionPointerEvents="all"` for interactive content.
 - [Timeline.Item](/core/timeline) now supports `active` and `lineActive` props.
+- [use-click-outside](/hooks/use-click-outside#iframes) now detects clicks inside iframes, so `Popover`, `Menu` and `Combobox` dropdowns close when the user clicks an iframe.
 - [Tooltip](/core/tooltip) now opens on keyboard focus, set `events={{ hover: true, focus: false, touch: false }}` to restore the previous behavior.
 - [Combobox.Target](/core/combobox) now sets `role="combobox"` and `aria-expanded`, set `withExpandedAttribute={false}` to restore the previous behavior.
 - [LoadingOverlay](/core/loading-overlay) now announces the loading state to screen readers, change the text with `loadingLabel` prop.

@@ -664,6 +664,15 @@ passed one by one, keep `onMouseDown` and remove `onMouseMove`, `onMouseUp` and 
 Spreading `{...dragHandlers}` works as before. The hook no longer sets the cursor on the
 container, use the `isDragging` value to set it.
 
+### useClickOutside handler event
+
+The `useClickOutside` handler receives a `FocusEvent` when the user clicks inside an iframe.
+If the handler argument is typed as `MouseEvent | TouchEvent`, add `FocusEvent` to the type:
+
+```tsx
+useClickOutside((event: MouseEvent | TouchEvent | FocusEvent) => console.log(event.type));
+```
+
 ### SunburstChart endAngle
 
 `SunburstChart` `endAngle` is the angle at which the chart ends, as in `PieChart`. In 9.x the
