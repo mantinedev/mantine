@@ -40,7 +40,7 @@ export const COLOR_PRESETS: ColorPreset[] = [
   { name: 'Jewel Beetle', color: '#82c91e', light: { hueShift: 15, darkChroma: 70 } },
   { name: 'Hello Spring', color: '#2ee66b', light: { shade: 4, darkChroma: 70 } },
   { name: 'Poblano', color: '#007e28' },
-  { name: 'Midori', color: '#2b5f3a', light: { shade: 8, darkest: 25 } },
+  { name: 'Midori', color: '#2b5f3a', light: { shade: 7, darkest: 25 } },
   { name: 'OMGreen', color: '#8fa98f', light: { lightChroma: 60, darkChroma: 90 } },
   { name: 'Opal Green', color: '#007b57' },
   { name: 'Onsen', color: '#63e6be', light: { shade: 3, darkChroma: 100 } },
