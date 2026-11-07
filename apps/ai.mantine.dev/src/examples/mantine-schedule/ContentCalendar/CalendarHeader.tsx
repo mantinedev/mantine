@@ -33,7 +33,7 @@ export function CalendarHeader({
       </ScheduleHeader.Control>
       <ScheduleHeader.Next onClick={onNext} />
       <ScheduleHeader.Today onClick={onToday} />
-      <Group gap={0} ms="auto" role="group" aria-label="Calendar view" wrap="nowrap">
+      <Group gap={4} ms="auto" role="group" aria-label="Calendar view" wrap="nowrap">
         {VIEWS.map((item) => (
           <ScheduleHeader.Control
             key={item.value}
