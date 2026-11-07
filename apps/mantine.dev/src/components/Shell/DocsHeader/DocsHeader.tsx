@@ -14,6 +14,7 @@ import { useShellContext } from '../Shell.context';
 import classes from './DocsHeader.module.css';
 
 const mainLinksData = [
+  { link: 'https://themes.mantine.dev', label: 'Theme editor' },
   { link: 'https://ui.mantine.dev', label: 'Mantine UI' },
   { link: 'https://help.mantine.dev', label: 'FAQ' },
 ];
