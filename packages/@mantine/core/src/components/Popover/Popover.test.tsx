@@ -100,6 +100,24 @@ describe('@mantine/core/Popover', () => {
     expect(spy).toHaveBeenCalled();
   });
 
+  it('closes when an iframe outside of the popover receives focus', async () => {
+    const spy = jest.fn();
+    render(
+      <>
+        <TestContainer defaultOpened onClose={spy} />
+        <iframe title="outside-frame" />
+      </>
+    );
+
+    await act(async () => {
+      screen.getByTitle('outside-frame').focus();
+      window.dispatchEvent(new FocusEvent('blur'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   it('correctly handles closeOnEscape={false}', async () => {
     const spy = jest.fn();
     render(<TestContainer defaultOpened closeOnEscape={false} onClose={spy} />);
