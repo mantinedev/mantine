@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { IconDownload } from '@tabler/icons-react';
+import { IconCheck, IconDownload, IconSparkles } from '@tabler/icons-react';
 import { CodeHighlightTabs, type CodeHighlightTabsCode } from '@mantine/code-highlight';
 import { Anchor, Button, DownloadTrigger, List, ScrollArea, Switch, Text } from '@mantine/core';
+import { useClipboard } from '@mantine/hooks';
 import { getCodeFileIcon } from '@mantinex/dev-icons';
 import { useEditorParams } from '@/hooks/use-editor-params';
+import { presets } from '@/presets';
 import { loadPresetSource, type PresetSource } from '@/presets/load-source';
 import { type GoogleFont, loadGoogleFonts, type ThemeExport } from '@/preview';
+import { generateAgentPrompt } from './agent-prompt';
 import {
   generateAppCode,
   generateFontsCode,
@@ -103,10 +106,53 @@ export function ThemeCode({ exportState }: ThemeCodeProps) {
 
   const withResolver = themeExport ? hasVariables(themeExport) : false;
   const components = themeExport?.components ?? [];
+  const clipboard = useClipboard({ timeout: 2000 });
+
+  const copyPrompt = () => {
+    if (!themeExport) {
+      return;
+    }
+
+    clipboard.copy(
+      generateAgentPrompt({
+        url: window.location.href,
+        preset: presets.find((preset) => preset.id === presetId) ?? null,
+        themeExport,
+        files: files.map((file) => ({
+          fileName: file.fileName!,
+          language: file.language ?? 'tsx',
+          code: file.code,
+        })),
+        fonts: fonts.map((font) => font.family),
+        styledComponents: includedSource ? components : [],
+      })
+    );
+  };
 
   return (
     <ScrollArea className={classes.root} scrollbarSize={4}>
       <div className={classes.content}>
+        <div className={classes.agent}>
+          <Text size="sm" className={classes.stepTitle}>
+            Apply with a coding agent
+          </Text>
+          <Text size="sm">
+            Copy a prompt with all theme values and paste it into your coding agent, for example
+            Claude Code or Codex. The agent adds this theme to your application.
+          </Text>
+          <Button
+            onClick={copyPrompt}
+            disabled={files.length === 0}
+            leftSection={clipboard.copied ? <IconCheck size={18} /> : <IconSparkles size={18} />}
+          >
+            {clipboard.copied ? 'Prompt copied' : 'Copy prompt'}
+          </Button>
+        </div>
+
+        <Text size="sm" className={classes.stepTitle}>
+          Or apply it manually
+        </Text>
+
         <List type="ordered" spacing="sm" size="sm" className={classes.list}>
           {fonts.length > 0 && (
             <List.Item>

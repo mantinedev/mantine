@@ -23,22 +23,20 @@ export function ThemeEditor() {
         sidebar={
           <Tabs
             defaultValue="editor"
-            variant="pills"
-            radius="md"
             keepMounted={false}
             classNames={{
               root: classes.tabs,
               list: classes.tabsList,
               tab: classes.tab,
-              tabSection: classes.tabIcon,
+              tabLabel: classes.tabLabel,
               panel: classes.tabsPanel,
             }}
           >
             <Tabs.List grow>
-              <Tabs.Tab value="editor" leftSection={<IconAdjustments size={20} stroke={1.5} />}>
+              <Tabs.Tab value="editor" leftSection={<IconAdjustments size={16} stroke={1.5} />}>
                 Editor
               </Tabs.Tab>
-              <Tabs.Tab value="code" leftSection={<IconCode size={20} stroke={1.5} />}>
+              <Tabs.Tab value="code" leftSection={<IconCode size={16} stroke={1.5} />}>
                 Code
               </Tabs.Tab>
             </Tabs.List>

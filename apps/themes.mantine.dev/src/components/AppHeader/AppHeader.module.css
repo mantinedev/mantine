@@ -2,7 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  height: 60px;
+  height: 52px;
   border-bottom: 1px solid var(--mantine-color-default-border);
   background-color: var(--mantine-color-body);
 }
@@ -15,36 +15,10 @@
   padding-inline: var(--mantine-spacing-md);
 }
 
-.logo {
-  flex-shrink: 0;
-  border-radius: var(--mantine-radius-sm);
-
-  svg {
-    display: block;
-  }
-}
-
-.logoMark {
-  display: block;
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    display: none;
-  }
-}
-
-.logoFull {
-  display: block;
-
-  @media (max-width: em(767.98px)) {
-    display: none;
-  }
-}
-
 .nav {
   display: flex;
-  align-self: stretch;
-  gap: var(--mantine-spacing-xs);
-  margin-inline-start: var(--mantine-spacing-md);
+  align-items: center;
+  gap: 4px;
 
   @media (max-width: em(767.98px)) {
     display: none;
@@ -52,40 +26,26 @@
 }
 
 .link {
-  position: relative;
   display: flex;
   align-items: center;
+  height: 30px;
   padding-inline: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-xl);
   font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
+  line-height: 1;
   color: var(--mantine-color-text);
   text-decoration: none;
   white-space: nowrap;
 
-  &::after {
-    content: '';
-    position: absolute;
-    inset-inline: var(--mantine-spacing-sm);
-    bottom: -1px;
-    height: 2px;
-    border-radius: 2px 2px 0 0;
-    background-color: transparent;
-  }
-
   @mixin hover {
     color: var(--mantine-color-bright);
-
-    &::after {
-      background-color: var(--mantine-color-default-border);
-    }
+    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
   }
 
   &[data-active] {
     color: var(--mantine-color-bright);
-
-    &::after {
-      background-color: var(--mantine-color-bright);
-    }
+    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
   }
 }
 

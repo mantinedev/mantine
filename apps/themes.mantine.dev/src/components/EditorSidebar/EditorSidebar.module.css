@@ -2,6 +2,10 @@
   height: 100%;
 }
 
+.scrollbar {
+  z-index: 6;
+}
+
 .content {
   padding-bottom: 300px;
 }

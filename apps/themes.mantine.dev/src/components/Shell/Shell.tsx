@@ -20,7 +20,7 @@ export function Shell({ sidebar, children }: ShellProps) {
 
   return (
     <AppShell
-      header={{ height: 60 }}
+      header={{ height: 52 }}
       navbar={{ width: 400, breakpoint: 'md', collapsed: { mobile: !navbarOpened } }}
     >
       <AppShell.Header>

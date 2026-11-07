@@ -55,7 +55,11 @@ export function EditorSidebar({ info, loading }: EditorSidebarProps) {
   );
 
   return (
-    <ScrollArea className={classes.root} scrollbarSize={4}>
+    <ScrollArea
+      className={classes.root}
+      scrollbarSize={4}
+      classNames={{ scrollbar: classes.scrollbar }}
+    >
       <div className={classes.content}>
         <Accordion
           multiple

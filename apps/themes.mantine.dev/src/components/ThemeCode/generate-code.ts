@@ -155,7 +155,7 @@ function getColors(themeExport: ThemeExport, usage: { rem: boolean }) {
       colors[name] = value;
     } else {
       virtual = true;
-      colors[name] = new Raw(`virtualColor(${stringify({ ...value.virtual }, 1, usage)})`);
+      colors[name] = new Raw(`virtualColor(${stringify({ ...value.virtual }, 2, usage)})`);
     }
   });
 

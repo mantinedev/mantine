@@ -12,7 +12,6 @@ import {
 import cx from 'clsx';
 import { Button, Menu } from '@mantine/core';
 import { ColorSchemeControl, GithubControl } from '@mantinex/mantine-header';
-import { MantineLogo } from '@mantinex/mantine-logo';
 import classes from './AppHeader.module.css';
 
 export type ToolId = 'editor' | 'colors' | 'typography' | 'shadows';
@@ -27,7 +26,7 @@ const TOOLS: { id: ToolId; href: string; label: string; icon: typeof IconPalette
 interface AppHeaderContentProps {
   current: ToolId;
 
-  /** Rendered before the logo, used for the navbar burger on small screens */
+  /** Rendered before the tool links, used for the navbar burger on small screens */
   leftSection?: React.ReactNode;
 }
 
@@ -37,19 +36,6 @@ export function AppHeaderContent({ current, leftSection }: AppHeaderContentProps
   return (
     <div className={classes.inner}>
       {leftSection}
-
-      <a
-        href="https://mantine.dev"
-        className={cx('mantine-focus-auto', classes.logo)}
-        aria-label="Mantine"
-      >
-        <span className={classes.logoFull}>
-          <MantineLogo size={28} />
-        </span>
-        <span className={classes.logoMark}>
-          <MantineLogo size={30} type="mark" />
-        </span>
-      </a>
 
       <nav className={classes.nav} aria-label="Tools">
         {TOOLS.map((tool) => (
@@ -69,6 +55,7 @@ export function AppHeaderContent({ current, leftSection }: AppHeaderContentProps
         <Menu.Target>
           <Button
             variant="default"
+            size="xs"
             className={classes.menuTarget}
             leftSection={<active.icon size={18} stroke={1.5} />}
             rightSection={<IconChevronDown size={16} stroke={1.5} />}
