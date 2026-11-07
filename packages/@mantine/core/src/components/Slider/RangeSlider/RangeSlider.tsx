@@ -57,7 +57,7 @@ export interface RangeSliderProps
   /** Key of `theme.colors` or any valid CSS color, controls color of track and thumb @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
-  /** If set, adjusts color of `thumbChildren` based on the thumb color for `filled` variant @default theme.autoContrast @category appearance */
+  /** If set, adjusts color of `thumbChildren` in `filled` variant and of marks on the filled part of the track based on `color` @default theme.autoContrast @category appearance */
   autoContrast?: boolean;
 
   /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default 'xl' @category appearance */

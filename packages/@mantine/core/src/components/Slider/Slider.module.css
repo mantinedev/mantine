@@ -243,6 +243,7 @@
 
   &:where([data-filled]) {
     border-color: var(--slider-color);
+    background-color: var(--slider-contrast-color, var(--mantine-primary-color-contrast));
   }
 }
 

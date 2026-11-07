@@ -258,15 +258,14 @@ export function AutoContrast() {
                 thumbChildren="A"
                 thumbSize={26}
                 autoContrast={autoContrast}
+                marks={[{ value: 20 }, { value: 80 }]}
                 mb="xl"
               />
               <RangeSlider
                 defaultValue={[25, 65]}
-                variant="filled"
                 color={color}
-                thumbChildren="A"
-                thumbSize={26}
                 autoContrast={autoContrast}
+                marks={[{ value: 10 }, { value: 45 }, { value: 90 }]}
               />
             </div>
           ))}
