@@ -131,9 +131,9 @@ Example prompts:
 
 ### `mantine-theming`
 
-Apply a theme preset from [themes.mantine.dev](https://themes.mantine.dev/) to your application: pick a preset, tweak colors, fonts and sizes in the theme editor, share the link, and the skill wires the theme, CSS variables resolver, preset component styles and fonts into your `MantineProvider`. Includes a script that generates Mantine palettes exactly like the site's colors generator.
+Create or apply a Mantine theme with [themes.mantine.dev](https://themes.mantine.dev/): pick a preset, tweak colors, fonts and sizes in the theme editor and share the link, or describe the look you want and let the agent build the theme. The skill wires the theme, CSS variables resolver, preset component styles and fonts into your `MantineProvider`. Includes scripts that generate palettes, gray and dark ramps and shadows exactly like the site.
 
-Use when: sharing a themes.mantine.dev preset or editor link, naming a preset, handing over the theme ZIP from the editor, changing the app's colors, fonts or sizes starting from a preset, generating a palette from a brand color or a colors generator link, or building pages in a preset's style.
+Use when: sharing a themes.mantine.dev preset, editor, colors generator, typography or shadows generator link, pasting a prompt copied from the site, naming a preset, handing over the theme ZIP from the editor, asking for a new theme from a description, changing the app's colors, fonts, sizes or shadows, generating a palette from a brand color, or building pages in a preset's style.
 
 ```sh
 npx skills add https://github.com/mantinedev/skills --skill mantine-theming
@@ -143,6 +143,7 @@ Example prompts:
 
 - "Apply this theme to my app: https://themes.mantine.dev/?preset=slate&colors=brand:%23176d75&primary=brand"
 - "Use the Saltwater Pass preset, but with our brand color #e8590c as the primary color"
+- "Create a theme for our invoicing app: brand color #6d28d9, warm grays, compact, serif headings"
 
 ## Install All Skills
 

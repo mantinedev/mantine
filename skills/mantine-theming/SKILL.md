@@ -1,21 +1,24 @@
 ---
 name: mantine-theming
 description: >
-  Apply a Mantine theme preset from themes.mantine.dev to an application: theme object, CSS
-  variables resolver, preset component styles, fonts and color palettes. Use this skill when:
-  (1) the user shares a themes.mantine.dev link, a preset page (https://themes.mantine.dev/slate/)
-  or a theme editor link with their tweaks (https://themes.mantine.dev/?preset=slate&primary=...),
-  (2) names a preset ("use the Saltwater Pass theme") or hands over the theme ZIP or theme.ts
-  exported from the editor, (3) wants to change the app's colors, fonts, radius, spacing or
-  shadows starting from a preset, (4) wants a Mantine palette from a brand color or a colors
-  generator link, or (5) wants pages that follow a preset's look.
+  Create or apply a Mantine theme with themes.mantine.dev presets, theme editor, colors generator,
+  typography editor and shadows generator: theme object, CSS variables resolver, preset component
+  styles, fonts, palettes and shadows. Use this skill when the user: (1) shares a
+  themes.mantine.dev link (preset page https://themes.mantine.dev/slate/, editor link
+  https://themes.mantine.dev/?preset=slate&primary=..., colors, typography or shadows link),
+  (2) names a preset ("use the Saltwater Pass theme"), hands over the theme ZIP or theme.ts, or
+  pastes a prompt copied from the site, (3) asks for a new theme or a restyle from a description
+  ("brand color #6d28d9, calm and compact"), (4) wants to change the app's colors, fonts, radius,
+  spacing or shadows, (5) wants a palette from a brand color, or (6) wants pages that follow a
+  preset's look.
 ---
 
 # Mantine Theming Skill
 
 Written for Mantine 10.x. A theme from themes.mantine.dev is a `createTheme` object, an optional
 `cssVariablesResolver`, an optional `theme.module.css` with component styles, and font tags. This
-skill gets those files from the user's link and wires them into the app.
+skill gets those files from the user's link, or builds them from a description, and wires them
+into the app.
 
 9.x: exported themes do not apply as is. They use `surfaces`, `disabledOpacity` and
 `overlayStack` in the theme and the `--mantine-color-surface-*`, `--mantine-color-border*`,
@@ -23,61 +26,123 @@ skill gets those files from the user's link and wires them into the app.
 the user and offer to upgrade every `@mantine/*` package to 10.x first; do not strip the 10.x
 parts silently.
 
-## 1. Read the link
+No Mantine in the app: tell the user. Set Mantine up (https://mantine.dev/getting-started/) only
+when they ask, then continue.
 
+## 1. Read the request
+
+- **A prompt copied from the site** ("Apply a Mantine theme", "Add ... color to the Mantine
+  theme", "Apply Mantine typography settings"). It contains the link and every generated file.
+  Use the files as they are and follow the prompt's steps together with section 4.
 - `https://themes.mantine.dev/?preset=<id>&...` is the theme editor. Without `preset`, the
   preset is `generic` (the default Mantine theme).
 - `https://themes.mantine.dev/<id>/?...` is the preset page. It accepts the same query parameters
   as the editor, so `/<id>/?primary=teal` and `/?preset=<id>&primary=teal` are the same theme.
-- `/colors-generator/?...` is a single palette, not a preset: follow
-  [Color workflow](references/colors.md). `/typography/` is a tool page, not a preset.
-- Keep the full URL. Every tweak the user made is in the query string, nothing is stored on a
-  server. List the tweaks for the user in plain words ("custom primary color brand #176d75,
-  Inter body font, radius at 150%"), using [URL parameters](references/url-params.md).
+- `/colors-generator/?...` is a single palette, not a theme: follow
+  [Color workflow](references/colors.md).
+- `/typography/?...` is typography only (fonts, sizes, line heights, weights, headings), starting
+  from Mantine defaults: see [Typography and shadows links](#typography-and-shadows-links).
+- `/shadows-generator/?...` is `theme.shadows` only: see
+  [Typography and shadows links](#typography-and-shadows-links).
+- Keep the full URL. List the tweaks for the user in plain words ("custom primary color brand
+  #176d75, Inter body font, radius at 150%"), using [URL parameters](references/url-params.md).
 - A preset named in words ("the podcast one", "Clay & Wheel"): find its id in
   [Presets](references/presets.md).
+- No link, a description of the look: [Build a theme from a description](#3-build-a-theme-from-a-description).
 
 ## 2. Get the exported files
 
-Use the first source that is available:
+For a theme editor or preset link, use the first source that is available:
 
-1. **Files from the user.** A `<id>-theme.zip` from **Download zip**, or `theme.ts` pasted from
-   the editor. These are exact.
+1. **Files from the user.** A prompt copied with **Copy prompt** in the editor's **Code** tab, a
+   `<id>-theme.zip` from **Download zip**, or `theme.ts` pasted from the editor. These are exact.
 2. **A browser tool** (Playwright, Chrome DevTools). Open
    `https://themes.mantine.dev/?preset=<id>&<the user's query>` and switch to the **Code** tab.
    It shows up to four files: `theme.ts`; `theme.module.css` (presets with component styles,
    while **Include preset component styles** is on, the default); `App.tsx`; `index.html` (font
    tags, only when the theme sets fonts). Read every file tab, or use **Download zip**. Do not
    change anything in the editor: the code reflects the URL.
-3. **No browser, and the link has no tweaks** (only the preset id). Fetch the preset source:
+3. **The preset source.** Fetch
    `https://raw.githubusercontent.com/mantinedev/mantine/master/apps/themes.mantine.dev/src/presets/<id>/theme.ts`
-   and `theme.module.css` next to it. It exports `theme` and `cssVariablesResolver` like the
-   editor does, with three differences: the resolver is a function that reads the theme (keep
-   it); some presets import `shouldUseBrandHover` from `../brand-hover` (fetch
-   `.../src/presets/brand-hover.ts`, save it next to `theme.ts` and fix the import); there is no
-   `index.html`, so load the fonts named in `fontFamily`, `fontFamilyMonospace` and
-   `headings.fontFamily` yourself.
-4. **No browser, and the link has tweaks.** Ask the user to open the link, switch to **Code**,
-   click **Download zip** and give you the path. The editor generates palettes, neutral ramps,
-   scales and shadows in the browser; rebuilding them by hand drifts from what the user saw.
-   Only when the user cannot do that, start from source (3) and apply the tweaks by hand with
-   [URL parameters](references/url-params.md), and say which ones are approximate.
+   and `theme.module.css` next to it (`generic` has no CSS file and no resolver). It exports
+   `theme` and `cssVariablesResolver` like the editor does, with three differences: the resolver
+   is a function that reads the theme (keep it); some presets import `shouldUseBrandHover` from
+   `../brand-hover` (fetch `.../src/presets/brand-hover.ts`, save it next to `theme.ts` and fix
+   the import); there is no `index.html`, so load the fonts named in `fontFamily`,
+   `fontFamilyMonospace` and `headings.fontFamily` yourself.
+   When the link has tweaks, apply them on top the way the editor does: build an override object
+   from the link ([URL parameters](references/url-params.md); palettes and gray and dark ramps
+   from `scripts/generate-palette.mjs --url`, shadows from `scripts/generate-shadows.mjs --url`)
+   and export `mergeThemeOverrides(presetTheme, overrides)` from `@mantine/core` as `theme`.
+   Scaled sizes are computed from the preset's values. The source resolver then computes its
+   variables from the final theme, like the editor.
 
 `App.tsx` in the export is a usage sample, not a file to copy over the app's own root.
 
-## 3. Apply the theme to the app
+## 3. Build a theme from a description
+
+When the user describes the look instead of sharing a link, decide the values and write
+`theme.ts` yourself. A link is not required.
+
+1. **Inputs.** Brand color(s), the kind of product (data tool, content, marketing, chat), mood,
+   density, fonts, whether the dark color scheme matters. Take what you can from the app: brand
+   colors in CSS or the logo, fonts it already loads, the kind of pages it has. Ask only about
+   what changes the look and cannot be inferred, usually the brand color.
+2. **Base.** Pick the preset whose look is closest ([Presets](references/presets.md) lists the
+   colors, fonts, radius and character of each), or `generic` for a plain Mantine theme with only
+   the values you set. A preset brings tuned neutrals, CSS variables for both color schemes and
+   component styles; changing its fonts and primary color keeps those. Tell the user which base
+   you picked and why.
+3. **Values.** Write them as theme editor parameters ([URL parameters](references/url-params.md)),
+   following [Design choices](#design-choices): `colors` and `primary`, `gray` and `dark`, `font`,
+   `headings-font`, weights, `spacing`, `radius`, `font-size`, `default-radius`, shadows. The link
+   `https://themes.mantine.dev/?preset=<id>&<parameters>` is the spec the scripts read and a
+   preview the user can open and tweak. Offer it; do not wait for it.
+4. **Generate.** `node scripts/generate-palette.mjs --url '<link>'` for palettes, primary shade
+   and gray and dark ramps; `node scripts/generate-shadows.mjs --url '<link>'` (or
+   `--preset <name>`) for shadows. Fonts, weights and sizes by hand, as described in
+   [URL parameters](references/url-params.md).
+5. **Assemble.** With a preset base, take the preset source (step 2, source 3) and merge the
+   values over it with `mergeThemeOverrides`. With `generic`, write `createTheme({...})` with the
+   values only. Then apply it as in step 4 and verify as in step 7.
+
+### Design choices
+
+- **Primary color.** The brand color, as a custom color. A dark brand color (navy, near-black,
+  base shade 8-9) loses contrast on dark surfaces: give it a separate dark scheme value
+  (`colors=brand:%23<hex>:a.97.40.10.55.0:a.97.40.10.55.0:%23<lighter hex>`) or a light
+  `shade-dark` (Halcyon and Clerk use shade 9 in light and 0-1 in dark).
+- **Neutrals.** Match the temperature of the primary color: `gray=warm&dark=warm` for red,
+  orange, brown, olive and yellow brands, `cold` or `default` for blue, teal and violet. A base
+  color (`gray=%23<hex>`) tints the ramp with that color's hue and chroma, like Riverline's green
+  grays; keep it close to gray or the neutrals read as a color. A tinted `dark` (navy, deep teal)
+  gives the dark scheme its own character.
+- **Fonts.** Data tools and apps: one sans-serif family, headings at 600-700. Content and
+  editorial: a serif or display family for headings over a sans-serif body (Low Tide, Clerk,
+  Benchbook). Marketing and events: a display face for headings (Anton, Unbounded, Big Shoulders
+  Display). Set a monospace font only when the app shows code or numbers in tables.
+- **Density and shape.** Dense tools: `spacing` and `font-size` at 90-95. Content and marketing:
+  100-115. Radius: `xs` or `sm` with `radius` below 100 for editorial and technical looks, `md`
+  for neutral apps, `radius` at 150 or more for friendly consumer products.
+- **Shadows.** `subtle` or `crisp` for tools, `soft` or `floating` for marketing, `tinted` for
+  playful brands; flat designs keep strength low and rely on borders.
+- **Check.** Run the contrast checks from step 7 on the generated palette before reporting.
+
+## 4. Apply the theme to the app
 
 - **Version.** Check `@mantine/core` in `package.json`: the export needs 10.x (see the 9.x note).
 - **Files.** Save `theme.ts` (and `theme.module.css`) where the project keeps its theme, next to
   the component that renders `MantineProvider` if there is no such place. Keep the
   `./theme.module.css` import path valid.
 - **One provider.** Pass `theme` and, when exported, `cssVariablesResolver` to the existing
-  `MantineProvider`. Do not add a second provider. `@mantine/core/styles.css` stays imported
-  once, before the app's own styles.
-- **Existing theme.** The preset decides the look: colors, fonts, sizes, radius, shadows,
-  surfaces, component styles. From the old theme keep only what the app relies on: extra colors
-  referenced in code (`color="success"`), component `defaultProps` that change behavior, `other`.
-  Merge them on top with `mergeThemeOverrides(theme, { colors: { success: successColor } })`
+  `MantineProvider`. Do not add a second provider. Keep its other props (`defaultColorScheme`,
+  `colorSchemeManager`, ...). `@mantine/core/styles.css` stays imported once, before the app's
+  own styles.
+- **Existing theme.** The new theme decides the look: colors, fonts, sizes, radius, shadows,
+  surfaces, component styles. A value the new theme does not set means the Mantine default, so
+  remove the old overrides of these. From the old theme keep only what the app relies on: extra
+  colors referenced in code (`color="success"`), component `defaultProps` that change behavior,
+  `other`. Merge them on top with `mergeThemeOverrides(theme, { colors: { success: successColor } })`
   from `@mantine/core` (later arguments win) and tell the user what was kept and what was
   replaced.
   When the old and new theme both set `components.<Name>`, merge by hand: the preset's
@@ -108,31 +173,47 @@ Use the first source that is available:
   in `theme.ts` as they are. With a font loader that renames families (`next/font/google` in
   Next.js), load the same families and weights and replace the family name in the theme with the
   loader's value (`inter.style.fontFamily`, or `var(--font-inter)` with the `variable` option on
-  the root element); the literal `'Inter'` from the export does not match the loaded font.
-- **Hardcoded colors in the app.** The preset changes page, card, input and border colors through
-  semantic variables. App CSS and props that hardcode them do not follow the theme: hex values,
-  fixed shades for surfaces (`var(--mantine-color-gray-0)`, `var(--mantine-color-dark-7)`,
-  `white`), `color="blue"` on elements that should use the primary color. Replace them where the
-  intent is a role (`--mantine-color-body`, `--mantine-color-surface-panel`,
-  `--mantine-color-border`, `--mantine-color-text`, `--mantine-color-dimmed`, primary color) and
-  list the rest for the user. Token list: https://mantine.dev/theming/colors/.
+  the root element); the literal `'Inter'` from the export does not match the loaded font. Remove
+  font imports and tags the new theme no longer uses.
+- **Hardcoded values in the app.** The theme changes page, card, input and border colors through
+  semantic variables, and fonts, radius and shadows through theme values. App CSS and props that
+  hardcode them do not follow the theme: hex values, fixed shades for surfaces
+  (`var(--mantine-color-gray-0)`, `var(--mantine-color-dark-7)`, `white`), `color="blue"` on
+  elements that should use the primary color, font families, radius and shadow values. Find them,
+  list them for the user and ask whether to replace them with theme values; recommend replacing.
+  Replace what the user approves with the role it stands for (`--mantine-color-body`,
+  `--mantine-color-surface-panel`, `--mantine-color-border`, `--mantine-color-text`,
+  `--mantine-color-dimmed`, the primary color, `--mantine-radius-*`, `--mantine-shadow-*`), without
+  changing layout or behavior. Token list: https://mantine.dev/theming/colors/.
 
-## 4. Change colors and other values
+## Typography and shadows links
 
-- **Prefer changing the link.** Add or edit query parameters on the user's link (see
-  [URL parameters](references/url-params.md)), for example
-  `&colors=brand:%23176d75&primary=brand` for a custom primary color, then export as in step 2,
-  or give the new link to the user to check and export. The editor recomputes everything that
-  depends on the change.
-- **Editing the exported `theme.ts` by hand.** The exported `cssVariablesResolver` is a snapshot
-  computed for the colors at export time. Presets set variables named after their primary color
+- **Typography** (`/typography/?...`): replace only the typography part of the app's theme:
+  `fontFamily`, `fontFamilyMonospace`, `fontSmoothing`, `fontWeights`, `fontSizes`,
+  `lineHeights`, `headings`. Values the link omits are Mantine defaults, so remove old overrides
+  of these keys. Keep colors, radius, spacing, shadows and `components` unchanged. On a preset
+  theme this replaces the preset's typography; say so. Files: the prompt from **Copy prompt** or
+  the page's code, or build them from the link by hand
+  ([Typography editor](references/url-params.md#typography-editor)). Load the fonts as in step 4.
+- **Shadows** (`/shadows-generator/?...`): `node scripts/generate-shadows.mjs --url '<link>'`
+  prints `theme.shadows`; set it in the theme. Some preset resolvers set
+  `--mantine-shadow-*` in the dark color scheme (Slate does); those win over `theme.shadows`, so
+  remove them when the new shadows should apply in both schemes.
+
+## 5. Change colors and other values
+
+- **Small changes to a theme in the app** (a new primary color, a font, a radius): edit
+  `theme.ts`. Generate palettes, ramps and shadows with the scripts
+  ([Color workflow](references/colors.md), [URL parameters](references/url-params.md)), never by
+  hand.
+- **Primary color.** Presets set variables named after their primary color
   (`--mantine-color-<name>-filled-hover`) and map roles to its shades (`--mantine-color-error`,
   focus ring, anchors). After changing `primaryColor` or a palette, search `theme.ts` and
-  `theme.module.css` for the old color name and update each match, or re-export from a link.
-- **New palettes** from a brand color or a colors generator link: follow
-  [Color workflow](references/colors.md).
+  `theme.module.css` for the old color name and update each match that should follow.
+- **Many changes, or the user wants to see them first**: write the editor link with the new
+  parameters, give it to the user to check, and export (step 2) or build from it (step 3).
 
-## 5. Pages in the preset's style
+## 6. Pages in the preset's style
 
 The ZIP contains the theme only, not the preset page. When the user also wants layouts like the
 preset (hero, cards, navigation, timetable):
@@ -145,14 +226,16 @@ preset (hero, cards, navigation, timetable):
 - Preset photos are not licensed for reuse by default (some are CC BY-SA with credits in the page
   footer). Use the user's own images or properly licensed ones, with alt text and attribution.
 
-## 6. Verify
+## 7. Verify
 
 - Run the project's formatter, linter, typecheck, build and tests.
 - Render the app in light and dark color schemes (the theme sets both) at desktop and mobile
-  widths. Compare with the preset page at the same URL and scheme (`mod+J` toggles the scheme on
-  preset pages): page background, cards, inputs, buttons, headings, borders.
+  widths. For a preset or editor link, compare with the preset page at the same URL and scheme
+  (`mod+J` toggles the scheme on preset pages): page background, cards, inputs, buttons,
+  headings, borders.
 - Check contrast: body text and muted text on every surface, labels on filled primary buttons,
   focus rings, icons and control borders (4.5:1 for text, 3:1 for large text and UI parts).
-- Report: the link used and the tweaks it contained, files added and changed, what was kept from
-  the old theme, packages installed, hardcoded colors left for the user, and anything not
-  verified (for example, no browser to compare with the preset page).
+- Report: the link used and the tweaks it contained (or, for a theme built from a description,
+  the base preset, the values chosen and the preview link), files added and changed, what was
+  kept from the old theme, packages installed, hardcoded values replaced and left unchanged, and
+  anything not verified (for example, no browser to compare with the preset page).

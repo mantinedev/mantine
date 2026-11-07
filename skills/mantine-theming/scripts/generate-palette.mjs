@@ -8,10 +8,12 @@ const usage = `Usage:
   node generate-palette.mjs --light <color> [--dark <color>] [--name <name>] [--format <format>]
   node generate-palette.mjs --url <themes.mantine.dev link> [--format <format>]
 
-Formats: oklch (default, same as themes.mantine.dev), hex, rgb, hsl.
+Formats: oklch (default, same as themes.mantine.dev), hex, rgb, hsl. The format applies to
+generated palettes; gray and dark ramps are printed as the site exports them.
 --url accepts a colors generator link (/colors-generator/?color=...) or a theme editor or
-preset link with custom colors (?colors=...). Run from the target project with
-@mantine/colors-generator 10.x installed. Prints JSON, does not edit files.`;
+preset link with custom colors (colors=...) or gray and dark ramps (gray=..., dark=...).
+Run from the target project; palettes need @mantine/colors-generator 10.x installed.
+Prints JSON, does not edit files.`;
 
 const FORMATS = ['oklch', 'hex', 'rgb', 'hsl'];
 const FLAGS = new Set(['--light', '--dark', '--name', '--format', '--url']);
@@ -31,11 +33,177 @@ const OPTION_RANGES = {
   hueShift: [-60, 60],
 };
 const HEX_INPUT = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const OPAQUE_HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const ANY_HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const OKLCH = /^oklch\(\s*(?:0|1|0?\.\d+|1\.0+)\s+(?:0|0?\.\d+)\s+\d{1,3}(?:\.\d+)?\s*\)$/i;
+const OPTIONS_PATTERN = /^(a|\d)(\.-?\d+){5}$/;
+const COLOR_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+const MANTINE_COLORS = new Set([
+  'dark',
+  'gray',
+  'red',
+  'pink',
+  'grape',
+  'violet',
+  'indigo',
+  'blue',
+  'cyan',
+  'teal',
+  'green',
+  'lime',
+  'yellow',
+  'orange',
+]);
+
+const DEFAULT_GRAY = [
+  'oklch(0.980 0.0008 260.0)',
+  'oklch(0.960 0.0016 260.0)',
+  'oklch(0.930 0.0031 260.0)',
+  'oklch(0.890 0.0048 260.0)',
+  'oklch(0.840 0.0068 260.0)',
+  'oklch(0.740 0.0081 260.0)',
+  'oklch(0.610 0.0080 260.0)',
+  'oklch(0.470 0.0073 260.0)',
+  'oklch(0.380 0.0060 260.0)',
+  'oklch(0.300 0.0045 260.0)',
+];
+const DARK_LIGHTNESS = [0.83, 0.74, 0.65, 0.5, 0.4, 0.32, 0.28, 0.24, 0.2, 0.17];
+const darkRamp = (chroma, hue) =>
+  DARK_LIGHTNESS.map((lightness) => `oklch(${lightness} ${chroma} ${hue})`);
+const TINTED_GRAY_CHROMA = [0.003, 0.004, 0.006, 0.008, 0.01, 0.012, 0.012, 0.012, 0.011, 0.01];
+
+const NEUTRAL_LIBRARY = {
+  gray: {
+    default: DEFAULT_GRAY,
+    warm: tintedGray(65),
+    cold: tintedGray(255),
+  },
+  dark: {
+    default: darkRamp(0, 0),
+    warm: darkRamp(0.012, 65),
+    cold: darkRamp(0.012, 255),
+  },
+};
 
 class UsageError extends Error {}
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
+}
+
+function round(value, digits) {
+  return Number((value ?? 0).toFixed(digits));
+}
+
+function formatOklch({ l, c, h }) {
+  return `oklch(${round(l, 4)} ${round(c, 4)} ${round(h, 2)})`;
+}
+
+function srgbToLinear(channel) {
+  const abs = Math.abs(channel);
+  return abs <= 0.04045
+    ? channel / 12.92
+    : (Math.sign(channel) || 1) * Math.pow((abs + 0.055) / 1.055, 2.4);
+}
+
+function hexToOklch(hex) {
+  const value = hex.replace('#', '');
+  const full =
+    value.length === 3
+      ? value
+          .split('')
+          .map((char) => char + char)
+          .join('')
+      : value;
+  const [r, g, b] = [0, 2, 4].map((index) =>
+    srgbToLinear(Number.parseInt(full.slice(index, index + 2), 16) / 255)
+  );
+  const L = Math.cbrt(0.412221469470763 * r + 0.5363325372617348 * g + 0.0514459932675022 * b);
+  const M = Math.cbrt(0.2119034958178252 * r + 0.6806995506452344 * g + 0.1073969535369406 * b);
+  const S = Math.cbrt(0.0883024591900564 * r + 0.2817188391361215 * g + 0.6299787016738222 * b);
+  const l = 0.210454268309314 * L + 0.7936177747023054 * M - 0.0040720430116193 * S;
+  const gray = full.slice(0, 2) === full.slice(2, 4) && full.slice(2, 4) === full.slice(4, 6);
+  const a = gray ? 0 : 1.9779985324311684 * L - 2.4285922420485799 * M + 0.450593709617411 * S;
+  const bb = gray ? 0 : 0.0259040424655478 * L + 0.7827717124575296 * M - 0.8086757549230774 * S;
+  const c = Math.sqrt(a * a + bb * bb);
+  const hue = c ? ((Math.atan2(bb, a) * 180) / Math.PI) % 360 : undefined;
+  return { l, c, h: hue !== undefined && hue < 0 ? hue + 360 : hue };
+}
+
+function parseOklchString(value) {
+  const [l, c, h] = value
+    .replace(/^oklch\(/i, '')
+    .replace(/\)$/, '')
+    .trim()
+    .split(/\s+/)
+    .map(Number);
+  return { l, c, h };
+}
+
+function toOklch(value) {
+  return OKLCH.test(value) ? parseOklchString(value) : hexToOklch(value);
+}
+
+function isBaseColor(value) {
+  return OPAQUE_HEX.test(value) || OKLCH.test(value);
+}
+
+function tintedGray(hue) {
+  return DEFAULT_GRAY.map((shade, index) =>
+    formatOklch({ l: parseOklchString(shade).l, c: TINTED_GRAY_CHROMA[index], h: hue })
+  );
+}
+
+function generateNeutralRamp(value, ramp) {
+  const base = toOklch(value);
+  const lightness = ramp.map((shade) => parseOklchString(shade).l);
+  const baseIndex = lightness.reduce(
+    (closest, current, index) =>
+      Math.abs(current - base.l) < Math.abs(lightness[closest] - base.l) ? index : closest,
+    0
+  );
+
+  return lightness.map((l, index) =>
+    index === baseIndex
+      ? formatOklch(base)
+      : formatOklch({ l, c: (base.c ?? 0) * Math.min(1, 4 * l * (1 - l)), h: base.h ?? 0 })
+  );
+}
+
+function parseRampList(query) {
+  if (!query) {
+    return null;
+  }
+  const ramps = query.split('~').map((item) => {
+    const separator = item.indexOf(':');
+    return { name: item.slice(0, separator), shades: item.slice(separator + 1).split(',') };
+  });
+  return ramps.every(
+    (ramp) =>
+      COLOR_NAME.test(ramp.name) &&
+      ramp.shades.length === 10 &&
+      ramp.shades.every((shade) => ANY_HEX.test(shade))
+  )
+    ? ramps
+    : null;
+}
+
+function resolveNeutral(neutral, selection, customRamps) {
+  if (!selection || selection === 'preset') {
+    return null;
+  }
+  if (Object.hasOwn(NEUTRAL_LIBRARY[neutral], selection)) {
+    return { source: selection, colors: NEUTRAL_LIBRARY[neutral][selection] };
+  }
+  if (isBaseColor(selection)) {
+    return {
+      source: selection,
+      colors: generateNeutralRamp(selection, NEUTRAL_LIBRARY[neutral].default),
+    };
+  }
+  const match = /^custom-(\d+)$/.exec(selection);
+  const ramp = match ? customRamps?.[Number(match[1]) - 1] : undefined;
+  return ramp ? { source: `${selection} (${ramp.name})`, colors: [...ramp.shades] } : undefined;
 }
 
 function parseArgs(args) {
@@ -53,6 +221,11 @@ function parseArgs(args) {
 
 function toNumber(value) {
   return value === null || value === undefined || value.trim() === '' ? NaN : Number(value);
+}
+
+function toInteger(value) {
+  const number = Number.parseInt(value ?? '', 10);
+  return Number.isNaN(number) ? null : number;
 }
 
 function normalizeOptions(raw) {
@@ -81,11 +254,8 @@ function toGeneratorOptions(options) {
 }
 
 function parseEditorOptions(value) {
-  if (value === undefined) {
-    return normalizeOptions({});
-  }
-  if (!/^(a|\d)(\.-?\d+){5}$/.test(value)) {
-    throw new UsageError(`Invalid color options "${value}" in the colors parameter.`);
+  if (!OPTIONS_PATTERN.test(value)) {
+    return null;
   }
   const [shade, lightest, darkest, lightChroma, darkChroma, hueShift] = value.split('.');
   return normalizeOptions({
@@ -133,42 +303,86 @@ function fromGeneratorUrl(params) {
   return {
     format: read('format'),
     palettes: [{ name: read('name') ?? 'brand', light: { seed, options: light }, dark }],
+    neutrals: {},
+    ignored: [],
   };
 }
 
+function parseCustomColors(query, ignored) {
+  const names = new Set();
+  return (query ?? '').split(',').flatMap((entry) => {
+    if (!entry) {
+      return [];
+    }
+    const [name, value, lightOptions, darkOptions, darkValue] = entry.split(':');
+    const skip = (reason) => {
+      ignored.push(`colors entry "${entry}": ${reason}`);
+      return [];
+    };
+
+    if (!COLOR_NAME.test(name ?? '') || /-(light|dark)$/.test(name)) {
+      return skip('invalid name');
+    }
+    if (MANTINE_COLORS.has(name)) {
+      return skip('name of a Mantine color');
+    }
+    if (!value || !isBaseColor(value)) {
+      return skip('the color must be hex (%23176d75) or oklch(L C H)');
+    }
+    if (names.has(name)) {
+      return skip('duplicate name');
+    }
+    if (darkValue !== undefined && (!darkOptions || !isBaseColor(darkValue))) {
+      return skip('invalid dark color');
+    }
+    const light =
+      lightOptions === undefined ? normalizeOptions({}) : parseEditorOptions(lightOptions);
+    const dark = darkOptions === undefined ? null : parseEditorOptions(darkOptions);
+    if (!light || (darkOptions !== undefined && !dark)) {
+      return skip('invalid generator options');
+    }
+
+    names.add(name);
+    return [
+      {
+        name,
+        light: { seed: value, options: light },
+        dark: dark ? { seed: darkValue || value, options: dark } : null,
+      },
+    ];
+  });
+}
+
 function fromEditorUrl(params) {
-  const colors = params.get('colors');
-  if (!colors) {
+  const ignored = [];
+  const palettes = parseCustomColors(params.get('colors'), ignored);
+
+  const neutrals = {};
+  ['gray', 'dark'].forEach((neutral) => {
+    const selection = params.get(neutral);
+    const ramp = resolveNeutral(neutral, selection, parseRampList(params.get(`${neutral}-custom`)));
+    if (ramp) {
+      neutrals[neutral] = ramp;
+    } else if (ramp === undefined) {
+      ignored.push(`${neutral}=${selection}: unknown value`);
+    }
+  });
+
+  if (palettes.length === 0 && Object.keys(neutrals).length === 0) {
     throw new UsageError(
-      'This link has no custom colors (no "colors" parameter). Preset palettes come from the exported theme.ts.'
+      `This link sets no custom colors (colors=) and no gray or dark ramps (gray=, dark=).${
+        ignored.length > 0 ? ` Ignored: ${ignored.join('; ')}.` : ''
+      } Preset palettes come from the preset's theme.ts.`
     );
   }
 
-  const palettes = colors.split(',').map((entry) => {
-    const [name, value, lightOptions, darkOptions, darkValue] = entry.split(':');
-    if (!name || !value) {
-      throw new UsageError(`Invalid entry "${entry}" in the colors parameter.`);
-    }
-    return {
-      name,
-      light: { seed: value, options: parseEditorOptions(lightOptions) },
-      dark:
-        darkOptions === undefined
-          ? null
-          : { seed: darkValue || value, options: parseEditorOptions(darkOptions) },
-    };
-  });
-
-  const primaryShade = (key) => {
-    const value = toNumber(params.get(key));
-    return Number.isFinite(value) ? clamp(Math.round(value), 0, 9) : null;
-  };
-
   return {
     primaryColor: params.get('primary'),
-    shadeLight: primaryShade('shade-light'),
-    shadeDark: primaryShade('shade-dark'),
+    shadeLight: toInteger(params.get('shade-light')),
+    shadeDark: toInteger(params.get('shade-dark')),
     palettes,
+    neutrals,
+    ignored,
   };
 }
 
@@ -231,6 +445,8 @@ function run(args) {
           dark: options['--dark'] ? { seed: options['--dark'], options: defaults } : null,
         },
       ],
+      neutrals: {},
+      ignored: [],
     };
   }
 
@@ -239,7 +455,7 @@ function run(args) {
     throw new UsageError(`Unsupported format "${format}".`);
   }
 
-  const generateColorFormats = loadGenerator();
+  const generateColorFormats = source.palettes.length > 0 ? loadGenerator() : null;
   const build = ({ seed, options: colorOptions }) => {
     try {
       const result = generateColorFormats(seed, toGeneratorOptions(colorOptions));
@@ -257,14 +473,16 @@ function run(args) {
 
   const primary = palettes.find((palette) => palette.name === source.primaryColor);
   const result = {
-    ...(source.primaryColor && { primaryColor: source.primaryColor }),
     ...(primary && {
+      primaryColor: primary.name,
       primaryShade: {
-        light: source.shadeLight ?? primary.light.baseShade,
-        dark: source.shadeDark ?? (primary.dark ?? primary.light).baseShade,
+        light: clamp(source.shadeLight ?? primary.light.baseShade, 0, 9),
+        dark: clamp(source.shadeDark ?? (primary.dark ?? primary.light).baseShade, 0, 9),
       },
     }),
     palettes,
+    ...(Object.keys(source.neutrals).length > 0 && { neutrals: source.neutrals }),
+    ...(source.ignored.length > 0 && { ignored: source.ignored }),
   };
 
   console.log(JSON.stringify(result, null, 2));
