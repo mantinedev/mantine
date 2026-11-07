@@ -24,5 +24,5 @@
 }
 
 .filters {
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs) 0;
+  padding-bottom: var(--mantine-spacing-sm);
 }
