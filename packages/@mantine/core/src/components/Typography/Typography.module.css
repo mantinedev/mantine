@@ -8,51 +8,55 @@
   }
 
   & :where(h1, h2, h3, h4, h5, h6) {
-    margin-bottom: var(--mantine-spacing-xs);
+    margin-bottom: calc(0.8 * var(--mantine-spacing-xs));
     text-wrap: var(--mantine-heading-text-wrap);
     font-family: var(--mantine-font-family-headings);
   }
 
   & :where(h1) {
-    margin-top: calc(1.5 * var(--mantine-spacing-xl));
+    margin-top: calc(1.75 * var(--mantine-spacing-xl));
     font-size: var(--mantine-h1-font-size);
     line-height: var(--mantine-h1-line-height);
     font-weight: var(--mantine-h1-font-weight);
   }
 
   & :where(h2) {
-    margin-top: var(--mantine-spacing-xl);
+    margin-top: calc(1.5 * var(--mantine-spacing-xl));
     font-size: var(--mantine-h2-font-size);
     line-height: var(--mantine-h2-line-height);
     font-weight: var(--mantine-h2-font-weight);
   }
 
   & :where(h3) {
-    margin-top: calc(0.8 * var(--mantine-spacing-xl));
+    margin-top: calc(1.25 * var(--mantine-spacing-xl));
     font-size: var(--mantine-h3-font-size);
     line-height: var(--mantine-h3-line-height);
     font-weight: var(--mantine-h3-font-weight);
   }
 
   & :where(h4) {
-    margin-top: calc(0.8 * var(--mantine-spacing-xl));
+    margin-top: calc(1.25 * var(--mantine-spacing-xl));
     font-size: var(--mantine-h4-font-size);
     line-height: var(--mantine-h4-line-height);
     font-weight: var(--mantine-h4-font-weight);
   }
 
   & :where(h5) {
-    margin-top: calc(0.5 * var(--mantine-spacing-xl));
+    margin-top: calc(1.25 * var(--mantine-spacing-xl));
     font-size: var(--mantine-h5-font-size);
     line-height: var(--mantine-h5-line-height);
     font-weight: var(--mantine-h5-font-weight);
   }
 
   & :where(h6) {
-    margin-top: calc(0.5 * var(--mantine-spacing-xl));
+    margin-top: calc(1.25 * var(--mantine-spacing-xl));
     font-size: var(--mantine-h6-font-size);
     line-height: var(--mantine-h6-line-height);
     font-weight: var(--mantine-h6-font-weight);
+  }
+
+  & :where(h1, h2, h3, h4, h5, h6) + :where(h1, h2, h3, h4, h5, h6) {
+    margin-top: 0;
   }
 
   & :where(img) {
@@ -150,9 +154,19 @@
   }
 
   & :where(ul, ol):not([data-type='taskList']) {
-    margin-bottom: var(--mantine-spacing-md);
+    margin-top: 0;
+    margin-bottom: var(--mantine-spacing-lg);
     padding-inline-start: var(--mantine-spacing-xl);
     list-style-position: outside;
+  }
+
+  & :where(ul:not([data-type='taskList']), ol) > :where(li + li) {
+    margin-top: calc(0.5 * var(--mantine-spacing-xs));
+  }
+
+  & :where(li) > :where(ul, ol):not([data-type='taskList']) {
+    margin-top: calc(0.5 * var(--mantine-spacing-xs));
+    margin-bottom: 0;
   }
 
   & :where(table) {
