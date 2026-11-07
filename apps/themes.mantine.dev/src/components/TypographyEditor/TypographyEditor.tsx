@@ -5,7 +5,7 @@ import { Text, Title, useMantineColorScheme } from '@mantine/core';
 import { useHotkeys, useLocalStorage } from '@mantine/hooks';
 import { useGoogleFonts } from '@/hooks/use-google-fonts';
 import { getGoogleFontsUrl, useStylesheets } from '@/preview';
-import { ToolHeader } from '../ToolHeader';
+import { AppHeader } from '../AppHeader';
 import type { ArticleMode } from './Article';
 import { useTypographyParams } from './params';
 import { buildTypographyTheme } from './theme';
@@ -63,7 +63,7 @@ export function TypographyEditor() {
 
   return (
     <>
-      <ToolHeader current="typography" />
+      <AppHeader current="typography" />
       <Suspense>
         <TypographyPage />
       </Suspense>

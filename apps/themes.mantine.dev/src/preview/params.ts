@@ -15,6 +15,13 @@ import {
   parseColorOptions,
   serializeColorOptions,
 } from './color-options';
+import {
+  type CustomShadows,
+  isShadowColor,
+  parseCustomShadows,
+  type ShadowColor,
+  serializeCustomShadows,
+} from './shadows';
 
 const KEY_PATTERN = /^[a-z0-9-]{1,12}$/i;
 const COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -163,7 +170,17 @@ const parseAsRampList = createParser<CustomNeutral[]>({
   eq: (a, b) => JSON.stringify(a) === JSON.stringify(b),
 });
 
-export const SHADOW_COLORS = ['black', 'gray', 'primary'] as const;
+const parseAsShadowColor = createParser<ShadowColor>({
+  parse: (query) => (isShadowColor(query) ? query : null),
+  serialize: (value) => value,
+});
+
+const parseAsCustomShadows = createParser<CustomShadows>({
+  parse: parseCustomShadows,
+  serialize: serializeCustomShadows,
+  eq: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+});
+
 export const HEADING_WRAPS = ['wrap', 'nowrap', 'balance', 'pretty', 'stable'] as const;
 
 export const themeParsers = {
@@ -203,7 +220,12 @@ export const themeParsers = {
   shadowStrength: parseAsInteger,
   shadowSize: parseAsInteger,
   shadowDistance: parseAsInteger,
-  shadowColor: parseAsStringLiteral(SHADOW_COLORS),
+  shadowColor: parseAsShadowColor,
+  shadowDarkOpacity: parseAsInteger,
+  shadowOffset: parseAsInteger,
+  shadowSpread: parseAsInteger,
+  shadowLayers: parseAsInteger,
+  shadowValues: parseAsCustomShadows,
 
   disabledOpacity: parseAsFloat,
 };
@@ -244,6 +266,11 @@ export const themeUrlKeys = {
   shadowSize: 'shadow-size',
   shadowDistance: 'shadow-distance',
   shadowColor: 'shadow-color',
+  shadowDarkOpacity: 'shadow-dark-opacity',
+  shadowOffset: 'shadow-offset',
+  shadowSpread: 'shadow-spread',
+  shadowLayers: 'shadow-layers',
+  shadowValues: 'shadow-values',
   disabledOpacity: 'disabled-opacity',
 };
 

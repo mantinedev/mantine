@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Switch, Text, Title, useMantineColorScheme } from '@mantine/core';
 import { useHotkeys, useLocalStorage } from '@mantine/hooks';
 import { DEFAULT_COLOR_OPTIONS, suggestColorName, toGenerateColorsOptions } from '@/preview';
-import { ToolHeader } from '../ToolHeader';
+import { AppHeader } from '../AppHeader';
 import { CodeOutput } from './CodeOutput';
 import type { ColorPreset } from './color-presets';
 import { ColorField } from './ColorField';
@@ -207,7 +207,7 @@ export function ColorsGenerator() {
 
   return (
     <>
-      <ToolHeader current="colors" />
+      <AppHeader current="colors" />
       <Suspense>
         <GeneratorPage />
       </Suspense>

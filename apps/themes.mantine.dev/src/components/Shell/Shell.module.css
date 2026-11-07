@@ -2,29 +2,3 @@
   display: flex;
   flex-direction: column;
 }
-
-.navbarHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 60px;
-  padding-inline: var(--mantine-spacing-md);
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
-.navbarControls {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-}
-
-.navbarBody {
-  flex: 1;
-  min-height: 0;
-}
-
-.logo {
-  & > svg {
-    display: block;
-  }
-}

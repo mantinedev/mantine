@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconExternalLink } from '@tabler/icons-react';
 import {
   ActionIcon,
-  Burger,
   Loader,
   Tooltip,
   useComputedColorScheme,
@@ -19,7 +18,7 @@ import {
   type ThemeOverrides,
 } from '@/preview';
 import { PresetPicker } from '../PresetPicker';
-import { useShell } from '../Shell';
+import { ResetControl } from '../ResetControl';
 import type { ThemeExportState } from '../ThemeCode';
 import { useThemeDraft } from '../ThemeEditor/ThemeDraft.context';
 import classes from './PresetPreview.module.css';
@@ -42,7 +41,6 @@ export function PresetPreview({ onReady, onExport }: PresetPreviewProps) {
     [overrides, draft]
   );
   const { setColorScheme, toggleColorScheme } = useMantineColorScheme();
-  const { navbarOpened, toggleNavbar } = useShell();
   const colorScheme = useComputedColorScheme('light');
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [frame, setFrame] = useState(() => ({
@@ -119,14 +117,8 @@ export function PresetPreview({ onReady, onExport }: PresetPreviewProps) {
   return (
     <div className={classes.root}>
       <div className={classes.toolbar}>
-        <Burger
-          opened={navbarOpened}
-          onClick={toggleNavbar}
-          hiddenFrom="md"
-          size="sm"
-          aria-label="Open theme controls"
-        />
         <PresetPicker value={presetId} onChange={selectPreset} />
+        <ResetControl />
         <Tooltip label="Open page in a new tab" floatingStrategy="fixed">
           <ActionIcon
             variant="default"

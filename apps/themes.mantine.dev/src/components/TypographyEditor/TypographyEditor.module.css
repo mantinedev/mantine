@@ -10,8 +10,8 @@
 
 .controls {
   position: sticky;
-  top: 0;
-  max-height: 100dvh;
+  top: 60px;
+  max-height: calc(100dvh - 60px);
   padding: var(--mantine-spacing-md) var(--mantine-spacing-md) 120px;
   overflow-y: auto;
   border-right: 1px solid var(--mantine-color-default-border);

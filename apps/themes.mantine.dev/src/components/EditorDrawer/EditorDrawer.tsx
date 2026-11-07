@@ -34,7 +34,7 @@ export function EditorDrawer({
       closeButtonProps={{ 'aria-label': 'Close' }}
       closeOnClickOutside={false}
       scrollAreaComponent={ScrollArea.Autosize}
-      classNames={{ content: classes.drawer }}
+      classNames={{ inner: classes.inner, content: classes.drawer }}
     >
       {children}
     </Drawer>

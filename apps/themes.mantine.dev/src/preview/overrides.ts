@@ -18,7 +18,6 @@ import {
   type CustomColor,
   getVirtualColorNames,
   type HEADING_WRAPS,
-  type SHADOW_COLORS,
   type ThemeOverrides,
 } from './params';
 import {
@@ -28,6 +27,12 @@ import {
   type ScaleGroup,
   type ScaleValue,
 } from './scales';
+import {
+  createShadows,
+  normalizeShadowSettings,
+  SHADOW_DEFAULTS,
+  type ShadowSettings,
+} from './shadows';
 
 export interface PrimaryShade {
   light: MantineColorShade;
@@ -63,73 +68,68 @@ export interface PresetThemeInfo {
 
 const NEUTRAL_COLORS = ['gray', 'dark'];
 
-export type ShadowColor = (typeof SHADOW_COLORS)[number];
+const SHADOW_OVERRIDE_KEYS = [
+  'shadowStrength',
+  'shadowSize',
+  'shadowDistance',
+  'shadowColor',
+  'shadowDarkOpacity',
+  'shadowOffset',
+  'shadowSpread',
+  'shadowLayers',
+  'shadowValues',
+] as const;
 
-export interface ShadowSettings {
-  strength: number;
-  size: number;
-  distance: number;
-  color: ShadowColor;
+export type ShadowOverrides = Pick<ThemeOverrides, (typeof SHADOW_OVERRIDE_KEYS)[number]>;
+
+export function hasShadowOverrides(overrides: ShadowOverrides) {
+  return SHADOW_OVERRIDE_KEYS.some((key) => overrides[key] !== null);
 }
 
-export const SHADOW_DEFAULTS: ShadowSettings = {
-  strength: 12,
-  size: 100,
-  distance: 50,
-  color: 'black',
-};
-
-const SHADOW_BLUR = { xs: 3, sm: 6, md: 12, lg: 24, xl: 40 };
-
-const SHADOW_COLOR_VARIABLES: Record<ShadowColor, string> = {
-  black: '#000',
-  gray: 'var(--mantine-color-gray-9)',
-  primary: 'var(--mantine-primary-color-9)',
-};
-
-function round(value: number) {
-  return Math.round(value * 100) / 100;
+export function getShadowSettings(overrides: ShadowOverrides): ShadowSettings {
+  return normalizeShadowSettings({
+    color: overrides.shadowColor ?? undefined,
+    strength: overrides.shadowStrength ?? undefined,
+    darkOpacity: overrides.shadowDarkOpacity,
+    size: overrides.shadowSize ?? undefined,
+    distance: overrides.shadowDistance ?? undefined,
+    offset: overrides.shadowOffset ?? undefined,
+    spread: overrides.shadowSpread ?? undefined,
+    layers: overrides.shadowLayers ?? undefined,
+    custom: overrides.shadowValues ?? {},
+  });
 }
 
-export function hasShadowOverrides(overrides: ThemeOverrides) {
-  return (
-    overrides.shadowStrength !== null ||
-    overrides.shadowSize !== null ||
-    overrides.shadowDistance !== null ||
-    overrides.shadowColor !== null
-  );
+interface ToShadowOverridesOptions {
+  /** Keeps opacity even when it equals the default, so that the theme editor knows shadows were edited, `true` by default */
+  withMarker?: boolean;
 }
 
-export function getShadowSettings(overrides: ThemeOverrides): ShadowSettings {
+/** Converts editor settings to theme params, values equal to defaults are omitted */
+export function toShadowOverrides(
+  settings: ShadowSettings,
+  { withMarker = true }: ToShadowOverridesOptions = {}
+): ShadowOverrides {
+  const value = <T>(current: T, fallback: T) => (current === fallback ? null : current);
+
   return {
-    strength: clamp(overrides.shadowStrength ?? SHADOW_DEFAULTS.strength, 0, 40),
-    size: clamp(overrides.shadowSize ?? SHADOW_DEFAULTS.size, 25, 250),
-    distance: clamp(overrides.shadowDistance ?? SHADOW_DEFAULTS.distance, 0, 100),
-    color: overrides.shadowColor ?? SHADOW_DEFAULTS.color,
+    shadowStrength: withMarker
+      ? settings.strength
+      : value(settings.strength, SHADOW_DEFAULTS.strength),
+    shadowSize: value(settings.size, SHADOW_DEFAULTS.size),
+    shadowDistance: value(settings.distance, SHADOW_DEFAULTS.distance),
+    shadowColor: value(settings.color, SHADOW_DEFAULTS.color),
+    shadowDarkOpacity: settings.darkOpacity,
+    shadowOffset: value(settings.offset, SHADOW_DEFAULTS.offset),
+    shadowSpread: value(settings.spread, SHADOW_DEFAULTS.spread),
+    shadowLayers: value(settings.layers, SHADOW_DEFAULTS.layers),
+    shadowValues: Object.keys(settings.custom).length > 0 ? settings.custom : null,
   };
 }
 
-export function createShadows(
-  { strength, size, distance }: ShadowSettings,
-  color: string
-): MantineTheme['shadows'] {
-  const mix = (alpha: number) =>
-    `color-mix(in srgb, ${color} ${round(alpha * strength)}%, transparent)`;
-
-  return Object.fromEntries(
-    Object.entries(SHADOW_BLUR).map(([key, base]) => {
-      if (strength === 0) {
-        return [key, 'none'];
-      }
-
-      const blur = (base * size) / 100;
-      const lift = distance / 100;
-      const contact = `0 ${rem(round(Math.max(1, blur * lift * 0.1)))} ${rem(round(Math.max(2, blur * 0.15)))} ${mix(0.5)}`;
-      const ambient = `0 ${rem(round(blur * lift * 0.5))} ${rem(round(blur))} ${rem(round(-blur * lift * 0.25))} ${mix(1)}`;
-      return [key, `${contact}, ${ambient}`];
-    })
-  ) as MantineTheme['shadows'];
-}
+export const EMPTY_SHADOW_OVERRIDES = Object.fromEntries(
+  SHADOW_OVERRIDE_KEYS.map((key) => [key, null])
+) as ShadowOverrides;
 
 function hasKey<T extends object>(object: T, key: string | null): key is Extract<keyof T, string> {
   return key !== null && Object.hasOwn(object, key);
@@ -319,12 +319,7 @@ export function getPresetThemeInfo(
 export const DEFAULT_PRESET_INFO = getPresetThemeInfo({}, measureStatic);
 
 export function getOverrideShadows(overrides: ThemeOverrides) {
-  if (!hasShadowOverrides(overrides)) {
-    return null;
-  }
-
-  const settings = getShadowSettings(overrides);
-  return createShadows(settings, SHADOW_COLOR_VARIABLES[settings.color]);
+  return hasShadowOverrides(overrides) ? createShadows(getShadowSettings(overrides)) : null;
 }
 
 export interface CustomPalette extends CustomColor, GeneratedPalette {

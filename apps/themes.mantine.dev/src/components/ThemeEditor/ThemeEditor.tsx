@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
-import { IconCode, IconPalette } from '@tabler/icons-react';
+import { IconAdjustments, IconCode } from '@tabler/icons-react';
 import { Tabs } from '@mantine/core';
 import { DEFAULT_PRESET_INFO, type PresetThemeInfo } from '@/preview';
 import { EditorSidebar } from '../EditorSidebar';
@@ -35,8 +35,8 @@ export function ThemeEditor() {
             }}
           >
             <Tabs.List grow>
-              <Tabs.Tab value="editor" leftSection={<IconPalette size={20} stroke={1.5} />}>
-                Theme editor
+              <Tabs.Tab value="editor" leftSection={<IconAdjustments size={20} stroke={1.5} />}>
+                Editor
               </Tabs.Tab>
               <Tabs.Tab value="code" leftSection={<IconCode size={20} stroke={1.5} />}>
                 Code

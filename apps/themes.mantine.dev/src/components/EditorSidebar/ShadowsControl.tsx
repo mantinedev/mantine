@@ -1,28 +1,25 @@
 'use client';
 
-import { Button, SegmentedControl, Text } from '@mantine/core';
+import { useCallback, useState } from 'react';
+import { IconShadow } from '@tabler/icons-react';
+import { Button, Text } from '@mantine/core';
 import {
   createShadows,
+  EMPTY_SHADOW_OVERRIDES,
   getCustomPalettes,
+  getShadowColorValue,
   getShadowSettings,
   hasShadowOverrides,
   type PresetThemeInfo,
-  SHADOW_COLORS,
+  SHADOW_SIZES,
   type ShadowColor,
   type ThemeOverrides,
+  toShadowOverrides,
 } from '@/preview';
-import { Control, ValueSlider } from './controls';
+import { ShadowsGeneratorModal } from '../ShadowsGenerator';
 import classes from './EditorSidebar.module.css';
 
-const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
-
-const COLOR_LABELS: Record<ShadowColor, string> = {
-  black: 'Black',
-  gray: 'Gray',
-  primary: 'Primary',
-};
-
-function getShadowColor(color: ShadowColor, info: PresetThemeInfo, overrides: ThemeOverrides) {
+function resolveShadowColor(color: ShadowColor, info: PresetThemeInfo, overrides: ThemeOverrides) {
   if (color === 'gray') {
     return info.gray[9];
   }
@@ -35,7 +32,7 @@ function getShadowColor(color: ShadowColor, info: PresetThemeInfo, overrides: Th
     return shades?.[9] ?? '#000';
   }
 
-  return '#000';
+  return getShadowColorValue(color);
 }
 
 interface ShadowsControlProps {
@@ -45,22 +42,20 @@ interface ShadowsControlProps {
 }
 
 export function ShadowsControl({ info, overrides, setParams }: ShadowsControlProps) {
+  const [opened, setOpened] = useState(false);
   const custom = hasShadowOverrides(overrides);
   const settings = getShadowSettings(overrides);
+
+  const getColorValue = useCallback(
+    (color: ShadowColor) => (info ? resolveShadowColor(color, info, overrides) : '#000'),
+    [info, overrides]
+  );
+
   const shadows = info
     ? custom
-      ? createShadows(settings, getShadowColor(settings.color, info, overrides))
+      ? createShadows(settings, getColorValue(settings.color))
       : info.shadows
     : null;
-
-  const update = (values: Partial<ThemeOverrides>) =>
-    setParams({
-      shadowStrength: settings.strength,
-      shadowSize: settings.size,
-      shadowDistance: settings.distance,
-      shadowColor: settings.color,
-      ...values,
-    });
 
   return (
     <div className={classes.shadows}>
@@ -72,14 +67,7 @@ export function ShadowsControl({ info, overrides, setParams }: ShadowsControlPro
           <Button
             variant="default"
             size="compact-xs"
-            onClick={() =>
-              setParams({
-                shadowStrength: null,
-                shadowSize: null,
-                shadowDistance: null,
-                shadowColor: null,
-              })
-            }
+            onClick={() => setParams(EMPTY_SHADOW_OVERRIDES)}
           >
             Use preset
           </Button>
@@ -87,49 +75,34 @@ export function ShadowsControl({ info, overrides, setParams }: ShadowsControlPro
       </div>
 
       <div className={classes.shadowTiles}>
-        {SIZES.map((size) => (
+        {SHADOW_SIZES.map((size) => (
           <div key={size} className={classes.shadowTile} style={{ boxShadow: shadows?.[size] }}>
             <Text size="xs">{size}</Text>
           </div>
         ))}
       </div>
 
-      <ValueSlider
-        label="Strength"
-        value={settings.strength}
-        min={0}
-        max={40}
-        format={(value) => (value === 0 ? 'None' : `${value}%`)}
-        onChange={(shadowStrength) => update({ shadowStrength })}
+      <Button
+        variant="default"
+        fullWidth
+        leftSection={<IconShadow size={18} stroke={1.5} />}
+        onClick={() => setOpened(true)}
+        disabled={!info}
+      >
+        Open shadows editor
+      </Button>
+
+      <ShadowsGeneratorModal
+        opened={opened}
+        initial={settings}
+        themeShadows={info?.shadows ?? null}
+        getColorValue={getColorValue}
+        onSubmit={(next) => {
+          setParams(toShadowOverrides(next));
+          setOpened(false);
+        }}
+        onClose={() => setOpened(false)}
       />
-      <ValueSlider
-        label="Size"
-        value={settings.size}
-        min={25}
-        max={250}
-        step={5}
-        format={(value) => `${value}%`}
-        onChange={(shadowSize) => update({ shadowSize })}
-      />
-      <ValueSlider
-        label="Elevation"
-        value={settings.distance}
-        min={0}
-        max={100}
-        step={5}
-        format={(value) => (value === 0 ? 'Flat' : `${value}%`)}
-        onChange={(shadowDistance) => update({ shadowDistance })}
-      />
-      <Control label="Color">
-        <SegmentedControl
-          fullWidth
-          size="xs"
-          aria-label="Shadow color"
-          value={settings.color}
-          onChange={(value) => update({ shadowColor: value as ShadowColor })}
-          data={SHADOW_COLORS.map((value) => ({ value, label: COLOR_LABELS[value] }))}
-        />
-      </Control>
     </div>
   );
 }
