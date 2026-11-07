@@ -192,6 +192,9 @@ export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanel
   }, [customColors, info, modal]);
 
   const selectPrimary = (name: string) =>
+    setParams({ primaryColor: name === info?.primaryColor ? null : name });
+
+  const selectPresetPrimary = (name: string) =>
     setParams({
       primaryColor: name === info?.primaryColor ? null : name,
       primaryShadeLight: null,
@@ -280,7 +283,7 @@ export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanel
 
       <Control label="Preset colors">
         {presetSwatches.length > 0 ? (
-          <Swatches swatches={presetSwatches} value={primaryColor} onChange={selectPrimary} />
+          <Swatches swatches={presetSwatches} value={primaryColor} onChange={selectPresetPrimary} />
         ) : (
           <div className={classes.swatches}>
             <div className={classes.emptySwatch} />
