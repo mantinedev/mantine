@@ -44,8 +44,8 @@
   }
 
   &[data-active] {
-    color: var(--mantine-color-bright);
-    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+    color: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+    background-color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
   }
 }
 
