@@ -1,7 +1,6 @@
 import '@mantine/core/styles.css';
 import '@mantine/code-highlight/styles.css';
 import '@mantinex/mantine-header/styles.css';
-import '@mantinex/mantine-logo/styles.css';
 
 import type { Metadata } from 'next';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
@@ -9,8 +8,7 @@ import { ColorSchemeScript, MantineProvider, mantineHtmlProps } from '@mantine/c
 import { HighlightProvider } from '@/components/HighlightProvider';
 import { theme } from '@/theme';
 
-const socialPreview =
-  'https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/social-preview.png';
+const socialPreview = 'https://themes.mantine.dev/social-image.png';
 
 export const metadata: Metadata = {
   title: 'Mantine theme editor',
@@ -20,7 +18,7 @@ export const metadata: Metadata = {
     type: 'website',
     url: 'https://themes.mantine.dev/',
     title: 'Mantine theme editor',
-    images: [{ url: socialPreview, width: 1280, height: 640 }],
+    images: [{ url: socialPreview, width: 2560, height: 1280 }],
   },
   twitter: {
     card: 'summary_large_image',
