@@ -47,6 +47,38 @@ describe('@mantine/hooks/use-scroll-spy', () => {
     document.body.removeChild(container);
   });
 
+  it('activates the last heading when the scroll host is scrolled to the bottom', () => {
+    const positions = [0, 400, 800];
+    const { container } = createHeadings(positions);
+    const host = document.createElement('div');
+    Object.defineProperty(host, 'scrollHeight', { value: 1600, configurable: true });
+    Object.defineProperty(host, 'clientHeight', { value: 600, configurable: true });
+    host.scrollTop = 0;
+    document.body.appendChild(host);
+
+    const { result } = renderHook(() =>
+      useScrollSpy({ selector: 'h2', offset: 100, scrollHost: host })
+    );
+    expect(result.current.active).toBe(0);
+
+    positions.splice(0, 3, -900, -60, 500);
+    host.scrollTop = 1000;
+    act(() => {
+      host.dispatchEvent(new Event('scroll'));
+    });
+    expect(result.current.active).toBe(2);
+
+    positions.splice(0, 3, -600, -200, 600);
+    host.scrollTop = 700;
+    act(() => {
+      host.dispatchEvent(new Event('scroll'));
+    });
+    expect(result.current.active).toBe(1);
+
+    document.body.removeChild(host);
+    document.body.removeChild(container);
+  });
+
   it('attaches the scroll listener to window by default', () => {
     const addSpy = jest.spyOn(window, 'addEventListener');
     const { unmount } = renderHook(() => useScrollSpy());
