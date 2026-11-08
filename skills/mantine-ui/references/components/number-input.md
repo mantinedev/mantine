@@ -1,8 +1,12 @@
 # NumberInput
 
-- **Controls**: show the increment/decrement controls only when stepping by one makes sense
-  (quantity, number of guests, tickets, seats). When the user has a specific value in mind
-  (salary, price, amount, year, percentage, distance) set `hideControls`.
+- **Small counts**: a count people step through (tickets, guests, seats, rooms, quantity up to
+  about 20) gets `controlsPosition="sides"`: a minus button on the left, a plus button on the
+  right, the value centered, with `min`, `max` and `allowDecimal={false}`. The default stacked
+  chevrons are small targets for a value that changes by one. 9.x: build it with
+  `hideControls`, `handlersRef` and an `ActionIcon` in each section.
+- **Controls**: when the user has a specific value in mind (salary, price, amount, year,
+  percentage, distance) set `hideControls`. The default stacked controls are for the rest.
 - **Money**: `prefix="$"` (or `suffix=" €"`), `thousandSeparator=","`, `allowDecimal={false}`
   for whole amounts, `decimalScale={2}` otherwise.
 - **Percent**: `suffix="%"`, `min={0}`, `max={100}`, `hideControls`.
@@ -21,7 +25,15 @@
   hideControls
 />
 
-<NumberInput label="Tickets" placeholder="Tickets" min={1} max={10} clampBehavior="strict" />
+<NumberInput
+  label="Tickets"
+  placeholder="Tickets"
+  controlsPosition="sides"
+  min={1}
+  max={10}
+  allowDecimal={false}
+  clampBehavior="strict"
+/>
 ```
 
 ## A value and its unit are one input

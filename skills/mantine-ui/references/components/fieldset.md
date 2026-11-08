@@ -8,8 +8,10 @@ border; the `legend` sits on the border line.
   the fieldsets structure the whole form, raise it one step (`classNames={{ legend }}` with
   `font-size: var(--mantine-font-size-md); font-weight: var(--mantine-font-weight-bold)`) so it
   reads as a group title rather than one more label.
-- A fieldset holds a group: several fields, or a list of rows with its add buttons. One input in
-  a fieldset is a mistake; it belongs with the neighboring plain fields. A trigger that may
+- A fieldset holds a group: a list of rows with its add buttons, or a larger group of related
+  fields (an address). One or two inputs in a fieldset are a mistake: two or three fields
+  (company and VAT number) are a section with a short heading, or just fields where the form
+  reaches them. A legend never says `(optional)`. A trigger that may
   reveal optional dependent fields still starts as one input: keep it in the main form and
   place the revealed fields directly below it, without a one-field fieldset.
 - Nested groups inside a fieldset (a group of conditions inside the conditions, a sub-list) are

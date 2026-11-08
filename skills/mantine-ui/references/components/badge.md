@@ -16,6 +16,9 @@ It is not a way to mark a field as required, important or selected.
   [text](text.md#required-marker).
 - Labels display uppercase, the Badge default. Do not change it with `tt`, `textTransform` or
   `text-transform` in a class or the theme.
+- Words on a pill anywhere on the page (`Sold out`, `38 left`, `Opening keynote` on a card) are
+  `Badge`s, never a `span` styled as a pill: a hand-made pill misses the theme's case, size and
+  dark colors, and the page ends up with two badge styles.
 - A badge is never interactive: a removable chip is `Pill` or `Chip`, a filter is `Chip.Group`.
 
 ```tsx

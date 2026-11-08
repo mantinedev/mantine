@@ -263,6 +263,8 @@ preset (hero, cards, navigation, timetable):
   [Design choices](#design-choices)).
 - Check the light surfaces: white body and main area, white cards with borders, white dropdowns
   (open a `Select` and a `Menu`), white default buttons and action icons, no gray regions.
+- When you built pages, finish with the two steps of the mantine-ui skill's "Before you hand
+  back": its checker (`scripts/check.mjs`) and its review pass (`references/review.md`).
 - Report: the link used and the tweaks it contained (or, for a theme built from a description,
   the base preset, the values chosen and the preview link), files added and changed, what was
   kept from the old theme, packages installed, hardcoded values replaced and left unchanged, and

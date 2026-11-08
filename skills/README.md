@@ -90,7 +90,7 @@ Example prompts:
 
 ### `mantine-ui`
 
-Visual and component decisions for interfaces built with Mantine: which component fits a piece of data, button and action variants, text hierarchy, surfaces and nesting, lists of repeated rows, icons and spacing. Use it together with the task skills (`mantine-form`, `mantine-combobox`): they cover the logic, `mantine-ui` covers how it looks.
+Visual and component decisions for interfaces built with Mantine: which component fits a piece of data, button and action variants, text hierarchy, surfaces and nesting, lists of repeated rows, icons and spacing. Use it together with the task skills (`mantine-form`, `mantine-combobox`): they cover the logic, `mantine-ui` covers how it looks. It ships a checker (`scripts/check.mjs`) that the agent runs on the project, and a review pass that checks screenshots against a checklist before the work is handed back.
 
 ```sh
 npx skills add https://github.com/mantinedev/skills --skill mantine-ui

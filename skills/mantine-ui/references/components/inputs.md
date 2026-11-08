@@ -24,14 +24,17 @@ Rules:
 
 - Every input has a `placeholder`: the label text (`placeholder="Company"`), or a format example
   when it helps more (`you@example.com`, `YYYY`, `https://linkedin.com/in/you`).
-- Required fields show `withAsterisk`; optional fields do not say "(optional)" in the label.
+- Required fields show `withAsterisk`; optional fields are not marked at all: no "(optional)" in
+  the label, no `description="Optional"`, no "(optional)" in a group title.
 - Two related inputs that always appear together (first and last name, start and end) share a
   row: `SimpleGrid cols={{ base: 1, sm: 2 }}` or `Group grow`. A period is one range input, not
   two inputs.
 - **Inputs in one row have the same anatomy.** Either both have a `description` or neither; the
   same for `withAsterisk` and `error`. A description under one label pushes that input down and
-  the two fields stop lining up. When one field needs a hint and the other does not, put the
-  hint in the placeholder, or give the fields their own rows.
+  the two fields stop lining up. This includes a description that appears only for some values
+  (a note shown once a team ticket is chosen). When one field needs a hint and the other does
+  not, put the hint in the label or the placeholder, as text under the row, or give the fields
+  their own rows.
 - Labels are short nouns (`Email`, `Start date`), not sentences.
 - Character counters belong inside their input: use `rightSection` on `TextInput` (leave enough
   `rightSectionWidth` for the count) and `bottomSection` on `Textarea`, not text below the field.

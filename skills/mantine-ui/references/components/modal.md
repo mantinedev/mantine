@@ -16,6 +16,10 @@ const modal = useModal({ size: 'lg', fullScreenBelow: 'sm', closeOnClickOutside:
 - Title is a short noun phrase (`Add field`, `Edit field`), no trailing punctuation. The footer
   has the primary action last and `Cancel` as `variant="default"`; no close "X" plus a Cancel
   button plus an Escape hint — the close button in the header and Cancel are enough.
+- The title outweighs the labels in the dialog. Mantine renders it at regular weight, lighter
+  than medium or semibold field labels: when the theme does not style it, set the heading font
+  and `font-weight: var(--mantine-font-weight-bold)` through
+  `Modal.extend({ classNames: { title: classes.modalTitle } })` (and `Drawer.extend`).
 - Form modals set `closeOnClickOutside: false`: a click beside a half-filled form must not throw
   it away. The close button, Escape and Cancel still close.
 - **The form lives in the modal content.** The component rendered as `children` owns its
