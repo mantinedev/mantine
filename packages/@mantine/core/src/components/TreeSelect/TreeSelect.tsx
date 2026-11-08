@@ -238,14 +238,6 @@ const defaultProps = {
   withLines: true,
 } satisfies Partial<TreeSelectProps<TreeSelectMode>>;
 
-const clearSectionOffset: Record<string, number> = {
-  xs: 41,
-  sm: 50,
-  md: 60,
-  lg: 72,
-  xl: 89,
-};
-
 function getAncestorsToNode(value: string, nodes: TreeNodeData[]): string[] | null {
   for (const node of nodes) {
     if (node.value === value) {
@@ -782,11 +774,6 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     return _value as string[];
   }, [isMulti, _value]);
 
-  const pillsListStyle =
-    _clearable && isMulti
-      ? { paddingInlineEnd: clearSectionOffset[size as string] ?? clearSectionOffset.sm }
-      : undefined;
-
   const visiblePills =
     maxDisplayedValues != null ? displayValues.slice(0, maxDisplayedValues) : displayValues;
 
@@ -995,7 +982,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                 attributes={attributes}
                 disabled={disabled}
                 unstyled={unstyled}
-                {...getStyles('pillsList', { style: pillsListStyle })}
+                {...getStyles('pillsList')}
               >
                 {pills}
                 <Combobox.EventsTarget autoComplete={autoComplete}>

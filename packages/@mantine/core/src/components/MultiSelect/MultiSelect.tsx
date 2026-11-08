@@ -44,14 +44,6 @@ import { ScrollAreaProps } from '../ScrollArea';
 import { filterPickedValues } from './filter-picked-values';
 import { MultiSelectStore, useMultiSelect } from './use-multi-select/use-multi-select';
 
-const clearSectionOffset: Record<string, number> = {
-  xs: 41,
-  sm: 50,
-  md: 60,
-  lg: 72,
-  xl: 89,
-};
-
 export type MultiSelectStylesNames =
   | __InputStylesNames
   | ComboboxLikeStylesNames
@@ -471,9 +463,6 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
 
   const filteredData = filterPickedValues({ data: parsedData, value: _value });
   const _clearable = clearable && _value.length > 0 && !disabled && !readOnly;
-  const pillsListStyle = _clearable
-    ? { paddingInlineEnd: clearSectionOffset[size] ?? clearSectionOffset.sm }
-    : undefined;
 
   return (
     <>
@@ -572,7 +561,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
               attributes={attributes}
               disabled={disabled}
               unstyled={unstyled}
-              {...getStyles('pillsList', { style: pillsListStyle })}
+              {...getStyles('pillsList')}
               {...getListProps()}
             >
               {values}
