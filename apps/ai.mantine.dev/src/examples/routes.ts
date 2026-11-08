@@ -9,6 +9,9 @@ export interface ExampleRoute {
 
 const EXAMPLES_DIR = path.join(process.cwd(), 'src/examples');
 
+/** Skills whose examples set up a whole app with its own theme and are rendered in an iframe */
+const EMBEDDED_SKILLS: SkillId[] = ['mantine-theming'];
+
 /** Converts an example folder name to its route segment: `JobApplicationForm` -> `job-application-form` */
 export function toExampleId(folderName: string) {
   return folderName
@@ -35,4 +38,8 @@ export function getExampleRoutes(): ExampleRoute[] {
   return SKILLS.flatMap((skill) =>
     getExampleFolders(skill.id).map((folder) => ({ skill: skill.id, example: toExampleId(folder) }))
   );
+}
+
+export function getEmbeddedExampleRoutes(): ExampleRoute[] {
+  return getExampleRoutes().filter((route) => EMBEDDED_SKILLS.includes(route.skill));
 }

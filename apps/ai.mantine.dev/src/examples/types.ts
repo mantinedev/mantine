@@ -28,6 +28,9 @@ export interface SkillExample {
   /** Demo takes the full width of the page instead of the 800px column */
   fullWidth?: boolean;
 
+  /** Renders the example in an iframe with its own root layout, for examples that set up a whole app with its own theme */
+  embedded?: boolean;
+
   /** Fills the visible inputs with sample values, triggered with mod+shift+E on the site, not part of the example code */
   fill?: (filler: Filler) => Promise<void>;
 }

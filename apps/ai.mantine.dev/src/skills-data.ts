@@ -4,7 +4,8 @@ export type SkillId =
   | 'mantine-calendar'
   | 'mantine-schedule'
   | 'mantine-data-grid'
-  | 'mantine-ui';
+  | 'mantine-ui'
+  | 'mantine-theming';
 
 export interface SkillData {
   /** Skill folder name in the skills repository, used in the url */
@@ -64,6 +65,13 @@ export const SKILLS: SkillData[] = [
     name: 'mantine-ui',
     description: 'Visual and component decisions for interfaces built with Mantine.',
     installCommand: getInstallCommand('mantine-ui'),
+  },
+  {
+    id: 'mantine-theming',
+    name: 'mantine-theming',
+    description:
+      'Create or apply a Mantine theme with themes.mantine.dev: presets, theme editor links, palettes, fonts and shadows, wired into MantineProvider.',
+    installCommand: getInstallCommand('mantine-theming'),
   },
 ];
 

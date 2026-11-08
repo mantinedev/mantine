@@ -7,6 +7,10 @@
 }
 
 .header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
   background-color: var(--mantine-color-surface-page);
   border-bottom: 1px solid var(--mantine-color-border);
@@ -41,6 +45,19 @@
 
   &:where([data-full-width]) {
     max-width: none;
+  }
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 860px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-body);
+
+  @mixin smaller-than $md {
+    height: 760px;
   }
 }
 

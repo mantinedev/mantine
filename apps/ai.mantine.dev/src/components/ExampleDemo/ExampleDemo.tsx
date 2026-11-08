@@ -2,7 +2,7 @@
 
 import { Suspense, use, useRef } from 'react';
 import { CodeHighlightFileTree, type CodeHighlightFileTreeCode } from '@mantine/code-highlight';
-import { Text } from '@mantine/core';
+import { Anchor, Text } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
 import { getCodeFileIcon, getCodeFolderIcon } from '@mantinex/dev-icons';
 import type { SkillExample, SkillExampleCode } from '@/examples';
@@ -65,6 +65,7 @@ function ExampleCode({ example }: { example: SkillExample }) {
 
 export function ExampleDemo({ skill, example }: ExampleDemoProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const embedUrl = `/embed/${skill.id}/${example.id}/`;
 
   useHotkeys([
     [
@@ -81,18 +82,30 @@ export function ExampleDemo({ skill, example }: ExampleDemoProps) {
     <div className={classes.root}>
       <div className={classes.preview}>
         <div className={classes.header}>
-          <Text className={classes.title}>{example.title}</Text>
-          <Text className={classes.description}>Built with the {skill.name} skill</Text>
+          <div>
+            <Text className={classes.title}>{example.title}</Text>
+            <Text className={classes.description}>Built with the {skill.name} skill</Text>
+          </div>
+
+          {example.embedded && (
+            <Anchor href={embedUrl} target="_blank" size="xs">
+              Open in a new tab
+            </Anchor>
+          )}
         </div>
 
         <div className={classes.inner}>
           <div
             className={classes.wrapper}
-            data-full-width={example.fullWidth || undefined}
+            data-full-width={example.fullWidth || example.embedded || undefined}
             key={example.id}
             ref={wrapperRef}
           >
-            <example.component />
+            {example.embedded ? (
+              <iframe src={embedUrl} title={example.title} className={classes.frame} />
+            ) : (
+              <example.component />
+            )}
           </div>
         </div>
       </div>

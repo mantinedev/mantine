@@ -11,6 +11,7 @@ const links = [
   { href: '/skills/mantine-data-grid', label: 'mantine-data-grid examples' },
   { href: '/skills/mantine-schedule', label: 'mantine-schedule examples' },
   { href: '/skills/mantine-ui', label: 'mantine-ui examples' },
+  { href: '/skills/mantine-theming', label: 'mantine-theming examples' },
 ];
 
 export default function HomePage() {

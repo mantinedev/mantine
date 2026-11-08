@@ -14,6 +14,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@mantine/charts": "workspace:*",
     "@mantine/code-highlight": "workspace:*",
     "@mantine/core": "workspace:*",
     "@mantine/data-grid": "workspace:*",
@@ -23,6 +24,7 @@
     "@mantine/hooks": "workspace:*",
     "@mantine/notifications": "workspace:*",
     "@mantine/schedule": "workspace:*",
+    "@mantine/spotlight": "workspace:*",
     "@mantine/tiptap": "workspace:*",
     "@mantinex/demo": "workspace:*",
     "@mantinex/dev-icons": "workspace:*",
@@ -45,6 +47,7 @@
     "next": "16.4.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "recharts": "^3.10.1",
     "rehype-slug": "^6.0.0",
     "shiki": "^4.5.0"
   },
