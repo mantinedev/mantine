@@ -73,7 +73,7 @@ export interface NavLinkProps extends BoxProps, StylesApiProps<NavLinkFactory> {
   /** Controls font size, padding, sections gap and nested links offset @default 'sm' @category appearance */
   size?: MantineSize | (string & {});
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, ignored for `rail` variant @default theme.defaultRadius @category appearance */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, applied only to the end side for `rail` variant @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
   /** If set, label and description are truncated with ellipsis instead of wrapping @default false @category appearance */

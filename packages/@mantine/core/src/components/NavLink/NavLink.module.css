@@ -84,7 +84,8 @@
     --nl-hover: var(--mantine-color-hover-strong);
     --nl-color: var(--mantine-color-bright);
 
-    border-radius: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
 
     &:where([data-active], [aria-current='page']) {
       box-shadow: inset rem(2px) 0 0 var(--nl-rail-color);
