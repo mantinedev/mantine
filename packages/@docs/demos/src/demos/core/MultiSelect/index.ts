@@ -35,3 +35,4 @@ export { loading } from './MultiSelect.demo.loading';
 export { floatingHeight } from './MultiSelect.demo.floatingHeight';
 export { creatable } from './MultiSelect.demo.creatable';
 export { maxDisplayedValues } from './MultiSelect.demo.maxDisplayedValues';
+export { wrapPills } from './MultiSelect.demo.wrapPills';

@@ -106,6 +106,13 @@ are collapsed into a single `+N more` pill. Use the `maxDisplayedValuesContent` 
 
 <Demo data={MultiSelectDemos.maxDisplayedValues} />
 
+## Pills on one line
+
+Set `wrapPills={false}` to keep the input on one line, for example in a toolbar next to other inputs.
+Pills shrink with an ellipsis instead of wrapping. Combine it with `maxDisplayedValues` to collapse the rest into the `+N more` pill:
+
+<Demo data={MultiSelectDemos.wrapPills} />
+
 ## Hide selected options
 
 To remove selected options from the list of available options, set the `hidePickedOptions` prop:

@@ -85,6 +85,13 @@ are collapsed into a single `+N more` pill. Use the `maxDisplayedValuesContent` 
 
 <Demo data={TagsInputDemos.maxDisplayedValues} />
 
+## Pills on one line
+
+Set `wrapPills={false}` to keep the input on one line, for example in a toolbar next to other inputs.
+Pills shrink with an ellipsis instead of wrapping. Combine it with `maxDisplayedValues` to collapse the rest into the `+N more` pill:
+
+<Demo data={TagsInputDemos.wrapPills} />
+
 ## Accept value on blur
 
 By default, if the user types a value and blurs the input, the value is added to the list.

@@ -36,3 +36,4 @@ export { dragReorder } from './TagsInput.demo.dragReorder';
 export { floatingHeight } from './TagsInput.demo.floatingHeight';
 export { validation } from './TagsInput.demo.validation';
 export { maxDisplayedValues } from './TagsInput.demo.maxDisplayedValues';
+export { wrapPills } from './TagsInput.demo.wrapPills';

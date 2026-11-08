@@ -182,3 +182,8 @@ export const Demo_maxDisplayedValues = {
   name: '⭐ Demo: maxDisplayedValues',
   render: renderDemo(demos.maxDisplayedValues),
 };
+
+export const Demo_wrapPills = {
+  name: '⭐ Demo: wrapPills',
+  render: renderDemo(demos.wrapPills),
+};
