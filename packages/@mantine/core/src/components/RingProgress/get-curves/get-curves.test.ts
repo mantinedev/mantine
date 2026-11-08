@@ -145,4 +145,47 @@ describe('@mantine/core/RingProgress/get-curves', () => {
     expect(cyanSection?.data).toHaveProperty('data-test', 'section-1');
     expect(orangeSection?.data).toHaveProperty('tooltip', 'Test');
   });
+
+  it('splits the ring into segments with the section color on covered segments', () => {
+    const curves = getCurves({
+      size: 120,
+      thickness: 12,
+      sections: [{ value: 50, color: 'orange' }],
+      renderRoundedLineCaps: false,
+      sectionGap: 0,
+      segments: 4,
+    });
+
+    expect(curves).toHaveLength(4);
+    expect(curves.map((curve) => curve.data.color)).toEqual([
+      'orange',
+      'orange',
+      undefined,
+      undefined,
+    ]);
+    expect(curves.every((curve) => !curve.root && curve.data.value === 25)).toBe(true);
+  });
+
+  it('shortens segments by the line caps so gaps stay visible with round caps', () => {
+    const [plain] = getCurves({
+      size: 120,
+      thickness: 12,
+      sections: [{ value: 50, color: 'orange' }],
+      renderRoundedLineCaps: false,
+      sectionGap: 0,
+      segments: 4,
+    });
+    const [rounded] = getCurves({
+      size: 120,
+      thickness: 12,
+      sections: [{ value: 50, color: 'orange' }],
+      renderRoundedLineCaps: true,
+      sectionGap: 0,
+      segments: 4,
+    });
+    const circumference = Math.PI * (120 * 0.9 - 12 * 2);
+
+    expect(plain.data.value! - rounded.data.value!).toBeCloseTo((12 / circumference) * 100);
+    expect(plain.offset - rounded.offset).toBeCloseTo(6);
+  });
 });

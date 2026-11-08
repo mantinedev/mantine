@@ -112,6 +112,35 @@ describe('@mantine/core/RingProgress', () => {
     );
   });
 
+  it('divides the ring into segments filled by sections', () => {
+    const { container } = render(
+      <RingProgress segments={15} sections={[{ value: (8 / 15) * 100, color: 'orange' }]} />
+    );
+    const curves = container.querySelectorAll('.mantine-RingProgress-curve');
+    expect(curves).toHaveLength(15);
+    const filled = Array.from(curves).filter((curve) =>
+      (curve as HTMLElement).style.getPropertyValue('--curve-color').includes('orange')
+    );
+    expect(filled).toHaveLength(8);
+  });
+
+  it('exposes the total value on the root with segments', () => {
+    render(
+      <RingProgress
+        aria-label="Daily goal"
+        segments={4}
+        sections={[
+          { value: 25, color: 'blue' },
+          { value: 25, color: 'red' },
+        ]}
+      />
+    );
+    const progress = screen.getByRole('progressbar', { name: 'Daily goal' });
+    expect(progress).toHaveAttribute('aria-valuenow', '50');
+    expect(progress).toHaveAttribute('aria-valuetext', '50%');
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+  });
+
   it('does not add progressbar role when withAria is false', () => {
     const { container } = render(
       <RingProgress withAria={false} sections={[{ value: 40, color: 'blue' }]} />

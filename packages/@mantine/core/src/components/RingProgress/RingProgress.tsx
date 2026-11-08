@@ -58,8 +58,11 @@ export interface RingProgressProps
   /** Transition duration in milliseconds for section value and color changes @default 0 */
   transitionDuration?: number;
 
-  /** Gap between sections in degrees. Reduces the visual size of each section @default 0 */
+  /** Gap between sections in degrees. Reduces the visual size of each section @default 0, 4 or less when `segments` is set */
   sectionGap?: number;
+
+  /** Divides the ring into the given number of equal segments separated by `sectionGap`. Each section fills the segments it covers, the other segments use `rootColor` @category appearance */
+  segments?: number;
 
   /** Starting angle in degrees. 0 = right, 90 = bottom, 180 = left, 270 = top @default 270 */
   startAngle?: number;
@@ -112,6 +115,7 @@ export const RingProgress = factory<RingProgressFactory>((_props) => {
     rootColor,
     transitionDuration,
     sectionGap,
+    segments,
     startAngle,
     withAria,
     attributes,
@@ -148,13 +152,33 @@ export const RingProgress = factory<RingProgressFactory>((_props) => {
       })
     : sections;
 
+  const withSegments = !!segments && segments > 0;
+  const total = Math.min(
+    Math.max(
+      sections.reduce((acc, section) => acc + section.value, 0),
+      0
+    ),
+    100
+  );
+  const rootAria =
+    withAria && withSegments
+      ? {
+          role: 'progressbar',
+          'aria-valuemin': 0,
+          'aria-valuemax': 100,
+          'aria-valuenow': total,
+          'aria-valuetext': `${Math.round(total)}%`,
+        }
+      : undefined;
+
   const curves = getCurves({
     size,
     thickness: clampedThickness,
-    sections: sectionsWithAria,
+    sections: withSegments ? sections : sectionsWithAria,
     renderRoundedLineCaps: roundCaps,
     rootColor,
-    sectionGap,
+    sectionGap: withSegments ? (sectionGap ?? Math.min(4, 90 / segments)) : sectionGap,
+    segments,
   }).map(({ data, sum, root, lineRoundCaps, offset }, index) => (
     <Curve
       {...data}
@@ -171,7 +195,7 @@ export const RingProgress = factory<RingProgressFactory>((_props) => {
   ));
 
   return (
-    <Box {...getStyles('root')} size={size} {...others}>
+    <Box {...getStyles('root')} size={size} {...rootAria} {...others}>
       <svg {...getStyles('svg')} viewBox={`0 0 ${size} ${size}`}>
         {curves}
       </svg>
