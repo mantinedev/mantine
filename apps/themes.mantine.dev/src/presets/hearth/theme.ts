@@ -10,6 +10,7 @@ import {
   defaultCssVariablesResolver,
   Input,
   Menu,
+  Pagination,
   Paper,
   parseThemeColor,
   Pill,
@@ -176,6 +177,17 @@ export const theme = createTheme({
         wrapper: {
           '--input-height': controlHeight(INPUT_HEIGHTS, props.size),
           '--input-fz': 'var(--mantine-font-size-md)',
+        },
+      }),
+    }),
+
+    Pagination: Pagination.extend({
+      vars: (_, props) => ({
+        root: {
+          '--pagination-control-size':
+            typeof props.size === 'string' && props.size.startsWith('input-')
+              ? controlHeight(INPUT_HEIGHTS, props.size.slice('input-'.length))
+              : undefined,
         },
       }),
     }),
