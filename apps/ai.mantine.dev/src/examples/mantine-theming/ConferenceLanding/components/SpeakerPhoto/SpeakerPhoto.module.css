@@ -1,0 +1,39 @@
+.root {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: var(--sw-band);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mantine-spacing-xs);
+  height: 100%;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(95, 224, 210, 0.22), transparent 55%), var(--sw-band);
+  color: var(--sw-route-on);
+}
+
+.initials {
+  font-family: var(--mantine-font-family-headings);
+  font-size: calc(var(--mantine-h2-font-size) * 1.1);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.note {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--sw-band-ink);
+}

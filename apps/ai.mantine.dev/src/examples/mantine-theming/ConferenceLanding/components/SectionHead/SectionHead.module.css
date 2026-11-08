@@ -1,0 +1,34 @@
+.root {
+  max-width: 44em;
+}
+
+.kicker {
+  margin-bottom: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-anchor);
+
+  .root[data-on-band] & {
+    color: var(--sw-route-on);
+  }
+}
+
+.title {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    font-size: calc(var(--mantine-h2-font-size) * 0.76);
+  }
+
+  .root[data-on-band] & {
+    color: #fff;
+  }
+}
+
+.description {
+  max-width: 36em;
+  margin-top: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-lg);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    font-size: var(--mantine-font-size-md);
+  }
+}

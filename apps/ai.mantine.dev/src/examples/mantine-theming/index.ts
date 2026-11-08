@@ -86,4 +86,44 @@ Page:
     embedded: true,
     loadCode: () => import('./RelayPipelineRun/code.json'),
   },
+  {
+    id: 'conference-landing',
+    title: 'Conference landing page',
+    description:
+      'Saltwater Pass preset and its page style: speakers, schedule with saved talks, ticket checkout, light and dark',
+    prompt: `Set up a new React app in this folder with Vite, TypeScript and Mantine. It is the website of Northbound, a one-day conference for frontend engineers in Oslo, held on a Saturday about seven months from now.
+
+Theme: we love the Saltwater Pass preset on themes.mantine.dev, make the site look like it, both the theme and the style of the page.
+
+Build the landing page, where developers find out what the conference is about, plan their day and buy tickets.
+
+Data, hard-coded and generated relative to today:
+
+- 12 speakers: name, role, company, city, a short bio, links (GitHub, Bluesky, website) and their talk: title, abstract, level (beginner, intermediate, advanced) and topics (CSS, performance, accessibility, React, tooling, design systems); use portrait photos from Unsplash for the first 10 speakers, the last 2 have not sent a photo yet
+- the schedule: doors open at 8:30, the opening keynote, talks in two rooms (Main hall and Fjord room) in 30-minute slots, two coffee breaks, lunch, lightning talks, the closing keynote and the after-party at 19:00
+- tickets, prices without the 25% VAT: Early bird 3 900 NOK (sold out), Regular 4 900 NOK (38 left), Team of 5 21 000 NOK, Student 1 900 NOK (needs a student ID at the door); what each includes: talks, lunch and coffee, the after-party, recordings
+- 10 sponsors in three tiers: gold, silver and community
+- 8 questions for the FAQ with their answers
+- the venue: Bryggehallen, a former harbour warehouse in Bjørvika, its address, how to get there from the airport and from Oslo Central Station, and three partner hotels with discount codes
+
+Page:
+
+- a sticky top navigation: the logo, links to the sections that highlight the section in view, a light/dark color scheme toggle (also on Cmd+J) and a Get tickets button; on phones the links move into a menu opened from a burger button
+- a hero with the date, the venue, a short pitch, a countdown to the opening keynote and two calls to action: Get tickets and See the schedule
+- speakers: cards with the photo (a placeholder for speakers without one), name, role, company and talk title, and a filter by topic; clicking a card opens the speaker's bio and talk abstract, with a link to the talk in the schedule
+- the schedule: both rooms side by side along the timeline, switching to one room at a time on phones; breaks span both rooms; each talk shows its level and topics; a star saves a talk to "My schedule", which is kept after a reload, and a toggle shows only the saved talks
+- tickets: a card per ticket with its price, what it includes and how many are left; a sold-out ticket cannot be chosen; choosing a ticket opens the checkout
+- the checkout: the quantity (a Team of 5 counts as one ticket for five people), the name and email of each attendee, company and VAT number for the invoice (optional), a promo code (NORTH10 takes 10% off), a summary with the subtotal, discount, VAT and total that updates while typing, and accepting the terms; fields are validated; paying shows a confirmation with an order number and an "Add to calendar" button that downloads an .ics file
+- sponsors grouped by tier, and a "Become a sponsor" link
+- venue and travel: the address, the directions, and the partner hotels with discount codes that copy on click
+- the FAQ, with a link to contact the organizers
+- a newsletter signup with email validation and a confirmation message
+- a footer with the code of conduct, contacts, social links and the previous editions
+- the page works on phones and nothing scrolls the page sideways`,
+    component: dynamic(() =>
+      import('./ConferenceLanding/ConferenceLanding').then((module) => module.ConferenceLanding)
+    ),
+    embedded: true,
+    loadCode: () => import('./ConferenceLanding/code.json'),
+  },
 ];
