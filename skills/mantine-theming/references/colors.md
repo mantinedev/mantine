@@ -79,6 +79,13 @@ filled, outline and text shade of every color, not only the primary one: keep th
 5-7 by pinning the brand color's shade (`--url` with `<name>:<value>:6.97.40.10.55.0`, a lower
 `darkest` for dark colors) rather than moving `primaryShade` to wherever the color lands.
 
+The same holds for a dark palette (`dark=true`): its dark color lands where the generator puts
+it (a light teal like `#2dd4bf` lands on shade 3). Keep `primaryShade.dark` at the base theme's
+dark shade (7 in the default theme, the preset's `shade-dark`) and regenerate the dark palette
+with that shade pinned (`dark-shade=7` in a colors generator link); the script warns and prints
+the pinned link. Setting `primaryShade.dark` to 3 instead makes every filled color of the dark
+scheme light, a red delete button included.
+
 **Primary color.** When the user builds a theme around a brand color, it is the primary color.
 When they only bring a palette (a colors generator link, "add our accent color"), ask whether it
 should become the primary color, and set `primaryColor` and `primaryShade` only if they confirm.

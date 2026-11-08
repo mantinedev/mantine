@@ -228,6 +228,8 @@ function toInteger(value) {
   return Number.isNaN(number) ? null : number;
 }
 
+const DEFAULT_DARK_SHADE = 7;
+
 function normalizeOptions(raw) {
   const shade = toNumber(raw.shade);
   const result = { shade: Number.isFinite(shade) ? clamp(Math.round(shade), 0, 9) : null };
@@ -465,6 +467,7 @@ function run(args) {
   }
 
   let source;
+  let pinnedDarkLink = null;
   if (options['--url']) {
     let url;
     try {
@@ -472,9 +475,13 @@ function run(args) {
     } catch {
       throw new UsageError('--url is not a valid URL.');
     }
-    source = url.pathname.replace(/\/+$/, '').endsWith('/colors-generator')
-      ? fromGeneratorUrl(url.searchParams)
-      : fromEditorUrl(url.searchParams);
+    const isGenerator = url.pathname.replace(/\/+$/, '').endsWith('/colors-generator');
+    source = isGenerator ? fromGeneratorUrl(url.searchParams) : fromEditorUrl(url.searchParams);
+    if (isGenerator) {
+      const pinned = new URL(url.toString());
+      pinned.searchParams.set('dark-shade', String(DEFAULT_DARK_SHADE));
+      pinnedDarkLink = pinned.toString();
+    }
   } else {
     const defaults = normalizeOptions({});
     source = {
@@ -529,6 +536,29 @@ function run(args) {
       warnings.push(warning);
     }
   }
+
+  source.palettes.forEach((sourcePalette, index) => {
+    const generated = palettes[index].dark;
+    if (
+      !generated ||
+      sourcePalette.dark.options.shade !== null ||
+      generated.baseShade === DEFAULT_DARK_SHADE ||
+      (source.shadeDark !== undefined && source.shadeDark !== null)
+    ) {
+      return;
+    }
+    warnings.push(
+      `${sourcePalette.name}'s dark color lands on shade ${generated.baseShade} of its dark palette. ` +
+        `If ${sourcePalette.name} is the primary color, do not set primaryShade.dark to ${generated.baseShade}: ` +
+        'primaryShade picks the shade of every color, so red, green and blue buttons and badges in the ' +
+        `dark scheme would use shade ${generated.baseShade} too. Keep primaryShade.dark at the base theme's dark ` +
+        `shade (${DEFAULT_DARK_SHADE} in the default theme, the preset's shade-dark otherwise) and pin the dark ` +
+        'color to it with the dark shade option' +
+        (pinnedDarkLink
+          ? `: --url '${pinnedDarkLink}'.`
+          : ' (the fourth part of the colors= entry).')
+    );
+  });
 
   const result = {
     ...(primary && {
