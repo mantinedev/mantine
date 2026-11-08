@@ -10,10 +10,12 @@ brand palette (they come from `gray`, `dark` and the semantic surface variables)
    editor link with `colors=`, `gray=` or `dark=`, or a theme you are building as a link: run the
    script with `--url`. It reproduces the site's palettes and neutral ramps exactly, including
    the generator options in the link.
-2. **Only a brand color.** Run the script with `--light` (and `--dark` for a separate dark scheme
-   color), or write an editor link (`?colors=brand:%23<hex>&primary=brand`) when you also need
-   neutral ramps. The user can tune the palette visually in the colors generator:
-   `https://themes.mantine.dev/colors-generator/?color=176d75`.
+2. **Only a brand color.** For the primary color, write an editor link with the color pinned to
+   the primary shade (`?colors=brand:%23<hex>:6.97.40.10.55.0&primary=brand`, see
+   [Wire it into the theme](#wire-it-into-the-theme)) and run the script with `--url`; add
+   `gray=` and `dark=` when you also need neutral ramps. `--light` (and `--dark` for a separate
+   dark scheme color) is for extra colors that are not primary. The user can tune the palette
+   visually in the colors generator: `https://themes.mantine.dev/colors-generator/?color=176d75`.
 3. **The app already uses a preset theme.** Generate the new palette as above and replace it in
    `theme.ts`, then update what depends on the old primary color (see below), or re-export the
    theme from the editor with the new color.
@@ -40,6 +42,9 @@ Output is JSON:
 - `neutrals`: `gray` and `dark` ramps when the link sets them, as the site exports them.
 - `ignored`: link values the editor would ignore too (invalid names, Mantine color names,
   unsupported color formats). Tell the user.
+- `warnings`: the custom primary color lands outside shades 5-7, which moves `primaryShade` and
+  darkens or lightens every color of the scheme. The warning prints a `colors=` entry that pins
+  the color to shade 6; use it for a theme you build, tell the user for a link they gave you.
 
 A colors generator link without `name` prints `brand`; the page suggests a name from the color
 instead. The script prints only, it does not edit files.
@@ -64,12 +69,15 @@ export const theme = createTheme({
     dark: [/* neutrals.dark.colors */],
   },
   primaryColor: 'brand',
-  primaryShade: { light: 7, dark: 2 }, // light.baseShade, dark.baseShade
+  primaryShade: { light: 6, dark: 4 }, // light.baseShade (pinned to 5-7), a lighter dark shade
 });
 ```
 
 With one palette: `colors: { brand: palette }` and `primaryShade` set for both schemes (the base
-shade in light; check that shade on dark surfaces before reusing it).
+shade in light; check that shade on dark surfaces before reusing it). `primaryShade` picks the
+filled, outline and text shade of every color, not only the primary one: keep the light value at
+5-7 by pinning the brand color's shade (`--url` with `<name>:<value>:6.97.40.10.55.0`, a lower
+`darkest` for dark colors) rather than moving `primaryShade` to wherever the color lands.
 
 **Primary color.** When the user builds a theme around a brand color, it is the primary color.
 When they only bring a palette (a colors generator link, "add our accent color"), ask whether it

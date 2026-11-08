@@ -353,6 +353,46 @@ function parseCustomColors(query, ignored) {
   });
 }
 
+function formatEditorOptions(options) {
+  return [
+    options.shade ?? 'a',
+    options.lightest,
+    options.darkest,
+    options.lightChroma,
+    options.darkChroma,
+    options.hueShift,
+  ].join('.');
+}
+
+function getPrimaryShadeWarning(palette, baseShade, baseLightness) {
+  if (!palette || (baseShade >= 5 && baseShade <= 7)) {
+    return null;
+  }
+
+  const darkest =
+    baseShade > 7 && Number.isFinite(baseLightness)
+      ? clamp(
+          Math.round(baseLightness * 100) - 20,
+          OPTION_RANGES.darkest[0],
+          OPTION_RANGES.darkest[1]
+        )
+      : palette.light.options.darkest;
+  const pinned = formatEditorOptions({ ...palette.light.options, shade: 6, darkest });
+  const encode = (value) => encodeURIComponent(value).replace(/%3A/gi, ':');
+  const entry = [palette.name, encode(palette.light.seed), pinned];
+  if (palette.dark) {
+    entry.push(formatEditorOptions(palette.dark.options), encode(palette.dark.seed));
+  }
+
+  return (
+    `${palette.name} lands on shade ${baseShade}, so primaryShade.light is ${baseShade}. ` +
+    'primaryShade picks the filled, outline and text shade of every color, so blue, red and ' +
+    `green badges, icons and alerts would use shade ${baseShade} too. Pin ${palette.name} to the ` +
+    "base theme's light primary shade (6 by default) instead: colors=" +
+    `${entry.join(':')}. A link from the user stays as it is: tell them instead.`
+  );
+}
+
 function fromEditorUrl(params) {
   const ignored = [];
   const palettes = parseCustomColors(params.get('colors'), ignored);
@@ -456,10 +496,16 @@ function run(args) {
   }
 
   const generateColorFormats = source.palettes.length > 0 ? loadGenerator() : null;
+  const lightness = new Map();
   const build = ({ seed, options: colorOptions }) => {
     try {
       const result = generateColorFormats(seed, toGeneratorOptions(colorOptions));
-      return { baseShade: result.baseColorIndex, colors: result.formats[format] };
+      const palette = { baseShade: result.baseColorIndex, colors: result.formats[format] };
+      lightness.set(
+        palette,
+        toNumber(/oklch\(\s*([\d.]+)/.exec(result.formats.oklch[result.baseColorIndex])?.[1])
+      );
+      return palette;
     } catch {
       throw new Error(`Could not generate a palette from "${seed}".`);
     }
@@ -472,6 +518,18 @@ function run(args) {
   }));
 
   const primary = palettes.find((palette) => palette.name === source.primaryColor);
+  const warnings = [];
+  if (primary && source.shadeLight === null) {
+    const warning = getPrimaryShadeWarning(
+      source.palettes.find((palette) => palette.name === primary.name),
+      primary.light.baseShade,
+      lightness.get(primary.light)
+    );
+    if (warning) {
+      warnings.push(warning);
+    }
+  }
+
   const result = {
     ...(primary && {
       primaryColor: primary.name,
@@ -483,6 +541,7 @@ function run(args) {
     palettes,
     ...(Object.keys(source.neutrals).length > 0 && { neutrals: source.neutrals }),
     ...(source.ignored.length > 0 && { ignored: source.ignored }),
+    ...(warnings.length > 0 && { warnings }),
   };
 
   console.log(JSON.stringify(result, null, 2));

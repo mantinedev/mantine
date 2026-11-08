@@ -57,6 +57,28 @@ describe('mantine-theming skill scripts', () => {
     );
   });
 
+  it('generate-palette.mjs warns when a custom primary color moves primaryShade out of 5-7', () => {
+    const dark = runScript('generate-palette.mjs', [
+      '--url',
+      'https://themes.mantine.dev/?colors=brand:%237b3f20&primary=brand',
+    ]);
+    expect(dark.primaryShade).toStrictEqual({ light: 9, dark: 9 });
+    expect(dark.warnings[0]).toContain('colors=brand:%237b3f20:6.97.24.10.55.0');
+
+    const pinned = runScript('generate-palette.mjs', [
+      '--url',
+      'https://themes.mantine.dev/?colors=brand:%237b3f20:6.97.24.10.55.0&primary=brand',
+    ]);
+    expect(pinned.primaryShade).toStrictEqual({ light: 6, dark: 6 });
+    expect(pinned.warnings).toBeUndefined();
+
+    const explicit = runScript('generate-palette.mjs', [
+      '--url',
+      'https://themes.mantine.dev/?colors=brand:%237b3f20&primary=brand&shade-light=9',
+    ]);
+    expect(explicit.warnings).toBeUndefined();
+  });
+
   it('generate-shadows.mjs reproduces every shadows generator preset', () => {
     const colors = ['black', 'gray', 'primary', '#1b2a4a'] as const;
     SHADOW_PRESETS.filter((preset) => preset.name !== 'Default').forEach((preset) => {

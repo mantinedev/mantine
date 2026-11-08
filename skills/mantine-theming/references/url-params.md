@@ -25,7 +25,9 @@ Every parameter is optional; an omitted parameter keeps the preset's value.
 - `preset=<id>`: editor only, the preset id from [Presets](presets.md). Default `generic`.
 - `primary=<name>`: `primaryColor`. A Mantine color (`blue`, `teal`, ...), a color the preset
   defines, or a custom color from `colors`. Unknown names are ignored. A Mantine or preset color
-  keeps the preset's `primaryShade`; a custom color uses its base shade.
+  keeps the preset's `primaryShade`; a custom color uses its base shade. `primaryShade` applies to
+  every color, so pin a custom primary color to the preset's shade with the `shade` option (see
+  Design choices in the skill).
 - `colors=<entry>,<entry>`: custom colors. Entry: `<name>:<value>[:<light>[:<dark>[:<darkValue>]]]`
   - `name`: lowercase letter first, then lowercase letters, digits and hyphens, at most 32
     characters. Not a Mantine color name, not `gray` or `dark`, not ending in `-light` or `-dark`.
@@ -44,7 +46,8 @@ Every parameter is optional; an omitted parameter keeps the preset's value.
   - By hand: `node scripts/generate-palette.mjs --url '<link>'` prints the exact palettes and
     lists the entries the editor ignores, see [Color workflow](colors.md).
 - `shade-light`, `shade-dark`: `primaryShade.light` and `primaryShade.dark`, 0-9. For a custom
-  primary color, the default is the palette's base shade (the script prints it).
+  primary color, the default is the palette's base shade (the script prints it and warns when it
+  is outside 5-7).
 - `gray`, `dark`: the `gray` and `dark` neutral palettes. `preset` (the preset's own, same as
   omitted), `default`, `warm`, `cold`, a base color (hex or `oklch(L C H)`) that tints the
   default ramp, or `custom-<n>` for the n-th ramp in `gray-custom` / `dark-custom`. By hand:

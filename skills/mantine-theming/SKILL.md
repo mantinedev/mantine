@@ -108,10 +108,32 @@ When the user describes the look instead of sharing a link, decide the values an
 
 ### Design choices
 
-- **Primary color.** The brand color, as a custom color. A dark brand color (navy, near-black,
-  base shade 8-9) loses contrast on dark surfaces: give it a separate dark scheme value
-  (`colors=brand:%23<hex>:a.97.40.10.55.0:a.97.40.10.55.0:%23<lighter hex>`) or a light
-  `shade-dark` (Halcyon and Clerk use shade 9 in light and 0-1 in dark).
+- **Primary color.** The brand color, as a custom color, pinned to the base theme's light primary
+  shade (`primaryShade.light` in the preset source, 6 for `generic`) with the generator's `shade`
+  option: `colors=brand:%23<hex>:6.97.40.10.55.0`. `primaryShade` is global: it picks the filled,
+  outline and text shade of every color, so blue badges, red errors and green icons follow it. A
+  custom color without a pinned shade lands wherever the generator puts it, and a dark brand
+  color (brown, navy) lands on shade 8-9, which darkens every color of the light scheme. For a
+  dark brand color also lower `darkest` so the shades under it still step down; the palette
+  script warns when a custom primary color lands outside shades 5-7 and prints the entry to use.
+  Keep the preset's `primaryShade.dark` (`shade-dark`) and check the brand on dark surfaces: a
+  dark brand color needs a lighter dark-scheme shade (4-5) or a separate dark scheme value
+  (`colors=brand:%23<hex>:6.97.25.10.55.0:a.97.40.10.55.0:%23<lighter hex>`). Halcyon and Clerk
+  are monochrome on purpose (shade 9 in light, 0-1 in dark): keep that for them. A link from the
+  user is reproduced as it is; when its primary color lands outside 5-7, tell them and offer the
+  pinned entry.
+- **Light surfaces are white.** In the light scheme the page, cards, dropdowns and default
+  controls are white: the body, the app shell and floating dropdowns (`Popover`, `Menu`,
+  `Combobox`, `Select`) use `--mantine-color-surface-page`, and default buttons and action icons
+  use `--mantine-color-default`, which Mantine sets to the white panel color. Some presets paint
+  them gray for their demo pages: Hearth, Night Shift and Tidewrack set `surfaces.light.page` to a
+  gray; Hearth sets the light `--mantine-color-default` to `gray-0` in its resolver; Hearth and
+  Night Shift give the `.dropdown` class in `theme.module.css` a `--mantine-color-default` or
+  `--mantine-color-surface-panel-2` background. In an app, remove the gray `page` surface and the
+  light `--mantine-color-default` override (keep the preset's `panel`, `sunken`, `muted` and hover
+  colors), and give the preset's dropdown class `background-color:
+  var(--mantine-color-surface-page)`. Dark scheme surfaces stay as the preset sets them. App CSS
+  never paints the page, the main area, a dropdown or a default button gray either.
 - **Neutrals.** Match the temperature of the primary color: `gray=warm&dark=warm` for red,
   orange, brown, olive and yellow brands, `cold` or `default` for blue, teal and violet. A base
   color (`gray=%23<hex>`) tints the ramp with that color's hue and chroma, like Riverline's green
@@ -235,6 +257,12 @@ preset (hero, cards, navigation, timetable):
   headings, borders.
 - Check contrast: body text and muted text on every surface, labels on filled primary buttons,
   focus rings, icons and control borders (4.5:1 for text, 3:1 for large text and UI parts).
+- Check the colors that are not the primary color in the light scheme: badges, status dots,
+  colored icons, alerts. They use shade `primaryShade.light` of their own palette; if they look
+  darker or muddier than Mantine's defaults, the primary shade is above 7 (see
+  [Design choices](#design-choices)).
+- Check the light surfaces: white body and main area, white cards with borders, white dropdowns
+  (open a `Select` and a `Menu`), white default buttons and action icons, no gray regions.
 - Report: the link used and the tweaks it contained (or, for a theme built from a description,
   the base preset, the values chosen and the preview link), files added and changed, what was
   kept from the old theme, packages installed, hardcoded values replaced and left unchanged, and
