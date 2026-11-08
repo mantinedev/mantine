@@ -20,3 +20,4 @@ export { hold } from './NumberInput.demo.hold';
 export { loading } from './NumberInput.demo.loading';
 export { trimLeadingZeroes } from './NumberInput.demo.trimLeadingZeroes';
 export { bigInt } from './NumberInput.demo.bigInt';
+export { controlsPosition } from './NumberInput.demo.controlsPosition';

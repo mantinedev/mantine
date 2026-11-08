@@ -8,6 +8,11 @@ export const Demo_rightSection = {
   render: renderDemo(demos.rightSection),
 };
 
+export const Demo_controlsPosition = {
+  name: '⭐ Demo: controlsPosition',
+  render: renderDemo(demos.controlsPosition),
+};
+
 export const Demo_handlers = {
   name: '⭐ Demo: handlers',
   render: renderDemo(demos.handlers),
