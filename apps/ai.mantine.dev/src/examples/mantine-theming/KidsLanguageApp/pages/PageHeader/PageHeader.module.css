@@ -1,0 +1,7 @@
+.root {
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.title {
+  color: var(--mantine-color-bright);
+}

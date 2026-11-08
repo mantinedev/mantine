@@ -1,0 +1,16 @@
+.instruction {
+  font-weight: var(--mantine-font-weight-medium);
+  font-size: var(--mantine-font-size-lg);
+}
+
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.word {
+  color: var(--mantine-color-bright);
+  font-size: 32px;
+}
