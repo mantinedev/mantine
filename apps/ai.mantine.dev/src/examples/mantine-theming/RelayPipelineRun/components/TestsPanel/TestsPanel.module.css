@@ -1,0 +1,20 @@
+.root {
+  min-width: 0;
+}
+
+.section {
+  margin-top: var(--mantine-spacing-xl);
+  min-width: 0;
+}
+
+.failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.grid {
+  margin-top: var(--mantine-spacing-sm);
+  min-width: 0;
+}
