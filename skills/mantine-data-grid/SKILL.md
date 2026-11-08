@@ -319,6 +319,13 @@ hierarchy and surfaces come from there.
   named statuses in nonnumeric columns, use a small `Badge variant="dot"` with a meaningful theme
   `color` rather than a filled color badge. Keep the badge surface neutral so color is a mild cue,
   not the only way to read the status.
+- **Rows are one line high.** A cell never stacks a list whose length varies (the items of an
+  order, tags, addresses, assignees): rows of uneven height break the rhythm of the grid and make
+  it hard to scan. The cell shows a one-line summary (`3 items`, `House Espresso +2 more`), and
+  the full list goes into an expandable row (`withRowExpansion`, `getRowCanExpand`,
+  `renderExpandedRow`, see [Detail panel](references/patterns.md#detail-panel-row-expansion)).
+  Keep the default `textOverflow="ellipsis"`; `'wrap'` is for grids of long text people read, not
+  for a table of records.
 - **Numeric columns keep a common end edge.** Do not append a badge, status word or action after
   a value: rows without it end at a different position and amounts stop lining up. For signed
   variances, use semantic color and, when the status needs a noncolor cue, a compact accessible
@@ -360,7 +367,11 @@ hierarchy and surfaces come from there.
 - **Put record-browser controls in the grid toolbar.** Search and a few filters belong above the
   rows inside the same frame as the grouping switch, collapse control and column menu. Use compact
   inputs with accessible names; wrap them into short rows on phones instead of putting four large
-  labeled fields above the data. Do not add a second page title or an explanatory banner.
+  labeled fields above the data. Do not add a second page title or an explanatory banner. Every
+  control in the toolbar takes `size={store.getControlSize()}`: `DataGrid.GlobalFilter` already
+  does, so a `MultiSelect`, `DatePickerInput` or `Button` next to it without that size is taller
+  than the search. A `MultiSelect` filter sets `wrapPills={false}` and `maxDisplayedValues={1}` so
+  its pills stay on one line.
 - **Keep row actions at the edge.** On desktop, use a narrow trailing actions column instead of
   squeezing its menu beside the identifier. Check that the action column stays narrow at full
   width and the description or other main-content column takes spare space.
