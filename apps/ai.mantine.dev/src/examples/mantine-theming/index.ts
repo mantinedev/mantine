@@ -176,4 +176,53 @@ Lesson (opens full screen over the app):
     embedded: true,
     loadCode: () => import('./KidsLanguageApp/code.json'),
   },
+  {
+    id: 'podcast-show-settings',
+    title: 'Podcast show settings',
+    description:
+      'Palette and typography links from the theme editor, dark by default: settings sections, cover upload, team, danger zone, one save bar',
+    prompt: `Create a new Next.js app (App Router, TypeScript) with Mantine in this folder. It is Tidecast, a podcast hosting platform.
+
+Theme: our designer prepared the brand palette and the typography in the theme editor:
+
+- palette: https://themes.mantine.dev/colors-generator/?color=0f766e&name=tide&dark=true&dark-color=2dd4bf
+- typography: https://themes.mantine.dev/typography/?font=Inter&headings-font=Fraunces&headings-weight=600
+
+Use the palette as the primary color. The app opens in the dark color scheme by default.
+
+Build the show settings page, where a podcaster edits everything about one show.
+
+Data, hard-coded and generated relative to today:
+
+- the user's 3 shows with their cover art, title and number of episodes; the current show is Low Tide Stories
+- the show: title, author, description, cover art, categories, language, explicit content, owner email, copyright and the RSS feed URL
+- distribution to Apple Podcasts, Spotify, YouTube Music, Amazon Music and Pocket Casts: connected (with the date and the listing URL), pending review (since a date) or not connected
+- the custom domain listen.lowtidestories.com, its DNS records (a CNAME and a TXT record) and its verification status (pending)
+- the team: 4 members with avatar, name, email, role (owner, admin, editor) and when they were last active, and 1 pending invitation
+
+App shell:
+
+- a sidebar with a show switcher at the top (cover art and title), Dashboard, Episodes, Analytics, Show settings and Billing, and the user menu at the bottom; the other pages can be simple
+- a header with the breadcrumb, a search that jumps to shows and episodes from the keyboard (Ctrl+K) and a light/dark color scheme toggle (also on Cmd+J)
+
+Page:
+
+- the settings in sections (Show details, Cover art, Categories, Distribution, Website, Team, Danger zone) with a table of contents beside them that highlights the section in view
+- Show details: title, author, description with a character counter (up to 4000), language (searchable), explicit content, owner email and copyright; required fields are validated
+- Cover art: drop an image or pick a file, with a preview; the image must be square, from 1400×1400 to 3000×3000 px, JPG or PNG, and a wrong file says what is wrong; the preview also shows the cover at the small size podcast apps use
+- Categories: up to 3 category and subcategory pairs from the Apple Podcasts categories, the first one is the primary category
+- Distribution: the RSS feed URL with a copy button, and each platform with its status and the action that fits it (connect, open the listing, check the review)
+- Website: the custom domain; the DNS records to add, each value with a copy button; the verification status with a "Check again" button that verifies the domain after a few seconds
+- Team: the members and their roles, which the owner can change; removing a member asks first; inviting someone by email with a role
+- Danger zone: transfer the show to another member, unpublish it, and delete it after typing the show's title to confirm
+- changes in any section show one bar at the bottom with Save and Discard; saving shows a notification; leaving the page with unsaved changes asks first
+- the page works on phones: the sidebar opens from a burger button, the table of contents becomes a select at the top and nothing scrolls the page sideways`,
+    component: dynamic(() =>
+      import('./PodcastShowSettings/PodcastShowSettings').then(
+        (module) => module.PodcastShowSettings
+      )
+    ),
+    embedded: true,
+    loadCode: () => import('./PodcastShowSettings/code.json'),
+  },
 ];

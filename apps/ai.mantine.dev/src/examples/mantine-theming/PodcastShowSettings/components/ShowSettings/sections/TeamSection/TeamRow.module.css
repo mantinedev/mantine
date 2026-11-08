@@ -1,0 +1,57 @@
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 140px 78px;
+  grid-template-areas: 'avatar texts meta role actions';
+  align-items: center;
+  column-gap: var(--mantine-spacing-sm);
+  row-gap: var(--mantine-spacing-xs);
+  padding-block: var(--mantine-spacing-sm);
+}
+
+.avatar {
+  grid-area: avatar;
+}
+
+.texts {
+  grid-area: texts;
+  min-width: 0;
+}
+
+.name {
+  color: var(--mantine-color-bright);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.meta {
+  grid-area: meta;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.role {
+  grid-area: role;
+  display: grid;
+}
+
+.roleBadge {
+  justify-self: end;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) 120px auto;
+    grid-template-areas:
+      'avatar texts texts texts'
+      '. meta role actions';
+  }
+
+  .meta {
+    text-align: start;
+  }
+}
