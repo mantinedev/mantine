@@ -18,6 +18,7 @@ import classes from '../Pill.module.css';
 export interface PillGroupContextValue {
   size: MantineSize | (string & {}) | undefined;
   disabled: boolean | undefined;
+  wrap?: boolean;
 }
 
 export const PillGroupContext = createContext<PillGroupContextValue | null>(null);
@@ -37,6 +38,9 @@ export interface PillGroupProps
 
   /** If set, adds disabled to all child `Pill` components */
   disabled?: boolean;
+
+  /** Determines whether pills wrap to the next line when there is not enough space. When `false`, pills stay on one line and shrink with an ellipsis, the overflow is hidden @default true */
+  wrap?: boolean;
 }
 
 export type PillGroupFactory = Factory<{
@@ -65,6 +69,7 @@ export const PillGroup = factory<PillGroupFactory>((_props) => {
     vars,
     size,
     disabled,
+    wrap,
     attributes,
     mod,
     ...others
@@ -89,10 +94,10 @@ export const PillGroup = factory<PillGroupFactory>((_props) => {
   });
 
   return (
-    <PillGroupContext value={{ size: _size, disabled }}>
+    <PillGroupContext value={{ size: _size, disabled, wrap }}>
       <Box
         size={_size}
-        mod={[{ 'within-input': !!pillsInputCtx }, mod]}
+        mod={[{ 'within-input': !!pillsInputCtx, 'no-wrap': wrap === false }, mod]}
         {...getStyles('group')}
         {...others}
       />

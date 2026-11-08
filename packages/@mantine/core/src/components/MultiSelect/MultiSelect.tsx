@@ -138,6 +138,9 @@ export interface MultiSelectProps<Value extends Primitive = string>
   /** Content of the pill displayed when the number of values exceeds `maxDisplayedValues` @default `+N more` @category appearance */
   maxDisplayedValuesContent?: React.ReactNode | ((overflow: number) => React.ReactNode);
 
+  /** Determines whether pills wrap to the next line when they do not fit. When `false`, the input keeps one line: pills shrink with an ellipsis, combine with `maxDisplayedValues` to collapse the rest into the `+N more` pill @default true @category appearance */
+  wrapPills?: boolean;
+
   /** A function to render content of the pill @category appearance */
   renderPill?: (props: ComboboxRenderPillInput<Value>) => React.ReactNode;
 
@@ -261,6 +264,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     renderPill,
     maxDisplayedValues,
     maxDisplayedValuesContent,
+    wrapPills,
     onRemove,
     onClear,
     onMaxValues,
@@ -434,7 +438,13 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
 
   if (overflowCount > 0) {
     values.push(
-      <Pill key="__overflow" unstyled={unstyled} disabled={disabled} {...getStyles('pill')}>
+      <Pill
+        key="__overflow"
+        unstyled={unstyled}
+        disabled={disabled}
+        mod={{ overflow: true }}
+        {...getStyles('pill')}
+      >
         {typeof maxDisplayedValuesContent === 'function'
           ? maxDisplayedValuesContent(overflowCount)
           : maxDisplayedValuesContent || `+${overflowCount} more`}
@@ -558,6 +568,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             attributes={attributes}
           >
             <Pill.Group
+              wrap={wrapPills}
               attributes={attributes}
               disabled={disabled}
               unstyled={unstyled}

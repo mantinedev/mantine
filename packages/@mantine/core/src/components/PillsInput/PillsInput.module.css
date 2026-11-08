@@ -10,6 +10,18 @@
   padding-block: 0;
   padding-inline: 0.8em;
 
+  &:where([data-no-wrap]) {
+    min-width: 0;
+
+    &:where(:not(:first-child, :focus)) {
+      padding-inline: 0;
+    }
+
+    &:focus {
+      min-width: 64px;
+    }
+  }
+
   &::placeholder {
     color: var(--input-placeholder-color);
     opacity: 1;

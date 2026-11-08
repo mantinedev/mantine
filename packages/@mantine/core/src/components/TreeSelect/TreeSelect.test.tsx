@@ -435,6 +435,25 @@ describe('@mantine/core/TreeSelect', () => {
       );
     });
 
+    it('keeps pills on one line with wrapPills={false}', () => {
+      const { container } = render(
+        <TreeSelect
+          {...defaultProps}
+          mode="multiple"
+          defaultValue={['apple', 'milk']}
+          maxDisplayedValues={1}
+          wrapPills={false}
+        />
+      );
+
+      expect(container.querySelector('.mantine-TreeSelect-pillsList')).toHaveAttribute(
+        'data-no-wrap'
+      );
+      expect(
+        screen.getByText('+1 more', { selector: '.mantine-Pill-label' }).parentElement
+      ).toHaveAttribute('data-overflow');
+    });
+
     it('does not call renderPill for the overflow pill', () => {
       const renderPill = jest.fn(customPill);
       render(

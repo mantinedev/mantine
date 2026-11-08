@@ -104,4 +104,34 @@ describe('@mantine/core/Pill', () => {
     expect(pill).not.toHaveAttribute('data-with-remove');
     expect(pill).toHaveAttribute('data-size', 'lg');
   });
+
+  it('keeps pills on one line with wrap={false}', () => {
+    const { container } = render(
+      <PillsInput>
+        <Pill.Group wrap={false}>
+          <Pill>test-pill</Pill>
+          <PillsInput.Field placeholder="Search" />
+        </Pill.Group>
+      </PillsInput>
+    );
+    expect(container.querySelector('.mantine-PillGroup-group')).toHaveAttribute('data-no-wrap');
+    expect(container.querySelector('.mantine-PillsInputField-field')).toHaveAttribute(
+      'data-no-wrap'
+    );
+  });
+
+  it('wraps pills by default', () => {
+    const { container } = render(
+      <PillsInput>
+        <Pill.Group>
+          <Pill>test-pill</Pill>
+          <PillsInput.Field placeholder="Search" />
+        </Pill.Group>
+      </PillsInput>
+    );
+    expect(container.querySelector('.mantine-PillGroup-group')).not.toHaveAttribute('data-no-wrap');
+    expect(container.querySelector('.mantine-PillsInputField-field')).not.toHaveAttribute(
+      'data-no-wrap'
+    );
+  });
 });

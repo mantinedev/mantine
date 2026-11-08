@@ -713,6 +713,33 @@ describe('@mantine/core/MultiSelect', () => {
     expect(pills[1].querySelector('button')).toBeNull();
   });
 
+  it('keeps pills on one line with wrapPills={false}', () => {
+    const { container } = render(
+      <MultiSelect
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={1}
+        wrapPills={false}
+      />
+    );
+
+    expect(container.querySelector('.mantine-MultiSelect-pillsList')).toHaveAttribute(
+      'data-no-wrap'
+    );
+    const pills = container.querySelectorAll('.mantine-MultiSelect-pill');
+    expect(pills[0]).not.toHaveAttribute('data-overflow');
+    expect(pills[1]).toHaveAttribute('data-overflow');
+  });
+
+  it('wraps pills by default', () => {
+    const { container } = render(
+      <MultiSelect {...defaultProps} defaultValue={['test-1', 'test-2']} />
+    );
+    expect(container.querySelector('.mantine-MultiSelect-pillsList')).not.toHaveAttribute(
+      'data-no-wrap'
+    );
+  });
+
   it('does not render overflow pill when values fit into maxDisplayedValues', () => {
     const { container } = render(
       <MultiSelect {...defaultProps} defaultValue={['test-1', 'test-2']} maxDisplayedValues={2} />

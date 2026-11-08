@@ -154,4 +154,23 @@
 
     min-height: calc(var(--input-height) - rem(8px));
   }
+
+  &:where([data-no-wrap]) {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow: hidden;
+  }
+}
+
+.group:where([data-no-wrap]) > .root:where(:not([data-overflow])) {
+  flex: 0 1 auto;
+  min-width: 48px;
+
+  & .label {
+    min-width: 0;
+  }
+}
+
+.group:where([data-no-wrap]) > .root:where([data-overflow]) {
+  flex: 0 0 auto;
 }

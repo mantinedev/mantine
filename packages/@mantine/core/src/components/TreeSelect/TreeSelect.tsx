@@ -155,6 +155,9 @@ export interface TreeSelectProps<Mode extends TreeSelectMode = 'single'>
   /** Content shown when values overflow maxDisplayedValues @category appearance */
   maxDisplayedValuesContent?: React.ReactNode | ((overflow: number) => React.ReactNode);
 
+  /** Determines whether pills wrap to the next line when they do not fit. When `false`, the input keeps one line: pills shrink with an ellipsis, combine with `maxDisplayedValues` to collapse the rest into the `+N more` pill @default true @category appearance */
+  wrapPills?: boolean;
+
   /** Called with removed value in multiple/checkbox mode @category behavior */
   onRemove?: (value: string) => void;
 
@@ -293,6 +296,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     maxValues,
     maxDisplayedValues,
     maxDisplayedValuesContent,
+    wrapPills,
     onRemove,
     onClear,
     renderNode,
@@ -835,7 +839,13 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         ? maxDisplayedValuesContent(overflowCount)
         : maxDisplayedValuesContent || `+${overflowCount} more`;
     pills.push(
-      <Pill key="__overflow" unstyled={unstyled} disabled={disabled} {...getStyles('pill')}>
+      <Pill
+        key="__overflow"
+        unstyled={unstyled}
+        disabled={disabled}
+        mod={{ overflow: true }}
+        {...getStyles('pill')}
+      >
         {overflowContent}
       </Pill>
     );
@@ -981,6 +991,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               attributes={attributes}
             >
               <Pill.Group
+                wrap={wrapPills}
                 attributes={attributes}
                 disabled={disabled}
                 unstyled={unstyled}

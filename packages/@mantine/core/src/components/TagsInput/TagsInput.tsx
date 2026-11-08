@@ -123,6 +123,9 @@ export interface TagsInputProps
   /** Content of the pill displayed when the number of values exceeds `maxDisplayedValues` @default `+N more` @category appearance */
   maxDisplayedValuesContent?: React.ReactNode | ((overflow: number) => React.ReactNode);
 
+  /** Determines whether pills wrap to the next line when they do not fit. When `false`, the input keeps one line: pills shrink with an ellipsis, combine with `maxDisplayedValues` to collapse the rest into the `+N more` pill @default true @category appearance */
+  wrapPills?: boolean;
+
   /** A function to render content of the pill, replaces the default content of the pill @category appearance */
   renderPill?: (props: ComboboxRenderPillInput) => React.ReactNode;
 
@@ -239,6 +242,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     renderPill,
     maxDisplayedValues,
     maxDisplayedValuesContent,
+    wrapPills,
     onRemove,
     onClear,
     onMaxTags,
@@ -452,6 +456,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         key="__overflow"
         unstyled={unstyled}
         disabled={disabled}
+        mod={{ overflow: true }}
         attributes={attributes}
         {...getStyles('pill')}
       >
@@ -549,6 +554,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
             attributes={attributes}
           >
             <Pill.Group
+              wrap={wrapPills}
               disabled={disabled}
               unstyled={unstyled}
               {...getStyles('pillsList')}
