@@ -35,7 +35,23 @@ component you are about to use, then write the UI.
   `color="var(--mantine-color-red-text)"`.
 - **Everything in one row shares one size.** A `ThemeIcon`, a drag handle and the action icons
   of a list row are all `size="lg"` (or all `size="md"`); a control next to an input is
-  `size="input-sm"`. Mixed sizes with the same visual style read as a mistake.
+  `size="input-sm"`. Mixed sizes with the same visual style read as a mistake. Inputs and buttons
+  in one toolbar or filter row share one size the same way: a search next to selects and date
+  inputs, a button next to inputs. When one control in the row has a size set for it (the
+  `DataGrid` toolbar search takes the grid's control size), give the others the same size.
+- **A pill input in a row with other controls stays one line.** In a toolbar or filter row, a
+  `MultiSelect`, `TagsInput` or `TreeSelect` gets `wrapPills={false}` and `maxDisplayedValues={1}`:
+  the pills stay on one line, shrink with an ellipsis, and further values collapse into a `+N
+  more` pill. Pills wrapping to a second line make the input taller than its neighbors and break
+  the row. Give the input room for one short pill and the `+N more` pill (about 240px). 9.x:
+  `wrapPills` and `maxDisplayedValues` do not exist; show the count as text instead. A pill input
+  alone in a form column may wrap.
+- **Stat cards use `Stat`.** A metric with a label, a value, a unit and a change is `Stat`
+  (`label`, `value`, `prefix`/`suffix`, `diff`, `icon`): it formats the number, sizes the unit and
+  aligns the change with its arrow. A comparison period goes into the change,
+  `<Stat.Diff value={8.1}>+8.1% vs last week</Stat.Diff>` in the compound form. Never hand-build
+  the arrow and percentage as an `inline-flex` span inside a line of text: an inline-flex box that
+  starts with an icon takes its baseline from the icon and sits off the line.
 - **Switches on raised surfaces need a visible off state.** Check the track against its immediate
   background in both schemes, not just the page. For a custom track, set `--switch-bg` on the track
   (not `--switch-track-bg`, which Mantine does not use) and keep a visible edge; confirm the checked
@@ -95,6 +111,10 @@ component you are about to use, then write the UI.
 - **Input spacing is tighter than section spacing.** Put related plain fields in a `Stack
   gap="md"` (or a grid with the same row gap), and use `gap="xl"` only between whole sections.
   Do not make Name and Description as far apart as Conditions and Actions.
+- **A page header sits close to its content.** The page title and its description are one block,
+  the description (`Text size="sm"`) right under the title; the first block of content (stat
+  cards, a toolbar, a table) follows at `md`. `xl` separates sections of the page, never the
+  header from what it introduces.
 - **`Select` is `searchable` only above about 15 options.** Twelve timezones or five statuses
   are scanned, not searched. See [select](references/components/select.md).
 - **Collected values are pills inside the input.** Several dates are
@@ -183,6 +203,13 @@ component you are about to use, then write the UI.
   fields depend on the row's type (actions with per-type parameters) or that need more than one
   line of inputs are blocks: a header row (small title, remove action) above labeled inputs. One
   pattern per list. See [inputs](references/components/inputs.md#rows-of-unlabeled-inputs).
+- **Tables of records are `DataGrid`s with rows one line high.** A table of records with search,
+  filters, sorting or row details (orders, invoices, users) is a `DataGrid` from
+  `@mantine/data-grid` (see the mantine-data-grid skill), not a `Table` with filtering written by
+  hand. A cell never stacks a list whose length varies (the items of an order, tags, assignees):
+  rows of uneven height are hard to scan. The cell shows a one-line summary (`3 items`, `House
+  Espresso +2 more`) and the full list goes into an expandable row (`withRowExpansion`,
+  `renderExpandedRow`). Plain `Table` is for small static tables (specs, a price list).
 - **Progress components show progress.** `Stepper` and `Timeline` are for sequences and states
   (a wizard, a history); parts of a form that are all editable at once are sections, with a
   `Fieldset` legend when their body is a list of rows. See [fieldset](references/components/fieldset.md).
@@ -220,6 +247,14 @@ component you are about to use, then write the UI.
   see [inputs](references/components/inputs.md#non-input-controls-under-a-label).
 - **The input made for the data**: see [inputs](references/components/inputs.md) for the
   mapping. A plain `TextInput` is for free text only.
+- **The light page is white.** In the light scheme the body, `AppShell.Main`, the navbar and the
+  header use the page color, `--mantine-color-body`, which is white. Gray is never the background
+  of a page or a region of it (`gray-0`, `gray-1` or `--mantine-color-surface-sunken` on the main
+  area, a sidebar, a section): cards on the page are white `Surface`s with a border. Dropdowns
+  (`Popover`, `Menu`, `Combobox`) have the page color, and default buttons and action icons are
+  white with a border, never a gray fill. A theme that sets `surfaces.light.page` or the light
+  `--mantine-color-default` to a gray turns the whole app gray; set them back to white in the
+  theme.
 - **Backgrounds step by one shade.** A card on a page is a `Surface` at level 0, the page color
   with a border; nested containers go one level up each, never two. Never place a bordered or filled element so that its
   label or legend sits on two different backgrounds. Inputs keep their own background
