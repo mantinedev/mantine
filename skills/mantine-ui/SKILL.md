@@ -29,6 +29,20 @@ component you are about to use, then write the UI.
   either (`--mantine-primary-color-light`, `--mantine-color-<name>-light`, `-light-color`,
   `-light-hover`) in a CSS module: a selected or current item is marked with a check icon, a
   border or the filled color, never a light tint.
+- **Navigation links are `rail` or `filled`.** `NavLink` defaults to the `light` variant, so
+  every `NavLink` in app navigation gets `variant="rail"` (or `filled`), or the theme sets it
+  once with `NavLink.extend({ defaultProps: { variant: 'rail' } })` when it does not set one.
+- **Sidebar links have room.** The page links of an app sidebar are `NavLink size="md"` with
+  20px icons: about 40px high, with a wider gap between icon and label. A handful of links
+  packed into 32px rows at the top of a tall sidebar looks cramped. Check the rendered height:
+  a theme class can fix the `NavLink` height and gaps, and `size` then changes nothing.
+- **A search trigger is an input.** A header button that opens search (`Spotlight`) is
+  `Input component="button" pointer` with the search icon in `leftSection`, the placeholder
+  text as children and the shortcut (`Kbd`) in `rightSection`. Like every input it keeps its
+  border color on hover; do not restyle a button to look like a field.
+- **Tooltips in a row share a group.** Icon buttons with tooltips next to each other (header
+  actions, a toolbar) are wrapped in one `Tooltip.Group`: moving from one button to the next
+  opens the next tooltip at once instead of replaying the open delay and animation.
 - **Icon-only actions** are `ActionIcon variant="default"`. In a row they take the row's size
   (the same `size` as the tile or input next to them), grouped with `gap={6}`. A destructive
   icon action keeps the default variant and colors only the icon:
@@ -70,6 +84,10 @@ component you are about to use, then write the UI.
   will jump. Keep the typography consistent and reserve enough lines for both states, or keep the
   instruction visible and put details in a separate reserved area. Check the narrow layout.
   See [text](references/components/text.md#dynamic-helper-text).
+- **Short values never break across lines.** A date (`Dec 1`), a time, a duration (`1m 51s`),
+  a count with its unit (`2,000 min`) stays on one line: join its parts with a non-breaking
+  space (` `) or wrap it in an element with `white-space: nowrap`. Check every line of
+  secondary text at the narrowest width it is shown at (a sidebar, a phone).
 - **Trailing values in repeated rows align at the end.** Prices, amounts, counts and similar
   right-side values share a right/end edge across the list, regardless of their digit count;
   use `text-align: end` and tabular numerals rather than leaving each value start-aligned in
@@ -77,6 +95,11 @@ component you are about to use, then write the UI.
 - **Summary values do not inherit label emphasis.** In a label/value card, keep ordinary dates,
   counts and amounts at regular weight and the same readable size as their labels; reserve larger
   or stronger type for a deliberate headline total. See [text](references/components/text.md).
+- **Text in a dropdown matches its items.** A user block at the top of a user menu (name and
+  email), a header or a footer inside a `Menu` or `Popover` uses the menu items' font size for
+  its main line and one step smaller for the secondary line. Themes change the item size (Mantine
+  uses `sm`; some presets set `md` in their `Menu` classes), so read it from the theme.
+  `Menu.Label` is a small section caption, not a place for the user's name.
 - **Nested form content follows the form's text rhythm.** A picker, option card or repeated row
   inside a form with `sm` inputs uses `sm` primary text and `xs` secondary text, with compact
   spacing; do not let default-sized text and roomy card padding make it look like a separate view.
@@ -239,6 +262,12 @@ component you are about to use, then write the UI.
   [inputs](references/components/inputs.md#lists-of-checkboxes-radios-and-switches).
 - **Identity first.** When items have a key and a title, the key is the primary text of each row
   and of each selected chip; the title is secondary.
+- **A switcher's options look like its target.** A menu or select that switches the current
+  project, workspace or account shows in each option the leading element its target shows (the
+  project's avatar or logo), so the chosen option looks like what lands in the target. Facts about
+  each item (the status of its last run, a count) go after the name or on the right, never in
+  place of that element. Options stay one line unless the theme's item height leaves room for two:
+  a theme that fixes the item height makes a second line touch the next option.
 - **Inputs sharing a row share their anatomy**: both with a description or neither, so the
   fields line up, see [inputs](references/components/inputs.md).
 - **Inputs use the default font.** Monospace is for code inputs only (`JsonInput`, scripts);
@@ -260,6 +289,12 @@ component you are about to use, then write the UI.
   label or legend sits on two different backgrounds. Inputs keep their own background
   (`--mantine-color-surface-input`, the page color in dark mode) and stay visible on every
   `Surface` level, see [surface](references/components/surface.md).
+- **Neighboring boxes share one border color.** Cards, panels, list rows, clickable cards and
+  group outlines drawn by hand use `--mantine-color-border`, the color of `Surface`,
+  `Paper withBorder`, `Card` and `Table`. `--mantine-color-default-border` belongs to
+  default-variant buttons, action icons and inputs, and many themes make it darker: a hand-built
+  card with it inside a `Surface` puts two grays side by side. Only a state (selected, failed)
+  changes a border's color.
 - **Drop zones are tall.** A `Dropzone` is a target people drop files on: `mih={140}` (single
   file) or more, icon above two lines of text, never a one-line strip, see
   [dropzone](references/components/dropzone.md).
@@ -299,9 +334,18 @@ component you are about to use, then write the UI.
   uses `ScrollArea` (or `ScrollArea.Autosize` for a max height), not `overflow: auto` with the
   native scrollbar. Components that scroll by themselves (virtualized lists, `Combobox` options
   through `Combobox.Options` in a `ScrollArea.Autosize`) follow the same look.
+- **Scroll the region, not the page.** When a view opens on an item inside a scrolling region (a
+  log line, a list row, a message), set that region's viewport `scrollTop` to bring the item into
+  view. `scrollIntoView` and `window.scrollTo` move the page as well: it opens past its header, with
+  the title and the main actions off screen.
 - **Every layout is checked at 390px.** Toolbars wrap by priority: the search input keeps a
   minimum width (about 200px) and takes its own row, secondary actions go into a `Menu`. Nothing
   scrolls the page sideways, and fixed or sticky bars never cover the content they belong to.
+- **Columns of cards fit their cards.** A row of card columns (pipeline stages, board lanes)
+  gets a minimum column width that fits a typical title on one line plus the card's details line
+  (about 180px). When the columns do not fit beside a side panel, the panel moves below them
+  first; if they still do not fit, the columns scroll sideways in their own `ScrollArea`. Text in
+  a card wraps or truncates and never runs past the card's edge. Check 1280px as well as 390px.
 - **Responsive overrides come after the base rule.** A `@media` block placed before the
   declaration it overrides loses to it (same specificity, later wins), so the grid never stacks.
   Nest the media query inside the rule or put it after. When the caption row of a grid of inputs
@@ -320,6 +364,11 @@ component you are about to use, then write the UI.
   [action-icon](references/components/action-icon.md).
 - **Category icons** (field types, statuses, kinds) are `ThemeIcon variant="default"` with the
   icon colored by a theme color per category, see [theme-icon](references/components/theme-icon.md).
+- **Status marks on a colored circle are `ThemeIcon`s.** A check or a cross on a green or red
+  circle is `ThemeIcon color="green" radius="xl" autoContrast` with an outline icon
+  (`IconCheck`): the glyph takes the color's contrast color, white on the darker dark-scheme
+  shades. Filled icons with a cut-out glyph (`IconCircleCheckFilled`, `IconCircleXFilled`) show
+  the page through the glyph, which turns black in the dark scheme.
 - **Icons** come from the icon library already in the project (`@tabler/icons-react` or
   `@phosphor-icons/react`); `16` inside inputs and `md` action icons, `18` in `lg` tiles and
   buttons.

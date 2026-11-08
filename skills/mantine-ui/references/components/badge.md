@@ -12,8 +12,10 @@ It is not a way to mark a field as required, important or selected.
 - Size `sm` in list rows and tables, `md` in headers next to a title.
 - Keep the Badge component's default font weight, including in dense tables. The regular-weight
   guidance for raw cell values does not apply to text inside a Badge.
-- Text is one or two words in sentence case: `Required` is not a badge, see
+- Text is one or two words, written in sentence case (`Shipped`); `Required` is not a badge, see
   [text](text.md#required-marker).
+- Labels display uppercase, the Badge default. Do not change it with `tt`, `textTransform` or
+  `text-transform` in a class or the theme.
 - A badge is never interactive: a removable chip is `Pill` or `Chip`, a filter is `Chip.Group`.
 
 ```tsx
