@@ -108,6 +108,8 @@ const RULES = {
   'tooltip-group': 'references/layout.md#tooltips-in-a-row-share-a-group',
   'navlink-variant': 'references/layout.md#navigation-links-are-rail-or-filled',
   'popover-action': 'references/layout.md#an-action-in-a-popover-closes-it',
+  'hotkey-in-inputs': 'references/layout.md#shortcuts-with-a-modifier-work-while-typing',
+  'rail-radius': 'references/layout.md#navigation-links-are-rail-or-filled',
   'ring-label': 'references/components/ring-progress.md',
   'separator-border': 'references/visual.md#separators-are-dividers',
 };
@@ -518,6 +520,22 @@ function checkScript(file, parse, project) {
       );
     }
 
+    if (
+      node.type === 'CallExpression' &&
+      node.callee?.type === 'Identifier' &&
+      node.callee.name === 'useHotkeys' &&
+      node.arguments.length < 2 &&
+      stringsIn(node.arguments[0]).some((value) => /^(mod|ctrl|meta|alt|cmd)\+/i.test(value))
+    ) {
+      report(
+        file,
+        line(node),
+        'warning',
+        'hotkey-in-inputs',
+        'useHotkeys with a modifier shortcut and the default ignored tags: the shortcut does nothing while the focus is in a text field. Pass [] as the second argument.'
+      );
+    }
+
     if (node.type !== 'JSXElement') {
       return;
     }
@@ -887,6 +905,19 @@ function checkScript(file, parse, project) {
           );
         }
       }
+      const rail =
+        mantineTag === 'NavLink' &&
+        (attrString(attrs.get('variant')) === 'rail' ||
+          (!attrs.has('variant') && project.navLinkRailInTheme));
+      if (rail && /(^|[\s;{])border-radius\s*:/.test(body) && !/box-shadow\s*:\s*none/.test(body)) {
+        report(
+          file,
+          line(node),
+          'warning',
+          'rail-radius',
+          `<${tag} className={…${ref.name}}> sets border-radius on a rail NavLink: it rounds the bar's side too. Set only the end corners, or for a list of items (conversations, documents) remove the bar and mark the current item with its background.`
+        );
+      }
       const pill =
         /border-radius\s*:\s*(?:9{3,}px|[1-9]\d{2,}px|\d{2,}rem|100vmax|var\(--mantine-radius-(?:xl|full)\))/.test(
           body
@@ -926,6 +957,9 @@ const scripts = listFiles(SRC, ['.tsx', '.jsx', '.ts', '.js']).filter(
 );
 const styles = listFiles(SRC, ['.css']);
 const project = {
+  navLinkRailInTheme: scripts.some((file) =>
+    /NavLink\.extend\([\s\S]*?variant\s*:\s*['"]rail['"]/.test(fs.readFileSync(file, 'utf8'))
+  ),
   navLinkVariantInTheme: scripts.some((file) =>
     /NavLink\.extend\([\s\S]*?variant\s*:/.test(fs.readFileSync(file, 'utf8'))
   ),

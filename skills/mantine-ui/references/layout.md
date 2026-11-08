@@ -10,6 +10,13 @@ App shells, navigation, data display, overlays and small screens.
 `variant="rail"` (or `filled`), or the theme sets it once with `NavLink.extend({ defaultProps: {
 variant: 'rail' } })` when it does not set one.
 
+The rail marks where you are among the pages of an app. A list of things the user switches
+between (conversations, documents, channels) marks the current item with its background only,
+rounded on all four corners: keep the rail variant's neutral background and remove the bar with
+`&:where([data-active]) { box-shadow: none; }` in the item's class. Never set `border-radius` on
+a rail link from a class while the bar is shown: it rounds the bar's side too, and the bar
+follows the curve.
+
 ### Sidebar links have room
 
 The page links of an app sidebar are `NavLink size="md"` with 20px icons: about 40px high, with
@@ -81,6 +88,13 @@ scroll sideways in their own `ScrollArea`. Text in a card wraps or truncates and
 the card's edge. Check 1280px as well as 390px.
 
 ## Overlays and feedback
+
+### Shortcuts with a modifier work while typing
+
+`useHotkeys` ignores key presses inside `input`, `textarea` and `select` by default, which is
+right for single-key shortcuts and wrong for app-wide ones with a modifier: Cmd+J or Cmd+K does
+nothing while the focus is in a search field or a chat composer, where it often is. Pass an empty
+list as the second argument for those: `useHotkeys([['mod+J', toggleColorScheme]], [])`.
 
 ### An action in a popover closes it
 
