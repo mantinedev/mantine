@@ -98,8 +98,6 @@
 }
 
 .badgeLabel {
-  text-transform: none;
-  letter-spacing: 0;
   font-weight: var(--mantine-font-weight-medium);
 }
 
@@ -137,6 +135,11 @@
   border-radius: var(--mantine-radius-md);
   line-height: 1.4;
   color: var(--mantine-color-text);
+
+  &:where([data-variant='rail']) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
 
   @mixin hover {
     background-color: var(--mantine-color-hover);

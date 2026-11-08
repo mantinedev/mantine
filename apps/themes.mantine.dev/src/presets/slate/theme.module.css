@@ -76,7 +76,6 @@
 }
 
 .badgeLabel {
-  text-transform: none;
   font-weight: var(--mantine-font-weight-bold);
 }
 
@@ -88,16 +87,22 @@
 .navLink {
   --nl-fz: var(--mantine-font-size-md);
   --nl-section-gap: var(--mantine-spacing-xs);
+  --nl-padding-x: var(--mantine-spacing-xs);
+  --nl-padding-y: 0px;
 
-  height: 32px;
-  padding: 0 var(--mantine-spacing-xs);
+  min-height: 32px;
   border-radius: 7px;
   line-height: 1.5;
+
+  &:where([data-variant='rail']) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
 }
 
 .navLinkSection {
   &:where([data-position='left']) {
-    width: 16px;
+    min-width: 16px;
   }
 }
 

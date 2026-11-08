@@ -202,6 +202,7 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
+  const brandHover = theme.primaryColor === 'tern';
   return {
     variables: defaults.variables,
     light: {
@@ -231,8 +232,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-hover': '#151c26',
       '--mantine-color-default-hover': '#151c26',
       '--mantine-color-anchor': 'var(--mantine-primary-color-4)',
-      '--mantine-color-tern-filled-hover': 'var(--mantine-color-tern-3)',
-      '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-3)',
+      ...(brandHover && {
+        '--mantine-color-tern-filled-hover': 'var(--mantine-color-tern-3)',
+        '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-3)',
+      }),
       '--mantine-primary-color-contrast':
         theme.autoContrast &&
         parseThemeColor({ color: theme.primaryColor, theme, colorScheme: 'dark' }).isLight

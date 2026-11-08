@@ -67,9 +67,7 @@
 }
 
 .badgeLabel {
-  text-transform: none;
   font-weight: 700;
-  letter-spacing: 0;
 }
 
 .avatarPlaceholder {

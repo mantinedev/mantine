@@ -67,8 +67,6 @@
   font-size: calc(var(--mantine-font-size-xs) * 0.917);
   line-height: 1.5;
   font-weight: 700;
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 .avatarPlaceholder {

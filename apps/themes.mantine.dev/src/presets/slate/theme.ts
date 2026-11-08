@@ -235,8 +235,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-default-color': 'var(--mantine-color-bright)',
       '--mantine-color-default-border': 'var(--mantine-color-dark-4)',
       '--mantine-color-hover': 'var(--mantine-color-dark-6)',
-      '--mantine-color-clapper-filled-hover': 'var(--mantine-color-clapper-4)',
-      '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      ...(brandPrimary && {
+        '--mantine-color-clapper-filled-hover': 'var(--mantine-color-clapper-4)',
+        '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      }),
       '--mantine-shadow-xs': '0 2px 6px rgba(0, 0, 0, 0.3)',
       '--mantine-shadow-md': '0 16px 40px -12px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.4)',
       '--slate-on-primary': 'var(--mantine-primary-color-contrast)',

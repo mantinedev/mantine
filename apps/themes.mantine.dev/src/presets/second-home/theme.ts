@@ -215,7 +215,7 @@ export const theme = createTheme({
     }),
 
     Badge: Badge.extend({
-      classNames: { root: classes.badge, label: classes.badgeLabel },
+      classNames: { root: classes.badge },
       vars: (_, props) => ({
         root: {
           '--badge-color':

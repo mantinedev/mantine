@@ -49,9 +49,7 @@
 }
 
 .badgeLabel {
-  text-transform: none;
   font-weight: var(--mantine-font-weight-bold);
-  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 

@@ -131,13 +131,11 @@
 .badge {
   height: 26px;
   padding-inline: 10px;
-  text-transform: none;
 }
 
 .badgeLabel {
   font-size: var(--mantine-font-size-sm);
   font-weight: var(--mantine-font-weight-medium);
-  letter-spacing: 0;
 }
 
 .menuDropdown {

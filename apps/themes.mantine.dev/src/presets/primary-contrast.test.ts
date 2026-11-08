@@ -6,6 +6,10 @@ import {
   type MantineColorShade,
   mergeMantineTheme,
 } from '@mantine/core';
+import {
+  cssVariablesResolver as clayAndWheelResolver,
+  theme as clayAndWheelTheme,
+} from './clay-and-wheel/theme';
 import { cssVariablesResolver as clerkResolver, theme as clerkTheme } from './clerk/theme';
 import { cssVariablesResolver as fernhillResolver, theme as fernhillTheme } from './fernhill/theme';
 import {
@@ -13,6 +17,7 @@ import {
   theme as fieldworkTheme,
 } from './fieldwork/theme';
 import { cssVariablesResolver as halcyonResolver, theme as halcyonTheme } from './halcyon/theme';
+import { cssVariablesResolver as kestrelResolver, theme as kestrelTheme } from './kestrel/theme';
 import {
   cssVariablesResolver as nightShiftResolver,
   theme as nightShiftTheme,
@@ -30,7 +35,11 @@ import {
   theme as secondHomeTheme,
 } from './second-home/theme';
 import { cssVariablesResolver as slateResolver, theme as slateTheme } from './slate/theme';
-import { theme as tidewrackTheme } from './tidewrack/theme';
+import { cssVariablesResolver as ternResolver, theme as ternTheme } from './tern/theme';
+import {
+  cssVariablesResolver as tidewrackResolver,
+  theme as tidewrackTheme,
+} from './tidewrack/theme';
 import {
   cssVariablesResolver as unionCanalResolver,
   theme as unionCanalTheme,
@@ -137,4 +146,28 @@ describe('preset primary contrast', () => {
       `var(--mantine-color-${hover.replace('.', '-')})`
     );
   });
+
+  it.each([
+    { name: 'Clay and Wheel', theme: clayAndWheelTheme, resolver: clayAndWheelResolver, hover: 4 },
+    { name: 'Kestrel', theme: kestrelTheme, resolver: kestrelResolver, hover: 4 },
+    { name: 'Slate', theme: slateTheme, resolver: slateResolver, hover: 4 },
+    { name: 'Tern', theme: ternTheme, resolver: ternResolver, hover: 3 },
+    { name: 'Tidewrack', theme: tidewrackTheme, resolver: tidewrackResolver, hover: 5 },
+  ])(
+    '$name keeps its dark hover shade for its own primary color only',
+    ({ theme, resolver, hover }) => {
+      const own = mergeMantineTheme(DEFAULT_THEME, theme);
+      const custom = mergeMantineTheme(own, {
+        primaryColor: 'blue',
+        primaryShade: { light: 6, dark: 7 },
+      });
+
+      expect(resolver(own).dark['--mantine-primary-color-filled-hover']).toBe(
+        `var(--mantine-primary-color-${hover})`
+      );
+      expect(resolver(custom).dark['--mantine-primary-color-filled-hover']).toBe(
+        defaultCssVariablesResolver(custom).dark['--mantine-primary-color-filled-hover']
+      );
+    }
+  );
 });

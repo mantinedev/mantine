@@ -34,8 +34,6 @@
 }
 
 .badgeLabel {
-  text-transform: none;
-  letter-spacing: 0;
   font-weight: var(--mantine-font-weight-bold);
 }
 

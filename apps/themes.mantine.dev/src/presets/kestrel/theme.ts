@@ -194,6 +194,7 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (resolvedTheme) => {
   const defaults = defaultCssVariablesResolver(resolvedTheme);
+  const brandHover = resolvedTheme.primaryColor === 'kestrel';
   return {
     variables: defaults.variables,
     light: {
@@ -217,8 +218,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolvedTheme) => {
       '--mantine-color-hover': 'var(--mantine-color-dark-6)',
       '--mantine-color-placeholder': 'var(--mantine-color-dark-2)',
       '--mantine-color-error': 'var(--mantine-color-kestrel-5)',
-      '--mantine-color-kestrel-filled-hover': 'var(--mantine-color-kestrel-4)',
-      '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      ...(brandHover && {
+        '--mantine-color-kestrel-filled-hover': 'var(--mantine-color-kestrel-4)',
+        '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      }),
       '--mantine-primary-color-contrast': parseThemeColor({
         color: resolvedTheme.primaryColor,
         theme: resolvedTheme,

@@ -67,8 +67,6 @@
 
 .badge {
   font-weight: var(--mantine-font-weight-bold);
-  text-transform: none;
-  letter-spacing: 0;
 
   &:where([data-variant='dot']) {
     --badge-height: 22px;
@@ -86,10 +84,6 @@
     --badge-height: 20px;
     --badge-fz: calc(var(--mantine-font-size-xs) * 0.917);
   }
-}
-
-.badgeLabel {
-  text-transform: none;
 }
 
 .avatar {

@@ -176,7 +176,6 @@
 }
 
 .badgeLabel {
-  text-transform: none;
   font-weight: var(--mantine-font-weight-medium);
   color: var(--mantine-color-text);
 }

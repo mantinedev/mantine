@@ -168,8 +168,6 @@
 .badgeLabel {
   font-size: var(--mantine-font-size-xs);
   font-weight: var(--mantine-font-weight-bold);
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 .progress {

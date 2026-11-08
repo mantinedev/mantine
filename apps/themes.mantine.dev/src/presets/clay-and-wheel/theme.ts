@@ -270,6 +270,7 @@ export const theme = createTheme({
 
 export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
   const defaults = defaultCssVariablesResolver(theme);
+  const brandHover = theme.primaryColor === 'oxblood';
   return {
     variables: defaults.variables,
     light: {
@@ -293,8 +294,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-hover': 'var(--mantine-color-dark-6)',
       '--mantine-color-default-hover': 'var(--mantine-color-dark-6)',
       '--mantine-color-default-border': 'var(--mantine-color-dark-4)',
-      '--mantine-color-oxblood-filled-hover': 'var(--mantine-color-oxblood-4)',
-      '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      ...(brandHover && {
+        '--mantine-color-oxblood-filled-hover': 'var(--mantine-color-oxblood-4)',
+        '--mantine-primary-color-filled-hover': 'var(--mantine-primary-color-4)',
+      }),
       '--mantine-shadow-md': '0 14px 36px -14px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.35)',
       '--cw-surface-sunk': '#1a1d20',
       '--cw-player': '#0e1113',
