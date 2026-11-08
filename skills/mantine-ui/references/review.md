@@ -13,7 +13,8 @@ Start the dev server and take screenshots (Playwright or the browser tools you h
 - the light and the dark color scheme (set `localStorage['mantine-color-scheme-value']` to
   `light` or `dark` before loading, or emulate `prefers-color-scheme` when the provider uses
   `defaultColorScheme="auto"`);
-- every overlay open: each modal, drawer, menu, popover and the mobile navigation;
+- every overlay open: each modal, drawer, menu, popover and the mobile navigation, and the
+  screen after using each action inside them;
 - every state a form can be in: empty, filled, after submitting it empty (errors), after
   success, and once for each option of a select or switch that changes the fields;
 - hover on cards and rows, and keyboard focus on one control of each kind.
@@ -43,7 +44,7 @@ and review them again. Stop when a pass finds nothing.
    step. Neighboring boxes have the same border color.
 4. **Hierarchy holds.** Page title > section titles > dialog titles > field labels > body text
    > secondary text. No label is heavier than the title above it (a regular-weight `Modal`
-   title over semibold labels).
+   title over semibold labels). Text inside a ring, a badge or a tile fits inside it.
 5. **Dark scheme keeps emphasis.** Every element highlighted in the light scheme still stands
    out in the dark one; nothing turns black on dark, loses its border or sinks below the page.
 6. **Light scheme is white.** No gray page or region backgrounds, no yellow text or icons.
@@ -59,7 +60,9 @@ and review them again. Stop when a pass finds nothing.
     the future, recent activity is recent.
 12. **Variants follow the rules.** One filled primary action per view; no light or subtle tints
     on buttons, badges, navigation or selected items.
-13. **Hover and focus are calm.** Input-like triggers keep their border color on hover; focus
+13. **Overlays close behind their actions.** Use every button inside every popover and menu:
+    nothing stays open on top of the modal, page or lesson the action opened.
+14. **Hover and focus are calm.** Input-like triggers keep their border color on hover; focus
     rings are visible and not cut off.
-14. **The theme shows.** Fonts, radius, colors and the page style of the theme or preset are
+15. **The theme shows.** Fonts, radius, colors and the page style of the theme or preset are
     applied everywhere, including overlays and form controls.

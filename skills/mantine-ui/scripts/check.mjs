@@ -107,6 +107,8 @@ const RULES = {
   'default-prop': 'references/code.md#no-props-that-repeat-the-default',
   'tooltip-group': 'references/layout.md#tooltips-in-a-row-share-a-group',
   'navlink-variant': 'references/layout.md#navigation-links-are-rail-or-filled',
+  'popover-action': 'references/layout.md#an-action-in-a-popover-closes-it',
+  'ring-label': 'references/components/ring-progress.md',
   'separator-border': 'references/visual.md#separators-are-dividers',
 };
 
@@ -668,6 +670,77 @@ function checkScript(file, parse, project) {
           'warning',
           'small-count',
           `<NumberInput label="${labelText || '…'}"> looks like a small count. Counts people step through (tickets, guests, seats) use controlsPosition="sides": − on the left, + on the right.`
+        );
+      }
+    }
+
+    if (mantineTag === 'Popover' && !attrs.has('opened')) {
+      let action = false;
+      walk(node.children, (child) => {
+        if (child.type !== 'JSXElement' || action) {
+          return;
+        }
+        const childTag = base(tagOf(child)) || tagOf(child);
+        if (
+          ['Button', 'ActionIcon', 'Anchor', 'UnstyledButton', 'button', 'a'].includes(childTag) &&
+          attributes(child).has('onClick')
+        ) {
+          action = true;
+        }
+      });
+      if (action) {
+        report(
+          file,
+          line(node),
+          'warning',
+          'popover-action',
+          '<Popover> without `opened` has a button with onClick inside. If the action opens another view (a modal, a page, a full-screen step), make the popover controlled and close it in the handler: an uncontrolled popover stays open above it.'
+        );
+      }
+    }
+
+    if (mantineTag === 'RingProgress' && attrs.get('label')?.value) {
+      let elements = 0;
+      const words = [];
+      walk(attrs.get('label').value, (child) => {
+        if (child.type === 'JSXElement') {
+          elements += 1;
+        }
+      });
+      const visibleText = (value) => {
+        if (!value || typeof value !== 'object') {
+          return;
+        }
+        if (Array.isArray(value)) {
+          value.forEach(visibleText);
+          return;
+        }
+        if (value.type === 'JSXAttribute') {
+          return;
+        }
+        if (value.type === 'JSXText') {
+          words.push(...(value.value.match(/[A-Za-z]{2,}/g) || []));
+        }
+        if (value.type === 'JSXExpressionContainer' && isString(value.expression)) {
+          words.push(...(value.expression.value.match(/[A-Za-z]{2,}/g) || []));
+        }
+        if (value.type === 'TemplateElement') {
+          words.push(...((value.value.cooked || '').match(/[A-Za-z]{2,}/g) || []));
+        }
+        for (const key of Object.keys(value)) {
+          if (key !== 'parent' && value[key] && typeof value[key] === 'object') {
+            visibleText(value[key]);
+          }
+        }
+      };
+      visibleText(attrs.get('label').value);
+      if (elements > 1 || words.length > 0) {
+        report(
+          file,
+          line(node),
+          'warning',
+          'ring-label',
+          `<RingProgress label> holds more than the value${words.length ? ` ("${words.join(' ')}")` : ''}. The label area is small: show only the number inside the ring and put the caption next to it.`
         );
       }
     }

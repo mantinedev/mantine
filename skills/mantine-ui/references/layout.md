@@ -41,6 +41,13 @@ separates sections of the page, never the header from what it introduces.
 
 ## Showing data
 
+### A progress ring shows its value, and small totals are segmented
+
+The label of a `RingProgress` is the value only (`8`, `72%`); the caption (`of 15 min`) goes
+next to or under the ring, because the label area is small and dynamic text runs into the ring.
+A small total (up to about 24: minutes of a goal, lessons of a unit) is `segments={total}` so
+people can count the filled parts. See [ring-progress](components/ring-progress.md).
+
 ### Stat cards use `Stat`
 
 A metric with a label, a value, a unit and a change is `Stat` (`label`, `value`,
@@ -74,6 +81,14 @@ scroll sideways in their own `ScrollArea`. Text in a card wraps or truncates and
 the card's edge. Check 1280px as well as 390px.
 
 ## Overlays and feedback
+
+### An action in a popover closes it
+
+A button inside a `Popover.Dropdown` that opens another view (a modal, a full-screen lesson, a
+page) or changes what the popover shows closes the popover: make the `Popover` controlled
+(`opened` and `onChange`) and close it in the button's handler. An uncontrolled popover stays
+open, and popovers sit above modals in the stacking order, so it floats over the view the
+action opened. `Menu` items close their menu by themselves; a popover's buttons do not.
 
 ### Floating elements anchored to a fixed element use the fixed strategy
 

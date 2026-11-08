@@ -32,6 +32,7 @@ of the UI. Two steps at the end are not optional: the checker and the review pas
 - **Use the component made for the thing.** Status words and counts are `Badge`s, metrics are
   `Stat`s, status marks and category icons are `ThemeIcon`s, separators are `Divider`s, people
   are `Avatar`s with an initials fallback, small counts are `NumberInput controlsPosition="sides"`,
+  progress toward a small total is a segmented `RingProgress`,
   tables of records are `DataGrid`s, app navigation is `NavLink variant="rail"`, a search trigger
   is `Input component="button"`. Never rebuild one of them from a `div` or `span` and CSS: the
   copy misses the theme's case, sizes, radius and dark colors, and the page gets two styles of
@@ -112,6 +113,7 @@ One file per component, read before using that component:
 - [alert](references/components/alert.md): error summary for long forms, server errors
 - [surface](references/components/surface.md): levels, borders, cards, list rows, no surfaces inside forms
 - [skeleton](references/components/skeleton.md): loading states that keep the layout
+- [ring-progress](references/components/ring-progress.md): value-only labels, segments for small totals
 - [fieldset](references/components/fieldset.md): when a legend works and when it does not
 - [dropzone](references/components/dropzone.md): size, texts, accepted files, previews
 - [modal](references/components/modal.md): `useModal`, forms in modals, titles, one modal for many items, close guard, closing
