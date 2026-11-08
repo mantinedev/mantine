@@ -1,0 +1,15 @@
+.header {
+  height: 100%;
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.toggle {
+  flex-shrink: 0;
+}
