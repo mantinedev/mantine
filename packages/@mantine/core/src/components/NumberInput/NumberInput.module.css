@@ -20,6 +20,11 @@
   height: calc(var(--input-height) - rem(2px));
   max-width: calc(var(--ni-chevron-size) * 1.7);
   margin-inline-start: auto;
+
+  &:where([data-side]) {
+    max-width: none;
+    margin-inline-start: 0;
+  }
 }
 
 .control {
@@ -61,4 +66,27 @@
     border-radius: 0;
     border-end-end-radius: var(--control-radius);
   }
+
+  .controls:where([data-side]) > & {
+    flex: 1 1 100%;
+    height: 100%;
+    border-inline-start: 0;
+    border-radius: 0;
+  }
+
+  .controls[data-side='start'] > & {
+    border-inline-end: var(--control-border);
+    border-start-start-radius: var(--control-radius);
+    border-end-start-radius: var(--control-radius);
+  }
+
+  .controls[data-side='end'] > & {
+    border-inline-start: var(--control-border);
+    border-start-end-radius: var(--control-radius);
+    border-end-end-radius: var(--control-radius);
+  }
+}
+
+.root:where([data-controls-position='sides']) :where(input) {
+  text-align: center;
 }

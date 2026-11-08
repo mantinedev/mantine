@@ -26,7 +26,7 @@ import { InputBase } from '../InputBase';
 import { UnstyledButton } from '../UnstyledButton';
 import { getCaretPositionAfterPaste } from './get-caret-position-after-paste/get-caret-position-after-paste';
 import { normalizePastedValue } from './normalize-pasted-value/normalize-pasted-value';
-import { NumberInputChevron } from './NumberInputChevron';
+import { NumberInputChevron, NumberInputSign } from './NumberInputChevron';
 import classes from './NumberInput.module.css';
 
 // Re for negative -0, -0., -0.0, -0.00, -0.000 ... strings
@@ -240,6 +240,9 @@ export interface NumberInputProps<T extends NumberInputNumericType = number>
   /** If set, the up/down controls are hidden @default false @category appearance */
   hideControls?: boolean;
 
+  /** Position of the increment and decrement controls. `right` stacks both controls in the right section, `sides` displays the decrement control in the left section, the increment control in the right section and centers the value @default 'right' @category appearance */
+  controlsPosition?: 'right' | 'sides';
+
   /** Controls how values are clamped to the `min`/`max` range:
    * - `'blur'` (default): User can type any value, but it's clamped when the input loses focus
    * - `'strict'`: User cannot type values outside the range
@@ -293,6 +296,7 @@ export type NumberInputFactory = Factory<{
 const defaultProps = {
   size: 'sm',
   step: 1,
+  controlsPosition: 'right',
   clampBehavior: 'blur',
   allowDecimal: true,
   allowNegative: true,
@@ -385,7 +389,12 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       largeStep,
       smallStep,
       hideControls,
+      controlsPosition,
       rightSection,
+      leftSection,
+      leftSectionWidth,
+      leftSectionPointerEvents,
+      mod,
       isAllowed,
       clampBehavior,
       onBlur,
@@ -831,40 +840,75 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       onStart: () => inputRef.current?.focus(),
     });
 
+    const incrementDisabled =
+      disabled ||
+      (typeof _value === 'number' && maxNumber !== undefined && _value >= maxNumber) ||
+      (typeof _value === 'bigint' && maxBigInt !== undefined && _value >= maxBigInt);
+
+    const decrementDisabled =
+      disabled ||
+      (typeof _value === 'number' && minNumber !== undefined && _value <= minNumber) ||
+      (typeof _value === 'bigint' && minBigInt !== undefined && _value <= minBigInt);
+
+    const withSideControls = controlsPosition === 'sides';
+
+    const incrementControl = (
+      <UnstyledButton
+        {...getStyles('control')}
+        tabIndex={-1}
+        aria-hidden
+        disabled={incrementDisabled}
+        mod={{ direction: 'up' }}
+        onMouseDown={(event) => event.preventDefault()}
+        {...incrementControls}
+      >
+        {withSideControls ? <NumberInputSign sign="plus" /> : <NumberInputChevron direction="up" />}
+      </UnstyledButton>
+    );
+
+    const decrementControl = (
+      <UnstyledButton
+        {...getStyles('control')}
+        tabIndex={-1}
+        aria-hidden
+        disabled={decrementDisabled}
+        mod={{ direction: 'down' }}
+        onMouseDown={(event) => event.preventDefault()}
+        {...decrementControls}
+      >
+        {withSideControls ? (
+          <NumberInputSign sign="minus" />
+        ) : (
+          <NumberInputChevron direction="down" />
+        )}
+      </UnstyledButton>
+    );
+
     const controls = (
       <div {...getStyles('controls')}>
-        <UnstyledButton
-          {...getStyles('control')}
-          tabIndex={-1}
-          aria-hidden
-          disabled={
-            disabled ||
-            (typeof _value === 'number' && maxNumber !== undefined && _value >= maxNumber) ||
-            (typeof _value === 'bigint' && maxBigInt !== undefined && _value >= maxBigInt)
-          }
-          mod={{ direction: 'up' }}
-          onMouseDown={(event) => event.preventDefault()}
-          {...incrementControls}
-        >
-          <NumberInputChevron direction="up" />
-        </UnstyledButton>
-        <UnstyledButton
-          {...getStyles('control')}
-          tabIndex={-1}
-          aria-hidden
-          disabled={
-            disabled ||
-            (typeof _value === 'number' && minNumber !== undefined && _value <= minNumber) ||
-            (typeof _value === 'bigint' && minBigInt !== undefined && _value <= minBigInt)
-          }
-          mod={{ direction: 'down' }}
-          onMouseDown={(event) => event.preventDefault()}
-          {...decrementControls}
-        >
-          <NumberInputChevron direction="down" />
-        </UnstyledButton>
+        {incrementControl}
+        {decrementControl}
       </div>
     );
+
+    const startControls = (
+      <div {...getStyles('controls')} data-side="start">
+        {decrementControl}
+      </div>
+    );
+
+    const endControls = (
+      <div {...getStyles('controls')} data-side="end">
+        {incrementControl}
+      </div>
+    );
+
+    const withControls =
+      !hideControls &&
+      !readOnly &&
+      (isBigIntMode
+        ? canStepBigInt(_value as bigint | string, allowNegativeResolved)
+        : canStep(_value as number | string));
 
     return (
       <InputBase
@@ -879,14 +923,16 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         value={typeof _value === 'bigint' ? _value.toString() : _value}
         getInputRef={useMergedRef(ref, inputRef)}
         onValueChange={handleValueChange}
+        mod={[{ 'controls-position': withSideControls ? 'sides' : undefined }, mod]}
+        leftSection={withSideControls && withControls ? leftSection || startControls : leftSection}
+        leftSectionWidth={
+          leftSectionWidth ?? (withSideControls ? 'var(--input-height)' : undefined)
+        }
+        leftSectionPointerEvents={
+          leftSectionPointerEvents ?? (withSideControls && disabled ? 'none' : undefined)
+        }
         rightSection={
-          hideControls ||
-          readOnly ||
-          !(isBigIntMode
-            ? canStepBigInt(_value as bigint | string, allowNegativeResolved)
-            : canStep(_value as number | string))
-            ? rightSection
-            : rightSection || controls
+          withControls ? rightSection || (withSideControls ? endControls : controls) : rightSection
         }
         classNames={resolvedClassNames}
         styles={resolvedStyles}
@@ -898,7 +944,12 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         onKeyDown={handleKeyDown}
         onKeyDownCapture={handleKeyDownCapture}
         rightSectionPointerEvents={rightSectionPointerEvents ?? (disabled ? 'none' : undefined)}
-        rightSectionWidth={rightSectionWidth ?? `var(--ni-right-section-width-${size || 'sm'})`}
+        rightSectionWidth={
+          rightSectionWidth ??
+          (withSideControls
+            ? 'var(--input-height)'
+            : `var(--ni-right-section-width-${size || 'sm'})`)
+        }
         allowLeadingZeros={allowLeadingZeros}
         allowedDecimalSeparators={allowedDecimalSeparators}
         onBlur={handleBlur}

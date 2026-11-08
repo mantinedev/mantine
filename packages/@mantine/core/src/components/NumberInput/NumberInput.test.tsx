@@ -505,6 +505,59 @@ describe('@mantine/core/NumberInput', () => {
     expect(container.querySelector('.mantine-NumberInput-controls')).not.toBeInTheDocument();
   });
 
+  it('displays decrement control in the left section and increment control in the right section with controlsPosition="sides"', () => {
+    const { container } = render(<NumberInput controlsPosition="sides" defaultValue={2} />);
+    const left = container.querySelector('.mantine-NumberInput-section[data-position="left"]');
+    const right = container.querySelector('.mantine-NumberInput-section[data-position="right"]');
+
+    expect(left?.querySelector('.mantine-NumberInput-control')).toHaveAttribute(
+      'data-direction',
+      'down'
+    );
+    expect(right?.querySelector('.mantine-NumberInput-control')).toHaveAttribute(
+      'data-direction',
+      'up'
+    );
+    expect(container.querySelector('.mantine-NumberInput-root')).toHaveAttribute(
+      'data-controls-position',
+      'sides'
+    );
+  });
+
+  it('steps the value with side controls', async () => {
+    const spy = jest.fn();
+    const { container } = render(
+      <NumberInput controlsPosition="sides" defaultValue={2} min={1} max={3} onChange={spy} />
+    );
+
+    await clickIncrement(container);
+    expect(spy).toHaveBeenLastCalledWith(3);
+    expect(
+      container.querySelector('.mantine-NumberInput-control[data-direction="up"]')
+    ).toBeDisabled();
+
+    await clickDecrement(container);
+    await clickDecrement(container);
+    expect(spy).toHaveBeenLastCalledWith(1);
+    expect(
+      container.querySelector('.mantine-NumberInput-control[data-direction="down"]')
+    ).toBeDisabled();
+  });
+
+  it('keeps custom leftSection and rightSection with controlsPosition="sides"', () => {
+    const { container } = render(
+      <NumberInput controlsPosition="sides" leftSection="left-custom" rightSection="right-custom" />
+    );
+    expect(screen.getByText('left-custom')).toBeInTheDocument();
+    expect(screen.getByText('right-custom')).toBeInTheDocument();
+    expect(container.querySelector('.mantine-NumberInput-control')).not.toBeInTheDocument();
+  });
+
+  it('hides side controls when hideControls is set', () => {
+    const { container } = render(<NumberInput controlsPosition="sides" hideControls />);
+    expect(container.querySelector('.mantine-NumberInput-controls')).not.toBeInTheDocument();
+  });
+
   it('increments empty input to min when startValue is below min', async () => {
     const spy = jest.fn();
     const { container } = render(<NumberInput min={5} max={10} startValue={2} onChange={spy} />);
