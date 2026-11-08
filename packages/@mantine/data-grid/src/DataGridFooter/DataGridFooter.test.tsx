@@ -50,6 +50,14 @@ const status = (container: HTMLElement) =>
   container.querySelector('.mantine-DataGrid-footerStatus')?.textContent;
 
 describe('@mantine/data-grid/DataGridFooter', () => {
+  it('sizes pagination controls to the height of the page size select', () => {
+    const { container } = render(<Grid storeOptions={{ pageSize: 5, size: 'md' }} />);
+    const pagination = container.querySelector<HTMLElement>('.mantine-Pagination-root')!;
+    expect(pagination.style.getPropertyValue('--pagination-control-size')).toBe(
+      'var(--pagination-control-size-input-sm)'
+    );
+  });
+
   it('renders as a direct child of the root after the table with data attributes', () => {
     const { container } = render(<Grid storeOptions={{ pageSize: 5 }} />);
     const root = container.querySelector('.mantine-DataGrid-root')!;

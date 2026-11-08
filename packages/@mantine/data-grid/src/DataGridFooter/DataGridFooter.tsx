@@ -179,7 +179,7 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
             <div {...ctx.getStyles('footerPagination', { classNames, styles })}>
               <span data-page-label>{pageLabel}</span>
               <Pagination
-                size={store.controlSize}
+                size={`input-${store.controlSize}`}
                 withPages={resolvedPagination === 'pages'}
                 {...paginationProps}
                 getControlProps={(control) => ({
