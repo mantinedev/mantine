@@ -1,0 +1,122 @@
+.root {
+  padding-top: var(--mantine-spacing-xl);
+
+  @media (min-width: $mantine-breakpoint-md) {
+    padding-top: var(--mantine-spacing-3xl);
+  }
+}
+
+.text {
+  max-width: 50rem;
+  margin-inline: auto;
+  padding-inline: var(--mantine-spacing-md);
+  text-align: center;
+}
+
+.kicker {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  margin: 0 0 var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.section {
+  color: var(--mantine-color-anchor);
+  text-decoration: none;
+
+  @mixin hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.issue {
+  color: var(--mantine-color-text);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.title {
+  font-size: clamp(2.6rem, 9vw, 5.25rem);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.standfirst {
+  margin: var(--mantine-spacing-lg) auto 0;
+  max-width: 40rem;
+  font-family: var(--margins-font-read);
+  font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--mantine-color-text);
+  text-wrap: balance;
+}
+
+.byline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-xl);
+  text-align: start;
+}
+
+.bylineText p {
+  margin: 0;
+}
+
+.author {
+  font-size: var(--mantine-font-size-md);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    @mixin hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+}
+
+.meta {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.lead {
+  max-width: 1200px;
+  margin: var(--mantine-spacing-xl) auto 0;
+
+  figcaption {
+    padding-inline: var(--mantine-spacing-md);
+
+    @media (min-width: 1232px) {
+      padding-inline: 0;
+    }
+  }
+}
+
+@media print {
+  .root {
+    padding-top: 0;
+  }
+
+  .title {
+    font-size: 36pt;
+  }
+
+  .section {
+    color: inherit;
+  }
+}
