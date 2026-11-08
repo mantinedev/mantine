@@ -20,4 +20,8 @@
   background-color: var(--mantine-color-surface-muted);
   border-color: var(--mantine-color-border);
   color: var(--mantine-color-subtle-color);
+
+  @mixin dark {
+    background-color: var(--mantine-color-surface-sunken);
+  }
 }
