@@ -10,8 +10,8 @@ interface ExamplesShellProps {
   /** Skill of the displayed example */
   activeSkill: SkillId;
 
-  /** Id of the displayed example, undefined when the skill has no examples */
-  activeExample?: string;
+  /** Id of the displayed example */
+  activeExample: string;
 
   children: React.ReactNode;
 }

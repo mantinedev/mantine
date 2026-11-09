@@ -46,8 +46,8 @@ const config: KnipConfig = {
       project: ['src/**/*.{ts,tsx,mdx}'],
     },
     'apps/ai.mantine.dev': {
-      entry: ['src/app/**/*.mdx'],
-      project: ['src/**/*.{ts,tsx,mdx}', 'test-utils/**/*.ts', '@types/**/*.ts'],
+      entry: ['src/app/**/*.tsx'],
+      project: ['src/**/*.{ts,tsx}', 'test-utils/**/*.ts', '@types/**/*.ts'],
     },
     'apps/themes.mantine.dev': {
       entry: ['src/app/**/*.tsx'],

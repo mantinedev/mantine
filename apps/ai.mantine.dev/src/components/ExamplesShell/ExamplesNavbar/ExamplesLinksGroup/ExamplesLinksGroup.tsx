@@ -36,7 +36,6 @@ export function ExamplesLinksGroup({
     <div className={classes.group}>
       <Text className={classes.title}>{skill.name}</Text>
       {links}
-      {items.length === 0 && <Text className={classes.noExamples}>Coming soon</Text>}
     </div>
   );
 }

@@ -9,5 +9,4 @@ generateExamplesCode(getPath('apps/ai.mantine.dev/src/examples/mantine-combobox'
 generateExamplesCode(getPath('apps/ai.mantine.dev/src/examples/mantine-calendar'));
 generateExamplesCode(getPath('apps/ai.mantine.dev/src/examples/mantine-data-grid'));
 generateExamplesCode(getPath('apps/ai.mantine.dev/src/examples/mantine-schedule'));
-generateExamplesCode(getPath('apps/ai.mantine.dev/src/examples/mantine-ui'));
 generateExamplesCode(getPath('apps/ai.mantine.dev/src/examples/mantine-theming'));

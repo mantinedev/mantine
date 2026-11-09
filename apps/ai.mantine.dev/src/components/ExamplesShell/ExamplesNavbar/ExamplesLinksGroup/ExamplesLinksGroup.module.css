@@ -57,11 +57,3 @@
   margin-top: 4px;
   line-height: 1.4;
 }
-
-.noExamples {
-  box-shadow: inset 1px 0 0 var(--mantine-color-divider);
-  padding-left: 16px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  font-size: var(--mantine-font-size-xs);
-}

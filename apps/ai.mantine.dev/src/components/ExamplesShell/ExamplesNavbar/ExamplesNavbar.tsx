@@ -9,7 +9,7 @@ import classes from './ExamplesNavbar.module.css';
 
 interface ExamplesNavbarProps {
   activeSkill: SkillId;
-  activeExample?: string;
+  activeExample: string;
   opened: boolean;
   onClose: () => void;
 }
