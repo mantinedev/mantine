@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: SkillRouteProps): Promise<Met
   }
 
   return {
-    title: `${skill.name} | Mantine for AI agents`,
+    title: `${skill.name} examples | Mantine AI examples`,
     description: skill.description,
   };
 }

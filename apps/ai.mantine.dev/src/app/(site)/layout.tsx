@@ -20,13 +20,13 @@ const socialPreview =
   'https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/social-preview.png';
 
 export const metadata: Metadata = {
-  title: 'Mantine for AI agents',
-  description: 'Skills, MCP server and examples for building Mantine applications with AI agents',
-  keywords: ['react', 'mantine', 'ai', 'skills', 'mcp'],
+  title: 'Mantine AI examples',
+  description: 'Browse applications built with Mantine skills for AI agents.',
+  keywords: ['react', 'mantine', 'ai', 'examples'],
   openGraph: {
     type: 'website',
     url: 'https://ai.mantine.dev/',
-    title: 'Mantine for AI agents',
+    title: 'Mantine AI examples',
     images: [{ url: socialPreview, width: 1280, height: 640 }],
   },
   twitter: {
