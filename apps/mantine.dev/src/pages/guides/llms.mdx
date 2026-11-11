@@ -6,9 +6,12 @@ export default Layout(MDX_DATA.LLMDocumentation);
 
 # Mantine with LLMs
 
-Mantine provides three ways to give AI coding tools accurate knowledge of the library:
-[llms.txt documentation](#documentation), an [MCP server](#mcp-server) and
-[skills](#skills). All of them are updated with every Mantine release.
+Mantine provides [llms.txt documentation](#documentation) and an [MCP server](#mcp-server)
+to help AI coding tools find accurate library information.
+
+For task-specific guidance, install [skills](#skills).
+
+Browse applications built with these tools in the [AI examples](https://ai.mantine.dev/).
 
 ## Documentation
 
@@ -26,9 +29,8 @@ In Cursor, add it with the `@Docs` feature.
 ## MCP server
 
 `@mantine/mcp-server` package lets AI agents search and read Mantine documentation on their own.
-The server reads static data published on `mantine.dev` – 459 documents covering components, hooks,
-`@mantine/form`, styling, theming, framework and migration guides, and FAQ pages (changelogs are
-not indexed) – and exposes the following tools:
+The server reads documentation data published on `mantine.dev`, including components, hooks,
+styling and guides. It does not index changelogs. The server exposes the following tools:
 
 <DataTable
   head={['Tool', 'Description']}
@@ -140,26 +142,64 @@ If the client supports custom MCP servers, use `npx` as the command and
 
 ## Skills
 
-Mantine provides skills for AI coding agents in the
-[mantinedev/skills](https://github.com/mantinedev/skills) repository:
+Skills give an AI coding agent task-specific Mantine guidance. The following skills are available
+in [mantinedev/skills](https://github.com/mantinedev/skills):
 
-- `mantine-combobox` – build custom select, autocomplete and multiselect components with `Combobox`
-- `mantine-form` – build forms with `@mantine/form`: validation, nested fields and form context
-- `mantine-custom-components` – create custom components with Mantine factory APIs and Styles API
+- `mantine-combobox` – build searchable pickers, autocomplete and multiselect inputs with custom options and filtering.
+- `mantine-form` – build forms with validation, nested fields, dynamic lists and reusable form components.
+- `mantine-custom-components` – create components with Mantine factory APIs, Styles API and theme defaults.
+
+The [AI examples](https://ai.mantine.dev/) also show applications built for calendar, schedule,
+data grid and theming tasks. They are code references; those skills are not yet available to
+install from the public skills repository.
 
 ### Install skills
 
+From your project directory, install all published skills with the [skills CLI](https://skills.sh/):
+
 ```bash
-npx skills add https://github.com/mantinedev/skills --skill mantine-combobox
-npx skills add https://github.com/mantinedev/skills --skill mantine-form
-npx skills add https://github.com/mantinedev/skills --skill mantine-custom-components
+npx skills add mantinedev/skills
 ```
+
+To install just one skill, add `--skill` followed by its name:
+
+```bash
+npx skills add mantinedev/skills --skill mantine-form
+```
+
+The CLI lets you choose your AI agent and whether to install in the project or globally.
+To refresh installed skills later, run:
+
+```bash
+npx skills update
+```
+
+Use `npx skills update -g` for globally installed skills.
 
 ### Use skills
 
-Agents pick up installed skills on their own when the task matches. To be explicit, name the
-skill in your prompt, for example "Use `mantine-form` skill and build a profile form with
-validation and nested fields".
+Agents can load installed skills when the task matches. You can also name a skill in your prompt:
+"Use the `mantine-form` skill to build a profile form with validation and nested fields."
+
+## Project instructions
+
+Put stable project rules in `CLAUDE.md` for Claude Code or `AGENTS.md` for agents that read that
+file. Create the file at your project root so the agent sees it when working in the repository.
+If you use both kinds of agent, keep their instructions consistent.
+
+For example, adjust this to match your project and Mantine version:
+
+```md
+# Project conventions
+
+- This project uses Mantine v9. Check the Mantine docs before using an unfamiliar API.
+- Use the installed mantine-form skill for forms and mantine-combobox for custom pickers.
+- Use mantine-custom-components when creating a reusable themed component.
+- Follow the existing component, styling and test patterns in this repository.
+```
+
+Keep these files focused on conventions that apply to most tasks. Put detailed workflows in
+skills instead of copying them into every project instruction file.
 
 ## Example prompts
 
