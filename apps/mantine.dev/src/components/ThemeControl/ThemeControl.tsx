@@ -1,4 +1,7 @@
+import Link from 'next/link';
 import {
+  ArrowCounterClockwiseIcon,
+  ArrowUpRightIcon,
   CheckIcon,
   CircleHalfIcon,
   FireIcon,
@@ -6,27 +9,26 @@ import {
   PaletteIcon,
   SnowflakeIcon,
   SunIcon,
-  TextAlignLeftIcon,
-  TextAlignRightIcon,
 } from '@phosphor-icons/react';
 import {
   Button,
   CloseButton,
   ColorSwatch,
+  Divider,
   Group,
   Popover,
   SegmentedControl,
+  Slider,
   Stack,
   Switch,
   Text,
   useComputedColorScheme,
-  useDirection,
   useMantineColorScheme,
   useMantineTheme,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { HeaderControl } from '@mantinex/mantine-header';
-import { DarkTint, PRIMARY_COLOR_OPTIONS, useThemeSettings } from './theme-settings';
+import { NeutralTint, PRIMARY_COLOR_OPTIONS, useThemeSettings } from './theme-settings';
 import classes from './ThemeControl.module.css';
 
 interface SettingRowProps {
@@ -66,9 +68,8 @@ export function ThemeControl() {
   const [opened, { toggle, close }] = useDisclosure(false);
   const { setColorScheme } = useMantineColorScheme();
   const colorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true });
-  const { dir, setDirection } = useDirection();
-  const { settings, setPrimaryColor, setDarkTint, setMixWithPrimary, reset } = useThemeSettings();
-  const isLight = colorScheme === 'light';
+  const { settings, setPrimaryColor, setNeutralTint, setMixWithPrimary, setMixStrength, reset } =
+    useThemeSettings();
 
   const swatches = PRIMARY_COLOR_OPTIONS.map((color) => {
     const selected = settings.primaryColor === color;
@@ -78,12 +79,13 @@ export function ThemeControl() {
         component="button"
         type="button"
         color={theme.colors[color][6]}
+        radius="md"
         className={classes.swatch}
         onClick={() => setPrimaryColor(color)}
         aria-label={`${color} primary color`}
         aria-pressed={selected}
       >
-        {selected && <CheckIcon size={18} weight="bold" className={classes.swatchCheck} />}
+        {selected && <CheckIcon size={12} weight="bold" className={classes.swatchCheck} />}
       </ColorSwatch>
     );
   });
@@ -132,75 +134,87 @@ export function ThemeControl() {
             />
           </SettingRow>
 
-          <SettingRow label="Direction">
+          <SettingRow label="Neutral shades tint">
             <SegmentedControl
               fullWidth
               size="sm"
-              value={dir}
-              onChange={(value) => setDirection(value as 'ltr' | 'rtl')}
+              value={settings.neutralTint}
+              onChange={(value) => setNeutralTint(value as NeutralTint)}
               data={[
                 {
-                  value: 'ltr',
+                  value: 'default',
                   label: (
-                    <SegmentLabel icon={<TextAlignLeftIcon size={ICON_SIZE} />}>LTR</SegmentLabel>
+                    <SegmentLabel icon={<CircleHalfIcon size={ICON_SIZE} />}>Default</SegmentLabel>
                   ),
                 },
                 {
-                  value: 'rtl',
+                  value: 'warm',
+                  label: <SegmentLabel icon={<FireIcon size={ICON_SIZE} />}>Warm</SegmentLabel>,
+                },
+                {
+                  value: 'cold',
                   label: (
-                    <SegmentLabel icon={<TextAlignRightIcon size={ICON_SIZE} />}>RTL</SegmentLabel>
+                    <SegmentLabel icon={<SnowflakeIcon size={ICON_SIZE} />}>Cold</SegmentLabel>
                   ),
                 },
               ]}
             />
           </SettingRow>
 
-          <SettingRow label="Dark mode tint">
-            <Stack gap="xs">
-              <SegmentedControl
-                fullWidth
-                size="sm"
-                disabled={isLight}
-                value={settings.darkTint}
-                onChange={(value) => setDarkTint(value as DarkTint)}
-                data={[
-                  {
-                    value: 'default',
-                    label: (
-                      <SegmentLabel icon={<CircleHalfIcon size={ICON_SIZE} />}>
-                        Default
-                      </SegmentLabel>
-                    ),
-                  },
-                  {
-                    value: 'warm',
-                    label: <SegmentLabel icon={<FireIcon size={ICON_SIZE} />}>Warm</SegmentLabel>,
-                  },
-                  {
-                    value: 'cold',
-                    label: (
-                      <SegmentLabel icon={<SnowflakeIcon size={ICON_SIZE} />}>Cold</SegmentLabel>
-                    ),
-                  },
-                ]}
-              />
+          <Stack gap={6}>
+            <Group justify="space-between" wrap="nowrap">
               <Switch
-                size="md"
+                size="sm"
                 label="Mix with primary color"
-                disabled={isLight}
                 checked={settings.mixWithPrimary}
                 onChange={(event) => setMixWithPrimary(event.currentTarget.checked)}
               />
-            </Stack>
-          </SettingRow>
+              <Text size="sm" c={settings.mixWithPrimary ? undefined : 'dimmed'}>
+                {settings.mixStrength}%
+              </Text>
+            </Group>
+            <Slider
+              min={2}
+              max={20}
+              step={1}
+              value={settings.mixStrength}
+              onChange={setMixStrength}
+              label={(value) => `${value}%`}
+              thumbLabel="Primary color mix amount"
+              thumbValueText={(value) => `${value}%`}
+              disabled={!settings.mixWithPrimary}
+            />
+          </Stack>
 
           <SettingRow label="Primary color">
             <div className={classes.swatches}>{swatches}</div>
           </SettingRow>
 
-          <Button variant="default" size="sm" onClick={reset}>
-            Reset to defaults
-          </Button>
+          <Divider />
+
+          <Stack gap="xs">
+            <Button
+              variant="default"
+              size="sm"
+              justify="space-between"
+              rightSection={<ArrowCounterClockwiseIcon size={ICON_SIZE} />}
+              onClick={reset}
+            >
+              Reset to defaults
+            </Button>
+
+            <Button
+              component={Link}
+              href="/theming/colors/#neutral-shades-tint"
+              variant="default"
+              size="sm"
+              justify="space-between"
+              rightSection={<ArrowUpRightIcon size={ICON_SIZE} />}
+              onClick={close}
+            >
+              Mix colors in your app
+            </Button>
+          </Stack>
         </Stack>
       </Popover.Dropdown>
     </Popover>

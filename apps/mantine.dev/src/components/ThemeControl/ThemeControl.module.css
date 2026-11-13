@@ -20,7 +20,7 @@
 
 .label {
   font-weight: var(--mantine-font-weight-medium);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .segmentLabel {
@@ -36,8 +36,9 @@
 
 .swatches {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
 }
 
 .swatch {

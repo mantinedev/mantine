@@ -326,10 +326,8 @@ const theme = createTheme({
 
 ## tintColors
 
-Use the `tintColors` function to mix a color into every shade of a `MantineColorsTuple`, useful for
-building a custom-tinted dark ramp without hand-editing 10 shades. It targets the **dark** ramp –
-tinting light neutrals forces surfaces darker and breaks the flat light look, so keep tinting to
-dark:
+Use `tintColors` to mix a color into every shade of a `MantineColorsTuple`.
+For example, create a custom dark palette:
 
 ```tsx
 import { tintColors, darkColors, createTheme } from '@mantine/core';
@@ -344,10 +342,77 @@ const theme = createTheme({
 `strength` (default `0.1`) controls how much of the tint is mixed in. Middle shades of the tuple
 receive proportionally more tint than the shades near either end of the ramp.
 
-`tintColors` returns CSS `color-mix(in oklab, ...)` strings that are resolved by the browser, not
-concrete color values – the result cannot be fed into functions that expect a resolved color (such
-as `darken`), and it appears as a `color-mix(...)` expression, not a hex/rgb value, in computed
-styles.
+The result contains CSS `color-mix()` expressions, which the browser resolves when applying styles.
+
+## Neutral shades tint
+
+Override `theme.colors.gray` and `theme.colors.dark` to reproduce the tint in this website's theme settings.
+Gray uses 40% of the mixing strength: 10% for dark shades corresponds to 4% for gray shades.
+
+Install `@mantine/colors-generator` to use `mixNeutralColors`:
+
+<InstallScript packages="@mantine/colors-generator" />
+
+Pass a palette, tint color and percentage to `mixNeutralColors`.
+For Mantine's default OKLCH palettes, it keeps lightness close to the original:
+
+```tsx
+import { mixNeutralColors } from '@mantine/colors-generator';
+import {
+  createTheme,
+  darkColors,
+  DEFAULT_THEME,
+  MantineProvider,
+} from '@mantine/core';
+
+const primaryColor = 'blue';
+const strength = 8;
+const tint = DEFAULT_THEME.colors[primaryColor][6];
+
+const theme = createTheme({
+  primaryColor,
+  colors: {
+    dark: mixNeutralColors(darkColors, tint, strength),
+    gray: mixNeutralColors(DEFAULT_THEME.colors.gray, tint, strength * 0.4),
+  },
+});
+
+function Demo() {
+  return <MantineProvider theme={theme}>{/* Your app */}</MantineProvider>;
+}
+```
+
+## Warm and cold neutrals
+
+Use `grayWarmColors` and `darkWarmColors` for warm neutrals in both color schemes.
+For cold neutrals, use `grayColdColors` and `darkColdColors` instead:
+
+```tsx
+import {
+  createTheme,
+  darkWarmColors,
+  grayWarmColors,
+} from '@mantine/core';
+
+const theme = createTheme({
+  colors: {
+    dark: darkWarmColors,
+    gray: grayWarmColors,
+  },
+});
+```
+
+Pass warm or cold palettes to `mixNeutralColors` to combine both effects:
+
+```tsx
+const theme = createTheme({
+  primaryColor,
+  colors: {
+    dark: mixNeutralColors(darkWarmColors, tint, strength),
+    gray: mixNeutralColors(grayWarmColors, tint, strength * 0.4),
+  },
+});
+```
 
 ## Surface component
 

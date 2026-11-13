@@ -494,6 +494,30 @@ const theme = createTheme({
 });
 ```
 
+## Neutral shades tint
+
+New `grayWarmColors` and `grayColdColors` palettes provide warm and cold neutrals for the light color scheme.
+Use `mixNeutralColors` from `@mantine/colors-generator` to blend your primary color into [neutral shades](/theming/colors#neutral-shades-tint):
+
+```tsx
+import { mixNeutralColors } from '@mantine/colors-generator';
+import {
+  createTheme,
+  darkWarmColors,
+  DEFAULT_THEME,
+  grayWarmColors,
+} from '@mantine/core';
+
+const tint = DEFAULT_THEME.colors.blue[6];
+
+const theme = createTheme({
+  colors: {
+    dark: mixNeutralColors(darkWarmColors, tint, 8),
+    gray: mixNeutralColors(grayWarmColors, tint, 3.2),
+  },
+});
+```
+
 ## tintColors utility
 
 New `tintColors` function mixes a color into every shade of the dark palette:

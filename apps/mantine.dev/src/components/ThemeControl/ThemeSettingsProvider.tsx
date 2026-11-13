@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { MantineProvider, MantineThemeOverride, mergeThemeOverrides } from '@mantine/core';
-import { useLocalStorage } from '@mantine/hooks';
+import { clamp, useLocalStorage } from '@mantine/hooks';
 import {
   DEFAULT_THEME_SETTINGS,
-  getDarkColors,
+  getNeutralColors,
+  NeutralTint,
   ThemeSettings,
   ThemeSettingsContext,
   ThemeSettingsContextValue,
@@ -15,16 +16,29 @@ interface ThemeSettingsProviderProps {
 }
 
 export function ThemeSettingsProvider({ theme, children }: ThemeSettingsProviderProps) {
-  const [settings, setSettings] = useLocalStorage<ThemeSettings>({
+  const [storedSettings, setSettings] = useLocalStorage<
+    Partial<ThemeSettings> & { darkTint?: NeutralTint }
+  >({
     key: 'mantine-docs-theme-settings',
     defaultValue: DEFAULT_THEME_SETTINGS,
   });
+
+  const settings = useMemo(
+    () => ({
+      ...DEFAULT_THEME_SETTINGS,
+      ...storedSettings,
+      neutralTint:
+        storedSettings.neutralTint ?? storedSettings.darkTint ?? DEFAULT_THEME_SETTINGS.neutralTint,
+      mixStrength: clamp(storedSettings.mixStrength ?? DEFAULT_THEME_SETTINGS.mixStrength, 2, 20),
+    }),
+    [storedSettings]
+  );
 
   const mergedTheme = useMemo(
     () =>
       mergeThemeOverrides(theme, {
         primaryColor: settings.primaryColor,
-        colors: { dark: getDarkColors(settings) },
+        colors: getNeutralColors(settings),
       }),
     [theme, settings]
   );
@@ -33,8 +47,9 @@ export function ThemeSettingsProvider({ theme, children }: ThemeSettingsProvider
     () => ({
       settings,
       setPrimaryColor: (primaryColor) => setSettings((prev) => ({ ...prev, primaryColor })),
-      setDarkTint: (darkTint) => setSettings((prev) => ({ ...prev, darkTint })),
+      setNeutralTint: (neutralTint) => setSettings((prev) => ({ ...prev, neutralTint })),
       setMixWithPrimary: (mixWithPrimary) => setSettings((prev) => ({ ...prev, mixWithPrimary })),
+      setMixStrength: (mixStrength) => setSettings((prev) => ({ ...prev, mixStrength })),
       reset: () => setSettings(DEFAULT_THEME_SETTINGS),
     }),
     [settings, setSettings]
