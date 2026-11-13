@@ -1,20 +1,54 @@
 .root {
-  padding-block: var(--hp-block-spacing);
-  overflow: hidden;
+  --marquee-gap: 4px;
+  --marquee-card-width: 720px;
+  --marquee-card-duration: 100s;
 
-  @mixin dark {
-    background-color: var(--mantine-color-dark-8);
+  position: relative;
+  min-height: calc((var(--marquee-card-width) * 9 / 16 * 2 + var(--marquee-gap)) * 0.8);
+  overflow: hidden;
+  background-color: var(--mantine-color-body);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    --marquee-card-width: 600px;
+    --marquee-card-duration: 84s;
+  }
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    --marquee-card-width: min(86vw, 380px);
+    --marquee-card-duration: 48s;
+  }
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding-top: calc(var(--hp-block-spacing) * 0.6);
+  padding-bottom: var(--hp-block-spacing);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    155deg,
+    var(--mantine-color-body) 15%,
+    alpha(var(--mantine-color-body), 0.95) 35%,
+    alpha(var(--mantine-color-body), 0.15) 80%
+  );
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    background: alpha(var(--mantine-color-body), 0.9);
   }
 }
 
 .description {
-  max-width: 760px;
+  max-width: 600px;
 }
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-sm);
   margin-top: var(--mantine-spacing-xl);
 
   @mixin smaller-than $mantine-breakpoint-xs {
@@ -29,47 +63,17 @@
 }
 
 .showcase {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--mantine-spacing-lg);
-  margin-top: 64px;
-
-  @mixin smaller-than $mantine-breakpoint-md {
-    margin-top: var(--mantine-spacing-xl);
-  }
+  gap: var(--marquee-gap);
+  pointer-events: none;
 }
 
 .marquee {
-  --marquee-gap: 24px;
-  --marquee-card-width: 720px;
-  --marquee-card-duration: 50s;
-
+  flex-shrink: 0;
   overflow: clip;
-  padding-block: 6px;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 min(96px, 8%),
-    #000 calc(100% - min(96px, 8%)),
-    transparent
-  );
-
-  @mixin smaller-than $mantine-breakpoint-lg {
-    --marquee-card-width: 600px;
-    --marquee-card-duration: 42s;
-  }
-
-  @mixin smaller-than $mantine-breakpoint-md {
-    --marquee-gap: 16px;
-    --marquee-card-width: min(86vw, 380px);
-    --marquee-card-duration: 24s;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    overflow-x: auto;
-    mask-image: none;
-    padding-inline: var(--mantine-spacing-md);
-  }
 }
 
 .track {
@@ -86,10 +90,6 @@
     animation-direction: reverse;
   }
 
-  .marquee:hover & {
-    animation-play-state: paused;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
@@ -100,7 +100,7 @@
   gap: var(--marquee-gap);
   padding-inline-end: var(--marquee-gap);
 
-  &[aria-hidden] {
+  &[data-duplicate] {
     @media (prefers-reduced-motion: reduce) {
       display: none;
     }
@@ -127,51 +127,16 @@
   }
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  flex: 0 0 var(--marquee-card-width);
-  color: var(--mantine-color-text);
-  text-decoration: none;
-  border-radius: var(--mantine-radius-lg);
-
-  &:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
-    outline-offset: 4px;
-  }
-}
-
 .preview {
-  display: block;
+  flex: 0 0 var(--marquee-card-width);
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
-  border-radius: var(--mantine-radius-lg);
   background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
-  box-shadow: var(--mantine-shadow-xs);
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
-
-  .card:hover & {
-    border-color: light-dark(var(--mantine-color-gray-5), var(--mantine-color-dark-3));
-    box-shadow: var(--mantine-shadow-md);
-  }
-
-  & img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
 }
 
-.cardTitle {
-  margin-top: var(--mantine-spacing-sm);
-  font-weight: 600;
-  color: var(--mantine-color-bright);
-}
-
-.cardDescription {
-  font-size: var(--mantine-font-size-sm);
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
