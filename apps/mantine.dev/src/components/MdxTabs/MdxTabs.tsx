@@ -7,6 +7,7 @@ import { PageBase } from '@/components/PageBase';
 import { PropsTablesList } from '@/components/PropsTable';
 import { StylesApiTablesList } from '@/components/StylesApiTable';
 import { TableOfContents } from '@/components/TableOfContents';
+import { TableOfContentsActions } from '@/components/TableOfContents/TableOfContentsActions';
 import { Frontmatter } from '@/types';
 import classes from './MdxTabs.module.css';
 
@@ -91,7 +92,7 @@ export function MdxTabs({ children, meta }: MdxTabsProps) {
 
             {!meta.hideTableOfContents && (
               <div className={classes.tableOfContents}>
-                <TableOfContents withTabs />
+                <TableOfContents withTabs meta={meta} />
               </div>
             )}
           </div>
@@ -109,6 +110,7 @@ export function MdxTabs({ children, meta }: MdxTabsProps) {
           </div>
         </Tabs.Panel>
       </Tabs>
+      <TableOfContentsActions key={meta.slug} meta={meta} variant="footer" />
     </PageBase>
   );
 }

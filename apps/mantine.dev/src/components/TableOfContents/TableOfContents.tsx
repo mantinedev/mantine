@@ -1,15 +1,16 @@
 import { useRouter } from 'next/router';
-import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { Box, ScrollArea, Space, Text } from '@mantine/core';
 import { useScrollSpy } from '@mantine/hooks';
+import { Frontmatter } from '@/types';
+import { TableOfContentsActions } from './TableOfContentsActions';
 import classes from './TableOfContents.module.css';
 
 interface TableOfContentsProps {
   withTabs: boolean;
-  editPageLink?: string;
+  meta: Frontmatter;
 }
 
-export function TableOfContents({ withTabs, editPageLink }: TableOfContentsProps) {
+export function TableOfContents({ withTabs, meta }: TableOfContentsProps) {
   const router = useRouter();
   const spy = useScrollSpy({
     selector: '#mdx [data-heading]',
@@ -18,10 +19,6 @@ export function TableOfContents({ withTabs, editPageLink }: TableOfContentsProps
   });
 
   const filteredHeadings = spy.data.filter((heading) => heading.depth > 1);
-
-  if (filteredHeadings.length === 0) {
-    return null;
-  }
 
   const items = filteredHeadings.map((heading, index) => (
     <Text
@@ -44,16 +41,10 @@ export function TableOfContents({ withTabs, editPageLink }: TableOfContentsProps
     <Box component="nav" mod={{ 'with-tabs': withTabs }} className={classes.wrapper}>
       <div className={classes.inner}>
         <div>
-          <Text className={classes.title}>Table of contents</Text>
+          {items.length > 0 && <Text className={classes.title}>Table of contents</Text>}
           <ScrollArea.Autosize mah="calc(100vh - 172px)" type="never">
-            <div className={classes.items}>{items}</div>
-
-            {editPageLink && (
-              <Text component="a" className={classes.editPage} href={editPageLink} target="_blank">
-                <PencilSimpleIcon className={classes.editPageIcon} size={18} />
-                <span>Edit this page</span>
-              </Text>
-            )}
+            {items.length > 0 && <div className={classes.items}>{items}</div>}
+            <TableOfContentsActions key={meta.slug} meta={meta} />
             <Space h="xl" />
           </ScrollArea.Autosize>
         </div>

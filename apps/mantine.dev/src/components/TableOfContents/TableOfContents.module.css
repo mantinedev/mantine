@@ -55,21 +55,38 @@
     light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
 }
 
-.editPage {
+.actions {
+  margin-top: var(--mantine-spacing-md);
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+
+  &[data-variant='footer'] {
+    display: none;
+    margin-inline: var(--docs-inline-spacing);
+    margin-bottom: var(--mantine-spacing-xl);
+
+    @mixin smaller-than $docs-toc-breakpoint {
+      display: flex;
+    }
+  }
+}
+
+.action {
   color: var(--mantine-color-bright);
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: var(--mantine-font-size-sm);
-  margin-top: var(--mantine-spacing-md);
-  padding-top: var(--mantine-spacing-md);
-  border-top: 1px solid light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
 
   @mixin hover {
     text-decoration: underline;
   }
 }
 
-.editPageIcon {
+.actionIcon {
   color: var(--mantine-color-dimmed);
+  flex-shrink: 0;
 }
