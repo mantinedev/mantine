@@ -1,4 +1,5 @@
 import { colorsTuple } from '../../color-functions';
+import { getColorShadeName } from '../../get-color-shade-name';
 import { MantineColor, MantineColorsTuple } from '../../theme.types';
 
 interface VirtualColorInput {
@@ -16,7 +17,9 @@ type VirtualColor = MantineColorsTuple & {
 
 export function virtualColor(input: VirtualColorInput): MantineColorsTuple {
   const result = colorsTuple(
-    Array.from({ length: 10 }).map((_, i) => `var(--mantine-color-${input.name}-${i})`)
+    Array.from({ length: 10 }).map(
+      (_, i) => `var(--mantine-color-${getColorShadeName(input.name)}-${i})`
+    )
   );
 
   Object.defineProperty(result, 'mantine-virtual-color', {

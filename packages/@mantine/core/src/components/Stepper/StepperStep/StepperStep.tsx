@@ -197,7 +197,7 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
                 >
                   {loading ? (
                     <Loader
-                      color="var(--mantine-color-white)"
+                      color="currentColor"
                       size="calc(var(--stepper-icon-size) / 2)"
                       {...ctx.getStyles('stepLoader', stylesApi)}
                     />

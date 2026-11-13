@@ -5,7 +5,10 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   MantineColor,
+  neutralColors,
+  parseThemeColor,
   StylesApiProps,
   useProps,
   useStyles,
@@ -15,7 +18,7 @@ import classes from './Mark.module.css';
 
 export type MarkStylesNames = 'root';
 export type MarkCssVariables = {
-  root: '--mark-bg-dark' | '--mark-bg-light';
+  root: '--mark-bg-dark' | '--mark-bg-light' | '--mark-color';
 };
 
 export interface MarkProps extends BoxProps, StylesApiProps<MarkFactory>, ElementProps<'mark'> {
@@ -38,6 +41,10 @@ const varsResolver = createVarsResolver<MarkFactory>((theme, { color }) => ({
   root: {
     '--mark-bg-dark': getMarkColor({ color, theme, defaultShade: 5 }),
     '--mark-bg-light': getMarkColor({ color, theme, defaultShade: 2 }),
+    '--mark-color':
+      theme.colors[parseThemeColor({ color, theme }).color] === neutralColors
+        ? getContrastColor({ color, theme, autoContrast: true })
+        : undefined,
   },
 }));
 

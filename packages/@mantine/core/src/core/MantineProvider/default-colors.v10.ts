@@ -1,7 +1,9 @@
 import { darkColors } from './dark-colors';
+import { neutralColors } from './neutral-colors';
 import type { MantineThemeColors } from './theme.types';
 
 export const V10_DEFAULT_COLORS: MantineThemeColors = {
+  neutral: neutralColors,
   dark: darkColors,
 
   gray: [

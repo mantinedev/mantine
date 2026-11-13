@@ -23,6 +23,14 @@ describe('@mantine/core/MenuItem', () => {
     providerStylesApi: false,
   });
 
+  it.each([
+    ['neutral', 'var(--mantine-color-neutral-palette-6)'],
+    ['blue', 'var(--mantine-color-blue-6)'],
+  ])('resolves %s item colors through the palette namespace', (color, expected) => {
+    render(<TestContainer color={color} />);
+    expect(screen.getByRole('menuitem').style.getPropertyValue('--menu-item-color')).toBe(expected);
+  });
+
   it('allows to add onMouseEnter and onMouseLeave events', async () => {
     const onMouseEnter = jest.fn();
     const onMouseLeave = jest.fn();

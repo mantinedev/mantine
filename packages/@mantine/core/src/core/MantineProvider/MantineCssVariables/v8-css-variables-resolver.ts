@@ -7,8 +7,11 @@ import {
   getVirtualColorContrast,
 } from '../color-functions';
 import { ConvertCSSVariablesInput } from '../convert-css-variables';
+import { getColorShadeName } from '../get-color-shade-name';
+import { neutralColors } from '../neutral-colors';
 import { MantineTheme } from '../theme.types';
 import { CSSVariablesResolver } from './default-css-variables-resolver';
+import { getCSSColorVariables } from './get-css-color-variables';
 import { isVirtualColor } from './virtual-color/virtual-color';
 
 interface GetV8ColorVariablesInput {
@@ -26,8 +29,14 @@ function getV8CSSColorVariables({
   name = color,
   withColorValues = true,
 }: GetV8ColorVariablesInput) {
+  const shadeName = getColorShadeName(name);
+
   if (!theme.colors[color]) {
     return {};
+  }
+
+  if (theme.colors[color] === neutralColors) {
+    return getCSSColorVariables({ theme, color, colorScheme, name, withColorValues });
   }
 
   if (colorScheme === 'light') {
@@ -40,15 +49,15 @@ function getV8CSSColorVariables({
         autoContrast: true,
       }),
       [`--mantine-color-${name}-text`]: `var(--mantine-color-${name}-filled)`,
-      [`--mantine-color-${name}-filled`]: `var(--mantine-color-${name}-${primaryShade})`,
-      [`--mantine-color-${name}-filled-hover`]: `var(--mantine-color-${name}-${
+      [`--mantine-color-${name}-filled`]: `var(--mantine-color-${shadeName}-${primaryShade})`,
+      [`--mantine-color-${name}-filled-hover`]: `var(--mantine-color-${shadeName}-${
         primaryShade === 9 ? 8 : primaryShade + 1
       })`,
       [`--mantine-color-${name}-light`]: alpha(theme.colors[color][primaryShade], 0.1),
       [`--mantine-color-${name}-light-hover`]: alpha(theme.colors[color][primaryShade], 0.12),
-      [`--mantine-color-${name}-light-color`]: `var(--mantine-color-${name}-${primaryShade})`,
-      [`--mantine-color-${name}-subtle-color`]: `var(--mantine-color-${name}-${primaryShade})`,
-      [`--mantine-color-${name}-outline`]: `var(--mantine-color-${name}-${primaryShade})`,
+      [`--mantine-color-${name}-light-color`]: `var(--mantine-color-${shadeName}-${primaryShade})`,
+      [`--mantine-color-${name}-subtle-color`]: `var(--mantine-color-${shadeName}-${primaryShade})`,
+      [`--mantine-color-${name}-outline`]: `var(--mantine-color-${shadeName}-${primaryShade})`,
       [`--mantine-color-${name}-outline-hover`]: alpha(theme.colors[color][primaryShade], 0.05),
     };
 
@@ -57,16 +66,16 @@ function getV8CSSColorVariables({
     }
 
     return {
-      [`--mantine-color-${name}-0`]: theme.colors[color][0],
-      [`--mantine-color-${name}-1`]: theme.colors[color][1],
-      [`--mantine-color-${name}-2`]: theme.colors[color][2],
-      [`--mantine-color-${name}-3`]: theme.colors[color][3],
-      [`--mantine-color-${name}-4`]: theme.colors[color][4],
-      [`--mantine-color-${name}-5`]: theme.colors[color][5],
-      [`--mantine-color-${name}-6`]: theme.colors[color][6],
-      [`--mantine-color-${name}-7`]: theme.colors[color][7],
-      [`--mantine-color-${name}-8`]: theme.colors[color][8],
-      [`--mantine-color-${name}-9`]: theme.colors[color][9],
+      [`--mantine-color-${shadeName}-0`]: theme.colors[color][0],
+      [`--mantine-color-${shadeName}-1`]: theme.colors[color][1],
+      [`--mantine-color-${shadeName}-2`]: theme.colors[color][2],
+      [`--mantine-color-${shadeName}-3`]: theme.colors[color][3],
+      [`--mantine-color-${shadeName}-4`]: theme.colors[color][4],
+      [`--mantine-color-${shadeName}-5`]: theme.colors[color][5],
+      [`--mantine-color-${shadeName}-6`]: theme.colors[color][6],
+      [`--mantine-color-${shadeName}-7`]: theme.colors[color][7],
+      [`--mantine-color-${shadeName}-8`]: theme.colors[color][8],
+      [`--mantine-color-${shadeName}-9`]: theme.colors[color][9],
       ...dynamicVariables,
     };
   }
@@ -78,9 +87,9 @@ function getV8CSSColorVariables({
       theme,
       autoContrast: true,
     }),
-    [`--mantine-color-${name}-text`]: `var(--mantine-color-${name}-4)`,
-    [`--mantine-color-${name}-filled`]: `var(--mantine-color-${name}-${primaryShade})`,
-    [`--mantine-color-${name}-filled-hover`]: `var(--mantine-color-${name}-${
+    [`--mantine-color-${name}-text`]: `var(--mantine-color-${shadeName}-4)`,
+    [`--mantine-color-${name}-filled`]: `var(--mantine-color-${shadeName}-${primaryShade})`,
+    [`--mantine-color-${name}-filled-hover`]: `var(--mantine-color-${shadeName}-${
       primaryShade === 9 ? 8 : primaryShade + 1
     })`,
     [`--mantine-color-${name}-light`]: alpha(
@@ -91,9 +100,9 @@ function getV8CSSColorVariables({
       theme.colors[color][Math.max(0, primaryShade - 2)],
       0.2
     ),
-    [`--mantine-color-${name}-light-color`]: `var(--mantine-color-${name}-${Math.max(primaryShade - 5, 0)})`,
-    [`--mantine-color-${name}-subtle-color`]: `var(--mantine-color-${name}-${Math.max(primaryShade - 5, 0)})`,
-    [`--mantine-color-${name}-outline`]: `var(--mantine-color-${name}-${Math.max(primaryShade - 4, 0)})`,
+    [`--mantine-color-${name}-light-color`]: `var(--mantine-color-${shadeName}-${Math.max(primaryShade - 5, 0)})`,
+    [`--mantine-color-${name}-subtle-color`]: `var(--mantine-color-${shadeName}-${Math.max(primaryShade - 5, 0)})`,
+    [`--mantine-color-${name}-outline`]: `var(--mantine-color-${shadeName}-${Math.max(primaryShade - 4, 0)})`,
     [`--mantine-color-${name}-outline-hover`]: alpha(
       theme.colors[color][Math.max(primaryShade - 4, 0)],
       0.05
@@ -105,16 +114,16 @@ function getV8CSSColorVariables({
   }
 
   return {
-    [`--mantine-color-${name}-0`]: theme.colors[color][0],
-    [`--mantine-color-${name}-1`]: theme.colors[color][1],
-    [`--mantine-color-${name}-2`]: theme.colors[color][2],
-    [`--mantine-color-${name}-3`]: theme.colors[color][3],
-    [`--mantine-color-${name}-4`]: theme.colors[color][4],
-    [`--mantine-color-${name}-5`]: theme.colors[color][5],
-    [`--mantine-color-${name}-6`]: theme.colors[color][6],
-    [`--mantine-color-${name}-7`]: theme.colors[color][7],
-    [`--mantine-color-${name}-8`]: theme.colors[color][8],
-    [`--mantine-color-${name}-9`]: theme.colors[color][9],
+    [`--mantine-color-${shadeName}-0`]: theme.colors[color][0],
+    [`--mantine-color-${shadeName}-1`]: theme.colors[color][1],
+    [`--mantine-color-${shadeName}-2`]: theme.colors[color][2],
+    [`--mantine-color-${shadeName}-3`]: theme.colors[color][3],
+    [`--mantine-color-${shadeName}-4`]: theme.colors[color][4],
+    [`--mantine-color-${shadeName}-5`]: theme.colors[color][5],
+    [`--mantine-color-${shadeName}-6`]: theme.colors[color][6],
+    [`--mantine-color-${shadeName}-7`]: theme.colors[color][7],
+    [`--mantine-color-${shadeName}-8`]: theme.colors[color][8],
+    [`--mantine-color-${shadeName}-9`]: theme.colors[color][9],
     ...dynamicVariables,
   };
 }
@@ -131,6 +140,7 @@ function assignSizeVariables(
 
 export const v8CssVariablesResolver: CSSVariablesResolver = (theme) => {
   const lightPrimaryShade = getPrimaryShade(theme, 'light');
+  const primaryColorShadeName = getColorShadeName(theme.primaryColor);
   const defaultRadius =
     theme.defaultRadius in theme.radius
       ? theme.radius[theme.defaultRadius as 'xs']
@@ -175,7 +185,7 @@ export const v8CssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-error': 'var(--mantine-color-red-6)',
       '--mantine-color-success': 'var(--mantine-color-teal-8)',
       '--mantine-color-placeholder': 'var(--mantine-color-gray-5)',
-      '--mantine-color-anchor': `var(--mantine-color-${theme.primaryColor}-${lightPrimaryShade})`,
+      '--mantine-color-anchor': `var(--mantine-color-${primaryColorShadeName}-${lightPrimaryShade})`,
       '--mantine-color-default': 'var(--mantine-color-white)',
       '--mantine-color-default-hover': 'var(--mantine-color-gray-0)',
       '--mantine-color-default-color': 'var(--mantine-color-black)',
@@ -192,7 +202,7 @@ export const v8CssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-error': 'var(--mantine-color-red-8)',
       '--mantine-color-success': 'var(--mantine-color-teal-8)',
       '--mantine-color-placeholder': 'var(--mantine-color-dark-3)',
-      '--mantine-color-anchor': `var(--mantine-color-${theme.primaryColor}-4)`,
+      '--mantine-color-anchor': `var(--mantine-color-${primaryColorShadeName}-4)`,
       '--mantine-color-default': 'var(--mantine-color-dark-6)',
       '--mantine-color-default-hover': 'var(--mantine-color-dark-5)',
       '--mantine-color-default-color': 'var(--mantine-color-white)',
@@ -212,7 +222,7 @@ export const v8CssVariablesResolver: CSSVariablesResolver = (theme) => {
 
   theme.colors[theme.primaryColor].forEach((_, index) => {
     result.variables[`--mantine-primary-color-${index}`] =
-      `var(--mantine-color-${theme.primaryColor}-${index})`;
+      `var(--mantine-color-${primaryColorShadeName}-${index})`;
   });
 
   keys(theme.colors).forEach((color) => {
@@ -256,7 +266,7 @@ export const v8CssVariablesResolver: CSSVariablesResolver = (theme) => {
     }
 
     value.forEach((shade, index) => {
-      result.variables[`--mantine-color-${color}-${index}`] = shade;
+      result.variables[`--mantine-color-${getColorShadeName(color)}-${index}`] = shade;
     });
 
     Object.assign(

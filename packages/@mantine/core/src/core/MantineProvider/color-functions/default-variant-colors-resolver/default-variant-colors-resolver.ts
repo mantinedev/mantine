@@ -1,4 +1,6 @@
 import { rem } from '../../../utils';
+import { getColorShadeName } from '../../get-color-shade-name';
+import { neutralColors } from '../../neutral-colors';
 import { MantineColor, MantineGradient, MantineTheme } from '../../theme.types';
 import { darken } from '../darken/darken';
 import { getContrastColor } from '../get-contrast-color/get-contrast-color';
@@ -34,6 +36,8 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   autoContrast,
 }) => {
   const parsed = parseThemeColor({ color, theme });
+  const neutral = theme.colors[parsed.color] === neutralColors;
+  const shadeColor = getColorShadeName(parsed.color);
 
   const _autoContrast = typeof autoContrast === 'boolean' ? autoContrast : theme.autoContrast;
 
@@ -49,18 +53,18 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   if (variant === 'filled') {
     const textColor = getContrastColor({ color, theme, autoContrast: _autoContrast });
     if (parsed.isThemeColor) {
-      if (parsed.shade === undefined) {
+      if (parsed.shade === undefined || neutral) {
         return {
-          background: `var(--mantine-color-${color}-filled)`,
-          hover: `var(--mantine-color-${color}-filled-hover)`,
+          background: `var(--mantine-color-${parsed.color}-filled)`,
+          hover: `var(--mantine-color-${parsed.color}-filled-hover)`,
           color: textColor,
           border: `${rem(1)} solid transparent`,
         };
       }
 
       return {
-        background: `var(--mantine-color-${parsed.color}-${parsed.shade})`,
-        hover: `var(--mantine-color-${parsed.color}-${parsed.shade === 9 ? 8 : parsed.shade + 1})`,
+        background: `var(--mantine-color-${shadeColor}-${parsed.shade})`,
+        hover: `var(--mantine-color-${shadeColor}-${parsed.shade === 9 ? 8 : parsed.shade + 1})`,
         color: textColor,
         border: `${rem(1)} solid transparent`,
       };
@@ -76,11 +80,11 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
 
   if (variant === 'light') {
     if (parsed.isThemeColor) {
-      if (parsed.shade === undefined) {
+      if (parsed.shade === undefined || neutral) {
         return {
-          background: `var(--mantine-color-${color}-light)`,
-          hover: `var(--mantine-color-${color}-light-hover)`,
-          color: `var(--mantine-color-${color}-light-color)`,
+          background: `var(--mantine-color-${parsed.color}-light)`,
+          hover: `var(--mantine-color-${parsed.color}-light-hover)`,
+          color: `var(--mantine-color-${parsed.color}-light-color)`,
           border: `${rem(1)} solid transparent`,
         };
       }
@@ -117,8 +121,8 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       return {
         background: 'transparent',
         hover: rgba(theme.colors[parsed.color][parsed.shade], 0.05),
-        color: `var(--mantine-color-${parsed.color}-${parsed.shade})`,
-        border: `${rem(1)} solid var(--mantine-color-${parsed.color}-${parsed.shade})`,
+        color: `var(--mantine-color-${shadeColor}-${parsed.shade})`,
+        border: `${rem(1)} solid var(--mantine-color-${shadeColor}-${parsed.shade})`,
       };
     }
 
@@ -146,7 +150,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       return {
         background: 'transparent',
         hover: rgba(parsedColor, 0.12),
-        color: `var(--mantine-color-${parsed.color}-${Math.min(parsed.shade, 6)})`,
+        color: `var(--mantine-color-${shadeColor}-${Math.min(parsed.shade, 6)})`,
         border: `${rem(1)} solid transparent`,
       };
     }
@@ -173,7 +177,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       return {
         background: 'transparent',
         hover: 'transparent',
-        color: `var(--mantine-color-${parsed.color}-${Math.min(parsed.shade, 6)})`,
+        color: `var(--mantine-color-${shadeColor}-${Math.min(parsed.shade, 6)})`,
         border: `${rem(1)} solid transparent`,
       };
     }
@@ -187,6 +191,15 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   }
 
   if (variant === 'white') {
+    if (neutral) {
+      return {
+        background: 'var(--mantine-color-white)',
+        hover: darken(theme.white, 0.1),
+        color: 'var(--mantine-color-black)',
+        border: `${rem(1)} solid transparent`,
+      };
+    }
+
     if (parsed.isThemeColor) {
       if (parsed.shade === undefined) {
         return {
@@ -200,7 +213,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       return {
         background: 'var(--mantine-color-white)',
         hover: darken(theme.white, 0.01),
-        color: `var(--mantine-color-${parsed.color}-${parsed.shade})`,
+        color: `var(--mantine-color-${shadeColor}-${parsed.shade})`,
         border: `${rem(1)} solid transparent`,
       };
     }

@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@mantine-tests/core';
+import { render, renderWithAct, screen, userEvent } from '@mantine-tests/core';
 import { TooltipFloating } from './TooltipFloating';
 
 function TargetWithoutMouseCoordinates({ onMouseEnter, ...others }: any) {
@@ -10,6 +10,17 @@ function TargetWithoutMouseCoordinates({ onMouseEnter, ...others }: any) {
 }
 
 describe('@mantine/core/TooltipFloating', () => {
+  it('uses scheme-aware text contrast for neutral backgrounds', async () => {
+    await renderWithAct(
+      <TooltipFloating color="neutral" label="Neutral tooltip" defaultOpened withinPortal={false}>
+        <button type="button">Target</button>
+      </TooltipFloating>
+    );
+    expect(screen.getByText('Neutral tooltip')).toHaveStyle({
+      '--tooltip-color': 'var(--mantine-color-neutral-contrast)',
+    });
+  });
+
   it('does not set NaN position when children call onMouseEnter without mouse coordinates', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
 

@@ -5,6 +5,7 @@ import {
   getVirtualColorContrast,
 } from '../color-functions';
 import { ConvertCSSVariablesInput } from '../convert-css-variables';
+import { getColorShadeName } from '../get-color-shade-name';
 import { CSSVariablesResolver } from './default-css-variables-resolver';
 import { getV9CSSColorVariables } from './v9-get-css-color-variables';
 import { isVirtualColor } from './virtual-color/virtual-color';
@@ -21,6 +22,7 @@ function assignSizeVariables(
 
 export const v9CssVariablesResolver: CSSVariablesResolver = (theme) => {
   const lightPrimaryShade = getPrimaryShade(theme, 'light');
+  const primaryColorShadeName = getColorShadeName(theme.primaryColor);
   const defaultRadius =
     theme.defaultRadius in theme.radius
       ? theme.radius[theme.defaultRadius as 'xs']
@@ -73,8 +75,8 @@ export const v9CssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-error': 'var(--mantine-color-red-6)',
       '--mantine-color-success': 'var(--mantine-color-teal-8)',
       '--mantine-color-placeholder': 'var(--mantine-color-neutral-5)',
-      '--mantine-color-anchor': `var(--mantine-color-${theme.primaryColor}-${lightPrimaryShade})`,
-      '--mantine-color-focus-ring': `var(--mantine-color-${theme.primaryColor}-${lightPrimaryShade})`,
+      '--mantine-color-anchor': `var(--mantine-color-${primaryColorShadeName}-${lightPrimaryShade})`,
+      '--mantine-color-focus-ring': `var(--mantine-color-${primaryColorShadeName}-${lightPrimaryShade})`,
       '--mantine-color-default': 'var(--mantine-color-surface-panel)',
       '--mantine-color-default-hover': 'var(--mantine-color-neutral-2)',
       '--mantine-color-default-color': 'var(--mantine-color-black)',
@@ -116,8 +118,8 @@ export const v9CssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-error': 'var(--mantine-color-red-8)',
       '--mantine-color-success': 'var(--mantine-color-teal-8)',
       '--mantine-color-placeholder': 'var(--mantine-color-neutral-5)',
-      '--mantine-color-anchor': `var(--mantine-color-${theme.primaryColor}-4)`,
-      '--mantine-color-focus-ring': `var(--mantine-color-${theme.primaryColor}-5)`,
+      '--mantine-color-anchor': `var(--mantine-color-${primaryColorShadeName}-4)`,
+      '--mantine-color-focus-ring': `var(--mantine-color-${primaryColorShadeName}-5)`,
       '--mantine-color-default': 'var(--mantine-color-surface-panel)',
       '--mantine-color-default-hover': 'var(--mantine-color-neutral-2)',
       '--mantine-color-default-color': 'var(--mantine-color-white)',
@@ -156,7 +158,7 @@ export const v9CssVariablesResolver: CSSVariablesResolver = (theme) => {
 
   theme.colors[theme.primaryColor].forEach((_, index) => {
     result.variables[`--mantine-primary-color-${index}`] =
-      `var(--mantine-color-${theme.primaryColor}-${index})`;
+      `var(--mantine-color-${primaryColorShadeName}-${index})`;
   });
 
   keys(theme.colors).forEach((color) => {
@@ -200,7 +202,7 @@ export const v9CssVariablesResolver: CSSVariablesResolver = (theme) => {
     }
 
     value.forEach((shade, index) => {
-      result.variables[`--mantine-color-${color}-${index}`] = shade;
+      result.variables[`--mantine-color-${getColorShadeName(color)}-${index}`] = shade;
     });
 
     Object.assign(

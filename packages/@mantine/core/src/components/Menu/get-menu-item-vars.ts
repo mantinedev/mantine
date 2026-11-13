@@ -1,4 +1,4 @@
-import { MantineColor, MantineTheme, parseThemeColor } from '../../core';
+import { getThemeColor, MantineColor, MantineTheme, parseThemeColor } from '../../core';
 import type { MenuVariant } from './Menu';
 
 interface GetMenuItemVarsInput {
@@ -24,7 +24,7 @@ export function getMenuItemVars({ theme, color, variant }: GetMenuItemVarsInput)
   return {
     '--menu-item-color':
       parsedThemeColor.isThemeColor && parsedThemeColor.shade === undefined
-        ? `var(--mantine-color-${parsedThemeColor.color}-6)`
+        ? getThemeColor(`${parsedThemeColor.color}.6`, theme)
         : lightColors.color,
     '--menu-item-hover': filledColors ? filledColors.background : lightColors.hover,
     '--menu-item-hover-color': filledColors ? filledColors.color : undefined,

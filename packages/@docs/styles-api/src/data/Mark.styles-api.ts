@@ -10,6 +10,7 @@ export const MarkStylesApi: StylesApiData<MarkFactory> = {
     root: {
       '--mark-bg-dark': 'Controls `background-color` in dark color scheme',
       '--mark-bg-light': 'Controls `background-color` for light color scheme',
+      '--mark-color': 'Controls highlighted text color',
     },
   },
 };

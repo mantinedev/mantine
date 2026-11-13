@@ -39,6 +39,19 @@ describe('@mantine/core/StepperStep', () => {
     expect(container.querySelectorAll('.mantine-Stepper-stepIcon')).toHaveLength(1);
   });
 
+  it('uses completed step text color for its loading indicator', () => {
+    const { container } = render(
+      <Stepper active={1} color="neutral">
+        <Stepper.Step loading label="Completed" />
+        <Stepper.Step label="Current" />
+      </Stepper>
+    );
+
+    expect(
+      container.querySelector('.mantine-Stepper-stepCompletedIcon .mantine-Loader-root')
+    ).toHaveStyle({ '--loader-color': 'currentColor' });
+  });
+
   it('renders step body if Step has label or description', () => {
     const { rerender, container } = render(<TestContainer />);
     expect(container.querySelectorAll('.mantine-Stepper-stepBody')).toHaveLength(0);

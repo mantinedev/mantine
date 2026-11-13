@@ -303,6 +303,7 @@ export interface MantinePrimaryShade {
 }
 
 export type DefaultMantineColor =
+  | 'neutral'
   | 'dark'
   | 'gray'
   | 'red'

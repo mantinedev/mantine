@@ -1,4 +1,5 @@
 import { isVirtualColor } from '../../MantineCssVariables/virtual-color/virtual-color';
+import { neutralColors } from '../../neutral-colors';
 import type { MantineColor, MantineColorScheme, MantineTheme } from '../../theme.types';
 import { getPrimaryShade } from '../get-primary-shade/get-primary-shade';
 import { parseThemeColor } from '../parse-theme-color/parse-theme-color';
@@ -23,6 +24,10 @@ export function getContrastColor({
   }
 
   const parsed = parseThemeColor({ color: color || theme.primaryColor, theme, colorScheme });
+  if (theme.colors[parsed.color] === neutralColors) {
+    return `var(--mantine-color-${parsed.color}-contrast)`;
+  }
+
   if (
     parsed.isThemeColor &&
     parsed.shade === undefined &&
@@ -49,6 +54,10 @@ export function getVirtualColorContrast(
 
 export function getPrimaryContrastColor(theme: MantineTheme, colorScheme: 'light' | 'dark') {
   const primaryColor = theme.colors[theme.primaryColor];
+
+  if (primaryColor === neutralColors) {
+    return getContrastColor({ color: theme.primaryColor, theme, colorScheme });
+  }
 
   if (isVirtualColor(primaryColor)) {
     if (!theme.autoContrast) {
