@@ -1,4 +1,4 @@
-import { Button } from '@mantine/core';
+import { Button, colorsTuple, MantineProvider, virtualColor } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const demoCode = `
@@ -6,7 +6,7 @@ import { Button } from '@mantine/core';
 
 export function Demo() {
   return (
-    <Button color="adaptive">
+    <Button color="contrast">
       Button
     </Button>
   );
@@ -21,8 +21,8 @@ const theme = createTheme({
   colors: {
     white: colorsTuple('#FFFFFF'),
     black: colorsTuple('#000000'),
-    adaptive: virtualColor({
-      name: 'adaptive',
+    contrast: virtualColor({
+      name: 'contrast',
       dark: 'white',
       light: 'black',
     }),
@@ -39,7 +39,19 @@ function App() {
 `;
 
 function Demo() {
-  return <Button color="adaptive">Button</Button>;
+  return (
+    <MantineProvider
+      theme={{
+        colors: {
+          white: colorsTuple('#FFFFFF'),
+          black: colorsTuple('#000000'),
+          contrast: virtualColor({ name: 'contrast', dark: 'white', light: 'black' }),
+        },
+      }}
+    >
+      <Button color="contrast">Button</Button>
+    </MantineProvider>
+  );
 }
 
 export const virtualColorsAutoContrast: MantineDemo = {

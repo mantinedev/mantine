@@ -46,7 +46,6 @@
 
   aspect-ratio: 1;
   cursor: pointer;
-  color: var(--mantine-color-white);
   border: 0;
   padding: 0;
   outline-offset: 2px;

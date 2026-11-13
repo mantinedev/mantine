@@ -13,8 +13,10 @@ import {
 import {
   Button,
   CloseButton,
+  Collapse,
   ColorSwatch,
   Divider,
+  getContrastColor,
   Group,
   Popover,
   SegmentedControl,
@@ -81,6 +83,7 @@ export function ThemeControl() {
         color={theme.colors[color][6]}
         radius="md"
         className={classes.swatch}
+        style={{ color: getContrastColor({ color: `${color}.6`, theme, autoContrast: true }) }}
         onClick={() => setPrimaryColor(color)}
         aria-label={`${color} primary color`}
         aria-pressed={selected}
@@ -161,34 +164,38 @@ export function ThemeControl() {
             />
           </SettingRow>
 
-          <Stack gap={6}>
-            <Group justify="space-between" wrap="nowrap">
-              <Switch
-                size="sm"
-                label="Mix with primary color"
-                checked={settings.mixWithPrimary}
-                onChange={(event) => setMixWithPrimary(event.currentTarget.checked)}
-              />
-              <Text size="sm" c={settings.mixWithPrimary ? undefined : 'dimmed'}>
-                {settings.mixStrength}%
-              </Text>
-            </Group>
-            <Slider
-              min={2}
-              max={20}
-              step={1}
-              value={settings.mixStrength}
-              onChange={setMixStrength}
-              label={(value) => `${value}%`}
-              thumbLabel="Primary color mix amount"
-              thumbValueText={(value) => `${value}%`}
-              disabled={!settings.mixWithPrimary}
-            />
-          </Stack>
+          <Stack gap={0}>
+            <SettingRow label="Primary color">
+              <div className={classes.swatches}>{swatches}</div>
+            </SettingRow>
 
-          <SettingRow label="Primary color">
-            <div className={classes.swatches}>{swatches}</div>
-          </SettingRow>
+            <Collapse expanded={settings.primaryColor !== 'neutral'}>
+              <Stack gap={6} pt="md">
+                <Group justify="space-between" wrap="nowrap">
+                  <Switch
+                    size="sm"
+                    label="Mix with primary color"
+                    checked={settings.mixWithPrimary}
+                    onChange={(event) => setMixWithPrimary(event.currentTarget.checked)}
+                  />
+                  <Text size="sm" c={settings.mixWithPrimary ? undefined : 'dimmed'}>
+                    {settings.mixStrength}%
+                  </Text>
+                </Group>
+                <Slider
+                  min={2}
+                  max={20}
+                  step={1}
+                  value={settings.mixStrength}
+                  onChange={setMixStrength}
+                  label={(value) => `${value}%`}
+                  thumbLabel="Primary color mix amount"
+                  thumbValueText={(value) => `${value}%`}
+                  disabled={!settings.mixWithPrimary}
+                />
+              </Stack>
+            </Collapse>
+          </Stack>
 
           <Divider />
 

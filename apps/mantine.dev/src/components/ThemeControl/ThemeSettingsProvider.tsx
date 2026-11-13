@@ -27,6 +27,10 @@ export function ThemeSettingsProvider({ theme, children }: ThemeSettingsProvider
     () => ({
       ...DEFAULT_THEME_SETTINGS,
       ...storedSettings,
+      primaryColor:
+        storedSettings.primaryColor === 'adaptive'
+          ? 'neutral'
+          : (storedSettings.primaryColor ?? DEFAULT_THEME_SETTINGS.primaryColor),
       neutralTint:
         storedSettings.neutralTint ?? storedSettings.darkTint ?? DEFAULT_THEME_SETTINGS.neutralTint,
       mixStrength: clamp(storedSettings.mixStrength ?? DEFAULT_THEME_SETTINGS.mixStrength, 2, 20),

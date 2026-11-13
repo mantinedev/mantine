@@ -8,10 +8,8 @@ export default Layout(MDX_DATA.Colors);
 
 # Colors
 
-Mantine's default theme includes 14 color palettes, each with 10 shades. In v10 all default
-palettes were re-derived in the [OKLCH](https://oklch.com/) color space on a shared
-perceptual-lightness ramp: every shade index has the same perceived brightness across all hues,
-so filled buttons and other colored controls look visually consistent regardless of color.
+Mantine includes 14 color palettes with 10 shades each, plus the scheme-aware [neutral color](#neutral-color).
+The palettes use [OKLCH](https://oklch.com/) with shared lightness values, so colored controls have consistent brightness across hues.
 
 Colors are exposed on the [theme object](/theming/theme-object) as an array of strings.
 You can access a color shade by color name and index (0-9); colors with a larger index are darker:
@@ -67,6 +65,32 @@ This will allow you to use them in all components that support the `color` prop,
 >
 > You can add more than 10 shades per color: these values will not be used by Mantine components with the default colors resolver,
 > but you can still reference them by index, for example, `color="blue.11"`.
+
+## Neutral color
+
+Use `color="neutral"` for black in light mode and white in dark mode.
+Hover styles and light backgrounds adjust automatically, while the `white` variant keeps black text on its white background:
+
+<Demo data={ThemingDemos.neutral} />
+
+Unlike regular palettes, neutral shades share one scheme-aware value.
+Keep the default `autoContrast: true` so filled controls use contrasting text.
+Set `neutral` as the primary color to use it throughout your app:
+
+```tsx
+import { createTheme, MantineProvider } from '@mantine/core';
+
+const theme = createTheme({
+  primaryColor: 'neutral',
+});
+
+function Demo() {
+  return <MantineProvider theme={theme}>{/* Your app */}</MantineProvider>;
+}
+```
+
+Use `--mantine-color-neutral-filled` for this color in CSS.
+Numbered `--mantine-color-neutral-0..9` variables belong to the [neutral scale](#neutral-color-ladder) instead.
 
 ## Virtual colors
 

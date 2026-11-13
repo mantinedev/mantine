@@ -50,7 +50,7 @@ function getTintedColors(
   strengthScale = 1
 ) {
   const tint = DEFAULT_THEME.colors[primaryColor]?.[6];
-  return mixWithPrimary && tint && mixStrength > 0
+  return primaryColor !== 'neutral' && mixWithPrimary && tint && mixStrength > 0
     ? mixNeutralColors(base, tint, mixStrength * strengthScale)
     : base;
 }

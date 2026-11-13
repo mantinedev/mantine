@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'Theming' };
 
+export const Demo_neutral = {
+  name: '⭐ Demo: neutral',
+  render: renderDemo(demos.neutral),
+};
+
 export const Demo_focusRing = {
   name: '⭐ Demo: focusRing',
   render: renderDemo(demos.focusRing),

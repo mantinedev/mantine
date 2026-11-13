@@ -26,3 +26,4 @@ export { luminanceThreshold } from './Theming.demo.luminanceThreshold';
 export { oklch } from './Theming.demo.oklch';
 export { virtualColors } from './Theming.demo.virtualColors';
 export { virtualColorsAutoContrast } from './Theming.demo.virtualColorsAutoContrast';
+export { neutral } from './Theming.demo.neutral';

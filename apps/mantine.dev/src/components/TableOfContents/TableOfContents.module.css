@@ -34,12 +34,9 @@
   border-bottom-right-radius: var(--mantine-radius-sm);
 
   &[data-active] {
-    border-color: var(--mantine-primary-color-5);
-    color: light-dark(var(--mantine-primary-color-8), var(--mantine-primary-color-2));
-    background-color: light-dark(
-      var(--mantine-primary-color-0),
-      alpha(var(--mantine-primary-color-6), 0.17)
-    );
+    border-color: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-light-color);
+    background-color: var(--mantine-primary-color-light);
   }
 }
 

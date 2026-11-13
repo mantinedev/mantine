@@ -42,11 +42,8 @@
   }
 
   &[data-active] {
-    color: light-dark(var(--mantine-primary-color-8), var(--mantine-primary-color-2));
-    background-color: light-dark(
-      var(--mantine-primary-color-0),
-      alpha(var(--mantine-primary-color-6), 0.17)
-    );
+    color: var(--mantine-primary-color-light-color);
+    background-color: var(--mantine-primary-color-light);
   }
 
   @mixin smaller-than $docs-mdx-breakpoint {
