@@ -3,6 +3,7 @@ export { TwitterIcon } from './TwitterIcon';
 export { XIcon } from './XIcon';
 export { GithubIcon } from './GithubIcon';
 export { NpmIcon } from './NpmIcon';
+export { PnpmIcon } from './PnpmIcon';
 export { YarnIcon } from './YarnIcon';
 export { TypeScriptIcon } from './TypeScriptIcon';
 export { TypeScriptCircleIcon } from './TypeScriptCircleIcon';
