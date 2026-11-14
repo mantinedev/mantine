@@ -84,7 +84,7 @@ interface HomePageShowcaseProps {
   /** Side of the section the content is placed on, `'start'` by default */
   contentPosition?: 'start' | 'end';
 
-  /** Determines whether rows scroll, `true` by default. Static rows are offset by half a card. */
+  /** Determines whether rows scroll continuously, `true` by default. Static rows are offset by half a card and drift with page scroll instead. */
   animated?: boolean;
 
   /** Section content displayed over the images */

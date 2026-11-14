@@ -6,6 +6,7 @@
   position: relative;
   min-height: calc((var(--marquee-card-width) * 9 / 16 * 2 + var(--marquee-gap)) * 0.8);
   overflow: hidden;
+  view-timeline: --showcase;
   background-color: var(--mantine-color-body);
 
   @mixin smaller-than $mantine-breakpoint-lg {
@@ -99,10 +100,23 @@
 
   .marquee[data-static] & {
     animation: none;
+
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: showcase-drift linear both;
+        animation-timeline: --showcase;
+        animation-range: cover;
+
+        @mixin rtl {
+          animation-name: showcase-drift-rtl;
+        }
+      }
+    }
   }
 
   .marquee[data-static][data-reverse] & {
     margin-inline-start: calc(var(--marquee-card-width) / -2);
+    animation-direction: reverse;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -139,6 +153,18 @@
 
   to {
     transform: translate3d(50%, 0, 0);
+  }
+}
+
+@keyframes showcase-drift {
+  from {
+    transform: translate3d(calc(var(--marquee-card-width) / -3), 0, 0);
+  }
+}
+
+@keyframes showcase-drift-rtl {
+  from {
+    transform: translate3d(calc(var(--marquee-card-width) / 3), 0, 0);
   }
 }
 
