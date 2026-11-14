@@ -59,7 +59,7 @@ export function DiscordCard() {
       className={classes.discord}
       href={meta.discordLink}
       title="Chat on Discord"
-      description="Join a community of 10,000+ developers to ask questions, share feedback and explore upcoming features"
+      description="Join a community of 12,000+ developers to ask questions, share feedback and explore upcoming features"
     />
   );
 }

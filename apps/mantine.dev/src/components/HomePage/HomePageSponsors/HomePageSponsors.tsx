@@ -9,7 +9,7 @@ export function HomePageSponsors() {
       href={item.url}
       target="_blank"
       rel="noreferrer"
-      aria-label={`Mantine is sponsored by ${item.name} 💋`}
+      aria-label={`Mantine is sponsored by ${item.name}`}
       className={classes.sponsor}
       key={item.name}
     >

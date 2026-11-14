@@ -2,7 +2,6 @@
   padding-block: var(--hp-block-spacing);
 }
 
-.description {
-  max-width: 1000px;
+.learnMore {
   margin-bottom: var(--mantine-spacing-xl);
 }

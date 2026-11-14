@@ -1,5 +1,5 @@
 .root {
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-9));
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
   padding-block: var(--hp-block-spacing);
 }
 
@@ -25,7 +25,7 @@
 }
 
 .review {
-  background-color: var(--mantine-color-body);
+  background-color: var(--mantine-color-surface-panel);
   padding: var(--mantine-spacing-lg);
   border-radius: var(--mantine-radius-lg);
   border: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));

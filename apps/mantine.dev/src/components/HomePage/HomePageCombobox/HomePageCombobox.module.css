@@ -2,10 +2,6 @@
   padding-block: var(--hp-block-spacing);
 }
 
-.description {
-  max-width: 840px;
-}
-
 .grid {
   margin-top: var(--mantine-spacing-xl);
 }
@@ -38,7 +34,7 @@
   flex-direction: column;
   justify-content: center;
   padding: var(--mantine-spacing-lg);
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-9));
+  background-color: var(--mantine-color-surface-muted);
   border-bottom-left-radius: calc(var(--mantine-radius-lg) - 1px);
   border-bottom-right-radius: calc(var(--mantine-radius-lg) - 1px);
 }
@@ -49,9 +45,4 @@
   gap: 5px;
   font-size: var(--mantine-font-size-xs);
   margin-top: 5px;
-  opacity: 0.85;
-
-  @mixin hover {
-    opacity: 1;
-  }
 }

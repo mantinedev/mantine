@@ -55,7 +55,7 @@ export function HomePageExtensions() {
       <HomePageContainer>
         <HomePageTitle order={2}>Extensions</HomePageTitle>
 
-        <HomePageDescription className={classes.description}>
+        <HomePageDescription>
           Extensions are additional packages that provide extra functionality to Mantine, such as
           rich text editor, notifications system, charts, modals manager and more. They are built to
           be easily integrated into your application and provide a seamless experience.

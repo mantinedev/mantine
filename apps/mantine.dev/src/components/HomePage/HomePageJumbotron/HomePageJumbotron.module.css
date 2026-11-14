@@ -14,7 +14,7 @@
   position: relative;
   overflow: hidden;
 
-  @mixin smaller-than $mantine-breakpoint-md {
+  @mixin smaller-than $mantine-breakpoint-lg {
     height: auto;
   }
 }
@@ -24,7 +24,7 @@
   padding-top: 200px;
   padding-bottom: var(--hp-block-spacing);
 
-  @mixin smaller-than $mantine-breakpoint-md {
+  @mixin smaller-than $mantine-breakpoint-lg {
     padding-top: 80px;
   }
 }
@@ -46,7 +46,7 @@
     animation: none;
   }
 
-  @mixin smaller-than $mantine-breakpoint-md {
+  @mixin smaller-than $mantine-breakpoint-lg {
     display: none;
   }
 }
