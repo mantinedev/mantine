@@ -3,6 +3,28 @@
 A collection of [Claude Code skills](https://docs.anthropic.com/en/docs/claude-code/skills) for building with [Mantine](https://mantine.dev/).
 Compatible with other agents as well via [skills.sh](https://skills.sh/).
 
+## Claude Code Plugin
+
+The `mantine` plugin installs every skill below together with the [Mantine MCP server](https://mantine.dev/guides/llms/#mcp-server), which lets the agent search and read the Mantine documentation. Run in Claude Code:
+
+```
+/plugin install mantine --marketplace mantinedev/skills
+```
+
+On Claude Code versions before 2.1.275, add the marketplace first:
+
+```
+/plugin marketplace add mantinedev/skills
+/plugin install mantine@mantine
+```
+
+- The MCP server runs with `npx` and needs Node.js 22 or later.
+- Skills load automatically when a task matches them. To call one by name, prefix it with the plugin name: `/mantine:mantine-form`.
+- If you installed the skills with `npx skills add` or the server with `claude mcp add mantine`, remove them, or Claude Code loads both copies.
+- Plugins from this marketplace do not update automatically. Run `/plugin`, open Marketplaces and enable auto-update for `mantine`, or update by hand with `claude plugin update mantine@mantine`.
+
+The same plugin installs in Codex, GitHub Copilot CLI and Qwen Code. Commands for these and other agents are in the [Get started with agents](https://mantine.dev/getting-started/#get-started-with-agents) section of the Mantine documentation.
+
 ## Available Skills
 
 ### `mantine-combobox`
@@ -168,3 +190,6 @@ This folder is the source of truth for the skills. The public repository [mantin
 - Skills target the version on the current branch. Keep a short `9.x:` note only where the behaviour differs, so the skill still works for users on the previous major.
 - Validate changes with example prompts from this README in a clean project that has only the skill installed, then review the output.
 - The folder name `skills/` is not read by Claude Code (`.claude/skills/`) or Codex (`.codex/skills/`, `.agents/skills/`), so the skills are not loaded automatically while working on this repository.
+- Scripts are referenced as `${CLAUDE_SKILL_DIR}/scripts/...` in `SKILL.md` (Claude Code substitutes the skill's folder, other agents are told what it means) and as `<skill folder>/scripts/...` in reference files. A bare `scripts/...` path breaks when the skill is installed as a plugin, because the agent runs scripts from the project directory.
+- The mirror is also a Claude Code plugin and its marketplace. Sync: skill folders go to `skills/` in the mirror; this README without the Maintainers section, `.claude-plugin/` and `.mcp.json` go to the mirror root. Validate with `claude plugin validate <mirror path>`. `plugin.json` has no `version` on purpose, so installed plugins follow the mirror's latest commit.
+- The MCP server is declared twice with the same name, in `plugin.json` (`mcpServers`) and in `.mcp.json`: Qwen Code reads only the first when it installs the plugin from the marketplace, VS Code reads only the second. Claude Code and Codex start one server. Codex, GitHub Copilot and Qwen Code install the same plugin, so keep it in the Claude Code plugin format they all read.
