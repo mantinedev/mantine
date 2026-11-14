@@ -1,5 +1,6 @@
 import { DocsFooter } from '../DocsFooter';
 import { Shell } from '../Shell';
+import { HomePageBuiltWith } from './HomePageBuiltWith/HomePageBuiltWith';
 import { HomePageCombobox } from './HomePageCombobox/HomePageCombobox';
 import { HomePageCommunity } from './HomePageCommunity/HomePageCommunity';
 import { HomePageComponents } from './HomePageComponents/HomePageComponents';
@@ -29,6 +30,7 @@ export function HomePage() {
         <HomePageCombobox />
         <HomePageExtensions />
         <HomePageForm />
+        <HomePageBuiltWith />
         <HomePageCommunity />
         <HomePageJoin />
         <HomePageGetStarted />
