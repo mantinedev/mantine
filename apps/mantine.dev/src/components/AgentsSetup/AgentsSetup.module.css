@@ -59,6 +59,7 @@
 
 .logo {
   flex-shrink: 0;
+  color: var(--mantine-color-bright);
 }
 
 .name {
