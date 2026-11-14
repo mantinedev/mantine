@@ -6,6 +6,7 @@
 
   --hp-column-max-width: calc(50vw - calc(var(--mantine-spacing-lg) / 2));
   --hp-block-spacing: 120px;
+  --hp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   @mixin smaller-than $mantine-breakpoint-md {
     --hp-column-max-width: calc(100vw - 48px);

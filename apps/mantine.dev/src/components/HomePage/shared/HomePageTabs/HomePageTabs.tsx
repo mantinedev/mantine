@@ -8,6 +8,7 @@ interface HomePageTabsProps {
 
 export function HomePageTabs({ data }: HomePageTabsProps) {
   const [selected, setSelected] = useState(data[0]);
+  const [switched, setSwitched] = useState(false);
   const [listRef, setListRef] = useState<HTMLDivElement | null>(null);
   const [controlsRefs, setControlsRefs] = useState<Record<string, HTMLButtonElement | null>>({});
 
@@ -16,10 +17,17 @@ export function HomePageTabs({ data }: HomePageTabsProps) {
     setControlsRefs(controlsRefs);
   };
 
+  const handleSelect = (item: HomePageTabsProps['data'][number]) => {
+    if (item.value !== selected.value) {
+      setSelected(item);
+      setSwitched(true);
+    }
+  };
+
   const items = data.map((item) => (
     <UnstyledButton
       key={item.value}
-      onClick={() => setSelected(item)}
+      onClick={() => handleSelect(item)}
       ref={setControlRef(item.value)}
       className={classes.control}
       mod={{ active: selected.value === item.value }}
@@ -38,7 +46,9 @@ export function HomePageTabs({ data }: HomePageTabsProps) {
           className={classes.indicator}
         />
       </div>
-      <div className={classes.content}>{selected.content}</div>
+      <div key={selected.value} className={classes.content} data-switched={switched || undefined}>
+        {selected.content}
+      </div>
     </div>
   );
 }

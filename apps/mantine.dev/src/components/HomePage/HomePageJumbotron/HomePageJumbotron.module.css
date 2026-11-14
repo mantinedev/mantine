@@ -39,7 +39,12 @@
   top: 0;
   background-repeat: repeat-y;
   transform-origin: top right;
+  transform: rotate(2deg);
   animation: slide 120s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 
   @mixin smaller-than $mantine-breakpoint-md {
     display: none;
@@ -74,12 +79,16 @@
   border-bottom: 3px solid transparent;
 
   transition:
-    box-shadow 100ms ease,
-    transform 100ms ease;
+    box-shadow 160ms var(--hp-ease-out),
+    transform 160ms var(--hp-ease-out);
 
   @mixin hover {
     box-shadow: var(--mantine-shadow-md);
     transform: translateY(-1px) scale(1.01);
+  }
+
+  &:active {
+    transform: scale(0.97);
   }
 
   &[data-get-started] {

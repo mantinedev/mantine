@@ -10,10 +10,14 @@
   padding: var(--mantine-spacing-xl);
   padding-inline-end: 80px;
   text-decoration: none;
-  transition: transform 200ms ease;
+  transition: transform 160ms var(--hp-ease-out);
 
   @mixin hover {
     transform: scale(1.005);
+  }
+
+  &:active {
+    transform: scale(0.99);
   }
 }
 
