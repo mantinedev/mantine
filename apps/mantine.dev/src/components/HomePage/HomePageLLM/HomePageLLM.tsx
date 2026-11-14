@@ -1,68 +1,93 @@
-import { BrainIcon, FileTextIcon, PlugIcon, PuzzlePieceIcon } from '@phosphor-icons/react';
-import { SimpleGrid } from '@mantine/core';
-import { HomePageContainer } from '../shared/HomePageContainer/HomePageContainer';
-import { HomePageDescription } from '../shared/HomePageDescription/HomePageDescription';
+import Link from 'next/link';
+import { ArrowUpRightIcon } from '@phosphor-icons/react';
+import { Button, Text } from '@mantine/core';
 import {
-  HomePageFeatures,
-  HomePageFeaturesData,
-} from '../shared/HomePageFeatures/HomePageFeatures';
-import { HomePageLearnMore } from '../shared/HomePageLearnMore/HomePageLearnMore';
+  ClaudeIcon,
+  CodexIcon,
+  GitHubCopilotIcon,
+  KimiIcon,
+  QwenIcon,
+} from '@/components/AgentsSetup/AgentIcons';
+import { HomePageDescription } from '../shared/HomePageDescription/HomePageDescription';
+import { HomePageShowcase } from '../shared/HomePageShowcase/HomePageShowcase';
 import { HomePageTitle } from '../shared/HomePageTitle/HomePageTitle';
-import { HomePageLLMDemo } from './HomePageLLMDemo';
 import classes from './HomePageLLM.module.css';
 
-const features: HomePageFeaturesData = [
-  {
-    icon: PuzzlePieceIcon,
-    title: 'Claude Code plugin',
-    description:
-      'One command adds all Mantine skills and the MCP server to Claude Code – forms, data grids, calendars, theming, and more',
-  },
-  {
-    icon: FileTextIcon,
-    title: 'LLM documentation',
-    description:
-      'llms.txt and llms-full.txt files follow the LLMs.txt standard – use them with Cursor, Windsurf, ChatGPT, Claude, and other AI tools',
-  },
-  {
-    icon: BrainIcon,
-    title: 'Skills for AI agents',
-    description:
-      'Install Mantine skills for complex tasks like building forms, custom components, and combobox-based inputs',
-  },
-  {
-    icon: PlugIcon,
-    title: 'MCP server',
-    description:
-      'Use @mantine/mcp-server to give AI agents direct access to component docs, props, and search across the entire library',
-  },
+const AI_EXAMPLES_URL = 'https://ai.mantine.dev';
+
+const rows = [
+  [
+    'mantine-calendar-training-activity',
+    'mantine-data-grid-orders-table',
+    'mantine-theming-magazine-article',
+    'mantine-schedule-content-calendar',
+    'mantine-schedule-shift-rota',
+  ],
+  [
+    'mantine-theming-ai-trip-planner',
+    'mantine-theming-roastery-orders',
+    'mantine-schedule-clinic-appointments',
+    'mantine-data-grid-budget-report',
+    'mantine-calendar-night-booking',
+  ],
+];
+
+const agents = [
+  { name: 'Claude Code', icon: ClaudeIcon },
+  { name: 'Codex', icon: CodexIcon },
+  { name: 'GitHub Copilot', icon: GitHubCopilotIcon },
+  { name: 'Qwen Code', icon: QwenIcon },
+  { name: 'Kimi Code', icon: KimiIcon },
 ];
 
 export function HomePageLLM() {
-  return (
-    <section className={classes.root}>
-      <HomePageContainer>
-        <SimpleGrid cols={{ md: 2 }} spacing={50} verticalSpacing={30}>
-          <div className={classes.column}>
-            <div className={classes.main}>
-              <HomePageTitle order={2}>Built for the AI-assisted workflow</HomePageTitle>
-              <HomePageDescription className={classes.description}>
-                LLM-optimized docs, agent skills for complex tasks, and an MCP server for direct API
-                access — Mantine is designed to work with Cursor, Claude Code, Windsurf, and every
-                AI coding tool you already use.
-              </HomePageDescription>
-              <HomePageLearnMore href="/guides/llms/">
-                Learn more about LLM integrations
-              </HomePageLearnMore>
+  const agentItems = agents.map(({ name, icon: Icon }) => (
+    <div key={name} className={classes.agent}>
+      <Icon size={22} />
+      <span>{name}</span>
+    </div>
+  ));
 
-              <HomePageFeatures data={features} />
-            </div>
-          </div>
-          <div className={classes.column}>
-            <HomePageLLMDemo />
-          </div>
-        </SimpleGrid>
-      </HomePageContainer>
-    </section>
+  return (
+    <HomePageShowcase
+      rows={rows}
+      animated={false}
+      contentPosition="end"
+      getImageSrc={(image, colorScheme) => `/assets/ai-examples/${image}-${colorScheme}.webp`}
+    >
+      <HomePageTitle order={2}>Built for AI coding agents</HomePageTitle>
+      <HomePageDescription className={classes.description}>
+        Mantine skills teach your agent to build forms, data grids, calendars, schedules and themes
+        with Mantine, and the MCP server gives it the current documentation instead of outdated
+        training data. Every app in the background was built by an agent with these skills.
+      </HomePageDescription>
+
+      <div className={classes.agents}>
+        <Text className={classes.agentsLabel}>Works with</Text>
+        <div className={classes.agentsList}>{agentItems}</div>
+      </div>
+
+      <div className={classes.actions}>
+        <Button
+          component={Link}
+          href="/getting-started/#get-started-with-agents"
+          size="lg"
+          radius="md"
+          className={classes.primaryAction}
+        >
+          Set up your agent
+        </Button>
+        <Button
+          component="a"
+          href={`${AI_EXAMPLES_URL}/`}
+          size="lg"
+          radius="md"
+          variant="default"
+          rightSection={<ArrowUpRightIcon size={20} />}
+        >
+          Browse AI examples
+        </Button>
+      </div>
+    </HomePageShowcase>
   );
 }

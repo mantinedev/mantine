@@ -22,8 +22,8 @@ export function HomePage() {
         <HomePageJumbotron />
         <HomePageSponsors />
         <HomePageLLM />
-        <HomePageThemes />
         <HomePageComponents />
+        <HomePageThemes />
         <HomePageHooks />
         <HomePageStyles />
         <HomePageCombobox />
