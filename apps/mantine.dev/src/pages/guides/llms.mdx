@@ -9,9 +9,41 @@ export default Layout(MDX_DATA.LLMDocumentation);
 Mantine provides [llms.txt documentation](#documentation) and an [MCP server](#mcp-server)
 to help AI coding tools find accurate library information.
 
-For task-specific guidance, install [skills](#skills).
+For task-specific guidance, install [skills](#skills). In Claude Code, the
+[Mantine plugin](#claude-code-plugin) installs the MCP server and all skills in one step.
 
 Browse applications built with these tools in the [AI examples](https://ai.mantine.dev/).
+
+## Claude Code plugin
+
+If you use Claude Code, install the Mantine plugin. It adds all Mantine [skills](#skills) and the
+[MCP server](#mcp-server) in one step:
+
+```bash
+claude plugin install mantine --marketplace mantinedev/skills
+```
+
+In a running Claude Code session, use `/plugin install mantine --marketplace mantinedev/skills`
+instead. Claude Code versions before 2.1.275 do not support `--marketplace`, add the marketplace
+first:
+
+```bash
+claude plugin marketplace add mantinedev/skills
+claude plugin install mantine@mantine
+```
+
+- Skills load automatically when a task matches them. To call a skill by name, prefix it with the
+  plugin name: `/mantine:mantine-form`.
+- The MCP server runs with `npx` and requires Node.js 22 or later.
+- If you have already installed the skills with `npx skills add` or the server with
+  `claude mcp add mantine`, remove them, otherwise Claude Code loads both copies.
+- Plugin updates are not installed automatically. Run `/plugin`, open Marketplaces and enable
+  auto-update for `mantine`, or update manually with `claude plugin update mantine@mantine`.
+
+Codex, GitHub Copilot CLI and Qwen Code install the same plugin, see
+[Get started with agents](/getting-started/#get-started-with-agents) for their commands.
+Other AI tools, such as Cursor, use the [MCP server](#mcp-server) and [skills](#skills)
+separately.
 
 ## Documentation
 
@@ -99,6 +131,8 @@ The server can be configured with environment variables:
 
 ### Claude Code
 
+The [Claude Code plugin](#claude-code-plugin) includes the MCP server. To add only the server, run:
+
 ```bash
 claude mcp add mantine -- npx -y @mantine/mcp-server
 ```
@@ -145,17 +179,22 @@ If the client supports custom MCP servers, use `npx` as the command and
 Skills give an AI coding agent task-specific Mantine guidance. The following skills are available
 in [mantinedev/skills](https://github.com/mantinedev/skills):
 
-- `mantine-combobox` – build searchable pickers, autocomplete and multiselect inputs with custom options and filtering.
+- `mantine-ui` – choose components, variants, text hierarchy and spacing, then check the result against the Mantine look.
+- `mantine-theming` – create or apply a theme from themes.mantine.dev presets, palettes, fonts and shadows.
 - `mantine-form` – build forms with validation, nested fields, dynamic lists and reusable form components.
+- `mantine-combobox` – build searchable pickers, autocomplete and multiselect inputs with custom options and filtering.
+- `mantine-data-grid` – build data tables with sorting, filtering, pagination, row selection and inline editing.
+- `mantine-calendar` – build custom calendars and date pickers with per-day content and custom selection rules.
+- `mantine-schedule` – build day, week, month and resource calendars with drag-and-drop events.
 - `mantine-custom-components` – create components with Mantine factory APIs, Styles API and theme defaults.
+- `mantine-testing` – write component tests for Mantine interfaces with React Testing Library.
 
-The [AI examples](https://ai.mantine.dev/) also show applications built for calendar, schedule,
-data grid and theming tasks. They are code references; those skills are not yet available to
-install from the public skills repository.
+The [AI examples](https://ai.mantine.dev/) show applications built with these skills.
 
 ### Install skills
 
-From your project directory, install all published skills with the [skills CLI](https://skills.sh/):
+In Claude Code, the [Mantine plugin](#claude-code-plugin) installs all skills. For other agents,
+install all skills from your project directory with the [skills CLI](https://skills.sh/):
 
 ```bash
 npx skills add mantinedev/skills

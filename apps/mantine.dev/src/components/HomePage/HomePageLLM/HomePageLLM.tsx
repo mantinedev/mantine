@@ -1,4 +1,4 @@
-import { BookOpenTextIcon, BrainIcon, FileTextIcon, PlugIcon } from '@phosphor-icons/react';
+import { BrainIcon, FileTextIcon, PlugIcon, PuzzlePieceIcon } from '@phosphor-icons/react';
 import { SimpleGrid } from '@mantine/core';
 import { HomePageContainer } from '../shared/HomePageContainer/HomePageContainer';
 import { HomePageDescription } from '../shared/HomePageDescription/HomePageDescription';
@@ -12,6 +12,12 @@ import { HomePageLLMDemo } from './HomePageLLMDemo';
 import classes from './HomePageLLM.module.css';
 
 const features: HomePageFeaturesData = [
+  {
+    icon: PuzzlePieceIcon,
+    title: 'Claude Code plugin',
+    description:
+      'One command adds all Mantine skills and the MCP server to Claude Code – forms, data grids, calendars, theming, and more',
+  },
   {
     icon: FileTextIcon,
     title: 'LLM documentation',
@@ -29,12 +35,6 @@ const features: HomePageFeaturesData = [
     title: 'MCP server',
     description:
       'Use @mantine/mcp-server to give AI agents direct access to component docs, props, and search across the entire library',
-  },
-  {
-    icon: BookOpenTextIcon,
-    title: 'Always up to date',
-    description:
-      'LLM documentation is regenerated with every release – AI tools always have access to the latest API and examples',
   },
 ];
 

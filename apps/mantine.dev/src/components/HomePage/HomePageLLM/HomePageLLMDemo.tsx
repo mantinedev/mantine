@@ -2,6 +2,16 @@ import { MdxCodeHighlight } from '@/components/MdxProvider';
 import { HomePageTabs } from '../shared/HomePageTabs/HomePageTabs';
 import classes from './HomePageLLM.module.css';
 
+const pluginCode = `# Claude Code plugin: all Mantine
+# skills and the MCP server
+claude plugin install mantine \\
+  --marketplace mantinedev/skills
+
+# Skills load when a task matches:
+# "Build an orders table with
+#  server-side sorting, a status
+#  filter and pagination"`;
+
 const llmsTxtCode = `# Reference Mantine docs in Cursor
 @Docs https://mantine.dev/llms.txt
 
@@ -12,13 +22,12 @@ curl -o mantine-docs.txt https://mantine.dev/llms-full.txt
 "Using Mantine, how do I create a dark mode toggle?
 Reference: https://mantine.dev/llms.txt"`;
 
-const skillsCode = `# Install Mantine skills for AI agents
-npx skills add https://github.com/mantinedev/skills \\
-  --skill mantine-combobox
-npx skills add https://github.com/mantinedev/skills \\
+const skillsCode = `# Install all Mantine skills for AI agents
+npx skills add mantinedev/skills
+
+# Or install one skill
+npx skills add mantinedev/skills \\
   --skill mantine-form
-npx skills add https://github.com/mantinedev/skills \\
-  --skill mantine-custom-components
 
 # Use in your AI prompt:
 # "Use $mantine-form and build a profile
@@ -41,6 +50,11 @@ const mcpCode = `// Add to your MCP client configuration
 // - search_docs`;
 
 const tabsData = [
+  {
+    label: 'Claude Code',
+    value: 'claude-code',
+    content: <MdxCodeHighlight code={pluginCode} language="bash" className={classes.code} />,
+  },
   {
     label: 'Documentation',
     value: 'docs',

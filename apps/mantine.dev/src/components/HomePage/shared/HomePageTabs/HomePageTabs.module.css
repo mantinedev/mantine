@@ -1,5 +1,6 @@
 .controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
   position: relative;
 }
@@ -14,6 +15,7 @@
     background-color 100ms ease;
   font-weight: 600;
   border-radius: var(--mantine-radius-md);
+  white-space: nowrap;
 
   &[data-active] {
     color: var(--mantine-primary-color-contrast);
