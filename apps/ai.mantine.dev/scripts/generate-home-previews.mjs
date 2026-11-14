@@ -13,7 +13,7 @@ const OUTPUT_SIZE = { width: 1440, height: 810 };
 const EMBEDDED_SKILLS = new Set(['mantine-theming']);
 
 const HOMEPAGE_EXAMPLES = [
-  'mantine-calendar/training-activity',
+  'mantine-theming/conference-landing',
   'mantine-data-grid/orders-table',
   'mantine-theming/magazine-article',
   'mantine-schedule/content-calendar',

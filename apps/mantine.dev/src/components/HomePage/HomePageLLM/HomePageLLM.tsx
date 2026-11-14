@@ -17,7 +17,7 @@ const AI_EXAMPLES_URL = 'https://ai.mantine.dev';
 
 const rows = [
   [
-    'mantine-calendar-training-activity',
+    'mantine-theming-conference-landing',
     'mantine-data-grid-orders-table',
     'mantine-theming-magazine-article',
     'mantine-schedule-content-calendar',
