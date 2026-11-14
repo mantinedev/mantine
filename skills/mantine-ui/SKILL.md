@@ -19,8 +19,8 @@ of the UI. Two steps at the end are not optional: the checker and the review pas
 ## Before you hand back
 
 1. **Run the checker** from the project root and fix what it reports:
-   `node <this skill's folder>/scripts/check.mjs src` (in a project with skills installed under
-   `.claude/skills`: `node .claude/skills/mantine-ui/scripts/check.mjs src`). It reads the code
+   `node ${CLAUDE_SKILL_DIR}/scripts/check.mjs src`, where `${CLAUDE_SKILL_DIR}` is this skill's
+   folder, the folder this `SKILL.md` was loaded from. It reads the code
    for the rules that can be checked mechanically. Fix every error and every warning that
    applies, then run it again.
 2. **Do the review pass** in [references/review.md](references/review.md): screenshots of every

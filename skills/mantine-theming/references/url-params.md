@@ -43,15 +43,15 @@ Every parameter is optional; an omitted parameter keeps the preset's value.
     `<name>-dark` palettes and `<name>: virtualColor({ name, light: '<name>-light', dark: '<name>-dark' })`.
   - Example: `colors=brand:%23176d75&primary=brand`; with a dark scheme variant:
     `colors=brand:%23176d75:a.97.40.10.55.0:a.97.40.10.55.0:%235ce1d1`.
-  - By hand: `node scripts/generate-palette.mjs --url '<link>'` prints the exact palettes and
-    lists the entries the editor ignores, see [Color workflow](colors.md).
+  - By hand: `node <skill folder>/scripts/generate-palette.mjs --url '<link>'` prints the exact
+    palettes and lists the entries the editor ignores, see [Color workflow](colors.md).
 - `shade-light`, `shade-dark`: `primaryShade.light` and `primaryShade.dark`, 0-9. For a custom
   primary color, the default is the palette's base shade (the script prints it and warns when it
   is outside 5-7).
 - `gray`, `dark`: the `gray` and `dark` neutral palettes. `preset` (the preset's own, same as
   omitted), `default`, `warm`, `cold`, a base color (hex or `oklch(L C H)`) that tints the
   default ramp, or `custom-<n>` for the n-th ramp in `gray-custom` / `dark-custom`. By hand:
-  `node scripts/generate-palette.mjs --url '<link>'` prints them under `neutrals`.
+  `node <skill folder>/scripts/generate-palette.mjs --url '<link>'` prints them under `neutrals`.
 - `gray-custom`, `dark-custom`: ramps typed in by the user, `<name>:<ten hex shades>` separated by
   `~`. By hand: the ten shades are the palette.
 - `white`, `black`: hex, `theme.white` and `theme.black`.
@@ -93,7 +93,7 @@ generated ones. Without them the preset's shadows stay.
 ## Colors generator
 
 `/colors-generator/?color=...` builds one color. By hand:
-`node scripts/generate-palette.mjs --url '<link>'` reproduces it exactly.
+`node <skill folder>/scripts/generate-palette.mjs --url '<link>'` reproduces it exactly.
 
 - `color`: the base color, hex without `#` (`176d75`) or any CSS color. Default `5474b4`.
 - `name`: the key in `theme.colors`. Without it the page suggests a name from the color; the
@@ -155,5 +155,5 @@ Generator presets, for `--preset`: `subtle`, `soft`, `crisp`, `floating`, `layer
 `directional`, `tinted` (primary color). The Default preset is Mantine's own shadows: remove
 `theme.shadows` instead.
 
-By hand: `node scripts/generate-shadows.mjs --url '<link>'`, or `--preset soft`, or settings
-(`--strength 12 --size 125 --layers 3 --color primary`). It prints `theme.shadows`.
+By hand: `node <skill folder>/scripts/generate-shadows.mjs --url '<link>'`, or `--preset soft`, or
+settings (`--strength 12 --size 125 --layers 3 --color primary`). It prints `theme.shadows`.

@@ -29,6 +29,10 @@ parts silently.
 No Mantine in the app: tell the user. Set Mantine up (https://mantine.dev/getting-started/) only
 when they ask, then continue.
 
+The scripts are in `${CLAUDE_SKILL_DIR}/scripts/`, where `${CLAUDE_SKILL_DIR}` is this skill's
+folder, the folder this `SKILL.md` was loaded from (the reference files write it as
+`<skill folder>`). Run them from the project directory, not from the skill folder.
+
 ## 1. Read the request
 
 - **A prompt copied from the site** ("Apply a Mantine theme", "Add ... color to the Mantine
@@ -98,9 +102,10 @@ When the user describes the look instead of sharing a link, decide the values an
    `headings-font`, weights, `spacing`, `radius`, `font-size`, `default-radius`, shadows. The link
    `https://themes.mantine.dev/?preset=<id>&<parameters>` is the spec the scripts read and a
    preview the user can open and tweak. Offer it; do not wait for it.
-4. **Generate.** `node scripts/generate-palette.mjs --url '<link>'` for palettes, primary shade
-   and gray and dark ramps; `node scripts/generate-shadows.mjs --url '<link>'` (or
-   `--preset <name>`) for shadows. Fonts, weights and sizes by hand, as described in
+4. **Generate.** `node ${CLAUDE_SKILL_DIR}/scripts/generate-palette.mjs --url '<link>'` for
+   palettes, primary shade and gray and dark ramps;
+   `node ${CLAUDE_SKILL_DIR}/scripts/generate-shadows.mjs --url '<link>'` (or `--preset <name>`)
+   for shadows. Fonts, weights and sizes by hand, as described in
    [URL parameters](references/url-params.md).
 5. **Assemble.** With a preset base, take the preset source (step 2, source 3) and merge the
    values over it with `mergeThemeOverrides`. With `generic`, write `createTheme({...})` with the
@@ -217,8 +222,8 @@ When the user describes the look instead of sharing a link, decide the values an
   theme this replaces the preset's typography; say so. Files: the prompt from **Copy prompt** or
   the page's code, or build them from the link by hand
   ([Typography editor](references/url-params.md#typography-editor)). Load the fonts as in step 4.
-- **Shadows** (`/shadows-generator/?...`): `node scripts/generate-shadows.mjs --url '<link>'`
-  prints `theme.shadows`; set it in the theme. Some preset resolvers set
+- **Shadows** (`/shadows-generator/?...`):
+  `node ${CLAUDE_SKILL_DIR}/scripts/generate-shadows.mjs --url '<link>'` prints `theme.shadows`; set it in the theme. Some preset resolvers set
   `--mantine-shadow-*` in the dark color scheme (Slate does); those win over `theme.shadows`, so
   remove them when the new shadows should apply in both schemes.
 

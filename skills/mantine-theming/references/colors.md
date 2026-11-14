@@ -28,9 +28,9 @@ before 10 use a different algorithm and do not match the site; the script stops 
 them. Run it from the project directory:
 
 ```sh
-node /path/to/mantine-theming/scripts/generate-palette.mjs --light '#176d75' --dark '#5ce1d1' --name brand
-node /path/to/mantine-theming/scripts/generate-palette.mjs --url 'https://themes.mantine.dev/colors-generator/?color=176d75&dark=true'
-node /path/to/mantine-theming/scripts/generate-palette.mjs --url 'https://themes.mantine.dev/?colors=brand:%23176d75&primary=brand&gray=warm&dark=warm'
+node <skill folder>/scripts/generate-palette.mjs --light '#176d75' --dark '#5ce1d1' --name brand
+node <skill folder>/scripts/generate-palette.mjs --url 'https://themes.mantine.dev/colors-generator/?color=176d75&dark=true'
+node <skill folder>/scripts/generate-palette.mjs --url 'https://themes.mantine.dev/?colors=brand:%23176d75&primary=brand&gray=warm&dark=warm'
 ```
 
 Output is JSON:
