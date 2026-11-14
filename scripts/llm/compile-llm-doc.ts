@@ -8,6 +8,7 @@ import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { allVersions } from '@mantinex/mantine-meta';
+import { templatePrompts } from '../../apps/mantine.dev/src/components/AgentsSetup/prompts';
 import { DEFAULT_THEME } from '../../packages/@mantine/core/src/core/MantineProvider/default-theme';
 import { defaultCssVariablesResolver } from '../../packages/@mantine/core/src/core/MantineProvider/MantineCssVariables/default-css-variables-resolver';
 import { extractCodeVariable, loadDemoCode } from '../utils/demo-loader';
@@ -693,6 +694,37 @@ class MantineLLMCompiler {
       .use(() => {
         return (tree: any) => {
           const processMdxJsxElement = (node: any, index: number | undefined, parent: any) => {
+            if (node.name === 'AgentPrompts' && parent && parent.children && index !== undefined) {
+              const promptNodes = templatePrompts.flatMap((item) => [
+                {
+                  type: 'paragraph',
+                  children: [{ type: 'text', value: `${item.framework} prompt:` }],
+                },
+                { type: 'code', lang: 'text', value: item.prompt },
+              ]);
+              parent.children.splice(index, 1, ...promptNodes);
+              return index + promptNodes.length;
+            }
+
+            if (node.name === 'AgentsSetup' && parent && parent.children && index !== undefined) {
+              parent.children.splice(index, 1, ...node.children);
+              return index;
+            }
+
+            if (
+              node.name === 'AgentsSetupTab' &&
+              parent &&
+              parent.children &&
+              index !== undefined
+            ) {
+              const label = node.attributes?.find((attr: any) => attr.name === 'label')?.value;
+              const heading = label
+                ? [{ type: 'heading', depth: 3, children: [{ type: 'text', value: label }] }]
+                : [];
+              parent.children.splice(index, 1, ...heading, ...node.children);
+              return index;
+            }
+
             // Handle InstallScript components
             if (node.name === 'InstallScript' && node.attributes) {
               const packagesAttr = node.attributes.find((attr: any) => attr.name === 'packages');
