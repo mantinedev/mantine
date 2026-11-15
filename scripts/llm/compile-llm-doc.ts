@@ -6,9 +6,14 @@ import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 import { allVersions } from '@mantinex/mantine-meta';
-import { templatePrompts } from '../../apps/mantine.dev/src/components/AgentsSetup/prompts';
+import {
+  Framework,
+  frameworkNames,
+  getFrameworkPrompts,
+  templatePrompts,
+} from '../../apps/mantine.dev/src/components/AgentsSetup/prompts';
 import { DEFAULT_THEME } from '../../packages/@mantine/core/src/core/MantineProvider/default-theme';
 import { defaultCssVariablesResolver } from '../../packages/@mantine/core/src/core/MantineProvider/MantineCssVariables/default-css-variables-resolver';
 import { extractCodeVariable, loadDemoCode } from '../utils/demo-loader';
@@ -683,6 +688,33 @@ class MantineLLMCompiler {
     }
 
     const cleanContent = cleanedLines.join('\n');
+    const agentsSetupContent = cleanContent.includes('<AgentsSetupContent')
+      ? await fs.readFile(
+          path.join(
+            this.config.rootDir,
+            'apps/mantine.dev/src/components/AgentsSetup/AgentsSetupContent.mdx'
+          ),
+          'utf-8'
+        )
+      : '';
+
+    const getFramework = (node: any): Framework | undefined => {
+      const value = node.attributes?.find((attr: any) => attr.name === 'framework')?.value;
+      return typeof value === 'string' && Object.hasOwn(frameworkNames, value)
+        ? (value as Framework)
+        : undefined;
+    };
+
+    const getPromptNodes = (framework?: Framework) => {
+      const prompts = framework ? getFrameworkPrompts(framework) : templatePrompts;
+      return prompts.flatMap((item) => [
+        {
+          type: 'paragraph',
+          children: [{ type: 'text', value: `${item.label}:` }],
+        },
+        { type: 'code', lang: 'text', value: item.prompt },
+      ]);
+    };
 
     // Store demos we find for later processing
     const demosToInclude: Array<{ name: string; packageName?: string }> = [];
@@ -694,21 +726,47 @@ class MantineLLMCompiler {
       .use(() => {
         return (tree: any) => {
           const processMdxJsxElement = (node: any, index: number | undefined, parent: any) => {
+            if (
+              node.name === 'AgentsSetupContent' &&
+              parent &&
+              parent.children &&
+              index !== undefined
+            ) {
+              const framework = getFramework(node);
+              const sharedTree = unified()
+                .use(remarkParse)
+                .use(remarkMdx)
+                .parse(agentsSetupContent);
+              const nodes = sharedTree.children.filter((child: any) => child.type !== 'mdxjsEsm');
+              const setup = nodes.find((child: any) => child.name === 'AgentsSetup') as any;
+              setup.attributes = framework
+                ? [{ type: 'mdxJsxAttribute', name: 'framework', value: framework }]
+                : [];
+              parent.children.splice(index, 1, ...nodes);
+              return [SKIP, index];
+            }
+
             if (node.name === 'AgentPrompts' && parent && parent.children && index !== undefined) {
-              const promptNodes = templatePrompts.flatMap((item) => [
-                {
-                  type: 'paragraph',
-                  children: [{ type: 'text', value: `${item.framework} prompt:` }],
-                },
-                { type: 'code', lang: 'text', value: item.prompt },
-              ]);
+              const promptNodes = getPromptNodes(getFramework(node));
               parent.children.splice(index, 1, ...promptNodes);
-              return index + promptNodes.length;
+              return [SKIP, index + promptNodes.length];
             }
 
             if (node.name === 'AgentsSetup' && parent && parent.children && index !== undefined) {
+              const framework = getFramework(node);
+              if (framework) {
+                node.children
+                  .filter((child: any) => child.name === 'AgentsSetupTab')
+                  .forEach((child: any) => {
+                    child.attributes.push({
+                      type: 'mdxJsxAttribute',
+                      name: 'framework',
+                      value: framework,
+                    });
+                  });
+              }
               parent.children.splice(index, 1, ...node.children);
-              return index;
+              return [SKIP, index];
             }
 
             if (
@@ -721,8 +779,33 @@ class MantineLLMCompiler {
               const heading = label
                 ? [{ type: 'heading', depth: 3, children: [{ type: 'text', value: label }] }]
                 : [];
-              parent.children.splice(index, 1, ...heading, ...node.children);
-              return index;
+              const framework = getFramework(node);
+              const steps = node.children.filter((child: any) => child.name === 'Timeline.Item');
+              const stepNodes = steps.flatMap((step: any, stepIndex: number) => {
+                const title = step.attributes?.find((attr: any) => attr.name === 'title')?.value;
+                return [
+                  {
+                    type: 'heading',
+                    depth: 4,
+                    children: [{ type: 'text', value: `${stepIndex + 1}. ${title}` }],
+                  },
+                  ...step.children,
+                ];
+              });
+              const projectTitle = framework ? 'Set up your project' : 'Start a new project';
+              parent.children.splice(
+                index,
+                1,
+                ...heading,
+                ...stepNodes,
+                {
+                  type: 'heading',
+                  depth: 4,
+                  children: [{ type: 'text', value: `${steps.length + 1}. ${projectTitle}` }],
+                },
+                ...getPromptNodes(framework)
+              );
+              return [SKIP, index];
             }
 
             // Handle InstallScript components

@@ -26,7 +26,7 @@ export function TableOfContentsActions({ meta, variant = 'toc' }: TableOfContent
       const response = await fetch(llmUrl);
 
       if (!response.ok) {
-        throw new Error('Unable to load LLM documentation');
+        throw new Error('Unable to load page markdown');
       }
 
       const text = await response.text();
@@ -38,7 +38,7 @@ export function TableOfContentsActions({ meta, variant = 'toc' }: TableOfContent
       setCopied(false);
       notifications.show({
         title: 'Failed to copy',
-        message: 'Unable to copy LLM documentation. Please try again.',
+        message: 'Unable to copy page markdown. Please try again.',
         color: 'red',
       });
     } finally {
@@ -72,10 +72,10 @@ export function TableOfContentsActions({ meta, variant = 'toc' }: TableOfContent
         className={classes.action}
         onClick={handleCopy}
         disabled={copying}
-        aria-label={copied ? 'Documentation for LLM copied' : undefined}
+        aria-label={copied ? 'Page markdown copied' : undefined}
       >
         <CopyStateIcon className={classes.actionIcon} size={18} />
-        <span>Copy documentation for LLM</span>
+        <span>Copy page markdown</span>
       </UnstyledButton>
     </div>
   );

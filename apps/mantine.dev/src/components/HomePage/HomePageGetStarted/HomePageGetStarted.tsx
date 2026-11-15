@@ -17,9 +17,7 @@ export function HomePageGetStarted() {
           or using one of the available templates.
         </HomePageDescription>
 
-        <HomePageLearnMore href="/getting-started/#get-started-without-framework">
-          Get started without a framework
-        </HomePageLearnMore>
+        <HomePageLearnMore href="/getting-started/">Get started with Mantine</HomePageLearnMore>
 
         <div className={classes.guides} data-dimmed>
           <FrameworksGuides />
