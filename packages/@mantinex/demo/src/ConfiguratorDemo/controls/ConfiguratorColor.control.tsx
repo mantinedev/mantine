@@ -4,13 +4,13 @@ import {
   CheckIcon,
   ColorPicker,
   ColorSwatch,
+  DEFAULT_THEME,
   ElementProps,
   Group,
   Input,
   Popover,
   TextInput,
   UnstyledButton,
-  useMantineTheme,
 } from '@mantine/core';
 import { ColorWheelIcon } from './ColorWheelIcon';
 import { getControlLabel } from './get-control-label';
@@ -35,7 +35,6 @@ export function ConfiguratorColorControl({
   prop,
   ...others
 }: ConfiguratorColorControlProps) {
-  const theme = useMantineTheme();
   const [colorPickerColor, setColorPickerColor] = useState('#fff');
 
   const handleColorPickerChange = (color: string) => {
@@ -43,7 +42,7 @@ export function ConfiguratorColorControl({
     onChange(color);
   };
 
-  const colors = Object.keys(theme.colors)
+  const colors = Object.keys(DEFAULT_THEME.colors)
     .filter((color) => color !== 'dark' && color !== 'gray')
     .map((color) => (
       <ColorSwatch
