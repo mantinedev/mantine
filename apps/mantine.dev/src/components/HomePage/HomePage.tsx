@@ -1,6 +1,7 @@
 import { DocsFooter } from '../DocsFooter';
 import { Shell } from '../Shell';
 import { HomePageBuiltWith } from './HomePageBuiltWith/HomePageBuiltWith';
+import { HomePageColors } from './HomePageColors/HomePageColors';
 import { HomePageCombobox } from './HomePageCombobox/HomePageCombobox';
 import { HomePageCommunity } from './HomePageCommunity/HomePageCommunity';
 import { HomePageComponents } from './HomePageComponents/HomePageComponents';
@@ -24,6 +25,7 @@ export function HomePage() {
         <HomePageSponsors />
         <HomePageLLM />
         <HomePageComponents />
+        <HomePageColors />
         <HomePageThemes />
         <HomePageHooks />
         <HomePageStyles />

@@ -1,0 +1,91 @@
+.root {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-md);
+  align-content: start;
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
+  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+
+  &[data-hidden-mobile] {
+    @mixin smaller-than $mantine-breakpoint-md {
+      display: none;
+    }
+  }
+}
+
+.label {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.value {
+  margin-top: 4px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--mantine-color-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.cardTitle {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  color: var(--mantine-color-bright);
+}
+
+.trend {
+  font-weight: 600;
+  color: var(--mantine-primary-color-text);
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 84px;
+  margin-top: auto;
+  padding-top: var(--mantine-spacing-lg);
+}
+
+.bar {
+  flex: 1;
+  min-height: 8px;
+  border-radius: 4px 4px 2px 2px;
+  background-color: alpha(var(--mantine-primary-color-filled), 0.25);
+  transition: background-color 150ms ease;
+
+  &[data-current] {
+    background-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.ringLabel {
+  font-weight: 600;
+  color: var(--mantine-color-bright);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-md);
+  margin-top: auto;
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
+}
+
+.splitValue {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  color: var(--mantine-color-bright);
+  font-variant-numeric: tabular-nums;
+}
