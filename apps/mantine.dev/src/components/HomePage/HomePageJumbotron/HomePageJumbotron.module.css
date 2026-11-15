@@ -1,10 +1,10 @@
 @keyframes slide {
   0% {
-    transform: rotate(2deg) translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
 
   100% {
-    transform: rotate(2deg) translate3d(0, -2076px, 0);
+    transform: translate3d(0, -2076px, 0);
   }
 }
 
@@ -38,9 +38,7 @@
   right: -40px;
   top: 0;
   background-repeat: repeat-y;
-  transform-origin: top right;
-  transform: rotate(2deg);
-  animation: slide 120s linear infinite;
+  animation: slide 240s linear infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
