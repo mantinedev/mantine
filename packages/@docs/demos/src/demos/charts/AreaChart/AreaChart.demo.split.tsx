@@ -16,7 +16,7 @@ function Demo() {
       strokeWidth={1}
       dotProps={{ r: 2, strokeWidth: 1 }}
       activeDotProps={{ r: 3, strokeWidth: 1 }}
-      series={[{ name: 'Apples', color: 'bright' }]}
+      series={[{ name: 'Apples', color: 'neutral' }]}
     />
   );
 }
@@ -32,7 +32,7 @@ function Demo() {
       strokeWidth={1}
       dotProps={{ r: 2, strokeWidth: 1 }}
       activeDotProps={{ r: 3, strokeWidth: 1 }}
-      series={[{ name: 'Apples', color: 'bright' }]}
+      series={[{ name: 'Apples', color: 'neutral' }]}
     />
   );
 }
