@@ -34,6 +34,7 @@ export const DrawerOverlay = factory<DrawerOverlayFactory>((_props) => {
   const ctx = useDrawerContext();
   const baseCtx = useModalBaseContext();
   const transition = useOverlayTransition(transitionProps);
+  const isMounted = visible !== undefined ? visible : baseCtx.opened;
 
   const { style: overlayStyle, ...overlayStyles } = ctx.getStyles('overlay', {
     classNames,
@@ -43,15 +44,15 @@ export const DrawerOverlay = factory<DrawerOverlayFactory>((_props) => {
   });
 
   return (
-    <Transition
-      mounted={visible !== undefined ? visible : baseCtx.opened}
-      {...transition}
-      transition="fade"
-    >
+    <Transition mounted={isMounted} {...transition} transition="fade">
       {(transitionStyles) => (
         <Overlay
           fixed
-          style={[overlayStyle, transitionStyles]}
+          style={[
+            overlayStyle,
+            transitionStyles,
+            !isMounted ? { pointerEvents: 'none' } : undefined,
+          ]}
           zIndex={baseCtx.zIndex}
           unstyled={baseCtx.unstyled}
           onClick={(event) => {

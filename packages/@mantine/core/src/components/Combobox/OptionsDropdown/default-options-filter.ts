@@ -32,7 +32,9 @@ export function defaultOptionsFilter({
       }) as ComboboxItem[];
 
       optionsCount += items.length;
-      result.push({ group: item.group, items });
+      if (items.length > 0) {
+        result.push({ group: item.group, items });
+      }
     } else if (item.label.toLowerCase().includes(parsedSearch)) {
       optionsCount += 1;
       result.push(item);

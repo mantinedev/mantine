@@ -4,7 +4,9 @@ import {
   DownloadTriggerDemos,
   NumberInputDemos,
   PersonaDemos,
+  PhoneInputDemos,
   QRCodeDemos,
+  ResourcesWeekViewDemos,
   ScrollAreaDemos,
   StatDemos,
   TiltDemos,
@@ -125,3 +127,17 @@ with a `diff` prop for up/down trends, an `animate` prop for value transitions, 
 and a `Stat.Countdown` sub-component that ticks down to a target time:
 
 <Demo data={StatDemos.statRow} />
+
+## ResourcesWeekView day cells
+
+[ResourcesWeekView](/schedule/resources-week-view#day-cells) now supports `layout="days"` to display a compact week with stacked events in day cells.
+Use it to see many resources at once without a time axis:
+
+<Demo data={ResourcesWeekViewDemos.dayCells} />
+
+## PhoneInput extensions
+
+[PhoneInput](/core/phone-input#phone-extensions) now supports phone extensions, for example, `+12025551234x1234`.
+Set `withExtension` to let users enter an extension after `x`:
+
+<Demo data={PhoneInputDemos.extension} />

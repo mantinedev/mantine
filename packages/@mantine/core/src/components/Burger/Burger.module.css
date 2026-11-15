@@ -13,7 +13,7 @@
   padding: calc(var(--mantine-spacing-xs) / 2);
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
 
   @mixin where-light {
     --burger-color: var(--mantine-color-black);

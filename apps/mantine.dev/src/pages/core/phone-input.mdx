@@ -31,6 +31,14 @@ the selected country:
 
 <Demo data={PhoneInputDemos.controlled} />
 
+## Phone extensions
+
+Set `withExtension` to allow extensions separated by `x`, for example `+12025551234x1234`.
+The extension is included in `value` and available separately as `details.extension` in `onChange`.
+With this prop, `details.extension` is an empty string when no extension digits are entered:
+
+<Demo data={PhoneInputDemos.extension} />
+
 ## Preferred countries
 
 Use `preferredCountries` prop to pin countries to the top of the dropdown:
@@ -65,6 +73,35 @@ Set `withCountryAutoDetect` to switch the country as the user types a dial code.
 It also detects area codes, such as `+1 204` for Canada:
 
 <Demo data={PhoneInputDemos.countryAutoDetect} />
+
+## Shared dial codes
+
+Countries sharing a dial code are selected by area code and priority by default.
+Use `resolveCountry` to choose one by ISO2 code, or return `undefined` to keep the default:
+
+```tsx
+<PhoneInput
+  defaultCountry="ru"
+  withCountryAutoDetect
+  resolveCountry={(value, countries) =>
+    value.startsWith('+77') && countries.some((country) => country.iso2 === 'kz') ? 'kz' : undefined
+  }
+/>
+```
+
+## National prefixes
+
+`PhoneInput` removes known trunk prefixes from pasted national numbers. For example, pasting
+`8 999 123-45-67` with Russia selected produces `+79991234567`. Clearing the input emits `''`.
+
+Ambiguous digits typed after a dial code are preserved by default. Set `nationalPrefixBehavior="strip"`
+when users should enter numbers in national form, or `"preserve"` to disable prefix removal.
+
+With `"strip"`, unprefixed numbers use the selected country. Include `+` to enter another country's dial code:
+
+```tsx
+<PhoneInput defaultCountry="ru" nationalPrefixBehavior="strip" />
+```
 
 ## Localization
 

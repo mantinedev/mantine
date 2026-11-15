@@ -415,6 +415,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
 
   const popover = (
     <Popover
+      id={inputId}
       position="bottom-start"
       opened={dropdownOpened}
       trapFocus
