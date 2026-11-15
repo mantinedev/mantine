@@ -7,6 +7,7 @@ import {
   FireIcon,
   MoonIcon,
   PaletteIcon,
+  RobotIcon,
   SnowflakeIcon,
   SunIcon,
 } from '@phosphor-icons/react';
@@ -15,6 +16,7 @@ import {
   CloseButton,
   Collapse,
   ColorSwatch,
+  CopyButton,
   Divider,
   getContrastColor,
   Group,
@@ -30,6 +32,7 @@ import {
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { HeaderControl } from '@mantinex/mantine-header';
+import { getThemeColorsPrompt } from './get-theme-colors-prompt';
 import { NeutralTint, PRIMARY_COLOR_OPTIONS, useThemeSettings } from './theme-settings';
 import classes from './ThemeControl.module.css';
 
@@ -221,6 +224,20 @@ export function ThemeControl() {
             >
               Mix colors in your app
             </Button>
+
+            <CopyButton value={getThemeColorsPrompt(theme, colorScheme)}>
+              {({ copied, copy }) => (
+                <Button
+                  variant="default"
+                  size="sm"
+                  justify="space-between"
+                  rightSection={<RobotIcon size={ICON_SIZE} />}
+                  onClick={copy}
+                >
+                  {copied ? 'Promopt copied' : 'Copy prompt to apply colors'}
+                </Button>
+              )}
+            </CopyButton>
           </Stack>
         </Stack>
       </Popover.Dropdown>
