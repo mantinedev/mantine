@@ -349,8 +349,15 @@ and fill the input:
 ## OKLCH default palettes
 
 Default colors are regenerated in the OKLCH color space: shades with the same index now look
-equally bright in every color. Color names and the number of shades are unchanged,
+equally bright in every color. Existing color names and the number of shades are unchanged,
 see the [migration guide](/guides/9x-to-10x) if you parse `--mantine-color-*` variables.
+
+## Neutral color
+
+New [neutral color](/theming/colors#neutral-color) is black in light mode and white in dark mode.
+Use `color="neutral"` on individual components or set `primaryColor: 'neutral'` in your theme:
+
+<Demo data={ThemingDemos.neutral} />
 
 ## autoContrast enabled by default
 
