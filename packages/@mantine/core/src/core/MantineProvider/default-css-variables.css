@@ -7,7 +7,7 @@
   --mantine-z-index-overlay: 400;
   --mantine-z-index-max: 9999;
   --mantine-scale: 1;
-  --mantine-cursor-type: default;
+  --mantine-cursor-type: pointer;
   --mantine-disabled-opacity: 0.5;
   --mantine-webkit-font-smoothing: antialiased;
   --mantine-moz-font-smoothing: grayscale;

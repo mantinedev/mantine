@@ -24,7 +24,7 @@ export const DEFAULT_THEME: MantineTheme = {
     'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace',
   respectReducedMotion: false,
   overlayStack: false,
-  cursorType: 'default',
+  cursorType: 'pointer',
   disabledOpacity: 0.5,
   defaultGradient: { from: 'blue', to: 'cyan', deg: 45 },
   defaultRadius: 'md',

@@ -100,20 +100,20 @@ function Demo() {
 
 ## Pointer cursor
 
-By default, the radio input and label have `cursor: default` (same as native `input[type="radio"]`).
-To change the cursor to pointer, set `cursorType` on the [theme](/theming/theme-object/):
+By default, the radio input and label have `cursor: pointer`.
+To use the default cursor instead, set `cursorType` on the [theme](/theming/theme-object/):
 
 ```tsx
 import { createTheme, MantineProvider, Radio } from '@mantine/core';
 
 const theme = createTheme({
-  cursorType: 'pointer',
+  cursorType: 'default',
 });
 
 function Demo() {
   return (
     <MantineProvider theme={theme}>
-      <Radio label="Pointer cursor" />
+      <Radio label="Default cursor" />
     </MantineProvider>
   );
 }

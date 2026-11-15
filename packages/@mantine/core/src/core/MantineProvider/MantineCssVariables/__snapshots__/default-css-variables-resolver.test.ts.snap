@@ -548,7 +548,7 @@ exports[`default-css-variables-resolver 1`] = `
     "--mantine-color-yellow-7": "oklch(0.744 0.1542 80.0)",
     "--mantine-color-yellow-8": "oklch(0.589 0.1220 80.0)",
     "--mantine-color-yellow-9": "oklch(0.400 0.0828 80.0)",
-    "--mantine-cursor-type": "default",
+    "--mantine-cursor-type": "pointer",
     "--mantine-disabled-opacity": "0.5",
     "--mantine-font-family": "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji",
     "--mantine-font-family-headings": "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji",
