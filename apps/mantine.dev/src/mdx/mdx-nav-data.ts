@@ -5,7 +5,11 @@ import { MDX_DATA } from './mdx-data';
 function sortCategoriesPages(categories: MdxPagesCategory[]) {
   return categories.map((category) => ({
     ...category,
-    pages: category.pages.sort((a, b) => a.title.localeCompare(b.title)),
+    pages: category.pages.sort(
+      (a, b) =>
+        Number(b.title === 'Getting started') - Number(a.title === 'Getting started') ||
+        a.title.localeCompare(b.title)
+    ),
   }));
 }
 
