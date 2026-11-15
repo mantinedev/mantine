@@ -126,9 +126,8 @@
 
 .progress {
   position: absolute;
-  bottom: 0;
-  inset-inline-start: 0;
-  width: 100%;
+  bottom: 1px;
+  inset-inline: 1px;
   height: 3px;
   background-color: var(--notification-color);
   transform: scaleX(0);
@@ -142,8 +141,12 @@
     transform-origin: right center;
   }
 
+  .notification:where(:not([data-with-icon])) & {
+    inset-inline-start: calc(var(--notification-line-size, 0px) + 1px);
+  }
+
   &:where([data-position='top']) {
-    top: 0;
+    top: 1px;
     bottom: auto;
   }
 
