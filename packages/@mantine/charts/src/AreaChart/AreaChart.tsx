@@ -21,6 +21,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   StylesApiProps,
@@ -275,7 +276,13 @@ export const AreaChart = factory<AreaChartFactory>((_props) => {
     return (
       <Area
         {...getStyles('area')}
-        activeDot={{ fill: theme.white, stroke: color, strokeWidth: 2, r: 4, ...activeDotProps }}
+        activeDot={{
+          fill: getContrastColor({ color: item.color, theme }),
+          stroke: color,
+          strokeWidth: 2,
+          r: 4,
+          ...activeDotProps,
+        }}
         dot={{ fill: color, fillOpacity: dimmed ? 0 : 1, strokeWidth: 2, r: 4, ...dotProps }}
         key={item.name}
         name={item.name}

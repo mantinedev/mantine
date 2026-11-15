@@ -26,6 +26,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   StylesApiProps,
   useMantineTheme,
@@ -282,7 +283,11 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
           }
           activeDot={
             withDots
-              ? { fill: 'var(--mantine-color-white)', stroke: color, ...activeDotProps }
+              ? {
+                  fill: getContrastColor({ color: item.color, theme }),
+                  stroke: color,
+                  ...activeDotProps,
+                }
               : false
           }
           fill={color}
@@ -329,7 +334,7 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
           activeDot={
             withDots
               ? {
-                  fill: theme.white,
+                  fill: getContrastColor({ color: item.color, theme }),
                   stroke: color,
                   strokeWidth: 2,
                   r: 4,

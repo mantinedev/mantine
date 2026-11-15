@@ -22,6 +22,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   StylesApiProps,
@@ -240,7 +241,7 @@ export const RadarChart = factory<RadarChartFactory>((_props) => {
       activeDot={
         withDots
           ? {
-              fill: getThemeColor(item.color, theme),
+              fill: getContrastColor({ color: item.color, theme }),
               stroke: getThemeColor(item.color, theme),
               ...activeDotProps,
             }

@@ -21,6 +21,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   StylesApiProps,
@@ -282,7 +283,10 @@ export const LineChart = factory<LineChartFactory>((_props) => {
         activeDot={
           withDots
             ? {
-                fill: type === 'gradient' ? 'var(--mantine-color-gray-7)' : color,
+                fill:
+                  type === 'gradient'
+                    ? 'var(--mantine-color-gray-7)'
+                    : getContrastColor({ color: item.color, theme }),
                 stroke: type === 'gradient' ? 'white' : color,
                 ...activeDotProps,
               }
