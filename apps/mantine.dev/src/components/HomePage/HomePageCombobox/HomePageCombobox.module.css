@@ -34,7 +34,7 @@
   flex-direction: column;
   justify-content: center;
   padding: var(--mantine-spacing-lg);
-  background-color: var(--mantine-color-surface-muted);
+  background-color: light-dark(var(--mantine-color-surface-muted), var(--mantine-color-dark-8));
   border-bottom-left-radius: calc(var(--mantine-radius-lg) - 1px);
   border-bottom-right-radius: calc(var(--mantine-radius-lg) - 1px);
 }
