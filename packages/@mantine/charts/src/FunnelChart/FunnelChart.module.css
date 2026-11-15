@@ -8,6 +8,10 @@
     outline: 0;
   }
 
+  & :where(:global(.recharts-surface)) {
+    overflow: visible;
+  }
+
   svg:focus-visible {
     outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: 2px;
