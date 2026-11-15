@@ -28,5 +28,5 @@ Pass the merged theme to the existing MantineProvider. The gray and dark arrays 
 
 The selected color scheme is "${colorScheme}". Set defaultColorScheme="${colorScheme}" on the provider and use the application's existing color-scheme controls to apply it if a stored preference overrides the default. Preserve support for switching between light and dark.
 
-Use Mantine theme color references and CSS variables for application surfaces, text, borders and primary actions so they reflect this palette. Preserve the existing layout and behavior.`;
+Use theme colors and CSS variables for surfaces, text, borders and primary actions without changing layout or behavior.`;
 }
