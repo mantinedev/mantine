@@ -1,8 +1,10 @@
-import { Children, isValidElement } from 'react';
-import { Tabs } from '@mantine/core';
+import { Children, cloneElement, isValidElement } from 'react';
+import { Tabs, Timeline, TimelineItemProps } from '@mantine/core';
 import { useLocalStorage } from '@mantine/hooks';
 import { ClaudeIcon, CodexIcon, GitHubCopilotIcon, KimiIcon, QwenIcon } from './AgentIcons';
+import { AgentPrompts } from './AgentPrompts';
 import classes from './AgentsSetup.module.css';
+import timelineClasses from './AgentsTimeline.module.css';
 
 const agentIcons = {
   'claude-code': ClaudeIcon,
@@ -24,9 +26,16 @@ interface AgentsSetupTabProps {
 }
 
 export function AgentsSetupTab({ value, children }: AgentsSetupTabProps) {
+  const steps = Children.toArray(children).filter(isValidElement<TimelineItemProps>);
+
   return (
-    <Tabs.Panel value={value} className={classes.panel}>
-      {children}
+    <Tabs.Panel value={value} className="mantine-focus-auto">
+      <Timeline bulletSize={32} lineWidth={1} radius="md" classNames={timelineClasses}>
+        {steps.map((step, index) => cloneElement(step, { bullet: index + 1 }))}
+        <Timeline.Item bullet={steps.length + 1} title="Start a new project">
+          <AgentPrompts />
+        </Timeline.Item>
+      </Timeline>
     </Tabs.Panel>
   );
 }
@@ -56,7 +65,7 @@ export function AgentsSetup({ children }: AgentsSetupProps) {
         {tabs.map((tab) => {
           const Icon = agentIcons[tab.props.value];
           return (
-            <Tabs.Tab key={tab.props.value} value={tab.props.value}>
+            <Tabs.Tab key={tab.props.value} value={tab.props.value} className="mantine-focus-auto">
               <Icon size={36} className={classes.logo} />
               <span className={classes.name}>{tab.props.label}</span>
             </Tabs.Tab>

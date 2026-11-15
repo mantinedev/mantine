@@ -18,6 +18,7 @@
   width: 100%;
   padding: 0;
   border: 0;
+  border-radius: var(--mantine-radius-lg);
   background: none;
   font: inherit;
   cursor: pointer;
@@ -39,11 +40,6 @@
     transform 100ms ease,
     box-shadow 100ms ease,
     border-color 100ms ease;
-
-  .tab:focus-visible & {
-    outline: 2px solid var(--mantine-primary-color-filled);
-    outline-offset: 2px;
-  }
 
   @mixin hover {
     transform: scale(1.02);
@@ -70,5 +66,5 @@
 }
 
 .panel {
-  padding-top: var(--mantine-spacing-xs);
+  padding-top: var(--mantine-spacing-xl);
 }

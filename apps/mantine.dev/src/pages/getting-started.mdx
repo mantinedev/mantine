@@ -1,6 +1,6 @@
-import { Button } from '@mantine/core';
+import { Button, Timeline } from '@mantine/core';
 import { HeartIcon } from '@phosphor-icons/react';
-import { AgentPrompts, AgentsSetup, AgentsSetupTab } from '@/components/AgentsSetup';
+import { AgentsSetup, AgentsSetupTab } from '@/components/AgentsSetup';
 import { FrameworksGuides } from '@/components/FrameworksGuides';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
@@ -13,10 +13,16 @@ export default Layout(MDX_DATA.GettingStarted);
 
 Set up your AI coding agent once, on your machine. The [MCP server](/guides/llms/#mcp-server)
 lets the agent search and read Mantine documentation, and [skills](/guides/llms/#skills) teach it
-Mantine patterns for forms, data grids, calendars, theming and other tasks. Pick your agent:
+Mantine patterns for forms, data grids, calendars, theming and other tasks.
+
+The MCP server runs with `npx` and requires Node.js 22 or later. For Cursor, Claude Desktop and
+other MCP clients, see the [Mantine with LLMs](/guides/llms/#mcp-server-configuration) guide.
+
+Pick your agent and follow the installation instructions:
 
 <AgentsSetup>
 <AgentsSetupTab value="claude-code" label="Claude Code">
+<Timeline.Item title="Install the Mantine plugin">
 
 Install the Mantine plugin. It includes all Mantine skills and the MCP server:
 
@@ -31,8 +37,10 @@ claude mcp add -s user mantine -- npx -y @mantine/mcp-server
 npx skills add mantinedev/skills -g -a claude-code -y
 ```
 
+</Timeline.Item>
 </AgentsSetupTab>
 <AgentsSetupTab value="codex" label="Codex">
+<Timeline.Item title="Install the Mantine plugin">
 
 Install the Mantine plugin. It includes all Mantine skills and the MCP server:
 
@@ -48,8 +56,10 @@ codex mcp add mantine -- npx -y @mantine/mcp-server
 npx skills add mantinedev/skills -g -a codex -y
 ```
 
+</Timeline.Item>
 </AgentsSetupTab>
 <AgentsSetupTab value="github-copilot" label="GitHub Copilot">
+<Timeline.Item title="Set up Copilot CLI">
 
 In Copilot CLI, install the Mantine plugin. It includes all Mantine skills and the MCP server:
 
@@ -58,6 +68,9 @@ copilot plugin marketplace add mantinedev/skills
 copilot plugin install mantine@mantine
 ```
 
+</Timeline.Item>
+<Timeline.Item title="Set up VS Code">
+
 In VS Code, install the same plugin: run **Chat: Install Plugin from Source** from the Command
 Palette and enter `https://github.com/mantinedev/skills`. To add only the MCP server, run:
 
@@ -65,8 +78,10 @@ Palette and enter `https://github.com/mantinedev/skills`. To add only the MCP se
 code --add-mcp '{"name":"mantine","type":"stdio","command":"npx","args":["-y","@mantine/mcp-server"]}'
 ```
 
+</Timeline.Item>
 </AgentsSetupTab>
 <AgentsSetupTab value="qwen-code" label="Qwen Code">
+<Timeline.Item title="Install the Mantine extension">
 
 Install the Mantine extension. Qwen Code converts the Mantine plugin into an extension with all
 skills and the MCP server:
@@ -82,8 +97,10 @@ qwen mcp add mantine npx -y @mantine/mcp-server
 npx skills add mantinedev/skills -g -a qwen-code -y
 ```
 
+</Timeline.Item>
 </AgentsSetupTab>
 <AgentsSetupTab value="kimi-code" label="Kimi Code">
+<Timeline.Item title="Add the MCP server">
 
 Add the MCP server to `~/.kimi-code/mcp.json`, or run `/mcp-config` in a Kimi Code session.
 If the file already lists other servers, add the `mantine` entry next to them:
@@ -99,24 +116,18 @@ If the file already lists other servers, add the `mantine` entry next to them:
 }
 ```
 
-Then install the skills:
+</Timeline.Item>
+<Timeline.Item title="Install Mantine skills">
+
+Install the skills for Kimi Code:
 
 ```bash
 npx skills add mantinedev/skills -g -a kimi-code-cli -y
 ```
 
+</Timeline.Item>
 </AgentsSetupTab>
 </AgentsSetup>
-
-The MCP server runs with `npx` and requires Node.js 22 or later. For Cursor, Claude Desktop and
-other MCP clients, see the [Mantine with LLMs](/guides/llms/#mcp-server-configuration) guide.
-
-Then start a new project: copy a prompt and paste it into your agent. It clones the
-[Vite](https://github.com/mantinedev/vite-template) or
-[Next.js](https://github.com/mantinedev/next-app-template) template, installs dependencies,
-runs the tests and starts the dev server.
-
-<AgentPrompts />
 
 ## Get started with a template
 
