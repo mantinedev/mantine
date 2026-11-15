@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { MantineProvider, MantineThemeOverride, mergeThemeOverrides } from '@mantine/core';
 import { clamp, useLocalStorage } from '@mantine/hooks';
+import { DemoColorProvider } from '@mantinex/demo';
 import {
   DEFAULT_THEME_SETTINGS,
   getNeutralColors,
@@ -62,7 +63,7 @@ export function ThemeSettingsProvider({ theme, children }: ThemeSettingsProvider
   return (
     <ThemeSettingsContext.Provider value={value}>
       <MantineProvider theme={mergedTheme} defaultColorScheme="light">
-        {children}
+        <DemoColorProvider>{children}</DemoColorProvider>
       </MantineProvider>
     </ThemeSettingsContext.Provider>
   );

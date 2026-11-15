@@ -4,7 +4,7 @@ type Values = Record<string, any>;
 
 export function clearProps(controls: ConfiguratorControlOptions[], state: Values) {
   const normalizedControls = controls.reduce<Values>((acc, control) => {
-    acc[control.prop] = control.libraryValue;
+    acc[control.prop] = control.type === 'color' ? undefined : control.libraryValue;
     return acc;
   }, {});
 
