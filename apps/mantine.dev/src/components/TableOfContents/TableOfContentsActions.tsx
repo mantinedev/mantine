@@ -46,6 +46,10 @@ export function TableOfContentsActions({ meta, variant = 'toc' }: TableOfContent
     }
   };
 
+  if (meta.slug === '/404') {
+    return null;
+  }
+
   return (
     <div className={classes.actions} data-variant={variant}>
       <Text
