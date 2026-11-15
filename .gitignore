@@ -76,6 +76,8 @@ apps/help.mantine.dev/next-env.d.ts
 /.playwright-mcp/
 claude/
 .superpowers/
+/.github/hooks/impeccable.json
+/.impeccable/
 /.claude/scheduled_tasks.lock
 /.claude/settings.local.json
 /.claude/skills/
