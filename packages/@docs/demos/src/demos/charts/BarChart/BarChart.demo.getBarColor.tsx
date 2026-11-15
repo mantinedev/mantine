@@ -13,7 +13,7 @@ function Demo() {
       data={data}
       dataKey="month"
       getBarColor={(value) => (value > 700 ? 'teal.8' : 'red.8')}
-      series={[{ name: 'Laptops', color: 'gray.6' }]}
+      series={[{ name: 'Laptops', color: 'gray.7' }]}
     />
   );
 }
@@ -26,7 +26,7 @@ function Demo() {
       data={data}
       dataKey="month"
       getBarColor={(value) => (value > 700 ? 'teal.8' : 'red.8')}
-      series={[{ name: 'Laptops', color: 'gray.6' }]}
+      series={[{ name: 'Laptops', color: 'gray.7' }]}
     />
   );
 }

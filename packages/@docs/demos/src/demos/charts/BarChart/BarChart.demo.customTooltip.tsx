@@ -40,9 +40,9 @@ function Demo() {
         content: ({ label, payload }) => <ChartTooltip label={label} payload={payload} />,
       }}
       series={[
-        { name: 'Smartphones', color: 'violet.6' },
-        { name: 'Laptops', color: 'blue.6' },
-        { name: 'Tablets', color: 'teal.6' },
+        { name: 'Smartphones', color: 'violet.7' },
+        { name: 'Laptops', color: 'blue.7' },
+        { name: 'Tablets', color: 'teal.7' },
       ]}
     />
   );
@@ -83,9 +83,9 @@ function Demo() {
         content: ({ label, payload }) => <ChartTooltip label={label} payload={payload} />,
       }}
       series={[
-        { name: 'Smartphones', color: 'violet.6' },
-        { name: 'Laptops', color: 'blue.6' },
-        { name: 'Tablets', color: 'teal.6' },
+        { name: 'Smartphones', color: 'violet.7' },
+        { name: 'Laptops', color: 'blue.7' },
+        { name: 'Tablets', color: 'teal.7' },
       ]}
     />
   );

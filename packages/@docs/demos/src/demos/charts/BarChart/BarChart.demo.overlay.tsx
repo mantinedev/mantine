@@ -25,7 +25,7 @@ function Demo() {
       classNames={classes}
       series={[
         { name: 'you', color: 'var(--you-bar-color)' },
-        { name: 'average', color: 'var(--average-bar-color)' },
+        { name: 'average', color: 'neutral' },
       ]}
     />
   );
@@ -34,13 +34,11 @@ function Demo() {
 
 const cssCode = `.root {
   @mixin light {
-    --average-bar-color: var(--mantine-color-dark-8);
     --you-bar-color: var(--mantine-color-blue-3);
   }
 
   @mixin dark {
     --you-bar-color: var(--mantine-color-blue-8);
-    --average-bar-color: var(--mantine-color-gray-4);
   }
 }
 
@@ -65,7 +63,7 @@ function Demo() {
       classNames={classes}
       series={[
         { name: 'you', color: 'var(--you-bar-color)' },
-        { name: 'average', color: 'var(--average-bar-color)' },
+        { name: 'average', color: 'neutral' },
       ]}
     />
   );
