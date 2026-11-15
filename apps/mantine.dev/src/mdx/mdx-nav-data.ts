@@ -457,7 +457,7 @@ const COMPONENTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   },
 ]);
 
-const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = [
+const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: '',
     pages: [MDX_DATA.ExtensionsPackage],
@@ -597,7 +597,7 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = [
       MDX_DATA.TipTap,
     ],
   },
-];
+]);
 
 const FORM_PAGES_GROUP: MdxPagesCategory[] = [
   {
