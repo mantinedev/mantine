@@ -22,8 +22,8 @@ function Demo() {
           color: 'rgba(18, 120, 255, 0.2)',
           type: 'bar',
         },
-        { name: 'Apples', label: 'Apples sales', color: 'red.8', type: 'line' },
-        { name: 'Oranges', label: 'Oranges sales', color: 'orange.6', type: 'area' },
+        { name: 'Apples', label: 'Apples sales', color: 'red.7', type: 'line' },
+        { name: 'Oranges', label: 'Oranges sales', color: 'orange.7', type: 'area' },
       ]}
     />
   );
@@ -46,8 +46,8 @@ function Demo() {
           color: 'rgba(18, 120, 255, 0.2)',
           type: 'bar',
         },
-        { name: 'Apples', label: 'Apples sales', color: 'red.8', type: 'line' },
-        { name: 'Oranges', label: 'Oranges sales', color: 'orange.6', type: 'area' },
+        { name: 'Apples', label: 'Apples sales', color: 'red.7', type: 'line' },
+        { name: 'Oranges', label: 'Oranges sales', color: 'orange.7', type: 'area' },
       ]}
     />
   );

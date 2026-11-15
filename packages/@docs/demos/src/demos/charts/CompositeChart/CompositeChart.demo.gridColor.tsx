@@ -32,8 +32,8 @@ function Demo() {
       maxBarWidth={30}
       series={[
         { name: 'Tomatoes', color: 'rgba(18, 120, 255, 0.2)', type: 'bar' },
-        { name: 'Apples', color: 'red.8', type: 'line' },
-        { name: 'Oranges', color: 'orange.6', type: 'area' },
+        { name: 'Apples', color: 'red.7', type: 'line' },
+        { name: 'Oranges', color: 'orange.7', type: 'area' },
       ]}
     />
   );
@@ -50,8 +50,8 @@ function Demo() {
       maxBarWidth={30}
       series={[
         { name: 'Tomatoes', color: 'rgba(18, 120, 255, 0.2)', type: 'bar' },
-        { name: 'Apples', color: 'red.8', type: 'line' },
-        { name: 'Oranges', color: 'orange.6', type: 'area' },
+        { name: 'Apples', color: 'red.7', type: 'line' },
+        { name: 'Oranges', color: 'orange.7', type: 'area' },
       ]}
     />
   );

@@ -15,7 +15,7 @@ function Demo() {
       maxBarWidth={30}
       series={[
         { name: 'Tomatoes', color: 'rgba(18, 120, 255, 0.2)', type: 'bar' },
-        { name: 'Apples', color: 'red.8', type: 'line' },
+        { name: 'Apples', color: 'red.7', type: 'line' },
       ]}
       referenceAreas={[
         { x1: 'Mar 24', x2: 'Mar 26', color: 'blue.6', label: 'Promotion' },
@@ -34,7 +34,7 @@ function Demo() {
       maxBarWidth={30}
       series={[
         { name: 'Tomatoes', color: 'rgba(18, 120, 255, 0.2)', type: 'bar' },
-        { name: 'Apples', color: 'red.8', type: 'line' },
+        { name: 'Apples', color: 'red.7', type: 'line' },
       ]}
       referenceAreas={[{ x1: 'Mar 24', x2: 'Mar 26', color: 'blue.6', label: 'Promotion' }]}
     />
