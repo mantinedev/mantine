@@ -42,7 +42,7 @@ describe('@mantine/form/use-form/phone-input', () => {
     expect((screen.getByLabelText('phone') as HTMLInputElement).value).toBe('+1 (202) 555-9876');
 
     act(() => form.reset());
-    expect((screen.getByLabelText('phone') as HTMLInputElement).value).toBe('+1 ');
+    expect((screen.getByLabelText('phone') as HTMLInputElement).value).toBe('');
   });
 
   it('syncs country with values written by the form', async () => {

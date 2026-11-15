@@ -923,7 +923,6 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
       ref={(node) => {
         weekdaysRef.current[dayIndex] = node!;
       }}
-      aria-label={`${getLabel('weekday', labels)} ${dayjs(day).format('YYYY-MM-DD')}`}
       mod={{
         today: isHighlightedToday(day),
         weekend: ctx.getWeekendDays(weekendDays).includes(dayjs(day).day() as DayOfWeek),

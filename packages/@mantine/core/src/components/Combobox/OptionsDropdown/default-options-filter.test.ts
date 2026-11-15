@@ -42,7 +42,6 @@ describe('@mantine/core/Combobox/default-options-filter', () => {
 
   it('filters options inside groups', () => {
     expect(defaultOptionsFilter({ options: grouped, search: 'press', limit: Infinity })).toEqual([
-      { group: 'Frontend', items: [] },
       { group: 'Backend', items: [{ value: 'express', label: 'Express' }] },
     ]);
   });
@@ -56,5 +55,11 @@ describe('@mantine/core/Combobox/default-options-filter', () => {
     expect(defaultOptionsFilter({ options: grouped, search: '', limit: 2 })).toEqual([
       { group: 'Frontend', items: grouped[0].items.slice(0, 2) },
     ]);
+  });
+
+  it('returns an empty array when no options match search', () => {
+    expect(defaultOptionsFilter({ options: grouped, search: 'missing', limit: Infinity })).toEqual(
+      []
+    );
   });
 });

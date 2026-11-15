@@ -28,6 +28,21 @@ Set `defaultView="week"` to open the schedule in week view:
 
 <Demo data={ResourcesScheduleDemos.weekView} />
 
+## Week day cells
+
+Set `weekViewProps={{ layout: 'days' }}` to show a compact [day-cell week](/schedule/resources-week-view/#day-cells).
+Use `onDayClick` to handle cell clicks:
+
+```tsx
+<ResourcesSchedule
+  resources={resources}
+  events={events}
+  defaultView="week"
+  weekViewProps={{ layout: 'days', dayWidth: 120 }}
+  onDayClick={({ date, resourceId }) => console.log(date, resourceId)}
+/>
+```
+
 ## View-specific props
 
 Use `dayViewProps`, `weekViewProps` and `monthViewProps` to pass props to a single view:
@@ -50,7 +65,8 @@ The callback receives `resourceId` of the target resource:
 ## Event resize
 
 Set `withEventResize` prop to allow changing event start and end by dragging its edges.
-In week view, an event cannot be resized across days. In month view, resize snaps to whole days:
+In the time layout, week events cannot be resized across days.
+In month view and the week day-cell layout, resizing snaps to whole days and keeps the time of day:
 
 <Demo data={ResourcesScheduleDemos.eventResize} />
 

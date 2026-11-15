@@ -84,7 +84,7 @@
   cursor: default;
 
   &:where([data-allow-click]) {
-    cursor: pointer;
+    cursor: var(--mantine-cursor-type);
 
     @mixin hover {
       .stepIcon:where(:not([data-progress], [data-completed])) {
