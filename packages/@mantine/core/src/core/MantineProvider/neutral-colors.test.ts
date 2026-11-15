@@ -136,7 +136,7 @@ describe('@mantine/core/neutral-colors', () => {
 
         for (const scheme of ['light', 'dark'] as const) {
           for (let shade = 0; shade < 10; shade += 1) {
-            const variable = `--mantine-color-neutral-${shade}`;
+            const variable = `--mantine-color-neutral-${shade}` as const;
             expect(result[scheme][variable]).toBe(original[scheme][variable]);
             expect(result.variables[variable]).toBeUndefined();
           }
