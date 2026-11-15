@@ -21,7 +21,7 @@ import classes from './Demo.module.css';
 function Demo() {
   return (
     <div className={classes.root}>
-      <FunnelChart data={data} strokeColor="var(--card-bg)" />
+      <FunnelChart data={data} strokeColor="var(--card-bg)" withLabels labelsPosition="inside" />
     </div>
   );
 }
@@ -31,7 +31,7 @@ function Demo() {
 function Demo() {
   return (
     <div className={classes.root}>
-      <FunnelChart data={data} strokeColor="var(--card-bg)" />
+      <FunnelChart data={data} strokeColor="var(--card-bg)" withLabels labelsPosition="inside" />
     </div>
   );
 }

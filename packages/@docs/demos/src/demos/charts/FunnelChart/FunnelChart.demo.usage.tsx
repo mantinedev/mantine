@@ -1,18 +1,48 @@
 import { FunnelChart } from '@mantine/charts';
+import { Stack, Text } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { data, dataCode } from './_data';
 
 const code = `
 import { FunnelChart } from '@mantine/charts';
+import { Stack, Text } from '@mantine/core';
 import { data } from './data';
 
 function Demo() {
-  return <FunnelChart data={data} />;
+  return (
+    <Stack align="center">
+      <Text fw={500}>Checkout conversion</Text>
+      <FunnelChart
+        data={data}
+        h={340}
+        withLabels
+        labelsPosition="inside"
+        withLegend
+        valueFormatter={(value) => value.toLocaleString('en-US')}
+      />
+      <Text size="sm" c="dimmed">50% of customers completed checkout</Text>
+    </Stack>
+  );
 }
 `;
 
 function Demo() {
-  return <FunnelChart data={data} />;
+  return (
+    <Stack align="center">
+      <Text fw={500}>Checkout conversion</Text>
+      <FunnelChart
+        data={data}
+        h={340}
+        withLabels
+        labelsPosition="inside"
+        withLegend
+        valueFormatter={(value) => value.toLocaleString('en-US')}
+      />
+      <Text size="sm" c="dimmed">
+        50% of customers completed checkout
+      </Text>
+    </Stack>
+  );
 }
 
 export const usage: MantineDemo = {
@@ -23,4 +53,5 @@ export const usage: MantineDemo = {
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
   ],
   centered: true,
+  defaultExpanded: false,
 };
