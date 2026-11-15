@@ -57,10 +57,10 @@ in your `.css` files, you will need the `postcss-simple-vars` package:
 
 <InstallScript dev packages="postcss-simple-vars" />
 
-Add it to your [PostCSS config](/styles/postcss-preset) in `postcss.config.cjs`:
+Add it to your [PostCSS config](/styles/postcss-preset) in `postcss.config.mjs`:
 
 ```js
-module.exports = {
+export default {
   plugins: {
     'postcss-preset-mantine': {},
     'postcss-simple-vars': {
