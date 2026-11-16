@@ -171,6 +171,30 @@ Set `name` to include the value in native form submission.
 In preview mode the value is submitted with a hidden input, so `required` is enforced only
 in edit mode. Validate the value yourself if it must not be empty.
 
+```tsx
+import { Button, Editable } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('title'));
+      }}
+    >
+      <Editable
+        name="title"
+        aria-label="Title"
+        defaultValue="Untitled document"
+        maxLength={100}
+      />
+      <Button type="submit" mt="md">Save</Button>
+    </form>
+  );
+}
+```
+
 ## Focus management
 
 When the edit is committed or cancelled with the keyboard or triggers, focus returns to the preview.

@@ -32,3 +32,8 @@ export const Demo_customLayout = {
   name: '⭐ Demo: customLayout',
   render: renderDemo(demos.customLayout),
 };
+
+export const Demo_disabled = {
+  name: '⭐ Demo: disabled',
+  render: renderDemo(demos.disabled),
+};

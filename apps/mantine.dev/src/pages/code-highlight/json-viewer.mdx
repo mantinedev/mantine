@@ -30,9 +30,15 @@ function Demo({ data }: { data: unknown }) {
 
 ## Long arrays and objects
 
-Use `maxDisplayLength` prop to limit the number of entries displayed in a single object or array. The rest is replaced with a "... N more items" row.
+Use `maxDisplayLength` prop to limit the number of entries displayed in a single object or array.
+The remaining entries are replaced with a "... N more items" row:
 
-Set `groupArraysAfterLength` prop to split longer arrays into collapsible groups instead. `maxDisplayLength` does not apply to grouped arrays.
+<Demo data={JsonViewerDemos.maxDisplayLength} />
+
+Set `groupArraysAfterLength` prop to split longer arrays into collapsible groups instead.
+`maxDisplayLength` does not apply to grouped arrays:
+
+<Demo data={JsonViewerDemos.groupArrays} />
 
 ## Root name
 

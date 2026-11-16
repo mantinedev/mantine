@@ -42,6 +42,22 @@ Set `selectOnRowClick` on `DataGrid` to select rows by clicking anywhere on a ro
 - `Ctrl / Cmd + click` toggles the row without changing the others
 - `Space` toggles the focused row, `Shift + Space` extends the range
 
+```tsx
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { columns, data } from './data';
+
+function Demo() {
+  const store = useDataGrid({
+    data,
+    columns,
+    getRowId: (row) => row.id,
+    withRowSelection: true,
+  });
+
+  return <DataGrid store={store} selectOnRowClick />;
+}
+```
+
 ## Bulk actions
 
 Add `DataGrid.SelectionBar` next to `DataGrid.Toolbar`. While rows are selected, it replaces
@@ -94,12 +110,44 @@ const store = useDataGrid({
 ## Expand on click
 
 Set `expandOnRowClick` on `DataGrid` to toggle row expansion by clicking anywhere on the row.
-With tree data, expansion reveals child rows and `renderExpandedRow` is ignored.
+With tree data, expansion reveals child rows and `renderExpandedRow` is ignored:
+
+```tsx
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { columns, data } from './data';
+
+function Demo() {
+  const store = useDataGrid({ data, columns, withRowExpansion: true });
+
+  return (
+    <DataGrid
+      store={store}
+      expandOnRowClick
+      renderExpandedRow={({ row }) => <div>{row.original.email}</div>}
+    />
+  );
+}
+```
 
 ## Row numbers
 
-Set `withRowNumbers` in `useDataGrid` to add a row number column. Numbers count data rows only
-and continue across pages.
+Set `withRowNumbers` in `useDataGrid` to add a row number column.
+Numbers count data rows only and continue across pages:
+
+```tsx
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { columns, data } from './data';
+
+function Demo() {
+  const store = useDataGrid({ data, columns, withRowNumbers: true, pageSize: 10 });
+
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Footer />
+    </DataGrid>
+  );
+}
+```
 
 ## Row focus and keyboard navigation
 

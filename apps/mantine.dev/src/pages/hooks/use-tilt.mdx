@@ -144,9 +144,26 @@ function Demo() {
 
 ## Source selection
 
-`source` is the active input, `'mouse'` or `'deviceOrientation'`. Once the device reports
-orientation data, the hook switches to it and stays there. Use `source` to show a hint,
-for example "move the cursor" or "tilt the device".
+`source` is the active input, `'mouse'` or `'deviceOrientation'`.
+Once the device reports orientation data, the hook switches to it and stays there.
+Use `source` to show a hint:
+
+```tsx
+import { Box, Text } from '@mantine/core';
+import { useTilt } from '@mantine/hooks';
+
+function Demo() {
+  const { ref, source } = useTilt<HTMLDivElement>();
+
+  return (
+    <Box ref={ref} p="xl">
+      <Text>
+        {source === 'deviceOrientation' ? 'Tilt your device' : 'Move your cursor'}
+      </Text>
+    </Box>
+  );
+}
+```
 
 ## Device orientation permission
 

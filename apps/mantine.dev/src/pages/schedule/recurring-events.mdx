@@ -81,9 +81,16 @@ const expanded = expandRecurringEvents({
 
 ## recurrenceExpansionLimit prop
 
-All views accept `recurrenceExpansionLimit` prop that limits the number of generated
-occurrences per series, `2000` by default. It protects against rules that never end,
-for example `FREQ=DAILY` without `COUNT` or `UNTIL`.
+Use `recurrenceExpansionLimit` to limit the number of generated occurrences per series, `2000` by default.
+The prop is supported by `Schedule` and all view components:
+
+```tsx
+import { Schedule, ScheduleEventData } from '@mantine/schedule';
+
+function Demo({ events }: { events: ScheduleEventData[] }) {
+  return <Schedule events={events} recurrenceExpansionLimit={500} />;
+}
+```
 
 ## Schedule demo
 

@@ -90,7 +90,19 @@ filter value and returns `true` if the row should be included:
 
 ## Disable filtering per column
 
-Set `enableColumnFilter: false` on a column definition to disable filtering of that column.
+Set `enableColumnFilter: false` on a column definition to disable filtering of that column:
+
+```tsx
+const store = useDataGrid({
+  data,
+  withFiltering: true,
+  columns: [
+    { accessorKey: 'id', header: 'ID', enableColumnFilter: false },
+    { accessorKey: 'name', header: 'Name' },
+    { accessorKey: 'email', header: 'Email' },
+  ],
+});
+```
 
 ## Global filter column exclusion
 

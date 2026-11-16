@@ -25,12 +25,6 @@ other inline content:
 
 <Demo data={DataGridDemos.treeDataIcons} />
 
-## Tree column
-
-The tree is always displayed in the first visible data column. Put the column that should have
-the indentation and the chevron first in your column definitions or in `columnOrder`.
-`withRowExpansion` and `renderExpandedRow` are ignored for tree data.
-
 ## Filtering through tree hierarchy
 
 Set `filterFromLeafRows` to filter from leaf rows upward. When a leaf row matches
@@ -47,8 +41,33 @@ to count top-level rows only:
 
 ## Server-side expansion
 
-Set `manualExpanding` for server-side tree data. Load children in your data fetching logic
-with controlled `expanded` and `onExpandedChange`.
+Load children in your data fetching logic when `expanded` changes, then pass the updated nested data to the grid.
+Use `getRowCanExpand` to display an expand control before children are loaded.
+In this example, `useFolders` is your application's data fetching hook:
+
+```tsx
+import { useState } from 'react';
+import { ExpandedState } from '@tanstack/react-table';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { useFolders } from './use-folders';
+
+function Demo() {
+  const [expanded, setExpanded] = useState<ExpandedState>({});
+  const { data } = useFolders(expanded);
+
+  const store = useDataGrid({
+    data,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    getRowId: (row) => row.id,
+    getSubRows: (row) => row.children,
+    getRowCanExpand: (row) => row.original.hasChildren,
+    expanded,
+    onExpandedChange: setExpanded,
+  });
+
+  return <DataGrid store={store} />;
+}
+```
 
 ## Per-row expand control
 
@@ -66,7 +85,18 @@ const store = useDataGrid({
 ## Selection
 
 With `withRowSelection`, selecting a parent row selects its children. Set
-`enableSubRowSelection: false` to select the parent row only.
+`enableSubRowSelection: false` to select the parent row only:
+
+```tsx
+const store = useDataGrid({
+  data,
+  columns,
+  getRowId: (row) => row.id,
+  getSubRows: (row) => row.children,
+  withRowSelection: true,
+  enableSubRowSelection: false,
+});
+```
 
 ## List view and row reorder
 

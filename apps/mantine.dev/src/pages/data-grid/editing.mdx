@@ -114,10 +114,18 @@ The error is displayed in a tooltip and the value cannot be saved until it is ch
 
 ## Cell status
 
-Use `getCellStatus` to highlight cells that are not being edited, for example cells with unsaved
-changes or values rejected by the server. Return `dirty` or `invalid` from the function.
-The demo above marks every saved cell as `dirty`. Use `--dg-dirty-color` and `--dg-invalid-color`
-CSS variables to change the colors.
+Use `getCellStatus` to highlight cells that are not being edited.
+Return `dirty` for unsaved changes, `invalid` for invalid values or `undefined` for the default appearance.
+The following example marks empty email cells as invalid:
+
+```tsx
+const store = useDataGrid({
+  data,
+  columns,
+  getCellStatus: ({ columnId, value }) =>
+    columnId === 'email' && !String(value ?? '').trim() ? 'invalid' : undefined,
+});
+```
 
 ## Custom edit components
 

@@ -10,7 +10,27 @@ export default Layout(MDX_DATA.OverflowList);
 
 ## Width
 
-The list fits items into the width it gets from its parent. Inside a flex row, for example [Group](/core/group), set `flex={1}` on the list. Inside an absolutely positioned element, set a width on that element. Otherwise the list does not show more items when more space becomes available.
+The list fits items into the width it gets from its parent.
+Inside an absolutely positioned element, set a width on that element.
+Inside a flex row, set `flex={1}` on the list:
+
+```tsx
+import { Badge, Button, Group, OverflowList } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Group wrap="nowrap" w={300}>
+      <OverflowList
+        flex={1}
+        data={['React', 'Vue', 'Angular', 'Svelte', 'Solid']}
+        renderItem={(item) => <Badge>{item}</Badge>}
+        renderOverflow={(items) => <Badge>+{items.length}</Badge>}
+      />
+      <Button>Add</Button>
+    </Group>
+  );
+}
+```
 
 ## Data type
 

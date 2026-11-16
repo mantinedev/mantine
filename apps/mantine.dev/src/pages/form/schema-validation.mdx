@@ -18,10 +18,29 @@ it is the most modern and developer-friendly library.
 
 ## Sync and async schemas
 
-By default, `schemaResolver` returns a function that may return a `Promise`, since the
-Standard Schema specification allows async validation. Pass `{ sync: true }` when you know
-your schema is synchronous (e.g., Zod, Valibot) to get synchronous return types for
-`form.validate()`, `form.validateField()`, and `form.isValid()`.
+By default, `schemaResolver` allows asynchronous validation.
+Pass `{ sync: true }` for a synchronous schema to get validation results without awaiting them:
+
+```tsx
+import { z } from 'zod/v4';
+import { schemaResolver, useForm } from '@mantine/form';
+
+const schema = z.object({ name: z.string().min(2) });
+
+function Demo() {
+  const form = useForm({
+    initialValues: { name: '' },
+    validate: schemaResolver(schema, { sync: true }),
+  });
+
+  function validate() {
+    const { hasErrors } = form.validate();
+    console.log(hasErrors);
+  }
+
+  return <button onClick={validate}>Validate</button>;
+}
+```
 
 ## zod
 

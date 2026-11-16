@@ -55,9 +55,15 @@ default. Set `withPageSize={false}` to hide the select, use `selectProps` to pas
 
 ## One page
 
-When all rows fit on one page, the footer displays the row count only. The page size select
-stays while a smaller page size would add pages. Set `hideWithOnePage={false}` to keep the page
-buttons on a single page.
+When all rows fit on one page, the footer hides the page buttons.
+The page size select stays while a smaller page size would add pages.
+Set `hideWithOnePage={false}` on `DataGrid.Footer` to keep the page buttons:
+
+```tsx
+<DataGrid store={store}>
+  <DataGrid.Footer hideWithOnePage={false} />
+</DataGrid>
+```
 
 ## Controlled pagination
 

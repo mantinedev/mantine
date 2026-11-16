@@ -13,8 +13,21 @@ It visualizes flow between nodes where the width of each link is proportional to
 
 ## Data
 
-Each link references nodes by their index in the `nodes` array. Links must not form a cycle.
-If they do, the links that close the cycle are not rendered and a warning is shown in development.
+Pass an object with `nodes` and `links` arrays to the `data` prop.
+Each link references its source and target nodes by their zero-based index in the `nodes` array.
+Links must not form a cycle:
+
+```tsx
+import { SankeyChartData } from '@mantine/charts';
+
+export const data: SankeyChartData = {
+  nodes: [{ name: 'Visitors' }, { name: 'Signups' }, { name: 'Purchases' }],
+  links: [
+    { source: 0, target: 1, value: 100 },
+    { source: 1, target: 2, value: 30 },
+  ],
+};
+```
 
 ## Node color
 

@@ -23,11 +23,19 @@ Set `virtualize="rows"` to render only the rows visible in the viewport:
 
 ## Row height estimate
 
-The virtualized body needs an estimated row height before rows are measured. Set
-`estimateRowHeight` when your rows are taller than the default, or pass `getRowHeight` to set
-the height per row. Return `'auto'` from `getRowHeight` for rows with wrapped content
-(for example with `textOverflow="wrap"`): such rows are measured after render and grow to fit
-their content.
+Set `estimateRowHeight` to estimate row height before virtualized rows are measured.
+Return `'auto'` from `getRowHeight` to let rows grow to fit wrapped content:
+
+```tsx
+<DataGrid
+  store={store}
+  virtualize="rows"
+  height={400}
+  estimateRowHeight={60}
+  getRowHeight={() => 'auto'}
+  textOverflow="wrap"
+/>
+```
 
 ## Virtual scroll config
 

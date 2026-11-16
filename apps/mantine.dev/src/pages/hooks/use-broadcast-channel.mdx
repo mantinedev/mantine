@@ -109,7 +109,18 @@ function Demo() {
 ## Closing the channel
 
 The channel is closed automatically on unmount or when the `name` changes.
-Call `close` to close it earlier, after that `post` does nothing.
+Call `close` to close it earlier, after that `post` does nothing:
+
+```tsx
+import { Button } from '@mantine/core';
+import { useBroadcastChannel } from '@mantine/hooks';
+
+function Demo() {
+  const { close } = useBroadcastChannel('notifications');
+
+  return <Button onClick={close}>Stop receiving notifications</Button>;
+}
+```
 
 ## Server-side rendering
 

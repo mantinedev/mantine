@@ -168,6 +168,26 @@ that returns matches. Array data is filtered by the query, case-insensitively.
 - Set `ignoreAccents` to match `José` with `jose`
 - Set `allowSpaceInQuery` to allow spaces in the query, by default the query ends at the first whitespace
 
+```tsx
+import { Mentions } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Mentions label="Comment" placeholder="Type @jose or @jane doe">
+      <Mentions.Mention
+        trigger="@"
+        data={[
+          { id: 'jose', display: 'José García' },
+          { id: 'jane', display: 'Jane Doe' },
+        ]}
+        ignoreAccents
+        allowSpaceInQuery
+      />
+    </Mentions>
+  );
+}
+```
+
 ## Custom filter
 
 Use `filter` prop to change how array data is filtered. Set `filter={false}` to display
@@ -245,6 +265,22 @@ Use `markup` prop of `Mentions.Mention` to change how mentions are stored, for e
 with `insert` and `findAll` methods. Use a serializer when `id` can contain `)` or
 `display` can contain `](`.
 
+```tsx
+import { Mentions } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Mentions label="Comment" defaultValue="Assigned to {{walter}}">
+      <Mentions.Mention
+        trigger="@"
+        markup="{{__id__}}"
+        data={[{ id: 'walter', display: 'Walter White' }]}
+      />
+    </Mentions>
+  );
+}
+```
+
 ## displayTransform
 
 `displayTransform` on `Mentions.Mention` changes the displayed text of mentions without
@@ -295,6 +331,26 @@ To style mentions of all sources, use the `highlight` Styles API selector or the
 By default, the dropdown is displayed below the caret. Set `anchorMode="left"` to align it
 with the left edge of the input. Set `suggestionsPlacement="above"` to display it above the
 input or `"auto"` to pick the side with more space.
+
+```tsx
+import { Mentions } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Mentions
+      label="Comment"
+      placeholder="Type @ to mention someone"
+      anchorMode="left"
+      suggestionsPlacement="above"
+    >
+      <Mentions.Mention
+        trigger="@"
+        data={[{ id: 'walter', display: 'Walter White' }]}
+      />
+    </Mentions>
+  );
+}
+```
 
 ## Inline suggestions
 

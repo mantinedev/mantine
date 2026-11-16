@@ -13,11 +13,36 @@ column boundaries. Set the initial column width with the `size` property of a co
 
 ## Resize handles
 
-A resize handle is displayed at the boundary between two columns when one of them is hovered.
-The last column has no handle by default. Set `withLastColumnResizing` on `DataGrid` to resize it too.
-With the default fixed layout, an empty trailing column fills unused space as you drag.
-Double-click a handle to fit the column width to its content. To do the same from your code,
-use the `autosizeColumns` function exported from the package.
+Set `withLastColumnResizing` on `DataGrid` to add a resize handle to the last column.
+Double-click a handle to fit the column width to its content.
+To resize columns from your code, pass the table and grid element to `autosizeColumns`:
+
+```tsx
+import { useRef } from 'react';
+import { Button } from '@mantine/core';
+import { autosizeColumns, DataGrid, useDataGrid } from '@mantine/data-grid';
+import { columns, data } from './data';
+
+function Demo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const store = useDataGrid({ data, columns, withColumnResizing: true });
+
+  return (
+    <>
+      <Button
+        onClick={() => {
+          if (ref.current) {
+            autosizeColumns(store.table, ref.current);
+          }
+        }}
+      >
+        Fit columns to content
+      </Button>
+      <DataGrid ref={ref} store={store} withLastColumnResizing />
+    </>
+  );
+}
+```
 
 ## Resize mode
 
@@ -85,18 +110,35 @@ const store = useDataGrid({
 
 ## Table layout
 
-Use the `tableLayout` prop of `DataGrid` to change how column widths are applied:
+By default, columns use their configured width and the last column fills the remaining space.
+Set `tableLayout="auto"` to let the browser distribute column widths based on content.
+Use `textOverflow="wrap"` to wrap text that does not fit:
 
-- `fixed` (default) – every column has the width set with `size`, the last column (or the empty buffer when `withLastColumnResizing` is set) takes the remaining space and the grid scrolls horizontally when columns do not fit
-- `auto` – the browser distributes the remaining space between columns, `size` is a hint
-
-Use the `textOverflow` prop (`ellipsis`, `wrap` or `clip`) to change how content
-that does not fit into the cell is displayed.
+```tsx
+<DataGrid store={store} tableLayout="auto" textOverflow="wrap" />
+```
 
 ## Header groups
 
 Group headers have resize handles too: dragging resizes all columns of the group
-proportionally, double-click autosizes them.
+proportionally, double-click autosizes them:
+
+```tsx
+const store = useDataGrid({
+  data,
+  withColumnResizing: true,
+  columns: [
+    {
+      header: 'Name',
+      columns: [
+        { accessorKey: 'firstName', header: 'First name' },
+        { accessorKey: 'lastName', header: 'Last name' },
+      ],
+    },
+    { accessorKey: 'email', header: 'Email' },
+  ],
+});
+```
 
 ## RTL support
 

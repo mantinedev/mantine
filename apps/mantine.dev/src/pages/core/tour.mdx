@@ -48,8 +48,31 @@ the tour `zIndex`, for example `comboboxProps={{ zIndex: 10001 }}`.
 
 ## Step targets
 
-`target` prop of `Tour.Step` accepts a CSS selector or a ref. Use a selector for elements
-that are mounted after the step is activated, a ref must point to an element that is already mounted.
+`target` prop of `Tour.Step` accepts a CSS selector or a ref.
+Use a selector for elements that are mounted after the step is activated.
+A ref must point to an element that is already mounted:
+
+```tsx
+import { useRef, useState } from 'react';
+import { Button, Tour } from '@mantine/core';
+
+function Demo() {
+  const targetRef = useRef<HTMLButtonElement>(null);
+  const [active, setActive] = useState(false);
+
+  return (
+    <>
+      <Button ref={targetRef}>Save document</Button>
+      <Button onClick={() => setActive(true)}>Start tour</Button>
+      <Tour active={active} onClose={() => setActive(false)}>
+        <Tour.Step target={targetRef} title="Save your work">
+          Click this button to save the document.
+        </Tour.Step>
+      </Tour>
+    </>
+  );
+}
+```
 
 ## Steps without target
 

@@ -13,35 +13,6 @@ Clicking a control scrolls the page to the associated heading.
 
 <Demo data={TableOfContentsDemos.usage} />
 
-## Variants
-
-`TableOfContents` supports the following variants:
-
-- `rail` (default) – displays a bar at the start of the active control over a neutral background, `color` prop controls the bar color, `radius` is ignored
-- `filled` – active control has a filled background with the `color` prop color
-- `light` – active control has a light background with the `color` prop color
-- `none` – active and hover styles are not applied, use [Styles API](/styles/styles-api) to style the active control
-
-With `rail` variant, a vertical guideline is displayed at the start of the list, the bar of the active
-control covers it. Set `withGuideline={false}` to hide the guideline. The prop has no effect
-on other variants.
-
-## Size
-
-`size` prop controls font size, padding and depth offset of controls. Custom string and number
-values change only the font size, padding and depth offset stay the same as for `size="sm"`:
-
-<DataTable
-  head={['size', 'Font size', 'Padding', 'Depth offset']}
-  data={[
-    ['xs', '12px', '4px 10px', '10px'],
-    ['sm', '14px', '5px 12px', '12px'],
-    ['md', '16px', '6px 14px', '14px'],
-    ['lg', '18px', '7px 16px', '16px'],
-    ['xl', '20px', '8px 18px', '18px'],
-  ]}
-/>
-
 ## use-scroll-spy options
 
 `TableOfContents` is based on the [use-scroll-spy](/hooks/use-scroll-spy) hook.
