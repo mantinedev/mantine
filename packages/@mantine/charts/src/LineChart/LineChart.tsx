@@ -101,7 +101,7 @@ export interface LineChartProps
   /** Props passed down to all dots. Ignored if `withDots={false}` is set. */
   dotProps?: MantineChartDotProps;
 
-  /** Props passed down to all active dots. Ignored if `withDots={false}` is set. */
+  /** Props passed down to all active dots. Ignored if `withDots={false}` or `withTooltip={false}` is set. */
   activeDotProps?: MantineChartDotProps;
 
   /** Stroke width for the chart lines @default 2 @category appearance */
@@ -281,7 +281,7 @@ export const LineChart = factory<LineChartFactory>((_props) => {
             : false
         }
         activeDot={
-          withDots
+          withDots && withTooltip
             ? {
                 fill:
                   type === 'gradient'

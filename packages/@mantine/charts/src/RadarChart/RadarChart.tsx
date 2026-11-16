@@ -118,7 +118,7 @@ export interface RadarChartProps
   /** Props passed down to all dots. Ignored if `withDots={false}` is set. */
   dotProps?: MantineChartDotProps;
 
-  /** Props passed down to all active dots. Ignored if `withDots={false}` is set. */
+  /** Props passed down to all active dots. Ignored if `withDots={false}` or `withTooltip={false}` is set. */
   activeDotProps?: MantineChartDotProps;
 
   /** Additional components that are rendered inside recharts `RadarChart` component @category appearance */
@@ -239,7 +239,7 @@ export const RadarChart = factory<RadarChartFactory>((_props) => {
           : false
       }
       activeDot={
-        withDots
+        withDots && withTooltip
           ? {
               fill: getContrastColor({ color: item.color, theme }),
               stroke: getThemeColor(item.color, theme),

@@ -107,7 +107,7 @@ export interface AreaChartProps
   /** Props passed down to all dots. Ignored if `withDots={false}` is set. */
   dotProps?: MantineChartDotProps;
 
-  /** Props passed down to all active dots. Ignored if `withDots={false}` is set. */
+  /** Props passed down to all active dots. Ignored if `withDots={false}` or `withTooltip={false}` is set. */
   activeDotProps?: MantineChartDotProps;
 
   /** Stroke width for the chart areas @default 2 @category appearance */
@@ -276,13 +276,17 @@ export const AreaChart = factory<AreaChartFactory>((_props) => {
     return (
       <Area
         {...getStyles('area')}
-        activeDot={{
-          fill: getContrastColor({ color: item.color, theme }),
-          stroke: color,
-          strokeWidth: 2,
-          r: 4,
-          ...activeDotProps,
-        }}
+        activeDot={
+          withTooltip
+            ? {
+                fill: getContrastColor({ color: item.color, theme }),
+                stroke: color,
+                strokeWidth: 2,
+                r: 4,
+                ...activeDotProps,
+              }
+            : false
+        }
         dot={{ fill: color, fillOpacity: dimmed ? 0 : 1, strokeWidth: 2, r: 4, ...dotProps }}
         key={item.name}
         name={item.name}
