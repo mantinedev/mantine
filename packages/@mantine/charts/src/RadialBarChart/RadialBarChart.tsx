@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Legend,
   LegendProps,
+  PolarAngleAxis,
   RadialBar,
   RadialBarProps,
   RadialBarChart as ReChartsRadialBarChart,
@@ -42,6 +43,12 @@ export interface RadialBarChartProps
 
   /** Key from data object to use as data key @category appearance */
   dataKey: string;
+
+  /** Numeric domain of the angular axis, calculated from data by default @category appearance */
+  domain?: [number, number];
+
+  /** A function to format values in labels and tooltip @category appearance */
+  valueFormatter?: (value: number) => string;
 
   /** Size of bars in px, `20` by default @category appearance */
   barSize?: number;
@@ -122,6 +129,8 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
     barSize,
     withBackground,
     dataKey,
+    domain,
+    valueFormatter,
     radialBarProps,
     radialBarChartProps,
     withLabels,
@@ -190,6 +199,8 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
           accessibilityLayer={accessibilityLayer}
           {...radialBarChartProps}
         >
+          {domain && <PolarAngleAxis type="number" domain={domain} tick={false} axisLine={false} />}
+
           <RadialBar
             label={
               withLabels
@@ -197,6 +208,8 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
                     position: 'insideStart',
                     fill: 'var(--mantine-color-white)',
                     fontSize: 12,
+                    formatter: (value) =>
+                      valueFormatter && typeof value === 'number' ? valueFormatter(value) : value,
                   }
                 : undefined
             }
@@ -242,7 +255,11 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
                     <span>{payload?.[0]?.payload.name}</span>
                   </Group>
 
-                  <span>{payload?.[0]?.payload[dataKey]}</span>
+                  <span>
+                    {valueFormatter && typeof payload?.[0]?.payload[dataKey] === 'number'
+                      ? valueFormatter(payload[0].payload[dataKey])
+                      : payload?.[0]?.payload[dataKey]}
+                  </span>
                 </Paper>
               )}
               {...tooltipProps}
