@@ -6,7 +6,9 @@ export default Layout(MDX_DATA.RadialBarChart);
 
 ## Usage
 
-`RadialBarChart` is based on the [RadialBarChart recharts component](https://recharts.org/en-US/api/RadialBarChart):
+`RadialBarChart` displays progress toward independent goals as concentric rings.
+Set `domain={[0, 100]}` to show percentages, with each full ring representing a completed goal.
+This example tracks daily activity:
 
 <Demo data={RadialBarChartDemos.usage} />
 
@@ -18,18 +20,20 @@ You can reference theme colors or use any valid CSS color in the `color` propert
 
 ## Legend
 
-To show the legend, set the `withLegend` prop:
+Set `withLegend` to identify each ring. This example shows the percentage of lessons completed in three courses:
 
 <Demo data={RadialBarChartDemos.legend} />
 
 ## Labels
 
-To show labels, set the `withLabels` prop:
+Set `withLabels` to display values on the rings.
+Use `valueFormatter` to format labels and tooltip values as percentages:
 
 <Demo data={RadialBarChartDemos.labels} />
 
 ## Hide tooltip
 
-To hide the tooltip, set the `withTooltip={false}` prop:
+Set `withTooltip={false}` to hide the tooltip.
+This workspace usage example keeps names, values and plan limits visible below the chart:
 
 <Demo data={RadialBarChartDemos.noTooltip} />
