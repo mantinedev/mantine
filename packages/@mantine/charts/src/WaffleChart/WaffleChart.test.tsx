@@ -303,18 +303,33 @@ describe('@mantine/charts/WaffleChart', () => {
     expect(screen.getByText('A=90/90')).toBeInTheDocument();
   });
 
-  it('clears the tooltip when the pointer moves from a cell into a gap', async () => {
+  it('keeps the tooltip visible over gaps and clears it when leaving the grid', async () => {
     const { container } = render(<WaffleChart {...defaultProps} withTooltip />);
+    const cells = getCells(container);
+    const gap = container.querySelector('svg g > rect:not(.mantine-WaffleChart-cell)')!;
 
     await act(async () => {
-      fireEvent.mouseEnter(getCells(container)[0]);
+      fireEvent.mouseEnter(cells[0]);
     });
-    expect(screen.getByText('A: 40')).toBeInTheDocument();
+    expect(screen.getByText('A: 40')).toBeVisible();
 
     await act(async () => {
-      fireEvent.mouseEnter(container.querySelector('svg g > rect:not(.mantine-WaffleChart-cell)')!);
+      fireEvent.mouseOut(cells[0], { relatedTarget: gap });
+      fireEvent.mouseOver(gap, { relatedTarget: cells[0] });
+    });
+    expect(screen.getByText('A: 40')).toBeVisible();
+
+    await act(async () => {
+      fireEvent.mouseOut(gap, { relatedTarget: cells[50] });
+      fireEvent.mouseOver(cells[50], { relatedTarget: gap });
+    });
+    expect(screen.getByText('B: 60')).toBeVisible();
+
+    await act(async () => {
+      fireEvent.mouseLeave(container.querySelector('svg g')!);
     });
     expect(screen.queryByText('A: 40')).not.toBeInTheDocument();
+    expect(screen.queryByText('B: 60')).not.toBeInTheDocument();
   });
 
   it('stops dimming when the hovered legend item is removed from data', () => {

@@ -356,12 +356,7 @@ export const WaffleChart = factory<WaffleChartFactory>((_props) => {
       >
         <g onMouseLeave={withTooltip ? () => setHoveredCellIndex(null) : undefined}>
           {withTooltip && (
-            <rect
-              fill="transparent"
-              width={geometry.width}
-              height={geometry.height}
-              onMouseEnter={() => setHoveredCellIndex(null)}
-            />
+            <rect fill="transparent" width={geometry.width} height={geometry.height} />
           )}
           {cellElements}
         </g>
