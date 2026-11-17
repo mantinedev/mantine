@@ -1,5 +1,5 @@
 import { fireEvent } from '@testing-library/react';
-import { DEFAULT_THEME, parseThemeColor } from '@mantine/core';
+import { alpha, DEFAULT_THEME, parseThemeColor } from '@mantine/core';
 import { render, tests } from '@mantine-tests/core';
 import { SunburstChart } from './SunburstChart';
 
@@ -84,6 +84,76 @@ describe('@mantine/charts/SunburstChart', () => {
     expect(sectors[0].end).toBe(180);
     expect(sectors[1].start).toBe(180);
     expect(sectors[1].end).toBe(0);
+  });
+
+  it('renders a legend for top-level nodes and highlights the whole branch by index', () => {
+    const data = [
+      { name: 'Group', children: [{ name: 'Child A', value: 1 }] },
+      {
+        name: 'Group',
+        color: 'red.8',
+        children: [{ name: 'Child B', value: 1, color: 'yellow.4' }],
+      },
+    ];
+    const { container } = renderChart({ data, withLegend: true });
+    const items = container.querySelectorAll('.mantine-ChartLegend-legendItem');
+    expect(items).toHaveLength(2);
+    expect(Array.from(items).map((item) => item.textContent)).toEqual(['Group', 'Group']);
+    expect(items[0].querySelector('.mantine-ColorSwatch-colorOverlay')).toHaveStyle({
+      backgroundColor: color('blue.6'),
+    });
+    expect(items[1].querySelector('.mantine-ColorSwatch-colorOverlay')).toHaveStyle({
+      backgroundColor: color('red.8'),
+    });
+
+    fireEvent.mouseEnter(items[0]);
+    expect(getSectors(container).map((sector) => sector.fill)).toEqual([
+      color('blue.6'),
+      color('blue.6'),
+      alpha(color('red.8'), 0.2),
+      alpha(color('yellow.4'), 0.2),
+    ]);
+
+    fireEvent.mouseLeave(container.querySelector('.mantine-ChartLegend-legend')!);
+    expect(getSectors(container).map((sector) => sector.fill)).toEqual([
+      color('blue.6'),
+      color('blue.6'),
+      color('red.8'),
+      color('yellow.4'),
+    ]);
+    expect(data[0]).not.toHaveProperty('fill');
+  });
+
+  it('hides the legend by default and forwards legend content and Styles API props', () => {
+    const { container, rerender } = render(<SunburstChart {...defaultProps} />);
+    expect(container.querySelector('.mantine-ChartLegend-legend')).toBeNull();
+
+    rerender(
+      <SunburstChart
+        {...defaultProps}
+        withLegend
+        classNames={{ legend: 'custom-legend' }}
+        legendProps={{ position: 'top' }}
+      />
+    );
+    expect(container.querySelector('.custom-legend')).toHaveAttribute('data-position', 'top');
+    expect(container.querySelector('.mantine-SunburstChart-legendWrapper')).toHaveAttribute(
+      'data-position',
+      'top'
+    );
+
+    rerender(
+      <SunburstChart
+        {...defaultProps}
+        withLegend
+        legendProps={{
+          content: ({ payload }) => (
+            <div data-custom-legend>{payload?.map((item) => item.value).join(', ')}</div>
+          ),
+        }}
+      />
+    );
+    expect(container.querySelector('[data-custom-legend]')).toHaveTextContent('A, B');
   });
 
   it('uses the explicit parent value for both its arc and the total', () => {
@@ -288,6 +358,54 @@ describe('@mantine/charts/SunburstChart', () => {
       valueFormatter: (value: number) => `$${value}`,
     });
     expect(getLabels(container)).toEqual(['$1000']);
+  });
+
+  it('uses each sector fill for label contrast, including inherited and overridden colors', () => {
+    const data = [
+      {
+        name: 'Parent',
+        color: '#fff3bf',
+        children: [
+          { name: 'Inherited', value: 1 },
+          { name: 'Dark', value: 1, color: '#1c2a52' },
+        ],
+      },
+    ];
+    const { container, rerender } = render(<SunburstChart data={data} withLabels />);
+    const labels = Array.from(container.querySelectorAll('[data-sunburst-label]'));
+    expect(labels.map((label) => label.getAttribute('fill'))).toEqual([
+      'var(--mantine-color-black)',
+      'var(--mantine-color-black)',
+      'var(--mantine-color-white)',
+    ]);
+    labels.forEach((label) => {
+      expect(label).not.toHaveAttribute('stroke');
+      expect(label).not.toHaveAttribute('paint-order');
+    });
+
+    rerender(<SunburstChart data={data} withLabels autoContrast={false} />);
+    expect(
+      Array.from(container.querySelectorAll('[data-sunburst-label]')).map((label) =>
+        label.getAttribute('fill')
+      )
+    ).toEqual(Array(3).fill('var(--mantine-color-white)'));
+  });
+
+  it('inherits autoContrast from the theme and allows a prop override', () => {
+    const data = [{ name: 'Light', value: 1, color: '#fff3bf' }];
+    const { container, rerender } = render(<SunburstChart data={data} withLabels />, {
+      autoContrast: false,
+    });
+    expect(container.querySelector('[data-sunburst-label]')).toHaveAttribute(
+      'fill',
+      'var(--mantine-color-white)'
+    );
+
+    rerender(<SunburstChart data={data} withLabels autoContrast />);
+    expect(container.querySelector('[data-sunburst-label]')).toHaveAttribute(
+      'fill',
+      'var(--mantine-color-black)'
+    );
   });
 
   it('hides labels of zero-value sectors and of sectors too small to fit them', () => {

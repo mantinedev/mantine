@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Treemap as RechartsTreemap,
   TreemapProps as RechartsTreemapProps,
@@ -25,8 +25,13 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
+import { ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip/ChartTooltip';
-import { resolveChartNodeFill } from '../utils';
+import {
+  HierarchyChartLegend,
+  HierarchyChartLegendOptions,
+} from '../HierarchyChartLegend/HierarchyChartLegend';
+import { getLegendPosition, resolveChartNodeFill } from '../utils';
 import classes from './Treemap.module.css';
 
 export interface TreemapData {
@@ -37,7 +42,11 @@ export interface TreemapData {
   [key: string]: unknown;
 }
 
-export type TreemapStylesNames = 'root' | ChartTooltipStylesNames;
+export type TreemapStylesNames =
+  | 'root'
+  | 'legendWrapper'
+  | ChartTooltipStylesNames
+  | ChartLegendStylesNames;
 export type TreemapCssVariables = {
   root: '--chart-stroke-color' | '--chart-height';
 };
@@ -55,6 +64,12 @@ export interface TreemapProps
 
   /** Determines whether the tooltip should be displayed when a node is hovered @default true @category appearance */
   withTooltip?: boolean;
+
+  /** Determines whether the legend for top-level nodes should be displayed @default false @category appearance */
+  withLegend?: boolean;
+
+  /** Props passed down to recharts `Legend` component, supports top and bottom positions */
+  legendProps?: HierarchyChartLegendOptions;
 
   /** Tooltip animation duration in ms @default 0 @category appearance */
   tooltipAnimationDuration?: number;
@@ -121,6 +136,7 @@ const RESOLVED_KEY = '__mantineTreemap';
 interface ResolvedTreemapColors {
   fill: string;
   labelColor: string;
+  rootIndex: number;
 }
 
 interface ResolvedTreemapNode {
@@ -139,6 +155,7 @@ interface TreemapContentProps {
   name: string;
   [RESOLVED_KEY]?: ResolvedTreemapColors;
   strokeWidth: number;
+  highlightedIndex: number | null;
 }
 
 function TreemapContent({
@@ -150,6 +167,7 @@ function TreemapContent({
   name,
   [RESOLVED_KEY]: resolved,
   strokeWidth,
+  highlightedIndex,
 }: TreemapContentProps) {
   const fill = resolved?.fill;
   const labelColor = resolved?.labelColor;
@@ -157,7 +175,7 @@ function TreemapContent({
   const withLabel = depth >= 1 && height > LABEL_MIN_HEIGHT && labelWidth >= LABEL_MIN_WIDTH;
 
   return (
-    <g>
+    <g opacity={highlightedIndex === null || resolved?.rootIndex === highlightedIndex ? 1 : 0.2}>
       <rect
         x={x}
         y={y}
@@ -203,9 +221,11 @@ interface ResolveDataOptions {
 function resolveData(
   data: TreemapData[],
   options: ResolveDataOptions,
-  parentFill?: string
+  parentFill?: string,
+  rootIndex?: number
 ): ResolvedTreemapNode[] {
   return data.map((item, index) => {
+    const branchIndex = rootIndex ?? index;
     const fill = resolveChartNodeFill({
       color: item.color,
       parentFill,
@@ -221,8 +241,8 @@ function resolveData(
 
     return {
       ...item,
-      [RESOLVED_KEY]: { fill, labelColor },
-      children: item.children ? resolveData(item.children, options, fill) : undefined,
+      [RESOLVED_KEY]: { fill, labelColor, rootIndex: branchIndex },
+      children: item.children ? resolveData(item.children, options, fill, branchIndex) : undefined,
     };
   });
 }
@@ -240,6 +260,8 @@ export const Treemap = factory<TreemapFactory>((_props) => {
     dataKey,
     aspectRatio,
     withTooltip,
+    withLegend,
+    legendProps,
     tooltipAnimationDuration,
     tooltipProps,
     treemapProps,
@@ -251,12 +273,15 @@ export const Treemap = factory<TreemapFactory>((_props) => {
     autoContrast,
     children,
     attributes,
+    mod,
     ...others
   } = props;
 
   const theme = useMantineTheme();
   const _autoContrast = getAutoContrastValue(autoContrast, theme);
   const _textColor = textColor ? getThemeColor(textColor, theme) : undefined;
+  const [legendPortal, setLegendPortal] = useState<HTMLDivElement | null>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const resolvedData = useMemo(
     () => resolveData(data, { theme, autoContrast: _autoContrast, textColor: _textColor }),
     [data, theme, _autoContrast, _textColor]
@@ -283,14 +308,20 @@ export const Treemap = factory<TreemapFactory>((_props) => {
   });
 
   return (
-    <Box {...getStyles('root')} {...others}>
+    <Box mod={[{ 'with-legend': withLegend }, mod]} {...getStyles('root')} {...others}>
       <ResponsiveContainer height={chartHeight}>
         <RechartsTreemap
           data={resolvedData}
           dataKey={dataKey as any}
           aspectRatio={aspectRatio}
           isAnimationActive={false}
-          content={(nodeProps: any) => <TreemapContent {...nodeProps} strokeWidth={strokeWidth!} />}
+          content={(nodeProps: any) => (
+            <TreemapContent
+              {...nodeProps}
+              strokeWidth={strokeWidth!}
+              highlightedIndex={withLegend ? highlightedIndex : null}
+            />
+          )}
           {...treemapProps}
         >
           {withTooltip && (
@@ -317,9 +348,34 @@ export const Treemap = factory<TreemapFactory>((_props) => {
             />
           )}
 
+          {withLegend && (
+            <HierarchyChartLegend
+              portal={legendPortal}
+              legendProps={legendProps}
+              payload={resolvedData.map((node, index) => ({
+                value: node.name,
+                dataKey: node.name,
+                color: node[RESOLVED_KEY].fill,
+                highlightKey: index,
+              }))}
+              onHighlight={(value) => setHighlightedIndex(typeof value === 'number' ? value : null)}
+              classNames={resolvedClassNames}
+              styles={resolvedStyles}
+              attributes={attributes}
+              centered
+            />
+          )}
+
           {children}
         </RechartsTreemap>
       </ResponsiveContainer>
+      {withLegend && (
+        <Box
+          ref={setLegendPortal}
+          mod={{ position: getLegendPosition(legendProps, 'bottom') }}
+          {...getStyles('legendWrapper')}
+        />
+      )}
     </Box>
   );
 });

@@ -4,7 +4,28 @@
   width: var(--chart-size, auto);
   min-width: var(--chart-size, auto);
 
+  &:where([data-with-legend]) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
   & :where(*) {
     outline: 0;
+  }
+}
+
+.chart {
+  height: var(--chart-size);
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.legendWrapper {
+  flex: 0 0 auto;
+  min-width: 0;
+
+  &:where([data-position='top']) {
+    order: -1;
   }
 }

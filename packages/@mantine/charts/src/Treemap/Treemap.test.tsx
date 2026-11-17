@@ -80,6 +80,68 @@ describe('@mantine/charts/Treemap', () => {
     expect(getTile(container, 'Y').labelColor).toBe('var(--mantine-color-black)');
   });
 
+  it('renders top-level legend items and highlights descendants by branch index', () => {
+    const data = [
+      { name: 'Group', children: [{ name: 'First', value: 100 }] },
+      {
+        name: 'Group',
+        color: 'red.8',
+        children: [{ name: 'Second', value: 100, color: 'yellow.4' }],
+      },
+    ];
+    const { container } = render(<Treemap data={data} withLegend />);
+    const items = container.querySelectorAll('.mantine-ChartLegend-legendItem');
+    expect(items).toHaveLength(2);
+    expect(Array.from(items).map((item) => item.textContent)).toEqual(['Group', 'Group']);
+    expect(items[0].querySelector('.mantine-ColorSwatch-colorOverlay')).toHaveStyle({
+      backgroundColor: color('blue.6'),
+    });
+    expect(items[1].querySelector('.mantine-ColorSwatch-colorOverlay')).toHaveStyle({
+      backgroundColor: color('red.8'),
+    });
+
+    fireEvent.mouseEnter(items[1]);
+    expect(getTile(container, 'First').tile).toHaveAttribute('opacity', '0.2');
+    expect(getTile(container, 'Second').tile).toHaveAttribute('opacity', '1');
+    expect(getTile(container, 'Second').fill).toBe(color('yellow.4'));
+
+    fireEvent.mouseLeave(container.querySelector('.mantine-ChartLegend-legend')!);
+    expect(getTile(container, 'First').tile).toHaveAttribute('opacity', '1');
+    expect(data[0]).not.toHaveProperty('__mantineTreemap');
+  });
+
+  it('hides the legend by default and forwards legend content and Styles API props', () => {
+    const { container, rerender } = render(<Treemap {...defaultProps} />);
+    expect(container.querySelector('.mantine-ChartLegend-legend')).toBeNull();
+
+    rerender(
+      <Treemap
+        {...defaultProps}
+        withLegend
+        classNames={{ legend: 'custom-legend' }}
+        legendProps={{ verticalAlign: 'top' }}
+      />
+    );
+    expect(container.querySelector('.custom-legend')).toHaveAttribute('data-position', 'top');
+    expect(container.querySelector('.mantine-Treemap-legendWrapper')).toHaveAttribute(
+      'data-position',
+      'top'
+    );
+
+    rerender(
+      <Treemap
+        {...defaultProps}
+        withLegend
+        legendProps={{
+          content: ({ payload }) => (
+            <div data-custom-legend>{payload?.map((item) => item.value).join(', ')}</div>
+          ),
+        }}
+      />
+    );
+    expect(container.querySelector('[data-custom-legend]')).toHaveTextContent('A, B');
+  });
+
   it('assigns a fill to a node named after an Object.prototype key', () => {
     const { container } = render(<Treemap data={[{ name: 'constructor', value: 100 }]} />);
     expect(getTile(container, 'constructor').fill).toBeTruthy();

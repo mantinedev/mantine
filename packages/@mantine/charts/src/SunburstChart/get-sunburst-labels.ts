@@ -13,6 +13,7 @@ export interface SunburstLabel {
   x: number;
   y: number;
   text: string;
+  sectorFill: string;
 }
 
 export interface GetSunburstLabelsInput {
@@ -76,6 +77,7 @@ export function getSunburstLabels({
           labels.push({
             key,
             text,
+            sectorFill: node.fill,
             x: cx + midRadius * Math.cos(midAngle),
             y: cy - midRadius * Math.sin(midAngle),
           });

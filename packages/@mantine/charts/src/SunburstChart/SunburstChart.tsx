@@ -7,13 +7,16 @@ import {
   TooltipProps,
 } from 'recharts';
 import {
+  alpha,
   Box,
   BoxProps,
   createVarsResolver,
   ElementProps,
   factory,
   Factory,
+  getAutoContrastValue,
   getThemeColor,
+  isLightColor,
   MantineColor,
   rem,
   StylesApiProps,
@@ -22,10 +25,20 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
+import { ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip/ChartTooltip';
+import {
+  HierarchyChartLegend,
+  HierarchyChartLegendOptions,
+} from '../HierarchyChartLegend/HierarchyChartLegend';
+import { getLegendPosition } from '../utils';
 import { getSunburstGeometry } from './get-sunburst-geometry';
 import { getSunburstLabels } from './get-sunburst-labels';
-import { getSunburstRechartsDataKey, resolveSunburstData } from './resolve-sunburst-data';
+import {
+  getSunburstRechartsDataKey,
+  ResolvedSunburstNode,
+  resolveSunburstData,
+} from './resolve-sunburst-data';
 import classes from './SunburstChart.module.css';
 
 export interface SunburstChartData {
@@ -36,7 +49,12 @@ export interface SunburstChartData {
   [key: string]: unknown;
 }
 
-export type SunburstChartStylesNames = 'root' | ChartTooltipStylesNames;
+export type SunburstChartStylesNames =
+  | 'root'
+  | 'chart'
+  | 'legendWrapper'
+  | ChartTooltipStylesNames
+  | ChartLegendStylesNames;
 export type SunburstChartCssVariables = {
   root: '--chart-stroke-color' | '--chart-size';
 };
@@ -51,6 +69,12 @@ export interface SunburstChartProps
 
   /** Determines whether the tooltip should be displayed when a node is hovered @default true @category appearance */
   withTooltip?: boolean;
+
+  /** Determines whether the legend for top-level nodes should be displayed @default false @category appearance */
+  withLegend?: boolean;
+
+  /** Props passed down to recharts `Legend` component, supports top and bottom positions */
+  legendProps?: HierarchyChartLegendOptions;
 
   /** Tooltip animation duration in ms @default 0 @category appearance */
   tooltipAnimationDuration?: number;
@@ -87,6 +111,9 @@ export interface SunburstChartProps
   /** Determines whether value labels are displayed inside each sector @default false @category appearance */
   withLabels?: boolean;
 
+  /** Determines whether label color should be black or white depending on the sector fill to improve contrast @default theme.autoContrast @category appearance */
+  autoContrast?: boolean;
+
   /** A function to format values inside the tooltip and labels @category appearance */
   valueFormatter?: (value: number) => string;
 
@@ -119,7 +146,15 @@ const varsResolver = createVarsResolver<SunburstChartFactory>((theme, { strokeCo
 }));
 
 const CHART_STROKE = 'var(--chart-stroke-color, var(--mantine-color-body))';
-const LABEL_FONT_SIZE_PX = 10.4;
+const LABEL_FONT_SIZE_PX = 12;
+
+function dimSunburstNode(node: ResolvedSunburstNode): ResolvedSunburstNode {
+  return {
+    ...node,
+    fill: alpha(node.fill, 0.2),
+    children: node.children?.map(dimSunburstNode),
+  };
+}
 
 export const SunburstChart = factory<SunburstChartFactory>((_props) => {
   const props = useProps('SunburstChart', defaultProps, _props);
@@ -133,6 +168,8 @@ export const SunburstChart = factory<SunburstChartFactory>((_props) => {
     data,
     dataKey,
     withTooltip,
+    withLegend,
+    legendProps,
     tooltipAnimationDuration,
     tooltipProps,
     sunburstChartProps,
@@ -143,13 +180,18 @@ export const SunburstChart = factory<SunburstChartFactory>((_props) => {
     startAngle,
     endAngle,
     withLabels,
+    autoContrast,
     valueFormatter,
     children,
     attributes,
+    mod,
     ...others
   } = props;
 
   const theme = useMantineTheme();
+  const _autoContrast = getAutoContrastValue(autoContrast, theme);
+  const [legendPortal, setLegendPortal] = useState<HTMLDivElement | null>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
 
   const getStyles = useStyles<SunburstChartFactory>({
     name: 'SunburstChart',
@@ -180,6 +222,19 @@ export const SunburstChart = factory<SunburstChartFactory>((_props) => {
     [data, theme, dataKey]
   );
 
+  const chartData = useMemo(
+    () =>
+      !withLegend || highlightedIndex === null
+        ? resolved.root
+        : {
+            ...resolved.root,
+            children: resolved.root.children.map((node, index) =>
+              index === highlightedIndex ? node : dimSunburstNode(node)
+            ),
+          },
+    [resolved.root, withLegend, highlightedIndex]
+  );
+
   const width = containerSize?.width ?? size!;
   const height = containerSize?.height ?? size!;
   const ringPadding = sunburstChartProps?.ringPadding ?? 0;
@@ -208,84 +263,114 @@ export const SunburstChart = factory<SunburstChartFactory>((_props) => {
       })
     : [];
 
+  const chart = (
+    <ResponsiveContainer
+      onResize={(nextWidth, nextHeight) => {
+        const next = { width: Math.round(nextWidth), height: Math.round(nextHeight) };
+        setContainerSize((current) =>
+          current?.width === next.width && current?.height === next.height ? current : next
+        );
+      }}
+    >
+      <RechartsSunburstChart
+        data={chartData as any}
+        dataKey={getSunburstRechartsDataKey(dataKey!)}
+        padding={gap}
+        ringPadding={0}
+        stroke={CHART_STROKE}
+        {...sunburstChartProps}
+        innerRadius={innerRadius}
+        startAngle={startAngle}
+        endAngle={angleSpan}
+        outerRadius={rechartsOuterRadius}
+        textOptions={{ display: 'none' }}
+      >
+        {withTooltip && (
+          <Tooltip
+            animationDuration={tooltipAnimationDuration}
+            isAnimationActive={!!tooltipAnimationDuration}
+            content={({ payload }) => (
+              <ChartTooltip
+                payload={
+                  payload?.map((item) => ({
+                    name: item.name as string,
+                    value: item.value as number,
+                    color: (item.payload as any)?.fill,
+                  })) || []
+                }
+                classNames={resolvedClassNames}
+                styles={resolvedStyles}
+                type="radial"
+                valueFormatter={valueFormatter}
+                attributes={attributes}
+              />
+            )}
+            {...tooltipProps}
+          />
+        )}
+
+        {labels.length > 0 && (
+          <g pointerEvents="none">
+            {labels.map((label) => (
+              <text
+                key={label.key}
+                data-sunburst-label
+                x={label.x}
+                y={label.y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={LABEL_FONT_SIZE_PX}
+                fill={
+                  _autoContrast && isLightColor(label.sectorFill, theme.luminanceThreshold)
+                    ? 'var(--mantine-color-black)'
+                    : 'var(--mantine-color-white)'
+                }
+              >
+                {label.text}
+              </text>
+            ))}
+          </g>
+        )}
+
+        {withLegend && (
+          <HierarchyChartLegend
+            portal={legendPortal}
+            legendProps={legendProps}
+            payload={resolved.root.children.map((node, index) => ({
+              value: node.name,
+              dataKey: node.name,
+              color: node.fill,
+              highlightKey: index,
+            }))}
+            onHighlight={(value) => setHighlightedIndex(typeof value === 'number' ? value : null)}
+            classNames={resolvedClassNames}
+            styles={resolvedStyles}
+            attributes={attributes}
+            centered
+          />
+        )}
+
+        {children}
+      </RechartsSunburstChart>
+    </ResponsiveContainer>
+  );
+
   return (
     <Box
       size={size}
       role={others['aria-label'] || others['aria-labelledby'] ? 'img' : undefined}
+      mod={[{ 'with-legend': withLegend }, mod]}
       {...getStyles('root')}
       {...others}
     >
-      <ResponsiveContainer
-        onResize={(nextWidth, nextHeight) => {
-          const next = { width: Math.round(nextWidth), height: Math.round(nextHeight) };
-          setContainerSize((current) =>
-            current?.width === next.width && current?.height === next.height ? current : next
-          );
-        }}
-      >
-        <RechartsSunburstChart
-          data={resolved.root as any}
-          dataKey={getSunburstRechartsDataKey(dataKey!)}
-          padding={gap}
-          ringPadding={0}
-          stroke={CHART_STROKE}
-          {...sunburstChartProps}
-          innerRadius={innerRadius}
-          startAngle={startAngle}
-          endAngle={angleSpan}
-          outerRadius={rechartsOuterRadius}
-          textOptions={{ display: 'none' }}
-        >
-          {withTooltip && (
-            <Tooltip
-              animationDuration={tooltipAnimationDuration}
-              isAnimationActive={!!tooltipAnimationDuration}
-              content={({ payload }) => (
-                <ChartTooltip
-                  payload={
-                    payload?.map((item) => ({
-                      name: item.name as string,
-                      value: item.value as number,
-                      color: (item.payload as any)?.fill,
-                    })) || []
-                  }
-                  classNames={resolvedClassNames}
-                  styles={resolvedStyles}
-                  type="radial"
-                  valueFormatter={valueFormatter}
-                  attributes={attributes}
-                />
-              )}
-              {...tooltipProps}
-            />
-          )}
-
-          {labels.length > 0 && (
-            <g pointerEvents="none">
-              {labels.map((label) => (
-                <text
-                  key={label.key}
-                  data-sunburst-label
-                  x={label.x}
-                  y={label.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize={LABEL_FONT_SIZE_PX}
-                  fontWeight="bold"
-                  paintOrder="stroke fill"
-                  stroke={CHART_STROKE}
-                  strokeWidth={1}
-                  fill="var(--mantine-color-bright)"
-                >
-                  {label.text}
-                </text>
-              ))}
-            </g>
-          )}
-
-          {children}
-        </RechartsSunburstChart>
-      </ResponsiveContainer>
+      {withLegend ? <div {...getStyles('chart')}>{chart}</div> : chart}
+      {withLegend && (
+        <Box
+          ref={setLegendPortal}
+          mod={{ position: getLegendPosition(legendProps, 'bottom') }}
+          {...getStyles('legendWrapper')}
+        />
+      )}
     </Box>
   );
 });
