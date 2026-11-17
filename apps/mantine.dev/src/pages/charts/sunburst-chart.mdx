@@ -7,39 +7,64 @@ export default Layout(MDX_DATA.SunburstChart);
 ## Usage
 
 `SunburstChart` is based on the [SunburstChart recharts component](https://recharts.org/en-US/api/SunburstChart).
-It displays hierarchical data as concentric rings, similar to a treemap plotted in polar coordinates:
+It displays hierarchical data as concentric rings.
+In this storage example, the inner ring shows folders and the outer ring shows their contents:
 
 <Demo data={SunburstChartDemos.usage} />
 
 ## Data format
 
-Each node has a `name`. Leaf nodes have a `value`. Nodes with `children` show the sum of their children, or their own `value` if it is larger. Nodes can be nested to any depth, and top-level nodes can be leaves:
+Each node has a `name`. Leaf nodes have a `value`.
+Nodes with `children` show the sum of their children, or their own `value` if it is larger:
 
 ```tsx
 export const data = [
   {
-    name: 'Frontend',
-    color: 'blue.6',
+    name: 'Projects',
+    color: 'blue.7',
     children: [
-      { name: 'React', value: 400 },
-      { name: 'Vue', value: 200 },
-      { name: 'Angular', value: 150 },
+      { name: 'client-app', value: 30 },
+      { name: 'website', value: 12 },
+      { name: 'experiments', value: 6 },
     ],
   },
   {
-    name: 'Backend',
-    color: 'teal.6',
+    name: 'Photos',
+    color: 'teal.7',
     children: [
-      { name: 'Node', value: 300 },
-      { name: 'Python', value: 250 },
+      { name: 'travel', value: 20 },
+      { name: 'family', value: 12 },
     ],
   },
 ];
 ```
 
+## Nested data
+
+Add another `children` array to show a deeper level.
+This example expands project folders to reveal how much space their dependencies use:
+
+<Demo data={SunburstChartDemos.nestedData} />
+
+## Legend
+
+Set `withLegend` to display a legend for top-level nodes.
+Hover over a legend item to highlight its branch:
+
+<Demo data={SunburstChartDemos.withLegend} />
+
+## Legend position
+
+The legend is displayed below the chart by default.
+Set `legendProps={{ position: 'top' }}` to display it above the chart:
+
+<Demo data={SunburstChartDemos.legendPosition} />
+
 ## Node color
 
-`color` accepts theme colors and any valid CSS color. Children inherit the color of their parent node unless they set their own. Top-level nodes without `color` get colors from a default palette:
+`color` accepts theme colors and any valid CSS color.
+Children inherit their parent's color unless they set their own, like `client-app` below.
+Top-level nodes without `color` use a default palette:
 
 <Demo data={SunburstChartDemos.color} />
 
@@ -69,15 +94,26 @@ Use `innerRadius` prop to control the size of the empty circle in the center of 
 
 ## Start and end angle
 
-Use `startAngle` and `endAngle` props to draw a part of the ring. Angles are in degrees, `0` points to the right and angles grow counterclockwise. Without `endAngle`, the chart draws a full circle from `startAngle`:
+Use `startAngle` and `endAngle` props to draw a part of the ring.
+Angles are in degrees, `0` points to the right and angles grow counterclockwise.
+Without `endAngle`, the chart draws a full circle from `startAngle`:
 
 <Demo data={SunburstChartDemos.angles} />
 
 ## Labels
 
-Set `withLabels` to display value labels inside sectors. Labels that do not fit their sector are hidden. Increase `size` to give labels enough space:
+Set `withLabels` to display value labels inside sectors.
+Labels that do not fit are hidden; increase `size` to give them more space.
+This example shows sales by category and product:
 
 <Demo data={SunburstChartDemos.withLabels} />
+
+## autoContrast
+
+Labels are black or white depending on the sector color.
+Set `autoContrast={false}` to always use white labels:
+
+<Demo data={SunburstChartDemos.autoContrast} />
 
 ## Value formatter
 

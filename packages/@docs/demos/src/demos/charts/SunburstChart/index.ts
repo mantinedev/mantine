@@ -1,10 +1,14 @@
 export { usage } from './SunburstChart.demo.usage';
+export { withLegend } from './SunburstChart.demo.withLegend';
+export { legendPosition } from './SunburstChart.demo.legendPosition';
+export { nestedData } from './SunburstChart.demo.nestedData';
 export { color } from './SunburstChart.demo.color';
 export { noTooltip } from './SunburstChart.demo.noTooltip';
 export { strokeColor } from './SunburstChart.demo.strokeColor';
 export { size } from './SunburstChart.demo.size';
 export { gap } from './SunburstChart.demo.gap';
 export { withLabels } from './SunburstChart.demo.withLabels';
+export { autoContrast } from './SunburstChart.demo.autoContrast';
 export { innerRadius } from './SunburstChart.demo.innerRadius';
 export { angles } from './SunburstChart.demo.angles';
 export { valueFormatter } from './SunburstChart.demo.valueFormatter';

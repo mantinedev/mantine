@@ -8,6 +8,16 @@ export const Demo_usage = {
   render: renderDemo(demos.usage),
 };
 
+export const Demo_withLegend = {
+  name: '⭐ Demo: withLegend',
+  render: renderDemo(demos.withLegend),
+};
+
+export const Demo_legendPosition = {
+  name: '⭐ Demo: legendPosition',
+  render: renderDemo(demos.legendPosition),
+};
+
 export const Demo_autoContrast = {
   name: '⭐ Demo: autoContrast',
   render: renderDemo(demos.autoContrast),

@@ -1,46 +1,26 @@
-import { Treemap } from '@mantine/charts';
-import { SimpleGrid } from '@mantine/core';
+import { Treemap, TreemapProps } from '@mantine/charts';
 import { MantineDemo } from '@mantinex/demo';
+import { contrastData as data, contrastDataCode as dataCode } from './_data';
 
 const code = `
 import { Treemap } from '@mantine/charts';
-import { SimpleGrid } from '@mantine/core';
-
-const data = [
-  { name: 'USA', value: 400, color: 'indigo.0' },
-  { name: 'India', value: 300, color: 'yellow.1' },
-  { name: 'Japan', value: 100, color: 'teal.1' },
-  { name: 'Other', value: 200, color: 'gray.2' },
-];
+import { data } from './data';
 
 function Demo() {
-  return (
-    <SimpleGrid cols={{ base: 1, sm: 2 }}>
-      <Treemap data={data} height={200} />
-      <Treemap data={data} height={200} autoContrast={false} />
-    </SimpleGrid>
-  );
+  return <Treemap data={data} valueFormatter={(value) => \`\${value} KB\`}{{props}} />;
 }
 `;
 
-const data = [
-  { name: 'USA', value: 400, color: 'indigo.0' },
-  { name: 'India', value: 300, color: 'yellow.1' },
-  { name: 'Japan', value: 100, color: 'teal.1' },
-  { name: 'Other', value: 200, color: 'gray.2' },
-];
-
-function Demo() {
-  return (
-    <SimpleGrid cols={{ base: 1, sm: 2 }}>
-      <Treemap data={data} height={200} />
-      <Treemap data={data} height={200} autoContrast={false} />
-    </SimpleGrid>
-  );
+function Wrapper(props: Pick<TreemapProps, 'autoContrast'>) {
+  return <Treemap data={data} valueFormatter={(value) => `${value} KB`} {...props} />;
 }
 
 export const autoContrast: MantineDemo = {
-  type: 'code',
-  component: Demo,
-  code,
+  type: 'configurator',
+  component: Wrapper,
+  code: [
+    { code, language: 'tsx', fileName: 'Demo.tsx' },
+    { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+  ],
+  controls: [{ type: 'boolean', prop: 'autoContrast', initialValue: true, libraryValue: '__' }],
 };

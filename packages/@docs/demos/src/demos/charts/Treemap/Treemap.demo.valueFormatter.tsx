@@ -1,27 +1,47 @@
 import { Treemap } from '@mantine/charts';
+import { Stack, Text } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
-import { data, dataCode } from './_data';
+import { salesData as data, salesDataCode as dataCode } from './_data';
 
 const code = `
 import { Treemap } from '@mantine/charts';
+import { Stack, Text } from '@mantine/core';
 import { data } from './data';
 
 function Demo() {
   return (
-    <Treemap
-      data={data}
-      valueFormatter={(value) => \`\${new Intl.NumberFormat('en-US').format(value)} users\`}
-    />
+    <Stack>
+      <Text fw={500}>Sales by product · October 2026</Text>
+      <Treemap
+        data={data}
+        valueFormatter={(value) =>
+          value.toLocaleString('en-US', {
+            style: 'currency',
+            currency: 'USD',
+            maximumFractionDigits: 0,
+          })
+        }
+      />
+    </Stack>
   );
 }
 `;
 
 function Demo() {
   return (
-    <Treemap
-      data={data}
-      valueFormatter={(value) => `${new Intl.NumberFormat('en-US').format(value)} users`}
-    />
+    <Stack>
+      <Text fw={500}>Sales by product · October 2026</Text>
+      <Treemap
+        data={data}
+        valueFormatter={(value) =>
+          value.toLocaleString('en-US', {
+            style: 'currency',
+            currency: 'USD',
+            maximumFractionDigits: 0,
+          })
+        }
+      />
+    </Stack>
   );
 }
 

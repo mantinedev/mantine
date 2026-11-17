@@ -7,12 +7,26 @@ import { SunburstChart } from '@mantine/charts';
 import { data } from './data';
 
 function Demo() {
-  return <SunburstChart data={data} startAngle={180} endAngle={0} />;
+  return (
+    <SunburstChart
+      data={data}
+      startAngle={180}
+      endAngle={0}
+      valueFormatter={(value) => \`\${value} GB\`}
+    />
+  );
 }
 `;
 
 function Demo() {
-  return <SunburstChart data={data} startAngle={180} endAngle={0} />;
+  return (
+    <SunburstChart
+      data={data}
+      startAngle={180}
+      endAngle={0}
+      valueFormatter={(value) => `${value} GB`}
+    />
+  );
 }
 
 export const angles: MantineDemo = {
