@@ -1,14 +1,15 @@
 'use client';
 
 import { Suspense, use, useRef } from 'react';
-import { CodeHighlightFileTree, type CodeHighlightFileTreeCode } from '@mantine/code-highlight';
-import { Anchor, Text } from '@mantine/core';
+import { ArrowSquareOutIcon, CodeIcon, FileTextIcon } from '@phosphor-icons/react';
+import Markdown from 'react-markdown';
+import { CodeHighlightFileTree } from '@mantine/code-highlight';
+import { ActionIcon, Tabs, Text, Tooltip, Typography } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
 import { getCodeFileIcon, getCodeFolderIcon } from '@mantinex/dev-icons';
 import type { SkillExample, SkillExampleCode } from '@/examples';
 import { createFiller } from '@/examples/fill-utils';
 import type { SkillData } from '@/skills-data';
-import { wrapPrompt } from './wrap-prompt';
 import classes from './ExampleDemo.module.css';
 
 interface ExampleDemoProps {
@@ -16,13 +17,11 @@ interface ExampleDemoProps {
   example: SkillExample;
 }
 
-const PROMPT_FILE = 'PROMPT.md';
-
 function isTestFile(file: SkillExampleCode) {
   return /\.test\.tsx?$/.test(file.fileName);
 }
 
-const codeRequests = new Map<string, Promise<CodeHighlightFileTreeCode[]>>();
+const codeRequests = new Map<string, Promise<SkillExampleCode[]>>();
 
 function loadFiles(example: SkillExample) {
   let request = codeRequests.get(example.id);
@@ -30,16 +29,7 @@ function loadFiles(example: SkillExample) {
   if (!request) {
     request = example.loadCode().then((module) => {
       const code = module.default as SkillExampleCode[];
-      return [
-        {
-          fileName: PROMPT_FILE,
-          language: 'markdown',
-          code: wrapPrompt(example.prompt),
-          pinned: true,
-        },
-        ...code.filter((file) => !isTestFile(file)),
-        ...code.filter(isTestFile),
-      ];
+      return [...code.filter((file) => !isTestFile(file)), ...code.filter(isTestFile)];
     });
     codeRequests.set(example.id, request);
   }
@@ -52,11 +42,9 @@ function ExampleCode({ example }: { example: SkillExample }) {
 
   return (
     <CodeHighlightFileTree
-      key={example.id}
       code={files}
       getFileIcon={getCodeFileIcon}
       getFolderIcon={getCodeFolderIcon}
-      defaultActiveFile={PROMPT_FILE}
       treeWidth={270}
       treeStickyTop="var(--app-shell-header-height)"
     />
@@ -88,9 +76,18 @@ export function ExampleDemo({ skill, example }: ExampleDemoProps) {
           </div>
 
           {example.embedded && (
-            <Anchor href={embedUrl} target="_blank" size="xs">
-              Open in a new tab
-            </Anchor>
+            <Tooltip label="Open in a new tab">
+              <ActionIcon
+                component="a"
+                href={embedUrl}
+                target="_blank"
+                variant="default"
+                size="lg"
+                aria-label="Open in a new tab"
+              >
+                <ArrowSquareOutIcon size={22} />
+              </ActionIcon>
+            </Tooltip>
           )}
         </div>
 
@@ -98,6 +95,7 @@ export function ExampleDemo({ skill, example }: ExampleDemoProps) {
           <div
             className={classes.wrapper}
             data-full-width={example.fullWidth || example.embedded || undefined}
+            data-default-font={skill.id !== 'mantine-theming' || undefined}
             key={example.id}
             ref={wrapperRef}
           >
@@ -110,11 +108,36 @@ export function ExampleDemo({ skill, example }: ExampleDemoProps) {
         </div>
       </div>
 
-      <div className={classes.code}>
-        <Suspense>
-          <ExampleCode example={example} />
-        </Suspense>
-      </div>
+      <Tabs
+        key={example.id}
+        defaultValue="prompt"
+        variant="pills"
+        radius="md"
+        keepMounted={false}
+        className={classes.details}
+        classNames={{ tab: classes.tab }}
+      >
+        <Tabs.List className={classes.tabsList} aria-label="Example details">
+          <Tabs.Tab value="prompt" leftSection={<FileTextIcon size={20} />}>
+            Prompt
+          </Tabs.Tab>
+          <Tabs.Tab value="code" leftSection={<CodeIcon size={20} />}>
+            Code
+          </Tabs.Tab>
+        </Tabs.List>
+
+        <Tabs.Panel value="prompt">
+          <Typography className={classes.prompt}>
+            <Markdown>{example.prompt}</Markdown>
+          </Typography>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="code">
+          <Suspense>
+            <ExampleCode example={example} />
+          </Suspense>
+        </Tabs.Panel>
+      </Tabs>
     </div>
   );
 }
