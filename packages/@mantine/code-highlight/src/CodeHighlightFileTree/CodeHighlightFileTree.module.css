@@ -35,9 +35,12 @@
 .files {
   position: sticky;
   top: var(--ch-tree-sticky-top, 0px);
-  align-self: flex-start;
   flex: 0 0 var(--ch-tree-width, rem(220px));
   width: var(--ch-tree-width, rem(220px));
+}
+
+.filesScrollarea {
+  flex-grow: 1;
 }
 
 .tree {

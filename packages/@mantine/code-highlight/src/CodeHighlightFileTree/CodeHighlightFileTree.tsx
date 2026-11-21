@@ -341,6 +341,7 @@ export const CodeHighlightFileTree = factory<CodeHighlightFileTreeFactory>((_pro
         <ScrollArea.Autosize
           type="hover"
           scrollbarSize={4}
+          classNames={{ root: unstyled ? undefined : fileTreeClasses.filesScrollarea }}
           mah="calc(100vh - var(--ch-tree-sticky-top, 0px))"
           {...getStyles('files')}
           data-code-color-scheme={codeColorScheme}
