@@ -18,18 +18,15 @@
   line-height: 1;
   padding: 4px 7px;
   border-radius: var(--mantine-radius-sm);
-  border: 1px solid;
   font-weight: bold;
 
   @mixin light {
     color: var(--mantine-color-gray-7);
-    border-color: var(--mantine-color-gray-2);
     background-color: var(--mantine-color-gray-0);
   }
 
   @mixin dark {
     color: var(--mantine-color-dark-0);
-    border-color: var(--mantine-color-dark-3);
     background-color: var(--mantine-color-dark-5);
   }
 }
