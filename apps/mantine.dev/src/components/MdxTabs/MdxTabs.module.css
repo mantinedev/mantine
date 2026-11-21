@@ -58,6 +58,10 @@
   padding-inline-end: 0;
   max-width: 994px;
 
+  & > [data-heading]:first-child + * {
+    margin-top: var(--mantine-spacing-xl);
+  }
+
   @mixin smaller-than 1750px {
     max-width: 914px;
   }
