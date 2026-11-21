@@ -12,6 +12,34 @@ until the user picks one or types a dial code:
 
 <Demo data={PhoneInputDemos.usage} />
 
+## PhoneInput with uncontrolled forms
+
+Set `name` to submit the formatted phone number shown in the input. The raw number is available from `onChange`:
+
+```tsx
+import { PhoneInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('phone'));
+      }}
+    >
+      <PhoneInput
+        name="phone"
+        label="Phone"
+        defaultCountry="us"
+        defaultValue="+12025551234"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Input features
 
 <InputFeatures component="PhoneInput" element="input" />

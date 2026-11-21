@@ -13,6 +13,29 @@ export default Layout(MDX_DATA.TagsInput);
 
 <Demo data={TagsInputDemos.usage} />
 
+## TagsInput with uncontrolled forms
+
+Set `name` to submit the tags as one comma-separated string. Use `hiddenInputValuesDivider` to change the separator:
+
+```tsx
+import { TagsInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('tags'));
+      }}
+    >
+      <TagsInput name="tags" label="Tags" defaultValue={['work', 'home']} />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Loading state
 
 Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.

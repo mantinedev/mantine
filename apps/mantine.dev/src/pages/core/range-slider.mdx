@@ -23,7 +23,7 @@ function Demo() {
 ## Uncontrolled
 
 `RangeSlider` can be used with uncontrolled forms the same way as a native input element.
-Set the `name` attribute to include range slider value in `FormData` object on form submission.
+Set `name` to submit both endpoints. With `name="range"`, read `range_from` and `range_to`.
 To control the initial value in uncontrolled forms, use the `defaultValue` prop.
 
 Example usage of uncontrolled `RangeSlider` with `FormData`:
@@ -37,7 +37,8 @@ function Demo() {
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
-        console.log('Range slider value:', formData.get('range'));
+        console.log('From:', formData.get('range_from'));
+        console.log('To:', formData.get('range_to'));
       }}
     >
       <RangeSlider

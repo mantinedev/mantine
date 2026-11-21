@@ -10,6 +10,29 @@ export default Layout(MDX_DATA.TimeInput);
 
 <Demo data={TimeInputDemos.configurator} />
 
+## TimeInput with uncontrolled forms
+
+Set `name` to submit the native time input’s value. Without seconds, the submitted format is `HH:mm`:
+
+```tsx
+import { TimeInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('alarm'));
+      }}
+    >
+      <TimeInput name="alarm" label="Alarm" defaultValue="14:30" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## TimePicker component
 
 The `TimeInput` component is based on the native `input[type="time"]` element and does not support

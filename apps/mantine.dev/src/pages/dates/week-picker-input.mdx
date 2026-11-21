@@ -9,6 +9,29 @@ export default Layout(MDX_DATA.WeekPickerInput);
 `WeekPickerInput` supports most of the [WeekPicker](/dates/week-picker/) props.
 Features that are not listed on this page are documented there.
 
+## WeekPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected week as `YYYY-MM-DD`:
+
+```tsx
+import { WeekPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('week'));
+      }}
+    >
+      <WeekPickerInput name="week" label="Week" defaultValue="2025-05-12" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Usage
 
 The value is a date string in `YYYY-MM-DD` format pointing to the first day of the selected week.

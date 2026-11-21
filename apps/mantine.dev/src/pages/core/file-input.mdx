@@ -47,7 +47,7 @@ function Demo() {
 
 `FileInput` can be used with uncontrolled forms the same way as a native `input[type="file"]`.
 Set the `name` attribute to include file input value in `FormData` object on form submission.
-To control the initial value in uncontrolled forms, use the `defaultValue` prop.
+Only files selected by the user are submitted; `defaultValue` does not populate the native file input.
 
 Example usage of uncontrolled `FileInput` with `FormData`:
 

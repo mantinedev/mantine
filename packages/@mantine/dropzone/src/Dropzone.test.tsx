@@ -58,6 +58,27 @@ describe('@mantine/dropzone/Dropzone', () => {
     expect(click).toHaveBeenCalledTimes(1);
   });
 
+  it('submits the native file field but delivers dragged files separately to onDrop', async () => {
+    const onDrop = jest.fn();
+    const { container } = render(
+      <form>
+        <Dropzone name="attachments" onDrop={onDrop} />
+      </form>
+    );
+    const file = createFile('picture.png');
+    fireEvent.drop(screen.getByRole('button'), {
+      dataTransfer: {
+        files: [file],
+        items: [{ kind: 'file', type: file.type, getAsFile: () => file }],
+        types: ['Files'],
+      },
+    });
+    await waitFor(() => expect(onDrop.mock.calls[0]?.[0]).toEqual([file]));
+    expect(new FormData(container.querySelector('form')!).getAll('attachments')).toEqual([
+      expect.objectContaining({ name: '', size: 0 }),
+    ]);
+  });
+
   it('exposes static components', () => {
     expect(Dropzone.Accept).toBe(DropzoneAccept);
     expect(Dropzone.Reject).toBe(DropzoneReject);

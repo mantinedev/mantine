@@ -32,6 +32,29 @@ function Correct() {
 }
 ```
 
+## Input with uncontrolled forms
+
+When `Input` renders a native input, set `name` to include its value in `FormData`:
+
+```tsx
+import { Input } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('city'));
+      }}
+    >
+      <Input name="city" aria-label="City" defaultValue="Paris" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Usage
 
 The `Input` component is used as a base for some other inputs ([NativeSelect](/core/native-select/), [TextInput](/core/text-input/), [Textarea](/core/textarea/), etc.).

@@ -10,3 +10,29 @@ export default Layout(MDX_DATA.HueSlider);
 [ColorPicker](/core/color-picker) but can be used on its own:
 
 <Demo data={ColorPickerDemos.hueSlider} />
+
+## HueSlider with uncontrolled forms
+
+`HueSlider` does not submit a value on its own. Pair it with a named hidden input to include the value in `FormData`:
+
+```tsx
+import { useState } from 'react';
+import { HueSlider } from '@mantine/core';
+
+function Demo() {
+  const [value, setValue] = useState(180);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        console.log(new FormData(event.currentTarget).get('hue'));
+      }}
+    >
+      <HueSlider aria-label="Hue" value={value} onChange={setValue} />
+      <input type="hidden" name="hue" value={value} />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```

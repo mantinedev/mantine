@@ -138,6 +138,32 @@ You can change the target element to which the tooltip is attached with `refProp
 
 <Demo data={RadioDemos.groupDisabled} />
 
+## Radio.Group with uncontrolled forms
+
+Set `name` on `Radio.Group` and `value` on each `Radio`. The checked radio supplies the submitted value:
+
+```tsx
+import { Radio } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('delivery'));
+      }}
+    >
+      <Radio.Group name="delivery" label="Delivery" defaultValue="standard">
+        <Radio value="standard" label="Standard" />
+        <Radio value="express" label="Express" />
+      </Radio.Group>
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Controlled Radio.Group
 
 ```tsx

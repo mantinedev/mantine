@@ -10,3 +10,29 @@ export default Layout(MDX_DATA.AlphaSlider);
 It is a part of [ColorPicker](/core/color-picker) but can be used on its own:
 
 <Demo data={ColorPickerDemos.alphaSlider} />
+
+## AlphaSlider with uncontrolled forms
+
+`AlphaSlider` does not submit a value on its own. Pair it with a named hidden input to include the opacity in `FormData`:
+
+```tsx
+import { useState } from 'react';
+import { AlphaSlider } from '@mantine/core';
+
+function Demo() {
+  const [value, setValue] = useState(0.5);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        console.log(new FormData(event.currentTarget).get('opacity'));
+      }}
+    >
+      <AlphaSlider aria-label="Opacity" color="#228be6" value={value} onChange={setValue} />
+      <input type="hidden" name="opacity" value={value} />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```

@@ -12,6 +12,36 @@ Demos on this page switch to the [flat list layout](#flat-list-layout) on small 
 
 <Demo data={CascaderDemos.usage} />
 
+## Cascader with uncontrolled forms
+
+Set `name` to submit the selected path as one comma-separated string of option values:
+
+```tsx
+import { Cascader } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('location'));
+      }}
+    >
+      <Cascader
+        name="location"
+        label="Location"
+        data={[
+          { value: 'fr', label: 'France', children: [{ value: 'paris', label: 'Paris' }] },
+        ]}
+        defaultValue={['fr', 'paris']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Data prop
 
 `data` is an array of options. Each option must have a unique `value` across the whole tree, `children` contains nested options:

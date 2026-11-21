@@ -9,6 +9,29 @@ export default Layout(MDX_DATA.YearPickerInput);
 `YearPickerInput` supports most of the [YearPicker](/dates/year-picker/) props.
 Read through the [YearPicker](/dates/year-picker/) documentation to learn about all component features that are not listed on this page.
 
+## YearPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected year as `YYYY-MM-DD`:
+
+```tsx
+import { YearPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('year'));
+      }}
+    >
+      <YearPickerInput name="year" label="Year" defaultValue="2025-01-01" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Usage
 
 <Demo data={YearPickerInputDemos.usage} />

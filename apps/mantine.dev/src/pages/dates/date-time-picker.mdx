@@ -9,6 +9,33 @@ export default Layout(MDX_DATA.DateTimePicker);
 `DateTimePicker` supports most of the [DatePicker](/dates/date-picker/) props.
 Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
 
+## DateTimePicker with uncontrolled forms
+
+Set `name` to submit the selected date and time as `YYYY-MM-DD HH:mm:ss`, regardless of the display format:
+
+```tsx
+import { DateTimePicker } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('meeting'));
+      }}
+    >
+      <DateTimePicker
+        name="meeting"
+        label="Meeting"
+        defaultValue="2025-05-12 14:30:00"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Usage
 
 <Demo data={DateTimePickerDemos.usage} />

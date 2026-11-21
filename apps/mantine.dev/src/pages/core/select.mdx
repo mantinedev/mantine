@@ -13,6 +13,37 @@ Unlike [Autocomplete](/core/autocomplete/), `Select` does not allow entering cus
 
 <Demo data={SelectDemos.usage} />
 
+## Select with uncontrolled forms
+
+Set `name` to submit the selected option’s value rather than its label:
+
+```tsx
+import { Select } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('language'));
+      }}
+    >
+      <Select
+        name="language"
+        label="Language"
+        data={[
+          { value: 'js', label: 'JavaScript' },
+          { value: 'ts', label: 'TypeScript' },
+        ]}
+        defaultValue="js"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Loading state
 
 Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.

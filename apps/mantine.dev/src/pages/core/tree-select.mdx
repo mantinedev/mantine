@@ -10,6 +10,38 @@ export default Layout(MDX_DATA.TreeSelect);
 
 <Demo data={TreeSelectDemos.usage} />
 
+## TreeSelect with uncontrolled forms
+
+Set `name` to submit node values rather than labels. In multiple and checkbox modes, values share one field; `hiddenInputValuesDivider` sets the separator:
+
+```tsx
+import { TreeSelect } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('languages'));
+      }}
+    >
+      <TreeSelect
+        name="languages"
+        label="Languages"
+        mode="multiple"
+        data={[
+          { value: 'js', label: 'JavaScript' },
+          { value: 'ts', label: 'TypeScript' },
+        ]}
+        defaultValue={['js', 'ts']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Data prop
 
 Data passed to the `data` prop must follow the same rules as the [Tree](/core/tree) component:

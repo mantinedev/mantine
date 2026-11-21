@@ -10,6 +10,29 @@ export default Layout(MDX_DATA.ColorInput);
 
 <Demo data={ColorInputDemos.usage} />
 
+## ColorInput with uncontrolled forms
+
+Set `name` to submit the color string shown in the input:
+
+```tsx
+import { ColorInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('color'));
+      }}
+    >
+      <ColorInput name="color" label="Color" defaultValue="#228be6" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Loading state
 
 Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.

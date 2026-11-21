@@ -106,8 +106,11 @@ By default, the dropdown width matches the target. Set a custom width with `comb
 
 ## Form submission
 
-Set `name` prop to include the value in native form submission. With `multiple`, values are
-joined with a comma, change the separator with `hiddenInputValuesDivider`:
+Set `name` to include the selection in native form submission.
+
+## ComboboxPopover with uncontrolled forms
+
+Use `defaultValue` to set the initial selection. With `multiple`, values are joined with a comma; change the separator with `hiddenInputValuesDivider`:
 
 <Demo data={ComboboxPopoverDemos.formSubmission} />
 

@@ -13,6 +13,37 @@ export default Layout(MDX_DATA.MultiSelect);
 
 <Demo data={MultiSelectDemos.usage} />
 
+## MultiSelect with uncontrolled forms
+
+Set `name` to submit the selected values as one comma-separated string. Use `hiddenInputValuesDivider` to change the separator:
+
+```tsx
+import { MultiSelect } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('languages'));
+      }}
+    >
+      <MultiSelect
+        name="languages"
+        label="Languages"
+        data={[
+          { value: 'js', label: 'JavaScript' },
+          { value: 'ts', label: 'TypeScript' },
+        ]}
+        defaultValue={['js', 'ts']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Loading state
 
 Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.

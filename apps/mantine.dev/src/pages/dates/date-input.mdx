@@ -9,6 +9,34 @@ export default Layout(MDX_DATA.DateInput);
 `DateInput` supports most of the [DatePicker](/dates/date-picker/) props.
 Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
 
+## DateInput with uncontrolled forms
+
+Set `name` to submit the date as `YYYY-MM-DD`, or `YYYY-MM-DD HH:mm:ss` with `withTime`. The display format does not affect the submitted value:
+
+```tsx
+import { DateInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('birthday'));
+      }}
+    >
+      <DateInput
+        name="birthday"
+        label="Birthday"
+        valueFormat="DD/MM/YYYY"
+        defaultValue="2025-05-12"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Usage
 
 <Demo data={DateInputDemos.usage} />

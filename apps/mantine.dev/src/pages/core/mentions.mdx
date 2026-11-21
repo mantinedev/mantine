@@ -21,8 +21,7 @@ while the user sees only the display text. For example, the value:
 'Hey @[Walter White](walter), are you there?';
 ```
 
-is displayed as `Hey Walter White, are you there?`. When `name` is set, the markup value
-is submitted with native forms.
+is displayed as `Hey Walter White, are you there?`.
 
 By default, the trigger character is not displayed. Set `withTrigger` on `Mentions.Mention`
 to display the same value as `Hey @Walter White, are you there?`:
@@ -78,6 +77,31 @@ function Demo() {
 - `'cut'` – a selection was cut
 - `'insert-text'` – text was dragged and dropped into the field
 - `'undo'` and `'redo'` – the change came from the undo history
+
+## Mentions with uncontrolled forms
+
+Set `name` to submit the markup string, including mention IDs, rather than the displayed text:
+
+```tsx
+import { Mentions } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('comment'));
+      }}
+    >
+      <Mentions name="comment" label="Comment" defaultValue="Hi @[Ada](ada)">
+        <Mentions.Mention trigger="@" data={[{ id: 'ada', display: 'Ada' }]} />
+      </Mentions>
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 ## Usage with form
 

@@ -8,6 +8,29 @@ export default Layout(MDX_DATA.Chip);
 
 <Demo data={ChipDemos.configurator} />
 
+## Chip with uncontrolled forms
+
+Set `name` and `value` on `Chip`. Only checked chips are included in `FormData`:
+
+```tsx
+import { Chip } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('express'));
+      }}
+    >
+      <Chip name="express" value="yes" defaultChecked>Express delivery</Chip>
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Controlled
 
 ```tsx
@@ -71,6 +94,32 @@ The `Chip.Group` component manages the state of child Chip components.
 Set the `multiple` prop to allow multiple chips to be selected at a time:
 
 <Demo data={ChipDemos.group} />
+
+## Chip.Group with uncontrolled forms
+
+Give each `Chip` the same `name`, rather than setting it on `Chip.Group`. With `multiple`, read the checked values with `getAll`:
+
+```tsx
+import { Chip } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.getAll('extras'));
+      }}
+    >
+      <Chip.Group multiple defaultValue={['wifi', 'meal']}>
+        <Chip name="extras" value="wifi">Wi-Fi</Chip>
+        <Chip name="extras" value="meal">Meal</Chip>
+      </Chip.Group>
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 ## Controlled Chip.Group
 

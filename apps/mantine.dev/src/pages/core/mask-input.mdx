@@ -12,6 +12,29 @@ The component is built on top of the [useMask](/hooks/use-mask) hook:
 
 <Demo data={MaskInputDemos.usage} />
 
+## MaskInput with uncontrolled forms
+
+Set `name` to submit the displayed text, including mask characters. `defaultValue` takes the raw value:
+
+```tsx
+import { MaskInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('code'));
+      }}
+    >
+      <MaskInput name="code" label="Code" mask="99-99" defaultValue="1234" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Dynamic mask
 
 Use the `modify` option to change the mask based on the current value, for example

@@ -12,6 +12,29 @@ more.
 
 <Demo data={TimePickerDemos.usage} />
 
+## TimePicker with uncontrolled forms
+
+Set `name` to submit a 24-hour time even when the picker displays AM and PM:
+
+```tsx
+import { TimePicker } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('alarm'));
+      }}
+    >
+      <TimePicker name="alarm" label="Alarm" format="12h" defaultValue="14:30" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Controlled
 
 The `TimePicker` value is a string in `hh:mm:ss` or `hh:mm` 24-hour format (for example `18:34:55`).
