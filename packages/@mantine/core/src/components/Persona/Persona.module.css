@@ -169,8 +169,10 @@
 
 .root:where([data-presence-only]:not([data-text-position='below'])) > .presence {
   margin-top: calc(
-    (var(--persona-primary-fz, var(--persona-primary-fz-md)) * var(--persona-line-height) -
-        var(--persona-presence-size, var(--persona-presence-size-md))) /
+    (
+        var(--persona-primary-fz, var(--persona-primary-fz-md)) * var(--persona-line-height) -
+          var(--persona-presence-size, var(--persona-presence-size-md))
+      ) /
       2
   );
 }

@@ -41,8 +41,8 @@
     "react-dom": "^19.2.0"
   },
   "dependencies": {
-    "csstype": "^3.2.3",
-    "html-react-parser": "^6.1.9"
+    "csstype": "^3.2.4",
+    "html-react-parser": "^6.1.10"
   },
   "devDependencies": {
     "@mantine-tests/core": "workspace:*",

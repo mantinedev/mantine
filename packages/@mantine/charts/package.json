@@ -34,15 +34,15 @@
     "type": "git",
     "directory": "packages/@mantine/charts"
   },
-  "dependencies": {
-    "es-toolkit": "^1.39.3"
-  },
   "peerDependencies": {
     "@mantine/core": "9.8.2",
     "@mantine/hooks": "9.8.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "recharts": ">=3.2.1"
+  },
+  "dependencies": {
+    "es-toolkit": "^1.53.2"
   },
   "devDependencies": {
     "@mantine-tests/core": "workspace:*",
