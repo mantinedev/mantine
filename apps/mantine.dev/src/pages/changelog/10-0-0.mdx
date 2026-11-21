@@ -10,7 +10,10 @@ import {
   DateTimePickerDemos,
   DrawerDemos,
   DropzoneDemos,
+  EditableDemos,
+  FileSizeDemos,
   FormDemos,
+  ImageCropperDemos,
   MenuDemos,
   NavLinkDemos,
   TableOfContentsDemos,
@@ -22,7 +25,12 @@ import {
   StepperDemos,
   TabsDemos,
   ThemingDemos,
+  TimerDemos,
   TreeDemos,
+  UseBroadcastChannelDemos,
+  UseClipboardDemos,
+  UseDebouncedEffectDemos,
+  UseHoldRepeatHandlersDemos,
 } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
@@ -48,6 +56,33 @@ TanStack Table with sorting, filtering, pagination, editing, virtualization and 
 
 <Demo data={DataGridDemos.usage} demoProps={{ defaultExpanded: false }} />
 
+## ImageCropper component
+
+New [ImageCropper](/core/image-cropper) lets users pan, zoom, rotate and flip an image inside a rectangular or circular crop window.
+Export the crop as a `Blob` or data URL, or use its coordinates to crop the image on the server:
+
+<Demo data={ImageCropperDemos.usage} />
+
+## Timer component
+
+New [Timer](/core/timer) displays a countdown or stopwatch with controls to pause, resume and restart it.
+Use `useTimer` on its own or build a custom layout with `Timer`:
+
+<Demo data={TimerDemos.segments} />
+
+## Editable component
+
+New [Editable](/core/editable) lets users edit text in place. Press `Enter` to save or `Escape` to cancel, or add buttons for both actions:
+
+<Demo data={EditableDemos.triggers} />
+
+## FileSize component
+
+New [FileSize](/core/file-size) displays a byte count in a readable format, such as `1.45 kB`.
+Use `formatBytes` to get the same localized value as a string:
+
+<Demo data={FileSizeDemos.usage} />
+
 ## CodeHighlightFileTree component
 
 New [CodeHighlightFileTree](/code-highlight/code-highlight/#file-tree) component displays
@@ -71,6 +106,16 @@ Use a store to build on an existing component. For example, [useSelect](/core/se
 
 New [theme editor](https://themes.mantine.dev) lets you build a theme from ready-made presets and preview it on real pages.
 Adjust colors, fonts, spacing and shadows, then copy the theme code or a prompt for your coding agent.
+
+<a href="https://themes.mantine.dev">
+  <img
+    src="/images/theme-editor.webp"
+    alt="Open the Mantine theme editor"
+    width={2560}
+    height={1280}
+    style={{ display: 'block', width: '100%', height: 'auto' }}
+  />
+</a>
 
 ## OKLCH default palettes
 
@@ -514,6 +559,34 @@ The [Notifications](/x/notifications#snackbar-presentation) component now suppor
 
 <Demo data={NotificationsDemos.snackbar} />
 
+## use-hold-repeat and use-hold-repeat-handlers hooks
+
+[use-hold-repeat](/hooks/use-hold-repeat) repeats an action while a control is held, with an optional accelerating interval.
+Use [use-hold-repeat-handlers](/hooks/use-hold-repeat-handlers) to attach pointer and keyboard handlers to the control:
+
+<Demo data={UseHoldRepeatHandlersDemos.usage} />
+
+## use-debounced-effect and use-throttled-effect hooks
+
+[use-debounced-effect](/hooks/use-debounced-effect) runs an effect after its dependencies stop changing.
+Use [use-throttled-effect](/hooks/use-throttled-effect) to run it at most once per interval while they change:
+
+<Demo data={UseDebouncedEffectDemos.usage} />
+
+## use-clipboard blobs and images support
+
+[use-clipboard](/hooks/use-clipboard) can now copy images and other binary data from a `Blob`, `ClipboardItem` or `ClipboardItem[]`.
+Check `supported` before offering to copy an image:
+
+<Demo data={UseClipboardDemos.image} />
+
+## use-broadcast-channel hook
+
+New [use-broadcast-channel](/hooks/use-broadcast-channel) sends and receives messages across tabs, windows, frames and workers on the same origin.
+Open the demo in two tabs to try it:
+
+<Demo data={UseBroadcastChannelDemos.usage} />
+
 ## Other changes
 
 **Appearance and theming**
@@ -552,6 +625,7 @@ The [Notifications](/x/notifications#snackbar-presentation) component now suppor
 - Dropdowns nested inside a [Popover](/core/popover#nested-popovers) can now keep their portals enabled without closing the outer popover.
 - [Popover.ScrollArea](/core/popover#scroll-area), `Menu.ScrollArea` and `Combobox.ScrollArea` make long dropdown content scrollable.
 - [Tooltip](/core/tooltip) now opens on keyboard focus, set `events={{ hover: true, focus: false, touch: false }}` to restore the previous behavior.
+- Set `events={{ click: true }}` on [Tooltip](/core/tooltip#click-to-toggle) to toggle it on click.
 - [Spotlight](/x/spotlight#virtualization) now supports virtualized actions lists: set `totalActionsCount` on `Spotlight.ActionsList` and `selected` on rendered `Spotlight.Action` components.
 
 **Navigation and layout**

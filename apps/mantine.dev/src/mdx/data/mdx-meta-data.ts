@@ -326,19 +326,11 @@ export const MDX_META_DATA: Record<string, Frontmatter> = {
     searchTags: '9-9-0, 990',
   },
 
-  Changelog9100: {
-    title: 'Version v9.10.0',
-    slug: '/changelog/9-10-0',
-    release: 'https://github.com/mantinedev/mantine/releases/tag/9.10.0',
-    date: 'January 19th, 2027',
-    searchTags: '9-10-0, 9100',
-  },
-
   Changelog1000: {
     title: 'Version v10.0.0',
     slug: '/changelog/10-0-0',
     release: 'https://github.com/mantinedev/mantine/releases/tag/10.0.0',
-    date: 'March 2nd, 2027',
+    date: 'February 9th, 2027',
     searchTags: '10-0-0, 1000',
   },
 };

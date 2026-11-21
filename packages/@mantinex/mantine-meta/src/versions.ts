@@ -14,16 +14,9 @@ export interface Version {
 export const allVersions = [
   {
     version: '10.0.0',
-    date: 'March 2, 2027',
+    date: 'February 9, 2027',
     github: 'https://github.com/mantinedev/mantine/releases/tag/10.0.0',
     link: 'https://mantine.dev/changelog/10-0-0',
-    patches: [],
-  },
-  {
-    version: '9.10.0',
-    date: 'January 19, 2027',
-    github: 'https://github.com/mantinedev/mantine/releases/tag/9.10.0',
-    link: 'https://mantine.dev/changelog/9-10-0',
     patches: [],
   },
   {
