@@ -444,6 +444,10 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
         withRoles={false}
         disabled={disabled || readOnly || !withDropdown || isDuration}
         {...popoverProps}
+        onChange={(opened) => {
+          setDropdownOpened(opened);
+          popoverProps?.onChange?.(opened);
+        }}
         middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
       >
         <Popover.Target>

@@ -23,7 +23,7 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
-import { useClickOutside, useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
+import { useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
 import { DateStringValue, DateTimeStringValue } from '../../types';
 import {
@@ -422,12 +422,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   const hasFocusRef = useRef(false);
   const [dropdownOpened, setDropdownOpened] = useState(false);
 
-  const [wrapperNode, setWrapperNode] = useState<HTMLDivElement | null>(null);
-  const [dropdownNode, setDropdownNode] = useState<HTMLDivElement | null>(null);
-  const _wrapperRef = useMergedRef(setWrapperNode, ref);
-
-  useClickOutside(() => setDropdownOpened(false), undefined, [wrapperNode, dropdownNode]);
-
   const handleFocus = (event: React.FocusEvent<any>) => {
     if (!hasFocusRef.current) {
       hasFocusRef.current = true;
@@ -446,7 +440,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && dropdownOpened && popoverProps?.closeOnEscape !== false) {
       setDropdownOpened(false);
     }
   };
@@ -633,12 +627,16 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
       withRoles={false}
       unstyled={unstyled}
       {...popoverProps}
+      onChange={(opened) => {
+        setDropdownOpened(opened);
+        popoverProps?.onChange?.(opened);
+      }}
       middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
     >
       <Popover.Target>
         <InputBase
           component="div"
-          ref={_wrapperRef}
+          ref={ref}
           size={size}
           disabled={disabled}
           onClick={(event) => {
@@ -832,11 +830,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           />
         </InputBase>
       </Popover.Target>
-      <Popover.Dropdown
-        {...getStyles('dropdown')}
-        onMouseDown={(event) => event.preventDefault()}
-        ref={setDropdownNode}
-      >
+      <Popover.Dropdown {...getStyles('dropdown')} onMouseDown={(event) => event.preventDefault()}>
         <div className={unstyled ? undefined : classes.dropdownContent}>
           <DatesDropdownProvider value={DROPDOWN_CONTEXT}>
             <Calendar

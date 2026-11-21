@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -18,7 +18,7 @@ import {
   useInputProps,
   useStyles,
 } from '@mantine/core';
-import { useClickOutside, useDidUpdate } from '@mantine/hooks';
+import { useDidUpdate } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
 import { CalendarLevel, DateStringValue, DateValue } from '../../types';
 import { toDateString } from '../../utils';
@@ -200,8 +200,6 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     attributes: wrapperProps.attributes,
   });
 
-  const _wrapperRef = useRef<HTMLDivElement>(null);
-  const _dropdownRef = useRef<HTMLDivElement>(null);
   const { calendarProps, others } = pickCalendarProps(rest);
   const ctx = useDatesContext();
   const defaultDateParser = (val: string): DateStringValue | null => {
@@ -306,7 +304,11 @@ export const DateInput = factory<DateInputFactory>((_props) => {
   };
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
+    if (
+      event.key === 'Escape' &&
+      controller.dropdownOpened &&
+      popoverProps?.closeOnEscape !== false
+    ) {
       controller.closeDropdown();
     }
     onKeyDown?.(event);
@@ -357,11 +359,6 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     _value !== undefined && !controller.dropdownOpened && setInputValue(formatValue(_value));
   }, [_value]);
 
-  useClickOutside(() => controller.closeDropdown(), undefined, [
-    _wrapperRef.current,
-    _dropdownRef.current,
-  ]);
-
   const calendar = (
     <Calendar
       __staticSelector="DateInput"
@@ -389,7 +386,7 @@ export const DateInput = factory<DateInputFactory>((_props) => {
 
   return (
     <>
-      <Input.Wrapper {...wrapperProps} __staticSelector="DateInput" ref={_wrapperRef}>
+      <Input.Wrapper {...wrapperProps} __staticSelector="DateInput">
         <Popover
           opened={controller.dropdownOpened && !cannotOpen}
           trapFocus={false}
@@ -398,6 +395,12 @@ export const DateInput = factory<DateInputFactory>((_props) => {
           withRoles={false}
           unstyled={unstyled}
           {...popoverProps}
+          onChange={(opened) => {
+            if (!opened) {
+              controller.closeDropdown();
+            }
+            popoverProps?.onChange?.(opened);
+          }}
           middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
         >
           <Popover.Target>
@@ -427,7 +430,6 @@ export const DateInput = factory<DateInputFactory>((_props) => {
             data-dates-dropdown
             data-with-presets={presets ? true : undefined}
             className={unstyled ? undefined : classes.dropdown}
-            ref={_dropdownRef}
           >
             <div className={unstyled ? undefined : classes.dropdownContent}>
               <DatesDropdownProvider value={DROPDOWN_CONTEXT}>
