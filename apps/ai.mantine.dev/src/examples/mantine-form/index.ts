@@ -476,6 +476,7 @@ Put the component and its tests in src/InvoiceForm/.`,
       import('./InvoiceForm/InvoiceForm').then((module) => module.InvoiceForm)
     ),
     loadCode: () => import('./InvoiceForm/code.json'),
+    fullWidth: true,
     fill: async (filler) => {
       filler.setValues<InvoiceValues>('invoice', {
         clientId: 'acme',

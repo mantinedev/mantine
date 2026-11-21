@@ -199,40 +199,38 @@ export function NaturalDateInput({ label, value, onChange }: NaturalDateInputPro
 export function NaturalDateInputDemo() {
   const [date, setDate] = useState<Date | null>(null);
   return (
-    <div className={styles.preview}>
-      <div className={styles.card}>
-        <div className={styles.headingIcon}>
-          <IconCalendarEvent size={22} stroke={1.6} />
-        </div>
-        <Text className={styles.eyebrow} size="xs" fw={700}>
-          TASK DETAILS
+    <div className={styles.card}>
+      <div className={styles.headingIcon}>
+        <IconCalendarEvent size={22} stroke={1.6} />
+      </div>
+      <Text className={styles.eyebrow} size="xs" fw={700}>
+        TASK DETAILS
+      </Text>
+      <Text component="h1" className={styles.title} fw={650}>
+        Set a due date
+      </Text>
+      <Text size="sm" className={styles.description}>
+        Write it the way you would say it — “next Friday” or “in 3 weeks at noon”.
+      </Text>
+      <NaturalDateInput label="Due date" value={date} onChange={setDate} />
+      <div className={styles.selection} aria-live="polite">
+        {date ? (
+          <>
+            <IconCheck size={16} /> <span>Due date selected</span>
+          </>
+        ) : (
+          <>
+            <IconX size={16} /> <span>No due date yet</span>
+          </>
+        )}
+      </div>
+      <div className={styles.jsonBlock}>
+        <Text size="xs" fw={600}>
+          Selected value
         </Text>
-        <Text component="h1" className={styles.title} fw={650}>
-          Set a due date
-        </Text>
-        <Text size="sm" className={styles.description}>
-          Write it the way you would say it — “next Friday” or “in 3 weeks at noon”.
-        </Text>
-        <NaturalDateInput label="Due date" value={date} onChange={setDate} />
-        <div className={styles.selection} aria-live="polite">
-          {date ? (
-            <>
-              <IconCheck size={16} /> <span>Due date selected</span>
-            </>
-          ) : (
-            <>
-              <IconX size={16} /> <span>No due date yet</span>
-            </>
-          )}
-        </div>
-        <div className={styles.jsonBlock}>
-          <Text size="xs" fw={600}>
-            Selected value
-          </Text>
-          <pre aria-label="Selected due date JSON">
-            {JSON.stringify(date?.toISOString() ?? null, null, 2)}
-          </pre>
-        </div>
+        <pre aria-label="Selected due date JSON">
+          {JSON.stringify(date?.toISOString() ?? null, null, 2)}
+        </pre>
       </div>
     </div>
   );

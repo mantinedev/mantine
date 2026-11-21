@@ -52,7 +52,11 @@ async function openReview(user: ReturnType<typeof userEvent.setup>) {
   await next(user);
   await fillExperience(user);
   await next(user);
-  await user.click(screen.getByRole('spinbutton', { name: 'Earliest start date' }));
+  await user.click(
+    within(screen.getByRole('group', { name: 'Earliest start date' })).getByRole('spinbutton', {
+      name: 'Day',
+    })
+  );
   await user.click(screen.getByRole('button', { name: '20 October 2026' }));
   await user.click(screen.getByRole('radio', { name: 'Hybrid' }));
   await next(user);
@@ -140,7 +144,11 @@ describe('availability step', () => {
     await next(user);
     await fillExperience(user);
     await next(user);
-    await user.click(screen.getByRole('spinbutton', { name: 'Earliest start date' }));
+    await user.click(
+      within(screen.getByRole('group', { name: 'Earliest start date' })).getByRole('spinbutton', {
+        name: 'Day',
+      })
+    );
     await user.click(screen.getByRole('button', { name: '20 October 2026' }));
 
     await next(user);

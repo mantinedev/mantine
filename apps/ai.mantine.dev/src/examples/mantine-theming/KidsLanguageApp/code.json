@@ -87,7 +87,7 @@
   {
     "fileName": "components/KindIcon/KindIcon.tsx",
     "language": "tsx",
-    "code": "import { IconBook2, IconHeadphones, IconLetterCase, IconMicrophone } from '@tabler/icons-react';\nimport type { LessonKind } from '../../data/course';\n\nexport const KIND_ICONS: Record<LessonKind, typeof IconBook2> = {\n  words: IconLetterCase,\n  listening: IconHeadphones,\n  speaking: IconMicrophone,\n  story: IconBook2,\n};\n\nexport const KIND_COLORS: Record<LessonKind, string> = {\n  words: 'blue',\n  listening: 'grape',\n  speaking: 'teal',\n  story: 'pink',\n};\n"
+    "code": "import { IconBook2, IconHeadphones, IconLetterCase, IconMicrophone } from '@tabler/icons-react';\nimport type { LessonKind } from '../../data/course';\n\nexport const KIND_ICONS: Record<LessonKind, typeof IconBook2> = {\n  words: IconLetterCase,\n  listening: IconHeadphones,\n  speaking: IconMicrophone,\n  story: IconBook2,\n};\n\nexport const KIND_COLORS: Record<LessonKind, string> = {\n  words: 'brand',\n  listening: 'grape',\n  speaking: 'teal',\n  story: 'pink',\n};\n"
   },
   {
     "fileName": "components/LeaderboardCard/LeaderRow.module.css",

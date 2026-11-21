@@ -1,17 +1,3 @@
-.page {
-  min-height: 100vh;
-}
-
-.header {
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
-.brand {
-  color: var(--mantine-color-bright);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-
 .intro {
   max-width: 660px;
 }

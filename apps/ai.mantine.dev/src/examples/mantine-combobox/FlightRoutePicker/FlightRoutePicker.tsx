@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { IconArrowsExchange, IconCheck, IconMapPin, IconPlaneDeparture } from '@tabler/icons-react';
+import { IconArrowsExchange, IconCheck, IconMapPin } from '@tabler/icons-react';
 import {
   ActionIcon,
   Button,
@@ -12,7 +12,6 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
-  AIRPORTS,
   POPULAR,
   airportFor,
   airportsFor,
@@ -226,85 +225,71 @@ export function FlightRoutePicker() {
   }
 
   return (
-    <main className={classes.page}>
-      <div className={classes.layout}>
-        <div className={classes.intro}>
-          <div className={classes.eyebrow}>
-            <IconPlaneDeparture size={16} aria-hidden="true" /> PLAN YOUR ROUTE
-          </div>
-          <h1>Where to next?</h1>
-          <Text className={classes.lead}>
-            Find a flight between cities or choose a specific airport. We’ll take care of the rest.
-          </Text>
+    <>
+      <form onSubmit={handleSubmit} noValidate className={classes.form}>
+        <div className={classes.fields}>
+          <AirportField
+            label="From"
+            value={from}
+            other={to}
+            recent={recent}
+            error={errors.from}
+            inputRef={fromInput}
+            onPick={(place) => {
+              setFrom(place);
+              remember(place);
+              setErrors((current) => ({ ...current, from: null }));
+              toInput.current?.focus();
+            }}
+            onEdit={() => {
+              setFrom(null);
+              setErrors((current) => ({ ...current, from: null }));
+            }}
+          />
+          <ActionIcon
+            aria-label="Swap departure and destination"
+            title="Swap departure and destination"
+            variant="default"
+            size="input-sm"
+            disabled={!from && !to}
+            className={classes.swap}
+            onClick={() => {
+              setFrom(to);
+              setTo(from);
+              setErrors({ from: null, to: null });
+            }}
+          >
+            <IconArrowsExchange size={16} aria-hidden="true" />
+          </ActionIcon>
+          <AirportField
+            label="To"
+            value={to}
+            other={from}
+            recent={recent}
+            error={errors.to}
+            inputRef={toInput}
+            onPick={(place) => {
+              setTo(place);
+              remember(place);
+              setErrors((current) => ({ ...current, to: null }));
+            }}
+            onEdit={() => {
+              setTo(null);
+              setErrors((current) => ({ ...current, to: null }));
+            }}
+          />
         </div>
-        <form onSubmit={handleSubmit} noValidate className={classes.form}>
-          <div className={classes.fields}>
-            <AirportField
-              label="From"
-              value={from}
-              other={to}
-              recent={recent}
-              error={errors.from}
-              inputRef={fromInput}
-              onPick={(place) => {
-                setFrom(place);
-                remember(place);
-                setErrors((current) => ({ ...current, from: null }));
-                toInput.current?.focus();
-              }}
-              onEdit={() => {
-                setFrom(null);
-                setErrors((current) => ({ ...current, from: null }));
-              }}
-            />
-            <ActionIcon
-              aria-label="Swap departure and destination"
-              title="Swap departure and destination"
-              variant="default"
-              size="input-sm"
-              disabled={!from && !to}
-              className={classes.swap}
-              onClick={() => {
-                setFrom(to);
-                setTo(from);
-                setErrors({ from: null, to: null });
-              }}
-            >
-              <IconArrowsExchange size={16} aria-hidden="true" />
-            </ActionIcon>
-            <AirportField
-              label="To"
-              value={to}
-              other={from}
-              recent={recent}
-              error={errors.to}
-              inputRef={toInput}
-              onPick={(place) => {
-                setTo(place);
-                remember(place);
-                setErrors((current) => ({ ...current, to: null }));
-              }}
-              onEdit={() => {
-                setTo(null);
-                setErrors((current) => ({ ...current, to: null }));
-              }}
-            />
-          </div>
-          <Group justify="space-between" align="center" mt="lg" className={classes.footer}>
-            <Text size="sm">Choose a city to search all its airports.</Text>
-            <Button type="submit">Search flights</Button>
-          </Group>
-        </form>
-        {search && (
-          <Stack gap="xs" className={classes.output}>
-            <Text fw={600}>Your search</Text>
-            <pre aria-label="Flight search JSON">{JSON.stringify(search, null, 2)}</pre>
-          </Stack>
-        )}
-        <Text size="xs" className={classes.footnote}>
-          {AIRPORTS.length} airports · 6 multi-airport cities · One easy way to get there
-        </Text>
-      </div>
-    </main>
+        <Group justify="space-between" align="center" mt="lg" className={classes.footer}>
+          <Text size="sm">Choose a city to search all its airports.</Text>
+          <Button type="submit">Search flights</Button>
+        </Group>
+      </form>
+      {search && (
+        <Stack gap="xs" className={classes.output}>
+          <Text fw={600}>Your search</Text>
+          <pre aria-label="Flight search JSON">{JSON.stringify(search, null, 2)}</pre>
+        </Stack>
+      )}
+    </>
   );
 }

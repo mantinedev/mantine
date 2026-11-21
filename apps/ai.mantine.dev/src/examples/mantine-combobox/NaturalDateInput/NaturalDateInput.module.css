@@ -1,12 +1,5 @@
-.preview {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 48px 16px;
-  background: light-dark(#f4f6f9, #171b24);
-}
-
 .card {
+  margin-inline: auto;
   width: min(100%, 520px);
   padding: 32px;
   border: 1px solid var(--mantine-color-border);

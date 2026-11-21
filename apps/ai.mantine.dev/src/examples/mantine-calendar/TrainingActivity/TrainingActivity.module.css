@@ -87,7 +87,20 @@
   border-radius: 4px;
 }
 
-.weekControl[data-goal-met],
+.weekControl[data-goal-met] {
+  position: relative;
+  font-weight: 600;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+}
+
 .legendEntry i[data-goal-met] {
   box-shadow: inset 0 0 0 1.5px currentColor;
   border-radius: 50%;

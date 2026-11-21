@@ -9,7 +9,7 @@ export const KIND_ICONS: Record<LessonKind, typeof IconBook2> = {
 };
 
 export const KIND_COLORS: Record<LessonKind, string> = {
-  words: 'blue',
+  words: 'brand',
   listening: 'grape',
   speaking: 'teal',
   story: 'pink',
