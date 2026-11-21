@@ -4354,7 +4354,6 @@ __metadata:
     clsx: "npm:^2.1.1"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
-    react-number-format: "npm:^5.4.5"
     react-remove-scroll: "npm:^2.7.2"
     type-fest: "npm:^5.10.0"
   peerDependencies:
@@ -10949,7 +10948,6 @@ __metadata:
     react-dom: "npm:19.3.1"
     react-dropzone: "npm:20.1.4"
     react-is: "npm:^19.3.1"
-    react-number-format: "npm:^5.4.5"
     recharts: "npm:^3.10.1"
     rehype-slug: "npm:^6.0.0"
     shiki: "npm:^4.5.0"
@@ -15380,7 +15378,6 @@ __metadata:
     react-dom: "npm:19.3.1"
     react-dropzone: "npm:20.1.4"
     react-is: "npm:^19.3.1"
-    react-number-format: "npm:^5.4.5"
     react-remove-scroll: "npm:^2.7.2"
     react-transition-group: "npm:4.4.5"
     react-virtuoso: "npm:^4.18.19"
@@ -19151,16 +19148,6 @@ __metadata:
     "@types/react": ">=18"
     react: ">=18"
   checksum: 10c0/4a5dc7d15ca6d05e9ee95318c1904f83b111a76f7588c44f50f1d54d4c97193b84e4f64c4b592057c989228238a2590306cedd0c4d398e75da49262b2b5ae1bf
-  languageName: node
-  linkType: hard
-
-"react-number-format@npm:^5.4.5":
-  version: 5.4.5
-  resolution: "react-number-format@npm:5.4.5"
-  peerDependencies:
-    react: ^0.14 || ^15.0.0 || ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    react-dom: ^0.14 || ^15.0.0 || ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/bc5570a48542622f6c9068be616e87cc5280a67bb7f5a8ae13fe7a67e42f6ec12c244453b967b76737d775704ef792183bd8a47b23c225535342eccb7b1fcbb0
   languageName: node
   linkType: hard
 

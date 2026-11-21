@@ -41,4 +41,22 @@ describe('@mantine/core/NumberFormatter', () => {
     const { container } = render(<NumberFormatter value={undefined} />);
     expect(container.querySelector('span')).toBeNull();
   });
+
+  it.each([
+    ['lakh', '12,34,56,789'],
+    ['wan', '1,2345,6789'],
+    ['none', '123456789'],
+  ] as const)('supports %s grouping', (style, expected) => {
+    const { container } = render(
+      <NumberFormatter value="123456789" thousandSeparator thousandsGroupStyle={style} />
+    );
+    expect(container).toHaveTextContent(expected);
+  });
+
+  it('rounds numeric strings without losing precision in the integer part', () => {
+    const { container } = render(
+      <NumberFormatter value="99999999999999999999.999" decimalScale={2} fixedDecimalScale />
+    );
+    expect(container).toHaveTextContent('100000000000000000000.00');
+  });
 });

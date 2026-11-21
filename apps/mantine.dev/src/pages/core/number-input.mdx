@@ -6,9 +6,6 @@ export default Layout(MDX_DATA.NumberInput);
 
 ## Usage
 
-`NumberInput` is based on [react-number-format](https://www.npmjs.com/package/react-number-format).
-It supports most of the props from the `NumericFormat` component in the original package.
-
 <InputFeatures component="NumberInput" element="input" />
 
 <Demo data={NumberInputDemos.usage} />
@@ -94,15 +91,14 @@ it is not possible to represent the value as a number:
 
 `NumberInput` provides two callback props for handling value changes:
 
-- **`onChange`**: Receives a simplified value (`number | string` in default mode, `bigint | string` in BigInt mode). This is the recommended callback for most use cases. The value is a number/bigint when possible, and a string in edge cases (empty input, very large numbers, trailing decimals, intermediate BigInt input states).
+- **`onChange`**: Receives the [input value](#value-type). Use this callback for most forms.
 
-- **`onValueChange`**: Receives the full payload from `react-number-format`, which includes:
+- **`onValueChange`**: Receives an object with three fields:
   - `floatValue`: The numeric value (or `undefined`)
   - `formattedValue`: The formatted string value (with prefix/suffix/separators)
   - `value`: The raw unformatted string value
-  - Additional metadata about the change source
 
-Use `onValueChange` when you need access to the formatted value or metadata about the change (e.g., whether it came from user typing, increment/decrement buttons, or programmatic changes). For simple form handling, `onChange` is sufficient.
+The second argument to `onValueChange` identifies the source: `event`, `prop`, `increment`, or `decrement`.
 
 ```tsx
 import { NumberInput } from '@mantine/core';

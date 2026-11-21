@@ -145,7 +145,6 @@
     "react": "19.3.1",
     "react-dropzone": "20.1.4",
     "react-is": "^19.3.1",
-    "react-number-format": "^5.4.5",
     "react-remove-scroll": "^2.7.2",
     "react-transition-group": "4.4.5",
     "recharts": "^3.10.1",

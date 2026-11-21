@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react';
 import {
   inputDefaultProps,
@@ -109,14 +109,49 @@ describe('@mantine/core/NumberInput', () => {
     await enterText('3');
     expect(spy).toHaveBeenLastCalledWith(63);
     expect(spy).toHaveBeenCalledTimes(1);
+    expectValue('6');
 
     await enterText('2');
-    expect(spy).toHaveBeenLastCalledWith(632);
+    expect(spy).toHaveBeenLastCalledWith(62);
     expect(spy).toHaveBeenCalledTimes(2);
 
     await enterText('a');
-    expect(spy).toHaveBeenLastCalledWith(632);
+    expect(spy).toHaveBeenLastCalledWith(62);
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the last accepted value when a controlled parent rejects an edit', async () => {
+    function LimitedInput() {
+      const [value, setValue] = useState('');
+      return (
+        <NumberInput
+          value={value}
+          thousandSeparator
+          onChange={(next) => {
+            if (String(next).length <= 4) {
+              setValue(String(next));
+            }
+          }}
+        />
+      );
+    }
+
+    render(<LimitedInput />);
+    await enterText('123456');
+    expectValue('1,234');
+    await enterText('{backspace}9');
+    expectValue('1,239');
+  });
+
+  it('reports an external value update after rejecting the same proposed value', async () => {
+    const onValueChange = jest.fn();
+    const { rerender } = render(<NumberInput value={1} onValueChange={onValueChange} />);
+    await enterText('2');
+    expectValue('1');
+    expect(onValueChange.mock.calls.map(([, info]) => info.source)).toEqual(['event']);
+    rerender(<NumberInput value={12} onValueChange={onValueChange} />);
+    expectValue('12');
+    expect(onValueChange.mock.calls.map(([, info]) => info.source)).toEqual(['event', 'prop']);
   });
 
   it('sets state to min if input is empty and is incremented', async () => {
@@ -129,7 +164,7 @@ describe('@mantine/core/NumberInput', () => {
 
   it('checks whether the data entered is larger than Number.MAX_SAFE_INT', async () => {
     const spy = jest.fn();
-    render(<NumberInput value={9007199254740991} onChange={spy} />);
+    render(<NumberInput defaultValue={9007199254740991} onChange={spy} />);
 
     focusInput();
     await enterText('{backspace}');
@@ -411,6 +446,14 @@ describe('@mantine/core/NumberInput', () => {
     await enterText('10,5');
     expect(spy).toHaveBeenLastCalledWith(10.5);
     expectValue('10,5');
+  });
+
+  it('does not strip a numeric suffix from the raw value of an accepted edit', async () => {
+    const onChange = jest.fn();
+    render(<NumberInput suffix="0" onChange={onChange} />);
+    await enterText('0.00');
+    expect(onChange).toHaveBeenLastCalledWith('0.00');
+    expectValue('0.000');
   });
 
   it('formats value with thousand separator', async () => {

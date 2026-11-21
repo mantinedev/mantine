@@ -1,6 +1,5 @@
 import React, { useRef } from 'react';
 import cx from 'clsx';
-import { NumberFormatValues, NumericFormat, OnValueChange } from 'react-number-format';
 import {
   assignRef,
   clamp,
@@ -21,6 +20,8 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
+import { NumericFormat } from '../../utils/NumberFormat/NumericFormat';
+import type { NumberFormatValues, OnValueChange } from '../../utils/NumberFormat/types';
 import { __BaseInputProps, __InputStylesNames, InputVariant } from '../Input';
 import { InputBase } from '../InputBase';
 import { UnstyledButton } from '../UnstyledButton';
@@ -180,7 +181,7 @@ export interface NumberInputProps<T extends NumberInputNumericType = number>
   /** Called when value changes @category state */
   onChange?: (value: NumberInputValue<T>) => void;
 
-  /** Called when value changes with `react-number-format` payload @category state */
+  /** Called with the formatted value, numeric string, float value and change source @category state */
   onValueChange?: OnValueChange;
 
   /** Determines whether leading zeros are allowed during input. If `false`, leading zeros are removed as you type (e.g., typing `007` results in `7`). Works in conjunction with `trimLeadingZeroesOnBlur`. @default true @category behavior */
@@ -213,7 +214,7 @@ export interface NumberInputProps<T extends NumberInputNumericType = number>
   /** A function to validate the input value. If this function returns `false`, the `onChange` will not be called and the input value will not change. @category behavior */
   isAllowed?: (values: NumberFormatValues) => boolean;
 
-  /** Advanced: Set to `true` if you're passing numeric strings (e.g., `"12345"`) and using formatting props like `prefix` or `suffix`. In most cases, you don't need this prop. See [react-number-format docs](https://www.npmjs.com/package/react-number-format) for details. @default false @category state */
+  /** Set to `true` to interpret string values as unformatted numbers when the prefix or suffix contains digits @category state */
   valueIsNumericString?: boolean;
 
   /** Controls input `type` attribute @default 'text' */
@@ -569,7 +570,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         setValue(val);
         onValueChange?.(
           { floatValue: getBigIntFloatValue(val), formattedValue, value: formattedValue },
-          { source: 'increment' as any }
+          { source: 'increment' }
         );
         setTimeout(() => adjustCursor(inputRef.current?.value.length), 0);
         return;
@@ -603,7 +604,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       setValue(parseFloat(formattedValue));
       onValueChange?.(
         { floatValue: parseFloat(formattedValue), formattedValue, value: formattedValue },
-        { source: 'increment' as any }
+        { source: 'increment' }
       );
       setTimeout(() => adjustCursor(inputRef.current?.value.length), 0);
     };
@@ -646,7 +647,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         setValue(val);
         onValueChange?.(
           { floatValue: getBigIntFloatValue(val), formattedValue, value: formattedValue },
-          { source: 'decrement' as any }
+          { source: 'decrement' }
         );
         setTimeout(() => adjustCursor(inputRef.current?.value.length), 0);
         return;
@@ -680,7 +681,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       setValue(parseFloat(formattedValue));
       onValueChange?.(
         { floatValue: parseFloat(formattedValue), formattedValue, value: formattedValue },
-        { source: 'decrement' as any }
+        { source: 'decrement' }
       );
       setTimeout(() => adjustCursor(inputRef.current?.value.length), 0);
     };

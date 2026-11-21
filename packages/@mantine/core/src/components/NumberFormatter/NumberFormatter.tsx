@@ -1,5 +1,5 @@
-import { NumericFormat } from 'react-number-format';
 import { factory, Factory, useProps } from '../../core';
+import { getNumberFormatValues, splitFormatProps } from '../../utils/NumberFormat/format';
 
 export interface NumberFormatterProps extends React.ComponentPropsWithoutRef<'span'> {
   /** Value to format */
@@ -36,13 +36,18 @@ export type NumberFormatterFactory = Factory<{
 }>;
 
 export const NumberFormatter = factory<NumberFormatterFactory>((_props) => {
-  const { value, defaultValue, ref, ...others } = useProps('NumberFormatter', null, _props);
+  const { value, defaultValue, ref, ...props } = useProps('NumberFormatter', null, _props);
 
   if (value === undefined) {
     return null;
   }
 
-  return <NumericFormat displayType="text" value={value} getInputRef={ref} {...others} />;
+  const { options, rest } = splitFormatProps(props);
+  return (
+    <span {...rest} ref={ref}>
+      {getNumberFormatValues(value, options).formattedValue}
+    </span>
+  );
 });
 
 NumberFormatter.displayName = '@mantine/core/NumberFormatter';
