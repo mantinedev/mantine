@@ -18,7 +18,7 @@ const cssCode = `.root {
     }
 
     @mixin dark {
-      background-color: var(--mantine-color-dark-6);
+      background-color: var(--mantine-color-dark-7);
     }
   }
 }
