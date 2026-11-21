@@ -170,6 +170,26 @@ describe('@mantine/core/OverflowList', () => {
       expect(screen.getByText('D')).toBeInTheDocument();
     });
 
+    it('keeps the minimum visible items when none fit, up to maxVisibleItems', () => {
+      containerWidth = 5;
+      const props = {
+        data: ['A', 'B', 'C', 'D'],
+        renderItem: renderTestItem,
+        renderOverflow: renderTestOverflow,
+        minVisibleItems: 2,
+        className: ROOT_CLASS,
+      };
+
+      const { rerender } = render(<OverflowList {...props} collapseFrom="start" />);
+      expect(screen.getByText('+2')).toBeInTheDocument();
+      expect(screen.getByText('C')).toBeInTheDocument();
+      expect(screen.getByText('D')).toBeInTheDocument();
+
+      rerender(<OverflowList {...props} maxVisibleItems={1} collapseFrom="end" />);
+      expect(screen.getByText('+3')).toBeInTheDocument();
+      expect(screen.getByText('A')).toBeInTheDocument();
+    });
+
     it('moves all items to overflow when maxVisibleItems is 0', async () => {
       const { rerender } = render(
         <OverflowList

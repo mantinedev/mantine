@@ -10,6 +10,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.item {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
 .separator {
   margin-inline: var(--bc-separator-margin, var(--mantine-spacing-xs));
   line-height: 1;

@@ -41,6 +41,9 @@ export interface OverflowListProps<T = any>
   /** Maximum number of visible items @default Infinity */
   maxVisibleItems?: number;
 
+  /** Minimum number of items to keep visible even if they do not fit. Cannot exceed `maxVisibleItems`. @default 0 */
+  minVisibleItems?: number;
+
   /** Key of `theme.spacing` or any valid CSS value for `gap`, numbers are converted to rem @default 'xs' */
   gap?: MantineSpacing;
 
@@ -206,6 +209,7 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
     renderItem,
     maxRows,
     maxVisibleItems,
+    minVisibleItems = 0,
     collapseFrom,
     getItemKey,
     gap,
@@ -242,6 +246,7 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
     ? Math.max(0, Math.floor(maxVisibleItems))
     : Infinity;
   const cappedCount = Math.min(data.length, visibleLimit);
+  const minimumCount = Math.min(cappedCount, Math.max(0, Math.floor(minVisibleItems) || 0));
   const committedCount = Math.min(visibleCount, cappedCount);
   const renderedCount = phase === 'measure' ? cappedCount : committedCount;
   const renderedStart = isCollapseStart ? data.length - renderedCount : 0;
@@ -270,15 +275,18 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
   };
 
   const fit = (measurement: LayoutSizes, indicatorWidth: number | null) =>
-    getFittingCount({
-      itemWidths: measurement.itemWidths,
-      containerWidth: measurement.containerWidth,
-      gap: measurement.gap,
-      totalCount: data.length,
-      indicatorWidth,
-      maxRows,
-      collapseFrom,
-    });
+    Math.max(
+      minimumCount,
+      getFittingCount({
+        itemWidths: measurement.itemWidths,
+        containerWidth: measurement.containerWidth,
+        gap: measurement.gap,
+        totalCount: data.length,
+        indicatorWidth,
+        maxRows,
+        collapseFrom,
+      })
+    );
 
   const measure = () => {
     const layout = getLayout();
@@ -312,7 +320,7 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
 
   useIsomorphicEffect(() => {
     setPhase('measure');
-  }, [dataKey, maxRows, visibleLimit, collapseFrom, gap]);
+  }, [dataKey, maxRows, visibleLimit, minimumCount, collapseFrom, gap]);
 
   useIsomorphicEffect(() => {
     if (phase === 'measure') {
