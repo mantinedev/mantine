@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
+import { defaultRangeExtractor, measureElement, useVirtualizer } from '@tanstack/react-virtual';
 import { Combobox, ComboboxVirtualizerProps } from '@mantine/core';
 
 export const data = Array.from({ length: 10000 }, (_, index) => `Option ${index + 1}`);
+
+const estimatedRowHeight = 36;
 
 export function VirtualList({ count, selectedRowIndex, renderRow }: ComboboxVirtualizerProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count,
     getScrollElement: () => viewport.current,
-    estimateSize: () => 36,
+    estimateSize: () => estimatedRowHeight,
+    measureElement: (...args) => measureElement(...args) || estimatedRowHeight,
     overscan: 5,
     rangeExtractor: (range) => {
       const indices = defaultRangeExtractor(range);
@@ -45,15 +48,18 @@ export function VirtualList({ count, selectedRowIndex, renderRow }: ComboboxVirt
 
 const listCode = `
 import { useEffect, useRef } from 'react';
-import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
+import { defaultRangeExtractor, measureElement, useVirtualizer } from '@tanstack/react-virtual';
 import { Combobox, type ComboboxVirtualizerProps } from '@mantine/core';
+
+const estimatedRowHeight = 36;
 
 export function VirtualList({ count, selectedRowIndex, renderRow }: ComboboxVirtualizerProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count,
     getScrollElement: () => viewport.current,
-    estimateSize: () => 36,
+    estimateSize: () => estimatedRowHeight,
+    measureElement: (...args) => measureElement(...args) || estimatedRowHeight,
     overscan: 5,
     rangeExtractor: (range) => {
       const indices = defaultRangeExtractor(range);
