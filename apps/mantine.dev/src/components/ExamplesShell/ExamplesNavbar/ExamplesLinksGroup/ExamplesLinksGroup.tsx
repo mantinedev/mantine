@@ -1,8 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CaretDownIcon } from '@phosphor-icons/react';
-import { Box, Highlight, Text, UnstyledButton } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { Box, Highlight, NavLink } from '@mantine/core';
 import type { ExampleItem, ExamplesGroup } from '../../types';
 import classes from './ExamplesLinksGroup.module.css';
 
@@ -23,38 +21,50 @@ export function ExamplesLinksGroup({
   searchQuery,
   onClose,
 }: ExamplesLinksGroupProps) {
-  const [opened, { toggle, open }] = useDisclosure(true);
+  const [opened, setOpened] = useState(true);
 
-  useEffect(open, [searchQuery]);
+  useEffect(() => setOpened(true), [searchQuery]);
 
   if (items.length === 0) {
     return null;
   }
 
   const links = items.map((item) => (
-    <Link
+    <NavLink
+      component={Link}
       href={`${basePath}/${item.id}`}
       key={item.id}
-      className={classes.link}
+      variant="rail"
+      active={activeId === item.id}
+      aria-current={activeId === item.id ? 'page' : undefined}
       data-navbar-link-active={activeId === item.id || undefined}
       onClick={onClose}
-    >
-      <Highlight className={classes.linkTitle} highlight={searchQuery}>
-        {item.name}
-      </Highlight>
-      <Highlight className={classes.linkDescription} highlight={searchQuery}>
-        {item.description}
-      </Highlight>
-    </Link>
+      label={
+        <Highlight span inherit highlight={searchQuery}>
+          {item.name}
+        </Highlight>
+      }
+      description={
+        <Highlight span inherit highlight={searchQuery}>
+          {item.description}
+        </Highlight>
+      }
+    />
   ));
 
   return (
     <Box className={classes.group} mod={{ opened }}>
-      <UnstyledButton className={classes.header} onClick={toggle}>
-        <CaretDownIcon className={classes.chevron} data-collapsed={!opened || undefined} />
-        <Text className={classes.title}>{group.label}</Text>
-      </UnstyledButton>
-      {opened && links}
+      <NavLink
+        variant="rail"
+        withGuideline
+        childrenOffset="xs"
+        opened={opened}
+        onChange={setOpened}
+        label={group.label}
+        classNames={{ label: classes.title }}
+      >
+        {links}
+      </NavLink>
     </Box>
   );
 }

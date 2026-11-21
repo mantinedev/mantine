@@ -1,18 +1,75 @@
 import Link from 'next/link';
 import { ArrowCounterClockwiseIcon, ArrowUpRightIcon, PaletteIcon } from '@phosphor-icons/react';
-import { Button, CloseButton, Divider, Group, Popover, Stack, Text } from '@mantine/core';
+import { Button, Divider, Drawer, Popover, Stack, useMatches } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { HeaderControl } from '@mantinex/mantine-header';
 import { CopyThemePromptButton } from './CopyThemePromptButton';
 import { useThemeSettings } from './theme-settings';
 import { ThemeSettingsFields } from './ThemeSettingsFields';
-import classes from './ThemeControl.module.css';
 
 const ICON_SIZE = 18;
 
-export function ThemeControl() {
-  const [opened, { toggle, close }] = useDisclosure(false);
+function ThemeControlContent({ close }: { close: () => void }) {
   const { reset } = useThemeSettings();
+  return (
+    <Stack gap="md">
+      <ThemeSettingsFields />
+
+      <Divider />
+
+      <Stack gap="xs">
+        <Button
+          variant="default"
+          size="sm"
+          justify="space-between"
+          rightSection={<ArrowCounterClockwiseIcon size={ICON_SIZE} />}
+          onClick={reset}
+        >
+          Reset to defaults
+        </Button>
+
+        <Button
+          component={Link}
+          href="/theming/colors/#neutral-shades-tint"
+          variant="default"
+          size="sm"
+          justify="space-between"
+          rightSection={<ArrowUpRightIcon size={ICON_SIZE} />}
+          onClick={close}
+        >
+          Mix colors in your app
+        </Button>
+
+        <CopyThemePromptButton justify="space-between" />
+      </Stack>
+    </Stack>
+  );
+}
+
+function ThemeControlOverlay({ mobile }: { mobile: boolean }) {
+  const [opened, { toggle, close }] = useDisclosure(false);
+  const control = (
+    <HeaderControl tooltip="Theme settings" aria-label="Open theme settings" onClick={toggle}>
+      <PaletteIcon size={22} />
+    </HeaderControl>
+  );
+
+  if (mobile) {
+    return (
+      <>
+        {control}
+        <Drawer
+          opened={opened}
+          onClose={close}
+          fullScreen
+          title="Theme settings"
+          closeButtonProps={{ 'aria-label': 'Close theme settings' }}
+        >
+          <ThemeControlContent close={close} />
+        </Drawer>
+      </>
+    );
+  }
 
   return (
     <Popover
@@ -24,52 +81,16 @@ export function ThemeControl() {
       shadow="md"
       radius="md"
       transitionProps={{ transition: 'pop-top-right', duration: 100 }}
-      classNames={{ dropdown: classes.dropdown }}
     >
-      <Popover.Target>
-        <HeaderControl tooltip="Theme settings" aria-label="Open theme settings" onClick={toggle}>
-          <PaletteIcon size={22} />
-        </HeaderControl>
-      </Popover.Target>
-
+      <Popover.Target>{control}</Popover.Target>
       <Popover.Dropdown>
-        <Stack gap="md">
-          <Group justify="space-between" className={classes.mobileHeader}>
-            <Text fw={600}>Theme settings</Text>
-            <CloseButton onClick={close} aria-label="Close theme settings" />
-          </Group>
-
-          <ThemeSettingsFields />
-
-          <Divider />
-
-          <Stack gap="xs">
-            <Button
-              variant="default"
-              size="sm"
-              justify="space-between"
-              rightSection={<ArrowCounterClockwiseIcon size={ICON_SIZE} />}
-              onClick={reset}
-            >
-              Reset to defaults
-            </Button>
-
-            <Button
-              component={Link}
-              href="/theming/colors/#neutral-shades-tint"
-              variant="default"
-              size="sm"
-              justify="space-between"
-              rightSection={<ArrowUpRightIcon size={ICON_SIZE} />}
-              onClick={close}
-            >
-              Mix colors in your app
-            </Button>
-
-            <CopyThemePromptButton justify="space-between" />
-          </Stack>
-        </Stack>
+        <ThemeControlContent close={close} />
       </Popover.Dropdown>
     </Popover>
   );
+}
+
+export function ThemeControl() {
+  const mobile = useMatches({ base: true, sm: false });
+  return <ThemeControlOverlay key={mobile ? 'drawer' : 'popover'} mobile={mobile} />;
 }

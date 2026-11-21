@@ -33,12 +33,11 @@ export function MdxTabs({ children, meta }: MdxTabsProps) {
   return (
     <PageBase>
       <Tabs
-        variant="pills"
+        variant="contained"
         value={activeTab}
         classNames={{
           list: classes.tabsList,
           tab: classes.tab,
-          tabSection: classes.tabSection,
           panel: classes.panel,
         }}
         keepMounted={false}

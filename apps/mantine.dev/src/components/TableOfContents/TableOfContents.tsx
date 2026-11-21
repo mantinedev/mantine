@@ -1,6 +1,11 @@
 import { useRouter } from 'next/router';
-import { Box, ScrollArea, Space, Text } from '@mantine/core';
-import { useScrollSpy } from '@mantine/hooks';
+import {
+  Box,
+  ScrollArea,
+  Space,
+  TableOfContents as MantineTableOfContents,
+  Text,
+} from '@mantine/core';
 import { Frontmatter } from '@/types';
 import { TableOfContentsActions } from './TableOfContentsActions';
 import classes from './TableOfContents.module.css';
@@ -12,38 +17,34 @@ interface TableOfContentsProps {
 
 export function TableOfContents({ withTabs, meta }: TableOfContentsProps) {
   const router = useRouter();
-  const spy = useScrollSpy({
-    selector: '#mdx [data-heading]',
-    getDepth: (element) => Number(element.getAttribute('data-order')),
-    getValue: (element) => element.getAttribute('data-heading') || '',
-  });
-
-  const filteredHeadings = spy.data.filter((heading) => heading.depth > 1);
-
-  const items = filteredHeadings.map((heading, index) => (
-    <Text
-      key={heading.id}
-      component="a"
-      className={classes.link}
-      mod={{ active: spy.active === index }}
-      href={`#${heading.id}`}
-      __vars={{ '--toc-link-offset': `${heading.depth - 1}` }}
-      onClick={(event) => {
-        event.preventDefault();
-        router.replace(`${router.pathname}#${heading.id}`);
-      }}
-    >
-      {heading.value}
-    </Text>
-  ));
 
   return (
     <Box component="nav" mod={{ 'with-tabs': withTabs }} className={classes.wrapper}>
       <div className={classes.inner}>
         <div>
-          {items.length > 0 && <Text className={classes.title}>Table of contents</Text>}
+          <Text className={classes.title}>Table of contents</Text>
           <ScrollArea.Autosize mah="calc(100vh - 172px)" type="never">
-            {items.length > 0 && <div className={classes.items}>{items}</div>}
+            <MantineTableOfContents
+              key={meta.slug}
+              className={classes.items}
+              classNames={{ control: classes.link }}
+              scrollSpyOptions={{
+                selector: '#mdx [data-heading][data-order]:not([data-order="1"])',
+                getDepth: (element) => Number(element.dataset.order),
+                getValue: (element) => element.dataset.heading || '',
+              }}
+              getControlProps={({ data }) => ({
+                component: 'a',
+                href: `#${data.id}`,
+                children: data.value,
+                onClick: (event) => {
+                  if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                    event.preventDefault();
+                    router.replace(`${router.pathname}#${data.id}`);
+                  }
+                },
+              })}
+            />
             <TableOfContentsActions key={meta.slug} meta={meta} />
             <Space h="xl" />
           </ScrollArea.Autosize>

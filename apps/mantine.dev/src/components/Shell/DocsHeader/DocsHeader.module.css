@@ -1,6 +1,6 @@
 .header {
   height: var(--docs-header-height);
-  border-bottom: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
+  border-bottom: 1px solid var(--mantine-color-border);
   position: sticky;
   top: 0;
   z-index: 100;

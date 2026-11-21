@@ -21,25 +21,6 @@
   justify-content: space-between;
 }
 
-.link {
-  display: block;
-  border-left: 1px solid transparent;
-  padding: 6px var(--mantine-spacing-md);
-  margin-left: -1px;
-  padding-left: calc(var(--toc-link-offset) * var(--mantine-spacing-lg));
-  font-size: 13px;
-  font-weight: 600;
-  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
-  border-top-right-radius: var(--mantine-radius-sm);
-  border-bottom-right-radius: var(--mantine-radius-sm);
-
-  &[data-active] {
-    border-color: var(--mantine-primary-color-filled);
-    color: var(--mantine-primary-color-light-color);
-    background-color: var(--mantine-primary-color-light);
-  }
-}
-
 .title {
   font-size: 15px;
   font-weight: 600;
@@ -47,9 +28,27 @@
   color: var(--mantine-color-bright);
 }
 
-.items {
-  border-inline-start: 1px solid
-    light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
+.inner:has(.items:empty) .title {
+  display: none;
+}
+
+.link,
+.action {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.link {
+  --toc-padding-x: 25px;
+
+  padding-inline-end: var(--toc-padding-x-sm);
+  border-start-end-radius: var(--mantine-radius-md);
+  border-end-end-radius: var(--mantine-radius-md);
+  background-color: transparent;
+
+  &[data-active] {
+    background-color: var(--toc-bg);
+  }
 }
 
 .actions {
@@ -76,8 +75,6 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
 
   @mixin hover {
     text-decoration: underline;

@@ -1,6 +1,5 @@
 import { useRouter } from 'next/router';
-import { CodeHighlightTabs } from '@mantine/code-highlight';
-import { getCodeFileIcon } from '@mantinex/dev-icons';
+import { ExampleCode } from '@/components/ExampleCode/ExampleCode';
 import { PageHead } from '@/components/PageHead';
 import { APP_SHELL_EXAMPLES_DATA } from '../app-shell-examples-data';
 import { APP_SHELL_EXAMPLES_COMPONENTS, AppShellExampleId } from '../examples';
@@ -24,11 +23,7 @@ export function AppShellPage({ exampleId }: AppShellPageProps) {
       />
 
       <div>
-        {state === 'code' ? (
-          <CodeHighlightTabs key={exampleId} code={data.code} getFileIcon={getCodeFileIcon} />
-        ) : (
-          <data.component />
-        )}
+        {state === 'code' ? <ExampleCode key={exampleId} code={data.code} /> : <data.component />}
         <ExamplesDrawer exampleId={exampleId} />
       </div>
     </>

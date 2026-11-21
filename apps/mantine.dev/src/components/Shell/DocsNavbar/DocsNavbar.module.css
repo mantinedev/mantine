@@ -4,7 +4,7 @@
   top: var(--docs-header-height);
   height: calc(100vh - var(--docs-header-height));
   flex: 0 0 var(--docs-navbar-width);
-  border-inline-end: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
+  border-inline-end: 1px solid var(--mantine-color-border);
   background-color: var(--mantine-color-body);
 
   @mixin smaller-than $docs-mdx-breakpoint {

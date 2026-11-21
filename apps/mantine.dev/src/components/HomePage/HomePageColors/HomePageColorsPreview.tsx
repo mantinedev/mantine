@@ -7,6 +7,7 @@ import {
   Progress,
   RingProgress,
   Stack,
+  Surface,
   Switch,
   Text,
   useMantineTheme,
@@ -34,7 +35,7 @@ function RevenueCard() {
   ));
 
   return (
-    <div className={classes.card}>
+    <Surface level={0} withBorder radius="md" p="lg" className={classes.card}>
       <Text size="sm" className={classes.label}>
         Revenue
       </Text>
@@ -45,7 +46,7 @@ function RevenueCard() {
       <div className={classes.bars} aria-hidden>
         {bars}
       </div>
-    </div>
+    </Surface>
   );
 }
 
@@ -53,7 +54,7 @@ function UsersCard() {
   const theme = useMantineTheme();
 
   return (
-    <div className={classes.card} data-hidden-mobile>
+    <Surface level={0} withBorder radius="md" p="lg" className={classes.card} data-hidden-mobile>
       <Group justify="space-between" wrap="nowrap" align="flex-start">
         <div>
           <Text size="sm" className={classes.label}>
@@ -89,7 +90,7 @@ function UsersCard() {
           <Text className={classes.splitValue}>2,562</Text>
         </div>
       </div>
-    </div>
+    </Surface>
   );
 }
 
@@ -106,7 +107,7 @@ function ChecklistCard() {
   ));
 
   return (
-    <div className={classes.card} data-hidden-mobile>
+    <Surface level={0} withBorder radius="md" p="lg" className={classes.card} data-hidden-mobile>
       <Group justify="space-between" wrap="nowrap">
         <Text className={classes.cardTitle}>Launch checklist</Text>
         <Badge>
@@ -121,13 +122,13 @@ function ChecklistCard() {
       <Stack gap="sm" mt="lg">
         {items}
       </Stack>
-    </div>
+    </Surface>
   );
 }
 
 function NotificationsCard() {
   return (
-    <div className={classes.card}>
+    <Surface level={0} withBorder radius="md" p="lg" className={classes.card}>
       <Text className={classes.cardTitle}>Notifications</Text>
       <Text size="sm" mt={4}>
         Choose what your team hears about
@@ -143,7 +144,7 @@ function NotificationsCard() {
         <Button variant="default">Cancel</Button>
         <Button>Save changes</Button>
       </Group>
-    </div>
+    </Surface>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { ScrollArea, Text, TextInput } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
@@ -32,7 +32,7 @@ export function ExamplesNavbar({
 }: ExamplesNavbarProps) {
   const [search, setSearch] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const splittedSearch = splitWords(search);
+  const splittedSearch = useMemo(() => splitWords(search), [search]);
 
   const filteredData = data.filter((item) => {
     const words = [

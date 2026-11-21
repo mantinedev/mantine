@@ -30,7 +30,7 @@
   padding: var(--mantine-spacing-lg);
   border-radius: var(--mantine-radius-md);
   border: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
-  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  background-color: var(--mantine-color-body);
 }
 
 .label {

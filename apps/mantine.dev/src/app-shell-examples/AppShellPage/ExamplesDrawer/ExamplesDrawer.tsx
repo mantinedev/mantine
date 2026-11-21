@@ -57,7 +57,11 @@ export function ExamplesDrawer({ exampleId }: ExamplesDrawerProps) {
 
   return (
     <>
-      <Affix zIndex={1000} position={{ bottom: 'var(--app-shell-footer-height, 0px)', right: 0 }}>
+      <Affix
+        withSafeArea
+        zIndex={1000}
+        position={{ bottom: 'var(--app-shell-footer-height, 0px)', right: 0 }}
+      >
         <Group p={{ base: 'xs', sm: 'xl' }} gap="xs" wrap="nowrap">
           <Button
             component={Link}

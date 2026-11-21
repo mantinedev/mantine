@@ -1,7 +1,6 @@
 import cx from 'clsx';
-import { CodeHighlightTabs } from '@mantine/code-highlight';
 import { RemoveScroll, Text } from '@mantine/core';
-import { getCodeFileIcon } from '@mantinex/dev-icons';
+import { ExampleCode } from '@/components/ExampleCode/ExampleCode';
 import { FORM_EXAMPLES_COMPONENTS, FormExampleId } from '../examples';
 import { FORM_EXAMPLES_DATA } from '../form-examples-data';
 import classes from './FormExamplesDemo.module.css';
@@ -38,7 +37,11 @@ export function FormExamplesDemo({ exampleId: id }: FormExamplesDemoProps) {
         </div>
       </div>
       <div className={classes.code}>
-        <CodeHighlightTabs key={id} code={codeData.code} getFileIcon={getCodeFileIcon} />
+        <ExampleCode
+          key={id}
+          code={codeData.code}
+          treeStickyTop="var(--docs-main-header-section-height)"
+        />
       </div>
     </div>
   );

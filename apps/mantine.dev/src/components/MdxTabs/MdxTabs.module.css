@@ -1,3 +1,10 @@
+.tabsList {
+  display: flex;
+  padding: 0;
+  gap: calc(var(--mantine-spacing-sm) / 2);
+  background-color: transparent;
+}
+
 .tabsWrapper {
   padding-inline: var(--docs-inline-spacing);
   border-bottom: 1px solid var(--mantine-color-border);
@@ -5,6 +12,8 @@
 }
 
 .tab {
+  border-radius: var(--tabs-radius);
+  transition: none;
   font-size: var(--mantine-font-size-md);
   font-weight: 600;
   height: 42px;
@@ -12,7 +21,7 @@
   padding-inline-end: var(--mantine-spacing-lg);
   border: 1px solid var(--mantine-color-border);
   color: var(--mantine-color-bright);
-  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  background-color: var(--mantine-color-surface-panel);
 
   @mixin hover {
     background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
@@ -26,6 +35,7 @@
   }
 
   &[data-active] {
+    box-shadow: none;
     border-color: transparent;
     color: light-dark(var(--mantine-color-white), var(--mantine-color-black));
     background-color: light-dark(var(--mantine-color-gray-9), var(--mantine-color-gray-1));
