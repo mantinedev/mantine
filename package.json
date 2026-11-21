@@ -46,6 +46,7 @@
     "docs:deploy:v7": "npm run docs:build:alpha && wrangler pages deploy apps/mantine.dev/out --branch master --project-name v7-mantine-docs",
     "docs:count": "tsx scripts/docs/count",
     "docs:links": "tsx scripts/docs/check-links",
+    "docs:check-samples": "tsx scripts/docs/check-samples",
     "docs:hydration": "tsx scripts/docs/check-hydration",
     "docs:hydration:release": "npm run build && npm run docs:docgen && (cd apps/mantine.dev && npm run build) && npm run docs:hydration -- --time-offset 3d",
     "clean": "rimraf --glob packages/*/*/{esm,cjs,lib,dist} packages/*/*/*.tsbuildinfo packages/*/*/styles.css packages/*/*/styles.layer.css packages/@mantine/core/styles",

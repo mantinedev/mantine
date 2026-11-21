@@ -1,0 +1,102 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+import { hash, isScript, Sample } from './sample';
+
+export interface Failure {
+  key: string;
+  source: string;
+  name: string;
+  diagnostics: string[];
+}
+
+function compilerOptions() {
+  const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
+  if (config.error) {
+    throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
+  }
+  const options = ts.convertCompilerOptionsFromJson(config.config.compilerOptions, process.cwd());
+  if (options.errors.length) {
+    throw new Error(ts.flattenDiagnosticMessageText(options.errors[0].messageText, '\n'));
+  }
+  return {
+    ...options.options,
+    target: ts.ScriptTarget.ES2022,
+    checkJs: true,
+    moduleDetection: ts.ModuleDetectionKind.Force,
+  };
+}
+
+export function check(samples: Sample[], directory: string) {
+  const options = compilerOptions();
+  const failures: Failure[] = [];
+  const roots = new Map<string, Sample>();
+  let serial = 0;
+  function flush() {
+    if (!roots.size) {
+      return;
+    }
+    const program = ts.createProgram([...roots.keys(), '@types/extensions.d.ts'], {
+      ...options,
+      skipLibCheck: !Array.from(roots.keys()).some((file) => /\.d\.[cm]?ts$/.test(file)),
+    });
+    const groups = new Map<Sample, string[]>();
+    for (const error of [...program.getOptionsDiagnostics(), ...program.getGlobalDiagnostics()]) {
+      throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
+    }
+    for (const [file, sample] of roots) {
+      const sf = program.getSourceFile(file)!;
+      for (const d of [
+        ...program.getSyntacticDiagnostics(sf),
+        ...program.getSemanticDiagnostics(sf),
+      ]) {
+        const { line, character } = sf.getLineAndCharacterOfPosition(d.start ?? 0);
+        const message = ts
+          .flattenDiagnosticMessageText(d.messageText, '\n')
+          .replaceAll(directory.split(path.sep).join('/'), '<samples>')
+          .replace(/<samples>\/\d+\//g, './')
+          .replaceAll(`${process.cwd().split(path.sep).join('/')}/`, '');
+        const fileName = path.relative(directory, file).split(path.sep).slice(1).join('/');
+        const diagnostics = groups.get(sample) ?? [];
+        diagnostics.push(`${fileName}:${line + 1}:${character + 1} TS${d.code}: ${message}`);
+        groups.set(sample, diagnostics);
+      }
+    }
+    for (const [sample, diagnostics] of groups) {
+      failures.push({
+        key: `${sample.source}#${sample.line ? '' : `${sample.name}:`}${hash([sample.files, diagnostics])}`,
+        source: sample.source + (sample.line ? `:${sample.line}` : ''),
+        name: sample.name,
+        diagnostics,
+      });
+    }
+    roots.clear();
+  }
+  for (const sample of samples) {
+    const isolated = sample.files.some(
+      ({ fileName, code }) =>
+        /\.d\.[cm]?ts$/.test(fileName) ||
+        /\bdeclare\s+(global|module)\b|\/\/\/\s*<reference/.test(code)
+    );
+    if (isolated || roots.size >= 500) {
+      flush();
+    }
+    const base = path.join(directory, String(serial++));
+    for (const { fileName, code } of sample.files) {
+      const file = path.resolve(base, fileName);
+      if (!file.startsWith(`${base}${path.sep}`)) {
+        throw new Error(`Invalid tab name ${fileName} in ${sample.source}`);
+      }
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, code, { flag: 'wx' });
+      if (isScript(fileName)) {
+        roots.set(file, sample);
+      }
+    }
+    if (isolated) {
+      flush();
+    }
+  }
+  flush();
+  return failures;
+}
