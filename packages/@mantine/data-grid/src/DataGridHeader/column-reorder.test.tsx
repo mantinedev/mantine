@@ -54,24 +54,24 @@ function Grid({
 type Rects = Record<string, [number, number]>;
 
 function mockRects(rects: Rects) {
-  return jest
-    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockImplementation(function (this: HTMLElement) {
-      const isHeader = this.matches('th, [role="columnheader"]');
-      const key = isHeader ? (this.getAttribute('data-utility') ?? this.textContent ?? '') : '';
-      const [left, right] = rects[key] ?? [0, 300];
-      return {
-        left,
-        right,
-        top: 0,
-        bottom: 200,
-        width: right - left,
-        height: 200,
-        x: left,
-        y: 0,
-        toJSON: () => {},
-      } as DOMRect;
-    });
+  return jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement
+  ) {
+    const isHeader = this.matches('th, [role="columnheader"]');
+    const key = isHeader ? (this.getAttribute('data-utility') ?? this.textContent ?? '') : '';
+    const [left, right] = rects[key] ?? [0, 300];
+    return {
+      left,
+      right,
+      top: 0,
+      bottom: 200,
+      width: right - left,
+      height: 200,
+      x: left,
+      y: 0,
+      toJSON: () => {},
+    } as DOMRect;
+  });
 }
 
 function getHeader(label: string, selector = 'th') {
