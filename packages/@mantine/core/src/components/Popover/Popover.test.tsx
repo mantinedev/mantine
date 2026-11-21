@@ -179,6 +179,17 @@ describe('@mantine/core/Popover', () => {
     expect(container.querySelectorAll('.mantine-Popover-arrow')).toHaveLength(0);
   });
 
+  it('keeps the new dropdown width when a target measurement finishes after a width change', async () => {
+    const { rerender } = render(<TestContainer opened width="target" />);
+    await act(() => Promise.resolve());
+
+    window.dispatchEvent(new Event('resize'));
+    rerender(<TestContainer opened width="max-content" />);
+    await act(() => Promise.resolve());
+
+    expect(screen.getByRole('dialog')).toHaveStyle({ width: 'max-content' });
+  });
+
   it('updates dropdown placement when position prop changes while opened', async () => {
     const offsetHeight = jest
       .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')

@@ -82,7 +82,6 @@ function getDefaultMiddlewares(middlewares: PopoverMiddlewares | undefined): Pop
 
 function getPopoverMiddlewares(
   options: UsePopoverOptions,
-  getFloating: () => UseFloatingReturn<Element>,
   disableFlip: boolean,
   lockEnabled: boolean
 ) {
@@ -127,8 +126,7 @@ function getPopoverMiddlewares(
       size({
         ...(typeof middlewaresOptions.size === 'boolean' ? {} : middlewaresOptions.size),
         apply({ rects, availableWidth, availableHeight, ...rest }) {
-          const floating = getFloating();
-          const styles = floating.refs.floating.current?.style ?? {};
+          const styles = rest.elements.floating.style;
 
           if (middlewaresOptions.size) {
             // If custom apply function is given use that else set defaults
@@ -143,9 +141,7 @@ function getPopoverMiddlewares(
           }
 
           if (options.width === 'target') {
-            Object.assign(styles, {
-              width: `${rects.reference.width}px`,
-            });
+            styles.setProperty('--popover-target-width', `${rects.reference.width}px`);
           }
         },
       })
@@ -254,7 +250,6 @@ export function usePopover(options: UsePopoverOptions) {
     placement: lockEnabled ? (lockedPlacement ?? options.position) : options.position,
     middleware: getPopoverMiddlewares(
       options,
-      () => floating,
       lockEnabled && lockedPlacement !== null,
       lockEnabled
     ),

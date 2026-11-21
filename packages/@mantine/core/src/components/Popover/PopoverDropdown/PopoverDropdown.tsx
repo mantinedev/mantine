@@ -121,7 +121,7 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
                     zIndex: ctx.zIndex as React.CSSProperties['zIndex'],
                     top: ctx.y ?? 0,
                     left: ctx.x ?? 0,
-                    width: ctx.width === 'target' ? undefined : rem(ctx.width),
+                    width: ctx.width === 'target' ? 'var(--popover-target-width)' : rem(ctx.width),
                     ...(ctx.referenceHidden ? { display: 'none' } : null),
                   },
                   ctx.resolvedStyles?.dropdown,
