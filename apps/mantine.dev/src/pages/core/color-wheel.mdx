@@ -24,37 +24,12 @@ They change only the appearance, the value is always the hue:
 
 <Demo data={ColorWheelDemos.ringColors} />
 
-## Size and thickness
-
-Use `size` prop to change the outer diameter of the wheel and `thickness` to change the ring width.
-The thumb size is based on `thickness`, override it with `thumbSize`:
-
-```tsx
-import { ColorWheel } from '@mantine/core';
-
-function Demo() {
-  return <ColorWheel size={220} thickness={40} thumbSize={20} />;
-}
-```
-
 ## onChangeEnd
 
 `onChangeEnd` is called when the user stops dragging the wheel or changes the value with the keyboard.
 Use it as a debounced callback to avoid too frequent updates:
 
 <Demo data={ColorWheelDemos.onChangeEnd} />
-
-## Without thumb indicator
-
-Set `withThumbIndicator={false}` to hide the thumb, the wheel stays interactive:
-
-```tsx
-import { ColorWheel } from '@mantine/core';
-
-function Demo() {
-  return <ColorWheel withThumbIndicator={false} />;
-}
-```
 
 ## Disabled
 
