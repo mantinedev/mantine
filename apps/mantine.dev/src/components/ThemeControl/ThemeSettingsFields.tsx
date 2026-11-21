@@ -20,6 +20,7 @@ import {
   useMantineColorScheme,
   useMantineTheme,
 } from '@mantine/core';
+import { useMounted } from '@mantine/hooks';
 import { NeutralTint, PRIMARY_COLOR_OPTIONS, useThemeSettings } from './theme-settings';
 import classes from './ThemeSettingsFields.module.css';
 
@@ -56,6 +57,7 @@ function SegmentLabel({ icon, children }: SegmentLabelProps) {
 }
 
 export function ThemeSettingsFields() {
+  const mounted = useMounted();
   const theme = useMantineTheme();
   const { setColorScheme } = useMantineColorScheme();
   const colorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true });
@@ -88,7 +90,7 @@ export function ThemeSettingsFields() {
         <SegmentedControl
           fullWidth
           size="sm"
-          value={colorScheme}
+          value={mounted ? colorScheme : 'light'}
           onChange={(value) => setColorScheme(value as 'light' | 'dark')}
           data={[
             {
