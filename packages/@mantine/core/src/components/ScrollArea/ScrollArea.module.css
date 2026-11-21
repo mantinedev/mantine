@@ -6,7 +6,7 @@
   overflow: hidden;
 
   &:where([data-autosize]) .content {
-    min-width: min-content;
+    min-width: var(--scrollarea-content-min-width, min-content);
   }
 }
 
