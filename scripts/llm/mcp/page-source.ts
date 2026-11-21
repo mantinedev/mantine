@@ -28,6 +28,7 @@ const EXCLUDED_SLUGS = new Set([
   '/support',
   '/contribute',
   '/browser-support',
+  '/form/examples',
   '/guides/llms',
 ]);
 

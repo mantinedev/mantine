@@ -7,8 +7,15 @@ describe('isExcludedSlug', () => {
     expect(isExcludedSlug('/changelog/7-0-0')).toBe(true);
   });
 
-  it('excludes the five non-code pages', () => {
-    ['/about', '/support', '/contribute', '/browser-support', '/guides/llms'].forEach((slug) => {
+  it('excludes non-code pages and the form examples redirect', () => {
+    [
+      '/about',
+      '/support',
+      '/contribute',
+      '/browser-support',
+      '/guides/llms',
+      '/form/examples',
+    ].forEach((slug) => {
       expect(isExcludedSlug(slug)).toBe(true);
     });
   });
