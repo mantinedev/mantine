@@ -3,6 +3,7 @@ import {
   arrow,
   autoUpdate,
   flip,
+  FloatingTreeType,
   hide,
   inline,
   limitShift,
@@ -11,13 +12,39 @@ import {
   shift,
   size,
   useFloating,
+  useFloatingTree,
   UseFloatingReturn,
 } from '@floating-ui/react';
-import { useDidUpdate, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
+import { getNodeAncestors, getNodeChildren } from '@floating-ui/react/utils';
+import { useDidUpdate, useFocusReturn, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import { FloatingAxesOffsets, FloatingPosition, FloatingStrategy } from '../../utils/Floating';
 import { PopoverMiddlewares, PopoverWidth } from './Popover.types';
 
+function isEscapeInBranch(tree: FloatingTreeType, nodeId: string | undefined, event: Event) {
+  const nodes = tree.nodesRef.current;
+  for (const target of event.composedPath()) {
+    const owner = nodes.find(
+      ({ context }) =>
+        context?.open &&
+        (context.elements.domReference === target || context.elements.floating === target)
+    );
+    if (owner) {
+      return (
+        owner.id === nodeId ||
+        getNodeAncestors(nodes, owner.id).some((node) => node.id === nodeId) ||
+        getNodeAncestors(nodes, nodeId).includes(owner)
+      );
+    }
+  }
+  return false;
+}
+
 interface UsePopoverOptions {
+  nodeId?: string;
+  escapeKeyScope?: 'tree' | 'document';
+  handlesEscape?: boolean;
+  onDismiss?: (reason: 'escape-key' | 'outside-press') => void;
+  returnFocus?: boolean;
   offset: number | FloatingAxesOffsets;
   position: FloatingPosition;
   onPositionChange?: (position: FloatingPosition) => void;
@@ -129,6 +156,20 @@ function getPopoverMiddlewares(
 }
 
 export function usePopover(options: UsePopoverOptions) {
+  const tree = useFloatingTree();
+  const childEscapes = useRef(new WeakSet<Event>());
+
+  const captureEscape = (event: React.KeyboardEvent) => {
+    if (
+      event.key === 'Escape' &&
+      tree &&
+      getNodeChildren(tree.nodesRef.current, options.nodeId).some(
+        (node) => node.context?.dataRef.current.mantineHandlesEscape
+      )
+    ) {
+      childEscapes.current.add(event.nativeEvent);
+    }
+  };
   const [_opened, setOpened] = useUncontrolled({
     value: options.opened,
     defaultValue: options.defaultOpened,
@@ -137,6 +178,10 @@ export function usePopover(options: UsePopoverOptions) {
   });
 
   const previouslyOpened = useRef(_opened);
+  const restoreFocus = useFocusReturn({
+    opened: _opened,
+    shouldReturnFocus: options.returnFocus ?? false,
+  });
 
   const measuredAfterShowRef = useRef(false);
   const [lockedPlacement, setLockedPlacement] = useState<FloatingPosition | null>(null);
@@ -174,7 +219,37 @@ export function usePopover(options: UsePopoverOptions) {
   };
 
   const floating: UseFloatingReturn<Element> = useFloating({
-    open: _opened,
+    nodeId: options.nodeId,
+    open: _opened && !options.disabled,
+    onOpenChange: (nextOpened, event, reason) => {
+      if (reason === 'escape-key' && event && childEscapes.current.has(event)) {
+        return;
+      }
+      if (
+        !nextOpened &&
+        _opened &&
+        !options.disabled &&
+        (reason === 'escape-key' || reason === 'outside-press')
+      ) {
+        if (
+          reason === 'escape-key' &&
+          options.escapeKeyScope !== 'document' &&
+          event &&
+          tree &&
+          !isEscapeInBranch(tree, options.nodeId, event)
+        ) {
+          return;
+        }
+        onClose();
+        options.onDismiss?.(reason);
+        if (
+          reason === 'escape-key' &&
+          event?.composedPath().includes(floating.elements.floating!)
+        ) {
+          restoreFocus();
+        }
+      }
+    },
     strategy: options.strategy,
     placement: lockEnabled ? (lockedPlacement ?? options.position) : options.position,
     middleware: getPopoverMiddlewares(
@@ -187,6 +262,9 @@ export function usePopover(options: UsePopoverOptions) {
   });
 
   const placementRef = useRef(floating.placement);
+  useIsomorphicEffect(() => {
+    floating.context.dataRef.current.mantineHandlesEscape = options.handlesEscape;
+  }, [floating.context.dataRef, options.handlesEscape]);
   placementRef.current = floating.placement;
 
   useEffect(() => {
@@ -265,6 +343,8 @@ export function usePopover(options: UsePopoverOptions) {
   }, [_opened, options.onClose, options.onOpen]);
 
   return {
+    captureEscape,
+    restoreFocus,
     floating,
     controlled: typeof options.opened === 'boolean',
     opened: _opened,

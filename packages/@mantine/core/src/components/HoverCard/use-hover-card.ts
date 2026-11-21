@@ -23,6 +23,7 @@ interface UseHoverCard {
   interactive: boolean;
   closeOnEscape: boolean;
   closeOnClickOutside: boolean;
+  legacyDismiss: boolean;
   onDismiss?: () => void;
   id?: string;
 }
@@ -96,6 +97,7 @@ export function useHoverCard(settings: UseHoverCard) {
     }),
     useFocus(context, { enabled: settings.events.focus, visibleOnly: true }),
     useDismiss(context, {
+      enabled: settings.legacyDismiss,
       escapeKey: settings.closeOnEscape,
       outsidePress: settings.closeOnClickOutside,
     }),
@@ -145,6 +147,8 @@ export function useHoverCard(settings: UseHoverCard) {
   }, [opened, withinGroup, clearTimeouts]);
 
   return {
+    dismiss: (reason: 'escape-key' | 'outside-press') =>
+      context.onOpenChange(false, undefined, reason),
     opened,
     dropdownId: `${uid}-dropdown`,
     reference: refs.setReference,

@@ -6,6 +6,7 @@ export const ROLLUP_EXTERNALS = [
   ...builtinModules,
   ...builtinModules.map((m) => `node:${m}`),
   '@modelcontextprotocol/server/stdio',
+  '@floating-ui/react/utils',
   /^country-flag-icons\/react\/3x2\//,
   'dayjs/locale/ru',
   'dayjs/locale/es',

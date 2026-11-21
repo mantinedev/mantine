@@ -122,6 +122,7 @@ export function HoverCard(props: HoverCardProps) {
     interactive,
     closeOnEscape,
     closeOnClickOutside,
+    dismissMode: dismissModeProp,
     returnFocus,
     onDismiss,
     id,
@@ -132,6 +133,7 @@ export function HoverCard(props: HoverCardProps) {
 
   const resolvedEvents = { ...DEFAULT_EVENTS, ...events };
   const rolesEnabled = withRoles !== false;
+  const { dismissMode } = useProps('Popover', null, { dismissMode: dismissModeProp });
 
   const hoverCard = useHoverCard({
     openDelay,
@@ -143,6 +145,7 @@ export function HoverCard(props: HoverCardProps) {
     interactive,
     closeOnEscape,
     closeOnClickOutside,
+    legacyDismiss: dismissMode === 'legacy',
     onDismiss,
     id,
   });
@@ -164,7 +167,11 @@ export function HoverCard(props: HoverCardProps) {
       }}
     >
       <Popover
+        escapeKeyScope="document"
         {...others}
+        dismissMode={dismissMode}
+        onDismiss={dismissMode === 'legacy' ? undefined : hoverCard.dismiss}
+        clickOutsideEvents={['pointerdown']}
         id={id}
         closeOnEscape={closeOnEscape}
         closeOnClickOutside={closeOnClickOutside}

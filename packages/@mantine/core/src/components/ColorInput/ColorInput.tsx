@@ -242,6 +242,10 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
         opened={dropdownOpened}
         width={fullWidth ? 'target' : undefined}
         {...popoverProps}
+        onChange={(opened) => {
+          setDropdownOpened(opened);
+          popoverProps?.onChange?.(opened);
+        }}
         classNames={resolvedClassNames}
         styles={resolvedStyles}
         unstyled={unstyled}

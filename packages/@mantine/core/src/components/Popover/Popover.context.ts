@@ -1,3 +1,4 @@
+import type { useInteractions } from '@floating-ui/react';
 import {
   ClassNames,
   createSafeContext,
@@ -13,6 +14,8 @@ import type { PopoverFactory } from './Popover';
 import { PopoverWidth } from './Popover.types';
 
 export interface PopoverContextValue {
+  nodeId?: string;
+  getFloatingProps?: ReturnType<typeof useInteractions>['getFloatingProps'];
   x: number;
   y: number;
   arrowX: number | undefined;
@@ -33,11 +36,12 @@ export interface PopoverContextValue {
   withinPortal: boolean | undefined;
   portalProps?: BasePortalProps;
   closeOnEscape: boolean | undefined;
+  escapeKeyBubbles?: boolean;
   zIndex: string | number | undefined;
   radius?: MantineRadius | undefined;
   shadow?: MantineShadow | undefined;
   onClose?: () => void;
-  onDismiss?: () => void;
+  onDismiss?: (reason: 'escape-key' | 'outside-press') => void;
   getDropdownId: () => string;
   getTargetId: () => string;
   controlled: boolean;
@@ -46,6 +50,8 @@ export interface PopoverContextValue {
   targetProps: Record<string, any>;
   disabled: boolean | undefined;
   returnFocus: boolean | undefined;
+  restoreFocus: () => void;
+  captureEscape: (event: React.KeyboardEvent) => void;
   classNames: ClassNames<PopoverFactory> | undefined;
   styles: Styles<PopoverFactory> | undefined;
   unstyled: boolean | undefined;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { usePopoverContext } from '../../Popover/Popover.context';
 import { useComboboxContext } from '../Combobox.context';
 import { ComboboxStore } from '../use-combobox/use-combobox';
 import { isVirtualizedComboboxStore } from '../use-combobox/use-virtualized-combobox';
@@ -69,6 +70,7 @@ export function useComboboxTargetProps({
   readOnly,
 }: UseComboboxTargetPropsInput) {
   const ctx = useComboboxContext();
+  const popover = usePopoverContext();
   const selectedOptionId = useSyncExternalStore(
     ctx.store.subscribeToSelectedOptionId,
     ctx.store.getSelectedOptionId,
@@ -164,6 +166,9 @@ export function useComboboxTargetProps({
       }
 
       if (event.key === 'Escape') {
+        if (ctx.store.dropdownOpened && popover.getFloatingProps && !popover.escapeKeyBubbles) {
+          event.stopPropagation();
+        }
         ctx.store.closeDropdown('keyboard');
       }
 

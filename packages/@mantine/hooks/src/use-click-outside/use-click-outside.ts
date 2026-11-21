@@ -27,17 +27,19 @@ function getComposedPath(node: Node) {
 export function useClickOutside<T extends HTMLElement = any>(
   callback: (event: EventType) => void,
   events?: string[] | null,
-  nodes?: (HTMLElement | null)[],
+  nodes?: (HTMLElement | null)[] | (() => (HTMLElement | null)[]),
   enabled: boolean = true,
   capture: boolean = false
 ) {
   const ref = useRef<T>(null);
   const eventsList = events || DEFAULT_EVENTS;
 
-  const isOutside = (path: EventTarget[]) =>
-    Array.isArray(nodes)
-      ? nodes.every((node) => !!node && !path.includes(node))
+  const isOutside = (path: EventTarget[]) => {
+    const current = typeof nodes === 'function' ? nodes() : nodes;
+    return Array.isArray(current)
+      ? current.every((node) => !!node && !path.includes(node))
       : !!ref.current && !path.includes(ref.current);
+  };
 
   const listener = useEffectEvent((event: Event) => {
     if (!document.body) {
@@ -73,7 +75,7 @@ export function useClickOutside<T extends HTMLElement = any>(
       blurTimeout = window.setTimeout(() => blurListener(event), 0);
     };
 
-    const events = eventsKey.split(',');
+    const events = eventsKey ? eventsKey.split(',') : [];
     events.forEach((fn) => document.addEventListener(fn, listener, capture));
     window.addEventListener('blur', handleBlur);
 
