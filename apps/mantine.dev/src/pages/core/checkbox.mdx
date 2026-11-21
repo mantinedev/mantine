@@ -88,12 +88,6 @@ function Demo() {
 
 <Demo data={CheckboxDemos.states} />
 
-## Light variant
-
-`Checkbox` supports `filled` (default), `outline` and `light` variants. With `variant="light"`, checked and indeterminate states have a light background and a contrasting icon. Colors of the `light` variant are resolved with [theme.variantColorResolver](/theming/colors#colors-variant-resolver), the same way as in [Button](/core/button/) – `color` can be a key of `theme.colors` or any valid CSS color:
-
-<Demo data={CheckboxDemos.lightVariant} />
-
 ## Error state
 
 Use the `error` prop to display error message below the checkbox label.
@@ -141,10 +135,6 @@ By default, checkbox input and label have `cursor: pointer`.
 To use the default cursor instead, set `cursorType: 'default'` on [theme](/theming/theme-object/):
 
 <Demo data={ThemingDemos.cursorType} />
-
-<AutoContrast component="Checkbox" />
-
-<Demo data={CheckboxDemos.autoContrast} />
 
 ## Add custom sizes
 

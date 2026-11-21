@@ -73,11 +73,6 @@ export const Demo_stylesApi = {
   render: renderDemo(demos.stylesApi),
 };
 
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
-};
-
 export const Demo_groupSection = {
   name: '⭐ Demo: groupSection',
   render: renderDemo(demos.groupSection),

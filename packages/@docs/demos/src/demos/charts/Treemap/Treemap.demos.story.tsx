@@ -18,11 +18,6 @@ export const Demo_legendPosition = {
   render: renderDemo(demos.legendPosition),
 };
 
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
-};
-
 export const Demo_color = {
   name: '⭐ Demo: color',
   render: renderDemo(demos.color),

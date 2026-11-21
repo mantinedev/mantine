@@ -10,6 +10,5 @@ export { loaderProps } from './ActionIcon.demo.loaderProps';
 export { customVariant } from './ActionIcon.demo.customVariant';
 export { customSize } from './ActionIcon.demo.customSize';
 export { variantColorsResolver } from './ActionIcon.demo.variantColorsResolver';
-export { autoContrast } from './ActionIcon.demo.autoContrast';
 export { inputSize } from './ActionIcon.demo.inputSize';
 export { groupSection } from './ActionIcon.demo.groupSection';

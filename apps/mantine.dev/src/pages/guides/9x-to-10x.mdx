@@ -64,12 +64,8 @@ as hex or passes them to APIs without `oklch` support, for example canvas.
 
 ### autoContrast is enabled by default
 
-Text of filled components is now black or white depending on the background color.
-Check buttons, badges, icons and other filled elements with light colors:
-
-<Demo data={ThemingDemos.autoContrastDisabled} />
-
-To restore the 9.x behavior, set `autoContrast: false` in the theme or on individual components:
+Check filled components with light backgrounds: their text may now be black instead of white.
+To restore the 9.x behavior, disable [autoContrast](/theming/theme-object/#autocontrast) in your theme:
 
 ```tsx
 import { createTheme } from '@mantine/core';

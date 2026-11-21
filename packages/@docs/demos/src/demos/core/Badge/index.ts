@@ -5,4 +5,3 @@ export { gradient } from './Badge.demo.gradient';
 export { stylesApi } from './Badge.demo.stylesApi';
 export { rounded } from './Badge.demo.rounded';
 export { variantColorsResolver } from './Badge.demo.variantColorsResolver';
-export { autoContrast } from './Badge.demo.autoContrast';

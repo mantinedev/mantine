@@ -106,7 +106,6 @@ export const configurator: MantineDemo = {
       libraryValue: 'filled',
     },
     { prop: 'color', type: 'color', initialValue: 'blue', libraryValue: null },
-    { prop: 'autoContrast', type: 'boolean', initialValue: false, libraryValue: false },
     { prop: 'size', type: 'size', initialValue: 'md', libraryValue: 'md' },
     { prop: 'radius', type: 'size', initialValue: 'md', libraryValue: 'md' },
     { prop: 'withBorder', type: 'boolean', initialValue: true, libraryValue: true },

@@ -13,7 +13,7 @@ export const MDX_THEMING_DATA: Record<string, Frontmatter> = {
     title: 'Theme object',
     slug: '/theming/theme-object',
     search: 'use-mantine-theme, theme override, MantineTheme',
-    searchTags: 'useMantineTheme, mergeThemeOverrides, createTheme, default theme',
+    searchTags: 'useMantineTheme, mergeThemeOverrides, createTheme, default theme, autoContrast',
     hideHeader: true,
   },
 
@@ -30,8 +30,7 @@ export const MDX_THEMING_DATA: Record<string, Frontmatter> = {
     title: 'Colors',
     slug: '/theming/colors',
     search: 'Default colors, primaryColor, primaryShade',
-    searchTags:
-      'colorsTuple, virtual colors, variantColorResolver, autoContrast, color prop, c prop',
+    searchTags: 'colorsTuple, virtual colors, variantColorResolver, color prop, c prop',
     hideHeader: true,
   },
 

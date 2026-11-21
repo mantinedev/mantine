@@ -1,4 +1,3 @@
-export { autoContrast } from './Treemap.demo.autoContrast';
 export { color } from './Treemap.demo.color';
 export { nestedData, nestedData as nestedDataDemo } from './Treemap.demo.nestedData';
 export { noTooltip } from './Treemap.demo.noTooltip';

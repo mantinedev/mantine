@@ -18,11 +18,6 @@ export const Demo_nested = {
   render: renderDemo(demos.nested),
 };
 
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
-};
-
 export const Demo_sizes = {
   name: '⭐ Demo: sizes',
   render: renderDemo(demos.sizes),

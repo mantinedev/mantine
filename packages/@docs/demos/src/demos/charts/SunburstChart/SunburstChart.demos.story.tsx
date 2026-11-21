@@ -53,11 +53,6 @@ export const Demo_withLabels = {
   render: renderDemo(demos.withLabels),
 };
 
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
-};
-
 export const Demo_innerRadius = {
   name: '⭐ Demo: innerRadius',
   render: renderDemo(demos.innerRadius),

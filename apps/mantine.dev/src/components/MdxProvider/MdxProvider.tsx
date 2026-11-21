@@ -12,7 +12,6 @@ import { MdxNpmScript } from './MdxNpmScript/MdxNpmScript';
 import { MdxPackagesInstallation } from './MdxPackagesInstallation/MdxPackagesInstallation';
 import { MdxPre } from './MdxPre/MdxPre';
 import {
-  MdxAutoContrast,
   MdxClearSectionMode,
   MdxComboboxData,
   MdxComboboxDisclaimer,
@@ -67,7 +66,6 @@ export function MdxProvider({ children }: { children: React.ReactNode }) {
         ExamplesButton: MdxExamplesButton,
         WrapperProps: MdxWrapperProps,
         InputSections: MdxInputSections,
-        AutoContrast: MdxAutoContrast,
         ClearSectionMode: MdxClearSectionMode,
         SponsorButton: MdxSponsorButton,
         LlmButton: MdxLlmButton,

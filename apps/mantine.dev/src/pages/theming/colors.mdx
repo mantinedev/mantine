@@ -74,7 +74,6 @@ Hover styles and light backgrounds adjust automatically, while the `white` varia
 <Demo data={ThemingDemos.neutral} />
 
 Unlike regular palettes, neutral shades share one scheme-aware value.
-Keep the default `autoContrast: true` so filled controls use contrasting text.
 Set `neutral` as the primary color to use it throughout your app:
 
 ```tsx
@@ -105,13 +104,6 @@ properties as a single argument:
 To see the demo in action, switch between light and dark color schemes (`Ctrl + J`):
 
 <Demo data={ThemingDemos.virtualColors} />
-
-Virtual colors support [autoContrast](/theming/theme-object/#autocontrast): the text color of `filled`
-components is calculated separately for each color scheme based on the resolved background color.
-`autoContrast` is enabled by default – switch between light and dark color schemes (`Ctrl + J`) to
-see the text color adjust to the underlying virtual color:
-
-<Demo data={ThemingDemos.virtualColorsAutoContrast} />
 
 ## colorsTuple
 
@@ -195,41 +187,6 @@ function Demo() {
   );
 }
 ```
-
-## autoContrast
-
-`theme.autoContrast` controls whether filled controls automatically switch their text color between
-black and white based on the luminance of their background. It defaults to `true` in v10.
-
-When `autoContrast` is enabled, any component that accepts a `color` prop and renders in the
-`filled` variant will pick the highest-contrast text color (black or white) automatically. This is
-especially useful when using light shades as the filled color:
-
-```tsx
-import { Button, MantineProvider } from '@mantine/core';
-
-// autoContrast is on by default – text color is chosen automatically
-function Demo() {
-  return <Button color="yellow.3">Label</Button>;
-}
-```
-
-To disable `autoContrast` globally, set it to `false` in the theme:
-
-```tsx
-import { createTheme, MantineProvider } from '@mantine/core';
-
-const theme = createTheme({
-  autoContrast: false,
-});
-
-function Demo() {
-  return <MantineProvider theme={theme}>{/* Your app */}</MantineProvider>;
-}
-```
-
-`theme.luminanceThreshold` controls the luminance cutoff (default `0.2`). Backgrounds with
-relative luminance above the threshold get black text; those below get white text.
 
 ## Semantic color variables
 
