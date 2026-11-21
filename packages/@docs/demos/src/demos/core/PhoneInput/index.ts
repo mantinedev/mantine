@@ -1,4 +1,5 @@
 export { usage } from './PhoneInput.demo.usage';
+export { virtualized } from './PhoneInput.demo.virtualized';
 export { configurator } from './PhoneInput.demo.configurator';
 export { loading } from './PhoneInput.demo.loading';
 export { controlled } from './PhoneInput.demo.controlled';

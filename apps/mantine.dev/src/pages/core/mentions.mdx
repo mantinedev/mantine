@@ -248,6 +248,12 @@ function Demo() {
 }
 ```
 
+## Virtualized dropdown
+
+Use `virtualizer` to render only the visible suggestions in the overlay. Type `@` to browse 5,000 members:
+
+<Demo data={MentionsDemos.virtualized} />
+
 ## Async data
 
 `data` function can be asynchronous. It receives the query and an `AbortSignal` that is

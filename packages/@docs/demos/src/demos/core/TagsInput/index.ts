@@ -11,6 +11,7 @@ export { error } from './TagsInput.demo.error';
 export { success } from './TagsInput.demo.success';
 export { groups } from './TagsInput.demo.groups';
 export { limit } from './TagsInput.demo.limit';
+export { virtualized } from './TagsInput.demo.virtualized';
 export { search } from './TagsInput.demo.search';
 export { scrollArea } from './TagsInput.demo.scrollArea';
 export { sort } from './TagsInput.demo.sort';

@@ -1,4 +1,5 @@
 export { usage } from './TreeSelect.demo.usage';
+export { virtualized } from './TreeSelect.demo.virtualized';
 export { multiple } from './TreeSelect.demo.multiple';
 export { checkbox } from './TreeSelect.demo.checkbox';
 export { searchable } from './TreeSelect.demo.searchable';

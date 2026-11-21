@@ -1,4 +1,5 @@
 export { usage } from './Cascader.demo.usage';
+export { virtualized } from './Cascader.demo.virtualized';
 export { configurator } from './Cascader.demo.configurator';
 export { changeOnSelect } from './Cascader.demo.changeOnSelect';
 export { closeOnSelect } from './Cascader.demo.closeOnSelect';

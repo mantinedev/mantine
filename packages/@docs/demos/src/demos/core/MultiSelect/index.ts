@@ -11,6 +11,7 @@ export { error } from './MultiSelect.demo.error';
 export { success } from './MultiSelect.demo.success';
 export { groups } from './MultiSelect.demo.groups';
 export { limit } from './MultiSelect.demo.limit';
+export { virtualized } from './MultiSelect.demo.virtualized';
 export { readOnly } from './MultiSelect.demo.readOnly';
 export { scrollArea } from './MultiSelect.demo.scrollArea';
 export { search } from './MultiSelect.demo.search';

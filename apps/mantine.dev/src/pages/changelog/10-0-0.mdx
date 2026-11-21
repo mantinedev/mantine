@@ -1,6 +1,7 @@
 import {
   AccordionDemos,
   AlertDemos,
+  AutocompleteDemos,
   BlockquoteDemos,
   CodeHighlightDemos,
   ColorPickerDemos,
@@ -57,6 +58,19 @@ TanStack Table with sorting, filtering, pagination, editing, virtualization and 
 
 New [theme editor](https://themes.mantine.dev) lets you build a theme from ready-made presets and preview it on real pages.
 Adjust colors, fonts, spacing and shadows, then copy the theme code or a prompt for your coding agent.
+
+## Virtualized combobox dropdowns
+
+Pass a `virtualizer` component to render large dropdowns with the scrolling library of your choice.
+It works with the following components:
+
+- [Autocomplete](/core/autocomplete#virtualized-dropdown), [Select](/core/select#virtualized-dropdown), [MultiSelect](/core/multi-select#virtualized-dropdown), and [TagsInput](/core/tags-input#virtualized-dropdown)
+- [ComboboxPopover](/core/combobox-popover#virtualized-dropdown), [TreeSelect](/core/tree-select#virtualized-dropdown), and the [PhoneInput country picker](/core/phone-input#virtualized-dropdown)
+- [Mentions overlay suggestions](/core/mentions#virtualized-dropdown) and [Cascader flat lists](/core/cascader#virtualized-dropdown)
+
+This Autocomplete lets you search and navigate 10,000 options while rendering only the visible rows:
+
+<Demo data={AutocompleteDemos.virtualized} />
 
 ## Compact notifications
 

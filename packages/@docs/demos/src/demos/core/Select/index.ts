@@ -9,6 +9,7 @@ export { error } from './Select.demo.error';
 export { success } from './Select.demo.success';
 export { groups } from './Select.demo.groups';
 export { limit } from './Select.demo.limit';
+export { virtualized } from './Select.demo.virtualized';
 export { readOnly } from './Select.demo.readOnly';
 export { scrollArea } from './Select.demo.scrollArea';
 export { floatingHeight } from './Select.demo.floatingHeight';

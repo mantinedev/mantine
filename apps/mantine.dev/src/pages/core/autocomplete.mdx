@@ -144,6 +144,14 @@ even with typos or partial matches:
 
 <Demo data={AutocompleteDemos.limit} />
 
+## Virtualized dropdown
+
+Pass a component to `virtualizer` to replace the dropdown scroll area with your own viewport.
+Use the filtered row count (including group labels) and `renderRow` to render visible rows.
+Keep `selectedRowIndex` mounted for screen readers and scroll it into view during keyboard navigation:
+
+<Demo data={AutocompleteDemos.virtualized} />
+
 ## renderOption
 
 The `renderOption` callback allows you to customize option rendering. It is called with an option object.

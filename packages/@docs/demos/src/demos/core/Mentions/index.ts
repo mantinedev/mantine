@@ -1,4 +1,5 @@
 export { usage } from './Mentions.demo.usage';
+export { virtualized } from './Mentions.demo.virtualized';
 export { multipleTriggers } from './Mentions.demo.multipleTriggers';
 export { async } from './Mentions.demo.async';
 export { showTrigger } from './Mentions.demo.showTrigger';

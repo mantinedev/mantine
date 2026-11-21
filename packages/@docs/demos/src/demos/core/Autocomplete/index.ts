@@ -8,6 +8,7 @@ export { success } from './Autocomplete.demo.success';
 export { sort } from './Autocomplete.demo.sort';
 export { search } from './Autocomplete.demo.search';
 export { limit } from './Autocomplete.demo.limit';
+export { virtualized } from './Autocomplete.demo.virtualized';
 export { scrollArea } from './Autocomplete.demo.scrollArea';
 export { stylesApi } from './Autocomplete.demo.stylesApi';
 export { groups } from './Autocomplete.demo.groups';
