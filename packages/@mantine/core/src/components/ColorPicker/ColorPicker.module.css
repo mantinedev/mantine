@@ -75,7 +75,8 @@
   min-height: 0 !important;
   margin: 2px;
   cursor: var(--mantine-cursor-type);
-  padding-bottom: calc(var(--cp-swatch-size) - rem(4px));
+  padding: 0;
+  aspect-ratio: 1;
   flex: 0 0 calc(var(--cp-swatch-size) - rem(4px));
 }
 
