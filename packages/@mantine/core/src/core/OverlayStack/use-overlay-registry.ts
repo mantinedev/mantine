@@ -238,6 +238,7 @@ export function useOverlayStackValue(
     const openEntries = entries.filter((entry) => !entry.closing);
     const topEntry = openEntries[openEntries.length - 1];
     const kindIds = kindEntries.map((entry) => entry.id);
+    const sizeOwnerId = currentId ?? kindIds[kindIds.length - 1];
 
     const baseZIndex = getBaseZIndex(entries);
 
@@ -294,7 +295,7 @@ export function useOverlayStackValue(
       reportDrag,
       dragProgress,
       withStackTransform,
-      topRect: currentId === undefined ? null : rects[getOverlayKey(kind, currentId)] || null,
+      topRect: sizeOwnerId === undefined ? null : rects[getOverlayKey(kind, sizeOwnerId)] || null,
       reportTopRect,
       handledEscapeEvents,
     };

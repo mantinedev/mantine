@@ -1,4 +1,33 @@
-import { getBaseZIndex } from './use-overlay-registry';
+import { act, renderHook } from '@testing-library/react';
+import { getBaseZIndex, useOverlayRegistry, useOverlayStackValue } from './use-overlay-registry';
+
+it('retains the top modal size while the whole stack exits', () => {
+  const { result } = renderHook(() =>
+    useOverlayStackValue(useOverlayRegistry(), 'modal', {
+      maxDepth: 5,
+      withStackTransform: true,
+      shared: true,
+    })
+  );
+  const confirmSize = { width: 380, height: 150 };
+  act(() => {
+    result.current.addOverlay('editor', 200);
+    result.current.reportTopRect('editor', { width: 620, height: 640 });
+    result.current.addOverlay('confirm', 200);
+    result.current.reportTopRect('confirm', confirmSize);
+  });
+  act(() => {
+    result.current.markClosing('confirm');
+    result.current.markClosing('editor');
+  });
+  expect(result.current.currentId).toBeUndefined();
+  expect(result.current.topRect).toEqual(confirmSize);
+  act(() => {
+    result.current.removeOverlay('editor');
+    result.current.removeOverlay('confirm');
+  });
+  expect(result.current.topRect).toBeNull();
+});
 
 describe('@mantine/core/OverlayStack/get-base-z-index', () => {
   it('returns the default modal z-index when there are no entries', () => {
