@@ -267,7 +267,7 @@ export interface DataGridProps<TData extends RowData = any>
   /** Estimated row height in px for the virtual body before measurement, defaults to the row height of the current `size` */
   estimateRowHeight?: number;
 
-  /** Use ScrollArea component for horizontal scrolling, @default true @category appearance */
+  /** Use ScrollArea for scrolling, enabled by default for non-virtualized tables @category appearance */
   withScrollArea?: boolean;
 
   /** Props passed to the ScrollArea component, applicable only when `withScrollArea` is true */
@@ -332,7 +332,6 @@ const defaultProps = {
   sortIndicatorPosition: 'trailing',
   withColumnMenu: false,
   withLastColumnResizing: false,
-  withScrollArea: true,
   tableLayout: 'fixed',
   textOverflow: 'ellipsis',
   withTreeLines: true,
@@ -667,6 +666,23 @@ export const DataGrid = genericFactory<DataGridFactory>(((
 
   const content = listViewMode ? <ListView /> : table;
 
+  const renderScrollArea = (children: React.ReactNode) => (
+    <ScrollArea
+      scrollbarSize={4}
+      offsetScrollbars={overflow.state.horizontal ? 'x' : false}
+      scrollbars={height ? 'xy' : 'x'}
+      {...scrollAreaProps}
+      viewportRef={viewportRef}
+      viewportProps={scrollViewportProps}
+      {...getStyles('scrollContainer', {
+        className: scrollAreaProps?.className,
+        style: [height ? { height: rem(height) } : undefined, scrollAreaProps?.style],
+      })}
+    >
+      {children}
+    </ScrollArea>
+  );
+
   let scrollContainer: React.ReactNode;
   if (withVirtualization) {
     scrollContainer = (
@@ -674,27 +690,13 @@ export const DataGrid = genericFactory<DataGridFactory>(((
         height={height}
         virtualScrollConfig={virtualScrollConfig}
         virtualColumnConfig={virtualColumnConfig}
+        renderScrollArea={withScrollArea ? renderScrollArea : undefined}
         ref={viewportRef}
         onScroll={onScrollToBottom ? handleScroll : undefined}
       />
     );
-  } else if (!listViewMode && withScrollArea) {
-    scrollContainer = (
-      <ScrollArea
-        scrollbarSize={4}
-        offsetScrollbars={overflow.state.horizontal ? 'x' : false}
-        scrollbars={height ? 'xy' : 'x'}
-        {...scrollAreaProps}
-        viewportRef={viewportRef}
-        viewportProps={scrollViewportProps}
-        {...getStyles('scrollContainer', {
-          className: scrollAreaProps?.className,
-          style: [height ? { height: rem(height) } : undefined, scrollAreaProps?.style],
-        })}
-      >
-        {content}
-      </ScrollArea>
-    );
+  } else if (!listViewMode && withScrollArea !== false) {
+    scrollContainer = renderScrollArea(content);
   } else if (listViewMode && !height) {
     scrollContainer = content;
   } else {

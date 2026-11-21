@@ -667,45 +667,52 @@ describe('@mantine/data-grid/DataGrid', () => {
   });
 
   describe('height', () => {
-    it('keeps the ScrollArea and its props for onScrollToBottom without virtualization', () => {
-      const onScrollToBottom = jest.fn();
-      const onViewportScroll = jest.fn();
-      const { container } = render(
-        <DataGrid
-          {...defaultProps}
-          height={300}
-          onScrollToBottom={onScrollToBottom}
-          scrollAreaProps={{
-            className: 'custom-area',
-            viewportProps: { onScroll: onViewportScroll },
-          }}
-        />
-      );
-      const scrollArea = container.querySelector(
-        '.mantine-DataGrid-scrollContainer'
-      ) as HTMLElement;
-      expect(scrollArea).toHaveClass('mantine-ScrollArea-root');
-      expect(scrollArea).toHaveClass('custom-area');
-      const scrollContainer = container.querySelector('[data-dg-scroll]') as HTMLElement;
-      expect(scrollContainer).toHaveClass('mantine-ScrollArea-viewport');
-      expect(scrollContainer.querySelector('table')).toBeInTheDocument();
+    it.each([undefined, 'rows'] as const)(
+      'uses the ScrollArea viewport for onScrollToBottom with virtualize=%s',
+      (virtualize) => {
+        const onScrollToBottom = jest.fn();
+        const onViewportScroll = jest.fn();
+        const { container } = render(
+          <DataGrid
+            {...defaultProps}
+            height={300}
+            withScrollArea
+            virtualize={virtualize}
+            onScrollToBottom={onScrollToBottom}
+            scrollAreaProps={{
+              className: 'custom-area',
+              viewportProps: { onScroll: onViewportScroll },
+            }}
+          />
+        );
+        const scrollArea = container.querySelector(
+          '.mantine-DataGrid-scrollContainer'
+        ) as HTMLElement;
+        expect(scrollArea).toHaveClass('mantine-ScrollArea-root');
+        expect(scrollArea).toHaveClass('custom-area');
+        const scrollContainer = container.querySelector('[data-dg-scroll]') as HTMLElement;
+        expect(scrollContainer).toHaveClass('mantine-ScrollArea-viewport');
+        expect(
+          scrollContainer.querySelector(virtualize ? '[role="grid"]' : 'table')
+        ).toBeInTheDocument();
 
-      Object.defineProperty(scrollContainer, 'scrollHeight', { configurable: true, value: 1000 });
-      Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 300 });
-      scrollContainer.scrollTop = 100;
-      act(() => {
-        scrollContainer.dispatchEvent(new Event('scroll'));
-      });
-      expect(onScrollToBottom).not.toHaveBeenCalled();
-      expect(onViewportScroll).toHaveBeenCalledTimes(1);
+        Object.defineProperty(scrollContainer, 'scrollHeight', { configurable: true, value: 1000 });
+        Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 300 });
+        scrollContainer.scrollTop = 100;
+        act(() => {
+          scrollContainer.dispatchEvent(new Event('scroll'));
+        });
+        expect(onScrollToBottom).not.toHaveBeenCalled();
+        expect(onViewportScroll).toHaveBeenCalledTimes(1);
 
-      scrollContainer.scrollTop = 700;
-      act(() => {
-        scrollContainer.dispatchEvent(new Event('scroll'));
-      });
-      expect(onScrollToBottom).toHaveBeenCalledTimes(1);
-      expect(onViewportScroll).toHaveBeenCalledTimes(2);
-    });
+        scrollContainer.scrollTop = 700;
+        act(() => {
+          scrollContainer.dispatchEvent(new Event('scroll'));
+        });
+        expect(onScrollToBottom).toHaveBeenCalledTimes(1);
+        expect(onViewportScroll).toHaveBeenCalledTimes(2);
+      }
+    );
 
     it('uses a plain scroll container for onScrollToBottom when withScrollArea is false', () => {
       const onScrollToBottom = jest.fn();

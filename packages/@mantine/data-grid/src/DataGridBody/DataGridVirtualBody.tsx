@@ -33,6 +33,7 @@ interface DataGridVirtualBodyProps {
   };
   /** Scroll event handler */
   onScroll?: React.UIEventHandler<HTMLDivElement>;
+  renderScrollArea?: (children: React.ReactNode) => React.ReactNode;
   ref?: React.Ref<HTMLDivElement>;
 }
 
@@ -60,6 +61,7 @@ export function DataGridVirtualBody({
   virtualScrollConfig,
   virtualColumnConfig,
   onScroll,
+  renderScrollArea,
   ref,
 }: DataGridVirtualBodyProps) {
   const ctx = useDataGridContext();
@@ -282,7 +284,32 @@ export function DataGridVirtualBody({
     </DataGridRowsScope>
   );
 
-  return (
+  const grid = (
+    <div
+      role="grid"
+      aria-rowcount={
+        headerRowCount + rows.length + totalPanels + emptyRowCount + tfootModel.rowCount
+      }
+      aria-colcount={totalColumns}
+      aria-busy={ctx.loading || undefined}
+      {...ctx.getStyles('virtualGrid', { style: columnWidthVars })}
+    >
+      <VirtualHeader columns={columns} />
+
+      {bodyContent}
+
+      <VirtualTfoot
+        model={tfootModel}
+        visibleColumns={visibleColumns}
+        columns={columns}
+        ariaRowIndex={headerRowCount + rows.length + totalPanels + emptyRowCount + 1}
+      />
+    </div>
+  );
+
+  return renderScrollArea ? (
+    renderScrollArea(grid)
+  ) : (
     <div
       ref={ref}
       onScroll={onScroll}
@@ -291,26 +318,7 @@ export function DataGridVirtualBody({
         style: { height: height ? rem(height) : undefined, overflow: 'auto' },
       })}
     >
-      <div
-        role="grid"
-        aria-rowcount={
-          headerRowCount + rows.length + totalPanels + emptyRowCount + tfootModel.rowCount
-        }
-        aria-colcount={totalColumns}
-        aria-busy={ctx.loading || undefined}
-        {...ctx.getStyles('virtualGrid', { style: columnWidthVars })}
-      >
-        <VirtualHeader columns={columns} />
-
-        {bodyContent}
-
-        <VirtualTfoot
-          model={tfootModel}
-          visibleColumns={visibleColumns}
-          columns={columns}
-          ariaRowIndex={headerRowCount + rows.length + totalPanels + emptyRowCount + 1}
-        />
-      </div>
+      {grid}
     </div>
   );
 }

@@ -320,8 +320,8 @@ no additional configuration is required.
 ## ScrollArea configuration
 
 The table is wrapped in `ScrollArea`. Use `scrollAreaProps` to pass props to it, or set
-`withScrollArea={false}` to handle overflow yourself. `withScrollArea` is ignored when
-`virtualize` is set and in list view.
+`withScrollArea={false}` to use native scrollbars. For virtualized grids, set `withScrollArea`
+to enable `ScrollArea`. This option does not apply to list view.
 
 ```tsx
 <DataGrid
