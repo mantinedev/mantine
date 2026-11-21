@@ -28,6 +28,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: SliderStylesApi,
+  overlaySelectors: ['track'],
   selectors: Object.keys(SliderStylesApi.selectors).filter(
     (selector) => selector !== 'markWrapper'
   ),

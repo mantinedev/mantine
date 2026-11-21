@@ -11,9 +11,19 @@
   }
 }
 
-.highlighted {
+.highlighted,
+.highlightedOverlay::after {
   outline: 2px solid #fe0d45;
   outline-offset: -2px;
+}
+
+.highlightedOverlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .selector {

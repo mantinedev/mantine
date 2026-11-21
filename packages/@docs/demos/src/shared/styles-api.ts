@@ -13,6 +13,8 @@ export const inputSelectors = [
 
 export const groupedDropdownSelectors = ['dropdown', 'options', 'option', 'group', 'groupLabel'];
 
+export const colorPickerOverlaySelectors = ['preview', 'saturation', 'slider', 'swatch'];
+
 export const previewPopoverProps = {
   withinPortal: false,
   hideDetached: false,

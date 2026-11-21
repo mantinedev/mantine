@@ -10,21 +10,27 @@ import classes from './StylesApiDemo.module.css';
 export interface StylesApiDemoProps extends DemoAreaProps {
   data: { selectors: Record<string, string> };
   selectors?: readonly string[];
+  overlaySelectors?: readonly string[];
   code: string;
   files?: CodeHighlightTabsCode[];
 }
 
 const PAGE_SIZE = 6;
 
-function getCss(selector: string | null) {
+function getCss(selector: string | null, overlay: boolean) {
+  const target = overlay ? `${selector}::after` : selector;
+  const overlayCss = overlay
+    ? `  content: '';\n  position: absolute;\n  inset: 0;\n  z-index: 3;\n  border-radius: inherit;\n  pointer-events: none;\n`
+    : '';
   return selector
-    ? `.${selector} {\n  outline: 2px solid #fe0d45;\n  outline-offset: -2px;\n}\n`
+    ? `.${target} {\n${overlayCss}  outline: 2px solid #fe0d45;\n  outline-offset: -2px;\n}\n`
     : '/*\n * Hover or focus a selector\n * to outline its elements\n */\n';
 }
 
 export function StylesApiDemo({
   data,
   selectors = Object.keys(data.selectors),
+  overlaySelectors = [],
   code,
   files = [],
   withPadding,
@@ -38,6 +44,7 @@ export function StylesApiDemo({
   const [focused, setFocused] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const active = hovered ?? focused;
+  const overlay = active !== null && overlaySelectors.includes(active);
   const total = Math.ceil(selectors.length / PAGE_SIZE);
   const controls = selectors.map((selector) => (
     <UnstyledButton
@@ -100,13 +107,15 @@ export function StylesApiDemo({
         description="Hover or focus a selector to highlight its elements"
       >
         {cloneElement(children as React.JSX.Element, {
-          classNames: active ? { [active]: classes.highlighted } : {},
+          classNames: active
+            ? { [active]: overlay ? classes.highlightedOverlay : classes.highlighted }
+            : {},
         })}
       </DemoColumns>
 
       <DemoCode
         code={[
-          { fileName: 'Demo.module.css', language: 'scss', code: getCss(active) },
+          { fileName: 'Demo.module.css', language: 'scss', code: getCss(active, overlay) },
           {
             fileName: 'Demo.tsx',
             language: 'tsx',
