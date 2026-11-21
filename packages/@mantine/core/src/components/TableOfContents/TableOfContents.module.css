@@ -65,8 +65,8 @@
   }
 
   &:where([data-variant='rail']) {
-    --toc-bg: var(--mantine-color-hover);
-    --toc-color: var(--mantine-color-text);
+    --toc-bg: var(--mantine-color-selected);
+    --toc-color: var(--mantine-color-bright);
 
     border-radius: 0;
 
@@ -82,7 +82,7 @@
       }
 
       @mixin where-hover {
-        background-color: var(--mantine-color-hover-strong);
+        background-color: var(--mantine-color-neutral-3);
       }
     }
   }
