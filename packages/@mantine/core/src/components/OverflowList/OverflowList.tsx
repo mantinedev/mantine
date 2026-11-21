@@ -1,6 +1,7 @@
 // Originally based on https://github.com/Eliav2/react-responsive-overflow-list (MIT License)
 // Contains the modified version adapted for Mantine
 import { Fragment, isValidElement, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import {
   Box,
@@ -176,6 +177,20 @@ function isSameLayout(a: LayoutSizes, b: LayoutSizes) {
   );
 }
 
+interface LayoutObserver {
+  observer: ResizeObserver;
+  observed: WeakSet<Element>;
+}
+
+function observeChildren(root: HTMLElement, { observer, observed }: LayoutObserver) {
+  Array.from(root.children).forEach((child) => {
+    if (!observed.has(child)) {
+      observed.add(child);
+      observer.observe(child);
+    }
+  });
+}
+
 export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
   const props = useProps('OverflowList', defaultProps, _props);
   const {
@@ -218,7 +233,8 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const rootRef = useMergedRef(containerRef, ref);
   const measurementRef = useRef<LayoutSizes | null>(null);
-  const observerRef = useRef<{ observer: ResizeObserver; observed: WeakSet<Element> } | null>(null);
+  const observerRef = useRef<LayoutObserver | null>(null);
+  const resizing = useRef(false);
   const dataKey = useMemo(() => getDataSignature(data, getItemKey), [data, getItemKey]);
 
   const isCollapseStart = collapseFrom === 'start';
@@ -313,20 +329,34 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
     }
 
     const settled = readLayoutSizes(layout);
-    let frame = 0;
     const observer = new ResizeObserver(() => {
       const current = getLayout();
       if (current && !isSameLayout(readLayoutSizes(current), settled)) {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => setPhase('measure'));
+        resizing.current = true;
+        try {
+          flushSync(() => setPhase('measure'));
+        } finally {
+          resizing.current = false;
+        }
       }
     });
 
-    observer.observe(layout.root);
-    observerRef.current = { observer, observed: new WeakSet() };
+    const observe = () => {
+      observerRef.current = { observer, observed: new WeakSet() };
+      observer.observe(layout.root);
+      observeChildren(layout.root, observerRef.current);
+    };
+    let frame: number | undefined;
+    if (resizing.current) {
+      frame = requestAnimationFrame(observe);
+    } else {
+      observe();
+    }
 
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
       observer.disconnect();
       observerRef.current = null;
     };
@@ -339,12 +369,7 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
       return;
     }
 
-    Array.from(root.children).forEach((child) => {
-      if (!current.observed.has(child)) {
-        current.observed.add(child);
-        current.observer.observe(child);
-      }
-    });
+    observeChildren(root, current);
   });
 
   return (

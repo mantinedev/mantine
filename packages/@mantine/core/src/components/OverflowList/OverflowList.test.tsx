@@ -679,6 +679,27 @@ describe('@mantine/core/OverflowList', () => {
         });
       };
 
+      it('updates the visible items before the resize observer returns', () => {
+        const { container } = render(
+          <OverflowList
+            className={ROOT_CLASS}
+            gap={0}
+            data={['w30-a', 'w30-b', 'w30-c', 'w30-d']}
+            renderItem={renderTestItem}
+            renderOverflow={renderTestOverflow}
+          />
+        );
+        const root = container.querySelector(`.${ROOT_CLASS}`)!;
+        const observer = observers.find((entry) => entry.observed.has(root))!;
+        expect(screen.getByText('+2')).toBeInTheDocument();
+
+        act(() => {
+          containerWidth = 55;
+          observer.callback([{ target: root }] as any, {} as any);
+          expect(root.textContent).toBe('w30-a+3');
+        });
+      });
+
       it('settles when the root width follows its content', async () => {
         rootSizesToContent = true;
         initialNotification = true;
