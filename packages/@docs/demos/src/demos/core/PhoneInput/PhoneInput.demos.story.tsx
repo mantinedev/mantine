@@ -43,9 +43,9 @@ export const Demo_excludeCountries = {
   render: renderDemo(demos.excludeCountries),
 };
 
-export const Demo_emojiFlag = {
-  name: '⭐ Demo: emojiFlag',
-  render: renderDemo(demos.emojiFlag),
+export const Demo_customFlags = {
+  name: '⭐ Demo: customFlags',
+  render: renderDemo(demos.customFlags),
 };
 
 export const Demo_stylesApi = {

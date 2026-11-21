@@ -41,6 +41,7 @@
     "@tiptap/pm": "^3.32.0",
     "@tiptap/react": "^3.32.0",
     "@tiptap/starter-kit": "^3.32.0",
+    "country-flag-icons": "^1.6.20",
     "dayjs": "^1.11.23",
     "next": "16.4.2",
     "react": "19.3.1",

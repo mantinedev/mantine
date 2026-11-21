@@ -1,14 +1,29 @@
+import CA from 'country-flag-icons/react/3x2/CA';
+import DE from 'country-flag-icons/react/3x2/DE';
+import FR from 'country-flag-icons/react/3x2/FR';
+import JP from 'country-flag-icons/react/3x2/JP';
+import KR from 'country-flag-icons/react/3x2/KR';
+import US from 'country-flag-icons/react/3x2/US';
 import { Badge, Cascader, CascaderOption, CascaderProps, Group, useMatches } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { data, dataCode } from './data';
 
 const code = `
+import CA from 'country-flag-icons/react/3x2/CA';
+import DE from 'country-flag-icons/react/3x2/DE';
+import FR from 'country-flag-icons/react/3x2/FR';
+import JP from 'country-flag-icons/react/3x2/JP';
+import KR from 'country-flag-icons/react/3x2/KR';
+import US from 'country-flag-icons/react/3x2/US';
 import { Badge, Cascader, CascaderOption, CascaderProps, Group, useMatches } from '@mantine/core';
 import { data } from './data';
 
-const flags: Record<string, string> = {
-  jp: '🇯🇵', kr: '🇰🇷', fr: '🇫🇷', de: '🇩🇪', us: '🇺🇸', ca: '🇨🇦',
-};
+const flags: Record<string, typeof JP> = { jp: JP, kr: KR, fr: FR, de: DE, us: US, ca: CA };
+
+function CountryFlag({ country }: { country: string }) {
+  const Flag = flags[country];
+  return <Flag aria-hidden style={{ width: 18 }} />;
+}
 
 function countCities(option: CascaderOption): number {
   if (!option.children || option.children.length === 0) {
@@ -20,7 +35,7 @@ function countCities(option: CascaderOption): number {
 const renderCascaderOption: CascaderProps['renderOption'] = (option, level) => (
   <Group gap="xs" justify="space-between" wrap="nowrap" flex="1">
     <Group gap={6} wrap="nowrap">
-      {level === 1 && <span>{flags[option.value]}</span>}
+      {level === 1 && <CountryFlag country={option.value} />}
       <span>{option.label}</span>
     </Group>
     {level === 0 && (
@@ -46,14 +61,12 @@ function Demo() {
 }
 `;
 
-const flags: Record<string, string> = {
-  jp: '🇯🇵',
-  kr: '🇰🇷',
-  fr: '🇫🇷',
-  de: '🇩🇪',
-  us: '🇺🇸',
-  ca: '🇨🇦',
-};
+const flags: Record<string, typeof JP> = { jp: JP, kr: KR, fr: FR, de: DE, us: US, ca: CA };
+
+function CountryFlag({ country }: { country: string }) {
+  const Flag = flags[country];
+  return <Flag aria-hidden style={{ width: 18 }} />;
+}
 
 function countCities(option: CascaderOption): number {
   if (!option.children || option.children.length === 0) {
@@ -65,7 +78,7 @@ function countCities(option: CascaderOption): number {
 const renderCascaderOption: CascaderProps['renderOption'] = (option, level) => (
   <Group gap="xs" justify="space-between" wrap="nowrap" flex="1">
     <Group gap={6} wrap="nowrap">
-      {level === 1 && <span>{flags[option.value]}</span>}
+      {level === 1 && <CountryFlag country={option.value} />}
       <span>{option.label}</span>
     </Group>
     {level === 0 && (

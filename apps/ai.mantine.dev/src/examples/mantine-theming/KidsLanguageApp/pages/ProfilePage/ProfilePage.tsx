@@ -22,7 +22,8 @@ export function ProfilePage() {
             {CHILD.name}
           </Title>
           <Text>
-            Learning {CHILD.language} {CHILD.languageFlag} · Level {level}
+            Learning {CHILD.language} <CHILD.LanguageFlag aria-hidden style={{ width: '1em' }} /> ·
+            Level {level}
           </Text>
           <Progress
             mt="xs"

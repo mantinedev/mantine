@@ -1,3 +1,5 @@
+import ES from 'country-flag-icons/react/3x2/ES';
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function startOfDay(date: Date) {
@@ -17,7 +19,7 @@ export const CHILD = {
   avatar: '🐼',
   avatarColor: 'teal',
   language: 'Spanish',
-  languageFlag: '🇪🇸',
+  LanguageFlag: ES,
 };
 
 export const LEVEL_SIZE = 300;

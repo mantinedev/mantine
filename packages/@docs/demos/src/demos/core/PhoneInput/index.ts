@@ -6,7 +6,7 @@ export { extension } from './PhoneInput.demo.extension';
 export { preferredCountries } from './PhoneInput.demo.preferredCountries';
 export { onlyCountries } from './PhoneInput.demo.onlyCountries';
 export { excludeCountries } from './PhoneInput.demo.excludeCountries';
-export { emojiFlag } from './PhoneInput.demo.emojiFlag';
+export { customFlags } from './PhoneInput.demo.customFlags';
 export { stylesApi } from './PhoneInput.demo.stylesApi';
 export { error } from './PhoneInput.demo.error';
 export { success } from './PhoneInput.demo.success';

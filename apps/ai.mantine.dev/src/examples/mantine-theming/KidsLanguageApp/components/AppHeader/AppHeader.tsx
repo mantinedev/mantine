@@ -43,7 +43,8 @@ export function AppHeader() {
             <div className={classes.menuUser}>
               <Text className={classes.menuName}>{CHILD.name}</Text>
               <Text size="sm">
-                Level {level} · {CHILD.language} {CHILD.languageFlag}
+                Level {level} · {CHILD.language}{' '}
+                <CHILD.LanguageFlag aria-hidden style={{ width: '1em' }} />
               </Text>
             </div>
             <Menu.Divider />

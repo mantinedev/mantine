@@ -2418,6 +2418,7 @@ __metadata:
     "@tiptap/react": "npm:^3.32.0"
     "@types/react": "npm:19.3.0"
     "@types/react-dom": "npm:19.3.0"
+    country-flag-icons: "npm:^1.6.20"
     dayjs: "npm:^1.11.23"
     embla-carousel: "npm:^8.6.0"
     embla-carousel-react: "npm:^8.6.0"
@@ -8491,6 +8492,7 @@ __metadata:
     "@types/node": "npm:^26.6.5"
     "@types/react": "npm:19.3.0"
     "@types/react-dom": "npm:19.3.0"
+    country-flag-icons: "npm:^1.6.20"
     dayjs: "npm:^1.11.23"
     next: "npm:16.4.2"
     react: "npm:19.3.1"
@@ -10159,6 +10161,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"country-flag-icons@npm:^1.6.20":
+  version: 1.6.20
+  resolution: "country-flag-icons@npm:1.6.20"
+  checksum: 10c0/e270cbf3f31d8f57a7f6da56c15733897f4dcc9c7fd50f88c7d295d16cb9fd97dcae96c054b2d840916bec3f27472335201938dc569961d935da4c4d341f9d32
+  languageName: node
+  linkType: hard
+
 "create-ecdh@npm:^4.0.4":
   version: 4.0.4
   resolution: "create-ecdh@npm:4.0.4"
@@ -10934,6 +10943,7 @@ __metadata:
     "@types/react": "npm:19.3.0"
     "@types/react-dom": "npm:19.3.0"
     chroma-js: "npm:^3.2.0"
+    country-flag-icons: "npm:^1.6.20"
     dayjs: "npm:^1.11.23"
     embla-carousel: "npm:^8.6.0"
     embla-carousel-autoplay: "npm:^8.6.0"
