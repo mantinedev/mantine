@@ -14,6 +14,7 @@ export const ROLLUP_EXCLUDE_USE_CLIENT = [
   'core/MantineProvider/color-functions/to-rgba/to-rgba',
   'core/MantineProvider/default-colors',
   'core/MantineProvider/default-theme',
+  'core/MantineProvider/get-color-shade-name',
   'core/MantineProvider/merge-mantine-theme/merge-mantine-theme',
   'core/MantineProvider/MantineCssVariables/virtual-color/virtual-color',
   'core/MantineProvider/color-functions/colors-tuple/colors-tuple',
