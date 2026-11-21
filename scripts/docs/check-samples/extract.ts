@@ -76,6 +76,7 @@ async function demoSamples(directory: string, filter: string) {
     },
     outfile,
     bundle: true,
+    tsconfig: 'tsconfig.json',
     platform: 'node',
     format: 'esm',
     plugins: [
