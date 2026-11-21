@@ -43,7 +43,7 @@
     "react-dom": "^19.2.0"
   },
   "dependencies": {
-    "@tanstack/react-virtual": "^3.14.22"
+    "@tanstack/react-virtual": "^3.14.26"
   },
   "devDependencies": {
     "@emoji-mart/data": "^1.2.1",
