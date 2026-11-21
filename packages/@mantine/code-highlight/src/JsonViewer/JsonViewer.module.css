@@ -3,6 +3,22 @@
   --jv-fz: 13px;
   --jv-indent: 16px;
 
+  @mixin where-light {
+    --jv-key: #116329;
+    --jv-string: #0a3069;
+    --jv-number: #0550ae;
+    --jv-literal: #0550ae;
+    --jv-punctuation: #1f2328;
+  }
+
+  @mixin where-dark {
+    --jv-key: #c7444a;
+    --jv-string: #9aa83a;
+    --jv-number: #6089b4;
+    --jv-literal: #408080;
+    --jv-punctuation: #c5c8c6;
+  }
+
   position: relative;
   direction: ltr;
   font-family: var(--mantine-font-family-monospace);
@@ -195,16 +211,13 @@
 }
 
 .key {
-  @mixin where-light {
-    color: var(--mantine-color-violet-7);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-violet-4);
-  }
-
+  color: var(--jv-key);
   white-space: nowrap;
   line-height: 1.55;
+
+  & > [data-separator] {
+    color: var(--jv-punctuation);
+  }
 }
 
 .value {
@@ -217,57 +230,6 @@
     overflow-wrap: anywhere;
   }
 
-  &[data-value-type='string'] {
-    @mixin where-light {
-      color: var(--mantine-color-teal-8);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-teal-4);
-    }
-  }
-
-  &[data-value-type='number'] {
-    @mixin where-light {
-      color: var(--mantine-color-blue-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-blue-4);
-    }
-  }
-
-  &[data-value-type='boolean'] {
-    @mixin where-light {
-      color: var(--mantine-color-orange-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-orange-4);
-    }
-  }
-
-  &[data-value-type='null'],
-  &[data-value-type='undefined'] {
-    @mixin where-light {
-      color: var(--mantine-color-red-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-red-4);
-    }
-  }
-
-  &[data-value-type='bigint'] {
-    @mixin where-light {
-      color: var(--mantine-color-blue-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-blue-4);
-    }
-  }
-
   &[data-value-type='circular'] {
     font-style: italic;
     color: var(--mantine-color-dimmed);
@@ -275,7 +237,25 @@
 }
 
 .bracket {
-  color: var(--mantine-color-dimmed);
+  color: var(--jv-punctuation);
+}
+
+.value,
+.type {
+  &[data-value-type='string'] {
+    color: var(--jv-string);
+  }
+
+  &[data-value-type='number'],
+  &[data-value-type='bigint'] {
+    color: var(--jv-number);
+  }
+
+  &[data-value-type='boolean'],
+  &[data-value-type='null'],
+  &[data-value-type='undefined'] {
+    color: var(--jv-literal);
+  }
 }
 
 .type {
@@ -285,84 +265,12 @@
   white-space: nowrap;
   flex-shrink: 0;
   align-self: center;
-
-  &[data-value-type='string'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-teal-0);
-      color: var(--mantine-color-teal-8);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(18, 184, 134, 0.15);
-      color: var(--mantine-color-teal-4);
-    }
-  }
-
-  &[data-value-type='number'],
-  &[data-value-type='bigint'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-blue-0);
-      color: var(--mantine-color-blue-7);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(34, 139, 230, 0.15);
-      color: var(--mantine-color-blue-4);
-    }
-  }
-
-  &[data-value-type='boolean'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-orange-0);
-      color: var(--mantine-color-orange-7);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(253, 126, 20, 0.15);
-      color: var(--mantine-color-orange-4);
-    }
-  }
-
-  &[data-value-type='null'],
-  &[data-value-type='undefined'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-red-0);
-      color: var(--mantine-color-red-7);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(250, 82, 82, 0.15);
-      color: var(--mantine-color-red-4);
-    }
-  }
+  color: var(--jv-punctuation);
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
 
   &[data-value-type='circular'] {
     background-color: var(--mantine-color-neutral-1);
     color: var(--mantine-color-subtle-color);
-  }
-
-  &[data-value-type='array'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-cyan-0);
-      color: var(--mantine-color-cyan-8);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(21, 170, 191, 0.15);
-      color: var(--mantine-color-cyan-4);
-    }
-  }
-
-  &[data-value-type='object'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-grape-0);
-      color: var(--mantine-color-grape-8);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(190, 75, 219, 0.15);
-      color: var(--mantine-color-grape-4);
-    }
   }
 }
 

@@ -119,7 +119,7 @@ function NodeKey({
   return (
     <span {...getStyles('key')} data-key>
       {withKeyQuotes ? JSON.stringify(nodeKey) : nodeKey}
-      {': '}
+      <span data-separator>{': '}</span>
     </span>
   );
 }
