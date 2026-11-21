@@ -17,3 +17,7 @@ The report points to the MDX block or demo export, then gives the filename and p
 If the failure is intentional (for example, a before/after comparison, or a fragment using a form initialized earlier on the page), add the printed `Key` to [`expected.json`](./expected.json) with a short explanation. The key fingerprints the displayed files and their diagnostics; inserting prose before a block does not change it. A change to the sample or its errors requires another review. Remove stale entries when the checker reports them.
 
 Unexpected failures, stale exceptions and extraction errors exit nonzero. The check is standalone so it can also be used while repairing existing documentation errors.
+
+## Release CI
+
+The release test job runs `npm run docs:check-samples -- --cache`. The ordinary PR workflow does not run the full sample check. With `--cache`, extraction still runs every time. TypeScript uses incremental build information in `.cache/docs-sample-types` to reuse diagnostics for unchanged files and recheck files affected by dependency changes, even when the sample text is identical. Exceptions are evaluated on every run. Omit `--cache` for a cold check.

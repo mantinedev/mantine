@@ -7,9 +7,9 @@ import { extract } from './extract';
 
 async function main() {
   const {
-    values: { filter = '', json },
+    values: { filter = '', json, cache },
   } = parseArgs({
-    options: { filter: { type: 'string' }, json: { type: 'boolean' } },
+    options: { filter: { type: 'string' }, json: { type: 'boolean' }, cache: { type: 'boolean' } },
   });
   mkdirSync('.cache', { recursive: true });
   const directory = mkdtempSync(path.resolve('.cache/docs-samples-'));
@@ -18,7 +18,11 @@ async function main() {
     if (!samples.length) {
       throw new Error(`No code samples matched "${filter}"`);
     }
-    const failures = check(samples, directory);
+    const { failures, cachedFiles } = check(
+      samples,
+      directory,
+      cache ? path.resolve('.cache/docs-sample-types') : undefined
+    );
     const expected: Record<string, string> = expectedFailures;
     const seen = new Set(failures.map((f) => f.key));
     const unexpected = failures.filter((f) => !expected[f.key]);
@@ -27,6 +31,7 @@ async function main() {
     );
     const summary = {
       samples: samples.length,
+      cachedFiles,
       expected: failures.length - unexpected.length,
       unexpected: unexpected.length,
       stale: stale.length,
@@ -45,6 +50,9 @@ async function main() {
       process.stdout.write(
         `Checked ${summary.samples} samples: ${summary.expected} expected failures, ${summary.unexpected} unexpected failures, ${summary.stale} stale exceptions.\n`
       );
+      if (cache) {
+        process.stdout.write(`Reused semantic diagnostics for ${cachedFiles} sample files.\n`);
+      }
     }
     if (unexpected.length || stale.length) {
       process.exitCode = 1;

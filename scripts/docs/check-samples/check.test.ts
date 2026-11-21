@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { check } from './check';
 import type { Sample } from './sample';
@@ -31,7 +31,7 @@ it('checks imports across tabs without borrowing another sample’s declarations
     },
   ];
   try {
-    const failures = check(samples, directory);
+    const { failures } = check(samples, directory);
     expect(failures).toHaveLength(1);
     expect(failures[0].source).toBe('example.mdx:10');
     expect(failures[0].diagnostics).toEqual([
@@ -40,5 +40,35 @@ it('checks imports across tabs without borrowing another sample’s declarations
     ]);
   } finally {
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it('rechecks an unchanged sample after an imported type changes between runs', () => {
+  const root = mkdtempSync(path.resolve('.docs-samples-test-'));
+  const api = path.join(root, 'api.ts');
+  const sample: Sample = {
+    source: 'options.mdx',
+    name: 'options',
+    files: [
+      {
+        fileName: 'Demo.ts',
+        code: "import type { Options } from '../../api'; const options: Options = { active: true };",
+      },
+    ],
+  };
+  const run = () => check([sample], mkdtempSync(path.join(root, 'run-')), path.join(root, 'cache'));
+  try {
+    writeFileSync(api, 'export interface Options { active: boolean }');
+    expect(run()).toEqual({ failures: [], cachedFiles: 0 });
+    writeFileSync(api, 'export interface Options { active: string }');
+    const {
+      failures: [failure],
+      cachedFiles,
+    } = run();
+    expect(cachedFiles).toBe(0);
+    expect(failure.diagnostics).toEqual([expect.stringContaining('TS2322')]);
+    expect(run()).toEqual({ failures: [failure], cachedFiles: 1 });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

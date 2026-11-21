@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { hash, isScript, Sample } from './sample';
@@ -27,19 +27,43 @@ function compilerOptions() {
   };
 }
 
-export function check(samples: Sample[], directory: string) {
+export function check(samples: Sample[], directory: string, cacheDirectory?: string) {
   const options = compilerOptions();
   const failures: Failure[] = [];
   const roots = new Map<string, Sample>();
-  let serial = 0;
+  let batch = 0;
+  let cachedFiles = 0;
+  const occurrences = new Map<string, number>();
   function flush() {
     if (!roots.size) {
       return;
     }
-    const program = ts.createProgram([...roots.keys(), '@types/extensions.d.ts'], {
+    const rootNames = [...roots.keys(), '@types/extensions.d.ts'];
+    const batchOptions = {
       ...options,
       skipLibCheck: !Array.from(roots.keys()).some((file) => /\.d\.[cm]?ts$/.test(file)),
-    });
+    };
+    const infoName = `${batch++}.tsbuildinfo`;
+    const tsBuildInfoFile = path.join(directory, infoName);
+    const cachedInfo = cacheDirectory && path.join(cacheDirectory, infoName);
+    if (cachedInfo && existsSync(cachedInfo)) {
+      copyFileSync(cachedInfo, tsBuildInfoFile);
+    }
+    const builder =
+      cachedInfo &&
+      ts.createIncrementalProgram({
+        rootNames,
+        options: { ...batchOptions, incremental: true, tsBuildInfoFile },
+      });
+    const program = builder ? builder.getProgram() : ts.createProgram(rootNames, batchOptions);
+    if (builder) {
+      const skipDependency = (file: ts.SourceFile) => !roots.has(file.fileName);
+      let affected = 0;
+      while (builder.getSemanticDiagnosticsOfNextAffectedFile(undefined, skipDependency)) {
+        affected++;
+      }
+      cachedFiles += roots.size - affected;
+    }
     const groups = new Map<Sample, string[]>();
     for (const error of [...program.getOptionsDiagnostics(), ...program.getGlobalDiagnostics()]) {
       throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
@@ -48,13 +72,13 @@ export function check(samples: Sample[], directory: string) {
       const sf = program.getSourceFile(file)!;
       for (const d of [
         ...program.getSyntacticDiagnostics(sf),
-        ...program.getSemanticDiagnostics(sf),
+        ...ts.sortAndDeduplicateDiagnostics((builder || program).getSemanticDiagnostics(sf)),
       ]) {
         const { line, character } = sf.getLineAndCharacterOfPosition(d.start ?? 0);
         const message = ts
           .flattenDiagnosticMessageText(d.messageText, '\n')
           .replaceAll(directory.split(path.sep).join('/'), '<samples>')
-          .replace(/<samples>\/\d+\//g, './')
+          .replace(/<samples>\/[\w-]+\//g, './')
           .replaceAll(`${process.cwd().split(path.sep).join('/')}/`, '');
         const fileName = path.relative(directory, file).split(path.sep).slice(1).join('/');
         const diagnostics = groups.get(sample) ?? [];
@@ -73,6 +97,11 @@ export function check(samples: Sample[], directory: string) {
         diagnostics,
       });
     }
+    if (builder && cachedInfo) {
+      builder.emit();
+      mkdirSync(path.dirname(cachedInfo), { recursive: true });
+      copyFileSync(tsBuildInfoFile, cachedInfo);
+    }
     roots.clear();
   }
   for (const sample of samples) {
@@ -84,7 +113,10 @@ export function check(samples: Sample[], directory: string) {
     if (isolated || roots.size >= 500) {
       flush();
     }
-    const base = path.join(directory, String(serial++));
+    const id = hash([sample.source, sample.name]);
+    const occurrence = occurrences.get(id) ?? 0;
+    occurrences.set(id, occurrence + 1);
+    const base = path.join(directory, `${id}-${occurrence}`);
     for (const { fileName, code } of sample.files) {
       const file = path.resolve(base, fileName);
       if (!file.startsWith(`${base}${path.sep}`)) {
@@ -101,5 +133,5 @@ export function check(samples: Sample[], directory: string) {
     }
   }
   flush();
-  return failures;
+  return { failures, cachedFiles };
 }
