@@ -31,6 +31,7 @@ lerna-debug.log*
 
 # build
 lib/
+!apps/ai.mantine.dev/src/examples/*/*/lib/
 cjs/
 esm/
 .buildinfo.json
