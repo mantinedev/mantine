@@ -48,11 +48,6 @@ export const Demo_group = {
   render: renderDemo(demos.group),
 };
 
-export const Demo_disabledTooltip = {
-  name: '⭐ Demo: disabledTooltip',
-  render: renderDemo(demos.disabledTooltip),
-};
-
 export const Demo_customVariant = {
   name: '⭐ Demo: customVariant',
   render: renderDemo(demos.customVariant),

@@ -33,11 +33,6 @@ export const Demo_disabledLink = {
   render: renderDemo(demos.disabledLink),
 };
 
-export const Demo_disabledTooltip = {
-  name: '⭐ Demo: disabledTooltip',
-  render: renderDemo(demos.disabledTooltip),
-};
-
 export const Demo_disabledStyles = {
   name: '⭐ Demo: disabledStyles',
   render: renderDemo(demos.disabledStyles),
