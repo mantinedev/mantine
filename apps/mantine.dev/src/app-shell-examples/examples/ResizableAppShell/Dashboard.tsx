@@ -10,14 +10,8 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { OrderStatus, orders, stats } from './data';
+import { orders, stats } from './data';
 import classes from './Dashboard.module.css';
-
-const statusColors: Record<OrderStatus, string> = {
-  Paid: 'green',
-  Pending: 'yellow',
-  Refunded: 'red',
-};
 
 export function Dashboard() {
   const statCards = stats.map((stat) => {
@@ -28,7 +22,7 @@ export function Dashboard() {
         <Text className={classes.statLabel}>{stat.label}</Text>
         <Group justify="space-between" align="flex-end" wrap="nowrap" mt="xs">
           <Text className={classes.statValue}>{stat.value}</Text>
-          <Group gap={4} wrap="nowrap" c={stat.diff > 0 ? 'teal' : 'red'}>
+          <Group gap={4} wrap="nowrap">
             <Text size="sm" fw={500}>
               {stat.diff > 0 ? '+' : ''}
               {stat.diff}%
@@ -46,7 +40,7 @@ export function Dashboard() {
       <Table.Td>{order.customer}</Table.Td>
       <Table.Td>{order.date}</Table.Td>
       <Table.Td>
-        <Badge color={statusColors[order.status]}>{order.status}</Badge>
+        <Badge color="neutral">{order.status}</Badge>
       </Table.Td>
       <Table.Td ta="right">{order.amount}</Table.Td>
     </Table.Tr>

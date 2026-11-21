@@ -26,7 +26,7 @@ export function Conversations({ active, onSelect }: ConversationsProps) {
       onClick={() => onSelect(conversation.name)}
     >
       <Group wrap="nowrap" gap="sm">
-        <Avatar src={conversation.avatar} radius="xl" />
+        <Avatar style={{ filter: 'grayscale(1)' }} src={conversation.avatar} radius="xl" />
         <div className={classes.body}>
           <Group justify="space-between" wrap="nowrap">
             <Text size="sm" fw={500} truncate>

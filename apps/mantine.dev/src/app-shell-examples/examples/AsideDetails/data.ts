@@ -33,12 +33,6 @@ export interface Order {
   status: OrderStatus;
 }
 
-export const statusColors: Record<OrderStatus, string> = {
-  Paid: 'green',
-  Pending: 'yellow',
-  Refunded: 'red',
-};
-
 export const orders: Order[] = [
   {
     id: '#4821',

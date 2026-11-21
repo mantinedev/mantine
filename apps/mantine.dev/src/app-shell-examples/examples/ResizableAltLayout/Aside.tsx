@@ -13,6 +13,7 @@ export function Aside() {
   const items = activity.map((item) => (
     <Group key={item.text} wrap="nowrap" align="flex-start">
       <Avatar
+        style={{ filter: 'grayscale(1)' }}
         src={`https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-${item.avatar}.png`}
         size="sm"
         radius="xl"

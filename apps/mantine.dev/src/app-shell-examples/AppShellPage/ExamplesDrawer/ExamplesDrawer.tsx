@@ -1,9 +1,18 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ArrowLeftIcon, CodeIcon, LayoutIcon, ListIcon } from '@phosphor-icons/react';
 import {
+  ArrowLeftIcon,
+  CheckIcon,
+  CodeIcon,
+  CopyIcon,
+  LayoutIcon,
+  ListIcon,
+} from '@phosphor-icons/react';
+import {
+  ActionIcon,
   Affix,
   Button,
+  CopyButton,
   Divider,
   Drawer,
   Group,
@@ -14,10 +23,12 @@ import {
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { APP_SHELL_EXAMPLES_DATA } from '../../app-shell-examples-data';
+import { getAppShellPrompt } from '../../app-shell-prompts';
+import type { AppShellExampleId } from '../../examples';
 import classes from './ExamplesDrawer.module.css';
 
 interface ExamplesDrawerProps {
-  exampleId: string;
+  exampleId: AppShellExampleId;
 }
 
 export function ExamplesDrawer({ exampleId }: ExamplesDrawerProps) {
@@ -46,15 +57,21 @@ export function ExamplesDrawer({ exampleId }: ExamplesDrawerProps) {
 
   return (
     <>
-      <Affix zIndex={1000}>
-        <Group p="xl">
+      <Affix zIndex={1000} position={{ bottom: 'var(--app-shell-footer-height, 0px)', right: 0 }}>
+        <Group p={{ base: 'xs', sm: 'xl' }} gap="xs" wrap="nowrap">
           <Button
             component={Link}
             href="/core/app-shell"
             variant="default"
             size="md"
             leftSection={<ArrowLeftIcon className="mantine-rotate-rtl" size={20} />}
-            style={{ boxShadow: 'var(--mantine-shadow-sm)' }}
+            aria-label="Back to documentation"
+            title="Back to documentation"
+            classNames={{
+              root: classes.compactButton,
+              label: classes.label,
+              section: classes.section,
+            }}
             radius="xl"
           >
             Back to documentation
@@ -67,24 +84,46 @@ export function ExamplesDrawer({ exampleId }: ExamplesDrawerProps) {
             }
             variant="default"
             size="md"
-            w={160}
             leftSection={<StateIcon size={20} />}
-            style={{ boxShadow: 'var(--mantine-shadow-sm)' }}
+            aria-label={`View ${currentState === 'code' ? 'demo' : 'code'}`}
+            title={`View ${currentState === 'code' ? 'demo' : 'code'}`}
+            classNames={{
+              root: classes.compactButton,
+              label: classes.label,
+              section: classes.section,
+            }}
             radius="xl"
           >
             View {currentState === 'code' ? 'demo' : 'code'}
           </Button>
 
-          <Button
+          <CopyButton key={exampleId} value={getAppShellPrompt(exampleId)}>
+            {({ copied, copy }) => (
+              <Button
+                onClick={copy}
+                size="md"
+                radius="xl"
+                variant="default"
+                className={classes.button}
+                leftSection={copied ? <CheckIcon size={20} /> : <CopyIcon size={20} />}
+              >
+                {copied ? 'Prompt copied' : 'Copy prompt'}
+              </Button>
+            )}
+          </CopyButton>
+
+          <ActionIcon
             onClick={open}
-            size="md"
+            size={42}
             radius="xl"
-            leftSection={<ListIcon size={20} />}
-            w="var(--button-height)"
-            style={{ boxShadow: 'var(--mantine-shadow-sm)' }}
+            color="blue"
+            variant="filled"
             aria-label="Other examples"
-            className={classes.menuButton}
-          />
+            title="Other examples"
+            className={classes.button}
+          >
+            <ListIcon size={20} />
+          </ActionIcon>
         </Group>
       </Affix>
 

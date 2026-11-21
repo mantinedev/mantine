@@ -13,10 +13,11 @@ import {
 
 interface ThemeSettingsProviderProps {
   theme: MantineThemeOverride;
+  neutral?: boolean;
   children: React.ReactNode;
 }
 
-export function ThemeSettingsProvider({ theme, children }: ThemeSettingsProviderProps) {
+export function ThemeSettingsProvider({ theme, neutral, children }: ThemeSettingsProviderProps) {
   const [storedSettings, setSettings] = useLocalStorage<
     Partial<ThemeSettings> & { darkTint?: NeutralTint }
   >({
@@ -42,10 +43,10 @@ export function ThemeSettingsProvider({ theme, children }: ThemeSettingsProvider
   const mergedTheme = useMemo(
     () =>
       mergeThemeOverrides(theme, {
-        primaryColor: settings.primaryColor,
-        colors: getNeutralColors(settings),
+        primaryColor: neutral ? 'neutral' : settings.primaryColor,
+        colors: getNeutralColors(neutral ? DEFAULT_THEME_SETTINGS : settings),
       }),
-    [theme, settings]
+    [theme, neutral, settings]
   );
 
   const value = useMemo<ThemeSettingsContextValue>(

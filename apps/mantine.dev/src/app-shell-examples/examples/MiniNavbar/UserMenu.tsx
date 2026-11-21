@@ -8,6 +8,7 @@ export function UserMenu() {
         <UnstyledButton aria-label="Sarah Johnson, account menu">
           <Group gap="xs">
             <Avatar
+              style={{ filter: 'grayscale(1)' }}
               src="https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-7.png"
               radius="xl"
               size="sm"
@@ -23,7 +24,7 @@ export function UserMenu() {
         <Menu.Item>Profile</Menu.Item>
         <Menu.Item>Account settings</Menu.Item>
         <Menu.Divider />
-        <Menu.Item color="red">Log out</Menu.Item>
+        <Menu.Item>Log out</Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );

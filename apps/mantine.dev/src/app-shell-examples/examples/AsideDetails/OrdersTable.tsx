@@ -1,6 +1,6 @@
 import { RefObject } from 'react';
 import { Badge, Surface, Table, Title, UnstyledButton } from '@mantine/core';
-import { Order, orders, statusColors } from './data';
+import { Order, orders } from './data';
 import classes from './OrdersTable.module.css';
 
 interface OrdersTableProps {
@@ -30,7 +30,7 @@ export function OrdersTable({ selected, onSelect, orderControlsRef }: OrdersTabl
       <Table.Td>{order.customer}</Table.Td>
       <Table.Td>{order.date}</Table.Td>
       <Table.Td>
-        <Badge color={statusColors[order.status]}>{order.status}</Badge>
+        <Badge color="neutral">{order.status}</Badge>
       </Table.Td>
       <Table.Td ta="right">{order.amount}</Table.Td>
     </Table.Tr>

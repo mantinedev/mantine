@@ -1,11 +1,5 @@
 import { Badge, Surface, Table, Title } from '@mantine/core';
-import { OrderStatus, orders } from './data';
-
-const statusColors: Record<OrderStatus, string> = {
-  Paid: 'green',
-  Pending: 'yellow',
-  Refunded: 'red',
-};
+import { orders } from './data';
 
 export function OrdersTable() {
   const rows = orders.map((order) => (
@@ -14,7 +8,7 @@ export function OrdersTable() {
       <Table.Td>{order.customer}</Table.Td>
       <Table.Td>{order.date}</Table.Td>
       <Table.Td>
-        <Badge color={statusColors[order.status]}>{order.status}</Badge>
+        <Badge color="neutral">{order.status}</Badge>
       </Table.Td>
       <Table.Td ta="right">{order.amount}</Table.Td>
     </Table.Tr>

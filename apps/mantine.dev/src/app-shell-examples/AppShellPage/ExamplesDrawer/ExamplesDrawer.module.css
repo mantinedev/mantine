@@ -30,6 +30,22 @@
   color: var(--mantine-color-dimmed);
 }
 
-.menuButton {
-  padding-inline-end: 5px;
+.button,
+.compactButton {
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .compactButton {
+    width: var(--button-height);
+    padding: 0;
+  }
+
+  .label {
+    display: none;
+  }
+
+  .section {
+    margin: 0;
+  }
 }

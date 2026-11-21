@@ -72,7 +72,7 @@ export function ChatLayout() {
 
       <AppShell.Main className={classes.main}>
         <Group px="md" h={56} gap="sm" className={classes.contact}>
-          <Avatar src={contact.avatar} radius="xl" size="sm" />
+          <Avatar style={{ filter: 'grayscale(1)' }} src={contact.avatar} radius="xl" size="sm" />
           <div>
             <Text size="sm" fw={500}>
               {contact.name}

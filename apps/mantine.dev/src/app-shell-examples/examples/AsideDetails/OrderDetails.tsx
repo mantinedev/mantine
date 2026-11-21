@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { XIcon } from '@phosphor-icons/react';
 import { ActionIcon, Badge, Button, Group, Stack, Text, Title } from '@mantine/core';
-import { Order, statusColors } from './data';
+import { Order } from './data';
 
 interface OrderDetailsProps {
   order: Order;
@@ -48,7 +48,7 @@ export function OrderDetails({ order, onClose }: OrderDetailsProps) {
         </ActionIcon>
       </Group>
 
-      <Badge color={statusColors[order.status]}>{order.status}</Badge>
+      <Badge color="neutral">{order.status}</Badge>
 
       <Stack gap="xs">{fields}</Stack>
 

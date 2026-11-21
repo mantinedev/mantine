@@ -65,7 +65,7 @@ export function NestedAppShell() {
                   />
                   <Text className={classes.projectName}>Website redesign</Text>
                 </Group>
-                <Badge color="green">Active</Badge>
+                <Badge color="neutral">Active</Badge>
               </Group>
             </AppShell.Header>
             <AppShell.Navbar>

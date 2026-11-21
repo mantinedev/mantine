@@ -89,7 +89,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
       <GaScript />
       <DirectionProvider initialDirection="ltr" detectDirection={false}>
         <MantineEmotionProvider cache={emotionCache}>
-          <ThemeSettingsProvider theme={theme}>
+          <ThemeSettingsProvider theme={theme} neutral={router.pathname.startsWith('/app-shell/')}>
             <CodeHighlightAdapterProvider adapter={shikiAdapter}>
               <Search />
               <Notifications />
