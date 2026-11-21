@@ -207,27 +207,6 @@ function Demo() {
 }
 ```
 
-You can also use the `component` prop to render tabs as links:
-
-```tsx
-import { Tabs } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Tabs defaultValue="home">
-      <Tabs.List>
-        <Tabs.Tab value="home" component="a" href="/home">
-          Home
-        </Tabs.Tab>
-        <Tabs.Tab value="about" component="a" href="/about">
-          About
-        </Tabs.Tab>
-      </Tabs.List>
-    </Tabs>
-  );
-}
-```
-
 ## Tab as a link with Next.js
 
 Use the `renderRoot` prop to render `Tabs.Tab` as a Next.js `Link` component. The `renderRoot` prop

@@ -285,9 +285,9 @@ Use the built-in toolbar item factories for common actions:
 To change the layout of the lightbox, use compound components:
 
 ```tsx
-import { Lightbox } from '@mantine/lightbox';
+import { Lightbox, type LightboxRootProps } from '@mantine/lightbox';
 
-function CustomLightbox({ opened, onClose, slides }) {
+function CustomLightbox({ opened, onClose, slides }: Pick<LightboxRootProps, 'opened' | 'onClose' | 'slides'>) {
   return (
     <Lightbox.Root opened={opened} onClose={onClose} slides={slides} withZoom withThumbnails>
       <Lightbox.Toolbar />

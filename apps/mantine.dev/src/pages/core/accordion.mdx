@@ -27,7 +27,7 @@ Accordion is commonly used for:
 state, actions and queries:
 
 ```tsx
-import { useAccordion } from '@mantine/core';
+import { Accordion, useAccordion } from '@mantine/core';
 
 function Demo() {
   const controller = useAccordion({
@@ -236,7 +236,7 @@ elements inside other interactive elements is forbidden – you will receive a D
 validation error from React if you try to implement the following component:
 
 ```tsx
-import { Accordion } from '@mantine/core';
+import { Accordion, Group } from '@mantine/core';
 
 // ❌ Incorrect usage: do not do this
 function Demo() {

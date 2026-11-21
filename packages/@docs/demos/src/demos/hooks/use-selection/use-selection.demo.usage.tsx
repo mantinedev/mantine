@@ -4,6 +4,7 @@ import { useSelection } from '@mantine/hooks';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
+import { useMemo } from 'react';
 import { Checkbox, Table } from '@mantine/core';
 import { useSelection } from '@mantine/hooks';
 

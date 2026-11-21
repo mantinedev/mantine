@@ -54,8 +54,8 @@ function Demo() {
     <CodeHighlightTabs
       withExpandButton
       defaultExpanded={false}
-      expandLabel="Show full code"
-      collapseLabel="Show less"
+      expandCodeLabel="Show full code"
+      collapseCodeLabel="Show less"
       code={[
         { fileName: 'Demo.tsx', code: tsxCode, language: 'tsx' },
         { fileName: 'Demo.module.css', code: cssCode, language: 'scss' },

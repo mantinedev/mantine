@@ -8,7 +8,7 @@ import { Menu } from '@mantine/core';
 
 function Demo() {
   return (
-    <Menu {...props} opened withArrow position="left">
+    <Menu{{props}} opened withArrow position="left">
       {/* ... menu items */}
     </Menu>
   );

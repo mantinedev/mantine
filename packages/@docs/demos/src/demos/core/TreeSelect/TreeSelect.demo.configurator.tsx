@@ -1,7 +1,7 @@
 import { TreeSelect } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { inputControls } from '../../../shared';
-import { data } from './data';
+import { data, dataCode } from './data';
 
 const code = `
 import { TreeSelect } from '@mantine/core';
@@ -26,7 +26,10 @@ function Wrapper(props: any) {
 export const configurator: MantineDemo = {
   type: 'configurator',
   component: Wrapper,
-  code,
+  code: [
+    { code, fileName: 'Demo.tsx', language: 'tsx' },
+    { code: dataCode, fileName: 'data.ts', language: 'tsx' },
+  ],
   centered: true,
   maxWidth: 340,
   controls: inputControls,

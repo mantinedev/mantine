@@ -63,8 +63,11 @@ export function check(samples: Sample[], directory: string) {
       }
     }
     for (const [sample, diagnostics] of groups) {
+      const fingerprint = diagnostics.map((diagnostic) =>
+        diagnostic.replace(/TS2552: (Cannot find name '.+?'\.) Did you mean '.+?'\?$/, 'TS2304: $1')
+      );
       failures.push({
-        key: `${sample.source}#${sample.line ? '' : `${sample.name}:`}${hash([sample.files, diagnostics])}`,
+        key: `${sample.source}#${sample.line ? '' : `${sample.name}:`}${hash([sample.files, fingerprint])}`,
         source: sample.source + (sample.line ? `:${sample.line}` : ''),
         name: sample.name,
         diagnostics,

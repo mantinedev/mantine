@@ -116,7 +116,7 @@ to update headings data after the parent component has mounted, you can use
 import { useRef, useLayoutEffect } from 'react';
 import { TableOfContents } from '@mantine/core';
 
-function Demo({ dependency }) {
+function Demo({ dependency }: { dependency: string }) {
   const reinitializeRef = useRef(() => {});
 
   useLayoutEffect(() => {

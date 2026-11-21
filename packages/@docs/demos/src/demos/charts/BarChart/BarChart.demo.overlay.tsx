@@ -6,6 +6,7 @@ import classes from './BarChart.demo.overlay.module.css';
 
 const code = `
 import { BarChart } from '@mantine/charts';
+import { useMediaQuery } from '@mantine/hooks';
 import classes from './Demo.module.css';
 import { data } from './data';
 
@@ -18,7 +19,7 @@ function Demo() {
   return (
     <BarChart
       h={300}
-      data={overlayData}
+      data={data}
       dataKey="index"
       barChartProps={{ barGap }}
       barProps={(data) => ({ barSize: data.name === 'you' ? bigBarWidth : smallBarWidth })}

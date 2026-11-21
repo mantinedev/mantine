@@ -33,7 +33,7 @@ import { FolderSimpleIcon, FolderOpenIcon } from '@phosphor-icons/react';
 import cx from 'clsx';
 import { Group, RenderTreeNodePayload, Tree } from '@mantine/core';
 import { CssIcon, NpmIcon, TypeScriptCircleIcon } from '@mantinex/dev-icons';
-import { data, dataCode } from './data';
+import { data } from './data';
 import classes from './Demo.module.css';
 
 interface FileIconProps {

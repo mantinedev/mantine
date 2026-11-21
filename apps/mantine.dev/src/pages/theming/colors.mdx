@@ -429,6 +429,13 @@ const theme = createTheme({
 Pass warm or cold palettes to `mixNeutralColors` to combine both effects:
 
 ```tsx
+import { mixNeutralColors } from '@mantine/colors-generator';
+import { createTheme, darkWarmColors, DEFAULT_THEME, grayWarmColors } from '@mantine/core';
+
+const primaryColor = 'blue';
+const strength = 8;
+const tint = DEFAULT_THEME.colors[primaryColor][6];
+
 const theme = createTheme({
   primaryColor,
   colors: {

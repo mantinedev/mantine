@@ -4,6 +4,7 @@ import { MantineDemo } from '@mantinex/demo';
 import { InputStylesApi } from '@docs/styles-api';
 
 const code = `
+import { AtIcon, CaretDownIcon } from '@phosphor-icons/react';
 import { Input } from '@mantine/core';
 
 function Demo() {

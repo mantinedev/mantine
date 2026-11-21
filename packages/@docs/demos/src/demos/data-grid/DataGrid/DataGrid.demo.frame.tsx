@@ -1,6 +1,6 @@
 import { DataGrid, DataGridProps } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
-import { employees } from './_data';
+import { employees, dataCode } from './_data';
 
 const columns = [
   { accessorKey: 'firstName', header: 'First Name' },
@@ -38,7 +38,10 @@ function Demo() {
 export const frame: MantineDemo = {
   type: 'configurator',
   component: Wrapper,
-  code,
+  code: [
+    { code, fileName: 'Demo.tsx', language: 'tsx' },
+    { code: dataCode, fileName: 'data.ts', language: 'tsx' },
+  ],
   controls: [
     { prop: 'withTableBorder', type: 'boolean', initialValue: true, libraryValue: true },
     { prop: 'radius', type: 'size', initialValue: 'md', libraryValue: null },

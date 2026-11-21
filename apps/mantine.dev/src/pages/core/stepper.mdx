@@ -45,7 +45,12 @@ function Demo() {
   controller.isLast(); // -> boolean
   controller.getStepCount(); // -> number of Stepper.Step components rendered by Stepper
 
-  return <Stepper controller={controller}>{/* steps */}</Stepper>;
+  return (
+    <Stepper controller={controller}>
+      <Stepper.Step label="First step" />
+      <Stepper.Step label="Second step" />
+    </Stepper>
+  );
 }
 ```
 

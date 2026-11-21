@@ -109,7 +109,7 @@ The component must support `ref` prop:
 // Example of code that will work
 import { Tooltip } from '@mantine/core';
 
-const MyComponent = ({ ref, ...props }) => (
+const MyComponent = ({ ref, ...props }: React.ComponentPropsWithRef<'div'>) => (
   <div ref={ref} {...props}>
     My component
   </div>

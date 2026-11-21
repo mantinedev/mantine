@@ -244,7 +244,7 @@ function IncorrectItem() {
 }
 
 // ✅ Will work correctly with Menu.Item
-const CorrectItem = ({ ref, ...props }) => (
+const CorrectItem = ({ ref, ...props }: React.ComponentPropsWithRef<'button'>) => (
   <button type="button" {...props} ref={ref}>
     My custom Menu item
   </button>

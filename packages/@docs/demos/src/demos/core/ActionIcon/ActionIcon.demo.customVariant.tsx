@@ -5,7 +5,7 @@ import classes from './ActionIcon.demo.customVariant.module.css';
 
 const code = `
 import { Group, ActionIcon, MantineProvider, createTheme } from '@mantine/core';
-import { HeartIcon } from '@phosphor-icons/react';
+import { FingerprintIcon, HeartIcon } from '@phosphor-icons/react';
 import classes from './Demo.module.css';
 
 const theme = createTheme({

@@ -70,7 +70,7 @@ interface FileItem {
   children?: FileItem[];
 }
 
-const data: FileItem[] = [
+export const data: FileItem[] = [
   {
     id: '1',
     name: 'src',

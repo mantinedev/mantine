@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SortingState } from '@tanstack/react-table';
 import { DataGrid, DataGridProps, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
-import { employees } from './_data';
+import { employees, dataCode } from './_data';
 
 function Wrapper(props: DataGridProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'salary', desc: true }]);
@@ -58,7 +58,10 @@ function Demo() {
 export const sortIndicators: MantineDemo = {
   type: 'configurator',
   component: Wrapper,
-  code,
+  code: [
+    { code, fileName: 'Demo.tsx', language: 'tsx' },
+    { code: dataCode, fileName: 'data.ts', language: 'tsx' },
+  ],
   controls: [
     {
       prop: 'sortIndicator',

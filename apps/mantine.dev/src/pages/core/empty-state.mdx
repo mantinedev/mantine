@@ -21,11 +21,12 @@ Both can be combined, `children` are rendered after the content from the props.
 `EmptyState.Indicator` is always rendered first, and the `icon` prop replaces it when both are set:
 
 ```tsx
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Button, EmptyState } from '@mantine/core';
 
 function Demo() {
   return (
-    <EmptyState icon={<Icon />} title="No results found">
+    <EmptyState icon={<MagnifyingGlassIcon />} title="No results found">
       {/* Rendered after the title */}
       <EmptyState.Actions>
         <Button variant="default">Reset filters</Button>

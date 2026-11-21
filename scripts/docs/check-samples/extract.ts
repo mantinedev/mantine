@@ -41,7 +41,10 @@ function demoFiles(
     return getCodeArray({ ...demo, state });
   }
   if (demo.type === 'styles-api') {
-    return [{ fileName: 'Demo.tsx', code: demo.code.replace('{{props}}', '') }];
+    return [
+      { fileName: 'Demo.tsx', code: demo.code.replace('{{props}}', '') },
+      ...(demo.files ?? []),
+    ];
   }
   if (demo.type !== 'code') {
     throw new Error('Unknown demo type');

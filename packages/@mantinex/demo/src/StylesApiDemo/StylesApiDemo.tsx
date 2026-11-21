@@ -1,4 +1,5 @@
 import { cloneElement, useState } from 'react';
+import type { CodeHighlightTabsCode } from '@mantine/code-highlight';
 import { Text, UnstyledButton } from '@mantine/core';
 import { DemoAreaProps } from '../DemoArea';
 import { DemoCode } from '../DemoCode';
@@ -9,6 +10,7 @@ import classes from './StylesApiDemo.module.css';
 export interface StylesApiDemoProps extends DemoAreaProps {
   data: { selectors: Record<string, string> };
   code: string;
+  files?: CodeHighlightTabsCode[];
 }
 
 function getCss(hovered: string | null) {
@@ -20,6 +22,7 @@ function getCss(hovered: string | null) {
 export function StylesApiDemo({
   data,
   code,
+  files = [],
   withPadding,
   maxWidth,
   centered,
@@ -76,6 +79,7 @@ export function StylesApiDemo({
               language: 'tsx',
               code: code.replace('{{props}}', classNamesProp),
             },
+            ...files,
           ]}
         />
       </DemoRoot>

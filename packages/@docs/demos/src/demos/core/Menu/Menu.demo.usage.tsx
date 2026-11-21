@@ -4,7 +4,7 @@ import { DemoMenuItems } from './_menu-items';
 
 const code = `
 import { Menu, Button, Text } from '@mantine/core';
-import { GearSixIcon, MagnifyingGlassIcon, ImageIcon, ChatCircleIcon, TrashIcon, IconArrowsLeftRight } from '@phosphor-icons/react';
+import { GearSixIcon, MagnifyingGlassIcon, ImageIcon, ChatCircleIcon, TrashIcon, ArrowsLeftRightIcon } from '@phosphor-icons/react';
 
 function Demo() {
   return (
@@ -39,7 +39,7 @@ function Demo() {
 
         <Menu.Label>Danger zone</Menu.Label>
         <Menu.Item
-          leftSection={<IconArrowsLeftRight size={14} />}
+          leftSection={<ArrowsLeftRightIcon size={14} />}
         >
           Transfer my data
         </Menu.Item>

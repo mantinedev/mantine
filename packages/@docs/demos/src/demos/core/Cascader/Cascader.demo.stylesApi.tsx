@@ -1,7 +1,7 @@
 import { Cascader } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { CascaderStylesApi } from '@docs/styles-api';
-import { data } from './data';
+import { data, dataCode } from './data';
 
 const code = `
 import { Cascader } from '@mantine/core';
@@ -38,6 +38,7 @@ export const stylesApi: MantineDemo = {
   data: CascaderStylesApi,
   component: Demo,
   code,
+  files: [{ code: dataCode, fileName: 'data.ts', language: 'tsx' }],
   centered: true,
   maxWidth: 340,
 };

@@ -240,9 +240,10 @@ when the node is expanded for the first time, `onLoadChildren` callback passed t
 Use the `mergeAsyncChildren` utility to splice loaded children into your data:
 
 ```tsx
+import { useState } from 'react';
 import { mergeAsyncChildren, Tree, TreeNodeData, useTree } from '@mantine/core';
 
-function Demo() {
+function Demo({ fetchChildren }: { fetchChildren: (value: string) => Promise<TreeNodeData[]> }) {
   const [data, setData] = useState<TreeNodeData[]>([
     { label: 'Documents', value: 'documents', hasChildren: true },
   ]);
@@ -332,9 +333,10 @@ and `position` (`'before'`, `'after'`, or `'inside'`).
 Use `moveTreeNode` utility function to update the data based on the drag-and-drop result:
 
 ```tsx
+import { useState } from 'react';
 import { moveTreeNode, Tree, TreeNodeData } from '@mantine/core';
 
-function Demo() {
+function Demo({ initialData }: { initialData: TreeNodeData[] }) {
   const [data, setData] = useState<TreeNodeData[]>(initialData);
 
   return (
@@ -406,14 +408,17 @@ click and keyboard handlers and `renderNode` support as `Tree`.
 `FlatTreeNode` does not pass data to the store. Call `store.initialize(data)` so checking, expand all and async loading work:
 
 ```tsx
-import { FlatTreeNode, flattenTreeData, useTree } from '@mantine/core';
+import { useEffect } from 'react';
+import { flattenTreeData, TreeNodeData, useTree } from '@mantine/core';
 
-const store = useTree();
-useEffect(() => {
-  store.initialize(data);
-}, [data, store.initialize]);
-const flatList = flattenTreeData(data, store.getExpandedState());
-// flatList is FlattenedTreeNodeData[] – spread each entry into FlatTreeNode
+function useFlatNodes(data: TreeNodeData[]) {
+  const store = useTree();
+  useEffect(() => {
+    store.initialize(data);
+  }, [data, store.initialize]);
+
+  return flattenTreeData(data, store.getExpandedState());
+}
 ```
 
 `FlatTreeNode` accepts the same behavioral props as `Tree` and a `style` prop

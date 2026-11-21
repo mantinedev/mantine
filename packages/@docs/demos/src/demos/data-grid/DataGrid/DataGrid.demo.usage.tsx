@@ -190,8 +190,7 @@ export const statusColors: Record<Order['status'], string> = {
   cancelled: 'red',
 };
 
-// 1000 generated orders
-export const orders: Order[] = generateOrders(1000);
+export const orders: Order[] = ${JSON.stringify(orders.slice(0, 10), null, 2)};
 `;
 
 const code = `

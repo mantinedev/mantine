@@ -44,6 +44,8 @@ function Demo() {
 `form.useWatchValue` is a hook, it cannot be called conditionally or inside loops:
 
 ```tsx
+import { useForm } from '@mantine/form';
+
 function Demo() {
   const form = useForm({
     initialValues: { name: '' },
@@ -66,6 +68,8 @@ The callback receives the new value, previous value, touched and dirty states:
 `form.watch` is a hook, it cannot be called conditionally or inside loops:
 
 ```tsx
+import { useForm } from '@mantine/form';
+
 function Demo() {
   const form = useForm({
     initialValues: { name: '' },

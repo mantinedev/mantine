@@ -77,7 +77,7 @@ const q = useQueue({
   ],
 });
 
-typeof q.state[number]; // -> { name: string; id: number; }
+type QueueItem = (typeof q.state)[number]; // -> { name: string; id: number; }
 ```
 
 If you do not provide `initialValues`, pass in type for state item:
