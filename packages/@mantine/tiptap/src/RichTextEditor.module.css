@@ -387,7 +387,7 @@
 
 .controlsGroup {
   display: flex;
-  background-color: var(--mantine-color-surface-input);
+  background-color: var(--rte-toolbar-bg, var(--mantine-color-surface-input));
 
   &:where([data-variant='default']) {
     & :where([data-rich-text-editor-control]) {
@@ -454,11 +454,16 @@
   flex-wrap: wrap;
   gap: var(--mantine-spacing-sm);
   top: var(--rte-sticky-offset, 0px);
-  background-color: var(--mantine-color-surface-input);
+  --rte-toolbar-bg: var(--mantine-color-surface-input);
+  background-color: var(--rte-toolbar-bg);
   z-index: 1;
   border-start-end-radius: var(--mantine-radius-default);
   border-start-start-radius: var(--mantine-radius-default);
   border-bottom: 1px solid;
+
+  @mixin where-dark {
+    --rte-toolbar-bg: var(--mantine-color-surface-page);
+  }
 
   &:where([data-variant='default']) {
     padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
