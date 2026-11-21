@@ -246,7 +246,7 @@ export const SunburstChart = factory<SunburstChartFactory>((_props) => {
     ringPadding,
     depth: resolved.depth,
   });
-  const angleSpan = (endAngle ?? startAngle! + 360) - startAngle!;
+  const resolvedEndAngle = endAngle ?? startAngle! + 360;
 
   const labels = withLabels
     ? getSunburstLabels({
@@ -257,7 +257,7 @@ export const SunburstChart = factory<SunburstChartFactory>((_props) => {
         thickness,
         ringPadding,
         startAngle: startAngle!,
-        angleSpan,
+        angleSpan: resolvedEndAngle - startAngle!,
         fontSize: LABEL_FONT_SIZE_PX,
         valueFormatter,
       })
@@ -281,7 +281,7 @@ export const SunburstChart = factory<SunburstChartFactory>((_props) => {
         {...sunburstChartProps}
         innerRadius={innerRadius}
         startAngle={startAngle}
-        endAngle={angleSpan}
+        endAngle={resolvedEndAngle}
         outerRadius={rechartsOuterRadius}
         textOptions={{ display: 'none' }}
       >

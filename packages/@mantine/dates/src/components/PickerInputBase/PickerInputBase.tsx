@@ -423,7 +423,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
       unstyled={unstyled}
       {...popoverProps}
       middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
-      disabled={popoverProps?.disabled || !isPopover || readOnly}
+      disabled={disabled || popoverProps?.disabled || !isPopover || readOnly}
       withRoles={isPopover && !readOnly ? popoverProps?.withRoles : false}
       onChange={(_opened) => {
         if (!_opened) {
@@ -454,7 +454,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
 
   return (
     <>
-      {isModal && !readOnly && (
+      {isModal && !readOnly && !disabled && (
         <Modal
           opened={dropdownOpened}
           withCloseButton={false}
@@ -472,7 +472,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
         </Modal>
       )}
 
-      {isSheet && !readOnly && (
+      {isSheet && !readOnly && !disabled && (
         <Drawer
           opened={dropdownOpened}
           position="bottom"

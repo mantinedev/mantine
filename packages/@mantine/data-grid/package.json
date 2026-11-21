@@ -52,7 +52,7 @@
     "@mantine/hooks": "workspace:*",
     "@tanstack/match-sorter-utils": "^9.1.2",
     "@tanstack/react-table": "^9.2.4",
-    "@tanstack/react-virtual": "^3.14.22",
+    "@tanstack/react-virtual": "^3.14.26",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }

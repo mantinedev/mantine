@@ -65,7 +65,7 @@ export function useOverlayStackEntry(
 
   useEffect(() => {
     if (opened) {
-      addOverlay?.(id, zIndex || getDefaultZIndex('modal'));
+      addOverlay?.(id, zIndex ?? getDefaultZIndex('modal'));
     } else {
       markClosing?.(id);
     }

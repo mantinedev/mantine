@@ -97,19 +97,22 @@ export interface UseSplitterReturnValue<T extends HTMLElement = any> {
   collapsed: boolean[];
   /** Index of handle being dragged, or -1 */
   activeHandle: number;
-  /** Get props to spread on each resize handle */
-  getHandleProps: (input: { index: number }) => {
+  /** Get props to spread on each resize handle, optionally disabling its pointer and keyboard interactions */
+  getHandleProps: (input: { index: number; disabled?: boolean }) => {
     ref: React.RefCallback<HTMLElement>;
     role: 'separator';
     'aria-orientation': 'horizontal' | 'vertical';
     'aria-valuenow': number;
     'aria-valuemin': number;
     'aria-valuemax': number;
+    'aria-disabled': boolean | undefined;
     tabIndex: number;
     onKeyDown: React.KeyboardEventHandler;
     onDoubleClick: React.MouseEventHandler;
     'data-active': boolean | undefined;
     'data-orientation': 'horizontal' | 'vertical';
+    'data-index': number;
+    'data-disabled': boolean | undefined;
   };
   /** Returns flex styles for the pane at the given index, resolved from its current size and unit */
   getPaneStyle: (index: number) => React.CSSProperties;
@@ -1121,13 +1124,35 @@ export function useSplitter<T extends HTMLElement = any>(
     };
   }, [pixelMode, orientation, commitSizes]);
 
-  const handleRefCallbacks = useRef<Map<number, (node: HTMLElement | null) => void>>(new Map());
+  const handleRefCallbacks = useRef<Map<string, (node: HTMLElement | null) => void>>(new Map());
   const handleElementControllers = useRef<Map<number, AbortController>>(new Map());
 
+  const stopDragging = useCallback(() => {
+    const s = internalStateRef.current;
+    cancelAnimationFrame(frameRef.current);
+    s.isDragging = false;
+    s.resolution = null;
+    const finishedHandle = s.handleIndex;
+    const finishedSizes = s.lastSizes ?? currentSizesRef.current;
+    s.handleIndex = -1;
+    s.lastSizes = null;
+
+    setActiveHandle(-1);
+    restoreBodyStyles();
+
+    documentControllerRef.current?.abort();
+    documentControllerRef.current = null;
+
+    if (s.moved) {
+      optionsRef.current.onResizeEnd?.(finishedHandle, [...finishedSizes]);
+    }
+  }, []);
+
   const getHandleRefCallback = useCallback(
-    (handleIndex: number): React.RefCallback<HTMLElement> => {
-      if (handleRefCallbacks.current.has(handleIndex)) {
-        return handleRefCallbacks.current.get(handleIndex)!;
+    (handleIndex: number, disabled: boolean): React.RefCallback<HTMLElement> => {
+      const key = `${handleIndex}-${disabled}`;
+      if (handleRefCallbacks.current.has(key)) {
+        return handleRefCallbacks.current.get(key)!;
       }
 
       const callback = (node: HTMLElement | null) => {
@@ -1139,6 +1164,9 @@ export function useSplitter<T extends HTMLElement = any>(
 
         if (!node) {
           handleNodesRef.current.delete(handleIndex);
+          if (internalStateRef.current.handleIndex === handleIndex) {
+            stopDragging();
+          }
           return;
         }
 
@@ -1150,6 +1178,7 @@ export function useSplitter<T extends HTMLElement = any>(
           const opts = optionsRef.current;
           const s = internalStateRef.current;
           if (
+            disabled ||
             opts.enabled === false ||
             event.button !== 0 ||
             s.isDragging ||
@@ -1237,28 +1266,11 @@ export function useSplitter<T extends HTMLElement = any>(
         };
 
         const endDrag = (event: PointerEvent | null) => {
-          const s = internalStateRef.current;
-          cancelAnimationFrame(frameRef.current);
           if (event) {
             flushResize(event);
           }
 
-          s.isDragging = false;
-          s.resolution = null;
-          const finishedHandle = s.handleIndex;
-          const finishedSizes = s.lastSizes ?? currentSizesRef.current;
-          s.handleIndex = -1;
-          s.lastSizes = null;
-
-          setActiveHandle(-1);
-          restoreBodyStyles();
-
-          documentControllerRef.current?.abort();
-          documentControllerRef.current = null;
-
-          if (s.moved) {
-            optionsRef.current.onResizeEnd?.(finishedHandle, [...finishedSizes]);
-          }
+          stopDragging();
         };
 
         const onPointerMove = (event: PointerEvent) => {
@@ -1289,10 +1301,10 @@ export function useSplitter<T extends HTMLElement = any>(
         });
       };
 
-      handleRefCallbacks.current.set(handleIndex, callback);
+      handleRefCallbacks.current.set(key, callback);
       return callback;
     },
-    [createCurrentResolution, getDirection, emitCollapseTransitions, commitSizes]
+    [createCurrentResolution, getDirection, emitCollapseTransitions, commitSizes, stopDragging]
   );
 
   const renderResolution = createResolution(
@@ -1303,8 +1315,9 @@ export function useSplitter<T extends HTMLElement = any>(
   );
 
   const getHandleProps = useCallback(
-    (input: { index: number }) => {
+    (input: { index: number; disabled?: boolean }) => {
       const { index } = input;
+      const disabled = options.enabled === false || !!input.disabled;
       const beforeSize = renderResolution.working[index] ?? 0;
       const range = getHandleRange(
         renderResolution.working,
@@ -1315,17 +1328,18 @@ export function useSplitter<T extends HTMLElement = any>(
       );
 
       return {
-        ref: getHandleRefCallback(index),
+        ref: getHandleRefCallback(index, disabled),
         role: 'separator' as const,
         'aria-orientation':
           orientation === 'horizontal' ? ('vertical' as const) : ('horizontal' as const),
         'aria-valuenow': Math.round(beforeSize),
         'aria-valuemin': Math.round(range.min),
         'aria-valuemax': Math.round(range.max),
-        tabIndex: 0,
+        'aria-disabled': disabled || undefined,
+        tabIndex: disabled ? -1 : 0,
         onKeyDown: (event: React.KeyboardEvent) => {
           const opts = optionsRef.current;
-          if (opts.enabled === false) {
+          if (disabled || opts.enabled === false) {
             return;
           }
 
@@ -1462,13 +1476,15 @@ export function useSplitter<T extends HTMLElement = any>(
         },
         onDoubleClick: () => {
           const opts = optionsRef.current;
-          if (opts.enabled === false || opts.resetOnDoubleClick === false) {
+          if (disabled || opts.enabled === false || opts.resetOnDoubleClick === false) {
             return;
           }
           reset(index);
         },
         'data-active': activeHandle === index || undefined,
         'data-orientation': orientation,
+        'data-index': index,
+        'data-disabled': disabled || undefined,
       };
     },
     [
@@ -1476,6 +1492,7 @@ export function useSplitter<T extends HTMLElement = any>(
       renderResolution,
       activeHandle,
       options.redistribute,
+      options.enabled,
       createCurrentResolution,
       getDirection,
       getHandleRefCallback,

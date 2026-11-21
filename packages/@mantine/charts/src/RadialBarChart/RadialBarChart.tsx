@@ -27,6 +27,7 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
+import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { getLegendPosition } from '../utils';
 import classes from './RadialBarChart.module.css';
@@ -201,6 +202,13 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
         >
           {domain && <PolarAngleAxis type="number" domain={domain} tick={false} axisLine={false} />}
 
+          {(radialBarChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+            <ChartAnnouncer
+              labelKey="name"
+              series={[{ name: dataKey }]}
+              valueFormatter={valueFormatter}
+            />
+          )}
           <RadialBar
             label={
               withLabels

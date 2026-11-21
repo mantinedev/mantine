@@ -44,6 +44,20 @@ describe('@mantine/core/ColorInput', () => {
     componentName: 'ColorInput',
   });
 
+  it('restores the last valid value on blur when text is appended to an hsl color', () => {
+    const { container } = render(
+      <MantineProvider>
+        <ColorInput defaultValue="hsl(210, 50%, 40%)" format="hsl" />
+      </MantineProvider>
+    );
+
+    const input = container.querySelector('input')!;
+    fireEvent.change(input, { target: { value: 'hsl(210, 50%, 40%)abc' } });
+    fireEvent.blur(input);
+
+    expect(input).toHaveValue('hsl(210, 50%, 40%)');
+  });
+
   it('passes fullWidth prop to ColorPicker', () => {
     const { container } = render(
       <MantineProvider>
