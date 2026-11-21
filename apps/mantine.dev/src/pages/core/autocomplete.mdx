@@ -31,8 +31,8 @@ set `loadingPosition="left"` to display it in the left section instead:
 
 ## Open on focus
 
-By default, the dropdown is opened when the input receives focus. Set `openOnFocus={false}` to open
-the dropdown only when the user clicks the input or changes its value:
+By default, the dropdown opens when the input receives focus. Clicking or typing in either input opens its dropdown.
+Try clicking the first input, then pressing Tab. The second dropdown stays closed because `openOnFocus={false}`:
 
 <Demo data={AutocompleteDemos.openOnFocus} />
 
