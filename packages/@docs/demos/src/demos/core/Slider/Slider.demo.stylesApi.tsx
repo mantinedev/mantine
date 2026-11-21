@@ -28,6 +28,9 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: SliderStylesApi,
+  selectors: Object.keys(SliderStylesApi.selectors).filter(
+    (selector) => selector !== 'markWrapper'
+  ),
   component: Demo,
   code,
   centered: true,

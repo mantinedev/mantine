@@ -1,3 +1,21 @@
+.pages {
+  display: grid;
+}
+
+.page {
+  grid-area: 1 / 1;
+  min-width: 0;
+
+  &[inert] {
+    visibility: hidden;
+  }
+}
+
+.highlighted {
+  outline: 2px solid #fe0d45;
+  outline-offset: -2px;
+}
+
 .selector {
   display: block;
   width: 100%;

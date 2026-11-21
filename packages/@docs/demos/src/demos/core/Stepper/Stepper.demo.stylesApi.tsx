@@ -74,6 +74,9 @@ export const stylesApi: MantineDemo = {
   centered: true,
   maxWidth: '100%',
   data: StepperStylesApi,
+  selectors: Object.keys(StepperStylesApi.selectors).filter(
+    (selector) => selector !== 'verticalSeparator'
+  ),
   component: Demo,
   code,
 };

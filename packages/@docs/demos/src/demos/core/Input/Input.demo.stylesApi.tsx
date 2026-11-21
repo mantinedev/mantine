@@ -23,6 +23,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: InputStylesApi,
+  selectors: ['wrapper', 'input', 'section'],
   component: Demo,
   code,
   centered: true,

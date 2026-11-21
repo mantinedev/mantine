@@ -1,6 +1,7 @@
 import { ColorInput } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
-import { ColorInputStylesApi } from '@docs/styles-api';
+import { ColorInputStylesApi, ColorPickerStylesApi } from '@docs/styles-api';
+import { inputSelectors, previewPopoverProps } from '../../../shared/styles-api';
 
 const code = `
 import { ColorInput } from '@mantine/core';
@@ -8,6 +9,7 @@ import { ColorInput } from '@mantine/core';
 function Demo() {
   return (
     <ColorInput
+      popoverProps={{ opened: true }}
       label="Label"
       placeholder="ColorInput"
       description="Description"
@@ -24,6 +26,8 @@ function Demo() {
 function Demo(props: any) {
   return (
     <ColorInput
+      popoverProps={{ ...previewPopoverProps, opened: true }}
+      styles={previewPopoverProps.styles}
       label="Label"
       placeholder="ColorInput"
       description="Description"
@@ -39,6 +43,14 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: ColorInputStylesApi,
+  selectors: [
+    ...new Set([
+      ...inputSelectors,
+      ...Object.keys(ColorPickerStylesApi.selectors),
+      'dropdown',
+      'colorPreview',
+    ]),
+  ],
   component: Demo,
   code,
   centered: true,

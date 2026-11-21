@@ -1,6 +1,7 @@
 import { Combobox, TextInput, useCombobox } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { ComboboxStylesApi } from '@docs/styles-api';
+import { previewPopoverProps } from '../../../shared/styles-api';
 
 const code = `
 import { Combobox, TextInput, useCombobox } from '@mantine/core';
@@ -47,7 +48,7 @@ function Demo(props: any) {
   });
 
   return (
-    <Combobox store={store} {...props} middlewares={{ flip: false, shift: false }}>
+    <Combobox store={store} {...props} {...previewPopoverProps}>
       <Combobox.Target>
         <TextInput placeholder="Pick value" />
       </Combobox.Target>
