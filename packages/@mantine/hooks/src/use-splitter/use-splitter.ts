@@ -653,6 +653,8 @@ export function useSplitter<T extends HTMLElement = any>(
     onChange: onSizeChange,
   });
 
+  const isControlled = controlledSizes !== undefined;
+
   const [activeHandle, setActiveHandle] = useState(-1);
   const [containerSize, setContainerSize] = useState(0);
 
@@ -667,6 +669,23 @@ export function useSplitter<T extends HTMLElement = any>(
   const frameRef = useRef(0);
   const currentSizesRef = useRef(currentSizes);
   currentSizesRef.current = currentSizes;
+
+  const panelsLengthRef = useRef(panels.length);
+
+  useEffect(() => {
+    if (panelsLengthRef.current === panels.length) {
+      return;
+    }
+    panelsLengthRef.current = panels.length;
+
+    if (isControlled) {
+      return;
+    }
+
+    setCurrentSizes(
+      panels.map((panel, index) => currentSizesRef.current[index] ?? panel.defaultSize)
+    );
+  }, [panels, isControlled]);
 
   const preCollapseSizesRef = useRef<SplitterPaneSize[]>(defaultSizes);
 

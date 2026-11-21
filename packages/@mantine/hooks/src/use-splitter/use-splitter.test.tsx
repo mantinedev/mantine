@@ -81,6 +81,46 @@ describe('useSplitter', () => {
     expect(result.current.sizes).toEqual([30, 70]);
   });
 
+  it('reconciles sizes when a panel is added in uncontrolled mode', () => {
+    const onSizeChange = jest.fn();
+    const { rerender } = render(
+      <TestComponent
+        panels={[{ defaultSize: 30 }, { defaultSize: 70 }]}
+        onSizeChange={onSizeChange}
+      />
+    );
+    expect(screen.getByTestId('panel-0')).toHaveStyle({ width: '30%' });
+
+    rerender(
+      <TestComponent
+        panels={[{ defaultSize: 20 }, { defaultSize: 50 }, { defaultSize: 30 }]}
+        onSizeChange={onSizeChange}
+      />
+    );
+
+    expect(screen.getByTestId('panel-2')).toHaveStyle({ width: '30%' });
+    expect(onSizeChange).toHaveBeenLastCalledWith([30, 70, 30]);
+  });
+
+  it('reconciles sizes when a panel is removed in uncontrolled mode', () => {
+    const onSizeChange = jest.fn();
+    const { rerender } = render(
+      <TestComponent
+        panels={[{ defaultSize: 20 }, { defaultSize: 50 }, { defaultSize: 30 }]}
+        onSizeChange={onSizeChange}
+      />
+    );
+
+    rerender(
+      <TestComponent
+        panels={[{ defaultSize: 40 }, { defaultSize: 60 }]}
+        onSizeChange={onSizeChange}
+      />
+    );
+
+    expect(screen.getByTestId('panel-1')).toHaveStyle({ width: '50%' });
+  });
+
   it('collapses a collapsible panel', () => {
     const onCollapseChange = jest.fn();
     const { result } = renderHook(() =>
