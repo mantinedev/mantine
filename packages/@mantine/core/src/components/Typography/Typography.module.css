@@ -69,6 +69,10 @@
     margin-bottom: var(--mantine-spacing-lg);
   }
 
+  & :where(p:has(+ :is(ol, ul))) {
+    margin-bottom: var(--mantine-spacing-xs);
+  }
+
   & :where(mark) {
     @mixin where-light {
       background-color: var(--mantine-color-yellow-2);
