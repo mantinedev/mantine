@@ -97,8 +97,3 @@ export const Demo_dropdownPosition = {
   name: '⭐ Demo: dropdownPosition',
   render: renderDemo(demos.dropdownPosition),
 };
-
-export const Demo_withinPopover = {
-  name: '⭐ Demo: withinPopover',
-  render: renderDemo(demos.withinPopover),
-};

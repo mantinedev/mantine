@@ -247,14 +247,8 @@ element.
 
 ## Nested popovers
 
-Nested popovers require children rendering without [Portal](/core/portal/). Usually, you
-should disable the portal with props of the component that renders popover content. For example,
-[Select](/core/select/) has a `comboboxProps={{ withinPortal: false }}` prop. Check the documentation
-of the component that you are using to render popover content to find out how to disable the portal.
-If the portal is not disabled, outside clicks will close all popovers.
-
-Example of disabling the portal in [Select](/core/select/) and [DatePickerInput](/dates/date-picker-input/)
-components:
+Choosing an option in a nested dropdown keeps the parent popover open.
+Press `Escape` to close the inner dropdown first, or click outside both to close them together:
 
 <Demo data={PopoverDemos.portalChildren} />
 
@@ -275,7 +269,7 @@ Other elements will not support `Space` and `Enter` key presses.
     {
       key: 'Escape',
       description: 'Closes dropdown',
-      condition: 'Focus within dropdown',
+      condition: 'Focus on target or within dropdown',
     },
     {
       key: 'Space/Enter',

@@ -328,6 +328,24 @@ function App() {
 }
 ```
 
+## Nested popover dismissal
+
+Remove `withinPortal={false}` if you used it only to keep a parent popover open.
+Keep it if the dropdown should render next to its target in the DOM.
+`Escape` now dismisses the inner dropdown first. Set `escapeKeyBubbles` on the inner popover to dismiss its ancestors too.
+
+To restore 9.x dismissal throughout your application, set `dismissMode` in your theme:
+
+```tsx
+import { createTheme, Popover } from '@mantine/core';
+
+const theme = createTheme({
+  components: {
+    Popover: Popover.extend({ defaultProps: { dismissMode: 'legacy' } }),
+  },
+});
+```
+
 ## Changes for automated migration
 
 This part is written for coding agents. Each entry names the 9.x usage to search for and the

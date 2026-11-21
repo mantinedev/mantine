@@ -133,11 +133,6 @@ export const Demo_dropdownShadow = {
   render: renderDemo(demos.dropdownShadow),
 };
 
-export const Demo_withinPopover = {
-  name: '⭐ Demo: withinPopover',
-  render: renderDemo(demos.withinPopover),
-};
-
 export const Demo_dropdownOffset = {
   name: '⭐ Demo: dropdownOffset',
   render: renderDemo(demos.dropdownOffset),

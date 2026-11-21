@@ -19,7 +19,6 @@ export { dropdownPosition } from './Autocomplete.demo.dropdownPosition';
 export { dropdownAnimation } from './Autocomplete.demo.dropdownAnimation';
 export { dropdownPadding } from './Autocomplete.demo.dropdownPadding';
 export { dropdownShadow } from './Autocomplete.demo.dropdownShadow';
-export { withinPopover } from './Autocomplete.demo.withinPopover';
 export { renderOption } from './Autocomplete.demo.renderOption';
 export { clearable } from './Autocomplete.demo.clearable';
 export { clearSectionMode } from './Autocomplete.demo.clearSectionMode';
