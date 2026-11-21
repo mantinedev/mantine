@@ -68,7 +68,11 @@ function MyForm() {
 }
 
 it('selects option', async () => {
-  render(<MyForm />, { wrapper: MantineProvider });
+  render(
+    <MantineProvider env="test">
+      <MyForm />
+    </MantineProvider>
+  );
 
   // Click the Select to open the options list
   // Note that the dropdown is closed when one of the options is selected
@@ -116,7 +120,11 @@ function MyForm() {
 }
 
 it('selects multiple options', async () => {
-  render(<MyForm />, { wrapper: MantineProvider });
+  render(
+    <MantineProvider env="test">
+      <MyForm />
+    </MantineProvider>
+  );
 
   // Click the Select to open the options list
   // Note that unlike Select, MultiSelect does not close the dropdown when one of the options is selected
@@ -158,7 +166,11 @@ function MyForm() {
 }
 
 it('searches for options', async () => {
-  render(<MyForm />, { wrapper: MantineProvider });
+  render(
+    <MantineProvider env="test">
+      <MyForm />
+    </MantineProvider>
+  );
 
   // Click Select to open the options list
   await userEvent.click(screen.getByRole('combobox', { name: 'Select groceries' }));
@@ -197,7 +209,11 @@ function MyForm() {
 }
 
 it('verifies dropdown opened state', async () => {
-  render(<MyForm />, { wrapper: MantineProvider });
+  render(
+    <MantineProvider env="test">
+      <MyForm />
+    </MantineProvider>
+  );
 
   // Verify that dropdown is closed
   // Listbox has the same name as the textbox
