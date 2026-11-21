@@ -26,30 +26,6 @@
   max-width: 210px;
 }
 
-.columnHeader[data-column-id='number'] {
-  min-width: 155px;
-}
-
-.columnHeader[data-column-id='material'] {
-  min-width: 120px;
-}
-
-.columnHeader[data-column-id='description'] {
-  min-width: 220px;
-}
-
-.columnHeader[data-column-id='condition'] {
-  min-width: 132px;
-}
-
-.columnHeader[data-column-id='dateFound'] {
-  min-width: 145px;
-}
-
-.columnHeader[data-column-id='finder'] {
-  min-width: 116px;
-}
-
 .groupControls {
   display: flex;
   align-items: center;
@@ -89,6 +65,7 @@
 
 .phoneToolbar .filters {
   display: grid;
+  min-width: 0;
 }
 
 .phoneToolbar .search,
@@ -104,8 +81,6 @@
 }
 
 .phoneList {
-  display: grid;
-  gap: 8px;
   padding: 12px;
 }
 
@@ -120,6 +95,9 @@
 
 .groupItem,
 .findCard {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
 }

@@ -50,13 +50,16 @@ if (typeof Element.prototype.scrollTo !== 'function') {
     y?: number
   ) {
     const options = typeof optionsOrX === 'object' ? optionsOrX : { left: optionsOrX, top: y };
+    const { scrollTop, scrollLeft } = this;
     if (options.top !== undefined) {
       this.scrollTop = options.top;
     }
     if (options.left !== undefined) {
       this.scrollLeft = options.left;
     }
-    this.dispatchEvent(new Event('scroll'));
+    if (scrollTop !== this.scrollTop || scrollLeft !== this.scrollLeft) {
+      this.dispatchEvent(new Event('scroll'));
+    }
   } as Element['scrollTo'];
 }
 

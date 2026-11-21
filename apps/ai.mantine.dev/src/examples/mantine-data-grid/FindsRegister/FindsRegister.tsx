@@ -1,11 +1,13 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconDots, IconSearch } from '@tabler/icons-react';
 import type { GroupingState, SortingState } from '@tanstack/react-table';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ActionIcon,
   Button,
   Menu,
   MultiSelect,
+  ScrollArea,
   SegmentedControl,
   Text,
   TextInput,
@@ -97,14 +99,14 @@ const columns: DataGridColumnDef<Find>[] = [
   {
     accessorKey: 'trench',
     header: 'Trench',
-    size: 82,
+    size: 120,
     enableSorting: true,
     enableGlobalFilter: false,
   },
   {
     accessorKey: 'layer',
     header: 'Layer',
-    size: 76,
+    size: 112,
     enableSorting: true,
     sortFn: (a, b) => Number(a.original.layer.slice(1)) - Number(b.original.layer.slice(1)),
     enableGlobalFilter: false,
@@ -112,7 +114,7 @@ const columns: DataGridColumnDef<Find>[] = [
   {
     accessorKey: 'number',
     header: 'Find number',
-    size: 138,
+    size: 155,
     enableSorting: true,
     enableGlobalFilter: true,
     cell: ({ getValue }) => <span className={classes.number}>{getValue<string>()}</span>,
@@ -120,7 +122,7 @@ const columns: DataGridColumnDef<Find>[] = [
   {
     accessorKey: 'material',
     header: 'Material',
-    size: 110,
+    size: 120,
     enableSorting: true,
     filterFn: 'arrHas',
     enableGlobalFilter: false,
@@ -155,7 +157,7 @@ const columns: DataGridColumnDef<Find>[] = [
   {
     accessorKey: 'condition',
     header: 'Condition',
-    size: 112,
+    size: 132,
     enableSorting: true,
     filterFn: 'arrHas',
     enableGlobalFilter: false,
@@ -163,7 +165,7 @@ const columns: DataGridColumnDef<Find>[] = [
   {
     accessorKey: 'dateFound',
     header: 'Date found',
-    size: 125,
+    size: 145,
     enableSorting: true,
     enableGlobalFilter: false,
     cell: ({ getValue }) => formatDate(getValue<string>()),
@@ -171,7 +173,7 @@ const columns: DataGridColumnDef<Find>[] = [
   {
     accessorKey: 'finder',
     header: 'Finder',
-    size: 105,
+    size: 116,
     enableSorting: true,
     enableGlobalFilter: false,
   },
@@ -306,6 +308,15 @@ function PhoneFinds({
   emptyContent: ReactNode;
 }) {
   const rows = store.table.getRowModel().rows;
+  const viewport = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getItemKey: (index) => rows[index].id,
+    getScrollElement: () => viewport.current,
+    estimateSize: (index) => (rows[index].getIsGrouped() ? 38 : 96),
+    gap: 8,
+    overscan: 5,
+  });
   const groupedByMaterial = grouping.includes('material');
   const ungrouped = grouping.length === 0;
   const showWeight = store.table.getColumn('weight')!.getIsVisible();
@@ -313,66 +324,89 @@ function PhoneFinds({
   const showDescription = store.table.getColumn('description')!.getIsVisible();
 
   return (
-    <div role="list" aria-label="Excavation finds" className={classes.phoneList}>
-      {rows.length === 0 && emptyContent}
-      {rows.map((row) => {
-        if (row.getIsGrouped()) {
-          const count = row.getLeafRows().filter((leaf) => !leaf.getIsGrouped()).length;
-          const kind =
-            row.groupingColumnId === 'layer'
-              ? 'Layer'
-              : row.groupingColumnId === 'trench'
-                ? 'Trench'
-                : 'Material';
-          return (
-            <div role="listitem" key={row.id} className={classes.groupItem} data-depth={row.depth}>
-              <button
-                type="button"
-                aria-expanded={row.getIsExpanded()}
-                onClick={() => row.toggleExpanded()}
-                className={classes.groupButton}
-              >
-                <span>
-                  {kind}: {String(row.groupingValue)}
-                </span>
-                <span>
-                  {formatWeight(Number(row.getValue('weight')))}{' '}
-                  <span className={classes.groupCount}>({count})</span>
-                </span>
-              </button>
-            </div>
-          );
-        }
+    <ScrollArea.Autosize
+      mah="min(65dvh, 640px)"
+      scrollbars="y"
+      viewportRef={viewport}
+      viewportProps={{ role: 'list', 'aria-label': 'Excavation finds' }}
+    >
+      <div className={classes.phoneList}>
+        {rows.length === 0 && emptyContent}
+        <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+          {virtualizer.getVirtualItems().map((item) => {
+            const row = rows[item.index];
+            const itemProps = {
+              role: 'listitem',
+              ref: virtualizer.measureElement,
+              'data-index': item.index,
+              style: { transform: `translateY(${item.start}px)` },
+            };
+            if (row.getIsGrouped()) {
+              const count = row.getLeafRows().filter((leaf) => !leaf.getIsGrouped()).length;
+              const kind =
+                row.groupingColumnId === 'layer'
+                  ? 'Layer'
+                  : row.groupingColumnId === 'trench'
+                    ? 'Trench'
+                    : 'Material';
+              return (
+                <div
+                  key={row.id}
+                  {...itemProps}
+                  className={classes.groupItem}
+                  data-depth={row.depth}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={row.getIsExpanded()}
+                    onClick={() => row.toggleExpanded()}
+                    className={classes.groupButton}
+                  >
+                    <span>
+                      {kind}: {String(row.groupingValue)}
+                    </span>
+                    <span>
+                      {formatWeight(Number(row.getValue('weight')))}{' '}
+                      <span className={classes.groupCount}>({count})</span>
+                    </span>
+                  </button>
+                </div>
+              );
+            }
 
-        const find = row.original;
-        return (
-          <div role="listitem" key={row.id} className={classes.findCard}>
-            <div className={classes.cardTop}>
-              <span className={classes.number}>{find.number}</span>
-              <span className={classes.cardActions}>
-                {showWeight && <span className={classes.weight}>{formatWeight(find.weight)}</span>}
-                <RecordMenu find={find} />
-              </span>
-            </div>
-            {showMaterial && (
-              <Text size="sm">
-                {groupedByMaterial ? `${find.trench} · ${find.layer}` : find.material}
-              </Text>
-            )}
-            {showDescription && (
-              <Text size="sm" className={classes.cardDescription}>
-                {find.description}
-              </Text>
-            )}
-            {ungrouped && (
-              <Text size="xs">
-                {find.trench} · {find.layer} · {formatDate(find.dateFound)}
-              </Text>
-            )}
-          </div>
-        );
-      })}
-    </div>
+            const find = row.original;
+            return (
+              <div key={row.id} {...itemProps} className={classes.findCard}>
+                <div className={classes.cardTop}>
+                  <span className={classes.number}>{find.number}</span>
+                  <span className={classes.cardActions}>
+                    {showWeight && (
+                      <span className={classes.weight}>{formatWeight(find.weight)}</span>
+                    )}
+                    <RecordMenu find={find} />
+                  </span>
+                </div>
+                {showMaterial && (
+                  <Text size="sm">
+                    {groupedByMaterial ? `${find.trench} · ${find.layer}` : find.material}
+                  </Text>
+                )}
+                {showDescription && (
+                  <Text size="sm" className={classes.cardDescription}>
+                    {find.description}
+                  </Text>
+                )}
+                {ungrouped && (
+                  <Text size="xs">
+                    {find.trench} · {find.layer} · {formatDate(find.dateFound)}
+                  </Text>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </ScrollArea.Autosize>
   );
 }
 
@@ -538,12 +572,14 @@ export function FindsRegister({ initialFinds = DEFAULT_FINDS }: FindsRegisterPro
       ) : (
         <DataGrid
           store={store}
-          tableLayout="auto"
+          virtualize="rows"
+          withScrollArea
+          height="min(65dvh, 640px)"
+          stickyHeader
           withColumnMenu
           withTintedGroupRows
           emptyState={emptyContent}
           className={classes.grid}
-          classNames={{ th: classes.columnHeader }}
         >
           <DataGrid.Toolbar>
             {sharedFilters}

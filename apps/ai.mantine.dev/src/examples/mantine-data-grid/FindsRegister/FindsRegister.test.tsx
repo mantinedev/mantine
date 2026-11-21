@@ -23,6 +23,18 @@ function mockMediaQuery(media: string, matches: boolean) {
 
 beforeEach(() => {
   jest.spyOn(window, 'matchMedia').mockImplementation((media) => mockMediaQuery(media, false));
+  jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+    this: HTMLElement
+  ) {
+    return this.matches('[data-dg-scroll], [role="list"]') ? 640 : 32;
+  });
+  jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1024);
+  jest.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (
+    this: HTMLElement
+  ) {
+    return this.offsetHeight;
+  });
+  jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1024);
 });
 
 function usePhone() {
@@ -117,7 +129,8 @@ it('keeps layers in depth order when finds are sorted by weight', async () => {
   const layers = screen.getAllByRole('row', { name: /Layer:/ });
   expect(layers[0]).toHaveTextContent('Layer: L1');
   expect(layers[1]).toHaveTextContent('Layer: L2');
-  expect(layers[0].nextElementSibling).toHaveTextContent('T1-L1-014');
+  const rows = screen.getAllByRole('row');
+  expect(rows[rows.indexOf(layers[0]) + 1]).toHaveTextContent('T1-L1-014');
 });
 
 it('edits a find and updates its displayed description', async () => {
@@ -146,7 +159,8 @@ it('moves a find and updates both layer totals', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'Move find' }));
   expect(screen.getByRole('row', { name: /Layer:\s*L1\s*\(13\)/ })).toBeVisible();
   expect(screen.getByRole('row', { name: /Layer:\s*L2\s*\(15\)/ })).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Actions for T1-L2-015' })).toBeVisible();
+  await user.type(screen.getByRole('textbox', { name: 'Search finds' }), 'T1-L2-015');
+  expect(await screen.findByRole('button', { name: 'Actions for T1-L2-015' })).toBeVisible();
 });
 
 it('requires confirmation before deleting a find', async () => {
