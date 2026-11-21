@@ -138,6 +138,15 @@ describe('@mantine/core/Drawer', () => {
     expect(container.querySelector('.mantine-Drawer-footer')).not.toHaveAttribute('data-sticky');
   });
 
+  it('applies zIndex={0} to both root and overlay', () => {
+    const { container } = render(<Drawer {...defaultProps} zIndex={0} />);
+    const root = container.querySelector<HTMLElement>('.mantine-Drawer-root')!;
+    const overlay = container.querySelector<HTMLElement>('.mantine-Drawer-overlay')!;
+
+    expect(root.style.getPropertyValue('--mb-z-index')).toBe('0');
+    expect(overlay.style.getPropertyValue('--overlay-z-index')).toBe('0');
+  });
+
   it('exposes compound components', () => {
     expect(Drawer.Root).toBe(DrawerRoot);
     expect(Drawer.Overlay).toBe(DrawerOverlay);

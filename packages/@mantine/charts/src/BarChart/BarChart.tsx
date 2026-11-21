@@ -33,6 +33,7 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
+import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartBrush } from '../ChartBrush';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
@@ -168,14 +169,6 @@ function calculateCumulativeTotal(waterfallData: Record<string, any>[], dataKey:
   });
 }
 
-function getBarFill(barProps: BarChartProps['barProps'], series: BarChartSeries) {
-  if (typeof barProps === 'function') {
-    return barProps(series).fill;
-  }
-
-  return barProps?.fill;
-}
-
 export const BarChart = factory<BarChartFactory>((_props) => {
   const props = useProps('BarChart', defaultProps, _props);
   const {
@@ -295,7 +288,7 @@ export const BarChart = factory<BarChartFactory>((_props) => {
             ? getThemeColor(entry.color, theme)
             : typeof getBarColor === 'function'
               ? getThemeColor(getBarColor(entry?.[item.name], item), theme)
-              : getBarFill(barProps, item) || color;
+              : (shapeProps.fill ?? color);
           const coloredProps = { ...shapeProps, fill: cellColor };
           if (typeof userShape === 'function') {
             return (userShape as (props: BarShapeProps) => React.ReactElement)(coloredProps);
@@ -426,6 +419,9 @@ export const BarChart = factory<BarChartFactory>((_props) => {
           accessibilityLayer={accessibilityLayer}
           {...barChartProps}
         >
+          {(barChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+            <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
+          )}
           {referenceAreasItems}
           {withLegend && (
             <Legend

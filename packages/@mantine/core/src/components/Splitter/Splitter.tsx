@@ -12,6 +12,7 @@ import {
   Box,
   BoxProps,
   createVarsResolver,
+  DataAttributes,
   ElementProps,
   factory,
   Factory,
@@ -37,6 +38,15 @@ export type SplitterStylesNames = 'root' | 'handle' | 'thumb' | SplitterPaneStyl
 export type SplitterCssVariables = {
   root: '--splitter-line-size' | '--splitter-handle-color';
 };
+
+export interface SplitterHandleProps
+  extends BoxProps, ElementProps<'div', 'ref' | 'children'>, DataAttributes {
+  /** Determines whether the thumb with grip icon is displayed, overrides the root `withHandle` prop */
+  withHandle?: boolean;
+
+  /** Disables dragging, keyboard resizing and double-click reset for this handle */
+  disabled?: boolean;
+}
 
 export interface SplitterProps
   extends BoxProps, StylesApiProps<SplitterFactory>, ElementProps<'div'> {
@@ -83,7 +93,7 @@ export interface SplitterProps
   resetOnDoubleClick?: boolean;
 
   /** A function to pass props down to handles, called with the handle index, use it to set `aria-label` on each handle @category behavior */
-  getHandleProps?: (index: number) => React.ComponentProps<'div'> & Record<`data-${string}`, any>;
+  getHandleProps?: (index: number) => SplitterHandleProps;
 
   /** Ref to imperative splitter API (sizes, collapse, expand, etc.) */
   splitterRef?: React.RefObject<UseSplitterReturnValue | null>;
@@ -203,22 +213,38 @@ export const Splitter = factory<SplitterFactory>((_props) => {
 
   paneChildren.forEach((child, index) => {
     if (index > 0) {
-      const handleProps = splitter.getHandleProps({ index: index - 1 });
-      const isActive = splitter.activeHandle === index - 1;
       const {
         className: handleClassName,
         style: handleStyle,
-        ...userHandleProps
+        mod: handleMod,
+        withHandle: handleWithHandle = withHandle,
+        disabled,
+        onKeyDown,
+        onDoubleClick,
+        tabIndex,
+        ...handleOthers
       } = getHandleProps?.(index - 1) || {};
+      const handleProps = splitter.getHandleProps({ index: index - 1, disabled });
+      const isActive = splitter.activeHandle === index - 1;
       items.push(
         <Box
           {...getStyles('handle', { className: handleClassName, style: handleStyle })}
           key={`handle-${index - 1}`}
           aria-controls={getPaneId(index - 1)}
-          {...userHandleProps}
+          mod={handleMod}
+          {...handleOthers}
           {...handleProps}
+          tabIndex={disabled ? -1 : (tabIndex ?? handleProps.tabIndex)}
+          onKeyDown={(event) => {
+            onKeyDown?.(event);
+            handleProps.onKeyDown(event);
+          }}
+          onDoubleClick={(event) => {
+            onDoubleClick?.(event);
+            handleProps.onDoubleClick(event);
+          }}
         >
-          {withHandle && (
+          {handleWithHandle && (
             <div
               {...getStyles('thumb')}
               data-orientation={orientation}
@@ -233,7 +259,7 @@ export const Splitter = factory<SplitterFactory>((_props) => {
 
     items.push(
       cloneElement(child, {
-        key: `pane-${index}`,
+        key: child.key ?? `pane-${index}`,
         id: getPaneId(index),
         __index: index,
       })

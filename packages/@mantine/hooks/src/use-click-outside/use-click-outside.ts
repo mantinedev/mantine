@@ -40,6 +40,10 @@ export function useClickOutside<T extends HTMLElement = any>(
       : !!ref.current && !path.includes(ref.current);
 
   const listener = useEffectEvent((event: Event) => {
+    if (!document.body) {
+      return;
+    }
+
     const { target } = event ?? {};
     const shouldIgnore =
       !document.body.contains(target as Node) && (target as Element)?.tagName !== 'HTML';

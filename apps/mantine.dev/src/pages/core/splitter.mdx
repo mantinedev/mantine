@@ -75,21 +75,11 @@ between panes is still visible and draggable:
 
 ## Handle props
 
-`getHandleProps` is called with the handle index and returns props for that handle.
-Use it to set `aria-label` on each handle:
+Use `getHandleProps(index)` to customize individual separators, identified by their zero-based `data-index` attribute.
+Set `disabled` to prevent dragging, keyboard resizing and double-click reset.
+Set `withHandle` to override thumb visibility for that separator:
 
-```tsx
-import { Splitter } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Splitter getHandleProps={(index) => ({ 'aria-label': `Resize pane ${index + 1}` })}>
-      <Splitter.Pane defaultSize={50}>First pane</Splitter.Pane>
-      <Splitter.Pane defaultSize={50}>Second pane</Splitter.Pane>
-    </Splitter>
-  );
-}
-```
+<Demo data={SplitterDemos.handleProps} />
 
 ## Imperative API
 

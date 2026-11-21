@@ -21,6 +21,7 @@ export const ROLLUP_EXTERNALS = [
   'dayjs/plugin/quarterOfYear.js',
   'dayjs/plugin/quarterOfYear',
   'culori/fn',
+  'es-toolkit/compat/get',
   'highlight.js/lib/languages/typescript',
   'react-is',
   'react/jsx-runtime',
