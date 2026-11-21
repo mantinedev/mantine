@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCallbackRef, useLatestRef, useUncontrolled } from '@mantine/hooks';
 import { findElementBySelector, findElementsBySelector, getRootElement } from '../../../core/utils';
 import { getFirstIndex, getLastIndex, getNextIndex, getPreviousIndex } from './get-index/get-index';
+import { getNavigationItems, virtualOptions } from './virtual-options';
 
 export type ComboboxDropdownEventSource = 'keyboard' | 'mouse' | 'unknown';
 
@@ -197,6 +198,10 @@ export function useCombobox({
   }, []);
 
   const clearSelectedItem = useCallback(() => {
+    if (virtualOptions.has(targetRef)) {
+      setSelectedOptionId(null);
+      return;
+    }
     const root = getRootElement(targetRef.current);
     const selected = findElementBySelector(`#${listId.current} [data-combobox-selected]`, root);
     selected?.removeAttribute('data-combobox-selected');
@@ -205,6 +210,19 @@ export function useCombobox({
 
   const selectOption = useCallback(
     (index: number) => {
+      const virtual = virtualOptions.get(targetRef);
+      if (virtual) {
+        const count = virtual.items.length;
+        const next = index >= count ? 0 : index < 0 ? count - 1 : index;
+        const item = virtual.items[next];
+        if (!item || item.disabled) {
+          return null;
+        }
+        selectedOptionIndex.current = next;
+        const id = virtual.getId(next);
+        setSelectedOptionId(id);
+        return id;
+      }
       const root = getRootElement(targetRef.current);
       const list = findElementBySelector(`#${listId.current!}`, root);
       const items = list
@@ -237,6 +255,11 @@ export function useCombobox({
   );
 
   const selectActiveOption = useCallback(() => {
+    const virtual = virtualOptions.get(targetRef);
+    if (virtual) {
+      const active = virtual.items.findIndex((item) => item.active && !item.disabled);
+      return selectOption(active < 0 ? virtual.items.findIndex((item) => !item.disabled) : active);
+    }
     const root = getRootElement(targetRef.current);
     const activeOption = findElementBySelector<HTMLDivElement>(
       `#${listId.current} [data-combobox-active]`,
@@ -255,46 +278,45 @@ export function useCombobox({
     return selectOption(0);
   }, [selectOption]);
 
-  const selectNextOption = useCallback(() => {
-    const root = getRootElement(targetRef.current);
-    const items = findElementsBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-option]`,
-      root
-    );
-    return selectOption(getNextIndex(selectedOptionIndex.current, items, settings.current.loop));
-  }, [selectOption]);
+  const getNavigationOptions = () => ({
+    ...getNavigationItems(targetRef, listId.current),
+    currentIndex: selectedOptionIndex.current,
+    loop: settings.current.loop,
+  });
 
-  const selectPreviousOption = useCallback(() => {
-    const root = getRootElement(targetRef.current);
-    const items = findElementsBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-option]`,
-      root
-    );
-    return selectOption(
-      getPreviousIndex(selectedOptionIndex.current, items, settings.current.loop)
-    );
-  }, [selectOption]);
-
-  const selectFirstOption = useCallback(() => {
-    const root = getRootElement(targetRef.current);
-    const items = findElementsBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-option]`,
-      root
-    );
-    return selectOption(getFirstIndex(items));
-  }, [selectOption]);
-
-  const selectLastOption = useCallback(() => {
-    const root = getRootElement(targetRef.current);
-    const items = findElementsBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-option]`,
-      root
-    );
-    return selectOption(getLastIndex(items));
-  }, [selectOption]);
+  const selectNextOption = useCallback(
+    () => selectOption(getNextIndex(getNavigationOptions())),
+    []
+  );
+  const selectPreviousOption = useCallback(
+    () => selectOption(getPreviousIndex(getNavigationOptions())),
+    []
+  );
+  const selectFirstOption = useCallback(
+    () => selectOption(getFirstIndex(getNavigationOptions())),
+    []
+  );
+  const selectLastOption = useCallback(
+    () => selectOption(getLastIndex(getNavigationOptions())),
+    []
+  );
 
   const updateSelectedOptionIndex: ComboboxStore['updateSelectedOptionIndex'] = useCallback(
     (target = 'selected', options) => {
+      const virtual = virtualOptions.get(targetRef);
+      if (virtual) {
+        const index =
+          typeof target === 'number'
+            ? target
+            : target === 'active'
+              ? virtual.items.findIndex((item) => item.active && !item.disabled)
+              : virtual.getIndex(selectedOptionId.current);
+        selectedOptionIndex.current = index >= 0 && index < virtual.items.length ? index : -1;
+        if (options?.scrollIntoView && selectedOptionIndex.current >= 0) {
+          selectOption(selectedOptionIndex.current);
+        }
+        return;
+      }
       if (typeof target === 'number') {
         selectedOptionIndex.current = target;
         const root = getRootElement(targetRef.current);
@@ -315,6 +337,9 @@ export function useCombobox({
 
       window.clearTimeout(selectedIndexUpdateTimeout.current);
       selectedIndexUpdateTimeout.current = window.setTimeout(() => {
+        if (virtualOptions.has(targetRef)) {
+          return;
+        }
         const root = getRootElement(targetRef.current);
         const items = findElementsBySelector<HTMLDivElement>(
           `#${listId.current} [data-combobox-option]`,
@@ -350,6 +375,14 @@ export function useCombobox({
   }, [clearSelectedItem]);
 
   const clickSelectedOption = useCallback(() => {
+    const virtual = virtualOptions.get(targetRef);
+    if (virtual) {
+      const index = selectedOptionIndex.current;
+      if (virtual.items[index] && !virtual.items[index].disabled) {
+        virtual.submit(index);
+      }
+      return;
+    }
     const root = getRootElement(targetRef.current);
     const items = findElementsBySelector<HTMLDivElement>(
       `#${listId.current} [data-combobox-option]`,

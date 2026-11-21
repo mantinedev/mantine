@@ -10,7 +10,8 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
-import { Combobox, ComboboxProps, useCombobox } from '../Combobox';
+import { Combobox, ComboboxProps, ComboboxVirtualizerProps, useCombobox } from '../Combobox';
+import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import { __BaseInputProps, __InputStylesNames, InputVariant } from '../Input';
 import { InputBase } from '../InputBase';
 import { PopoverScrollArea } from '../Popover/PopoverScrollArea/PopoverScrollArea';
@@ -109,6 +110,9 @@ export interface PhoneInputProps
   /** Maximum dropdown height in px @default 250 @category appearance */
   maxDropdownHeight?: number | string;
 
+  /** Component that renders visible countries and manages scrolling in place of the dropdown ScrollArea @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+
   /** Controlled dropdown opened state @category state */
   dropdownOpened?: boolean;
 
@@ -194,6 +198,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     error,
     attributes,
     maxDropdownHeight,
+    virtualizer,
     dropdownOpened,
     comboboxProps,
     onDropdownOpen,
@@ -643,6 +648,25 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     ? (getCountryLabel?.(selectedCountry) ?? selectedCountry.name)
     : selectCountryLabel;
 
+  const countryRows = searchedPreferred.length
+    ? [...searchedPreferred, null, ...searchedCountries]
+    : searchedCountries;
+  const renderCountryRow = (index: number, virtualProps?: VirtualRowProps) => {
+    const country = countryRows[index];
+    return country ? (
+      <Combobox.Option {...virtualProps} key={country.iso2} value={country.iso2}>
+        <CountryOptionContent
+          country={country}
+          renderFlag={renderFlag}
+          renderCountryOption={renderCountryOption}
+          getStyles={getStyles}
+        />
+      </Combobox.Option>
+    ) : (
+      <div key="divider" {...getStyles('divider')} />
+    );
+  };
+
   const countryButtonContent = renderFlag ? (
     <span {...getStyles('countryButtonFlag')}>{renderFlag(selectedCountry)}</span>
   ) : selectedCountry ? (
@@ -729,38 +753,22 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
         )}
 
         <Combobox.Options>
-          <PopoverScrollArea mah={maxDropdownHeight}>
-            {searchedPreferred.length > 0 && (
-              <>
-                {searchedPreferred.map((country) => (
-                  <Combobox.Option key={`preferred-${country.iso2}`} value={country.iso2}>
-                    <CountryOptionContent
-                      country={country}
-                      renderFlag={renderFlag}
-                      renderCountryOption={renderCountryOption}
-                      getStyles={getStyles}
-                    />
-                  </Combobox.Option>
-                ))}
-                <div {...getStyles('divider')} />
-              </>
-            )}
-
-            {searchedCountries.map((country) => (
-              <Combobox.Option key={country.iso2} value={country.iso2}>
-                <CountryOptionContent
-                  country={country}
-                  renderFlag={renderFlag}
-                  renderCountryOption={renderCountryOption}
-                  getStyles={getStyles}
-                />
-              </Combobox.Option>
-            ))}
-
-            {searchedCountries.length === 0 &&
-              searchedPreferred.length === 0 &&
-              nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
-          </PopoverScrollArea>
+          {virtualizer ? (
+            <VirtualDropdown
+              rows={countryRows.map((country) =>
+                country ? { value: country.iso2, label: country.name } : { group: null }
+              )}
+              virtualizer={virtualizer}
+              renderRow={renderCountryRow}
+            />
+          ) : (
+            <PopoverScrollArea mah={maxDropdownHeight}>
+              {countryRows.map((_, index) => renderCountryRow(index))}
+            </PopoverScrollArea>
+          )}
+          {countryRows.length === 0 && nothingFoundMessage && (
+            <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
+          )}
         </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>

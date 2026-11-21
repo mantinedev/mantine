@@ -2,6 +2,7 @@ import { AccordionChevron } from '../Accordion';
 import { CheckboxIndicator } from '../Checkbox/CheckboxIndicator/CheckboxIndicator';
 import { CheckIcon } from '../Checkbox/CheckIcon';
 import { Combobox } from '../Combobox';
+import type { VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import { TreeNodeData } from '../Tree';
 import classes from './TreeSelect.module.css';
 
@@ -19,6 +20,7 @@ export interface TreeSelectChevronAriaLabels {
 }
 
 export interface TreeSelectOptionProps {
+  virtualProps?: VirtualRowProps;
   node: TreeNodeData;
   level: number;
   expanded: boolean;
@@ -51,6 +53,7 @@ export interface TreeSelectRenderNodePayload {
 }
 
 export function TreeSelectOption({
+  virtualProps,
   node,
   level,
   expanded,
@@ -132,6 +135,7 @@ export function TreeSelectOption({
 
   return (
     <Combobox.Option
+      {...virtualProps}
       value={node.value}
       disabled={node.nodeProps?.disabled}
       active={isActive}

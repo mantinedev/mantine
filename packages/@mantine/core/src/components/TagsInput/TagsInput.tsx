@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { useId, useMergedRef } from '@mantine/hooks';
 import {
   BoxProps,
@@ -193,6 +193,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     floatingHeight,
     scrollBehavior,
@@ -267,8 +268,8 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     labelProps,
     inputWrapperOrder,
   });
-  const parsedData = getParsedComboboxData(data);
-  const optionsLockup = getOptionsLockup(parsedData);
+  const parsedData = useMemo(() => getParsedComboboxData(data), [data]);
+  const optionsLockup = useMemo(() => getOptionsLockup(parsedData), [parsedData]);
   const inputRef = useRef<HTMLInputElement>(null);
   const _ref = useMergedRef(inputRef, ref);
 
@@ -304,6 +305,10 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
   });
 
   const _value = store.value;
+  const filteredData = useMemo(
+    () => filterPickedTags({ data: parsedData, value: _value }),
+    [parsedData, _value]
+  );
   const _searchValue = store.search;
   const setValue = store.setValue;
 
@@ -369,11 +374,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     if (event.key === 'Enter' && length > 0 && !event.nativeEvent.isComposing) {
       event.preventDefault();
 
-      const hasActiveSelection = !!document.querySelector<HTMLDivElement>(
-        `#${store.getListId()} [data-combobox-option][data-combobox-selected]`
-      );
-
-      if (hasActiveSelection) {
+      if (store.isDropdownOpened() && store.getSelectedOptionId()) {
         return;
       }
 
@@ -603,13 +604,14 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         </Combobox.DropdownTarget>
 
         <OptionsDropdown
-          data={filterPickedTags({ data: parsedData, value: _value })}
+          data={filteredData}
           hidden={readOnly || disabled}
           filter={filter as OptionsFilter<Primitive> | undefined}
           search={_searchValue}
           limit={limit}
           hiddenWhenEmpty
           withScrollArea={withScrollArea}
+          virtualizer={virtualizer}
           maxDropdownHeight={maxDropdownHeight}
           unstyled={unstyled}
           labelId={comboboxLabelId}

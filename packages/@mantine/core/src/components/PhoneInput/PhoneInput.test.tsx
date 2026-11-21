@@ -1318,6 +1318,22 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('skips the preferred-country divider and selects an unmounted country', async () => {
+    render(
+      <PhoneInput
+        {...testProps}
+        searchable={false}
+        onlyCountries={['us', 'gb']}
+        preferredCountries={['us']}
+        virtualizer={({ renderRow }) => renderRow(0)}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: /United States/ }));
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+  });
+
   it('does not open the country list on ArrowDown or ArrowUp in the phone input', async () => {
     const onDropdownOpen = jest.fn();
     render(<PhoneInput {...testProps} onDropdownOpen={onDropdownOpen} />);

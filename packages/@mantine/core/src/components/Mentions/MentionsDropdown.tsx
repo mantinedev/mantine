@@ -16,12 +16,17 @@ export function MentionsDropdown({
   unstyled,
   ...others
 }: MentionsDropdownProps) {
+  const options = query != null ? <MentionsOptions query={query} {...others} /> : null;
   return (
     <Combobox.Dropdown>
       <Combobox.Options aria-label={label}>
-        <PopoverScrollArea mah={maxHeight ?? 220} scrollbars="y" unstyled={unstyled}>
-          {query != null ? <MentionsOptions query={query} {...others} /> : null}
-        </PopoverScrollArea>
+        {others.virtualizer ? (
+          options
+        ) : (
+          <PopoverScrollArea mah={maxHeight ?? 220} scrollbars="y" unstyled={unstyled}>
+            {options}
+          </PopoverScrollArea>
+        )}
       </Combobox.Options>
     </Combobox.Dropdown>
   );

@@ -60,6 +60,15 @@ export type ComboboxParsedItem<Value extends Primitive = string> =
 
 export type ComboboxLikeStylesNames = Exclude<ComboboxStylesNames, 'header' | 'footer' | 'search'>;
 
+export interface ComboboxVirtualizerProps {
+  /** Number of filtered rows, including group labels */
+  count: number;
+  /** Row to scroll into view during keyboard navigation, or -1 when no option is highlighted */
+  selectedRowIndex: number;
+  /** Renders the option or group label at the given row index */
+  renderRow: (index: number) => React.ReactNode;
+}
+
 export interface ComboboxLikeProps<Value extends Primitive = string> {
   /** Data used to generate options. Values must be unique, otherwise an error will be thrown and component will not render. */
   data?: ComboboxData<Value>;
@@ -96,6 +105,9 @@ export interface ComboboxLikeProps<Value extends Primitive = string> {
 
   /** Determines whether the options should be wrapped with `ScrollArea.AutoSize`, `true` by default */
   withScrollArea?: boolean;
+
+  /** Component that renders visible rows and manages scrolling in place of the dropdown ScrollArea */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
 
   /** `max-height` of the dropdown, only applicable when `withScrollArea` prop is `true` @default 220 */
   maxDropdownHeight?: number | string;

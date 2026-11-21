@@ -332,6 +332,21 @@ describe('@mantine/core/Mentions', () => {
       expect(screen.queryByText('Jesse Pinkman')).not.toBeInTheDocument();
     });
 
+    it('inserts a virtualized suggestion that is not mounted', async () => {
+      const { container } = await renderWithAct(
+        <Mentions virtualizer={({ renderRow }) => renderRow(0)}>
+          <Mention trigger="@" data={users} />
+        </Mentions>
+      );
+      const textarea = getTextarea(container);
+      typeInto(textarea, '@');
+      await waitFor(() => expect(textarea).toHaveAttribute('aria-activedescendant'));
+      fireEvent.keyDown(textarea, { key: 'ArrowDown' });
+      expect(screen.queryByRole('option', { name: 'Jesse Pinkman' })).not.toBeInTheDocument();
+      fireEvent.keyDown(textarea, { key: 'Enter' });
+      expect(textarea.value.trim()).toBe('Jesse Pinkman');
+    });
+
     it('keeps the highlighted option when the parent re-renders', async () => {
       function Wrapper() {
         const [count, setCount] = useState(0);

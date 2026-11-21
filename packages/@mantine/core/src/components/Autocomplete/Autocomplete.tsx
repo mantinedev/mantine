@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useId } from '@mantine/hooks';
 import {
   BoxProps,
@@ -126,6 +126,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     floatingHeight,
     scrollBehavior,
@@ -154,8 +155,8 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
     labelProps: others.labelProps,
     inputWrapperOrder: others.inputWrapperOrder,
   });
-  const parsedData = getParsedComboboxData(data);
-  const optionsLockup = getOptionsLockup(parsedData);
+  const parsedData = useMemo(() => getParsedComboboxData(data), [data]);
+  const optionsLockup = useMemo(() => getOptionsLockup(parsedData), [parsedData]);
 
   const store = useController(useAutocomplete, storeProp, {
     value,
@@ -276,6 +277,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
         limit={limit}
         hiddenWhenEmpty
         withScrollArea={withScrollArea}
+        virtualizer={virtualizer}
         maxDropdownHeight={maxDropdownHeight}
         unstyled={unstyled}
         labelId={comboboxLabelId}

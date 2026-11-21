@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCallbackRef, useLatestRef, useUncontrolled } from '@mantine/hooks';
-import {
-  getFirstIndex,
-  getLastIndex,
-  getNextIndex,
-  getPreviousIndex,
-} from './get-index/get-virtualized-index';
+import { getFirstIndex, getLastIndex, getNextIndex, getPreviousIndex } from './get-index/get-index';
 import { ComboboxDropdownEventSource, ComboboxStore } from './use-combobox';
 
 export interface UseVirtualizedComboboxOptions {

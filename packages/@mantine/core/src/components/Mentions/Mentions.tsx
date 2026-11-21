@@ -12,7 +12,7 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
-import { Combobox, ComboboxProps, useCombobox } from '../Combobox';
+import { Combobox, ComboboxProps, ComboboxVirtualizerProps, useCombobox } from '../Combobox';
 import { __BaseInputProps, __InputStylesNames } from '../Input';
 import { InputBase } from '../InputBase';
 import { detectQuery, isQueryInText, type ActiveMentionQuery } from './detect-query';
@@ -123,6 +123,9 @@ export interface MentionsProps
   /** Dropdown `max-height` before scroll @default 220 @category appearance */
   maxDropdownHeight?: number | string;
 
+  /** Component that renders visible overlay suggestions and manages dropdown scrolling @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+
   /** `behavior` passed down to `element.scrollIntoView` when options are scrolled into view with keyboard navigation @default 'instant' @category behavior */
   scrollBehavior?: ScrollBehavior;
 
@@ -196,6 +199,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
     errorMessage,
     renderMention,
     maxDropdownHeight,
+    virtualizer,
     scrollBehavior,
     comboboxProps,
     a11ySuggestionsListLabel,
@@ -611,6 +615,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
       ) : null}
 
       <MentionsDropdown
+        virtualizer={virtualizer}
         query={suggestionsDisplay === 'overlay' && query ? query.query : null}
         label={a11ySuggestionsListLabel}
         maxHeight={maxDropdownHeight}

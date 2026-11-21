@@ -144,10 +144,6 @@
     margin-inline-start: var(--mantine-spacing-xs);
     background-color: var(--mantine-color-divider);
   }
-
-  &:only-child {
-    display: none;
-  }
 }
 
 /* ------- Combobox.Chevron ------- */

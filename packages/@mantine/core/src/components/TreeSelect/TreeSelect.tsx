@@ -13,8 +13,15 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
-import { Combobox, ComboboxLikeStylesNames, ComboboxProps, useCombobox } from '../Combobox';
+import {
+  Combobox,
+  ComboboxLikeStylesNames,
+  ComboboxProps,
+  ComboboxVirtualizerProps,
+  useCombobox,
+} from '../Combobox';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -191,6 +198,9 @@ export interface TreeSelectProps<Mode extends TreeSelectMode = 'single'>
   /** Max dropdown height @default 220 @category appearance */
   maxDropdownHeight?: number | string;
 
+  /** Component that renders visible nodes and manages scrolling in place of the dropdown ScrollArea @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+
   /** Controlled dropdown state @category state */
   dropdownOpened?: boolean;
 
@@ -300,6 +310,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     scrollBehavior,
     chevronColor,
     maxDropdownHeight,
+    virtualizer,
     dropdownOpened,
     defaultDropdownOpened,
     onDropdownOpen,
@@ -840,20 +851,22 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
   const isEmpty = flatNodes.length === 0;
 
-  const options = flatNodes.map((flatNode) => {
-    const isSelected =
-      mode === 'single'
-        ? _value === flatNode.node.value
-        : mode === 'multiple'
-          ? ((_value as string[]) || []).includes(flatNode.node.value)
-          : false;
+  const isSelectedNode = (value: string) =>
+    mode === 'single'
+      ? _value === value
+      : mode === 'multiple'
+        ? ((_value as string[]) || []).includes(value)
+        : false;
 
-    const nodeChecked = isCheckbox
+  const isCheckedNode = (value: string) =>
+    isCheckbox
       ? checkStrictly
-        ? internalChecked.includes(flatNode.node.value)
-        : isNodeChecked(flatNode.node.value, data, internalChecked)
+        ? internalChecked.includes(value)
+        : isNodeChecked(value, data, internalChecked)
       : false;
 
+  const renderRow = (index: number, virtualProps?: VirtualRowProps) => {
+    const flatNode = flatNodes[index];
     const nodeIndeterminate =
       isCheckbox && !checkStrictly
         ? isNodeIndeterminate(flatNode.node.value, data, internalChecked)
@@ -861,13 +874,14 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
     return (
       <TreeSelectOption
+        virtualProps={virtualProps}
         key={flatNode.node.value}
         node={flatNode.node}
         level={flatNode.level}
         expanded={flatNode.expanded}
         hasChildren={flatNode.hasChildren}
-        selected={isSelected}
-        checked={nodeChecked}
+        selected={isSelectedNode(flatNode.node.value)}
+        checked={isCheckedNode(flatNode.node.value)}
         indeterminate={nodeIndeterminate}
         showCheckbox={isCheckbox}
         isLastChild={flatNode.isLastChild}
@@ -878,26 +892,45 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         chevronAriaLabels={chevronAriaLabels}
       />
     );
-  });
+  };
 
-  const dropdown = (
+  const renderDropdown = (options: React.ReactNode) => (
     <Combobox.Dropdown hidden={readOnly || disabled}>
       <Combobox.Options
         className={classes.optionsWrapper}
         aria-multiselectable={isMulti || undefined}
       >
-        <ScrollArea.Autosize
-          mah={maxDropdownHeight ?? 220}
-          type="scroll"
-          scrollbarSize="var(--combobox-padding)"
-          offsetScrollbars="y"
-          {...scrollAreaProps}
-        >
-          {options}
-        </ScrollArea.Autosize>
+        {options}
         {isEmpty && nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
       </Combobox.Options>
     </Combobox.Dropdown>
+  );
+
+  const dropdown = virtualizer ? (
+    <VirtualDropdown
+      virtualizer={virtualizer}
+      rows={flatNodes.map(({ node }) => ({
+        value: node.value,
+        label: getNodeLabel(node.value),
+        disabled: node.nodeProps?.disabled,
+        active: isSelectedNode(node.value) || isCheckedNode(node.value),
+      }))}
+      renderRow={renderRow}
+    >
+      {renderDropdown}
+    </VirtualDropdown>
+  ) : (
+    renderDropdown(
+      <ScrollArea.Autosize
+        mah={maxDropdownHeight ?? 220}
+        type="scroll"
+        scrollbarSize="var(--combobox-padding)"
+        offsetScrollbars="y"
+        {...scrollAreaProps}
+      >
+        {flatNodes.map((_, index) => renderRow(index))}
+      </ScrollArea.Autosize>
+    )
   );
 
   if (isMulti) {

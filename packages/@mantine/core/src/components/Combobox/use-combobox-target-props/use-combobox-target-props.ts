@@ -1,8 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { findElementsBySelector, getRootElement } from '../../../core/utils';
 import { useComboboxContext } from '../Combobox.context';
 import { ComboboxStore } from '../use-combobox/use-combobox';
 import { isVirtualizedComboboxStore } from '../use-combobox/use-virtualized-combobox';
+import { getNavigationItems } from '../use-combobox/virtual-options';
 
 const TYPEAHEAD_TIMEOUT = 500;
 const LEADING_NON_ALPHANUMERIC = /^[^\p{L}\p{N}]+/u;
@@ -12,13 +12,13 @@ function selectOptionByText(store: ComboboxStore, text: string) {
     return;
   }
 
-  const root = getRootElement(store.targetRef.current);
-  const items = findElementsBySelector<HTMLDivElement>(
-    `#${store.getListId()} [data-combobox-option]`,
-    root
-  );
+  const {
+    totalOptionsCount: count,
+    getLabel,
+    isOptionDisabled,
+  } = getNavigationItems(store.targetRef, store.getListId());
 
-  if (items.length === 0) {
+  if (count === 0) {
     return;
   }
 
@@ -28,14 +28,13 @@ function selectOptionByText(store: ComboboxStore, text: string) {
   const currentIndex = store.getSelectedOptionIndex();
   const startIndex = isRepeatedChar ? currentIndex + 1 : Math.max(currentIndex, 0);
 
-  for (let i = 0; i < items.length; i += 1) {
-    const index = (startIndex + i) % items.length;
-    const item = items[index];
-    const itemText = (item.textContent || '').trim().toLowerCase();
+  for (let i = 0; i < count; i += 1) {
+    const index = (startIndex + i) % count;
+    const itemText = getLabel(index).trim().toLowerCase();
     const strippedText = itemText.replace(LEADING_NON_ALPHANUMERIC, '');
 
     if (
-      !item.hasAttribute('data-combobox-disabled') &&
+      !isOptionDisabled(index) &&
       (itemText.startsWith(search) || strippedText.startsWith(search))
     ) {
       store.selectOption(index);

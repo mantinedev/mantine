@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
 import { useId } from '@mantine/hooks';
 import {
   BoxProps,
@@ -201,6 +201,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     floatingHeight,
     scrollBehavior,
@@ -280,8 +281,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     labelProps,
     inputWrapperOrder,
   });
-  const parsedData = getParsedComboboxData(data);
-  const optionsLockup = getOptionsLockup(parsedData);
+  const parsedData = useMemo(() => getParsedComboboxData(data), [data]);
+  const optionsLockup = useMemo(() => getOptionsLockup(parsedData), [parsedData]);
 
   const store = useController(
     useMultiSelect<Primitive>,
@@ -461,7 +462,11 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     />
   );
 
-  const filteredData = filterPickedValues({ data: parsedData, value: _value });
+  const filteredData = useMemo(
+    () =>
+      hidePickedOptions ? filterPickedValues({ data: parsedData, value: _value }) : parsedData,
+    [parsedData, _value, hidePickedOptions]
+  );
   const _clearable = clearable && _value.length > 0 && !disabled && !readOnly;
 
   return (
@@ -640,13 +645,14 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
         </Combobox.DropdownTarget>
 
         <OptionsDropdown
-          data={hidePickedOptions ? filteredData : parsedData}
+          data={filteredData}
           hidden={readOnly || disabled}
           filter={filter as OptionsFilter<Primitive> | undefined}
           search={_searchValue}
           limit={limit}
           hiddenWhenEmpty={!nothingFoundMessage}
           withScrollArea={withScrollArea}
+          virtualizer={virtualizer}
           maxDropdownHeight={maxDropdownHeight}
           filterOptions={searchable}
           value={_value}

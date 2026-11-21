@@ -160,6 +160,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     floatingHeight,
     scrollBehavior,
@@ -417,6 +418,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
           limit={limit}
           hiddenWhenEmpty={!nothingFoundMessage}
           withScrollArea={withScrollArea}
+          virtualizer={virtualizer}
           maxDropdownHeight={maxDropdownHeight}
           filterOptions={!!searchable && selectedOption?.label !== search}
           value={_value}

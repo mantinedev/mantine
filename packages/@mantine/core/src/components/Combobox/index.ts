@@ -39,6 +39,7 @@ export type {
   ComboboxParsedItemGroup,
   ComboboxRenderPillInput,
   ComboboxStringGroupData,
+  ComboboxVirtualizerProps,
 } from './Combobox.types';
 export type { ComboboxChevronProps } from './ComboboxChevron/ComboboxChevron';
 export type { ComboboxClearButtonProps } from './ComboboxClearButton/ComboboxClearButton';

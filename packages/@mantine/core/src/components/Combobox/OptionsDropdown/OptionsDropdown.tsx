@@ -1,14 +1,23 @@
+import { useMemo } from 'react';
 import cx from 'clsx';
 import { Primitive } from '../../../core';
 import { CheckIcon } from '../../Checkbox';
 import { ScrollArea, ScrollAreaProps } from '../../ScrollArea/ScrollArea';
+import { VisuallyHidden } from '../../VisuallyHidden';
 import { Combobox } from '../Combobox';
 import { useComboboxContext } from '../Combobox.context';
-import { ComboboxItem, ComboboxLikeRenderOptionInput, ComboboxParsedItem } from '../Combobox.types';
+import {
+  ComboboxItem,
+  ComboboxLikeRenderOptionInput,
+  ComboboxParsedItem,
+  ComboboxVirtualizerProps,
+} from '../Combobox.types';
+import type { VirtualOption } from '../use-combobox/virtual-options';
 import { defaultOptionsFilter, FilterOptionsInput } from './default-options-filter';
 import { isEmptyComboboxData } from './is-empty-combobox-data';
 import { isOptionsGroup } from './is-options-group';
 import { validateOptions } from './validate-options';
+import { VirtualDropdown, type VirtualRowProps } from './VirtualDropdown';
 import classes from '../Combobox.module.css';
 
 export type OptionsFilter<Value extends Primitive = string> = (
@@ -23,6 +32,7 @@ export interface OptionsGroup {
 export type OptionsData = (ComboboxItem<Primitive> | OptionsGroup)[];
 
 interface OptionProps {
+  virtualProps?: VirtualRowProps;
   data: ComboboxItem<Primitive> | OptionsGroup;
   withCheckIcon?: boolean;
   withAlignedLabels?: boolean;
@@ -37,6 +47,7 @@ function isValueChecked(value: Primitive | Primitive[] | undefined | null, optio
 }
 
 function Option({
+  virtualProps,
   data,
   withCheckIcon,
   withAlignedLabels,
@@ -65,6 +76,7 @@ function Option({
 
     return (
       <Combobox.Option
+        {...virtualProps}
         value={data.value}
         disabled={data.disabled}
         className={cx({ [classes.optionsDropdownOption]: !unstyled })}
@@ -97,6 +109,8 @@ function Option({
 }
 
 export interface OptionsDropdownProps {
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+  beforeOptions?: React.ReactNode;
   data: OptionsData;
   filter: OptionsFilter<Primitive> | undefined;
   search: string | undefined;
@@ -122,6 +136,8 @@ export interface OptionsDropdownProps {
 }
 
 export function OptionsDropdown({
+  virtualizer,
+  beforeOptions,
   data,
   hidden,
   hiddenWhenEmpty,
@@ -145,43 +161,35 @@ export function OptionsDropdown({
   multiple,
 }: OptionsDropdownProps) {
   const ctx = useComboboxContext();
-  validateOptions(data);
-
-  const shouldFilter = typeof search === 'string';
-  const filteredData = shouldFilter
-    ? (filter || defaultOptionsFilter)({
-        options: data,
-        search: filterOptions ? search : '',
-        limit: limit ?? Infinity,
-      })
-    : data;
+  const filteredData = useMemo(() => {
+    validateOptions(data);
+    return typeof search === 'string'
+      ? (filter || defaultOptionsFilter)({
+          options: data,
+          search: filterOptions ? search : '',
+          limit: limit ?? Infinity,
+        })
+      : data;
+  }, [data, filter, search, filterOptions, limit]);
   const isEmpty = isEmptyComboboxData(filteredData);
 
-  const options = filteredData.map((item, index) => (
-    <Option
-      data={item}
-      key={
-        isOptionsGroup(item)
-          ? `group-${typeof item.group === 'string' ? item.group : index}`
-          : `${item.value}`
-      }
-      withCheckIcon={withCheckIcon}
-      withAlignedLabels={withAlignedLabels}
-      value={value}
-      checkIconPosition={checkIconPosition}
-      unstyled={unstyled}
-      renderOption={renderOption}
-    />
-  ));
-
-  return (
+  const optionProps = {
+    withCheckIcon,
+    withAlignedLabels,
+    value,
+    checkIconPosition,
+    unstyled,
+    renderOption,
+  };
+  const dropdown = (options: React.ReactNode) => (
     <Combobox.Dropdown hidden={hidden || (hiddenWhenEmpty && isEmpty)} data-composed>
+      {beforeOptions}
       <Combobox.Options
         labelledBy={labelId}
         aria-label={ariaLabel}
         aria-multiselectable={multiple || undefined}
       >
-        {withScrollArea ? (
+        {withScrollArea && !virtualizer ? (
           <ScrollArea.Autosize
             mah={
               (floatingHeight ?? ctx.floatingHeight) === 'viewport'
@@ -201,5 +209,86 @@ export function OptionsDropdown({
         {isEmpty && nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
       </Combobox.Options>
     </Combobox.Dropdown>
+  );
+
+  if (virtualizer) {
+    const checkedValues = Array.isArray(value) ? new Set(value) : null;
+    const rows: (
+      | (VirtualOption & { data: ComboboxItem<Primitive>; groupLabel?: React.ReactNode })
+      | { group: React.ReactNode }
+    )[] = [];
+    const addOption = (item: ComboboxItem<Primitive>, groupLabel?: React.ReactNode) => {
+      rows.push({
+        value: item.value,
+        label: item.label,
+        disabled: item.disabled,
+        active: checkedValues ? checkedValues.has(item.value) : value === item.value,
+        data: item,
+        groupLabel,
+      });
+    };
+    filteredData.forEach((item) => {
+      if (isOptionsGroup(item)) {
+        if (item.items.length > 0) {
+          rows.push({ group: item.group });
+          item.items.forEach((option) => addOption(option, item.group));
+        }
+      } else {
+        addOption(item);
+      }
+    });
+    return (
+      <VirtualDropdown
+        rows={rows}
+        virtualizer={virtualizer}
+        renderRow={(index, virtualProps) => {
+          const row = rows[index];
+          if ('group' in row) {
+            return (
+              <div {...ctx.getStyles('groupLabel')} aria-hidden>
+                {row.group}
+              </div>
+            );
+          }
+          const option = (
+            <Option
+              key={`${row.value}`}
+              {...optionProps}
+              data={row.data}
+              virtualProps={virtualProps}
+            />
+          );
+          if (row.groupLabel == null) {
+            return option;
+          }
+          return typeof row.groupLabel === 'string' ? (
+            <div role="group" aria-label={row.groupLabel}>
+              {option}
+            </div>
+          ) : (
+            <div role="group" aria-labelledby={`${virtualProps.id}-group`}>
+              <VisuallyHidden id={`${virtualProps.id}-group`}>{row.groupLabel}</VisuallyHidden>
+              {option}
+            </div>
+          );
+        }}
+      >
+        {dropdown}
+      </VirtualDropdown>
+    );
+  }
+
+  return dropdown(
+    filteredData.map((item, index) => (
+      <Option
+        {...optionProps}
+        data={item}
+        key={
+          isOptionsGroup(item)
+            ? `group-${typeof item.group === 'string' ? item.group : index}`
+            : `${item.value}`
+        }
+      />
+    ))
   );
 }

@@ -11,6 +11,7 @@ import {
 } from '../../../core';
 import { useComboboxContext } from '../Combobox.context';
 import { isVirtualizedComboboxStore } from '../use-combobox/use-virtualized-combobox';
+import { virtualOptions } from '../use-combobox/virtual-options';
 import classes from '../Combobox.module.css';
 
 export type ComboboxOptionStylesNames = 'option';
@@ -63,7 +64,7 @@ export const ComboboxOption = factory<ComboboxOptionFactory>((_props) => {
 
   useEffect(
     () => () => {
-      if (isVirtualizedComboboxStore(store)) {
+      if (isVirtualizedComboboxStore(store) || virtualOptions.has(store.targetRef)) {
         return;
       }
 

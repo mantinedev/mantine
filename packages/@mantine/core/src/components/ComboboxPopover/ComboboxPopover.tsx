@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import cx from 'clsx';
 import { useId, useUncontrolled } from '@mantine/hooks';
 import {
   Factory,
@@ -9,7 +8,6 @@ import {
   useProps,
   useResolvedStylesApi,
 } from '../../core';
-import { CheckIcon } from '../Checkbox';
 import {
   Combobox,
   ComboboxData,
@@ -17,186 +15,17 @@ import {
   ComboboxLikeRenderOptionInput,
   ComboboxLikeStylesNames,
   ComboboxProps,
-  defaultOptionsFilter,
+  ComboboxVirtualizerProps,
   getOptionsLockup,
   getParsedComboboxData,
-  isOptionsGroup,
   OptionsDropdown,
   OptionsFilter,
   useCombobox,
 } from '../Combobox';
-import { ComboboxParsedItem } from '../Combobox/Combobox.types';
-import { isEmptyComboboxData } from '../Combobox/OptionsDropdown/is-empty-combobox-data';
-import { ScrollArea, ScrollAreaProps } from '../ScrollArea';
+import { ScrollAreaProps } from '../ScrollArea';
 import { ComboboxPopoverContext } from './ComboboxPopover.context';
 import { ComboboxPopoverValue } from './ComboboxPopover.types';
 import { ComboboxPopoverTarget } from './ComboboxPopoverTarget';
-import comboboxClasses from '../Combobox/Combobox.module.css';
-
-function isValueChecked(value: Primitive | Primitive[] | undefined | null, optionValue: Primitive) {
-  return Array.isArray(value) ? value.includes(optionValue) : value === optionValue;
-}
-
-interface OptionProps {
-  data: ComboboxParsedItem<Primitive>;
-  withCheckIcon?: boolean;
-  withAlignedLabels?: boolean;
-  value?: Primitive | Primitive[] | null;
-  checkIconPosition?: 'left' | 'right';
-  unstyled: boolean | undefined;
-  renderOption?: (input: ComboboxLikeRenderOptionInput<any>) => React.ReactNode;
-}
-
-function Option({
-  data,
-  withCheckIcon,
-  withAlignedLabels,
-  value,
-  checkIconPosition,
-  unstyled,
-  renderOption,
-}: OptionProps) {
-  if (isOptionsGroup(data)) {
-    const options = data.items.map((item) => (
-      <Option
-        data={item}
-        value={value}
-        key={`${item.value}`}
-        unstyled={unstyled}
-        withCheckIcon={withCheckIcon}
-        withAlignedLabels={withAlignedLabels}
-        checkIconPosition={checkIconPosition}
-        renderOption={renderOption}
-      />
-    ));
-    return <Combobox.Group label={data.group}>{options}</Combobox.Group>;
-  }
-
-  const checked = isValueChecked(value, data.value);
-  const check =
-    withCheckIcon &&
-    (checked ? (
-      <CheckIcon className={comboboxClasses.optionsDropdownCheckIcon} />
-    ) : withAlignedLabels ? (
-      <div className={comboboxClasses.optionsDropdownCheckPlaceholder} />
-    ) : null);
-
-  const defaultContent = (
-    <>
-      {checkIconPosition === 'left' && check}
-      <span>{data.label}</span>
-      {checkIconPosition === 'right' && check}
-    </>
-  );
-
-  return (
-    <Combobox.Option
-      value={data.value}
-      disabled={data.disabled}
-      className={cx({ [comboboxClasses.optionsDropdownOption]: !unstyled })}
-      data-reverse={checkIconPosition === 'right' || undefined}
-      data-checked={checked || undefined}
-      aria-selected={checked}
-      active={checked}
-    >
-      {typeof renderOption === 'function'
-        ? renderOption({ option: data, checked })
-        : defaultContent}
-    </Combobox.Option>
-  );
-}
-
-interface SearchableDropdownProps {
-  data: ComboboxParsedItem<Primitive>[];
-  filter: OptionsFilter<Primitive> | undefined;
-  search: string;
-  limit: number | undefined;
-  nothingFoundMessage: React.ReactNode | undefined;
-  withScrollArea: boolean | undefined;
-  maxDropdownHeight: number | string | undefined;
-  value: Primitive | Primitive[] | null;
-  checkIconPosition: 'left' | 'right' | undefined;
-  withCheckIcon: boolean | undefined;
-  withAlignedLabels: boolean | undefined;
-  unstyled: boolean | undefined;
-  renderOption?: (input: ComboboxLikeRenderOptionInput<any>) => React.ReactNode;
-  scrollAreaProps: ScrollAreaProps | undefined;
-  labelId: string | undefined;
-  'aria-label': string | undefined;
-  multiple: boolean | undefined;
-  onSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-}
-
-function SearchableDropdown({
-  data,
-  filter,
-  search,
-  limit,
-  nothingFoundMessage,
-  withScrollArea = true,
-  maxDropdownHeight,
-  value,
-  checkIconPosition,
-  withCheckIcon = false,
-  withAlignedLabels = false,
-  unstyled,
-  renderOption,
-  scrollAreaProps,
-  labelId,
-  'aria-label': ariaLabel,
-  multiple,
-  onSearchChange,
-}: SearchableDropdownProps) {
-  const filteredData = (filter || defaultOptionsFilter)({
-    options: data,
-    search,
-    limit: limit ?? Infinity,
-  });
-  const isEmpty = isEmptyComboboxData(filteredData);
-
-  const options = filteredData.map((item, index) => (
-    <Option
-      data={item}
-      key={
-        isOptionsGroup(item)
-          ? `group-${typeof item.group === 'string' ? item.group : index}`
-          : `${item.value}`
-      }
-      withCheckIcon={withCheckIcon}
-      withAlignedLabels={withAlignedLabels}
-      value={value}
-      checkIconPosition={checkIconPosition}
-      unstyled={unstyled}
-      renderOption={renderOption}
-    />
-  ));
-
-  return (
-    <Combobox.Dropdown data-composed>
-      <Combobox.Search value={search} onChange={onSearchChange} placeholder="Search..." />
-      <Combobox.Options
-        labelledBy={ariaLabel ? undefined : labelId}
-        aria-label={ariaLabel}
-        aria-multiselectable={multiple || undefined}
-      >
-        {withScrollArea ? (
-          <ScrollArea.Autosize
-            mah={maxDropdownHeight ?? 220}
-            type="scroll"
-            scrollbarSize="var(--combobox-padding)"
-            offsetScrollbars="y"
-            {...scrollAreaProps}
-          >
-            {options}
-          </ScrollArea.Autosize>
-        ) : (
-          options
-        )}
-        {isEmpty && nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
-      </Combobox.Options>
-    </Combobox.Dropdown>
-  );
-}
 
 export type ComboboxPopoverStylesNames = ComboboxLikeStylesNames | 'search';
 
@@ -248,6 +77,9 @@ export interface ComboboxPopoverProps<
 
   /** Determines whether the options should be wrapped with ScrollArea.AutoSize @default true */
   withScrollArea?: boolean;
+
+  /** Component that renders visible rows and manages scrolling in place of the dropdown ScrollArea @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
 
   /** max-height of the dropdown @default 220 @category appearance */
   maxDropdownHeight?: number | string;
@@ -348,6 +180,7 @@ export const ComboboxPopover = genericFactory<ComboboxPopoverFactory>((_props) =
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     selectFirstOptionOnDropdownOpen,
     withCheckIcon,
@@ -462,52 +295,37 @@ export const ComboboxPopover = genericFactory<ComboboxPopoverFactory>((_props) =
           {...others}
         >
           {children}
-          {searchable ? (
-            <SearchableDropdown
-              data={parsedData as any}
-              filter={filter as OptionsFilter<Primitive> | undefined}
-              search={_searchValue}
-              limit={limit}
-              nothingFoundMessage={nothingFoundMessage}
-              withScrollArea={withScrollArea}
-              maxDropdownHeight={maxDropdownHeight}
-              value={_value}
-              checkIconPosition={checkIconPosition}
-              withCheckIcon={withCheckIcon}
-              withAlignedLabels={withAlignedLabels}
-              unstyled={unstyled}
-              renderOption={renderOption}
-              scrollAreaProps={scrollAreaProps}
-              labelId={targetId}
-              aria-label={ariaLabel}
-              multiple={multiple}
-              onSearchChange={(event) => {
-                handleSearchChange(event.currentTarget.value);
-              }}
-            />
-          ) : (
-            <OptionsDropdown
-              data={parsedData as any}
-              filter={filter as OptionsFilter<Primitive> | undefined}
-              search={undefined}
-              limit={limit}
-              hiddenWhenEmpty={!nothingFoundMessage}
-              withScrollArea={withScrollArea}
-              maxDropdownHeight={maxDropdownHeight}
-              filterOptions={false}
-              value={_value}
-              checkIconPosition={checkIconPosition}
-              withCheckIcon={withCheckIcon}
-              withAlignedLabels={withAlignedLabels}
-              nothingFoundMessage={nothingFoundMessage}
-              unstyled={unstyled}
-              renderOption={renderOption}
-              scrollAreaProps={scrollAreaProps}
-              labelId={ariaLabel ? undefined : targetId}
-              aria-label={ariaLabel}
-              multiple={multiple}
-            />
-          )}
+          <OptionsDropdown
+            data={parsedData as any}
+            filter={filter as OptionsFilter<Primitive> | undefined}
+            virtualizer={virtualizer}
+            beforeOptions={
+              searchable && (
+                <Combobox.Search
+                  value={_searchValue}
+                  onChange={(event) => handleSearchChange(event.currentTarget.value)}
+                  placeholder="Search..."
+                />
+              )
+            }
+            search={searchable ? _searchValue : undefined}
+            limit={limit}
+            hiddenWhenEmpty={!searchable && !nothingFoundMessage}
+            withScrollArea={withScrollArea}
+            maxDropdownHeight={maxDropdownHeight}
+            filterOptions={searchable}
+            value={_value}
+            checkIconPosition={checkIconPosition}
+            withCheckIcon={withCheckIcon}
+            withAlignedLabels={withAlignedLabels}
+            nothingFoundMessage={nothingFoundMessage}
+            unstyled={unstyled}
+            renderOption={renderOption}
+            scrollAreaProps={scrollAreaProps}
+            labelId={ariaLabel ? undefined : targetId}
+            aria-label={ariaLabel}
+            multiple={multiple}
+          />
         </Combobox>
       </ComboboxPopoverContext.Provider>
       <Combobox.HiddenInput

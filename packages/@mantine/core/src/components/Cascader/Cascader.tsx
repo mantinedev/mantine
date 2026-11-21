@@ -15,9 +15,16 @@ import {
   useStyles,
 } from '../../core';
 import { CheckIcon } from '../Checkbox/CheckIcon';
-import { Combobox, ComboboxLikeStylesNames, ComboboxProps, useCombobox } from '../Combobox';
+import {
+  Combobox,
+  ComboboxLikeStylesNames,
+  ComboboxProps,
+  ComboboxVirtualizerProps,
+  useCombobox,
+} from '../Combobox';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -162,6 +169,9 @@ export interface CascaderProps
   /** Max height of a column before it becomes scrollable @default 260 @category appearance */
   maxDropdownHeight?: number | string;
 
+  /** Component that virtualizes search results and the flat list shown when `withColumns` is false @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+
   /** Message displayed when there are no options or search results @category appearance */
   nothingFoundMessage?: React.ReactNode;
 
@@ -294,6 +304,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     previousLevelsControlLabel,
     nextLevelsControlLabel,
     maxDropdownHeight,
+    virtualizer,
     nothingFoundMessage,
     clearable,
     clearSectionMode,
@@ -554,46 +565,43 @@ export const Cascader = factory<CascaderFactory>((_props) => {
 
   const hasOptions = showFlatList ? flatListItems.length > 0 : data.length > 0;
 
-  const dropdown = (
+  const renderFlatRow = (index: number, virtualProps?: VirtualRowProps) => {
+    const flatPath = flatListItems[index];
+    const pathKey = JSON.stringify(flatPath.path);
+    const active = valueKey !== null && pathKey === valueKey;
+    return (
+      <Combobox.Option
+        {...virtualProps}
+        key={pathKey}
+        value={`${index}`}
+        active={active}
+        disabled={flatPath.disabled}
+      >
+        <span {...getStyles('flatOption')}>
+          {active && withCheckIcon && checkIconPosition === 'left' && (
+            <CheckIcon {...getStyles('columnOptionCheck')} />
+          )}
+          <span {...getStyles('columnOptionLabel')}>
+            {renderSearchOption
+              ? renderSearchOption(_searchValue, flatPath.options)
+              : defaultRenderSearchOption(flatPath.options, separator)}
+          </span>
+          {active && withCheckIcon && checkIconPosition !== 'left' && (
+            <CheckIcon {...getStyles('columnOptionCheck')} />
+          )}
+        </span>
+      </Combobox.Option>
+    );
+  };
+
+  const renderDropdown = (options?: React.ReactNode) => (
     <Combobox.Dropdown
       hidden={readOnly || disabled || (!hasOptions && !nothingFoundMessage)}
       style={showFlatList ? undefined : { padding: 0 }}
     >
       {showFlatList ? (
         <Combobox.Options aria-label={typeof label === 'string' ? label : undefined}>
-          <PopoverScrollArea
-            mah={maxDropdownHeight}
-            scrollbarSize="var(--combobox-padding)"
-            {...scrollAreaProps}
-            offsetScrollbars={scrollAreaProps?.offsetScrollbars !== false}
-          >
-            {flatListItems.map((flatPath, index) => {
-              const pathKey = JSON.stringify(flatPath.path);
-              const active = valueKey !== null && pathKey === valueKey;
-              return (
-                <Combobox.Option
-                  key={pathKey}
-                  value={`${index}`}
-                  active={active}
-                  disabled={flatPath.disabled}
-                >
-                  <span {...getStyles('flatOption')}>
-                    {active && withCheckIcon && checkIconPosition === 'left' && (
-                      <CheckIcon {...getStyles('columnOptionCheck')} />
-                    )}
-                    <span {...getStyles('columnOptionLabel')}>
-                      {renderSearchOption
-                        ? renderSearchOption(_searchValue, flatPath.options)
-                        : defaultRenderSearchOption(flatPath.options, separator)}
-                    </span>
-                    {active && withCheckIcon && checkIconPosition !== 'left' && (
-                      <CheckIcon {...getStyles('columnOptionCheck')} />
-                    )}
-                  </span>
-                </Combobox.Option>
-              );
-            })}
-          </PopoverScrollArea>
+          {options}
           {flatListItems.length === 0 && nothingFoundMessage && (
             <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
           )}
@@ -633,6 +641,36 @@ export const Cascader = factory<CascaderFactory>((_props) => {
       )}
     </Combobox.Dropdown>
   );
+
+  const dropdown =
+    showFlatList && virtualizer ? (
+      <VirtualDropdown
+        virtualizer={virtualizer}
+        rows={flatListItems.map((item, index) => ({
+          value: `${index}`,
+          optionKey: JSON.stringify(item.path),
+          label: item.options.map(getCascaderOptionText).join(separatorString),
+          disabled: item.disabled,
+          active: JSON.stringify(item.path) === valueKey,
+        }))}
+        renderRow={renderFlatRow}
+      >
+        {renderDropdown}
+      </VirtualDropdown>
+    ) : (
+      renderDropdown(
+        showFlatList && (
+          <PopoverScrollArea
+            mah={maxDropdownHeight}
+            scrollbarSize="var(--combobox-padding)"
+            {...scrollAreaProps}
+            offsetScrollbars={scrollAreaProps?.offsetScrollbars !== false}
+          >
+            {flatListItems.map((_, index) => renderFlatRow(index))}
+          </PopoverScrollArea>
+        )
+      )
+    );
 
   return (
     <>
