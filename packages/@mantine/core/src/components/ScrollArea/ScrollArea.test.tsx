@@ -496,6 +496,21 @@ describe('@mantine/core/ScrollArea', () => {
     expect(viewport).toHaveAttribute('dir', 'rtl');
     expect(viewport).toHaveAttribute('data-fade-left');
     expect(viewport).not.toHaveAttribute('data-fade-right');
+
+    rerender(
+      <>
+        <ScrollArea
+          dir="rtl"
+          viewportProps={{ style: { direction: 'ltr' } }}
+          scrollFade="x"
+          w={200}
+        >
+          <div style={{ width: 500 }}>Content</div>
+        </ScrollArea>
+      </>
+    );
+    expect(viewport).not.toHaveAttribute('data-fade-left');
+    expect(viewport).toHaveAttribute('data-fade-right');
   });
 
   it('reuses the 0.8px sub-pixel tolerance so the end fade clears at the real bottom', () => {
