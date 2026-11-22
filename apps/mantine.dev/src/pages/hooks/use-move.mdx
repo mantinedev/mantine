@@ -88,6 +88,8 @@ interface UseMovePosition {
 }
 
 interface UseMoveHandlers {
+  /** Return false to let the target handle the gesture instead of starting a drag */
+  shouldStart?: (event: MouseEvent | TouchEvent) => boolean;
   onScrubStart?: () => void;
   onScrubEnd?: () => void;
 }

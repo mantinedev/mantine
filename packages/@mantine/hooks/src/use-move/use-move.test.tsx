@@ -1,15 +1,18 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useMergedRef } from '../use-merged-ref/use-merged-ref';
 import { useMove, UseMoveHandlers, UseMovePosition } from './use-move';
 
 function TestComponent({
   onChange,
   handlers,
+  targetRef,
 }: {
   onChange: (position: UseMovePosition) => void;
   handlers: UseMoveHandlers;
+  targetRef?: React.Ref<HTMLDivElement>;
 }) {
-  const { ref, active } = useMove(onChange, handlers);
-  return <div ref={ref} data-testid="target" data-active={active} />;
+  const { ref, active } = useMove<HTMLDivElement>(onChange, handlers);
+  return <div ref={useMergedRef(ref, targetRef)} data-testid="target" data-active={active} />;
 }
 
 describe('@mantine/hooks/use-move', () => {
@@ -20,6 +23,72 @@ describe('@mantine/hooks/use-move', () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  it.each(['mousedown', 'touchstart'])('leaves a rejected %s gesture to the browser', (type) => {
+    const shouldStart = jest.fn().mockReturnValue(false);
+    const onChange = jest.fn();
+    const onScrubStart = jest.fn();
+    render(<TestComponent onChange={onChange} handlers={{ shouldStart, onScrubStart }} />);
+    const target = screen.getByTestId('target');
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    const point = { clientX: 25, clientY: 50 };
+    const start = () =>
+      type === 'mousedown'
+        ? fireEvent.mouseDown(target, point)
+        : fireEvent.touchStart(target, { changedTouches: [point], cancelable: true });
+
+    expect(start()).toBe(true);
+    expect(shouldStart.mock.calls[0][0]).toMatchObject({ type, target });
+    expect(fireEvent.touchMove(document.body, { changedTouches: [point], cancelable: true })).toBe(
+      true
+    );
+    act(() => jest.advanceTimersByTime(20));
+    expect(target).toHaveAttribute('data-active', 'false');
+    expect(onScrubStart).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+
+    shouldStart.mockReturnValue(true);
+    expect(start()).toBe(false);
+    act(() => jest.advanceTimersByTime(20));
+    expect(target).toHaveAttribute('data-active', 'true');
+    expect(onChange).toHaveBeenLastCalledWith({ x: 0.25, y: 0.5 });
+  });
+
+  it('uses the newly committed change handler during an existing gesture', () => {
+    const initial = jest.fn();
+    const latest = jest.fn();
+    const { rerender } = render(<TestComponent onChange={initial} handlers={{}} />);
+    const target = screen.getByTestId('target');
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    fireEvent.mouseDown(target, { clientX: 10, clientY: 20 });
+    act(() => jest.advanceTimersByTime(20));
+    expect(initial).toHaveBeenLastCalledWith({ x: 0.1, y: 0.2 });
+
+    rerender(<TestComponent onChange={latest} handlers={{}} />);
+    fireEvent.mouseMove(document, { clientX: 70, clientY: 90 });
+    act(() => jest.advanceTimersByTime(20));
+    fireEvent.mouseUp(document);
+    expect(latest).toHaveBeenLastCalledWith({ x: 0.7, y: 0.9 });
+    expect(initial).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the active document listener after a forwarded ref change and unmount', () => {
+    const onChange = jest.fn();
+    const { unmount, rerender } = render(<TestComponent onChange={onChange} handlers={{}} />);
+    const target = screen.getByTestId('target');
+    const touch = { clientX: 40, clientY: 20 };
+    fireEvent.touchStart(target, { changedTouches: [touch] });
+    const nextRef = jest.fn();
+    rerender(<TestComponent onChange={onChange} handlers={{}} targetRef={nextRef} />);
+    expect(nextRef).toHaveBeenCalledWith(target);
+    unmount();
+    const canScroll = fireEvent.touchMove(document.body, {
+      cancelable: true,
+      changedTouches: [touch],
+    });
+    fireEvent.touchEnd(document);
+    expect(canScroll).toBe(true);
   });
 
   it.each(['touchend', 'touchcancel'])('ends scrubbing on %s and allows another drag', (event) => {
