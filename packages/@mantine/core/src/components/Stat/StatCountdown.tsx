@@ -7,8 +7,8 @@ import {
   Factory,
   StylesApiProps,
   useProps,
-  useStyles,
 } from '../../core';
+import { useStylesWithThemeProps } from '../../core/styles-api/use-styles/use-styles';
 import { formatCountdown, hasFractionToken } from './format-countdown';
 import {
   StatLayout,
@@ -88,10 +88,25 @@ export const StatCountdown = factory<StatCountdownFactory>((_props) => {
     ...others
   } = props;
 
-  const getStyles = useStyles<StatCountdownFactory>({
+  const getStyles = useStylesWithThemeProps<StatCountdownFactory>({
     name: ['Stat', 'StatCountdown'],
     classes,
     props,
+    themeProps: {
+      Stat: {
+        ...others,
+        label,
+        prefix,
+        suffix,
+        color,
+        icon,
+        value: typeof value === 'number' ? value : undefined,
+        className,
+        style,
+        unstyled,
+        attributes,
+      } satisfies StatProps,
+    },
     className,
     style,
     classNames,

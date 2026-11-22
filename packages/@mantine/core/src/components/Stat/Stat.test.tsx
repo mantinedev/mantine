@@ -483,9 +483,19 @@ describe('@mantine/core/Stat.Countdown', () => {
       components: {
         Stat: Stat.extend({
           defaultProps: { diff: 10 },
-          classNames: { value: 'base-value' },
-          styles: { value: { fontStyle: 'italic' } },
-          vars: () => ({ root: { '--stat-gap': '9px' } }),
+          classNames: (_, props) => ({ value: props.value === undefined ? 'base-value' : '' }),
+          styles: (_, { value }) => ({
+            value: {
+              fontStyle: typeof value !== 'number' && !value?.trim() ? 'italic' : 'normal',
+              fontWeight: 300,
+            },
+          }),
+          vars: (_, props) => ({
+            root: {
+              '--stat-gap': '9px',
+              '--stat-icon-size': props.value === undefined ? '22px' : '12px',
+            },
+          }),
         }),
         StatCountdown: Stat.Countdown.extend({
           defaultProps: { format: 'ss' },
@@ -519,26 +529,73 @@ describe('@mantine/core/Stat.Countdown', () => {
     expect(container.querySelector('.mantine-Stat-root')).toHaveStyle({
       '--stat-gap': '11px',
       '--stat-value-fz': '19px',
+      '--stat-icon-size': '22px',
     });
   });
 
   it('passes the countdown theme styles and props to the configured styles transform', () => {
     const target = new Date(Date.now() + 5000);
-    const styles = () => ({ value: { fontWeight: 600 } });
+    const base = () => ({ value: { fontWeight: 300 } });
+    const countdown = () => ({ value: { fontWeight: 600 } });
+    const local = () => ({ value: { fontWeight: 700 } });
     const { container } = render(
       <MantineProvider
-        theme={{ components: { StatCountdown: Stat.Countdown.extend({ styles }) } }}
+        theme={{
+          components: {
+            Stat: Stat.extend({ styles: base }),
+            StatCountdown: Stat.Countdown.extend({ styles: countdown }),
+          },
+        }}
         stylesTransform={{
           styles:
             () =>
-            (input, { props }): Record<string, string> =>
-              input === styles && props.value === target ? { value: 'transformed-countdown' } : {},
+            (input, { props }): Record<string, string> => {
+              if (input === base && props.value === undefined) {
+                return { value: 'transformed-base' };
+              }
+              if (props.value === target && props.format === 'ss') {
+                if (input === countdown) {
+                  return { value: 'transformed-countdown' };
+                }
+                if (input === local) {
+                  return { value: 'transformed-local' };
+                }
+              }
+              return {};
+            },
         }}
       >
-        <Stat.Countdown value={target} />
+        <Stat.Countdown value={target} format="ss" styles={local} />
       </MantineProvider>
     );
-    expect(container.querySelector('.mantine-Stat-value')).toHaveClass('transformed-countdown');
+    expect(container.querySelector('.mantine-Stat-value')).toHaveClass(
+      'transformed-base',
+      'transformed-countdown',
+      'transformed-local'
+    );
+  });
+
+  it('preserves compatible values and display props for inherited Stat theme styles', () => {
+    const target = Date.now() + 5000;
+    const { container } = render(
+      <MantineProvider
+        theme={{
+          components: {
+            Stat: Stat.extend({
+              styles: (_, props) => ({
+                root: {
+                  color:
+                    props.value === target && props.label === 'Remaining' ? props.color : 'black',
+                },
+              }),
+            }),
+          },
+        }}
+      >
+        <Stat.Countdown value={target} label="Remaining" color="red" />
+      </MantineProvider>
+    );
+    expect(container.querySelector('.mantine-Stat-root')).toHaveStyle({ color: 'rgb(255, 0, 0)' });
   });
 
   it('ticks down and fires onFinish once when the target is reached', () => {
