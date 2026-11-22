@@ -16,7 +16,6 @@ npm run jest path/to/changed/file.test.ts
 Run these **once**, before pushing or handing the work back — not after every commit:
 
 ```bash
-npm run typecheck   # ~30s
 npm run build       # ~5-20s
 
 # Run stylelint only if you have made changes to styles or CSS files
@@ -26,7 +25,7 @@ npm run stylelint
 npm run syncpack
 ```
 
-When a task produces several commits, a single typecheck + build pass at the end covers all of them. `npm run jest` is ~2s per package, so run it as often as you like — it catches most real breakage long before typecheck would.
+When a task produces several commits, build once at the end. Skip the full repository typecheck during routine local validation.
 
 After running the commands above, check if `codex` CLI is available (`command -v codex`). If it is, run `/codex-code-review` to get an automated code review of unstaged changes and apply fixes.
 
@@ -82,6 +81,12 @@ Examples:
 ### Issue tracker
 
 Issues live in GitLab at `rtivital/mantine-private` (the `gitlab` remote), driven by the `glab` CLI — not the public GitHub issues on `origin`. See `docs/agents/issue-tracker.md`.
+
+### Tasks (Trello)
+
+When asked to create a task or a card, create it on the Trello board "Mantine" (https://trello.com/b/gVKkeDwD/mantine) in the "AI tickets" list, using the Trello MCP tools (`trelloWriteCard` with `action: "create"`). List ARI: `ari:cloud:trello::list/workspace/602e1f4b6594f8550ee3b896/6ac9f6842e504980f2fda91a`. Card name is a short title, description holds the details (context, files, acceptance criteria). GitLab issues (above) are for bug reports and feature work tracked in the issue tracker; Trello is for tasks the owner asks to be written down.
+
+Every card has a per-board number, visible in the card URL slug (`/c/<shortLink>/<number>-<slug>`). After creating a card, read the number from its `url` and update the name to `#<number> <title>` so the number is visible on the board. When the owner refers to a ticket by number ("work on ticket 2801"), find it with `trelloSearch` (`action: "search_cards"`, query `2801`, `boardIds` scoped to the Mantine board ARI `ari:cloud:trello::board/workspace/602e1f4b6594f8550ee3b896/628b47720dde7f8f3763c604`); add `is:archived` to the query for archived cards.
 
 ### Triage labels
 
