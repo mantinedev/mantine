@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import { act, fireEvent } from '@testing-library/react';
 import { render, screen, tests } from '@mantine-tests/core';
 import { CompareSlider, CompareSliderProps, CompareSliderStylesNames } from './CompareSlider';
@@ -51,6 +52,36 @@ describe('@mantine/core/CompareSlider', () => {
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     expect(handle).toHaveAttribute('aria-valuenow', '50.25');
     expect(handle).toHaveAttribute('aria-valuetext', '50.25%');
+  });
+
+  it('announces a concise percentage without rounding the reported hover position', () => {
+    const onPositionChange = jest.fn();
+    render(
+      <CompareSlider
+        {...defaultProps}
+        data-testid="root"
+        changePositionOnHover
+        onPositionChange={onPositionChange}
+      />
+    );
+    const root = screen.getByTestId('root');
+    jest.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 100));
+    fireEvent.mouseMove(root, { clientX: 100, clientY: 50 });
+    const handle = screen.getByRole('slider');
+    expect(handle).toHaveAttribute('aria-valuetext', '33.33%');
+    expect(handle).toHaveAttribute('aria-valuenow', String((100 / 300) * 100));
+    expect(onPositionChange).toHaveBeenLastCalledWith((100 / 300) * 100);
+  });
+
+  it.each([
+    [0.1, 0.2, '0.3%'],
+    [50, 1e-7, '50.0000001%'],
+    [0, 1e-120, '1e-120%'],
+  ] as const)('announces the keyboard step from %s by %s', (start, step, text) => {
+    render(<CompareSlider {...defaultProps} defaultPosition={start} keyboardStep={step} />);
+    const handle = screen.getByRole('slider');
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(handle).toHaveAttribute('aria-valuetext', text);
   });
 
   it('makes only fully hidden layers inert and restores them when the divider moves', () => {
@@ -274,6 +305,26 @@ describe('@mantine/core/CompareSlider', () => {
       }
     }
   );
+
+  it('keeps a custom handle draggable when a ref is passed in attributes', () => {
+    const handleRef = createRef<HTMLDivElement>();
+    render(
+      <CompareSlider
+        {...defaultProps}
+        data-testid="root"
+        transition={200}
+        attributes={{ handle: { ref: handleRef } }}
+        handle={<button type="button">Grip</button>}
+      />
+    );
+    const root = screen.getByTestId('root');
+    expect(handleRef.current).toBe(screen.getByRole('slider'));
+    fireEvent.mouseDown(screen.getByText('Grip'));
+    expect(handleRef.current).toHaveFocus();
+    expect(root.style.getPropertyValue('--compare-transition-duration')).toBe('0ms');
+    fireEvent.mouseUp(document);
+    expect(root.style.getPropertyValue('--compare-transition-duration')).toBe('200ms');
+  });
 
   it('allows a programmatically focusable layer widget to handle its own pointer events', () => {
     render(

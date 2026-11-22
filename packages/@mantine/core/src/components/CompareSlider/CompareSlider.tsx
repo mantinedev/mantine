@@ -11,6 +11,7 @@ import {
   useProps,
   useStyles,
 } from '../../core';
+import { getPrecision } from '../Slider/utils/get-precision/get-precision';
 import { CompareSliderHandleIcon } from './CompareSliderHandleIcon';
 import classes from './CompareSlider.module.css';
 
@@ -45,7 +46,7 @@ export interface CompareSliderProps
   /** If set, the divider handle is displayed @default true */
   withHandle?: boolean;
 
-  /** If set, the divider position follows the pointer on hover, without requiring a drag @default false */
+  /** If set, the divider follows the pointer on hover, except over interactive content in either layer @default false */
   changePositionOnHover?: boolean;
 
   /** Arrow keys position increment/decrement in % @default 5 */
@@ -168,6 +169,8 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
 
   const transitionDuration = typeof transition === 'number' ? transition : transition ? 150 : 0;
   const applyTransition = !active && !changePositionOnHover;
+  const textPrecision = Math.max(2, getPrecision(keyboardStep!));
+  const textPosition = textPrecision === 100 ? _position : Number(_position.toFixed(textPrecision));
 
   const focusHandle = (event: React.MouseEvent | React.TouchEvent) => {
     if (shouldStart(event)) {
@@ -250,8 +253,8 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
 
       <div {...getStyles('divider')}>
         <div
-          ref={handleRef}
           {...getStyles('handle', { focusable: true })}
+          ref={useMergedRef(handleRef, attributes?.handle?.ref)}
           role="slider"
           tabIndex={disabled ? -1 : (tabIndex ?? 0)}
           aria-label={ariaLabel}
@@ -261,7 +264,7 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={_position}
-          aria-valuetext={`${_position}%`}
+          aria-valuetext={`${textPosition}%`}
           aria-disabled={disabled || undefined}
           data-hidden={!withHandle || undefined}
           data-custom={handle ? true : undefined}
