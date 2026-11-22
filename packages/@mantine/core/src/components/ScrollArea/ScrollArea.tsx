@@ -260,7 +260,8 @@ export const ScrollArea = factory<ScrollAreaFactory>((_props) => {
   }, []);
   const combinedViewportRef = useMergeRefs([viewportRef, localViewportRef, viewportCallbackRef]);
 
-  const { dir } = useDirection();
+  const { dir: contextDir } = useDirection();
+  const dir = viewportProps?.dir || props.dir || contextDir;
   const resolvedScrollFade = resolveScrollFadeAxis(scrollFade, scrollbars);
 
   const updateFadeState = () => {
@@ -293,8 +294,10 @@ export const ScrollArea = factory<ScrollAreaFactory>((_props) => {
     const distanceFromStart = Math.abs(scrollLeft);
     const contentHiddenBeforeStart = distanceFromStart > 0;
     const contentHiddenAfterEnd = maxScrollLeft - distanceFromStart > 0.8;
-    const contentHiddenLeft = dir === 'rtl' ? contentHiddenAfterEnd : contentHiddenBeforeStart;
-    const contentHiddenRight = dir === 'rtl' ? contentHiddenBeforeStart : contentHiddenAfterEnd;
+    const isRtl =
+      dir === 'rtl' || (fadeX && dir === 'auto' && getComputedStyle(element).direction === 'rtl');
+    const contentHiddenLeft = isRtl ? contentHiddenAfterEnd : contentHiddenBeforeStart;
+    const contentHiddenRight = isRtl ? contentHiddenBeforeStart : contentHiddenAfterEnd;
 
     setFadeAttribute(element, 'data-fade-left', fadeX && contentHiddenLeft);
     setFadeAttribute(element, 'data-fade-right', fadeX && contentHiddenRight);
