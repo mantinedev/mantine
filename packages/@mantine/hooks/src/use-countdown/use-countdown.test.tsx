@@ -442,6 +442,19 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(view.result.current.count).toBe(3000);
   });
 
+  it.each([1000, 3000])('stops dispatching when onTick unmounts a %i ms run', (countStart) => {
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const hook = renderHook(() =>
+      useCountdown({ countStart, autoStart: true, onTick, onComplete })
+    );
+    onTick.mockImplementationOnce(() => hook.unmount());
+
+    act(() => jest.advanceTimersByTime(3000));
+    expect(onTick.mock.calls).toEqual([[countStart - 1000]]);
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
   it('does not restart a finished countdown when Activity shows the tree again', () => {
     const onComplete = jest.fn();
     const view = renderInActivity({ countStart: 2000, autoStart: true, onComplete });
@@ -470,6 +483,32 @@ describe('@mantine/hooks/use-countdown', () => {
     act(() => jest.advanceTimersByTime(1000));
     expect(view.result.current.count).toBe(5000);
   });
+
+  it.each([
+    ['targetDate', 120_000, 20_500, 60_000],
+    ['countStart', 120_500, 20_000, 60_500],
+  ] as const)(
+    'restores the current %s grid value when Activity shows the tree between ticks',
+    (mode, shownCount, nextDelay, nextCount) => {
+      const onTick = jest.fn();
+      const duration = 300_500;
+      const options =
+        mode === 'targetDate' ? { targetDate: Date.now() + duration } : { countStart: duration };
+      const view = renderInActivity({ ...options, interval: 60_000, autoStart: true, onTick });
+
+      view.setMode('hidden');
+      act(() => jest.advanceTimersByTime(220_000));
+      view.setMode('visible');
+      expect(view.result.current.count).toBe(shownCount);
+      expect(view.result.current.running).toBe(true);
+
+      act(() => jest.advanceTimersByTime(nextDelay - 1));
+      expect(onTick).not.toHaveBeenCalled();
+      act(() => jest.advanceTimersByTime(1));
+      expect(onTick.mock.calls).toEqual([[nextCount]]);
+      expect(view.result.current.count).toBe(nextCount);
+    }
+  );
 
   it('treats an invalid targetDate as count 0 without running or completing', () => {
     const onComplete = jest.fn();

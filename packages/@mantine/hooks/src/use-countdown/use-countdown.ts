@@ -94,13 +94,16 @@ function getNextTickDelay({ now, end, startedAt, interval, alignToEnd }: TickGri
   return Math.max(0, Math.min(end - now, toNextGridLine));
 }
 
-function getGridRemaining({ now, end, startedAt, interval, alignToEnd }: TickGridInput) {
+function getGridRemaining(
+  { now, end, startedAt, interval, alignToEnd }: TickGridInput,
+  round = Math.round
+) {
   if (now >= end) {
     return 0;
   }
 
   const gridOrigin = alignToEnd ? end : startedAt;
-  const gridNow = gridOrigin + Math.round((now - gridOrigin) / interval) * interval;
+  const gridNow = gridOrigin + round((now - gridOrigin) / interval) * interval;
   const remaining = end - gridNow;
   return remaining > 0 ? remaining : remaining + interval;
 }
@@ -211,8 +214,19 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
     syncToEnd(getEnd(false));
   }, []);
 
+  const getGridInput = (): TickGridInput => ({
+    now: Date.now(),
+    end: endRef.current,
+    startedAt: anchorRef.current,
+    interval,
+    alignToEnd: isTargetMode,
+  });
+
   useIsomorphicEffect(() => {
     if (initializedRef.current) {
+      if (runningRef.current) {
+        setCountState(Math.min(countRef.current, getGridRemaining(getGridInput(), Math.floor)));
+      }
       return;
     }
 
@@ -251,14 +265,7 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
     }
 
     let timeoutId = -1;
-
-    const getGridInput = (): TickGridInput => ({
-      now: Date.now(),
-      end: endRef.current,
-      startedAt: anchorRef.current,
-      interval,
-      alignToEnd: isTargetMode,
-    });
+    let disposed = false;
 
     const schedule = () => {
       timeoutId = window.setTimeout(tick, Math.ceil(getNextTickDelay(getGridInput())));
@@ -280,6 +287,10 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
       setCountState(remaining);
       handleTick(remaining);
 
+      if (disposed) {
+        return;
+      }
+
       if (remaining <= 0) {
         complete();
       } else {
@@ -289,7 +300,10 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
 
     schedule();
 
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      disposed = true;
+      window.clearTimeout(timeoutId);
+    };
   }, [runId, interval, targetTime]);
 
   const formatted = useMemo(() => formatCountdown(count), [count]);
