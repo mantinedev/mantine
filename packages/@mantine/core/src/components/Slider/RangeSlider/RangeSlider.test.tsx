@@ -290,6 +290,64 @@ describe('@mantine/core/RangeSlider', () => {
     expectInputValue('60', container, 1);
   });
 
+  it.each([
+    [1, '{PageUp}', undefined, -0.075, 0.125],
+    [0, '{PageDown}', undefined, -0.125, 0.075],
+    [1, '{PageUp}', 1, -0.075, 0.125],
+    [0, '{PageDown}', 1, -0.125, 0.075],
+  ] as const)(
+    'preserves fractional bounds and the other thumb on thumb %s with %s and precision %s',
+    async (index, key, precision, from, to) => {
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          min={-0.125}
+          max={0.125}
+          defaultValue={[-0.075, 0.075]}
+          minRange={0}
+          step={0.01}
+          largeStep={1}
+          precision={precision}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      await act(async () => {
+        getSliders()[index].focus();
+      });
+      await userEvent.keyboard(key);
+      expectInputValue(String(from), container, 0);
+      expectInputValue(String(to), container, 1);
+      expect(onChangeEnd).toHaveBeenLastCalledWith([from, to]);
+    }
+  );
+
+  it('preserves a fractional fixed range when a large step pushes the other thumb to a domain edge', async () => {
+    const { container } = render(
+      <RangeSlider
+        min={0}
+        max={1}
+        domain={[0.125, 0.875]}
+        defaultValue={[0.375, 0.5]}
+        minRange={0.125}
+        maxRange={0.125}
+        largeStep={1}
+        precision={1}
+      />
+    );
+    await act(async () => {
+      getSliders()[0].focus();
+    });
+    await userEvent.keyboard('{PageUp}');
+    expectInputValue('0.75', container, 0);
+    expectInputValue('0.875', container, 1);
+    await act(async () => {
+      getSliders()[1].focus();
+    });
+    await userEvent.keyboard('{PageDown}');
+    expectInputValue('0.125', container, 0);
+    expectInputValue('0.25', container, 1);
+  });
+
   it('ignores largeStep and stays mark-to-mark when restrictToMarks is set', async () => {
     const { container } = render(
       <RangeSlider

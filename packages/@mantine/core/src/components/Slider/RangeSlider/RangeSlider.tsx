@@ -283,7 +283,12 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     Array.isArray(value) ? [value[0], value[1]] : [null, null]
   );
 
-  const setRangedValue = (val: number, index: number, triggerChangeEnd: boolean) => {
+  const setRangedValue = (
+    val: number,
+    index: number,
+    triggerChangeEnd: boolean,
+    rangePrecision?: number
+  ) => {
     if (index === -1) {
       return;
     }
@@ -363,8 +368,11 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       }
     }
 
-    clone[0] = getFloatingValue(clone[0], precision);
-    clone[1] = getFloatingValue(clone[1], precision);
+    for (const i of [0, 1]) {
+      if (rangePrecision === undefined || clone[i] !== valueRef.current[i]) {
+        clone[i] = getFloatingValue(clone[i], rangePrecision ?? precision);
+      }
+    }
 
     if (clone[0] > clone[1]) {
       const temp = clone[0];
@@ -454,19 +462,24 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   const handleTrackKeydownCapture = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!disabled) {
       const setKeyboardValue = (value: number, index: number) => {
-        let nextValue = getFloatingValue(value, precision);
+        const roundedValue = getFloatingValue(value, precision);
         const isLargeStep = event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown';
-        if (!restrictToMarks && isLargeStep) {
-          const lowerBound = Math.max(min, domainMin);
-          const upperBound = Math.min(max, domainMax);
-          const pushDistance = pushOnOverlap ? Math.min(minRange, upperBound - lowerBound) : 0;
-          nextValue = clamp(
-            nextValue,
-            index === 1 ? lowerBound + pushDistance : lowerBound,
-            index === 0 ? upperBound - pushDistance : upperBound
-          );
+        if (restrictToMarks || !isLargeStep) {
+          setRangedValue(roundedValue, index, true);
+          return;
         }
-        setRangedValue(nextValue, index, true);
+
+        const lowerBound = Math.max(min, domainMin);
+        const upperBound = Math.min(max, domainMax);
+        const pushDistance = pushOnOverlap ? Math.min(minRange, upperBound - lowerBound) : 0;
+        const from = index === 1 ? lowerBound + pushDistance : lowerBound;
+        const to = index === 0 ? upperBound - pushDistance : upperBound;
+        const nextValue = value <= from ? from : value >= to ? to : clamp(roundedValue, from, to);
+        const rangePrecision = Math.max(
+          precision,
+          ...[lowerBound, upperBound, minRange, maxRange].map(getPrecision)
+        );
+        setRangedValue(nextValue, index, true, rangePrecision);
       };
 
       switch (event.key) {

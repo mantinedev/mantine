@@ -342,6 +342,25 @@ describe('@mantine/core/NumberInput', () => {
     expectValue('50');
   });
 
+  it.each([
+    ['PageUp', 1, 1.5],
+    ['PageDown', 2, 1.4],
+  ] as const)('keeps the fractional bound when clamping %s', (key, value, bound) => {
+    const onChange = jest.fn();
+    render(
+      <NumberInput
+        defaultValue={value}
+        min={key === 'PageDown' ? bound : undefined}
+        max={key === 'PageUp' ? bound : undefined}
+        step={0.1}
+        onChange={onChange}
+      />
+    );
+    fireEvent.keyDown(getInput(), { key });
+    expect(onChange).toHaveBeenLastCalledWith(bound);
+    expectValue(String(bound));
+  });
+
   it('increments by smallStep with Alt + ArrowUp when smallStep is set', () => {
     render(<NumberInput defaultValue={1} smallStep={0.5} />);
     fireEvent.keyDown(getInput(), { key: 'ArrowUp', altKey: true });

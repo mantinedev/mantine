@@ -520,6 +520,11 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       return Math.max(0, (match[1] ? match[1].length : 0) - (match[2] ? +match[2] : 0));
     };
 
+    const formatSteppedValue = (value: number, precision: number) =>
+      precision > 100 || getDecimalPlaces(value) > precision
+        ? String(value)
+        : value.toFixed(precision);
+
     const adjustCursor = (position?: number) => {
       if (inputRef.current && typeof position !== 'undefined') {
         inputRef.current.setSelectionRange(position, position);
@@ -594,7 +599,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         val = (Math.round(Number(_value) * factor) + Math.round(effectiveStep * factor)) / factor;
       }
 
-      const formattedValue = val.toFixed(maxPrecision);
+      const formattedValue = formatSteppedValue(val, maxPrecision);
       setValue(parseFloat(formattedValue));
       onValueChange?.(
         { floatValue: parseFloat(formattedValue), formattedValue, value: formattedValue },
@@ -671,7 +676,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         val = minValue !== undefined && decrementedValue < minValue ? minValue : decrementedValue;
       }
 
-      const formattedValue = val.toFixed(maxPrecision);
+      const formattedValue = formatSteppedValue(val, maxPrecision);
       setValue(parseFloat(formattedValue));
       onValueChange?.(
         { floatValue: parseFloat(formattedValue), formattedValue, value: formattedValue },
