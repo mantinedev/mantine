@@ -5,11 +5,11 @@
   --empty-state-indicator-size-lg: rem(60px);
   --empty-state-indicator-size-xl: rem(72px);
 
-  --empty-state-gap-xs: rem(6px);
-  --empty-state-gap-sm: rem(8px);
-  --empty-state-gap-md: rem(10px);
-  --empty-state-gap-lg: rem(12px);
-  --empty-state-gap-xl: rem(16px);
+  --empty-state-gap-xs: rem(9px);
+  --empty-state-gap-sm: rem(12px);
+  --empty-state-gap-md: rem(15px);
+  --empty-state-gap-lg: rem(18px);
+  --empty-state-gap-xl: rem(24px);
 
   --empty-state-title-fz-xs: var(--mantine-font-size-sm);
   --empty-state-title-fz-sm: var(--mantine-font-size-md);
