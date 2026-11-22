@@ -261,7 +261,12 @@ export const ScrollArea = factory<ScrollAreaFactory>((_props) => {
   const combinedViewportRef = useMergeRefs([viewportRef, localViewportRef, viewportCallbackRef]);
 
   const { dir: contextDir } = useDirection();
-  const dir = viewportProps?.dir || props.dir || contextDir;
+  const dir =
+    attributes?.viewport?.dir ||
+    viewportProps?.dir ||
+    props.dir ||
+    attributes?.root?.dir ||
+    contextDir;
   const resolvedScrollFade = resolveScrollFadeAxis(scrollFade, scrollbars);
 
   const updateFadeState = () => {

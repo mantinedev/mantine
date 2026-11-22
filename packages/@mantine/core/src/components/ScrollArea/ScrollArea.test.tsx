@@ -468,8 +468,14 @@ describe('@mantine/core/ScrollArea', () => {
   });
 
   it('updates the horizontal start edge when root or viewport direction changes without scrolling', () => {
-    const area = (dir: string, viewportDir?: string) => (
-      <ScrollArea dir={dir} viewportProps={{ dir: viewportDir }} scrollFade="x" w={200}>
+    const area = (dir: string, viewportDir?: string, attributeDir?: string) => (
+      <ScrollArea
+        dir={dir}
+        viewportProps={{ dir: viewportDir }}
+        attributes={attributeDir ? { viewport: { dir: attributeDir } } : undefined}
+        scrollFade="x"
+        w={200}
+      >
         <div style={{ width: 500 }}>Content</div>
       </ScrollArea>
     );
@@ -485,6 +491,11 @@ describe('@mantine/core/ScrollArea', () => {
     rerender(<>{area('rtl', 'ltr')}</>);
     expect(viewport).not.toHaveAttribute('data-fade-left');
     expect(viewport).toHaveAttribute('data-fade-right');
+
+    rerender(<>{area('rtl', 'ltr', 'rtl')}</>);
+    expect(viewport).toHaveAttribute('dir', 'rtl');
+    expect(viewport).toHaveAttribute('data-fade-left');
+    expect(viewport).not.toHaveAttribute('data-fade-right');
   });
 
   it('reuses the 0.8px sub-pixel tolerance so the end fade clears at the real bottom', () => {
