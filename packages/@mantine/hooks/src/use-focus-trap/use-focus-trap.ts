@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { scopeTab } from './scope-tab';
-import { FOCUS_SELECTOR, focusable, tabbable } from './tabbable';
+import { FOCUS_SELECTOR, focusable, isInert, tabbable } from './tabbable';
 
 const activeTraps = new Set<React.RefObject<HTMLElement | null>>();
 
@@ -31,7 +31,7 @@ export function useFocusTrap(active = true): React.RefCallback<HTMLElement | nul
 
   const focusNode = (node: HTMLElement) => {
     let focusElement = Array.from(node.querySelectorAll<HTMLElement>('[data-autofocus]')).find(
-      (element) => !element.closest('[inert]')
+      (element) => !isInert(element)
     );
 
     if (!focusElement) {

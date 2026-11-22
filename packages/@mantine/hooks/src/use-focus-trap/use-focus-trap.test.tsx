@@ -49,6 +49,42 @@ describe('@mantine/hooks/use-focus-trap', () => {
     }
   );
 
+  it('allows focus inside a modal dialog that escapes an inert ancestor', async () => {
+    const nativeClosest = Element.prototype.closest;
+    const selector = jest.spyOn(Element.prototype, 'closest').mockImplementation(function (
+      this: Element,
+      selectors: string
+    ) {
+      return nativeClosest.call(this, selectors.replaceAll(':modal', '[data-test-modal]'));
+    });
+
+    try {
+      const { getByLabelText } = render(
+        <div inert>
+          <dialog open data-test-modal>
+            <Trap id="trap">
+              <input aria-label="First" />
+              <div inert>
+                <input aria-label="Covered" data-autofocus />
+              </div>
+              <input aria-label="Preferred" data-autofocus />
+            </Trap>
+          </dialog>
+        </div>
+      );
+
+      const preferred = getByLabelText('Preferred');
+      const first = getByLabelText('First');
+      await waitFor(() => expect(preferred).toHaveFocus());
+      pressTab(preferred);
+      expect(first).toHaveFocus();
+      pressTab(first, { shiftKey: true });
+      expect(preferred).toHaveFocus();
+    } finally {
+      selector.mockRestore();
+    }
+  });
+
   it('moves focus between tabbable elements on Tab', () => {
     render(
       <Trap id="trap">
