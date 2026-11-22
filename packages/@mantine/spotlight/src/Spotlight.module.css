@@ -112,6 +112,10 @@
   flex-direction: column;
   margin-top: var(--mantine-spacing-md);
 
+  &:where(:first-child) {
+    margin-top: 5px;
+  }
+
   &::before {
     content: var(--spotlight-label);
     text-transform: uppercase;

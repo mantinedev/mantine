@@ -680,16 +680,18 @@ export const MDX_NAV_DATA_PAGES = Object.values(MDX_NAV_DATA).reduce<Frontmatter
 
 export const MDX_NAV_SEARCH_PAGES: Frontmatter[] = [
   ...MDX_NAV_DATA_PAGES,
-  ...Object.keys(MDX_META_DATA).map((key) => MDX_META_DATA[key]),
+  ...Object.values(MDX_META_DATA),
   {
     title: 'Combobox examples',
     slug: '/combobox/BasicSelect',
     search: '50+ examples of Combobox usage',
+    package: '@mantine/core',
   },
   {
     title: 'AppShell examples',
     slug: '/app-shell/BasicAppShell',
     search: '10+ examples of AppShell usage',
+    package: '@mantine/core',
   },
 ].reduce<Frontmatter[]>((acc, item) => {
   if (!acc.some((accItem) => accItem.slug === item.slug)) {

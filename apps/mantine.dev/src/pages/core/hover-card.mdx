@@ -45,23 +45,6 @@ Enable `touch` only if the target has no tap action of its own:
 
 <Demo data={HoverCardDemos.events} />
 
-## Keyboard interactions
-
-<DataTable
-  head={['Key', 'Description']}
-  data={[
-    ['Tab', <>Moves focus to the target, opens the dropdown if <code>events.focus</code> is enabled</>],
-    ['Escape', <>Closes the dropdown, can be disabled with <code>{'closeOnEscape={false}'}</code></>],
-  ]}
-/>
-
-The dropdown is also closed when the user presses outside of the target and the dropdown
-(`pointerdown` event), set `closeOnClickOutside={false}` to disable this behavior. Note that the
-`clickOutsideEvents` prop is not supported by `HoverCard`: outside press is always detected with
-the `pointerdown` event.
-
-<Demo data={HoverCardDemos.keyboard} />
-
 ## Interactive dropdown
 
 By default, the dropdown is closed as soon as the pointer leaves the target: if there is a gap
@@ -84,31 +67,7 @@ You can use anchors and buttons within dropdowns, using inputs is not recommende
 
 ## Dropdown role
 
-The `role` prop controls the accessible relation between the target and the dropdown:
-
-<DataTable
-  head={['Value', 'Target attributes', 'Dropdown attributes']}
-  data={[
-    [
-      <>
-        <code>dialog</code> (default)
-      </>,
-      <>
-        <code>aria-haspopup="dialog"</code>, <code>aria-expanded</code>, <code>aria-controls</code>
-      </>,
-      <>
-        <code>role="dialog"</code>, <code>aria-labelledby</code>
-      </>,
-    ],
-    [<code>tooltip</code>, <code>aria-describedby</code>, <code>role="tooltip"</code>],
-  ]}
-/>
-
-Use `role="tooltip"` if the dropdown contains only descriptive content – its content is then
-announced by screen readers as the description of the target.
-
-Keep the default `role="dialog"` if the dropdown contains headings, links, buttons or any other
-content that is not a plain description of the target.
+Use `role="tooltip"` when the dropdown only describes the target. For other content, including links and buttons, keep the default `role="dialog"`:
 
 <Demo data={HoverCardDemos.role} />
 
@@ -116,36 +75,51 @@ content that is not a plain description of the target.
 
 ## Accessibility
 
-`HoverCard` can be opened with a mouse and with the keyboard, and is announced by screen readers:
+Use a focusable target, such as a button or link. For plain text, add `tabIndex={0}` to the target element. Set `role="tooltip"` if the dropdown only describes the target:
 
-- The target is focusable if it is an interactive element (a button or a link). If the target is
-  not interactive, add `tabIndex={0}` to it to make it reachable with the keyboard.
-- Focusing the target with the keyboard opens the dropdown, `Escape` and a press outside of the
-  target and the dropdown close it.
-- `onDismiss` is called when the dropdown is closed with `Escape` key or with a press outside of
-  the target and the dropdown.
-- `aria-haspopup`, `aria-expanded`, `aria-controls` and `aria-describedby` attributes are managed
-  by the component, see the [Dropdown role](#dropdown-role) section.
-- The `returnFocus` prop is ignored while focus activation is enabled (`events.focus`, the
-  default): focus is already on the target when the dropdown is opened with the keyboard, and
-  returning it after the target was blurred would trap keyboard users on the target. `Escape`
-  pressed inside the dropdown always returns focus to the target.
+```tsx
+<HoverCard role="tooltip">
+  <HoverCard.Target>
+    <span tabIndex={0}>Estimated delivery</span>
+  </HoverCard.Target>
+  <HoverCard.Dropdown>Usually 3–5 business days after dispatch.</HoverCard.Dropdown>
+</HoverCard>
+```
+
+For links or buttons in the dropdown, set `interactive` so users can move the pointer onto them. Set `withinPortal={false}` so keyboard users can tab to them from the target:
+
+```tsx
+<HoverCard interactive withinPortal={false}>
+  <HoverCard.Target>
+    <a href="/shipping">Shipping options</a>
+  </HoverCard.Target>
+  <HoverCard.Dropdown>
+    <a href="/shipping/international">International shipping rates</a>
+  </HoverCard.Dropdown>
+</HoverCard>
+```
+
+## Keyboard interactions
+
+<KeyboardEventsTable
+  data={[
+    {
+      key: 'Tab',
+      description: 'Opens the dropdown when focus moves to the target',
+      condition: 'events.focus is enabled (default)',
+    },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown',
+      condition: 'closeOnEscape is enabled (default)',
+    },
+  ]}
+/>
+
+<Demo data={HoverCardDemos.keyboard} />
 
 ## Limitations
 
-The dropdown is rendered in a portal at the end of `document.body`, it is not a part of the tab
-order of the page. Keyboard users can open, read and dismiss the dropdown, but **cannot move focus
-into it** – links and buttons inside the dropdown are not reachable with the keyboard.
-
-If the dropdown contains interactive content, that content must also be available elsewhere on the
-page. Do not use the `trapFocus` prop to work around this limitation: focus cannot be moved into
-the dropdown in the first place, and trapping focus in a hover-triggered element strands keyboard
-users.
-
-With `withinPortal={false}` the dropdown is rendered next to the target and focus can be moved into
-it with `Tab`, but moving focus out of the dropdown with `Tab` does not close it – the dropdown is
-closed with `Escape`, with a press outside or when the pointer leaves the target.
-
-Hover and focus activations do not coordinate: if the pointer leaves the target while the target is
-focused with the keyboard, the dropdown is closed after `closeDelay` and is not reopened until the
-target is blurred and focused again.
+- With the default portal, keyboard users cannot tab from the target into the dropdown. Provide its links and actions elsewhere on the page.
+- With `withinPortal={false}`, tabbing out of the dropdown does not close it. Press `Escape` to dismiss it.
+- Moving the pointer off the target can close the dropdown even while the target has keyboard focus.
