@@ -16,14 +16,28 @@ describe('@mantine/core/QRCode', () => {
     stylesApiSelectors: ['root', 'svg', 'logo'],
   });
 
-  it('renders an accessible svg with a non-empty path', () => {
+  it('renders an accessible svg with the top-left finder after the quiet zone', () => {
     const { container } = render(<QRCode value="https://mantine.dev" />);
     const svg = container.querySelector('svg')!;
     expect(svg).toHaveAttribute('role', 'img');
     expect(svg).toHaveAttribute('aria-label', 'https://mantine.dev');
 
-    const path = svg.querySelector('path')!;
-    expect(path.getAttribute('d')!.length).toBeGreaterThan(0);
+    const path = svg.querySelector('path')!.getAttribute('d')!;
+    const row = Array.from({ length: 12 }, (_, x) =>
+      path.includes(`M${x},7h1v1h-1z`) ? '#' : '.'
+    );
+    expect(row.join('')).toBe('....#.###.#.');
+  });
+
+  it('changes the symbol version when the error correction level changes', () => {
+    const value = 'a'.repeat(15);
+    const { container, rerender } = render(
+      <QRCode value={value} errorCorrectionLevel="L" margin={0} />
+    );
+    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 0 21 21');
+
+    rerender(<QRCode value={value} errorCorrectionLevel="H" margin={0} />);
+    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 0 29 29');
   });
 
   it('renders the logo overlay only when logo is set', () => {
@@ -109,7 +123,7 @@ describe('@mantine/core/encodeQR', () => {
   it('produces a larger matrix for higher error correction levels', () => {
     const low = encodeQR('https://mantine.dev', { errorCorrectionLevel: 'L' });
     const high = encodeQR('https://mantine.dev', { errorCorrectionLevel: 'H' });
-    expect(high.size).toBeGreaterThanOrEqual(low.size);
+    expect(high.size).toBeGreaterThan(low.size);
   });
 
   it('encodes HELLO WORLD into the expected version 1 matrix structure', () => {
