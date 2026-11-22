@@ -46,8 +46,12 @@ export function useMove<T extends HTMLElement = any>(
     mounted.current = true;
     return () => {
       mounted.current = false;
-      isSliding.current = false;
+      if (isSliding.current) {
+        isSliding.current = false;
+        setActive(false);
+      }
       cleanupRef.current?.();
+      cleanupRef.current = null;
       cancelAnimationFrame(frame.current);
     };
   }, []);

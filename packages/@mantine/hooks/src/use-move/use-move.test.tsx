@@ -1,3 +1,4 @@
+import { Activity } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useMergedRef } from '../use-merged-ref/use-merged-ref';
 import { useMove, UseMoveHandlers, UseMovePosition } from './use-move';
@@ -89,6 +90,34 @@ describe('@mantine/hooks/use-move', () => {
     });
     fireEvent.touchEnd(document);
     expect(canScroll).toBe(true);
+  });
+
+  it('restores an idle target when Activity hides it during a drag', () => {
+    const onChange = jest.fn();
+    const view = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <TestComponent onChange={onChange} handlers={{}} />
+      </Activity>
+    );
+    const { rerender } = render(view('visible'));
+    const target = screen.getByTestId('target');
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    fireEvent.mouseDown(target, { clientX: 10, clientY: 20 });
+    expect(target).toHaveAttribute('data-active', 'true');
+
+    rerender(view('hidden'));
+    rerender(view('visible'));
+    expect(target).toHaveAttribute('data-active', 'false');
+    fireEvent.mouseMove(document, { clientX: 60, clientY: 70 });
+    act(() => jest.advanceTimersByTime(20));
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.mouseDown(target, { clientX: 50, clientY: 25 });
+    act(() => jest.advanceTimersByTime(20));
+    expect(target).toHaveAttribute('data-active', 'true');
+    expect(onChange).toHaveBeenLastCalledWith({ x: 0.5, y: 0.25 });
+    fireEvent.mouseUp(document);
+    expect(target).toHaveAttribute('data-active', 'false');
   });
 
   it.each(['touchend', 'touchcancel'])('ends scrubbing on %s and allows another drag', (event) => {
