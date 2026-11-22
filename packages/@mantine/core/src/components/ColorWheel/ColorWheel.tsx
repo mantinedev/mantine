@@ -222,8 +222,8 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
 
   return (
     <Box
-      ref={useMergedRef(ref, rootRef, radialMoveRef)}
       {...getStyles('root', { focusable: true })}
+      ref={useMergedRef(ref, rootRef, radialMoveRef, attributes?.root?.ref)}
       mod={[{ disabled }, mod]}
       onMouseDownCapture={(event) => {
         onMouseDownCapture?.(event);
@@ -239,7 +239,6 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
       {...others}
     >
       <div
-        ref={thumbRef}
         tabIndex={tabIndex ?? (disabled ? -1 : 0)}
         role="slider"
         aria-valuemax={360}
@@ -257,6 +256,7 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
             transform: `rotate(${_value}deg) translateY(calc(-1 * var(--cw-thumb-offset)))`,
           },
         })}
+        ref={useMergedRef(thumbRef, attributes?.thumb?.ref)}
         onKeyDown={handleKeyDown}
       />
       <input type="hidden" name={name} value={_value} {...hiddenInputProps} />

@@ -225,13 +225,13 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
 
   return (
     <Box
-      ref={useMergedRef(ref, moveRef)}
       {...getStyles('root', {
         style: {
           '--compare-position': `${_position}%`,
           '--compare-transition-duration': applyTransition ? `${transitionDuration}ms` : '0ms',
         },
       })}
+      ref={useMergedRef(ref, moveRef, attributes?.root?.ref)}
       mod={[{ orientation, disabled }, mod]}
       {...others}
       onMouseMove={handleMouseMove}

@@ -280,4 +280,25 @@ describe('@mantine/core/ColorWheel', () => {
     fireEvent.mouseUp(document, pointAt(90));
     expect(screen.getByRole('slider')).not.toHaveFocus();
   });
+
+  it('keeps pointer selection and thumb focus with consumer root and thumb refs', () => {
+    const rootRef = jest.fn();
+    const thumbRef = jest.fn();
+    const onChange = jest.fn();
+    const { container } = render(
+      <ColorWheel
+        attributes={{ root: { ref: rootRef }, thumb: { ref: thumbRef } }}
+        onChange={onChange}
+      />
+    );
+    const root = container.querySelector<HTMLElement>('.mantine-ColorWheel-root')!;
+    const thumb = screen.getByRole('slider');
+    expect(rootRef).toHaveBeenCalledWith(root);
+    expect(thumbRef).toHaveBeenCalledWith(thumb);
+    mockRect(root);
+    fireEvent.mouseDown(root, pointAt(90));
+    fireEvent.mouseUp(document, pointAt(90));
+    expect(thumb).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith(90);
+  });
 });

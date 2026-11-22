@@ -308,16 +308,18 @@ describe('@mantine/core/CompareSlider', () => {
 
   it('keeps a custom handle draggable when a ref is passed in attributes', () => {
     const handleRef = createRef<HTMLDivElement>();
+    const rootRef = createRef<HTMLDivElement>();
     render(
       <CompareSlider
         {...defaultProps}
         data-testid="root"
         transition={200}
-        attributes={{ handle: { ref: handleRef } }}
+        attributes={{ handle: { ref: handleRef }, root: { ref: rootRef } }}
         handle={<button type="button">Grip</button>}
       />
     );
     const root = screen.getByTestId('root');
+    expect(rootRef.current).toBe(root);
     expect(handleRef.current).toBe(screen.getByRole('slider'));
     fireEvent.mouseDown(screen.getByText('Grip'));
     expect(handleRef.current).toHaveFocus();
