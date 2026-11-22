@@ -50,7 +50,7 @@ export interface IndicatorProps
   /** Changes container display from block to inline-block, use when wrapping elements with fixed width @default false @category appearance */
   inline?: boolean;
 
-  /** Indicator width and height @default 10 @category appearance */
+  /** Indicator minimum width and height @default 10 without a label, 20 with a label @category appearance */
   size?: number | string;
 
   /** Label displayed inside the indicator, for example, notification count @category appearance */
@@ -155,16 +155,17 @@ export const Indicator = factory<IndicatorFactory>((_props) => {
   });
 
   const shouldHideZero = !showZero && (label === 0 || label === '0');
+  const hasLabel = !!label || label === 0;
   const formattedLabel =
     maxValue !== undefined && typeof label === 'number' && label > maxValue
       ? `${maxValue}+`
       : label;
 
   return (
-    <Box {...getStyles('root')} mod={[{ inline }, mod]} {...others}>
+    <Box {...getStyles('root')} mod={[{ inline, 'with-label': hasLabel }, mod]} {...others}>
       {!disabled && !shouldHideZero && (
         <Box
-          mod={{ 'with-label': !!label, 'with-border': withBorder, processing }}
+          mod={{ 'with-label': hasLabel, 'with-border': withBorder, processing }}
           {...getStyles('indicator')}
         >
           {formattedLabel}
