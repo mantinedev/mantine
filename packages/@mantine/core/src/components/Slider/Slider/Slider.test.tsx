@@ -240,6 +240,26 @@ describe('@mantine/core/Slider', () => {
     expect(onChange).toHaveBeenLastCalledWith(0.000002);
   });
 
+  it.each([
+    [0.12, '{PageUp}', 0.124],
+    [-0.12, '{PageDown}', -0.124],
+  ] as const)('reaches the fractional endpoint from %s with %s', async (value, key, bound) => {
+    const onChangeEnd = jest.fn();
+    render(
+      <Slider
+        min={-0.124}
+        max={0.124}
+        defaultValue={value}
+        step={0.01}
+        largeStep={1}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    await userEvent.keyboard(`{Tab}${key}`);
+    expect(onChangeEnd).toHaveBeenLastCalledWith(bound);
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', String(bound));
+  });
+
   it('still moves by step with plain arrow keys when largeStep is set', async () => {
     const spy = jest.fn();
     render(<Slider defaultValue={50} step={1} largeStep={10} onChange={spy} />);

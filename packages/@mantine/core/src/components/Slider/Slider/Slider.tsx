@@ -310,10 +310,15 @@ export const Slider = factory<SliderFactory>((_props) => {
   const handleTrackKeydownCapture = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!disabled) {
       const setKeyboardValue = (value: number) => {
+        const isLargeStep = event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown';
+        const lower = isLargeStep ? Math.max(min, domainMin) : domainMin;
+        const upper = isLargeStep ? Math.min(max, domainMax) : domainMax;
         const nextValue =
-          event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown'
-            ? clamp(value, Math.max(min, domainMin), Math.min(max, domainMax))
-            : value;
+          value <= lower
+            ? lower
+            : value >= upper
+              ? upper
+              : clamp(getFloatingValue(value, precision), lower, upper);
         setValue(nextValue);
         callOnChangeEnd(nextValue);
       };
@@ -330,14 +335,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(_value + (event.shiftKey ? largeStepValue : step), domainMin),
-              domainMax
-            ),
-            precision
-          );
-          setKeyboardValue(nextValue);
+          setKeyboardValue(_value + (event.shiftKey ? largeStepValue : step));
           break;
         }
 
@@ -354,14 +352,7 @@ export const Slider = factory<SliderFactory>((_props) => {
           }
 
           const delta = event.shiftKey ? largeStepValue : step;
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(dir === 'rtl' ? _value - delta : _value + delta, domainMin),
-              domainMax
-            ),
-            precision
-          );
-          setKeyboardValue(nextValue);
+          setKeyboardValue(dir === 'rtl' ? _value - delta : _value + delta);
           break;
         }
 
@@ -376,14 +367,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(_value - (event.shiftKey ? largeStepValue : step), domainMin),
-              domainMax
-            ),
-            precision
-          );
-          setKeyboardValue(nextValue);
+          setKeyboardValue(_value - (event.shiftKey ? largeStepValue : step));
           break;
         }
 
@@ -400,14 +384,7 @@ export const Slider = factory<SliderFactory>((_props) => {
           }
 
           const delta = event.shiftKey ? largeStepValue : step;
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(dir === 'rtl' ? _value + delta : _value - delta, domainMin),
-              domainMax
-            ),
-            precision
-          );
-          setKeyboardValue(nextValue);
+          setKeyboardValue(dir === 'rtl' ? _value + delta : _value - delta);
           break;
         }
 
@@ -422,11 +399,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(Math.max(_value + largeStepValue, domainMin), domainMax),
-            precision
-          );
-          setKeyboardValue(nextValue);
+          setKeyboardValue(_value + largeStepValue);
           break;
         }
 
@@ -441,11 +414,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(Math.max(_value - largeStepValue, domainMin), domainMax),
-            precision
-          );
-          setKeyboardValue(nextValue);
+          setKeyboardValue(_value - largeStepValue);
           break;
         }
 

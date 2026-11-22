@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { SliderStylesNames } from '../Slider.context';
 import { RangeSlider, RangeSliderProps } from './RangeSlider';
@@ -20,6 +20,33 @@ const expectInputValue = (value: string, container: HTMLElement, index: 0 | 1) =
 const getSliders = () => screen.getAllByRole('slider');
 
 describe('@mantine/core/RangeSlider', () => {
+  it('keeps the minRange when dragging beyond max on a wider track', () => {
+    jest.useFakeTimers();
+    try {
+      const { container } = render(
+        <RangeSlider
+          defaultValue={[40, 80]}
+          domain={[0, 200]}
+          min={0}
+          max={100}
+          minRange={20}
+          maxRange={60}
+        />
+      );
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+      jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 40));
+      fireEvent.mouseDown(track, { clientX: 150, clientY: 20 });
+      act(() => {
+        jest.advanceTimersByTime(20);
+      });
+      fireEvent.mouseUp(document);
+      expectInputValue('40', container, 0);
+      expectInputValue('100', container, 1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   tests.axe([<RangeSlider {...defaultProps} key="1" />]);
   tests.itSupportsSystemProps<RangeSliderProps, SliderStylesNames>({
     component: RangeSlider,
@@ -370,6 +397,102 @@ describe('@mantine/core/RangeSlider', () => {
 
     await userEvent.keyboard('{PageDown}');
     expectInputValue('25', container, 0);
+  });
+
+  it.each([
+    [1, '{PageDown}', true, [0.7, 1], [0.6, 0.9]],
+    [0, '{PageUp}', true, [0.6, 0.9], [0.7, 1]],
+    [0, '{PageDown}', true, [0.7, 1], [0.6, 0.9]],
+    [1, '{PageUp}', true, [0.6, 0.9], [0.7, 1]],
+    [0, '{PageDown}', false, [0.7, 0.9], [0.6, 0.9]],
+    [1, '{PageUp}', false, [0.6, 0.8], [0.6, 0.9]],
+  ] as const)(
+    'preserves decimal range limits on thumb %i with %s and pushOnOverlap=%s',
+    async (thumb, key, pushOnOverlap, initial, expected) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          defaultValue={[...initial]}
+          min={0}
+          max={1}
+          minRange={pushOnOverlap ? 0.3 : 0.1}
+          maxRange={0.3}
+          pushOnOverlap={pushOnOverlap}
+          step={0.01}
+          largeStep={0.1}
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      await act(async () => getSliders()[thumb].focus());
+      await userEvent.keyboard(key);
+      expectInputValue(String(expected[0]), container, 0);
+      expectInputValue(String(expected[1]), container, 1);
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+      expect(onChangeEnd).toHaveBeenLastCalledWith(expected);
+    }
+  );
+
+  it.each([10, 0.25])(
+    'steps through exact fractional marks regardless of largeStep=%s',
+    async (largeStep) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          defaultValue={[0, 100]}
+          marks={[0, 25.25, 25.4, 100].map((value) => ({ value }))}
+          restrictToMarks
+          largeStep={largeStep}
+          labelAlwaysOn
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      await act(async () => getSliders()[0].focus());
+      for (const value of [25.25, 25.4]) {
+        await userEvent.keyboard('{PageUp}');
+        expectInputValue(String(value), container, 0);
+        expectInputValue('100', container, 1);
+        expect(screen.getByText(String(value))).toBeInTheDocument();
+        expect(onChange).toHaveBeenLastCalledWith([value, 100]);
+        expect(onChangeEnd).toHaveBeenLastCalledWith([value, 100]);
+      }
+    }
+  );
+
+  it('moves the nearest thumb to the nearest fractional mark using the pointer', () => {
+    jest.useFakeTimers();
+    try {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          defaultValue={[25.2, 25.4]}
+          marks={[0, 25.2, 25.3, 25.4, 100].map((value) => ({ value }))}
+          restrictToMarks
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+      jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 10000, 40));
+      fireEvent.mouseDown(track, { clientX: 2533, clientY: 20 });
+      act(() => {
+        jest.advanceTimersByTime(20);
+      });
+      fireEvent.mouseUp(document);
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expectInputValue('25.2', container, 0);
+      expectInputValue('25.3', container, 1);
+      expect(onChange).toHaveBeenLastCalledWith([25.2, 25.3]);
+      expect(onChangeEnd).toHaveBeenLastCalledWith([25.2, 25.3]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('calls onChangeEnd with the final value after largeStep', async () => {
