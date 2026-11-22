@@ -864,7 +864,6 @@ class MantineLLMCompiler {
                 'ComboboxData',
                 'ComboboxFiltering',
                 'ComboboxLargeData',
-                'FlexboxGapSupport',
                 'GetElementRef',
                 'Gradient',
                 'InputAccessibility',
@@ -1512,12 +1511,6 @@ ${component} supports Mantine color format in color prop. Color can be specified
         return `## Accessibility
 
 ${component} provides better accessibility support when used in forms. Make sure to associate the input with a label for better screen reader support.`;
-      }
-
-      case 'FlexboxGapSupport': {
-        return `## Browser support
-
-Flex component uses CSS flexbox gap to add spacing between children. Flexbox gap is supported by all modern browsers, but if you need to support older browsers, use Space component instead.`;
       }
 
       case 'ComboboxData': {
