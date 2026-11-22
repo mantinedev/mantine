@@ -8,20 +8,20 @@
 
   font-family: var(--mantine-font-family-monospace);
   line-height: var(--mantine-line-height);
-  font-weight: var(--mantine-font-weight-bold);
   font-size: var(--kbd-fz);
-  border-radius: var(--mantine-radius-sm);
-  border: 1px solid;
-  border-bottom-width: 3px;
+  border-radius: 0.25em;
+  border-top: 1px solid white;
+  border-bottom: 0.125em solid rgb(0 0 0 / 10%);
   unicode-bidi: embed;
   text-align: center;
-  padding: 0.12em 0.45em;
-
-  background-color: var(--mantine-color-surface-muted);
-  border-color: var(--mantine-color-border);
-  color: var(--mantine-color-subtle-color);
+  padding: 0.15em 0.3em;
+  background-image: linear-gradient(rgb(0 0 0 / 10%), rgb(0 0 0 / 5%));
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
 
   @mixin dark {
-    background-color: var(--mantine-color-surface-sunken);
+    border-top: 0;
+    border-bottom-color: rgb(0 0 0 / 40%);
+    background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 15%));
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 15%);
   }
 }
