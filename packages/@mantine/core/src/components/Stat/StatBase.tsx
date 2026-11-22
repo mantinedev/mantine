@@ -16,7 +16,7 @@ import {
 import { NumberFormatter } from '../NumberFormatter';
 import { RollingNumber } from '../RollingNumber';
 import { Skeleton } from '../Skeleton';
-import { StatProvider } from './Stat.context';
+import { StatProvider, type StatContextValue } from './Stat.context';
 import type { StatCountdown } from './StatCountdown';
 import { StatDiff, StatDiffLabels, StatDiffStylesNames } from './StatDiff';
 import { StatIcon, StatIconStylesNames } from './StatIcon';
@@ -168,6 +168,41 @@ function collectStatParts(children: React.ReactNode) {
   return { icon, body };
 }
 
+export function StatLayout({
+  getStyles,
+  unstyled,
+  icon,
+  children,
+  loading,
+  mod,
+  decimalScale,
+  fixedDecimalScale,
+  decimalSeparator,
+  thousandSeparator,
+  formatter,
+  diff,
+  diffFormatter,
+  diffLabels,
+  withDiffIcon,
+  animate,
+  animationDuration,
+  ...others
+}: Omit<StatProps, 'value' | 'prefix' | 'suffix' | 'label' | 'color'> & StatContextValue) {
+  return (
+    <StatProvider value={{ getStyles, unstyled }}>
+      <Box
+        {...getStyles('root')}
+        mod={[{ loading }, mod]}
+        aria-busy={loading || undefined}
+        {...others}
+      >
+        {icon}
+        <div {...getStyles('body')}>{children}</div>
+      </Box>
+    </StatProvider>
+  );
+}
+
 export const StatBase = factory<StatFactory>((_props) => {
   const props = useProps('Stat', defaultProps, _props);
   const {
@@ -292,16 +327,15 @@ export const StatBase = factory<StatFactory>((_props) => {
   );
 
   return (
-    <StatProvider value={{ getStyles, unstyled }}>
-      <Box
-        {...getStyles('root')}
-        mod={[{ loading }, mod]}
-        aria-busy={loading || undefined}
-        {...others}
-      >
-        {iconNode}
-        <div {...getStyles('body')}>{bodyContent}</div>
-      </Box>
-    </StatProvider>
+    <StatLayout
+      {...others}
+      getStyles={getStyles}
+      unstyled={unstyled}
+      icon={iconNode}
+      loading={loading}
+      mod={mod}
+    >
+      {bodyContent}
+    </StatLayout>
   );
 });
