@@ -53,15 +53,6 @@ function Demo() {
 
 Use `formatBytes` when you need a string instead of a component, for example in `aria-label`:
 
-```tsx
-import { formatBytes } from '@mantine/core';
-
-formatBytes(1450); // -> '1.45 kB'
-formatBytes(1450, { unitSystem: 'binary' }); // -> '1.42 KiB'
-formatBytes(8_000_000, { unit: 'bit' }); // -> '8 Mb'
-formatBytes(1450, { locale: 'de-DE' }); // -> '1,45 kB'
-```
-
 <Demo data={FileSizeDemos.functionUsage} />
 
 ## formatBytes options

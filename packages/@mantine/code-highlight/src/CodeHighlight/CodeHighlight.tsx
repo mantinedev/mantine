@@ -310,7 +310,6 @@ export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
           offsetScrollbars={false}
           id={scrollAreaId}
           data-collapsed={!_expanded || undefined}
-          styles={{ viewport: { overscrollBehaviorInline: 'none' } }}
           {...getStyles('scrollarea')}
         >
           <div {...getStyles('codeWrapper')}>
