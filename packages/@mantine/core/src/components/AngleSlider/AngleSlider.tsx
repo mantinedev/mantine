@@ -41,7 +41,7 @@ export interface AngleSliderProps
   /** Called in `onMouseDown` and `onTouchStart` */
   onScrubStart?: () => void;
 
-  /** Called in `onMouseUp` and `onTouchEnd` */
+  /** Called in `onMouseUp`, `onTouchEnd` and `onTouchCancel` */
   onScrubEnd?: () => void;
 
   /** If set, the label is displayed inside the slider @default true */

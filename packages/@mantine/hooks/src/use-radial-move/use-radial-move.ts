@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIsomorphicEffect } from '../use-isomorphic-effect/use-isomorphic-effect';
 import { clamp, useCallbackRef } from '../utils';
 
 function radiansToDegrees(radians: number) {
@@ -42,7 +43,7 @@ export interface UseRadialMoveOptions {
   /** Called in `onMouseDown` and `onTouchStart` events */
   onScrubStart?: () => void;
 
-  /** Called in `onMouseUp` and `onTouchEnd` events */
+  /** Called in `onMouseUp`, `onTouchEnd` and `onTouchCancel` events */
   onScrubEnd?: () => void;
 }
 
@@ -65,7 +66,9 @@ export function useRadialMove<T extends HTMLElement = any>(
   const handleScrubStart = useCallbackRef(onScrubStart);
   const handleScrubEnd = useCallbackRef(onScrubEnd);
   const stepRef = useRef(step);
-  stepRef.current = step;
+  useIsomorphicEffect(() => {
+    stepRef.current = step;
+  }, [step]);
 
   useEffect(() => {
     return () => {
@@ -90,6 +93,7 @@ export function useRadialMove<T extends HTMLElement = any>(
       document.removeEventListener('mouseup', handleMouseUp, false);
       document.removeEventListener('touchmove', handleTouchMove, false);
       document.removeEventListener('touchend', handleTouchEnd, false);
+      document.removeEventListener('touchcancel', endTracking, false);
     };
 
     const beginTracking = () => {
@@ -100,6 +104,7 @@ export function useRadialMove<T extends HTMLElement = any>(
       document.addEventListener('mouseup', handleMouseUp, false);
       document.addEventListener('touchmove', handleTouchMove, { passive: false });
       document.addEventListener('touchend', handleTouchEnd, false);
+      document.addEventListener('touchcancel', endTracking, false);
     };
 
     const endTracking = () => {

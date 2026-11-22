@@ -40,7 +40,7 @@ export interface ColorWheelProps
   /** Called in `onMouseDown` and `onTouchStart` */
   onScrubStart?: () => void;
 
-  /** Called in `onMouseUp` and `onTouchEnd` */
+  /** Called in `onMouseUp`, `onTouchEnd` and `onTouchCancel` */
   onScrubEnd?: () => void;
 
   /** Wheel outer diameter @default 180 */
@@ -185,7 +185,8 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) {
+    attributes?.thumb?.onKeyDown?.(event);
+    if (disabled || event.defaultPrevented) {
       return;
     }
 
@@ -250,13 +251,13 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
         aria-describedby={ariaDescribedby}
         aria-disabled={disabled}
         data-hidden={!withThumbIndicator || undefined}
-        onKeyDown={handleKeyDown}
         {...getStyles('thumb', {
           style: {
             backgroundColor: `hsl(${_value}, ${saturation}%, ${lightness}%)`,
             transform: `rotate(${_value}deg) translateY(calc(-1 * var(--cw-thumb-offset)))`,
           },
         })}
+        onKeyDown={handleKeyDown}
       />
       <input type="hidden" name={name} value={_value} {...hiddenInputProps} />
     </Box>
