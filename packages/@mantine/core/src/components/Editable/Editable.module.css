@@ -74,6 +74,14 @@
 .input:where(textarea) {
   display: block;
   width: 100%;
+
+  &[data-autosize] {
+    resize: none;
+  }
+
+  &[data-no-overflow] {
+    overflow: hidden;
+  }
 }
 
 .control {

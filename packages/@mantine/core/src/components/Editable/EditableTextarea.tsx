@@ -56,6 +56,8 @@ export const EditableTextarea = factory<EditableTextareaFactory>((_props) => {
       {...others}
       {...field.fieldProps}
       {...autosizeProps}
+      data-autosize={ctx.autosize || undefined}
+      data-no-overflow={(ctx.autosize && ctx.maxRows === undefined) || undefined}
       rows={ctx.minRows}
       {...ctx.getStyles('input', { className, style, classNames, styles })}
     />
