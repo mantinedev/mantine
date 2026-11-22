@@ -136,17 +136,15 @@ when the timer must count up or be paused, resumed and restarted.
 
 ## Accessibility
 
-The root element has `role="timer"` and `aria-live="off"`, screen readers do not announce ticks.
-Set `aria-live="polite"` to announce value changes, recommended only with `interval` of one second or more.
-
-When `Timer.Control` renders only an icon, set an `aria-label`:
+Set `aria-label` on icon-only timer controls. If ticks need to be announced, use `aria-live="polite"`
+with an interval of at least one second:
 
 ```tsx
 import { Timer } from '@mantine/core';
 
 function Demo() {
   return (
-    <Timer countdown startMs={60 * 1000}>
+    <Timer countdown startMs={60 * 1000} interval={1000} aria-live="polite">
       <Timer.Segment type="minutes" />
       <Timer.Separator />
       <Timer.Segment type="seconds" />

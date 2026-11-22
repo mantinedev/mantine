@@ -26,31 +26,18 @@ Use `minVisibleItems` to keep a minimum number of breadcrumbs outside the menu, 
 
 ## Accessibility
 
-Use `overflowButtonProps` to translate the menu button's accessible name. The default is “Show collapsed breadcrumbs”.
-
-`Breadcrumbs` root element is a `<nav>` landmark with `aria-label="Breadcrumbs"`. Change the label
-with the `aria-label` prop if the page contains more than one breadcrumb trail:
-
-```tsx
-import { Breadcrumbs } from '@mantine/core';
-
-function Demo() {
-  return <Breadcrumbs aria-label="Documentation breadcrumbs">{/* items */}</Breadcrumbs>;
-}
-```
-
-Separators are decorative – they are rendered with `aria-hidden` and are not announced by screen
-readers.
-
-Following the [WAI-ARIA breadcrumb pattern](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/),
-set `aria-current="page"` on the item that represents the current page:
+Mark the current page with `aria-current="page"`. If the page has multiple breadcrumb trails, give each a distinct `aria-label`.
+Use `overflowButtonProps` to label the button that reveals collapsed links:
 
 ```tsx
 import { Anchor, Breadcrumbs } from '@mantine/core';
 
 function Demo() {
   return (
-    <Breadcrumbs>
+    <Breadcrumbs
+      aria-label="Documentation breadcrumbs"
+      overflowButtonProps={{ 'aria-label': 'Show earlier documentation links' }}
+    >
       <Anchor href="/">Home</Anchor>
       <Anchor href="/docs">Documentation</Anchor>
       <Anchor href="/docs/breadcrumbs" aria-current="page">

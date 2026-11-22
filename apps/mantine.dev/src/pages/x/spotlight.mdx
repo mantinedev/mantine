@@ -234,9 +234,7 @@ function Demo() {
 
 ## Accessibility
 
-The search input is a `combobox` and the actions list is a `listbox`, arrow keys move the active option and `Enter` triggers it.
-When the search query changes, the number of displayed actions is announced to screen readers.
-Use `getResultsAnnouncement` prop to translate the message:
+Use `getResultsAnnouncement` to translate the number of results announced as the user types:
 
 ```tsx
 import { Spotlight } from '@mantine/spotlight';

@@ -162,5 +162,20 @@ function Multiple() {
 
 ## Accessibility
 
-`Chip` and `Chip.Group` components are accessible by default – they are built with native radio/checkbox inputs,
-all keyboard events work the same as with native controls.
+Use a `fieldset` and `legend` to give related chips a group label:
+
+```tsx
+import { Chip } from '@mantine/core';
+
+function Demo() {
+  return (
+    <fieldset>
+      <legend>Notification channels</legend>
+      <Chip.Group multiple>
+        <Chip value="email">Email</Chip>
+        <Chip value="sms">Text message</Chip>
+      </Chip.Group>
+    </fieldset>
+  );
+}
+```

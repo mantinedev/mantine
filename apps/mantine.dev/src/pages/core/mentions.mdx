@@ -451,8 +451,21 @@ function Demo() {
 
 ## Accessibility
 
-Set `label` or `aria-label` prop to label the input. Use `a11ySuggestionsListLabel` prop
-to translate the `Suggestions` label of the dropdown.
+Give the input a visible label. Use `a11ySuggestionsListLabel` to name the suggestions list:
+
+```tsx
+import { Mentions } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Mentions label="Comment" a11ySuggestionsListLabel="Suggested teammates">
+      <Mentions.Mention trigger="@" data={[{ id: 'ada', display: 'Ada' }]} />
+    </Mentions>
+  );
+}
+```
+
+## Keyboard interactions
 
 Keyboard interactions while the suggestions dropdown is open:
 

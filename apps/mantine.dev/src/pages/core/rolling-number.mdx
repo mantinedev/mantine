@@ -31,16 +31,12 @@ for example `$ 1,234.56 USD`.
 
 ## Accessibility
 
-By default, the root element has `role="img"` and the formatted value in `aria-label`.
-Screen readers read the current value but do not announce updates.
-
-Set `withLiveRegion` to announce value changes. The root element becomes a polite live
-region (`role="status"`) with the formatted value as its text:
+Set `withLiveRegion` when screen readers should announce changes to the number:
 
 ```tsx
 import { RollingNumber } from '@mantine/core';
 
-function Demo() {
-  return <RollingNumber value={42} withLiveRegion />;
+function ResultCount({ count }: { count: number }) {
+  return <RollingNumber value={count} withLiveRegion />;
 }
 ```

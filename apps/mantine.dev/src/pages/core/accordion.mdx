@@ -299,23 +299,26 @@ type DefaultAccordionProps = AccordionProps<false>;
 
 ## Accessibility
 
-The Accordion component implements the [WAI-ARIA accessibility pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/).
-Each `Accordion.Control` is a `button` with `aria-expanded` and `aria-controls` attributes,
-and each `Accordion.Panel` is a `region` labelled by its control.
+<span id="order-prop">Set `order` to fit accordion headings into the page outline.</span>
+For example, use `order={3}` when the accordion sits under an `h2`:
 
-## order prop
+```tsx
+import { Accordion } from '@mantine/core';
 
-To make Accordion fully accessible, set the `order` prop. It sets the heading level
-of the element that wraps the `button` of each `Accordion.Control`.
-According to [WAI-ARIA recommendations](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/),
-each accordion header must be wrapped with an `h2`-`h6` heading that fits correctly
-within the outline of the page.
-
-All examples on this page use `order={3}`, which means that all `button` elements of
-`Accordion.Control` are wrapped with an `h3` tag (`h2` tags are used for the documentation sections).
-
-The `order` prop is not enforced by the library, without it controls are rendered without
-a heading wrapper. Set it if your application must meet accessibility standards.
+function Demo() {
+  return (
+    <>
+      <h2>Delivery</h2>
+      <Accordion order={3}>
+        <Accordion.Item value="tracking">
+          <Accordion.Control>How do I track my order?</Accordion.Control>
+          <Accordion.Panel>Use the tracking link in your shipping email.</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    </>
+  );
+}
+```
 
 ## Reduced motion
 

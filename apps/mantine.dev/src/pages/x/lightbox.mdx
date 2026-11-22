@@ -273,6 +273,7 @@ Custom slides do not have a default thumbnail, set `renderThumb` or `thumbSrc`:
 ## Custom toolbar
 
 Use `toolbarItems` prop to replace the default toolbar items, including the close button.
+Give each custom item a `label` that describes its action.
 It accepts an array of items or a function. The function receives slides and the current index,
 navigation and close handlers, thumbnails, fullscreen and zoom state with their toggles, and `labels`.
 
@@ -343,11 +344,25 @@ To change labels for all lightboxes in your application, set `labels` in
 
 ## Accessibility
 
-- Always set the `alt` property on image slides and the `label` property on video slides and custom toolbar items
-- The lightbox has `role="dialog"` and is labelled with `labels.lightboxLabel`, set `aria-label` to change the label of a single lightbox
-- Focus is trapped inside the lightbox and is returned to the previously focused element when it is closed
-- Slide changes are announced with `aria-live="polite"`
-- Inactive slides are hidden from screen readers and removed from the tab order
+Name the gallery with `aria-label`. Describe image slides with `alt` and video slides with `label`:
+
+```tsx
+import { Lightbox } from '@mantine/lightbox';
+
+function ProductGallery({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+  return (
+    <Lightbox
+      opened={opened}
+      onClose={onClose}
+      aria-label="Camera gallery"
+      slides={[
+        { src: '/camera.jpg', alt: 'Top view of the camera showing the shutter dial' },
+        { type: 'video', src: '/camera.mp4', label: 'How to adjust the shutter speed' },
+      ]}
+    />
+  );
+}
+```
 
 ## Keyboard shortcuts
 

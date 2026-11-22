@@ -271,30 +271,32 @@ function Demo() {
 
 ## Accessibility
 
-Menu follows [WAI-ARIA recommendations](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-links/):
+Use a button as the menu target. To support hover while keeping the menu accessible by keyboard, set `trigger="click-hover"`:
 
-- Dropdown element has `role="menu"` and `aria-labelledby="target-id"` attributes
-- Target element has `aria-haspopup="menu"`, `aria-expanded`, `aria-controls="dropdown-id"` attributes
-- Menu item has `role="menuitem"` attribute
+```tsx
+import { Button, Menu } from '@mantine/core';
 
-Whilst the dropdown is unopened, the `aria-controls` attribute will be undefined
+function Demo() {
+  return (
+    <Menu trigger="click-hover">
+      <Menu.Target>
+        <Button>Account</Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item component="a" href="/profile">View profile</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+```
 
-### Supported target elements
+## Navigation
 
-An uncontrolled Menu with `trigger="click"` (default) will be accessible only when used with a `button` element or component that renders it ([Button](/core/button/), [ActionIcon](/core/action-icon/), etc.).
-Other elements will not support `Space` and `Enter` key presses.
-
-### Hover menu
-
-Menu with `trigger="hover"` is not accessible – it cannot be accessed with the keyboard. Use it only if you do not care about accessibility. If you need both hover and click triggers, use `trigger="click-hover"`.
-
-### Navigation
-
-If you are using the Menu to build navigation, you can use the options from the demo below to follow the [WAI-ARIA recommendations for navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/).
+For site navigation, follow the [disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/):
 
 <Demo data={MenuDemos.navigation} />
 
-### Keyboard interactions
+## Keyboard interactions
 
 When RTL direction is set, `ArrowLeft` and `ArrowRight` are swapped.
 

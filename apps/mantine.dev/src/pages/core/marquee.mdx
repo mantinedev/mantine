@@ -54,6 +54,16 @@ animation. `repeat` sets the minimum number of copies, more are added to fill wi
 
 ## Accessibility
 
-Only the first copy of children is exposed to assistive technologies. Repeated copies are
-hidden and skipped by the Tab key, but stay clickable. The animation stops when the user
-prefers reduced motion and `respectReducedMotion` is enabled on the [theme](/theming/theme-object/).
+Enable `respectReducedMotion` in your theme to stop the marquee for people who prefer reduced motion:
+
+```tsx
+import { MantineProvider, Marquee } from '@mantine/core';
+
+function Demo() {
+  return (
+    <MantineProvider theme={{ respectReducedMotion: true }}>
+      <Marquee>Registration is open until Friday.</Marquee>
+    </MantineProvider>
+  );
+}
+```

@@ -75,8 +75,7 @@ Set `roundCaps` to round the endpoints of the arc:
 
 ## Accessibility
 
-The chart has `role="meter"` and announces the formatted value.
-The `label` is not used as the accessible name, set `aria-label` to name the metric:
+Set `aria-label` to name the metric, even when the chart has a visible `label`:
 
 ```tsx
 import { GaugeChart } from '@mantine/charts';

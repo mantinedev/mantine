@@ -78,9 +78,7 @@ to a number of milliseconds:
 
 ## Accessibility
 
-Each section has `role="progressbar"` with `aria-valuenow` set to the section value. Set `aria-label`
-on each section to label it for screen readers. To remove the `progressbar` role and `aria-*`
-attributes from sections, set `withAria={false}`:
+Give each section an `aria-label` that identifies what its value measures:
 
 ```tsx
 import { RingProgress } from '@mantine/core';
@@ -95,4 +93,13 @@ function Demo() {
     />
   );
 }
+```
+
+If nearby text already describes all values, set `withAria={false}` to avoid announcing them twice:
+
+```tsx
+<div>
+  <RingProgress withAria={false} sections={[{ value: 40, color: 'cyan' }]} />
+  <p>Documents use 40% of your storage.</p>
+</div>
 ```

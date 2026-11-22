@@ -76,9 +76,8 @@ This is useful when you want to give users the ability to undo their rating sele
 
 ## Accessibility
 
-`Rating` renders a radio group: each value is a radio input labeled with `getSymbolLabel`.
-Set `aria-label` to label the group for screen readers. In `readOnly` mode, the component is
-rendered with `role="img"` and its `aria-label` is generated with `getSymbolLabel` from the current value:
+Use `aria-label` to name an interactive rating.
+For read-only ratings, use `getSymbolLabel` to describe the score:
 
 ```tsx
 import { Rating } from '@mantine/core';

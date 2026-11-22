@@ -65,8 +65,7 @@ The target marker is rendered only when the `target` prop is set:
 
 ## Accessibility
 
-`BulletChart` is announced as an image. Its accessible name is built from `label`, the formatted value, the range label and the target, for example "Revenue value $230k, in Good range, target $150k".
-Set `aria-label` to replace the generated name, for example to translate it:
+Set `aria-label` to translate the chart summary or describe the value relative to its target:
 
 ```tsx
 <BulletChart aria-label="Ingresos: 230k, objetivo 150k" value={230000} target={150000} ranges={ranges} />

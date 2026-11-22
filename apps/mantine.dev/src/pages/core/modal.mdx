@@ -460,29 +460,18 @@ function Demo() {
 
 ## Accessibility
 
-The `Modal` component follows [WAI-ARIA recommendations](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/dialog) on accessibility.
-
-Set the `title` prop to make the component accessible, which will add `aria-labelledby` to the content element:
+Use `title` to name the dialog and `closeButtonProps` to label its close button:
 
 ```tsx
 import { Modal } from '@mantine/core';
 
-function Demo() {
-  return <Modal title="Modal label" opened onClose={() => {}} />;
-}
-```
-
-To set the close button's `aria-label`, use `closeButtonProps`:
-
-```tsx
-import { Modal } from '@mantine/core';
-
-function Demo() {
+function Demo({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   return (
     <Modal
-      closeButtonProps={{ 'aria-label': 'Close modal' }}
-      opened
-      onClose={() => {}}
+      opened={opened}
+      onClose={onClose}
+      title="Account settings"
+      closeButtonProps={{ 'aria-label': 'Close account settings' }}
     />
   );
 }

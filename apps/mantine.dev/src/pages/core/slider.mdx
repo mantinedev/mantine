@@ -201,26 +201,17 @@ If the `Slider` component does not meet your requirements, you can build a custo
 
 ## Accessibility
 
-`Slider` component is accessible by default:
-
-- Thumbs are focusable
-- When the user uses the mouse to interact with the slider, focus is moved to the slider track; when the user presses arrows, focus is moved to the thumb
-- The value can be changed with arrows with step increment/decrement
-
-To label the component for screen readers, add labels to thumbs:
+Set `thumbLabel` to describe what the slider changes:
 
 ```tsx
 import { Slider } from '@mantine/core';
 
 function Demo() {
-  return <Slider thumbLabel="Thumb aria-label" />;
+  return <Slider thumbLabel="Volume" />;
 }
 ```
 
-When `scale` is used or the displayed value is formatted (for example as a currency or
-percentage), set `thumbValueText` to provide a human-readable value for screen readers.
-It is rendered as `aria-valuetext` on the thumb. When a function is provided, it receives
-the scaled value:
+Use `thumbValueText` to include units when screen readers announce the scaled value:
 
 ```tsx
 import { Slider } from '@mantine/core';
@@ -228,6 +219,7 @@ import { Slider } from '@mantine/core';
 function Demo() {
   return (
     <Slider
+      thumbLabel="Budget"
       scale={(v) => v * 10}
       thumbValueText={(value) => `$${value}`}
     />

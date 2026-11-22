@@ -93,29 +93,15 @@ function Demo() {
 
 ## Accessibility
 
-The Spoiler component implements proper ARIA attributes for screen reader support:
-
-- Toggle button has `aria-expanded` indicating the expanded/collapsed state
-- Toggle button is associated with the content element via `aria-controls`
-- Keyboard support: Space or Enter key toggles the spoiler when the button is focused
-
-### Best practices for label text
-
-Provide descriptive labels for `showLabel` and `hideLabel` props that clearly indicate the action:
+Use labels that describe what the button shows or hides:
 
 ```tsx
-// Good - clear, descriptive labels
-<Spoiler showLabel="Show full article" hideLabel="Hide article" />
-<Spoiler showLabel="Expand details" hideLabel="Collapse details" />
-
-// Avoid vague labels
-<Spoiler showLabel="More" hideLabel="Less" />
-<Spoiler showLabel="..." hideLabel="..." />
+<Spoiler showLabel="Show full article" hideLabel="Collapse article">
+  {article}
+</Spoiler>
 ```
 
-### Custom accessibility labels
-
-If your button labels don't clearly describe the action for screen reader users, use the `showAriaLabel` and `hideAriaLabel` props to provide custom ARIA labels:
+For icon-only buttons, set `showAriaLabel` and `hideAriaLabel`:
 
 ```tsx
 import { Spoiler } from '@mantine/core';

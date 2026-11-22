@@ -172,12 +172,6 @@ When RTL direction is set, `ArrowLeft` and `ArrowRight` are swapped.
 
 ## Accessibility
 
-`Menubar` follows the [WAI-ARIA menubar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/):
-
-- The root element has `role="menubar"`
-- Each `Menubar.Target` has `role="menuitem"`, `aria-haspopup="menu"` and `aria-expanded`
-- `Menubar.Target` children are used as accessible names of the triggers
-
 Set `aria-label` on `Menubar` to give the bar an accessible name:
 
 ```tsx

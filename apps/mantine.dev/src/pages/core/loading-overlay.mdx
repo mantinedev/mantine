@@ -28,20 +28,16 @@ You can put any React node inside `loaderProps.children`:
 
 ## Accessibility
 
-The overlay has `role="status"` and announces the `loadingLabel` text (`'Loading'` by default)
-to screen readers when it becomes visible.
-
-Elements under the overlay are still focusable with the keyboard. Set the `inert` attribute on the
-covered content while the overlay is visible. Do not set it on the element that contains the overlay,
-otherwise the loading state is hidden from screen readers:
+Set `inert` on the covered content to keep keyboard focus out while loading.
+Keep the overlay outside the inert element and use `loadingLabel` to describe the operation:
 
 ```tsx
 import { Box, LoadingOverlay } from '@mantine/core';
 
-function Demo() {
+function Demo({ loading }: { loading: boolean }) {
   return (
     <Box pos="relative">
-      <LoadingOverlay visible={loading} />
+      <LoadingOverlay visible={loading} loadingLabel="Saving account settings" />
       <form inert={loading}>{/* ...form fields */}</form>
     </Box>
   );

@@ -42,8 +42,17 @@ By default, `Toggle` is a square button. Set `autoWidth` to fit the width to the
 
 ## Accessibility
 
-`Toggle` renders a `button` with `aria-pressed` attribute that reflects the active state.
-Set `aria-label` on icon-only toggles so that screen readers can announce the button purpose.
+Give an icon-only toggle a label that stays the same when its state changes:
 
-When `Toggle` is rendered as a non-button element, for example, `component="a"`, the `disabled` prop
-sets `aria-disabled`, removes the element from the tab order and prevents clicks.
+```tsx
+import { IconBold } from '@tabler/icons-react';
+import { Toggle } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Toggle aria-label="Bold">
+      <IconBold />
+    </Toggle>
+  );
+}
+```

@@ -83,7 +83,7 @@ Set `withLegend` prop to display a color legend below the chart. Use `legendLabe
 
 ## Accessibility
 
-Cells are not announced by screen readers. Instead, the chart gets a generated summary, for example, "Matrix chart, 8 columns by 7 rows, values from 1 to 35". Use `valueFormatter` to format the values in the summary:
+Use `valueFormatter` to include units in the chart summary read by screen readers:
 
 ```tsx
 import { MatrixChart } from '@mantine/charts';

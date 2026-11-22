@@ -43,18 +43,14 @@ Set `transitionDuration` to a number of milliseconds to enable width transition:
 
 ## Accessibility
 
-- Progress section has the `role="progressbar"` attribute
-- Progress section has the `aria-valuenow` attribute with the current value
-- `aria-valuemin` and `aria-valuemax` attributes are always set to `0` and `100` as the component does not support other values
-
-Set the `aria-label` attribute to label the progress. By default, `aria-valuetext` is the value
-in percent, set the `aria-valuetext` attribute to override it (for example, `Step 3 of 5`):
+Label the progress bar, or each `Progress.Section` in a compound bar.
+Use `aria-valuetext` when a step count is more useful than a percentage:
 
 ```tsx
 import { Progress } from '@mantine/core';
 
 function Demo() {
-  return <Progress aria-label="Uploading progress" value={10} />;
+  return <Progress aria-label="Account setup" value={60} aria-valuetext="Step 3 of 5" />;
 }
 
 function DemoCompound() {

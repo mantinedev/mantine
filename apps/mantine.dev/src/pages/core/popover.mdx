@@ -254,13 +254,22 @@ Press `Escape` to close the inner dropdown first, or click outside both to close
 
 ## Accessibility
 
-Popover follows [WAI-ARIA recommendations](https://www.w3.org/TR/wai-aria-practices-1.2/#dialog_modal):
+Use a button as the popover target so users can open it with `Enter` or `Space`:
 
-- Dropdown element has `role="dialog"` and `aria-labelledby="target-id"` attributes
-- Target element has `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls="dropdown-id"` attributes
+```tsx
+import { Button, Popover } from '@mantine/core';
 
-An uncontrolled Popover will be accessible only when used with a `button` element or component that renders it ([Button](/core/button/), [ActionIcon](/core/action-icon/), etc.).
-Other elements will not support `Space` and `Enter` key presses.
+function Demo() {
+  return (
+    <Popover>
+      <Popover.Target>
+        <Button>Shipping details</Button>
+      </Popover.Target>
+      <Popover.Dropdown>Orders ship within two business days.</Popover.Dropdown>
+    </Popover>
+  );
+}
+```
 
 ## Keyboard interactions
 

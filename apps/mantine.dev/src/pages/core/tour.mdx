@@ -130,8 +130,10 @@ Set `withKeyboardNavigation={false}` to disable them.
 
 ## Accessibility
 
-- The tooltip has `role="dialog"`, it is labelled by the step title and described by the step body
-- Focus is moved to the tooltip when it opens and is returned to the previously focused element when the tour closes
-- Focus is trapped inside the tooltip while the overlay is displayed
-- Step counter changes are announced with `aria-live="polite"`
-- Beacons are buttons labelled with `labels.beacon` and the step title, for example `Start tour: Settings`
+Give each step a descriptive `title` so screen reader users can distinguish the steps:
+
+```tsx
+<Tour.Step target="#notification-settings" title="Notification settings">
+  Choose which updates you want to receive by email.
+</Tour.Step>
+```

@@ -102,13 +102,7 @@ have a fixed width, but you can still use the `size` prop to control the sizes o
 
 ## Accessibility
 
-The ColorPicker component is accessible by default:
-
-- Saturation, hue and alpha sliders are focusable
-- When the mouse is used to interact with the slider, focus is moved to the slider
-- All values can be changed with arrows, `Home` and `End` keys move the slider to its start and end
-
-To make the component accessible for screen readers, set `saturationLabel`, `hueLabel` and `alphaLabel`:
+Label the saturation and hue controls. For formats with transparency, label the alpha slider as well:
 
 ```tsx
 import { ColorPicker } from '@mantine/core';
@@ -116,6 +110,7 @@ import { ColorPicker } from '@mantine/core';
 function Demo() {
   return (
     <ColorPicker
+      format="rgba"
       saturationLabel="Saturation"
       hueLabel="Hue"
       alphaLabel="Alpha"

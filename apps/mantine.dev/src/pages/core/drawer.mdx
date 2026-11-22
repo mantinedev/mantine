@@ -420,29 +420,18 @@ function Demo() {
 
 ## Accessibility
 
-`Drawer` component follows [WAI-ARIA recommendations](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/dialog) on accessibility.
-
-Set `title` props to make component accessible, will add `aria-labelledby` to the content element:
+Use `title` to name the drawer and `closeButtonProps` to label its close button:
 
 ```tsx
 import { Drawer } from '@mantine/core';
 
-function Demo() {
-  return <Drawer title="Drawer label" opened onClose={() => {}} />;
-}
-```
-
-To set close button `aria-label` use `closeButtonProps`:
-
-```tsx
-import { Drawer } from '@mantine/core';
-
-function Demo() {
+function Demo({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   return (
     <Drawer
-      closeButtonProps={{ 'aria-label': 'Close drawer' }}
-      opened
-      onClose={() => {}}
+      opened={opened}
+      onClose={onClose}
+      title="Search filters"
+      closeButtonProps={{ 'aria-label': 'Close search filters' }}
     />
   );
 }

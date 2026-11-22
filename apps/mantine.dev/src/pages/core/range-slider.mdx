@@ -147,14 +147,7 @@ you don't want to show to the user. Use this feature together with `restrictToMa
 
 ## Accessibility
 
-`RangeSlider` component is accessible by default:
-
-- Thumbs are focusable
-- When the user uses mouse to interact with the slider, focus is moved to the slider track, when the user presses arrows focus is moved to the thumb
-- Value can be changed with arrows with step increment/decrement
-
-To label component for screen readers, add labels to thumbs. `thumbLabel` sets the same label
-for both thumbs:
+Give each thumb a distinct label so users can tell which end of the range they are adjusting:
 
 ```tsx
 import { RangeSlider } from '@mantine/core';
@@ -162,17 +155,14 @@ import { RangeSlider } from '@mantine/core';
 function Demo() {
   return (
     <RangeSlider
-      thumbFromLabel="First thumb aria-label"
-      thumbToLabel="Second thumb aria-label"
+      thumbFromLabel="Minimum price"
+      thumbToLabel="Maximum price"
     />
   );
 }
 ```
 
-When `scale` is used or the displayed value is formatted (for example as a currency or
-percentage), set `thumbValueText` to provide a human-readable value for screen readers.
-It is rendered as `aria-valuetext` on both thumbs. When a function is provided, it receives
-the scaled value of the corresponding thumb:
+Use `thumbValueText` to include units when screen readers announce each thumb's scaled value:
 
 ```tsx
 import { RangeSlider } from '@mantine/core';
@@ -180,8 +170,10 @@ import { RangeSlider } from '@mantine/core';
 function Demo() {
   return (
     <RangeSlider
+      thumbFromLabel="Minimum price"
+      thumbToLabel="Maximum price"
       scale={(v) => v * 10}
-      thumbValueText={(value) => `${value}%`}
+      thumbValueText={(value) => `$${value}`}
     />
   );
 }

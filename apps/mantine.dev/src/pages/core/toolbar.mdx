@@ -45,9 +45,27 @@ sets `aria-disabled`, removes the element from the tab order and prevents clicks
 
 ## Accessibility
 
-- `Toolbar` has `role="toolbar"` and `aria-orientation` that matches the `orientation` prop
-- `Toolbar.ToggleItem` always has `aria-pressed` attribute. `Toolbar.Toggle` has it only when the `active` prop is passed, without it `Toolbar.Toggle` is a regular button
-- Set `aria-label` on icon-only toggles
+Name the toolbar and give each icon-only toggle a label:
+
+```tsx
+import { IconBold, IconItalic } from '@tabler/icons-react';
+import { Toolbar } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Toolbar aria-label="Text formatting">
+      <Toolbar.ToggleGroup type="multiple">
+        <Toolbar.ToggleItem value="bold" aria-label="Bold">
+          <IconBold />
+        </Toolbar.ToggleItem>
+        <Toolbar.ToggleItem value="italic" aria-label="Italic">
+          <IconItalic />
+        </Toolbar.ToggleItem>
+      </Toolbar.ToggleGroup>
+    </Toolbar>
+  );
+}
+```
 
 ## Keyboard interactions
 

@@ -51,5 +51,18 @@ Use `valueFormatter` to format values and the total in the tooltip and in the la
 
 ## Accessibility
 
-Screen readers announce the chart as a single image with every segment name, value and the total.
-Set `aria-label` or `aria-labelledby` to replace this description with your own.
+Set `aria-label` to summarize the chart in your own words:
+
+```tsx
+import { WaffleChart } from '@mantine/charts';
+
+function Demo() {
+  return (
+    <WaffleChart
+      data={[{ name: 'Occupied', value: 75, color: 'blue' }]}
+      total={100}
+      aria-label="75 of 100 seats are occupied"
+    />
+  );
+}
+```

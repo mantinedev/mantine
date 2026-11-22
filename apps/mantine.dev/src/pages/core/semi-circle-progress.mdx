@@ -31,14 +31,21 @@ to a number of milliseconds:
 
 ## Accessibility
 
-The root element has `role="progressbar"` with `aria-valuenow` set to the current value.
-Set `aria-label` to label the progress for screen readers, use `aria-valuetext` to override
-the default percent value text. Set `withAria={false}` to remove these attributes:
+Set `aria-label` to name the measurement. Use `aria-valuetext` when another unit is more useful than a percentage:
 
 ```tsx
 import { SemiCircleProgress } from '@mantine/core';
 
 function Demo() {
-  return <SemiCircleProgress value={40} aria-label="Disk usage" />;
+  return <SemiCircleProgress value={40} aria-label="Disk usage" aria-valuetext="40 of 100 GB used" />;
 }
+```
+
+If nearby text already describes the value, set `withAria={false}` to avoid announcing it twice:
+
+```tsx
+<div>
+  <SemiCircleProgress value={40} withAria={false} />
+  <p>Disk usage: 40 of 100 GB used.</p>
+</div>
 ```
