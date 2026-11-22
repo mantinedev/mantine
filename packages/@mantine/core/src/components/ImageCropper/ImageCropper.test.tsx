@@ -12,9 +12,23 @@ import {
   ImageCropperController,
 } from './use-image-cropper';
 
-function firePointer(node: HTMLElement, type: string, init: MouseEventInit) {
+function firePointer(
+  node: HTMLElement,
+  type: string,
+  {
+    pointerId = 1,
+    pointerType = 'mouse',
+    ...init
+  }: MouseEventInit & {
+    pointerId?: number;
+    pointerType?: string;
+  }
+) {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
-  Object.defineProperty(event, 'pointerId', { value: 1 });
+  Object.defineProperties(event, {
+    pointerId: { value: pointerId },
+    pointerType: { value: pointerType },
+  });
   fireEvent(node, event);
 }
 
@@ -224,6 +238,68 @@ describe('@mantine/core/ImageCropper', () => {
 
       expect(fireEvent.wheel(viewport, { deltaY: -100 })).toBe(true);
       expect(controllerRef.current!.zoom).toBe(3);
+    });
+
+    it('zooms around the pinch midpoint and resumes panning with the remaining finger', () => {
+      const { viewport, controllerRef } = renderWithController();
+      jest.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({
+        left: 100,
+        top: 50,
+        width: 400,
+        height: 400,
+      } as DOMRect);
+      const first = { pointerType: 'touch', pointerId: 1, clientX: 250, clientY: 190 };
+      const second = { ...first, pointerId: 2, clientX: 300 };
+      firePointer(viewport, 'pointerdown', first);
+      firePointer(viewport, 'pointerdown', second);
+      firePointer(viewport, 'pointermove', { ...second, clientX: 350 });
+      expect(controllerRef.current!.zoom).toBe(2);
+      expect(controllerRef.current!.crop).toEqual({ x: 50, y: 60 });
+
+      firePointer(viewport, 'pointerup', first);
+      firePointer(viewport, 'pointermove', { ...second, clientX: 360 });
+      expect(controllerRef.current!.zoom).toBe(2);
+      expect(controllerRef.current!.crop).toEqual({ x: 60, y: 60 });
+      firePointer(viewport, 'pointercancel', second);
+      firePointer(viewport, 'pointermove', second);
+      expect(controllerRef.current!.crop).toEqual({ x: 60, y: 60 });
+      expect(viewport).not.toHaveAttribute('data-active');
+    });
+
+    it('keeps the pinch anchored to the zoom accepted by a controlled cropper', () => {
+      const onZoomChange = jest.fn();
+      const { viewport, controllerRef } = renderWithController({ zoom: 2, onZoomChange });
+      const first = { pointerType: 'touch', pointerId: 1, clientX: 40 };
+      const second = { ...first, pointerId: 2, clientX: 80 };
+      firePointer(viewport, 'pointerdown', first);
+      firePointer(viewport, 'pointerdown', second);
+      firePointer(viewport, 'pointermove', { ...second, clientX: 120 });
+      expect(onZoomChange).toHaveBeenLastCalledWith(4);
+      expect(controllerRef.current!.zoom).toBe(2);
+      expect(controllerRef.current!.crop).toEqual({ x: 20, y: 0 });
+    });
+
+    it('respects zoom limits and stops a pinch when disabled', () => {
+      const { viewport, controllerRef, setProps } = renderWithController({
+        defaultZoom: 2,
+        minZoom: 1.5,
+        maxZoom: 3,
+      });
+      const first = { pointerType: 'touch', pointerId: 1, clientX: 0 };
+      const second = { ...first, pointerId: 2, clientX: 100 };
+      firePointer(viewport, 'pointerdown', first);
+      firePointer(viewport, 'pointerdown', second);
+      firePointer(viewport, 'pointermove', { ...second, clientX: 300 });
+      expect(controllerRef.current!.zoom).toBe(3);
+      firePointer(viewport, 'pointermove', { ...second, clientX: 50 });
+      expect(controllerRef.current!.zoom).toBe(1.5);
+
+      setProps({ disabled: true });
+      firePointer(viewport, 'pointermove', second);
+      setProps({ disabled: false });
+      firePointer(viewport, 'pointermove', second);
+      expect(controllerRef.current!.zoom).toBe(1.5);
+      expect(viewport).not.toHaveAttribute('data-active');
     });
 
     it('calls user pointer handlers alongside the internal ones', () => {

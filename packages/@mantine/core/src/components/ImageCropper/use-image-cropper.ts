@@ -73,12 +73,18 @@ interface ImageCropperRegisteredImage extends ImageCropperSource {
   src: string | undefined;
 }
 
+interface PinchPosition {
+  center: ImageCropperPoint;
+  anchor: ImageCropperPoint;
+}
+
 export interface ImageCropperInternal {
   mediaSize: ImageCropperSize | null;
   setContainerSize: (size: ImageCropperSize) => void;
   registerImage: (image: HTMLImageElement | null) => void;
   panBy: (deltaX: number, deltaY: number) => void;
   wheelZoom: (deltaY: number) => boolean;
+  pinchZoom: (zoom: number, position: PinchPosition) => void;
 }
 
 export interface ImageCropperController {
@@ -228,10 +234,20 @@ export function useImageCropper(
     onChange: options.onFlipChange,
   });
 
-  const [cropState, setCropState] = useState<ImageCropperPoint>(DEFAULT_CROP);
+  const [cropState, setCropState] = useState<ImageCropperPoint | PinchPosition>(DEFAULT_CROP);
   const [container, setContainer] = useState<ImageCropperSize>(EMPTY_CONTAINER);
   const [source, setSource] = useState<ImageCropperSource | null>(null);
 
+  const offset = useMemo(
+    () =>
+      'anchor' in cropState
+        ? {
+            x: cropState.center.x - cropState.anchor.x * zoom,
+            y: cropState.center.y - cropState.anchor.y * zoom,
+          }
+        : cropState,
+    [cropState, zoom]
+  );
   const geometry = useMemo(
     () =>
       source
@@ -241,13 +257,13 @@ export function useImageCropper(
             aspectRatio: resolvedAspectRatio,
             rotation,
             zoom,
-            crop: cropState,
+            crop: offset,
           })
         : null,
-    [source, container, resolvedAspectRatio, rotation, zoom, cropState]
+    [source, container, resolvedAspectRatio, rotation, zoom, offset]
   );
 
-  const crop = geometry ? geometry.crop : cropState;
+  const crop = geometry ? geometry.crop : offset;
   const cropSize = geometry ? geometry.cropSize : null;
   const cropData = geometry ? geometry.cropData : null;
   const mediaWidth = geometry?.media.width;
@@ -312,6 +328,14 @@ export function useImageCropper(
   });
 
   const zoomBy = useCallback((delta: number) => setZoom(zoomRef.current + delta), [setZoom]);
+
+  const pinchZoom = useCallback(
+    (next: number, position: PinchPosition) => {
+      setZoom(next);
+      setCropState(position);
+    },
+    [setZoom]
+  );
 
   const wheelZoom = useCallbackRef((deltaY: number) => {
     const current = zoomRef.current;
@@ -462,7 +486,11 @@ export function useImageCropper(
   });
 
   useIsomorphicEffect(() => {
-    if (!Object.is(crop.x, cropState.x) || !Object.is(crop.y, cropState.y)) {
+    if (
+      'anchor' in cropState ||
+      !Object.is(crop.x, cropState.x) ||
+      !Object.is(crop.y, cropState.y)
+    ) {
       setCropState((current) => (current === cropState ? crop : current));
     }
   }, [crop, cropState]);
@@ -488,8 +516,9 @@ export function useImageCropper(
       registerImage,
       panBy,
       wheelZoom,
+      pinchZoom,
     }),
-    [mediaWidth, mediaHeight, panBy, registerImage, setContainerSize, wheelZoom]
+    [mediaWidth, mediaHeight, panBy, pinchZoom, registerImage, setContainerSize, wheelZoom]
   );
 
   const getZoom = useCallback(() => zoomRef.current, []);
