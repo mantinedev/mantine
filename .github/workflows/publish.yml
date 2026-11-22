@@ -181,6 +181,41 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+  alpha_docs:
+    needs: [prepare, publish]
+    if: >-
+      needs.publish.result == 'success' &&
+      contains(needs.prepare.outputs.version, '-alpha.') && !inputs.package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'yarn'
+          cache-dependency-path: '**/yarn.lock'
+      - name: Install dependencies
+        run: yarn --frozen-lockfile
+      - name: Build public packages
+        run: npm run build all
+      - name: Build alpha docs
+        run: |
+          npm run docs:sponsors
+          npm run docs:build:alpha
+      - name: Deploy alpha.mantine.dev
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: yarn wrangler pages deploy apps/mantine.dev/out --branch master --project-name alpha-mantine-dev
+
   help_changes:
     needs: prepare
     if: >-
