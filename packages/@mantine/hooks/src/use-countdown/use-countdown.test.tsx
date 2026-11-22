@@ -1,5 +1,6 @@
-import { Activity, startTransition, Suspense } from 'react';
+import { Activity, startTransition, Suspense, useState } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
+import { flushSync } from 'react-dom';
 import { useCountdown, UseCountdownOptions, UseCountdownReturnValue } from './use-countdown';
 
 interface TargetProps {
@@ -218,6 +219,61 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(hook.result.current.count).toBe(0);
     expect(onComplete).toHaveBeenCalledTimes(2);
     expect(onTick.mock.calls).toEqual([[0], [0]]);
+  });
+
+  it('finishes once when the terminal tick changes the interval before onComplete restarts', () => {
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const hook = renderHook(() => {
+      const [interval, setInterval] = useState(1000);
+      return useCountdown({
+        countStart: 1000,
+        autoStart: true,
+        interval,
+        onComplete,
+        onTick: (count) => {
+          onTick(count);
+          if (count === 0) {
+            flushSync(() => setInterval(500));
+          }
+        },
+      });
+    });
+    onComplete.mockImplementationOnce(() => hook.result.current.start());
+
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hook.result.current.running).toBe(true);
+    expect(hook.result.current.count).toBe(1000);
+    act(() => jest.advanceTimersByTime(1000));
+    expect(onTick.mock.calls).toEqual([[0], [500], [0]]);
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.running).toBe(false);
+  });
+
+  it('does not finish a new target set synchronously by a terminal tick', () => {
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const hook = renderHook(() => {
+      const [targetDate, setTargetDate] = useState(() => Date.now() + 1000);
+      return useCountdown({
+        targetDate,
+        onComplete,
+        onTick: (count) => {
+          onTick(count);
+          if (onTick.mock.calls.length === 1) {
+            flushSync(() => setTargetDate(Date.now() + 2000));
+          }
+        },
+      });
+    });
+
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hook.result.current.count).toBe(2000);
+    expect(onComplete).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(2000));
+    expect(onTick.mock.calls).toEqual([[0], [1000], [0]]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.running).toBe(false);
   });
 
   it('starts with the committed options while a new render is suspended', async () => {

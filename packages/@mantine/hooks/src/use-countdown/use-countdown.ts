@@ -134,7 +134,8 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
   const endRef = useRef(0);
   const anchorRef = useRef(0);
   const countRef = useRef(count);
-  const runningRef = useRef(false);
+  const activeRunRef = useRef<symbol | null>(null);
+  const mountedRef = useRef(false);
   const completedRef = useRef(false);
   const initializedRef = useRef(false);
   const optionsRef = useRef({ targetDate, clampedCountStart, interval });
@@ -146,9 +147,16 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
   const handleComplete = useCallbackRef(onComplete);
   const handleTick = useCallbackRef(onTick);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const setRunningState = useCallback((value: boolean) => {
-    runningRef.current = value;
-    setRunId(value ? Symbol() : null);
+    activeRunRef.current = value ? Symbol() : null;
+    setRunId(activeRunRef.current);
   }, []);
 
   const setCountState = useCallback((value: number) => {
@@ -189,7 +197,7 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
   }, []);
 
   const start = useCallback(() => {
-    if (runningRef.current) {
+    if (activeRunRef.current) {
       return;
     }
 
@@ -203,7 +211,7 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
   }, []);
 
   const stop = useCallback(() => {
-    if (runningRef.current) {
+    if (activeRunRef.current) {
       syncToEnd(endRef.current);
     }
     setRunningState(false);
@@ -224,7 +232,7 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
 
   useIsomorphicEffect(() => {
     if (initializedRef.current) {
-      if (runningRef.current) {
+      if (activeRunRef.current) {
         setCountState(Math.min(countRef.current, getGridRemaining(getGridInput(), Math.floor)));
       }
       return;
@@ -246,15 +254,15 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
       return;
     }
 
-    if (syncToEnd(targetTime, runningRef.current) <= 0) {
+    if (syncToEnd(targetTime, activeRunRef.current !== null) <= 0) {
       complete();
-    } else if (!runningRef.current && resolvedAutoStart) {
+    } else if (!activeRunRef.current && resolvedAutoStart) {
       start();
     }
   }, [targetTime]);
 
   useDidUpdate(() => {
-    if (!isTargetMode && !runningRef.current) {
+    if (!isTargetMode && !activeRunRef.current) {
       syncToEnd(getEnd(false));
     }
   }, [clampedCountStart]);
@@ -279,21 +287,22 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
     };
 
     const tick = () => {
-      if (!runningRef.current) {
+      if (activeRunRef.current !== runId) {
         return;
       }
 
-      const remaining = getGridRemaining(getGridInput());
+      const grid = getGridInput();
+      const remaining = getGridRemaining(grid);
       setCountState(remaining);
       handleTick(remaining);
 
-      if (disposed) {
+      if (!mountedRef.current || activeRunRef.current !== runId || endRef.current !== grid.end) {
         return;
       }
 
       if (remaining <= 0) {
         complete();
-      } else {
+      } else if (!disposed) {
         scheduleAfter(remaining);
       }
     };
