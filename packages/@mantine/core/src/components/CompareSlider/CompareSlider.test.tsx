@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 import { render, screen, tests } from '@mantine-tests/core';
 import { CompareSlider, CompareSliderProps, CompareSliderStylesNames } from './CompareSlider';
 
@@ -8,6 +8,11 @@ const defaultProps: CompareSliderProps = {
   after: <div>After</div>,
 };
 
+function mockBounds(element: HTMLElement) {
+  element.getBoundingClientRect = () =>
+    ({ left: 20, top: 10, width: 200, height: 100, right: 220, bottom: 110 }) as DOMRect;
+}
+
 describe('@mantine/core/CompareSlider', () => {
   tests.axe([<CompareSlider {...defaultProps} />]);
 
@@ -15,6 +20,7 @@ describe('@mantine/core/CompareSlider', () => {
     component: CompareSlider,
     props: defaultProps,
     displayName: '@mantine/core/CompareSlider',
+    varsResolver: true,
     stylesApiSelectors: ['root', 'before', 'after', 'divider', 'handle'],
   });
 
@@ -37,6 +43,52 @@ describe('@mantine/core/CompareSlider', () => {
   it('sets aria-orientation based on the orientation prop', () => {
     render(<CompareSlider {...defaultProps} orientation="vertical" />);
     expect(screen.getByRole('slider')).toHaveAttribute('aria-orientation', 'vertical');
+  });
+
+  it('exposes fractional keyboard changes on the slider handle', () => {
+    render(<CompareSlider {...defaultProps} defaultPosition={50} keyboardStep={0.25} />);
+    const handle = screen.getByRole('slider');
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(handle).toHaveAttribute('aria-valuenow', '50.25');
+    expect(handle).toHaveAttribute('aria-valuetext', '50.25%');
+  });
+
+  it('makes only fully hidden layers inert and restores them when the divider moves', () => {
+    render(
+      <CompareSlider
+        {...defaultProps}
+        before={<button type="button">Before</button>}
+        after={<button type="button">After</button>}
+        defaultPosition={0}
+      />
+    );
+    const before = screen.getByText('Before');
+    const after = screen.getByText('After');
+    const handle = screen.getByRole('slider');
+
+    expect(before.closest('[inert]')).not.toBeNull();
+    expect(after.closest('[inert]')).toBeNull();
+    fireEvent.keyDown(handle, { key: 'End' });
+    expect(before.closest('[inert]')).toBeNull();
+    expect(after.closest('[inert]')).not.toBeNull();
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(before.closest('[inert]')).toBeNull();
+    expect(after.closest('[inert]')).toBeNull();
+  });
+
+  it('composes handle keydown attributes and respects preventDefault', () => {
+    const onKeyDown = jest.fn((event: React.KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+      }
+    });
+    render(<CompareSlider {...defaultProps} attributes={{ handle: { onKeyDown } }} />);
+    const handle = screen.getByRole('slider');
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(handle).toHaveAttribute('aria-valuenow', '55');
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(handle).toHaveAttribute('aria-valuenow', '55');
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
   });
 
   it('forwards aria-labelledby to the slider handle', () => {
@@ -143,13 +195,107 @@ describe('@mantine/core/CompareSlider', () => {
     expect(onPositionChange).not.toHaveBeenCalled();
   });
 
-  it('forwards onMouseMove passed via props', () => {
+  it.each([
+    ['horizontal', 25],
+    ['vertical', 80],
+  ] as const)('tracks %s hover without a transition', (orientation, expected) => {
     const onMouseMove = jest.fn();
-    render(<CompareSlider {...defaultProps} changePositionOnHover onMouseMove={onMouseMove} />);
+    const props = {
+      ...defaultProps,
+      'data-testid': 'root',
+      defaultPosition: 35,
+      transition: 200,
+      changePositionOnHover: true,
+      orientation,
+      onMouseMove,
+    };
+    const { rerender } = render(<CompareSlider {...props} />);
+    const root = screen.getByTestId('root');
+    const handle = screen.getByRole('slider');
+    mockBounds(root);
+    expect(root.style.getPropertyValue('--compare-position')).toBe('35%');
 
-    const root = screen.getByRole('slider').closest('.mantine-CompareSlider-root')!;
-    fireEvent.mouseMove(root);
-    expect(onMouseMove).toHaveBeenCalled();
+    fireEvent.mouseMove(root, { clientX: 70, clientY: 90 });
+    expect(root.style.getPropertyValue('--compare-position')).toBe(`${expected}%`);
+    expect(handle).toHaveAttribute('aria-valuenow', String(expected));
+    expect(root.style.getPropertyValue('--compare-transition-duration')).toBe('0ms');
+    expect(onMouseMove).toHaveBeenCalledTimes(1);
+
+    rerender(<CompareSlider {...props} disabled />);
+    fireEvent.mouseMove(root, { clientX: 20, clientY: 10 });
+    expect(handle).toHaveAttribute('aria-valuenow', String(expected));
+  });
+
+  it.each([
+    ['horizontal', 25, 75],
+    ['vertical', 80, 30],
+  ] as const)(
+    'tracks a %s drag from a custom SVG handle and restores the transition on release',
+    (orientation, start, moved) => {
+      jest.useFakeTimers();
+      try {
+        render(
+          <CompareSlider
+            {...defaultProps}
+            data-testid="root"
+            orientation={orientation}
+            transition={200}
+            handle={
+              <button type="button" tabIndex={-1}>
+                <svg>
+                  <path data-testid="custom-grip" />
+                </svg>
+              </button>
+            }
+          />
+        );
+        const root = screen.getByTestId('root');
+        const handle = screen.getByRole('slider');
+        mockBounds(root);
+        expect(root.style.getPropertyValue('--compare-transition-duration')).toBe('200ms');
+
+        fireEvent.mouseDown(screen.getByTestId('custom-grip'), { clientX: 70, clientY: 90 });
+        act(() => {
+          jest.advanceTimersByTime(16);
+        });
+        expect(handle).toHaveFocus();
+        expect(handle).toHaveAttribute('aria-valuenow', String(start));
+        expect(root.style.getPropertyValue('--compare-transition-duration')).toBe('0ms');
+
+        fireEvent.mouseMove(document, { clientX: 170, clientY: 40 });
+        act(() => {
+          jest.advanceTimersByTime(16);
+        });
+        expect(root.style.getPropertyValue('--compare-position')).toBe(`${moved}%`);
+        fireEvent.mouseUp(document);
+        expect(root.style.getPropertyValue('--compare-transition-duration')).toBe('200ms');
+      } finally {
+        jest.useRealTimers();
+      }
+    }
+  );
+
+  it('allows a programmatically focusable layer widget to handle its own pointer events', () => {
+    render(
+      <CompareSlider
+        {...defaultProps}
+        data-testid="root"
+        changePositionOnHover
+        before={
+          <div tabIndex={-1} data-testid="widget">
+            <span>Map</span>
+          </div>
+        }
+      />
+    );
+    const widget = screen.getByTestId('widget');
+    const target = screen.getByText('Map');
+    mockBounds(screen.getByTestId('root'));
+    widget.focus();
+    fireEvent.mouseMove(target, { clientX: 70, clientY: 90 });
+    expect(fireEvent.mouseDown(target, { clientX: 70, clientY: 90 })).toBe(true);
+    expect(widget).toHaveFocus();
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
   });
 
   it('hides the handle when withHandle is false but keeps it focusable', () => {
@@ -183,6 +329,47 @@ describe('@mantine/core/CompareSlider', () => {
     });
     expect(screen.getByRole('slider')).toHaveFocus();
     expect(onTouchStartCapture).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves native mouse and touch interaction on layer controls intact', () => {
+    const onMouseDown = jest.fn();
+    render(
+      <CompareSlider
+        {...defaultProps}
+        transition={200}
+        data-testid="root"
+        before={
+          <button type="button" onMouseDown={onMouseDown}>
+            <span>Action</span>
+          </button>
+        }
+      />
+    );
+    const button = screen.getByRole('button');
+    const target = screen.getByText('Action');
+    button.focus();
+
+    expect(fireEvent.mouseDown(target)).toBe(true);
+    expect(onMouseDown).toHaveBeenCalledTimes(1);
+    expect(button).toHaveFocus();
+    expect(screen.getByTestId('root').style.getPropertyValue('--compare-transition-duration')).toBe(
+      '200ms'
+    );
+    expect(fireEvent.touchStart(target, { changedTouches: [{ clientX: 1, clientY: 1 }] })).toBe(
+      true
+    );
+    expect(button).toHaveFocus();
+    expect(screen.getByTestId('root').style.getPropertyValue('--compare-transition-duration')).toBe(
+      '200ms'
+    );
+
+    const handle = screen.getByRole('slider');
+    fireEvent.mouseDown(handle);
+    expect(handle).toHaveFocus();
+    expect(screen.getByTestId('root').style.getPropertyValue('--compare-transition-duration')).toBe(
+      '0ms'
+    );
+    fireEvent.mouseUp(document);
   });
 
   it('focuses the hidden slider handle on mousedown when withHandle is false', () => {

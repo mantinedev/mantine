@@ -3,6 +3,7 @@ import { clamp, useMergedRef, useMove, useUncontrolled } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
+  createVarsResolver,
   ElementProps,
   factory,
   Factory,
@@ -73,6 +74,17 @@ const defaultProps = {
   transition: false,
 } satisfies Partial<CompareSliderProps>;
 
+const INTERACTIVE_SELECTOR =
+  'a[href], button, input, select, textarea, label, summary, video[controls], audio[controls], [tabindex], [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"], [role="button"], [role="link"]';
+
+const varsResolver = createVarsResolver<CompareSliderFactory>(() => ({
+  root: {
+    '--compare-divider-width': undefined,
+    '--compare-divider-color': undefined,
+    '--compare-handle-size': undefined,
+  },
+}));
+
 export const CompareSlider = factory<CompareSliderFactory>((_props) => {
   const props = useProps('CompareSlider', defaultProps, _props);
   const {
@@ -116,11 +128,29 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
     onChange: onPositionChange,
   });
 
-  const { ref: moveRef, active } = useMove(({ x, y }) => {
-    if (!disabled) {
-      setPosition((orientation === 'vertical' ? y : x) * 100);
+  const shouldStart = (event: Pick<Event, 'target' | 'currentTarget' | 'defaultPrevented'>) => {
+    if (disabled || event.defaultPrevented) {
+      return false;
     }
-  });
+
+    const interactive =
+      event.target instanceof Element && event.target.closest(INTERACTIVE_SELECTOR);
+    return (
+      !interactive ||
+      handleRef.current?.contains(interactive) ||
+      interactive === event.currentTarget ||
+      !(event.currentTarget instanceof Element && event.currentTarget.contains(interactive))
+    );
+  };
+
+  const { ref: moveRef, active } = useMove(
+    ({ x, y }) => {
+      if (!disabled) {
+        setPosition((orientation === 'vertical' ? y : x) * 100);
+      }
+    },
+    { shouldStart }
+  );
 
   const getStyles = useStyles<CompareSliderFactory>({
     name: 'CompareSlider',
@@ -133,13 +163,14 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
     unstyled,
     attributes,
     vars,
+    varsResolver,
   });
 
   const transitionDuration = typeof transition === 'number' ? transition : transition ? 150 : 0;
   const applyTransition = !active && !changePositionOnHover;
 
-  const focusHandle = () => {
-    if (!disabled) {
+  const focusHandle = (event: React.MouseEvent | React.TouchEvent) => {
+    if (shouldStart(event)) {
       handleRef.current?.focus({ preventScroll: true, focusVisible: false });
     }
   };
@@ -147,7 +178,7 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     onMouseMove?.(event);
 
-    if (!changePositionOnHover || disabled || active) {
+    if (!changePositionOnHover || active || !shouldStart(event)) {
       return;
     }
 
@@ -161,7 +192,8 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) {
+    attributes?.handle?.onKeyDown?.(event);
+    if (disabled || event.defaultPrevented) {
       return;
     }
 
@@ -202,15 +234,19 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
       onMouseMove={handleMouseMove}
       onMouseDownCapture={(event) => {
         onMouseDownCapture?.(event);
-        focusHandle();
+        focusHandle(event);
       }}
       onTouchStartCapture={(event) => {
         onTouchStartCapture?.(event);
-        focusHandle();
+        focusHandle(event);
       }}
     >
-      <div {...getStyles('after')}>{after}</div>
-      <div {...getStyles('before')}>{before}</div>
+      <div {...getStyles('after')} inert={_position >= 100 || attributes?.after?.inert}>
+        {after}
+      </div>
+      <div {...getStyles('before')} inert={_position <= 0 || attributes?.before?.inert}>
+        {before}
+      </div>
 
       <div {...getStyles('divider')}>
         <div
@@ -224,8 +260,8 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
           aria-orientation={orientation}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(_position)}
-          aria-valuetext={`${Math.round(_position)}%`}
+          aria-valuenow={_position}
+          aria-valuetext={`${_position}%`}
           aria-disabled={disabled || undefined}
           data-hidden={!withHandle || undefined}
           data-custom={handle ? true : undefined}
@@ -240,6 +276,7 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
 
 CompareSlider.displayName = '@mantine/core/CompareSlider';
 CompareSlider.classes = classes;
+CompareSlider.varsResolver = varsResolver;
 
 export namespace CompareSlider {
   export type Props = CompareSliderProps;
