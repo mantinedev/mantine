@@ -49,9 +49,14 @@ Set `withIndicatorBackground` to display a neutral circle behind the icon withou
 
 <Demo data={EmptyStateDemos.indicatorBackground} />
 
-## Title heading level
+<StylesApiSelectors component="EmptyState" />
 
-`EmptyState.Title` renders a `div` by default. Set `order` to render it as a heading:
+<Demo data={EmptyStateDemos.stylesApi} />
+
+## Accessibility
+
+<span id="title-heading-level">The `title` prop renders a `div` by default.</span>
+If the empty state needs a heading, set `order` on `EmptyState.Title` to match the surrounding heading levels:
 
 ```tsx
 import { EmptyState } from '@mantine/core';
@@ -65,13 +70,46 @@ function Demo() {
 }
 ```
 
-<StylesApiSelectors component="EmptyState" />
+The indicator is decorative and hidden from screen readers. Put its meaning in the title or description:
 
-<Demo data={EmptyStateDemos.stylesApi} />
+```tsx
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { EmptyState } from '@mantine/core';
 
-## Accessibility
+function Demo() {
+  return <EmptyState icon={<MagnifyingGlassIcon />} title="No search results" />;
+}
+```
 
-- The `title` prop never renders a heading, use `EmptyState.Title` with `order` when the page needs one
-- The indicator is decorative and hidden from screen readers
-- If the empty state replaces live results (for example, a search with no matches), render it inside an element with `role="status"` that is always in the DOM, so screen readers announce it
-- Make sure that action buttons have accessible labels
+To announce an empty search result, keep the `role="status"` container mounted and update its contents:
+
+```tsx
+import { EmptyState } from '@mantine/core';
+
+function SearchStatus({ resultCount }: { resultCount: number }) {
+  return (
+    <div role="status">
+      {resultCount === 0 && <EmptyState title="No search results" />}
+    </div>
+  );
+}
+```
+
+Give each action button a descriptive label. For an icon-only button, use `aria-label`:
+
+```tsx
+import { PlusIcon } from '@phosphor-icons/react';
+import { ActionIcon, EmptyState } from '@mantine/core';
+
+function EmptyProjects({ onCreate }: { onCreate: () => void }) {
+  return (
+    <EmptyState title="No projects yet">
+      <EmptyState.Actions>
+        <ActionIcon aria-label="Create a project" onClick={onCreate}>
+          <PlusIcon />
+        </ActionIcon>
+      </EmptyState.Actions>
+    </EmptyState>
+  );
+}
+```
