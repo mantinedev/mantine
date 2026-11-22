@@ -18,8 +18,9 @@ import '@mantinex/mantine-header/styles.css';
 import '@mantinex/mantine-logo/styles.css';
 
 import { AppProps } from 'next/app';
+import { Outfit } from 'next/font/google';
 import Head from 'next/head';
-import { CodeHighlightAdapterProvider, createShikiAdapter } from '@mantine/code-highlight';
+import { CodeHighlightAdapterProvider } from '@mantine/code-highlight';
 import { DirectionProvider } from '@mantine/core';
 import { MantineEmotionProvider } from '@mantine/emotion';
 import { useHotkeys, useLocalStorage } from '@mantine/hooks';
@@ -33,7 +34,10 @@ import { Shell } from '@/components/Shell';
 import { ThemeSettingsProvider } from '@/components/ThemeControl';
 import { theme } from '../../theme';
 import { emotionCache } from '../emotion';
+import { shikiAdapter } from '../shiki';
 import '../styles/variables.css';
+
+const outfit = Outfit({ subsets: ['latin'] });
 
 const excludeShell = [
   '/',
@@ -44,18 +48,6 @@ const excludeShell = [
   '/form/examples',
   '/form/examples/[example]',
 ];
-
-async function loadShiki() {
-  const { createHighlighter } = await import('shiki');
-  const shiki = await createHighlighter({
-    langs: ['tsx', 'scss', 'html', 'bash', 'json', 'markdown'],
-    themes: [],
-  });
-
-  return shiki;
-}
-
-const shikiAdapter = createShikiAdapter(loadShiki);
 
 export default function App({ Component, pageProps, router }: AppProps) {
   const shouldRenderShell = !excludeShell.includes(router.pathname);
@@ -69,6 +61,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
   return (
     <>
       <Head>
+        <style>{`:root { --docs-font-primary: ${outfit.style.fontFamily}; }`}</style>
         <title>Mantine</title>
         <meta
           name="description"
