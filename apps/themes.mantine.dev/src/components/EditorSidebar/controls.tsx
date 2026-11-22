@@ -5,12 +5,14 @@ import {
   CheckIcon,
   ColorInput,
   ColorSwatch,
+  getContrastColor,
   NumberInput,
   type NumberInputProps,
   SimpleGrid,
   Slider,
   Switch,
   Text,
+  useMantineTheme,
 } from '@mantine/core';
 import {
   getScaledValue,
@@ -90,6 +92,8 @@ interface SwatchesProps {
 }
 
 export function Swatches({ swatches, value, onChange, children }: SwatchesProps) {
+  const theme = useMantineTheme();
+
   return (
     <div className={classes.swatches}>
       {swatches.map((swatch) => (
@@ -118,7 +122,10 @@ export function Swatches({ swatches, value, onChange, children }: SwatchesProps)
                 <CheckIcon className={classes.neutralCheckIcon} />
               </span>
             ) : (
-              <CheckIcon className={classes.check} />
+              <CheckIcon
+                size={10}
+                color={getContrastColor({ color: swatch.value, theme, autoContrast: true })}
+              />
             ))}
         </ColorSwatch>
       ))}

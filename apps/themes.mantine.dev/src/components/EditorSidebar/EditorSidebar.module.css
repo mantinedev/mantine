@@ -77,7 +77,7 @@
 .swatch,
 .addColor,
 .emptySwatch {
-  flex: 0 0 calc((100% - 11 * 4px) / 12);
+  flex: 0 0 calc((100% - 9 * 4px) / 10);
   width: auto;
   min-width: 0;
   height: auto;
@@ -96,13 +96,6 @@
 
 .swatch {
   cursor: pointer;
-  color: var(--mantine-color-white);
-}
-
-.check {
-  width: 10px;
-  height: 10px;
-  filter: drop-shadow(0 0 1px rgb(0 0 0 / 60%));
 }
 
 .shades {
