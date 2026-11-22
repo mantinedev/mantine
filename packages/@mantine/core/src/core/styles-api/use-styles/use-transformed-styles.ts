@@ -2,6 +2,7 @@ import { MantineTheme, useMantineStylesTransform } from '../../MantineProvider';
 
 interface UseTransformedStylesInput {
   props: Record<string, any>;
+  componentStylesProps: Record<string, any>;
   themeProps?: Record<string, Record<string, any>>;
   stylesCtx: Record<string, any> | undefined;
   themeName: string[];
@@ -10,6 +11,7 @@ interface UseTransformedStylesInput {
 
 export function useStylesTransform({
   props,
+  componentStylesProps,
   themeProps,
   stylesCtx,
   themeName,
@@ -17,17 +19,14 @@ export function useStylesTransform({
 }: UseTransformedStylesInput) {
   const stylesTransform = useMantineStylesTransform()?.();
 
-  const getTransformedStyles = (styles: any[]) => {
+  const getTransformedStyles = (optionStyles: any, componentStyles: any) => {
     if (!stylesTransform) {
       return [];
     }
 
-    const transformedStyles = styles.map((style) =>
-      stylesTransform(style, { props, theme, ctx: stylesCtx })
-    );
-
     return [
-      ...transformedStyles,
+      stylesTransform(optionStyles, { props, theme, ctx: stylesCtx }),
+      stylesTransform(componentStyles, { props: componentStylesProps, theme, ctx: stylesCtx }),
       ...themeName.map((n) =>
         stylesTransform(theme.components[n]?.styles, {
           props: themeProps?.[n] ?? props,

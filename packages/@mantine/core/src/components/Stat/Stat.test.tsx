@@ -598,6 +598,119 @@ describe('@mantine/core/Stat.Countdown', () => {
     expect(container.querySelector('.mantine-Stat-root')).toHaveStyle({ color: 'rgb(255, 0, 0)' });
   });
 
+  it.each(['object', 'function'] as const)(
+    'passes Stat-compatible props to callbacks inherited from %s defaultProps',
+    (kind) => {
+      const target = Date.now() + 5000;
+      const parentDefaults: Partial<StatProps> = {
+        classNames: (_, { value }) => ({ root: value === undefined ? 'no-value' : 'has-value' }),
+        styles: (_, { value }) => ({
+          root: { fontWeight: typeof value === 'number' ? 700 : value?.trim() ? 500 : 300 },
+        }),
+        vars: (_, props) => ({
+          root: { '--stat-gap': props.value === target && props.label === 'Sale' ? '8px' : '4px' },
+        }),
+      };
+      const { getByTestId } = render(
+        <MantineProvider
+          theme={{
+            components: {
+              Stat: { defaultProps: kind === 'object' ? parentDefaults : () => parentDefaults },
+            },
+          }}
+        >
+          <Stat.Countdown data-testid="date" label="Sale" value={new Date(target)} />
+          <Stat.Countdown data-testid="timestamp" label="Sale" value={target} />
+        </MantineProvider>
+      );
+      expect(getByTestId('date')).toHaveClass('no-value');
+      expect(getByTestId('date')).toHaveStyle({ fontWeight: '300', '--stat-gap': '4px' });
+      expect(getByTestId('timestamp')).toHaveClass('has-value');
+      expect(getByTestId('timestamp')).toHaveStyle({ fontWeight: '700', '--stat-gap': '8px' });
+    }
+  );
+
+  it('keeps countdown overrides independent and preserves the inherited style input for transforms', () => {
+    const target = new Date(Date.now() + 5000);
+    const styles = () => ({ root: { fontWeight: 300 } });
+    const { getByTestId } = render(
+      <MantineProvider
+        theme={{
+          components: {
+            Stat: Stat.extend({
+              defaultProps: {
+                styles,
+                classNames: { root: 'parent' },
+                vars: (_, { value }) => ({
+                  root: { '--stat-gap': value === undefined ? '6px' : '1px' },
+                }),
+              },
+            }),
+            StatCountdown: Stat.Countdown.extend({
+              defaultProps: {
+                classNames: (_, props) => ({
+                  root: props.value === target ? 'countdown' : 'wrong',
+                }),
+              },
+            }),
+          },
+        }}
+        stylesTransform={{
+          styles:
+            () =>
+            (input, { props }): Record<string, string> =>
+              input === styles
+                ? { root: props.value === target ? 'own-style' : 'parent-style' }
+                : {},
+        }}
+      >
+        <Stat.Countdown data-testid="inherited" value={target} />
+        <Stat.Countdown
+          data-testid="own"
+          value={target}
+          styles={styles}
+          classNames={(_, props) => ({ root: props.value === target ? 'instance' : 'wrong' })}
+          vars={(_, props) => ({ root: { '--stat-gap': props.value === target ? '8px' : '2px' } })}
+        />
+      </MantineProvider>
+    );
+    expect(getByTestId('inherited')).toHaveClass('countdown', 'parent-style');
+    expect(getByTestId('inherited')).not.toHaveClass('parent');
+    expect(getByTestId('inherited')).toHaveStyle({ '--stat-gap': '6px' });
+    expect(getByTestId('own')).toHaveClass('instance', 'own-style');
+    expect(getByTestId('own')).not.toHaveClass('countdown');
+    expect(getByTestId('own')).toHaveStyle({ '--stat-gap': '8px' });
+  });
+
+  it('does not use a string metric default as a countdown target', () => {
+    const target = new Date(Date.now() + 60_000);
+    const view = (defaultTarget?: Date) => (
+      <MantineProvider
+        theme={{
+          components: {
+            Stat: Stat.extend({ defaultProps: { value: 'N/A', label: 'Sale', loading: true } }),
+            StatCountdown: Stat.Countdown.extend({
+              defaultProps: defaultTarget ? { value: defaultTarget } : {},
+              classNames: (_, { value }) => ({
+                root: value === undefined ? 'no-target' : value === target ? 'counting' : 'wrong',
+              }),
+            }),
+          },
+        }}
+      >
+        <Stat.Countdown data-testid="countdown" format="mm:ss" />
+      </MantineProvider>
+    );
+    const { getByTestId, rerender } = render(view());
+    const root = getByTestId('countdown');
+    expect(root).toHaveClass('no-target');
+    expect(root).toHaveTextContent('Sale00:00');
+    expect(root).not.toHaveAttribute('aria-busy');
+    rerender(view(target));
+    expect(getByTestId('countdown')).toHaveClass('counting');
+    expect(getByTestId('countdown')).toHaveTextContent('Sale01:00');
+  });
+
   it('ticks down and fires onFinish once when the target is reached', () => {
     const onFinish = jest.fn();
     const onTick = jest.fn();

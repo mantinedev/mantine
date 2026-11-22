@@ -14,6 +14,7 @@ import {
   StatLayout,
   varsResolver as statVarsResolver,
   type StatCssVariables,
+  type StatFactory,
   type StatProps,
   type StatStylesNames,
 } from './StatBase';
@@ -67,7 +68,36 @@ function getInitialRemaining(value: number | Date | undefined) {
 }
 
 export const StatCountdown = factory<StatCountdownFactory>((_props) => {
-  const props = useProps(['Stat', 'StatCountdown'], defaultProps, _props);
+  const statDefaults = useProps<StatProps, null>('Stat', null, {});
+  const ownProps = useProps('StatCountdown', null, _props);
+  const {
+    value: metricValue,
+    classNames: inheritedClassNames,
+    styles: inheritedStyles,
+    vars: inheritedVars,
+    decimalScale,
+    fixedDecimalScale,
+    decimalSeparator,
+    thousandSeparator,
+    formatter,
+    diff,
+    diffFormatter,
+    diffLabels,
+    withDiffIcon,
+    animate,
+    animationDuration,
+    loading,
+    children,
+    ...sharedDefaults
+  } = statDefaults;
+  const props = {
+    ...defaultProps,
+    ...sharedDefaults,
+    value: typeof metricValue === 'number' ? metricValue : undefined,
+    styles: typeof inheritedStyles === 'function' ? undefined : inheritedStyles,
+    classNames: typeof inheritedClassNames === 'function' ? undefined : inheritedClassNames,
+    ...ownProps,
+  };
   const {
     label,
     value,
@@ -88,24 +118,30 @@ export const StatCountdown = factory<StatCountdownFactory>((_props) => {
     ...others
   } = props;
 
-  const getStyles = useStylesWithThemeProps<StatCountdownFactory>({
+  const statProps = {
+    ...statDefaults,
+    ...others,
+    label,
+    prefix,
+    suffix,
+    color,
+    icon,
+    value: typeof value === 'number' ? value : undefined,
+    className,
+    style,
+    unstyled,
+    attributes,
+  } satisfies StatProps;
+  const getStyles = useStylesWithThemeProps<StatCountdownFactory, StatFactory>({
     name: ['Stat', 'StatCountdown'],
     classes,
     props,
-    themeProps: {
-      Stat: {
-        ...others,
-        label,
-        prefix,
-        suffix,
-        color,
-        icon,
-        value: typeof value === 'number' ? value : undefined,
-        className,
-        style,
-        unstyled,
-        attributes,
-      } satisfies StatProps,
+    themeProps: { Stat: statProps },
+    inherited: {
+      props: statProps,
+      classNames: 'classNames' in ownProps ? undefined : inheritedClassNames,
+      styles: 'styles' in ownProps ? undefined : inheritedStyles,
+      vars: 'vars' in ownProps ? undefined : inheritedVars,
     },
     className,
     style,
