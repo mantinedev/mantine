@@ -14,12 +14,12 @@ Drag the image to pan and use the mouse wheel to zoom:
 ## Interactions
 
 - **Pan** – drag the image or focus the viewport and use the arrow keys
-- **Zoom** – scroll the mouse wheel over the viewport, press `+`/`-` while the viewport is
-  focused or use the zoom slider. Zoom is limited by `minZoom` and `maxZoom` props.
+- **Zoom** – pinch with two fingers, scroll the mouse wheel or use the zoom slider.
+  Press `+` or `-` to zoom when the viewport is focused. Set `minZoom` and `maxZoom` to limit zoom.
 - **Rotate and flip** – use the default controls or the controller actions
 
 Set `withControls` to display the zoom slider and rotate, flip and reset buttons
-under the viewport. Pinch-to-zoom is not supported, see [Limitations](#limitations).
+under the viewport.
 
 ## Aspect ratio
 
@@ -36,25 +36,11 @@ The crop is always square and the exported image has a circular mask:
 
 <Demo data={ImageCropperDemos.circle} />
 
-## Rule-of-thirds grid
-
-Set `withGrid` to display a rule-of-thirds grid over the crop window:
-
-```tsx
-import { ImageCropper } from '@mantine/core';
-
-function Demo() {
-  return <ImageCropper src="/image.png" withGrid />;
-}
-```
-
 ## useImageCropper hook
 
-`ImageCropper` supports the [controller pattern](/guides/controllers). Use the `useImageCropper`
-hook to control the cropper from outside. The hook accepts the zoom, rotation, flip, crop shape
-and aspect ratio options, when `controller` is set, the same props of `ImageCropper` are ignored:
+`ImageCropper` supports the [controller pattern](/guides/controllers) with the `useImageCropper` hook.
 
-<Demo data={ImageCropperDemos.controller} />
+When you pass a `controller`, set zoom, rotation, flip, crop shape and aspect ratio on the hook:
 
 ```tsx
 import { useImageCropper } from '@mantine/core';
@@ -83,6 +69,10 @@ function Demo() {
   return null;
 }
 ```
+
+Example of using `useImageCropper` hook:
+
+<Demo data={ImageCropperDemos.controller} />
 
 ## Controlled state
 
@@ -176,64 +166,31 @@ of a saved crop. The default controls are disabled as well:
 
 ## Pairing with Dropzone
 
-`ImageCropper` does not include a file input. Use [Dropzone](/x/dropzone/) or a native file
-input to let users pick an image, then pass an object URL of the file to `src`:
+Use [Dropzone](/x/dropzone/) to pick an image, then pass its object URL to `ImageCropper`:
 
-```tsx
-import { useEffect, useState } from 'react';
-import { Button, ImageCropper, useImageCropper } from '@mantine/core';
-import { Dropzone, IMAGE_MIME_TYPE } from '@mantine/dropzone';
-
-function Demo() {
-  const controller = useImageCropper({ aspectRatio: 1 });
-  const [src, setSrc] = useState<string | null>(null);
-
-  useEffect(
-    () => () => {
-      if (src) {
-        URL.revokeObjectURL(src);
-      }
-    },
-    [src]
-  );
-
-  const upload = async () => {
-    const blob = await controller.getCroppedImage({ type: 'image/webp', quality: 0.9 });
-    // upload blob to your server
-  };
-
-  return (
-    <>
-      <Dropzone accept={IMAGE_MIME_TYPE} onDrop={(files) => setSrc(URL.createObjectURL(files[0]))}>
-        Drop an image here
-      </Dropzone>
-
-      {src && (
-        <>
-          <ImageCropper src={src} controller={controller} withControls />
-          <Button onClick={upload}>Upload</Button>
-        </>
-      )}
-    </>
-  );
-}
-```
+<Demo data={ImageCropperDemos.dropzone} />
 
 ## Accessibility
 
-The viewport is focusable and has the accessible name `Image cropper`, set `aria-label` on
-`ImageCropper.Viewport` to change it. Keyboard interactions:
+Set `aria-label` on `ImageCropper.Viewport` to describe what the user is cropping.
+To localize the controls, render buttons with translated labels:
 
-- Arrow keys – move the image, hold `Shift` for larger steps
-- `+` or `=` – zoom in by `zoomStep`
-- `-` – zoom out by `zoomStep`
+```tsx
+import { Button, ImageCropper, useImageCropper } from '@mantine/core';
 
-The default controls have English labels. To localize them, render your own controls
-with `ImageCropper.Controls` children or a `useImageCropper` controller.
+function Demo() {
+  const controller = useImageCropper();
 
-## Limitations
-
-- **No pinch-to-zoom.** Touch input supports single-finger panning only. On touch devices, provide
-  zoom with `withControls` or your own buttons connected to a `useImageCropper` controller.
-- **Arbitrary rotation angles.** At angles that are not multiples of 90°, the crop window corners
-  can show empty areas, zoom in to cover them.
+  return (
+    <ImageCropper src="/avatar.jpg" controller={controller}>
+      <ImageCropper.Viewport aria-label="Recadrer la photo de profil">
+        <ImageCropper.Image />
+      </ImageCropper.Viewport>
+      <ImageCropper.Controls>
+        <Button onClick={() => controller.rotateBy(90)}>Pivoter</Button>
+        <Button onClick={controller.reset}>Réinitialiser</Button>
+      </ImageCropper.Controls>
+    </ImageCropper>
+  );
+}
+```

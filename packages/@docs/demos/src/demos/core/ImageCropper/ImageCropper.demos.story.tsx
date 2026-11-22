@@ -37,3 +37,8 @@ export const Demo_disabled = {
   name: '⭐ Demo: disabled',
   render: renderDemo(demos.disabled),
 };
+
+export const Demo_dropzone = {
+  name: '⭐ Demo: dropzone',
+  render: renderDemo(demos.dropzone),
+};
