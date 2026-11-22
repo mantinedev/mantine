@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { useFocusTrap } from './use-focus-trap';
 
 function Trap({
@@ -30,6 +30,25 @@ const pressTab = (target: Element, init: KeyboardEventInit = {}) => {
 };
 
 describe('@mantine/hooks/use-focus-trap', () => {
+  it.each([false, true])(
+    'skips inert content on initial focus (data-autofocus: %s)',
+    async (autofocus) => {
+      const { getByRole } = render(
+        <Trap id="trap">
+          <div inert>
+            <button type="button" data-autofocus={autofocus || undefined}>
+              Covered action
+            </button>
+          </div>
+          <div role="slider" aria-label="Comparison" aria-valuenow={100} tabIndex={0} />
+        </Trap>
+      );
+
+      const slider = getByRole('slider');
+      await waitFor(() => expect(slider).toHaveFocus());
+    }
+  );
+
   it('moves focus between tabbable elements on Tab', () => {
     render(
       <Trap id="trap">

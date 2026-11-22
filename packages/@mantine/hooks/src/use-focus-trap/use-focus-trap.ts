@@ -30,11 +30,13 @@ export function useFocusTrap(active = true): React.RefCallback<HTMLElement | nul
   const ref = useRef<HTMLElement>(null);
 
   const focusNode = (node: HTMLElement) => {
-    let focusElement: HTMLElement | null = node.querySelector('[data-autofocus]');
+    let focusElement = Array.from(node.querySelectorAll<HTMLElement>('[data-autofocus]')).find(
+      (element) => !element.closest('[inert]')
+    );
 
     if (!focusElement) {
       const children = Array.from<HTMLElement>(node.querySelectorAll(FOCUS_SELECTOR));
-      focusElement = children.find(tabbable) || children.find(focusable) || null;
+      focusElement = children.find(tabbable) || children.find(focusable);
       if (!focusElement && focusable(node)) {
         focusElement = node;
       }

@@ -22,6 +22,7 @@ function hidden(element: HTMLElement) {
 
 function visible(element: HTMLElement) {
   const isHidden =
+    element.closest('[inert]') ||
     element.getAttribute('aria-hidden') ||
     element.getAttribute('hidden') ||
     element.getAttribute('type') === 'hidden';
