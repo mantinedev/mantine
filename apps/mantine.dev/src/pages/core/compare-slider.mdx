@@ -83,17 +83,10 @@ function Demo() {
 
 ## Transition
 
-Set `transition` prop to animate position changes made with the keyboard or with a controlled value.
-Pass `true` for the default duration or a number of milliseconds. The transition is not applied
-while the divider is dragged or when `changePositionOnHover` is set:
+Set `transition` to `true` or a duration in milliseconds to animate keyboard and controlled position changes.
+Dragging and `changePositionOnHover` move the divider immediately. Click the button to see the transition:
 
-```tsx
-import { CompareSlider } from '@mantine/core';
-
-function Demo() {
-  return <CompareSlider transition={200} before="Before" after="After" />;
-}
-```
+<Demo data={CompareSliderDemos.transition} />
 
 ## Disabled
 

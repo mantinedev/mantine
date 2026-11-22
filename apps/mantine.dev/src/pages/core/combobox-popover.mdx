@@ -14,9 +14,11 @@ or a component that accepts `ref`:
 
 ## Data format
 
-`ComboboxPopover` supports the same `data` format as [Select](/core/select):
+Pass an array of options to `data`:
 
-<ComboboxData component="ComboboxPopover" />
+- Use strings, numbers, or booleans when the value is also the label.
+- Use an object like `{ value: 'ng', label: 'Angular' }` to display a different label. Add `disabled: true` to disable the option.
+- To group options under a label, use `{ group: 'Frontend', items: ['React', 'Angular'] }`. Each group can contain primitive values or option objects.
 
 ## Searchable
 
