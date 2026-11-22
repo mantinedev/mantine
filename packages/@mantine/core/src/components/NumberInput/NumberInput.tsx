@@ -129,6 +129,15 @@ function getTotalDigits(inputValue: string | number): number {
   return inputValue.toString().replace('.', '').length;
 }
 
+function getDefaultLargeStep(step: number) {
+  if (Number.isInteger(step) || !Number.isFinite(step)) {
+    return step * 10;
+  }
+
+  const [coefficient, exponent = '0'] = step.toString().split('e');
+  return Number(`${coefficient}e${Number(exponent) + 1}`);
+}
+
 function isValidNumber(floatValue: number | undefined, value: string): floatValue is number {
   return (
     (typeof floatValue === 'number'
@@ -459,7 +468,6 @@ export const NumberInput = genericFactory<NumberInputFactory>(
     const stepNumber = typeof step === 'number' ? step : defaultProps.step;
     const startValueNumber = typeof startValue === 'number' ? startValue : defaultProps.startValue;
 
-    const largeStepNumber = typeof largeStep === 'number' ? largeStep : stepNumber * 10;
     const smallStepNumber = typeof smallStep === 'number' ? smallStep : undefined;
 
     const minBigInt = toBigIntOrUndefined(min);
@@ -730,7 +738,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       }
 
       if (useLargeStep) {
-        return largeStepNumber;
+        return typeof largeStep === 'number' ? largeStep : getDefaultLargeStep(stepNumber);
       }
 
       if (event.altKey && smallStepNumber !== undefined) {

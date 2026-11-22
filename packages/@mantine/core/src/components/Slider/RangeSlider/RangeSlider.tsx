@@ -267,7 +267,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   ];
 
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStep ?? 0));
 
   const _setValue = (val: RangeSliderValue) => {
     setValue(val);
@@ -453,6 +453,22 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
   const handleTrackKeydownCapture = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!disabled) {
+      const setKeyboardValue = (value: number, index: number) => {
+        let nextValue = getFloatingValue(value, precision);
+        const isLargeStep = event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown';
+        if (!restrictToMarks && isLargeStep) {
+          const lowerBound = Math.max(min, domainMin);
+          const upperBound = Math.min(max, domainMax);
+          const pushDistance = pushOnOverlap ? Math.min(minRange, upperBound - lowerBound) : 0;
+          nextValue = clamp(
+            nextValue,
+            index === 1 ? lowerBound + pushDistance : lowerBound,
+            index === 0 ? upperBound - pushDistance : upperBound
+          );
+        }
+        setRangedValue(nextValue, index, true);
+      };
+
       switch (event.key) {
         case 'ArrowUp': {
           event.preventDefault();
@@ -463,7 +479,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             restrictToMarks && marks
               ? getNextMarkValue(valueRef.current[focusedIndex], marks)
               : Math.min(Math.max(valueRef.current[focusedIndex] + delta, domainMin), domainMax);
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
@@ -489,7 +505,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                   domainMax
                 );
 
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
@@ -502,7 +518,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             restrictToMarks && marks
               ? getPreviousMarkValue(valueRef.current[focusedIndex], marks)
               : Math.min(Math.max(valueRef.current[focusedIndex] - delta, domainMin), domainMax);
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
@@ -528,7 +544,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                   domainMax
                 );
 
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
@@ -543,7 +559,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                   Math.max(valueRef.current[focusedIndex] + largeStepValue, domainMin),
                   domainMax
                 );
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
@@ -558,7 +574,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                   Math.max(valueRef.current[focusedIndex] - largeStepValue, domainMin),
                   domainMax
                 );
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 

@@ -326,6 +326,14 @@ describe('@mantine/core/NumberInput', () => {
     expectValue('20');
   });
 
+  it('uses an exact decimal increment for the default largeStep', () => {
+    const onChange = jest.fn();
+    render(<NumberInput defaultValue={0} step={0.07} onChange={onChange} />);
+    fireEvent.keyDown(getInput(), { key: 'PageUp' });
+    expect(onChange).toHaveBeenLastCalledWith(0.7);
+    expectValue('0.7');
+  });
+
   it('increments/decrements by largeStep with PageUp and PageDown', () => {
     render(<NumberInput defaultValue={50} largeStep={25} />);
     fireEvent.keyDown(getInput(), { key: 'PageUp' });

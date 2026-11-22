@@ -219,6 +219,57 @@ describe('@mantine/core/RangeSlider', () => {
     expectInputValue('20', container, 0);
   });
 
+  it('keeps decimal step precision when largeStep is omitted', async () => {
+    const { container } = render(<RangeSlider defaultValue={[0.46, 80]} step={0.23} />);
+    await act(async () => {
+      getSliders()[0].focus();
+    });
+    await userEvent.keyboard('{ArrowRight}');
+    expectInputValue('0.69', container, 0);
+  });
+
+  it.each([
+    [undefined, '1.25'],
+    [1, '1.3'],
+  ] as const)('respects fractional largeStep with precision %s', async (precision, expected) => {
+    const { container } = render(
+      <RangeSlider defaultValue={[1, 80]} step={1} largeStep={0.25} precision={precision} />
+    );
+    await act(async () => {
+      getSliders()[0].focus();
+    });
+    await userEvent.keyboard('{PageUp}');
+    expectInputValue(expected, container, 0);
+  });
+
+  it.each([
+    [5, 15, 1, '{PageDown}', 0, 10],
+    [85, 95, 0, '{Shift>}{ArrowRight}{/Shift}', 90, 100],
+  ] as const)(
+    'preserves a fixed range when pushing [%s, %s] to an edge',
+    async (from, to, index, key, nextFrom, nextTo) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          defaultValue={[from, to]}
+          minRange={10}
+          maxRange={10}
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      await act(async () => {
+        getSliders()[index].focus();
+      });
+      await userEvent.keyboard(key);
+      expectInputValue(String(nextFrom), container, 0);
+      expectInputValue(String(nextTo), container, 1);
+      expect(onChange).toHaveBeenLastCalledWith([nextFrom, nextTo]);
+      expect(onChangeEnd).toHaveBeenLastCalledWith([nextFrom, nextTo]);
+    }
+  );
+
   it('applies largeStep to the focused thumb and respects the sibling bound', async () => {
     const { container } = render(
       <RangeSlider defaultValue={[40, 50]} minRange={10} largeStep={10} pushOnOverlap={false} />

@@ -245,7 +245,7 @@ export const Slider = factory<SliderFactory>((_props) => {
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStep ?? 0));
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
   const startPosition = hasStartPoint
@@ -309,6 +309,15 @@ export const Slider = factory<SliderFactory>((_props) => {
 
   const handleTrackKeydownCapture = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!disabled) {
+      const setKeyboardValue = (value: number) => {
+        const nextValue =
+          event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown'
+            ? clamp(value, Math.max(min, domainMin), Math.min(max, domainMax))
+            : value;
+        setValue(nextValue);
+        callOnChangeEnd(nextValue);
+      };
+
       switch (event.key) {
         case 'ArrowUp': {
           event.preventDefault();
@@ -328,8 +337,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             ),
             precision
           );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(nextValue);
           break;
         }
 
@@ -353,8 +361,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             ),
             precision
           );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(nextValue);
           break;
         }
 
@@ -376,8 +383,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             ),
             precision
           );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(nextValue);
           break;
         }
 
@@ -401,8 +407,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             ),
             precision
           );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(nextValue);
           break;
         }
 
@@ -421,8 +426,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             Math.min(Math.max(_value + largeStepValue, domainMin), domainMax),
             precision
           );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(nextValue);
           break;
         }
 
@@ -441,8 +445,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             Math.min(Math.max(_value - largeStepValue, domainMin), domainMax),
             precision
           );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(nextValue);
           break;
         }
 

@@ -226,6 +226,20 @@ describe('@mantine/core/Slider', () => {
     expect(spy).toHaveBeenLastCalledWith(50);
   });
 
+  it('keeps decimal step precision when largeStep is omitted', async () => {
+    const onChange = jest.fn();
+    render(<Slider defaultValue={0.46} step={0.23} onChange={onChange} />);
+    await pressArrow('right');
+    expect(onChange).toHaveBeenLastCalledWith(0.69);
+  });
+
+  it('increments by ten steps when the step is written in scientific notation', async () => {
+    const onChange = jest.fn();
+    render(<Slider defaultValue={0.000001} step={1e-7} onChange={onChange} />);
+    await userEvent.keyboard('{Tab}{PageUp}');
+    expect(onChange).toHaveBeenLastCalledWith(0.000002);
+  });
+
   it('still moves by step with plain arrow keys when largeStep is set', async () => {
     const spy = jest.fn();
     render(<Slider defaultValue={50} step={1} largeStep={10} onChange={spy} />);
@@ -245,6 +259,37 @@ describe('@mantine/core/Slider', () => {
     render(<Slider defaultValue={5} min={0} max={100} largeStep={10} onChange={spy} />);
     await userEvent.type(screen.getByRole('slider'), '{PageDown}');
     expect(spy).toHaveBeenLastCalledWith(0);
+  });
+
+  it.each([
+    [85, '{PageUp}', 90],
+    [15, '{Shift>}{ArrowLeft}{/Shift}', 10],
+  ] as const)(
+    'keeps large keyboard steps within the selectable bounds from %s',
+    async (value, key, expected) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <Slider
+          min={10}
+          max={90}
+          domain={[0, 100]}
+          defaultValue={value}
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      await userEvent.type(screen.getByRole('slider'), key);
+      expectInputValue(String(expected), container);
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+      expect(onChangeEnd).toHaveBeenLastCalledWith(expected);
+    }
+  );
+
+  it('uses explicit precision for a fractional largeStep', async () => {
+    const { container } = render(<Slider defaultValue={1} largeStep={0.25} precision={1} />);
+    await userEvent.type(screen.getByRole('slider'), '{PageUp}');
+    expectInputValue('1.3', container);
   });
 
   it('ignores largeStep and stays mark-to-mark when restrictToMarks is set', async () => {
