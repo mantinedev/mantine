@@ -82,7 +82,9 @@
     "mcp:smoke:local": "npm run compile:mcp && yarn exec tsx scripts/build mcp-server && tsx scripts/llm/mcp-local-smoke.ts",
     "docs:build:v7": "npm run docs:docgen && cd apps/mantine.dev && npm run build:v7",
     "docs:build:v8": "npm run docs:docgen && cd apps/mantine.dev && npm run build:v8",
-    "docs:deploy:v8": "npm run docs:build:v8 && wrangler pages deploy apps/mantine.dev/out --branch master --project-name v8-mantine-docs"
+    "docs:deploy:v8": "npm run docs:build:v8 && wrangler pages deploy apps/mantine.dev/out --branch master --project-name v8-mantine-docs",
+    "docs:build:v9": "npm run docs:docgen && LLM_DOCS_SITE_URL=https://v9.mantine.dev npm run compile:llm && MCP_DOCS_SITE_URL=https://v9.mantine.dev npm run compile:mcp && cd apps/mantine.dev && npm run build:v9",
+    "docs:deploy:v9": "npm run docs:sponsors && npm run docs:build:v9 && wrangler pages deploy apps/mantine.dev/out --branch master --project-name v9-mantine-dev"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
