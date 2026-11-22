@@ -1,4 +1,4 @@
-import { Activity } from 'react';
+import { Activity, startTransition, Suspense } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
 import { useCountdown, UseCountdownOptions, UseCountdownReturnValue } from './use-countdown';
 
@@ -200,6 +200,53 @@ describe('@mantine/hooks/use-countdown', () => {
 
     act(() => hook.result.current.start());
     expect(hook.result.current.count).toBe(10_000);
+  });
+
+  it('schedules the next run when onComplete calls start', () => {
+    const onComplete = jest.fn(() => {});
+    const onTick = jest.fn();
+    const hook = renderHook(() => useCountdown({ countStart: 1000, onComplete, onTick }));
+    onComplete.mockImplementationOnce(() => hook.result.current.start());
+
+    act(() => hook.result.current.start());
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hook.result.current.running).toBe(true);
+    expect(hook.result.current.count).toBe(1000);
+
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hook.result.current.running).toBe(false);
+    expect(hook.result.current.count).toBe(0);
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(onTick.mock.calls).toEqual([[0], [0]]);
+  });
+
+  it('starts with the committed options while a new render is suspended', async () => {
+    const pending = new Promise<void>(() => {});
+    const suspended = jest.fn();
+    const now = Date.now();
+    const hook = renderHook(
+      ({ targetDate }) => {
+        const countdown = useCountdown({ targetDate, autoStart: false });
+        if (targetDate === now + 2000) {
+          suspended();
+          throw pending;
+        }
+        return countdown;
+      },
+      {
+        initialProps: { targetDate: now + 1000 },
+        wrapper: ({ children }) => <Suspense fallback={null}>{children}</Suspense>,
+      }
+    );
+
+    await act(async () => {
+      startTransition(() => hook.rerender({ targetDate: now + 2000 }));
+    });
+    expect(suspended).toHaveBeenCalled();
+
+    act(() => hook.result.current.start());
+    expect(hook.result.current.running).toBe(true);
+    expect(hook.result.current.count).toBe(1000);
   });
 
   it('restarts from the new countStart after a run finished while countStart changed', () => {
@@ -612,6 +659,36 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(counts).toEqual([5000, 3000, 2000, 1000, 0]);
     expect(onTick.mock.calls.map(([value]) => value)).toEqual([3000, 2000, 1000, 0]);
   });
+
+  it.each([
+    ['targetDate', 2000, 1000],
+    ['countStart', 1800.5, 800.5],
+  ] as const)(
+    'does not finish before the deadline after a late %s tick',
+    (mode, duration, last) => {
+      const onComplete = jest.fn();
+      const onTick = jest.fn();
+      const options =
+        mode === 'targetDate' ? { targetDate: Date.now() + duration } : { countStart: duration };
+      const hook = renderHook(() =>
+        useCountdown({ ...options, autoStart: true, onComplete, onTick })
+      );
+
+      const fakeNow = Date.now.bind(Date);
+      jest.spyOn(Date, 'now').mockImplementation(() => fakeNow() + 600);
+      act(() => jest.advanceTimersByTime(1000));
+      expect(hook.result.current.count).toBe(last);
+      expect(hook.result.current.running).toBe(true);
+
+      act(() => jest.advanceTimersByTime(Math.ceil(duration - 1600) - 1));
+      expect(onComplete).not.toHaveBeenCalled();
+      act(() => jest.advanceTimersByTime(1));
+      expect(hook.result.current.count).toBe(0);
+      expect(hook.result.current.running).toBe(false);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onTick.mock.calls).toEqual([[last], [0]]);
+    }
+  );
 
   it('starts a targetDate run on the grid value when the target was created a moment earlier', () => {
     const targetDate = Date.now() + 4998;
