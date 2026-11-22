@@ -246,7 +246,6 @@ export const BarChart = factory<BarChartFactory>((_props) => {
   });
 
   const inputData = type === 'waterfall' ? calculateCumulativeTotal(data, dataKey) : data;
-  const fillIsDataKey = dataKey === 'fill' || series.some((item) => item.name === 'fill');
 
   const getStyles = useStyles<BarChartFactory>({
     name: 'BarChart',
@@ -288,8 +287,7 @@ export const BarChart = factory<BarChartFactory>((_props) => {
         shape={(shapeProps: BarShapeProps) => {
           const entry = shapeProps.payload;
           const shapeFill =
-            typeof shapeProps.fill === 'string' &&
-            !(fillIsDataKey && shapeProps.fill === entry?.fill)
+            typeof shapeProps.fill === 'string' && shapeProps.fill !== entry?.fill
               ? shapeProps.fill
               : fallbackFill;
           const cellColor = entry?.color

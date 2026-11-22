@@ -147,6 +147,32 @@ describe('@mantine/charts/BarChart', () => {
     }
   });
 
+  it('keeps unplotted fill columns from replacing the configured series paint', () => {
+    const rectSpy = jest
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 400, 300));
+
+    try {
+      const { container } = render(
+        <BarChart
+          {...defaultProps}
+          data={[
+            { date: 'Mon', sales: 10, fill: '32' },
+            { date: 'Tue', sales: 20, fill: 'none' },
+          ]}
+          series={[{ name: 'sales', color: '#123456' }]}
+        />
+      );
+
+      const fills = Array.from(container.querySelectorAll('.recharts-bar-rectangle path'), (node) =>
+        node.getAttribute('fill')
+      );
+      expect(fills).toEqual(['#123456', '#123456']);
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
   it('uses the Recharts paint server for a series fill object on ordinary data', () => {
     const rectSpy = jest
       .spyOn(Element.prototype, 'getBoundingClientRect')
