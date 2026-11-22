@@ -20,6 +20,7 @@ function Demo() {
         defaultActiveSnapPoint={0.4}
         withCloseButton={false}
         withHandle
+        dragHandlePosition="inside"
       >
         <Text>Drag the drawer up and down to snap it to 40%, 75% or 100% of the screen height.</Text>
       </Drawer>
@@ -46,6 +47,7 @@ function Demo() {
         defaultActiveSnapPoint={0.4}
         withCloseButton={false}
         withHandle
+        dragHandlePosition="inside"
       >
         <Text>
           Drag the drawer up and down to snap it to 40%, 75% or 100% of the screen height.

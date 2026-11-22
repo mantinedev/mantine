@@ -123,6 +123,11 @@ export const Demo_handle = {
   render: renderDemo(demos.handle),
 };
 
+export const Demo_dragHandlePosition = {
+  name: '⭐ Demo: dragHandlePosition',
+  render: renderDemo(demos.dragHandlePosition),
+};
+
 export const Demo_useDrawerHook = {
   name: '⭐ Demo: useDrawerHook',
   render: renderDemo(demos.useDrawerHook),

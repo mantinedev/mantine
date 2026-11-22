@@ -93,8 +93,11 @@ export interface DrawerRootProps extends StylesApiProps<DrawerRootFactory>, Moda
   /** If set, the drawer can be dismissed with a swipe gesture in the direction of its position @default true @category behavior */
   withSwipe?: boolean;
 
-  /** If set, a drag handle is displayed on the overlay at the drawer's leading edge @default false @category appearance */
+  /** If set, a drag handle is displayed at the drawer's leading edge @default false @category appearance */
   withHandle?: boolean;
+
+  /** Position of the drag handle relative to the drawer edge @default 'outside' @category appearance */
+  dragHandlePosition?: 'inside' | 'outside';
 
   /** Fraction of the drawer size past which a swipe release dismisses the drawer @default 0.25 @category behavior */
   swipeThreshold?: number;
@@ -148,6 +151,7 @@ const defaultProps = {
   stickyFooter: true,
   withSwipe: true,
   withHandle: false,
+  dragHandlePosition: 'outside',
 } satisfies Partial<DrawerRootProps>;
 
 const varsResolver = createVarsResolver<DrawerRootFactory>(
@@ -195,6 +199,7 @@ export const DrawerRoot = factory<DrawerRootFactory>((_props) => {
     stickyFooter,
     withSwipe,
     withHandle,
+    dragHandlePosition,
     swipeThreshold,
     snapPoints,
     activeSnapPoint,
@@ -279,6 +284,7 @@ export const DrawerRoot = factory<DrawerRootFactory>((_props) => {
         position,
         withSwipe,
         withHandle,
+        dragHandlePosition,
         swipeThreshold,
         snapPoints,
         activeSnapPoint,

@@ -50,12 +50,6 @@
   width: 100%;
   height: 100%;
   overflow-y: auto;
-
-  &[data-stacked] {
-    box-shadow:
-      0 0 0 1px var(--mantine-color-border),
-      var(--mb-shadow, var(--mantine-shadow-xl));
-  }
 }
 
 .inner {
@@ -101,22 +95,22 @@
     right: -0.25rem;
   }
 
-  &:where([data-position='bottom'][data-snap-points])::before {
+  &:where([data-position='bottom'][data-handle-position='inside'])::before {
     top: -0.5rem;
     bottom: -2rem;
   }
 
-  &:where([data-position='top'][data-snap-points])::before {
+  &:where([data-position='top'][data-handle-position='inside'])::before {
     top: -2rem;
     bottom: -0.5rem;
   }
 
-  &:where([data-position='left'][data-snap-points])::before {
+  &:where([data-position='left'][data-handle-position='inside'])::before {
     left: -2rem;
     right: -0.5rem;
   }
 
-  &:where([data-position='right'][data-snap-points])::before {
+  &:where([data-position='right'][data-handle-position='inside'])::before {
     left: -0.5rem;
     right: -2rem;
   }
@@ -149,22 +143,22 @@
     transform: translateY(-50%);
   }
 
-  &:where([data-position='bottom'][data-snap-points]) {
+  &:where([data-position='bottom'][data-handle-position='inside']) {
     bottom: auto;
     top: 8px;
   }
 
-  &:where([data-position='top'][data-snap-points]) {
+  &:where([data-position='top'][data-handle-position='inside']) {
     top: auto;
     bottom: 8px;
   }
 
-  &:where([data-position='left'][data-snap-points]) {
+  &:where([data-position='left'][data-handle-position='inside']) {
     left: auto;
     right: 8px;
   }
 
-  &:where([data-position='right'][data-snap-points]) {
+  &:where([data-position='right'][data-handle-position='inside']) {
     right: auto;
     left: 8px;
   }

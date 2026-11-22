@@ -22,4 +22,5 @@ export { swipe } from './Drawer.demo.swipe';
 export { noSwipe } from './Drawer.demo.noSwipe';
 export { snapPoints } from './Drawer.demo.snapPoints';
 export { handle } from './Drawer.demo.handle';
+export { dragHandlePosition } from './Drawer.demo.dragHandlePosition';
 export { useDrawerHook } from './Drawer.demo.useDrawer';

@@ -1,5 +1,5 @@
 import { createSafeContext, GetStylesApi, MantineRadius } from '../../core';
-import type { DrawerRootFactory } from './DrawerRoot';
+import type { DrawerRootFactory, DrawerRootProps } from './DrawerRoot';
 
 export type ScrollAreaComponent = React.FC<any>;
 
@@ -13,6 +13,7 @@ export interface DrawerContextValue {
   position: 'top' | 'bottom' | 'left' | 'right' | undefined;
   withSwipe: boolean | undefined;
   withHandle: boolean | undefined;
+  dragHandlePosition: DrawerRootProps['dragHandlePosition'];
   swipeThreshold: number | undefined;
   snapPoints: (number | string)[] | undefined;
   activeSnapPoint: number | string | undefined;

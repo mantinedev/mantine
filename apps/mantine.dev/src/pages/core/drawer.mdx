@@ -10,34 +10,10 @@ export default Layout(MDX_DATA.Drawer);
 
 ## useDrawer hook
 
-`useDrawer` hook opens a drawer from any component without rendering `Drawer` in JSX.
-It accepts [Drawer](/core/drawer) props and returns an object with `open`, `close`, `toggle`
-and `isOpened` functions. The hook works the same way as [useModal](/core/modal/#usemodal-hook), see the Modal
-documentation for shared and confirm examples.
+Use `useDrawer` to open a drawer without rendering `Drawer` in JSX.
+If drawer content needs context from your app providers, render `Drawer.Outlet` inside them (see the [outlet example](/core/modal/#usemodal-hook)).
 
-`useDrawer` accepts the following options in addition to `Drawer` props:
-
-- `id` – drawer id, used as `id` and `stackId` of the rendered `Drawer`, generated automatically if not set
-- `defaultOpened` – initial opened state, `false` by default
-- `onOpen` – called when the drawer is opened
-- `onClose` – called when the drawer is closed with `drawer.close()`, close button, overlay click, Escape key or swipe
-
-Drawers opened with `useDrawer` and modals opened with `useModal` are rendered in one stack,
-a modal opened from a drawer is displayed above it. They join the [shared stack](#shared-stack)
-when `theme.overlayStack` is set on the `MantineProvider` theme. An inline `Modal` or `Drawer`
-rendered in the component that calls `useDrawer` is displayed below managed drawers: render it inside the
-drawer content, open it with `useModal`/`useDrawer` or set `theme.overlayStack`.
-
-Drawer content is rendered inside `MantineProvider` and does not have access to contexts provided
-below it. Render one `Drawer.Outlet` inside your application providers to render managed drawers
-there. Modals opened with `useModal` stay in the automatic outlet and are stacked separately from
-drawers rendered by `Drawer.Outlet`, so a managed drawer and a managed modal opened from it may be displayed
-in the wrong order. To keep
-them in one stack, render `Modal.Outlet` next to `Drawer.Outlet` inside a provider that sets
-`theme.overlayStack`, or do not render outlets.
-
-`drawer.open` accepts props that are applied on top of the hook options until the next
-`drawer.open` call, for example, to open the drawer on a different side:
+Pass `Drawer` props to `useDrawer`. Override them for a single opening with `drawer.open({ position: 'left' })`:
 
 <Demo data={DrawerDemos.useDrawerHook} />
 
@@ -90,19 +66,10 @@ it scrolls inside the drawer:
 
 ## Full screen
 
-Set the `fullScreen` prop to make the drawer take the entire viewport along its `position` axis,
-or `fullScreenBelow` to do that only when the viewport is narrower than the given breakpoint:
+Set `fullScreen` to fill the viewport. If you set `snapPoints`, they control the drawer size instead.
+Use `fullScreenBelow="sm"` to fill the viewport only below the `sm` breakpoint:
 
 <Demo data={DrawerDemos.fullScreenBelow} />
-
-A full screen drawer takes full width for `left` and `right` positions and full height for `top` and
-`bottom`. The `size`, `offset` and `radius` props are ignored while the drawer is full screen.
-
-`fullScreenBelow` accepts a key of `theme.breakpoints` (`xs`, `sm`, `md`, `lg`, `xl`), any CSS length
-(for example, `'50em'` or `'800px'`) or a number of pixels. The drawer reacts to viewport changes while
-it is opened. `fullScreen` takes precedence over `fullScreenBelow` – it forces full screen at any
-viewport width. When `snapPoints` are set, the drawer is sized by the snap points and neither
-`fullScreen` nor `fullScreenBelow` has an effect.
 
 ## Remove header
 
@@ -188,8 +155,11 @@ Set the `withHandle` prop to display a grab-bar that hints the drawer can be dra
 
 <Demo data={DrawerDemos.handle} />
 
-The handle is rendered on the overlay at the drawer's leading edge (the edge that faces the viewport
-interior) and stays attached to the panel while it slides and during swipe/snap drags.
+## Drag handle position
+
+The handle sits outside the drawer by default. Set `dragHandlePosition="inside"` to place it inside the drawer:
+
+<Demo data={DrawerDemos.dragHandlePosition} />
 
 ## Snap points
 
@@ -256,17 +226,6 @@ component to create a visually hidden element that will receive initial focus:
 
 If you do not add the `data-autofocus` attribute and do not use `FocusTrap.InitialFocus`,
 the drawer will focus the first focusable element inside it which is usually the close button.
-
-## Control behavior
-
-The following props can be used to control `Drawer` behavior.
-In most cases it is not recommended to turn these features off –
-it will make the component less accessible.
-
-- `trapFocus` – determines whether focus should be trapped inside drawer
-- `closeOnEscape` – determines whether the drawer should be closed when `Escape` key is pressed
-- `closeOnClickOutside` – determines whether the drawer should be closed when user clicks on the overlay
-- `returnFocus` – determines whether focus should be returned to the element that was focused before the drawer was opened
 
 ## Close guard
 
@@ -427,86 +386,15 @@ function Demo() {
 
 ## Shared stack
 
-Set `theme.overlayStack` to stack all `Drawer` components in your application automatically,
-without `Drawer.Stack` wrapper and `stackId` prop:
+Set `overlayStack: true` in your theme to stack drawers automatically. You can omit `Drawer.Stack` and `stackId`.
 
-```tsx
-import { createTheme, MantineProvider } from '@mantine/core';
+To limit how many drawers remain visible behind the top drawer, use `overlayStack: { maxDepth: 3 }` instead. Set `withStackTransform: false` in the same object to show only the top drawer.
 
-const theme = createTheme({
-  overlayStack: true,
-});
+[Modals](/core/modal/#shared-stack) stack separately. Only the topmost drawer or modal traps focus and handles `Escape`.
 
-function App() {
-  return <MantineProvider theme={theme}>{/* Your app here */}</MantineProvider>;
-}
-```
+Use `useDrawerStackContext` to close drawers in the nearest `Drawer.Stack`, or in the shared stack if there is no wrapper:
 
 <Demo data={DrawerDemos.overlayStack} />
-
-With `overlayStack` enabled, all drawers join one shared `Drawer.Stack`. Any drawer that is opened
-while another drawer is opened is rendered on top of it: z-index, focus trap, `Escape` key handling
-and the overlay are managed for the entire application. [Modal](/core/modal) components join their
-own shared `Modal.Stack` – drawers and modals are never stacked visually together, but z-index,
-focus trap and `Escape` key handling always follow the topmost opened drawer or modal. When a
-modal is opened above drawers, the drawers are dimmed by the overlay together with the page.
-
-`overlayStack` accepts an object to configure the shared stacks:
-
-```tsx
-import { createTheme } from '@mantine/core';
-
-const theme = createTheme({
-  overlayStack: {
-    // Maximum number of stacked drawers that remain visible behind the top one, 5 by default
-    maxDepth: 3,
-
-    // true by default, false disables the depth effect and shows only the top drawer
-    withStackTransform: false,
-  },
-});
-```
-
-When `theme.overlayStack` is set, `Drawer.Stack` does not create a separate stack – drawers
-rendered inside it become a part of the shared stack, `maxDepth` and `withStackTransform`
-props of `Drawer.Stack` are ignored. `useDrawersStack` hook can still be used to manage
-opened state of several drawers.
-
-`stackId` values inside the shared stack are scoped per `Drawer.Stack` instance – separate
-`Drawer.Stack` components may reuse the same ids (for example, two components that both call
-`useDrawersStack(['first', 'second'])`) without conflicts. `useDrawerStackContext` called inside such
-`Drawer.Stack` returns only the drawers of that `Drawer.Stack`, and its `close` and `closeAll`
-handlers do not affect drawers of other `Drawer.Stack` instances.
-
-Use `useDrawerStackContext` hook to access the shared stack (or the closest `Drawer.Stack`)
-from any component:
-
-```tsx
-import { Button, useDrawerStackContext } from '@mantine/core';
-
-function CloseAllButton() {
-  const stack = useDrawerStackContext();
-  return <Button onClick={stack.closeAll}>Close all drawers ({stack.stack.length})</Button>;
-}
-```
-
-`useDrawerStackContext` returns an object with the following properties:
-
-```tsx
-interface UseDrawerStackContextReturnType {
-  // Ids of opened drawers, the last item is the top drawer
-  stack: string[];
-
-  // Id of the top drawer, undefined if no drawers are opened
-  currentId: string | undefined;
-
-  // Calls onClose of the drawer with the given id
-  close: (id: string) => void;
-
-  // Calls onClose of all opened drawers, starting from the top one
-  closeAll: () => void;
-}
-```
 
 ## Fixed elements offset
 

@@ -14,15 +14,15 @@ Its children is a function that receives an object with the following properties
 
 <Demo data={CopyButtonDemos.usage} />
 
-## Security
-
-Due to security reasons, the `CopyButton` component will not work in iframes and may not work with local files opened with the `file://` protocol
-(the component will work fine with local websites that are using the `http://` protocol). You can learn more about `navigator.clipboard` [here](https://web.dev/async-clipboard/).
-
 ## Timeout
 
 You can provide a custom `copied` reset `timeout`:
 
 <Demo data={CopyButtonDemos.timeout} />
+
+## Security
+
+Due to security reasons, the `CopyButton` component will not work in iframes and may not work with local files opened with the `file://` protocol
+(the component will work fine with local websites that are using the `http://` protocol). You can learn more about `navigator.clipboard` [here](https://web.dev/async-clipboard/).
 
 <ServerComponentsIncompatible component="CopyButton" />

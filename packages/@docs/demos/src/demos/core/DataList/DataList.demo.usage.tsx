@@ -61,6 +61,15 @@ export const usage: MantineDemo = {
       initialValue: 'horizontal',
       libraryValue: 'horizontal',
     },
+    {
+      prop: 'labelWidth',
+      type: 'number',
+      initialValue: 120,
+      libraryValue: 120,
+      min: 40,
+      max: 240,
+      step: 10,
+    },
     { prop: 'withDivider', type: 'boolean', libraryValue: false, initialValue: false },
   ],
 };

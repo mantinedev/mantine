@@ -13,7 +13,7 @@ export const DrawerStylesApi: StylesApiData<DrawerFactory> = {
     body: 'Drawer body, displayed after header',
     close: 'Close button',
     panel: 'Wraps the content and handle, carries the open/close slide animation',
-    handle: 'Drag handle displayed on the overlay when `withHandle` is set',
+    handle: 'Drag handle displayed when `withHandle` is set',
   },
 
   vars: {

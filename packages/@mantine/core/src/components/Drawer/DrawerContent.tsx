@@ -208,7 +208,7 @@ export const DrawerContent = factory<DrawerContentFactory>((_props) => {
                   {...handleStyles}
                   className={cx(classes.handle, handleStyles.className)}
                   data-position={resolvedPosition}
-                  data-snap-points={(ctx.snapPoints?.length ?? 0) > 0 || undefined}
+                  data-handle-position={ctx.dragHandlePosition}
                   onPointerDown={drag.getHandleProps().onPointerDown}
                 />
               )}
