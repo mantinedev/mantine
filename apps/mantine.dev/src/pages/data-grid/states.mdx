@@ -12,15 +12,21 @@ selector to style it. The empty state is not displayed while `loading` is set.
 
 `emptyState` can be a React node or a function that receives the following object:
 
-<DataTable
-  head={['Field', 'Description']}
-  data={[
-    [<code>rowCount</code>, <>Total number of rows before filtering, or the <code>rowCount</code> option for server-side grids</>],
-    [<code>filteredRowCount</code>, 'Number of rows left after filtering'],
-    [<code>isFiltered</code>, 'Whether a column filter or a global filter is active'],
-    [<code>table</code>, 'The table instance, for example to clear filters'],
-  ]}
-/>
+```ts
+interface DataGridEmptyStatePayload<TData extends RowData = any> {
+  /** Total rows before filtering. Server-side grids use the rowCount option. */
+  rowCount: number;
+
+  /** Number of rows left after filtering. */
+  filteredRowCount: number;
+
+  /** Whether a column or global filter is active. */
+  isFiltered: boolean;
+
+  /** Table instance, for example to clear filters. */
+  table: DataGridTable<TData>;
+}
+```
 
 <Demo data={DataGridDemos.emptyState} />
 

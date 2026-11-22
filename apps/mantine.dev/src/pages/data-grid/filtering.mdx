@@ -9,19 +9,30 @@ export default Layout(MDX_DATA.DataGridFiltering);
 DataGrid manages the filter state but does not render filter inputs. Build the filter UI
 with `@mantine/core` components and connect it to the store:
 
-<DataTable
-  head={['Store member', 'Description']}
-  data={[
-    [<code>columnFilters</code>, <>Current filter state, an array of <code>{'{ id, value }'}</code> entries</>],
-    [<code>setColumnFilter(columnId, value)</code>, <>Sets the filter value of one column, <code>undefined</code>, <code>null</code> and <code>''</code> remove it</>],
-    [<code>setColumnFilters(updater)</code>, 'Replaces the whole filter state'],
-    [<code>resetColumnFilters()</code>, 'Clears every column filter'],
-    [<code>getColumnFilterValue(columnId)</code>, 'Returns the current filter value of a column'],
-    [<code>getFacetedUniqueValues(columnId)</code>, <>Returns distinct values of a column, requires <code>withFaceting</code></>],
-    [<code>getFacetedMinMaxValues(columnId)</code>, <>Returns <code>[min, max]</code> of a numeric column, requires <code>withFaceting</code></>],
-    [<><code>globalFilter</code> / <code>setGlobalFilter(value)</code></>, 'Global search value and setter'],
-  ]}
-/>
+```ts
+interface DataGridStore<TData extends RowData = any> {
+  /** Active column filters, each with an id and value. */
+  columnFilters: ColumnFiltersState;
+
+  /** Set one filter. Pass undefined, null or '' to remove it. */
+  setColumnFilter: (columnId: string, value: unknown) => void;
+  getColumnFilterValue: (columnId: string) => unknown;
+
+  /** Replace all column filters, or update them from the previous state. */
+  setColumnFilters: (updater: Updater<ColumnFiltersState>) => void;
+  resetColumnFilters: () => void;
+
+  /** Distinct column values. Requires withFaceting. */
+  getFacetedUniqueValues: (columnId: string) => DataGridFacetedValue[];
+
+  /** Numeric column range. Requires withFaceting. */
+  getFacetedMinMaxValues: (columnId: string) => [number, number] | undefined;
+
+  /** Global search value and setter. */
+  globalFilter: any;
+  setGlobalFilter: (value: any) => void;
+}
+```
 
 Column filtering is enabled automatically when any column has `enableColumnFilter: true` or
 `filterFn`. Set `withFiltering: true` to enable it for all columns.

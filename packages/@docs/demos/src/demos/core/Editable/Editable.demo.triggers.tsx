@@ -14,17 +14,17 @@ function Demo() {
         <Editable.Input />
         <Editable.Control>
           <Editable.EditTrigger aria-label="Edit">
-            <ActionIcon component="span" variant="subtle">
+            <ActionIcon component="span" variant="default">
               <PencilSimpleIcon size={16} />
             </ActionIcon>
           </Editable.EditTrigger>
           <Editable.SubmitTrigger aria-label="Save">
-            <ActionIcon component="span" variant="subtle" color="green">
+            <ActionIcon component="span" variant="default">
               <CheckIcon size={16} />
             </ActionIcon>
           </Editable.SubmitTrigger>
           <Editable.CancelTrigger aria-label="Cancel">
-            <ActionIcon component="span" variant="subtle" color="red">
+            <ActionIcon component="span" variant="default">
               <XIcon size={16} />
             </ActionIcon>
           </Editable.CancelTrigger>
@@ -43,17 +43,17 @@ function Demo() {
         <Editable.Input />
         <Editable.Control>
           <Editable.EditTrigger aria-label="Edit">
-            <ActionIcon component="span" variant="subtle">
+            <ActionIcon component="span" variant="default">
               <PencilSimpleIcon size={16} />
             </ActionIcon>
           </Editable.EditTrigger>
           <Editable.SubmitTrigger aria-label="Save">
-            <ActionIcon component="span" variant="subtle" color="green">
+            <ActionIcon component="span" variant="default">
               <CheckIcon size={16} />
             </ActionIcon>
           </Editable.SubmitTrigger>
           <Editable.CancelTrigger aria-label="Cancel">
-            <ActionIcon component="span" variant="subtle" color="red">
+            <ActionIcon component="span" variant="default">
               <XIcon size={16} />
             </ActionIcon>
           </Editable.CancelTrigger>

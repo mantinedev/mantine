@@ -119,31 +119,52 @@ function Demo() {
 }
 ```
 
-### useEditable options
+## useEditable options
 
-<DataTable
-  head={['Name', 'Type', 'Default', 'Description']}
-  data={[
-    ['value', 'string', '–', 'Controlled value'],
-    ['defaultValue', 'string', '–', 'Uncontrolled value initial state'],
-    ['onChange', '(value: string) => void', '–', 'Called on every keystroke'],
-    ['onValueCommit', '(value: string) => void', '–', 'Called when the edit is confirmed'],
-    ['onValueRevert', '(value: string) => void', '–', 'Called when the edit is cancelled'],
-    ['editing', 'boolean', '–', 'Controlled editing state'],
-    ['defaultEditing', 'boolean', 'false', 'Uncontrolled editing state initial value'],
-    ['onEditingChange', '(editing: boolean) => void', '–', 'Called when the editing state changes'],
-    [
-      'activationMode',
-      "'focus' | 'click' | 'dblclick' | 'none'",
-      "'focus'",
-      'How the preview enters edit mode',
-    ],
-    ['submitMode', "'both' | 'enter' | 'blur' | 'none'", "'both'", 'What confirms the edit'],
-    ['selectOnFocus', 'boolean', 'true', 'Selects the input contents when entering edit mode'],
-    ['disabled', 'boolean', 'false', 'Disables entering edit mode'],
-    ['readOnly', 'boolean', 'false', 'Prevents changing the value'],
-  ]}
-/>
+`useEditable` accepts an options object typed as `EditableControllerOptions`:
+
+```ts
+interface EditableControllerOptions {
+  /** Controlled value */
+  value?: string;
+
+  /** Initial uncontrolled value */
+  defaultValue?: string;
+
+  /** Called on every value change */
+  onChange?: (value: string) => void;
+
+  /** Called on submit, even if the value did not change */
+  onValueCommit?: (value: string) => void;
+
+  /** Called when the edit is cancelled */
+  onValueRevert?: (value: string) => void;
+
+  /** Controlled editing state */
+  editing?: boolean;
+
+  /** Initial uncontrolled editing state, false by default */
+  defaultEditing?: boolean;
+
+  /** Called when the editing state changes */
+  onEditingChange?: (editing: boolean) => void;
+
+  /** How the preview enters edit mode, 'focus' by default */
+  activationMode?: 'focus' | 'click' | 'dblclick' | 'none';
+
+  /** What confirms the edit, 'both' by default */
+  submitMode?: 'both' | 'enter' | 'blur' | 'none';
+
+  /** Selects the input contents when entering edit mode, true by default */
+  selectOnFocus?: boolean;
+
+  /** Prevents entering edit mode, false by default */
+  disabled?: boolean;
+
+  /** Prevents changing the value, false by default */
+  readOnly?: boolean;
+}
+```
 
 ## Controlling with useEditable
 
@@ -162,10 +183,6 @@ the relevant mode: the edit trigger in preview mode, the submit and cancel trigg
 Use `Editable.Textarea` instead of `Editable.Input` for multiline values:
 
 <Demo data={EditableDemos.triggers} />
-
-## Form field props
-
-Native field props such as `required` and `maxLength` are forwarded to the input.
 
 ## Editable with uncontrolled forms
 

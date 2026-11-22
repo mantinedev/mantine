@@ -62,21 +62,41 @@ When editing ends, focus returns to the row.
 
 ## Editing options
 
-All editing options live in `useDataGrid`:
+`useDataGrid` accepts the following editing options:
 
-<DataTable
-  head={['Option', 'Description']}
-  data={[
-    [<code>editingMode</code>, <><code>cell</code> or <code>row</code>, editing is disabled when omitted</>],
-    [<code>editTrigger</code>, <><code>doubleClick</code> (default) or <code>click</code></>],
-    [<code>onEditStart</code>, <>Called with <code>{'{ row, columnId }'}</code> when editing starts</>],
-    [<code>onEditSave</code>, <>Called with <code>{'{ row, newRow, oldRow, changedColumnIds }'}</code> when the changes are saved</>],
-    [<code>onEditSaveError</code>, <>Called when <code>onEditSave</code> throws or rejects</>],
-    [<code>onEditCancel</code>, <>Called with <code>{'{ row }'}</code> when editing is cancelled</>],
-    [<code>getCellStatus</code>, <>Returns <code>dirty</code> or <code>invalid</code> to tint a cell, see <a href="#cell-status">cell status</a></>],
-    [<><code>editing</code> / <code>onEditingChange</code></>, <>Controlled editing state, <code>null</code> while nothing is edited</>],
-  ]}
-/>
+```ts
+interface UseDataGridOptions<TData extends RowData> {
+  /** Editing is disabled when omitted. */
+  editingMode?: 'cell' | 'row';
+
+  /** Gesture that starts editing. Defaults to 'doubleClick'. */
+  editTrigger?: 'click' | 'doubleClick';
+
+  /** Receives the row and columnId when editing starts. */
+  onEditStart?: (payload: DataGridEditStartPayload<DataGridFeatures, TData>) => void;
+
+  /** Receives row, newRow, oldRow and changedColumnIds on save. */
+  onEditSave?: (payload: DataGridEditSavePayload<DataGridFeatures, TData>) => void | Promise<void>;
+
+  /** Called when onEditSave throws or rejects. */
+  onEditSaveError?: (
+    error: unknown,
+    payload: DataGridEditSaveErrorPayload<DataGridFeatures, TData>
+  ) => void;
+
+  /** Receives the row when editing is cancelled. */
+  onEditCancel?: (payload: DataGridEditCancelPayload<DataGridFeatures, TData>) => void;
+
+  /** Return 'dirty' or 'invalid' to tint a cell. */
+  getCellStatus?: (
+    payload: DataGridCellStatusPayload<DataGridFeatures, TData>
+  ) => DataGridCellStatus;
+
+  /** Controlled editing state, null when nothing is being edited. */
+  editing?: DataGridEditingState | null;
+  onEditingChange?: OnChangeFn<DataGridEditingState | null>;
+}
+```
 
 `newRow` is the row with changed values applied. Dot paths are supported:
 `accessorKey: 'address.city'` updates `newRow.address.city`. For columns defined with `accessorFn`,

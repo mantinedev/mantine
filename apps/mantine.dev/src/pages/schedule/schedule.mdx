@@ -87,30 +87,26 @@ Set `withEventResize` prop to allow changing event start and end times by draggi
 By default, every drop and resize is committed. Use the validation props to reject
 a placement before it is committed:
 
-<DataTable
-  head={['Prop', 'Description']}
-  data={[
-    [
-      <><code>preventEventOverlap</code></>,
-      'Rejects placements that would overlap another event. Pass a function to decide per pair of events.',
-    ],
-    [
-      <><code>canDropEvent</code></>,
-      <>Called while an event is dragged over a target and again before the drop is committed, return <code>false</code> to reject the drop</>,
-    ],
-    [
-      <><code>canResizeEventTo</code></>,
-      <>Called on every pointer move while an event is resized and again before the resize is committed, return <code>false</code> to reject the new size</>,
-    ],
-    [
-      <><code>canDropExternalEvent</code></>,
-      <>Called while an external item is dragged over a target and again before the drop is committed, return <code>false</code> to reject the drop</>,
-    ],
-    [<><code>onEventPlacementRejected</code></>, 'Called when a drop or resize is rejected'],
-  ]}
-/>
+```ts
+interface ScheduleProps {
+  /** Prevent overlaps for all events or decide per pair. */
+  preventEventOverlap?: PreventEventOverlap;
 
-The callbacks are called many times during a drag, they must be pure and cheap.
+  /** Return false to reject an event drop. */
+  canDropEvent?: (data: ScheduleCanDropEventData) => boolean;
+
+  /** Return false to reject a resize. */
+  canResizeEventTo?: (data: ScheduleCanResizeEventToData) => boolean;
+
+  /** Return false to reject a drop from outside the calendar. */
+  canDropExternalEvent?: (data: ScheduleCanDropExternalEventData) => boolean;
+
+  /** Called when a drop or resize is rejected. */
+  onEventPlacementRejected?: (data: ScheduleEventPlacementRejectedData) => void;
+}
+```
+
+The calendar validates the placement during the drag or resize and again before committing it. Keep validation callbacks pure and fast.
 Show notifications, update state or send requests in `onEventPlacementRejected` instead.
 
 While the event is over an invalid target, `data-invalid` attribute is set on the drag ghost
@@ -119,7 +115,7 @@ the rejection is only reported with `onEventPlacementRejected`:
 
 <Demo data={WeekViewDemos.preventEventOverlap} />
 
-### What counts as a conflict
+## What counts as a conflict
 
 `preventEventOverlap` compares the new range with other events of the view. These events
 are not counted as conflicts:
@@ -134,7 +130,7 @@ In resources views, the event is checked against the events of the target resour
 Only events of the current view are checked. To detect conflicts outside of the visible
 range, validate the placement in `onEventDrop` as well.
 
-### Blocking drops onto closed hours
+## Blocking drops onto closed hours
 
 To block drops onto a closed zone, use `canDropEvent` with `isEventsOverlap` helper:
 
@@ -148,7 +144,7 @@ import { isEventsOverlap, ScheduleEventData } from '@mantine/schedule';
 />;
 ```
 
-### Rejection data
+## Rejection data
 
 `onEventPlacementRejected` is called with an object that always has the following fields:
 

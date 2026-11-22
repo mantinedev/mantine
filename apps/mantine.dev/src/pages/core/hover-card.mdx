@@ -22,33 +22,26 @@ Use the `HoverCard.Group` component to sync open and close delays of multiple `H
 
 ## Activation events
 
-The `events` prop determines which interactions open the dropdown. Fields that are not specified
-keep their default values, for example `events={{ focus: false }}` disables focus activation
-and leaves hover activation enabled:
+Set `events` to choose which interactions open the dropdown. Omitted fields keep their defaults:
 
-<DataTable
-  head={['Field', 'Default', 'Description']}
-  data={[
-    [<code>hover</code>, <code>true</code>, 'Dropdown is opened when the target is hovered with a mouse'],
-    [<code>focus</code>, <code>true</code>, 'Dropdown is opened when the target is focused with the keyboard'],
-    [
-      <code>touch</code>,
-      <code>false</code>,
-      <>
-        Dropdown is opened when the target is tapped on a touch device, requires <code>hover</code>{' '}
-        to be enabled
-      </>,
-    ],
-  ]}
-/>
+```ts
+interface HoverCardEvents {
+  /** Open on mouse hover. Defaults to true. */
+  hover?: boolean;
+
+  /** Open on keyboard focus. Defaults to true. */
+  focus?: boolean;
+
+  /** Open on tap when hover is enabled. Defaults to false. */
+  touch?: boolean;
+}
+```
 
 Focus activation uses [:focus-visible](https://developer.mozilla.org/en-US/docs/Web/CSS/:focus-visible)
 semantics: the dropdown is opened when the target is focused with the keyboard, but not when it
 is focused by a mouse click.
 
-`touch` is disabled by default because there is no hover on touch devices – the first tap would
-open the dropdown instead of activating the target. Enable it only if the target does not have its
-own tap action. `touch` extends hover activation, it has no effect if `hover` is disabled.
+Enable `touch` only if the target has no tap action of its own:
 
 <Demo data={HoverCardDemos.events} />
 
@@ -138,7 +131,7 @@ content that is not a plain description of the target.
   returning it after the target was blurred would trap keyboard users on the target. `Escape`
   pressed inside the dropdown always returns focus to the target.
 
-### Limitations
+## Limitations
 
 The dropdown is rendered in a portal at the end of `document.body`, it is not a part of the tab
 order of the page. Keyboard users can open, read and dismiss the dropdown, but **cannot move focus

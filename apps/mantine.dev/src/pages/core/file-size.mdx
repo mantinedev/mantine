@@ -64,27 +64,25 @@ formatBytes(1450, { locale: 'de-DE' }); // -> '1,45 kB'
 
 <Demo data={FileSizeDemos.functionUsage} />
 
-### formatBytes options
+## formatBytes options
 
 `FileSize` supports the same options as props:
 
-<DataTable
-  head={['Name', 'Type', 'Default', 'Description']}
-  data={[
-    ['unit', "'byte' | 'bit'", "'byte'", 'Unit that the value is measured in'],
-    [
-      'unitSystem',
-      "'decimal' | 'binary'",
-      "'decimal'",
-      'Scales by 1000 (kB/MB) or 1024 (KiB/MiB)',
-    ],
-    [
-      'unitDisplay',
-      "'short' | 'long' | 'narrow'",
-      "'short'",
-      'Controls how the unit is displayed',
-    ],
-    ['locale', 'string', '–', 'Locale used to format the number, host default if not set'],
-    ['maximumFractionDigits', 'number', '2', 'Maximum number of digits after the decimal point'],
-  ]}
-/>
+```ts
+interface FormatBytesOptions {
+  /** Unit of the input value. Defaults to 'byte'. */
+  unit?: 'byte' | 'bit';
+
+  /** Scale by 1000 (decimal) or 1024 (binary). Defaults to 'decimal'. */
+  unitSystem?: 'decimal' | 'binary';
+
+  /** How to display the unit. Defaults to 'short'. */
+  unitDisplay?: 'short' | 'long' | 'narrow';
+
+  /** Locale for number formatting. Defaults to the host locale. */
+  locale?: string;
+
+  /** Maximum digits after the decimal point. Defaults to 2. */
+  maximumFractionDigits?: number;
+}
+```

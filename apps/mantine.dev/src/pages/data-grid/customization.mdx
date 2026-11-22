@@ -14,20 +14,28 @@ Use `radius` to change its border radius and `withTableBorder={false}` to remove
 
 ## Separators
 
-Separator props are the same as in the core `Table` component:
+Use these `DataGrid` props to style rows and separators:
 
-<DataTable
-  head={['Prop', 'Description']}
-  data={[
-    [<code>withRowBorders</code>, <>Border between rows, <code>'subtle'</code> uses a lighter color</>],
-    [<code>striped</code>, <>Alternating row background, <code>'odd'</code> or <code>'even'</code> selects the striped rows</>],
-    [<code>stripedColor</code>, 'Stripe color'],
-    [<code>withColumnBorders</code>, <>Border between columns, <code>'data'</code> skips utility columns</>],
-    [<code>highlightOnHover</code>, 'Row background on hover'],
-    [<code>highlightOnHoverColor</code>, 'Hover color'],
-    [<code>tabularNums</code>, 'Tabular figures in every cell'],
-  ]}
-/>
+```ts
+interface DataGridProps<TData extends RowData = any> {
+  /** Draw borders between rows. Use 'subtle' for a lighter border. */
+  withRowBorders?: boolean | 'subtle';
+
+  /** Draw borders between columns. Use 'data' to skip utility columns. */
+  withColumnBorders?: boolean | 'data';
+
+  /** Alternate the row background. */
+  striped?: boolean | 'odd' | 'even';
+  stripedColor?: MantineColor;
+
+  /** Highlight rows on hover. */
+  highlightOnHover?: boolean;
+  highlightOnHoverColor?: MantineColor;
+
+  /** Use tabular figures in every cell. */
+  tabularNums?: boolean;
+}
+```
 
 To display stripes without row borders, set `striped` and `withRowBorders={false}`:
 
@@ -172,22 +180,42 @@ the `column` instance to it. `children` are added after the built-in items:
 
 `meta` of a column definition contains settings specific to the grid:
 
-<DataTable
-  head={['Field', 'Description']}
-  data={[
-    [<code>label</code>, <>Column label used by the visibility menu, list view, group rows and export. Falls back to a string <code>header</code>, then to the column id</>],
-    [<code>align</code>, <>Alignment of header, body and footer cells: <code>start</code>, <code>center</code> or <code>end</code></>],
-    [<code>type: 'actions'</code>, <>Marks a display column with row action buttons, see <a href="/data-grid/editing#actions-column">Editing</a></>],
-    [<code>disableColumnMenu</code>, 'Hides the column menu for this column'],
-    [<code>disableEditing</code>, 'Excludes the column from cell and row editing'],
-    [<code>disableExport</code>, 'Excludes the column from every export'],
-    [<code>aggregationLabel</code>, 'Label displayed above the aggregated value in the totals row'],
-    [<code>formatAggregatedValue</code>, 'Formats the totals row value'],
-    [<code>editComponent</code>, <>Custom editor, see <a href="/data-grid/editing#custom-edit-components">Editing</a></>],
-    [<code>validate</code>, <>Validation function, see <a href="/data-grid/editing#validation">Editing</a></>],
-    [<code>utility</code>, 'Set by the grid on its utility columns, read-only'],
-  ]}
-/>
+```ts
+interface DataGridColumnMeta<TData extends RowData = any, TValue = unknown> {
+  /** Label for menus, list view, group rows and exports. Falls back to a string header, then the column id. */
+  label?: string;
+
+  /** Alignment of header, body and footer cells. */
+  align?: 'start' | 'center' | 'end';
+
+  /** Marks a display column containing row action buttons. */
+  type?: 'actions';
+
+  /** Set by the grid on its utility columns. */
+  utility?: DataGridUtilityColumn;
+
+  /** Hide the column menu for this column. */
+  disableColumnMenu?: boolean;
+
+  /** Exclude the column from cell and row editing. */
+  disableEditing?: boolean;
+
+  /** Exclude the column from all exports. */
+  disableExport?: boolean;
+
+  /** Label above the aggregated value in the totals row. */
+  aggregationLabel?: string;
+  formatAggregatedValue?: (value: unknown, rows: DataGridRow<TData>[]) => ReactNode;
+
+  /** Render a custom editor for this column. */
+  editComponent?: (props: DataGridEditComponentProps<TData, TValue>) => ReactNode;
+
+  /** Return an error message to prevent saving. */
+  validate?: (value: unknown, row: DataGridRow<TData>) => ReactNode | null | undefined;
+}
+```
+
+See [Editing](/data-grid/editing) for examples of action columns, custom editors and validation.
 
 ## Labels
 
@@ -273,7 +301,7 @@ function Demo() {
 }
 ```
 
-### useDataGridState
+## useDataGridState
 
 `useDataGridState` saves the state keys listed in `persistedState` to `localStorage`
 and restores them on mount:
