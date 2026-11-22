@@ -92,6 +92,26 @@ describe('@mantine/hooks/use-move', () => {
     expect(canScroll).toBe(true);
   });
 
+  it('finishes the gesture with the handler committed at release', () => {
+    const started = jest.fn();
+    const released = jest.fn();
+    const next = jest.fn();
+    const onChange = jest.fn();
+    const view = (onScrubEnd: () => void) => (
+      <TestComponent onChange={onChange} handlers={{ onScrubEnd }} />
+    );
+    const { rerender } = render(view(started));
+    fireEvent.mouseDown(screen.getByTestId('target'));
+    rerender(view(released));
+    fireEvent.mouseUp(document);
+    rerender(view(next));
+    act(() => jest.advanceTimersByTime(1));
+
+    expect(released).toHaveBeenCalledTimes(1);
+    expect(started).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it('restores an idle target when Activity hides it during a drag', () => {
     const onChange = jest.fn();
     const view = (mode: 'visible' | 'hidden') => (

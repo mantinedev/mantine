@@ -110,13 +110,15 @@ export function useMove<T extends HTMLElement = any>(
 
     const stopScrubbing = () => {
       if (isSliding.current && mounted.current) {
+        const handlers = optionsRef.current.handlers;
+        const onScrubEnd = handlers?.onScrubEnd?.bind(handlers);
         isSliding.current = false;
         setActive(false);
         unbindEvents();
         cleanupRef.current = null;
-        setTimeout(() => {
-          optionsRef.current.handlers?.onScrubEnd?.();
-        }, 0);
+        if (onScrubEnd) {
+          setTimeout(onScrubEnd, 0);
+        }
       }
     };
 
