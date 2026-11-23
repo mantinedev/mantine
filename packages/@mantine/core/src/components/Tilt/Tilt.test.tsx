@@ -81,9 +81,11 @@ describe('@mantine/core/Tilt', () => {
     expect(container.querySelector('.mantine-Tilt-root')).toHaveAttribute('data-track-window');
   });
 
-  it('rotates the content based on the pointer position', () => {
+  it('rotates the content based on the pointer position when root refs are provided', () => {
+    const ref = jest.fn();
+    const attributeRef = jest.fn();
     const { container } = render(
-      <Tilt maxRotate={20}>
+      <Tilt maxRotate={20} ref={ref} attributes={{ root: { ref: attributeRef } }}>
         <div>content</div>
       </Tilt>
     );
@@ -94,6 +96,8 @@ describe('@mantine/core/Tilt', () => {
     const content = container.querySelector('.mantine-Tilt-content') as HTMLElement;
     expect(content.style.transform).toContain('rotateX(20deg)');
     expect(content.style.transform).toContain('rotateY(20deg)');
+    expect(ref).toHaveBeenCalledWith(root);
+    expect(attributeRef).toHaveBeenCalledWith(root);
   });
 
   it('scales the layer shift by its depth', () => {
