@@ -1,5 +1,6 @@
-import { Activity } from 'react';
+import { Activity, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { flushSync } from 'react-dom';
 import { useMergedRef } from '../use-merged-ref/use-merged-ref';
 import { useMove, UseMoveHandlers, UseMovePosition } from './use-move';
 
@@ -74,6 +75,23 @@ describe('@mantine/hooks/use-move', () => {
     expect(initial).toHaveBeenCalledTimes(1);
   });
 
+  it('honors disabled committed between a pointer move and its animation frame', () => {
+    const change = jest.fn();
+    const view = (disabled: boolean) => (
+      <TestComponent handlers={{}} onChange={(value) => !disabled && change(value)} />
+    );
+    const { rerender } = render(view(false));
+    const target = screen.getByTestId('target');
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    fireEvent.mouseDown(target, { clientX: 10, clientY: 20 });
+    act(() => jest.advanceTimersByTime(20));
+    fireEvent.mouseMove(document, { clientX: 70, clientY: 90 });
+    rerender(view(true));
+    act(() => jest.advanceTimersByTime(20));
+    fireEvent.mouseUp(target);
+    expect(change.mock.calls).toEqual([[{ x: 0.1, y: 0.2 }]]);
+  });
+
   it('releases the active document listener after a forwarded ref change and unmount', () => {
     const onChange = jest.fn();
     const { unmount, rerender } = render(<TestComponent onChange={onChange} handlers={{}} />);
@@ -113,33 +131,55 @@ describe('@mantine/hooks/use-move', () => {
   });
 
   it.each(['mouseup', 'touchend', 'touchcancel'])(
-    'delivers the last position to its original target before completing %s',
+    'delivers the pending position before a React %s handler switches editors',
     (event) => {
-      const first = jest.fn();
-      const next = jest.fn();
-      const end = jest.fn();
-      const view = (onChange: (value: UseMovePosition) => void) => (
-        <TestComponent onChange={onChange} handlers={{ onScrubEnd: end }} />
-      );
-      const { rerender } = render(view(first));
+      const calls: string[] = [];
+      function Editor() {
+        const [item, setItem] = useState('A');
+        const { ref, active } = useMove<HTMLButtonElement>(
+          ({ x }) => calls.push(`move ${item}: ${x}`),
+          { onScrubEnd: () => calls.push(`end ${item}`) }
+        );
+        const switchEditor = () => {
+          calls.push(`release ${item}`);
+          flushSync(() => setItem('B'));
+        };
+        return (
+          <button
+            type="button"
+            ref={ref}
+            data-testid="target"
+            data-active={active}
+            onMouseUp={switchEditor}
+            onTouchEnd={switchEditor}
+            onTouchCancelCapture={(e) => {
+              e.stopPropagation();
+              switchEditor();
+            }}
+          >
+            {item}
+          </button>
+        );
+      }
+      render(<Editor />);
       const target = screen.getByTestId('target');
       jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
       const point = { clientX: 30, clientY: 50 };
       if (event === 'mouseup') {
         fireEvent.mouseDown(target);
         fireEvent.mouseMove(document, point);
+        fireEvent.mouseUp(target);
       } else {
         fireEvent.touchStart(target, { changedTouches: [{ clientX: 0, clientY: 0 }] });
         fireEvent.touchMove(document, { changedTouches: [point] });
+        const release = event === 'touchcancel' ? fireEvent.touchCancel : fireEvent.touchEnd;
+        release(target, { changedTouches: [point] });
       }
-      fireEvent(document, new Event(event, { bubbles: true }));
-      expect(end).not.toHaveBeenCalled();
-      rerender(view(next));
+      expect(target).toHaveTextContent('B');
+      expect(target).toHaveAttribute('data-active', 'false');
+      expect(calls).toEqual(['move A: 0.3', 'release A']);
       act(() => jest.advanceTimersByTime(20));
-      expect(first.mock.calls).toEqual([[{ x: 0.3, y: 0.5 }]]);
-      expect(next).not.toHaveBeenCalled();
-      expect(end).toHaveBeenCalledTimes(1);
-      expect(first.mock.invocationCallOrder[0]).toBeLessThan(end.mock.invocationCallOrder[0]);
+      expect(calls).toEqual(['move A: 0.3', 'release A', 'end A']);
     }
   );
 

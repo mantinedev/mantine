@@ -101,18 +101,18 @@ export function useMove<T extends HTMLElement = any>(
 
     const bindEvents = () => {
       document.addEventListener('mousemove', onMouseMove);
-      document.addEventListener('mouseup', stopScrubbing);
+      document.addEventListener('mouseup', stopScrubbing, true);
       document.addEventListener('touchmove', onTouchMove, { passive: false });
-      document.addEventListener('touchend', stopScrubbing);
-      document.addEventListener('touchcancel', stopScrubbing);
+      document.addEventListener('touchend', stopScrubbing, true);
+      document.addEventListener('touchcancel', stopScrubbing, true);
     };
 
     const unbindEvents = () => {
       document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', stopScrubbing);
+      document.removeEventListener('mouseup', stopScrubbing, true);
       document.removeEventListener('touchmove', onTouchMove);
-      document.removeEventListener('touchend', stopScrubbing);
-      document.removeEventListener('touchcancel', stopScrubbing);
+      document.removeEventListener('touchend', stopScrubbing, true);
+      document.removeEventListener('touchcancel', stopScrubbing, true);
     };
 
     const startScrubbing = (event: MouseEvent | TouchEvent) => {
