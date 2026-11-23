@@ -84,13 +84,12 @@ interface TickGridInput {
   alignToEnd: boolean;
 }
 
-function positiveModulo(value: number, divisor: number) {
-  return ((value % divisor) + divisor) % divisor;
-}
+const MAX_TIMEOUT = 2_147_483_647;
 
 function getNextTickDelay({ now, end, startedAt, interval, alignToEnd }: TickGridInput) {
   const gridOrigin = alignToEnd ? end : startedAt;
-  const toNextGridLine = positiveModulo(gridOrigin - now - 1, interval) + 1;
+  const remainder = (gridOrigin - now - 1) % interval;
+  const toNextGridLine = (remainder < 0 ? remainder + interval : remainder) + 1;
   return Math.max(0, Math.min(end - now, toNextGridLine));
 }
 
@@ -122,7 +121,8 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
     onTick,
   } = options;
 
-  const interval = Math.max(1, intervalOption);
+  const clampedInterval = Math.max(1, intervalOption);
+  const interval = Number.isFinite(clampedInterval) ? clampedInterval : 1000;
 
   const isTargetMode = targetDate !== undefined && targetDate !== null;
   const clampedCountStart = Math.max(0, countStart ?? 0);
@@ -275,15 +275,21 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
     let timeoutId = -1;
     let disposed = false;
 
-    const schedule = () => {
-      timeoutId = window.setTimeout(tick, Math.ceil(getNextTickDelay(getGridInput())));
+    const scheduleAt = (due: number) => {
+      const delay = Math.min(MAX_TIMEOUT, Math.max(0, Math.ceil(due - Date.now())));
+      timeoutId = window.setTimeout(() => {
+        if (Date.now() < due) {
+          scheduleAt(due);
+        } else {
+          tick();
+        }
+      }, delay);
     };
 
     const scheduleAfter = (reportedRemaining: number) => {
       const now = Date.now();
       const nextGridLineAt = endRef.current - reportedRemaining + interval;
-      const delay = Math.min(endRef.current, nextGridLineAt) - now;
-      timeoutId = window.setTimeout(tick, Math.max(1, Math.ceil(delay)));
+      scheduleAt(Math.max(now + 1, Math.min(endRef.current, nextGridLineAt)));
     };
 
     const tick = () => {
@@ -307,7 +313,8 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
       }
     };
 
-    schedule();
+    const grid = getGridInput();
+    scheduleAt(grid.now + getNextTickDelay(grid));
 
     return () => {
       disposed = true;

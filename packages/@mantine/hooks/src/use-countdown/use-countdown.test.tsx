@@ -698,6 +698,51 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(onTick).toHaveBeenCalledTimes(3);
   });
 
+  it('waits for each long interval on its original grid even if a timeout chunk is late', () => {
+    const maxDelay = 2_147_483_647;
+    const interval = maxDelay + 5000;
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const timeout = jest.spyOn(window, 'setTimeout');
+    renderHook(() =>
+      useCountdown({ countStart: 2 * interval, interval, autoStart: true, onTick, onComplete })
+    );
+    expect(timeout.mock.lastCall?.[1]).toBe(maxDelay);
+
+    const now = Date.now.bind(Date);
+    jest.spyOn(Date, 'now').mockImplementation(() => now() + 100);
+    act(() => jest.advanceTimersByTime(interval - 101));
+    expect(onTick).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick.mock.calls).toEqual([[interval]]);
+    expect(timeout.mock.lastCall?.[1]).toBe(maxDelay);
+    act(() => jest.advanceTimersByTime(interval - 1));
+    expect(onTick.mock.calls).toEqual([[interval]]);
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick.mock.calls).toEqual([[interval], [0]]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([NaN, Infinity])('uses the default tick interval for %s', (interval) => {
+    const onTick = jest.fn();
+    renderHook(() => useCountdown({ countStart: 2000, autoStart: true, interval, onTick }));
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1999));
+    expect(onTick.mock.calls).toEqual([[1000], [0]]);
+  });
+
+  it('waits until the deadline when the interval dwarfs a short duration', () => {
+    const onTick = jest.fn();
+    renderHook(() =>
+      useCountdown({ countStart: 2000, autoStart: true, interval: Number.MAX_VALUE, onTick })
+    );
+    act(() => jest.advanceTimersByTime(1999));
+    expect(onTick).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick.mock.calls).toEqual([[0]]);
+  });
+
   it('realigns to the target date grid after a late tick', () => {
     const onTick = jest.fn();
     const targetDate = Date.now() + 5000;
