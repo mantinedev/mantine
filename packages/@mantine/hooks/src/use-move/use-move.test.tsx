@@ -112,6 +112,75 @@ describe('@mantine/hooks/use-move', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it.each(['mouseup', 'touchend', 'touchcancel'])(
+    'delivers the last position to its original target before completing %s',
+    (event) => {
+      const first = jest.fn();
+      const next = jest.fn();
+      const end = jest.fn();
+      const view = (onChange: (value: UseMovePosition) => void) => (
+        <TestComponent onChange={onChange} handlers={{ onScrubEnd: end }} />
+      );
+      const { rerender } = render(view(first));
+      const target = screen.getByTestId('target');
+      jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+      const point = { clientX: 30, clientY: 50 };
+      if (event === 'mouseup') {
+        fireEvent.mouseDown(target);
+        fireEvent.mouseMove(document, point);
+      } else {
+        fireEvent.touchStart(target, { changedTouches: [{ clientX: 0, clientY: 0 }] });
+        fireEvent.touchMove(document, { changedTouches: [point] });
+      }
+      fireEvent(document, new Event(event, { bubbles: true }));
+      expect(end).not.toHaveBeenCalled();
+      rerender(view(next));
+      act(() => jest.advanceTimersByTime(20));
+      expect(first.mock.calls).toEqual([[{ x: 0.3, y: 0.5 }]]);
+      expect(next).not.toHaveBeenCalled();
+      expect(end).toHaveBeenCalledTimes(1);
+      expect(first.mock.invocationCallOrder[0]).toBeLessThan(end.mock.invocationCallOrder[0]);
+    }
+  );
+
+  it('finishes each drag with its own position when two releases precede the next frame', () => {
+    const onEnd = jest.fn();
+    let x = 0;
+    render(
+      <TestComponent
+        onChange={(position) => {
+          x = position.x;
+        }}
+        handlers={{ onScrubEnd: () => onEnd(x) }}
+      />
+    );
+    const target = screen.getByTestId('target');
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    for (const clientX of [20, 70]) {
+      fireEvent.mouseDown(target, { clientX, clientY: 50 });
+      fireEvent.mouseUp(document);
+    }
+    act(() => jest.advanceTimersByTime(20));
+    expect(onEnd.mock.calls).toEqual([[0.2], [0.7]]);
+  });
+
+  it('does not capture later touch events when onScrubStart unmounts the hook', () => {
+    const onChange = jest.fn();
+    const onScrubEnd = jest.fn();
+    const onScrubStart = jest.fn();
+    const { unmount } = render(
+      <TestComponent onChange={onChange} handlers={{ onScrubStart, onScrubEnd }} />
+    );
+    onScrubStart.mockImplementationOnce(unmount);
+    const changedTouches = [{ clientX: 20, clientY: 30 }];
+    fireEvent.touchStart(screen.getByTestId('target'), { changedTouches });
+    fireEvent.touchEnd(document, { changedTouches });
+    expect(fireEvent.touchMove(document.body, { changedTouches, cancelable: true })).toBe(true);
+    act(() => jest.advanceTimersByTime(20));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onScrubEnd).not.toHaveBeenCalled();
+  });
+
   it('restores an idle target when Activity hides it during a drag', () => {
     const onChange = jest.fn();
     const view = (mode: 'visible' | 'hidden') => (

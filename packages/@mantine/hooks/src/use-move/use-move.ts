@@ -34,6 +34,11 @@ export function useMove<T extends HTMLElement = any>(
   const mounted = useRef<boolean>(false);
   const isSliding = useRef(false);
   const frame = useRef(0);
+  const pendingChange = useRef<(() => void) | null>(null);
+  const pendingEnd = useRef<{
+    callback: () => void;
+    timeout: ReturnType<typeof setTimeout>;
+  } | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const [active, setActive] = useState(false);
   const optionsRef = useRef({ onChange, handlers, dir });
@@ -53,14 +58,30 @@ export function useMove<T extends HTMLElement = any>(
       cleanupRef.current?.();
       cleanupRef.current = null;
       cancelAnimationFrame(frame.current);
+      pendingChange.current = null;
     };
   }, []);
 
   const refCallback: React.RefCallback<T | null> = useCallback((node) => {
+    const finishLastGesture = () => {
+      const end = pendingEnd.current;
+      if (end) {
+        pendingEnd.current = null;
+        clearTimeout(end.timeout);
+        end.callback();
+      }
+    };
+
+    const flushChange = () => {
+      const change = pendingChange.current;
+      pendingChange.current = null;
+      change?.();
+    };
+
     const onScrub = ({ x, y }: UseMovePosition) => {
       cancelAnimationFrame(frame.current);
 
-      frame.current = requestAnimationFrame(() => {
+      pendingChange.current = () => {
         if (mounted.current && node) {
           node.style.userSelect = 'none';
           const rect = node.getBoundingClientRect();
@@ -74,7 +95,8 @@ export function useMove<T extends HTMLElement = any>(
             });
           }
         }
-      });
+      };
+      frame.current = requestAnimationFrame(flushChange);
     };
 
     const bindEvents = () => {
@@ -99,8 +121,15 @@ export function useMove<T extends HTMLElement = any>(
       }
 
       if (!isSliding.current) {
+        finishLastGesture();
+        if (!mounted.current) {
+          return false;
+        }
         isSliding.current = true;
         optionsRef.current.handlers?.onScrubStart?.();
+        if (!mounted.current || !isSliding.current) {
+          return false;
+        }
         setActive(true);
         cleanupRef.current = unbindEvents;
         bindEvents();
@@ -117,8 +146,10 @@ export function useMove<T extends HTMLElement = any>(
         unbindEvents();
         cleanupRef.current = null;
         if (onScrubEnd) {
-          setTimeout(onScrubEnd, 0);
+          pendingEnd.current = { callback: onScrubEnd, timeout: setTimeout(finishLastGesture, 0) };
         }
+        cancelAnimationFrame(frame.current);
+        flushChange();
       }
     };
 
