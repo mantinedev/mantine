@@ -122,7 +122,7 @@ export function PresetPreview({ onReady, onExport }: PresetPreviewProps) {
         <Tooltip label="Open page in a new tab" floatingStrategy="fixed">
           <ActionIcon
             variant="default"
-            size="input-sm"
+            size={34}
             component="a"
             href={getPresetUrl(presetId, overrides)}
             target="_blank"

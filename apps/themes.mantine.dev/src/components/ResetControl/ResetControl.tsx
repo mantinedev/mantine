@@ -13,7 +13,7 @@ export function ResetControl() {
     <Tooltip label="Reset theme changes" floatingStrategy="fixed" disabled={!changed}>
       <ActionIcon
         variant="default"
-        size="input-sm"
+        size={34}
         onClick={resetPreset}
         disabled={!changed}
         aria-label="Reset theme changes"

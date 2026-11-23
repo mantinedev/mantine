@@ -163,7 +163,7 @@ export function NeutralSwatches({
             </Input.Label>
             <Input.Description c="inherit">Used for the {scheme} color scheme.</Input.Description>
           </div>
-          <Icon size={28} stroke={1.5} aria-hidden className={classes.neutralIcon} />
+          <Icon size={23} stroke={1.5} aria-hidden className={classes.neutralIcon} />
           {selection.startsWith('custom-') && (
             <Button variant="default" size="compact-xs" onClick={removeSelected}>
               Remove

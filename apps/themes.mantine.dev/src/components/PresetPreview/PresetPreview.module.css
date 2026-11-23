@@ -10,7 +10,7 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-xs);
   height: 60px;
   padding-inline: var(--mantine-spacing-md);
   border-bottom: 1px solid var(--mantine-color-default-border);
