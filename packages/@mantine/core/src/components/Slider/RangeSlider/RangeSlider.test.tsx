@@ -318,13 +318,13 @@ describe('@mantine/core/RangeSlider', () => {
   });
 
   it.each([
-    [1, '{PageUp}', undefined, -0.075, 0.125],
-    [0, '{PageDown}', undefined, -0.125, 0.075],
-    [1, '{PageUp}', 1, -0.075, 0.125],
-    [0, '{PageDown}', 1, -0.125, 0.075],
+    [1, '{PageUp}', undefined, -0.075, 0.125, '0.125'],
+    [0, '{PageDown}', undefined, -0.125, 0.075, '-0.125'],
+    [1, '{PageUp}', 1, -0.075, 0.125, '0.1'],
+    [0, '{PageDown}', 1, -0.125, 0.075, '-0.1'],
   ] as const)(
     'preserves fractional bounds and the other thumb on thumb %s with %s and precision %s',
-    async (index, key, precision, from, to) => {
+    async (index, key, precision, from, to, label) => {
       const onChangeEnd = jest.fn();
       const { container } = render(
         <RangeSlider
@@ -335,6 +335,7 @@ describe('@mantine/core/RangeSlider', () => {
           step={0.01}
           largeStep={1}
           precision={precision}
+          labelAlwaysOn
           onChangeEnd={onChangeEnd}
         />
       );
@@ -344,6 +345,7 @@ describe('@mantine/core/RangeSlider', () => {
       await userEvent.keyboard(key);
       expectInputValue(String(from), container, 0);
       expectInputValue(String(to), container, 1);
+      expect(getSliders()[index].textContent).toBe(label);
       expect(onChangeEnd).toHaveBeenLastCalledWith([from, to]);
     }
   );
@@ -618,5 +620,119 @@ describe('@mantine/core/RangeSlider', () => {
     expect(sliders[0]).toHaveAttribute('id', 'thumb-0');
     expect(sliders[1]).toHaveAttribute('aria-describedby', 'help-1');
     expect(sliders[1]).toHaveAttribute('id', 'thumb-1');
+  });
+
+  it('keeps both thumbs keyboard-operable with thumbProps and Styles API refs', () => {
+    const fromRef = { current: null };
+    const releaseTo = jest.fn();
+    const toRef = jest.fn(() => releaseTo);
+    const releaseAttribute = jest.fn();
+    const attributeRef = jest.fn((node: HTMLDivElement) => () => releaseAttribute(node));
+    const onChangeEnd = jest.fn();
+    const { unmount } = render(
+      <RangeSlider
+        defaultValue={[20, 70]}
+        thumbFromLabel="From"
+        thumbToLabel="To"
+        thumbProps={(index) => ({ ref: index === 0 ? fromRef : toRef })}
+        attributes={{ thumb: { ref: attributeRef, 'aria-label': 'Overridden label' } }}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    const [from, to] = getSliders();
+    expect(fromRef.current).toBe(from);
+    expect(toRef).toHaveBeenCalledWith(to);
+    expect(attributeRef).toHaveBeenCalledWith(from);
+    expect(attributeRef).toHaveBeenCalledWith(to);
+    expect(from).toHaveAccessibleName('Overridden label');
+    expect(to).toHaveAccessibleName('Overridden label');
+    act(() => from.focus());
+    fireEvent.keyDown(from, { key: 'PageDown' });
+    expect(from).toHaveFocus();
+    expect(onChangeEnd).toHaveBeenLastCalledWith([10, 70]);
+    act(() => to.focus());
+    fireEvent.keyDown(to, { key: 'PageUp' });
+    expect(to).toHaveFocus();
+    expect(onChangeEnd).toHaveBeenLastCalledWith([10, 80]);
+
+    expect(releaseTo).not.toHaveBeenCalled();
+    expect(releaseAttribute).not.toHaveBeenCalled();
+    unmount();
+    expect(fromRef.current).toBeNull();
+    expect(releaseTo).toHaveBeenCalledTimes(1);
+    expect(releaseAttribute).toHaveBeenCalledTimes(2);
+    expect(releaseAttribute).toHaveBeenCalledWith(from);
+    expect(releaseAttribute).toHaveBeenCalledWith(to);
+  });
+
+  it('delivers thumb focus and key handlers before applying an uncanceled Page shortcut', () => {
+    const events: string[] = [];
+    const onChange = jest.fn();
+    render(
+      <RangeSlider
+        defaultValue={[20, 70]}
+        onChange={onChange}
+        thumbProps={(index) => ({
+          onFocus: () => events.push(`focus ${index}`),
+          onBlur: () => events.push(`blur ${index}`),
+          onKeyDownCapture: () => events.push(`capture ${index}`),
+          onKeyDown: (event) => {
+            events.push(`key ${index}`);
+            if (event.key === 'PageDown') {
+              event.preventDefault();
+            }
+          },
+        })}
+      />
+    );
+    const [from, to] = getSliders();
+    act(() => from.focus());
+    act(() => to.focus());
+    fireEvent.keyDown(to, { key: 'PageDown' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(to, { key: 'PageUp' });
+    expect(onChange).toHaveBeenLastCalledWith([20, 80]);
+    expect(to).toHaveFocus();
+    expect(events).toEqual([
+      'focus 0',
+      'blur 0',
+      'focus 1',
+      'capture 1',
+      'key 1',
+      'capture 1',
+      'key 1',
+    ]);
+  });
+
+  it.each(['mouse', 'touch'])('drags the pressed thumb with consumer %s handlers', (device) => {
+    jest.useFakeTimers();
+    try {
+      const onMouseDown = jest.fn();
+      const onTouchStart = jest.fn();
+      const onChange = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          defaultValue={[49, 51]}
+          minRange={0}
+          thumbProps={() => ({ onMouseDown, onTouchStart })}
+          onChange={onChange}
+        />
+      );
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+      jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 40));
+      const to = getSliders()[1];
+      const point = { clientX: 49, clientY: 20 };
+      if (device === 'mouse') {
+        fireEvent.mouseDown(to, point);
+      } else {
+        fireEvent.touchStart(to, { touches: [point], changedTouches: [point] });
+      }
+      act(() => jest.advanceTimersByTime(20));
+      expect(onChange).toHaveBeenLastCalledWith([49, 49]);
+      expect(onMouseDown).toHaveBeenCalledTimes(device === 'mouse' ? 1 : 0);
+      expect(onTouchStart).toHaveBeenCalledTimes(device === 'touch' ? 1 : 0);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

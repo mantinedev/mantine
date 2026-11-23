@@ -232,7 +232,14 @@ export const Slider = factory<SliderFactory>((_props) => {
   });
 
   const valueRef = useRef(_value);
+  const fractionalKeyboardValue = useRef<number | null>(null);
   const onChangeEndRef = useRef(onChangeEnd);
+
+  useEffect(() => {
+    if (fractionalKeyboardValue.current !== _value) {
+      fractionalKeyboardValue.current = null;
+    }
+  }, [_value]);
 
   useEffect(() => {
     onChangeEndRef.current = onChangeEnd;
@@ -245,7 +252,7 @@ export const Slider = factory<SliderFactory>((_props) => {
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStep ?? 0));
+  const precision = _precision ?? getPrecision(step);
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
   const startPosition = hasStartPoint
@@ -257,14 +264,12 @@ export const Slider = factory<SliderFactory>((_props) => {
   const handleChange = useCallback(
     ({ x }: { x: number }) => {
       if (!disabled) {
-        const nextValue = getChangeValue({
-          value: x,
-          min: domainMin,
-          max: domainMax,
-          step,
-          precision,
-        });
+        const nextValue =
+          restrictToMarks && marks?.length
+            ? domainMin + x * (domainMax - domainMin)
+            : getChangeValue({ value: x, min: domainMin, max: domainMax, step, precision });
         const clampedValue = clamp(nextValue, min!, max!);
+        fractionalKeyboardValue.current = null;
         setValue(
           restrictToMarks && marks?.length
             ? findClosestNumber(
@@ -311,6 +316,13 @@ export const Slider = factory<SliderFactory>((_props) => {
     if (!disabled) {
       const setKeyboardValue = (value: number) => {
         const isLargeStep = event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown';
+        const keyboardPrecision =
+          _precision ??
+          Math.max(
+            precision,
+            isLargeStep ? getPrecision(largeStep ?? 0) : 0,
+            fractionalKeyboardValue.current === _value ? getPrecision(_value) : 0
+          );
         const lower = isLargeStep ? Math.max(min, domainMin) : domainMin;
         const upper = isLargeStep ? Math.min(max, domainMax) : domainMax;
         const nextValue =
@@ -318,7 +330,8 @@ export const Slider = factory<SliderFactory>((_props) => {
             ? lower
             : value >= upper
               ? upper
-              : clamp(getFloatingValue(value, precision), lower, upper);
+              : clamp(getFloatingValue(value, keyboardPrecision), lower, upper);
+        fractionalKeyboardValue.current = keyboardPrecision > precision ? nextValue : null;
         setValue(nextValue);
         callOnChangeEnd(nextValue);
       };

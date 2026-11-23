@@ -252,7 +252,6 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { dir } = useDirection();
-  const [focused, setFocused] = useState(-1);
   const [hovered, setHovered] = useState(false);
   const [_value, setValue] = useUncontrolled<RangeSliderValue>({
     value,
@@ -261,7 +260,12 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     onChange,
   });
   const valueRef = useRef(_value);
-  const thumbs = useRef<HTMLDivElement[]>([]);
+  const fromThumbRef = useRef<HTMLDivElement>(null);
+  const toThumbRef = useRef<HTMLDivElement>(null);
+  const fromThumbProps = thumbProps?.(0);
+  const toThumbProps = thumbProps?.(1);
+  const mergedFromThumbRef = useMergedRef(fromThumbRef, fromThumbProps?.ref);
+  const mergedToThumbRef = useMergedRef(toThumbRef, toThumbProps?.ref);
   const root = useRef<HTMLDivElement>(null);
   const thumbIndex = useRef<number | undefined>(undefined);
   const [domainMin, domainMax] = domain || [min!, max!];
@@ -411,15 +415,19 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     dir
   );
 
-  function handleThumbMouseDown(index: number) {
-    thumbIndex.current = index;
-  }
+  const getThumbIndex = (target: Node | null) =>
+    toThumbRef.current?.contains(target) ? 1 : fromThumbRef.current?.contains(target) ? 0 : null;
 
   const handleTrackMouseDownCapture = (
     event: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>
   ) => {
     if (containerRef.current) {
       containerRef.current.focus();
+      const targetIndex = getThumbIndex(event.target as Node);
+      if (targetIndex !== null) {
+        thumbIndex.current = targetIndex;
+        return;
+      }
       const rect = containerRef.current.getBoundingClientRect();
       const changePosition = getClientPosition(event.nativeEvent, orientation);
 
@@ -437,17 +445,18 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     }
   };
 
-  const getFocusedThumbIndex = () => {
-    if (focused !== 1 && focused !== 0) {
-      setFocused(0);
-      return 0;
-    }
+  const handleTrackKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    attributes?.trackContainer?.onKeyDown?.(event);
+    if (!disabled && !event.defaultPrevented) {
+      const focusThumb = () => {
+        const index =
+          getThumbIndex(event.target as Node) ??
+          getThumbIndex(event.currentTarget.ownerDocument.activeElement) ??
+          0;
+        (index === 0 ? fromThumbRef : toThumbRef).current?.focus();
+        return index;
+      };
 
-    return focused;
-  };
-
-  const handleTrackKeydownCapture = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!disabled) {
       const setKeyboardValue = (value: number, index: number) => {
         if (hasRestrictedMarks) {
           setRangedValue(value, index, true);
@@ -477,8 +486,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       switch (event.key) {
         case 'ArrowUp': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
           const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
             restrictToMarks && marks
@@ -490,8 +498,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
         case 'ArrowRight': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
 
           const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
@@ -516,8 +523,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
         case 'ArrowDown': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
           const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
             restrictToMarks && marks
@@ -529,8 +535,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
         case 'ArrowLeft': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
 
           const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
@@ -555,8 +560,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
         case 'PageUp': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
           const nextValue =
             restrictToMarks && marks
               ? getNextMarkValue(valueRef.current[focusedIndex], marks)
@@ -570,8 +574,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
         case 'PageDown': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
           const nextValue =
             restrictToMarks && marks
               ? getPreviousMarkValue(valueRef.current[focusedIndex], marks)
@@ -597,14 +600,13 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     labelTransitionProps,
     labelAlwaysOn,
     orientation,
-    onBlur: () => setFocused(-1),
   };
 
   const hasArrayThumbChildren = Array.isArray(thumbChildren);
   const getThumbLabel = (val: number) =>
     typeof label === 'function'
       ? label(
-          hasRestrictedMarks && _precision === undefined
+          _precision === undefined && (hasRestrictedMarks || getPrecision(val) > precision)
             ? scale(val)
             : getFloatingValue(scale(val), precision)
         )
@@ -620,10 +622,10 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         orientation={orientation}
         onMouseDownCapture={() => root.current?.focus()}
         onKeyDownCapture={() => {
-          if (thumbs.current[0]?.parentElement?.contains(document.activeElement)) {
+          if (fromThumbRef.current?.parentElement?.contains(document.activeElement)) {
             return;
           }
-          thumbs.current[0]?.focus();
+          fromThumbRef.current?.focus();
         }}
       >
         <Track
@@ -648,7 +650,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             onMouseUpCapture: () => {
               thumbIndex.current = -1;
             },
-            onKeyDownCapture: handleTrackKeydownCapture,
+            onKeyDown: handleTrackKeyDown,
           }}
         >
           <Thumb
@@ -657,19 +659,13 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             position={positions[0]}
             dragging={active}
             label={getThumbLabel(_value[0])}
-            ref={(node) => {
-              if (node) {
-                thumbs.current[0] = node;
-              }
-            }}
             thumbLabel={thumbFromLabel}
             thumbValueText={thumbValueText}
-            onMouseDown={() => handleThumbMouseDown(0)}
-            onFocus={() => setFocused(0)}
             showLabelOnHover={showLabelOnHover}
             isHovered={hovered}
             disabled={disabled}
-            {...thumbProps?.(0)}
+            {...fromThumbProps}
+            ref={mergedFromThumbRef}
           >
             {hasArrayThumbChildren ? thumbChildren[0] : thumbChildren}
           </Thumb>
@@ -681,18 +677,12 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             position={positions[1]}
             dragging={active}
             label={getThumbLabel(_value[1])}
-            ref={(node) => {
-              if (node) {
-                thumbs.current[1] = node;
-              }
-            }}
             thumbValueText={thumbValueText}
-            onMouseDown={() => handleThumbMouseDown(1)}
-            onFocus={() => setFocused(1)}
             showLabelOnHover={showLabelOnHover}
             isHovered={hovered}
             disabled={disabled}
-            {...thumbProps?.(1)}
+            {...toThumbProps}
+            ref={mergedToThumbRef}
           >
             {hasArrayThumbChildren ? thumbChildren[1] : thumbChildren}
           </Thumb>
