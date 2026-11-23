@@ -11,7 +11,9 @@ import {
   useProps,
   useStyles,
 } from '../../core';
+import { mergeElementProps } from '../../core/utils/merge-element-props/merge-element-props';
 import { getPrecision } from '../Slider/utils/get-precision/get-precision';
+import { getThumbKeyHandlers } from '../Slider/utils/get-thumb-key-handlers/get-thumb-key-handlers';
 import { CompareSliderHandleIcon } from './CompareSliderHandleIcon';
 import classes from './CompareSlider.module.css';
 
@@ -110,10 +112,8 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
     'aria-describedby': ariaDescribedby,
+    'aria-valuetext': ariaValuetext,
     tabIndex,
-    onMouseMove,
-    onMouseDownCapture,
-    onTouchStartCapture,
     mod,
     attributes,
     ref,
@@ -121,6 +121,7 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
   } = props;
 
   const handleRef = useRef<HTMLDivElement>(null);
+  const canceledStarts = useRef(new WeakSet<Event>());
 
   const [_position, setPosition] = useUncontrolled({
     value: position,
@@ -150,7 +151,7 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
         setPosition((orientation === 'vertical' ? y : x) * 100);
       }
     },
-    { shouldStart }
+    { shouldStart: (event) => !canceledStarts.current.has(event) && shouldStart(event) }
   );
 
   const getStyles = useStyles<CompareSliderFactory>({
@@ -171,15 +172,28 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
   const applyTransition = !active && !changePositionOnHover;
   const textPrecision = Math.max(2, getPrecision(keyboardStep!));
   const textPosition = textPrecision === 100 ? _position : Number(_position.toFixed(textPrecision));
+  const rootProps = mergeElementProps(
+    getStyles('root', {
+      style: {
+        '--compare-position': `${_position}%`,
+        '--compare-transition-duration': applyTransition ? `${transitionDuration}ms` : '0ms',
+      },
+    }),
+    others
+  );
+  const handleProps: React.ComponentProps<'div'> = getStyles('handle', { focusable: true });
 
   const focusHandle = (event: React.MouseEvent | React.TouchEvent) => {
+    if (event.defaultPrevented) {
+      canceledStarts.current.add(event.nativeEvent);
+    }
     if (shouldStart(event)) {
       handleRef.current?.focus({ preventScroll: true, focusVisible: false });
     }
   };
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    onMouseMove?.(event);
+    rootProps.onMouseMove?.(event);
 
     if (!changePositionOnHover || active || !shouldStart(event)) {
       return;
@@ -195,8 +209,7 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    attributes?.handle?.onKeyDown?.(event);
-    if (disabled || event.defaultPrevented) {
+    if (disabled || event.defaultPrevented || !handleRef.current?.contains(event.target as Node)) {
       return;
     }
 
@@ -225,50 +238,48 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
 
   return (
     <Box
-      {...getStyles('root', {
-        style: {
-          '--compare-position': `${_position}%`,
-          '--compare-transition-duration': applyTransition ? `${transitionDuration}ms` : '0ms',
-        },
-      })}
+      {...rootProps}
       ref={useMergedRef(ref, moveRef, attributes?.root?.ref)}
       mod={[{ orientation, disabled }, mod]}
-      {...others}
       onMouseMove={handleMouseMove}
+      onKeyDown={(event) => {
+        rootProps.onKeyDown?.(event);
+        handleKeyDown(event);
+      }}
       onMouseDownCapture={(event) => {
-        onMouseDownCapture?.(event);
+        rootProps.onMouseDownCapture?.(event);
         focusHandle(event);
       }}
       onTouchStartCapture={(event) => {
-        onTouchStartCapture?.(event);
+        rootProps.onTouchStartCapture?.(event);
         focusHandle(event);
       }}
     >
-      <div {...getStyles('after')} inert={_position >= 100 || attributes?.after?.inert}>
+      <div {...getStyles('after')} inert={disabled || _position >= 100 || attributes?.after?.inert}>
         {after}
       </div>
-      <div {...getStyles('before')} inert={_position <= 0 || attributes?.before?.inert}>
+      <div {...getStyles('before')} inert={disabled || _position <= 0 || attributes?.before?.inert}>
         {before}
       </div>
 
       <div {...getStyles('divider')}>
         <div
-          {...getStyles('handle', { focusable: true })}
-          ref={useMergedRef(handleRef, attributes?.handle?.ref)}
+          {...handleProps}
+          {...getThumbKeyHandlers(handleKeyDown, handleProps)}
+          ref={useMergedRef(handleRef, handleProps.ref)}
           role="slider"
-          tabIndex={disabled ? -1 : (tabIndex ?? 0)}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledby}
-          aria-describedby={ariaDescribedby}
+          tabIndex={disabled ? -1 : (tabIndex ?? handleProps.tabIndex ?? 0)}
+          aria-label={ariaLabel ?? handleProps['aria-label']}
+          aria-labelledby={ariaLabelledby ?? handleProps['aria-labelledby']}
+          aria-describedby={ariaDescribedby ?? handleProps['aria-describedby']}
           aria-orientation={orientation}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={_position}
-          aria-valuetext={`${textPosition}%`}
-          aria-disabled={disabled || undefined}
+          aria-valuetext={ariaValuetext ?? handleProps['aria-valuetext'] ?? `${textPosition}%`}
+          aria-disabled={disabled || handleProps['aria-disabled']}
           data-hidden={!withHandle || undefined}
           data-custom={handle ? true : undefined}
-          onKeyDown={handleKeyDown}
         >
           {handle == null ? (
             <CompareSliderHandleIcon />

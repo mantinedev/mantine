@@ -47,6 +47,123 @@ describe('@mantine/core/CompareSlider', () => {
     expect(screen.getByRole('slider')).toHaveAttribute('aria-orientation', 'vertical');
   });
 
+  it('resolves handle naming, value text and tab order from attributes or direct props', () => {
+    const handle = {
+      'aria-label': 'Layer comparison',
+      'aria-labelledby': 'layer-label',
+      'aria-describedby': 'layer-help',
+      'aria-valuetext': 'Equal areas',
+      tabIndex: 2,
+    };
+    const direct = {
+      'aria-label': 'Direct comparison',
+      'aria-labelledby': 'direct-label',
+      'aria-describedby': 'direct-help',
+      'aria-valuetext': 'Half visible',
+      tabIndex: 0,
+    };
+    const { rerender } = render(<CompareSlider attributes={{ handle }} />);
+    const slider = screen.getByRole('slider');
+    for (const [name, value] of Object.entries(handle)) {
+      expect(slider).toHaveAttribute(name.toLowerCase(), String(value));
+    }
+    rerender(
+      <>
+        <CompareSlider attributes={{ handle }} {...direct} />
+      </>
+    );
+    for (const [name, value] of Object.entries(direct)) {
+      expect(slider).toHaveAttribute(name.toLowerCase(), String(value));
+    }
+  });
+
+  it('composes root pointer handlers once and leaves canceled hover and drag positions unchanged', () => {
+    const direct = jest.fn();
+    const cancel = jest.fn((event: React.SyntheticEvent) => event.preventDefault());
+    const handlers = (listener: React.ReactEventHandler) => ({
+      onKeyDown: listener,
+      onMouseMove: listener,
+      onMouseDownCapture: listener,
+      onTouchStartCapture: listener,
+    });
+    const view = (listener: React.ReactEventHandler) => (
+      <CompareSlider
+        data-testid="root"
+        changePositionOnHover
+        {...handlers(listener)}
+        attributes={{ root: handlers(cancel) }}
+      />
+    );
+    const { rerender } = render(view(direct));
+    const root = screen.getByTestId('root');
+    mockBounds(root);
+    const point = { clientX: 70, clientY: 40 };
+    const interact = () => {
+      fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+      fireEvent.mouseMove(root, point);
+      fireEvent.mouseDown(root, point);
+      fireEvent.mouseUp(document);
+      fireEvent.touchStart(root, { changedTouches: [point], cancelable: true });
+      expect(fireEvent.touchMove(document, { changedTouches: [point], cancelable: true })).toBe(
+        true
+      );
+      fireEvent.touchEnd(document);
+      expect(screen.getByRole('slider')).not.toHaveFocus();
+      expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
+    };
+    interact();
+    expect(direct).toHaveBeenCalledTimes(4);
+    expect(cancel).toHaveBeenCalledTimes(4);
+    rerender(<>{view(cancel)}</>);
+    interact();
+    expect(cancel).toHaveBeenCalledTimes(8);
+  });
+
+  it('skips both disabled layers in the tab order without hiding the slider', async () => {
+    const click = jest.fn();
+    const view = (disabled: boolean, afterInert = false) => (
+      <FocusTrap>
+        <div>
+          <button type="button" data-autofocus>
+            Start
+          </button>
+          <CompareSlider
+            aria-label="Comparison"
+            disabled={disabled}
+            before={
+              <button type="button" onClick={click}>
+                Before
+              </button>
+            }
+            after={
+              <button type="button" onClick={click}>
+                After
+              </button>
+            }
+            attributes={{ after: { inert: afterInert } }}
+          />
+          <button type="button">Next</button>
+        </div>
+      </FocusTrap>
+    );
+    const { rerender } = render(view(true));
+    const handle = screen.getByRole('slider', { name: 'Comparison' });
+    expect(handle).toHaveAttribute('aria-disabled', 'true');
+    expect(handle.closest('[inert]')).toBeNull();
+    expect(screen.getByText('Before').closest('[inert]')).not.toBeNull();
+    expect(screen.getByText('After').closest('[inert]')).not.toBeNull();
+    await waitFor(() => expect(screen.getByText('Start')).toHaveFocus());
+    await userEvent.tab();
+    expect(screen.getByText('Next')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(click).not.toHaveBeenCalled();
+    rerender(view(false));
+    expect(screen.getByText('Before').closest('[inert]')).toBeNull();
+    expect(screen.getByText('After').closest('[inert]')).toBeNull();
+    rerender(view(false, true));
+    expect(screen.getByText('After').closest('[inert]')).not.toBeNull();
+  });
+
   it('exposes fractional keyboard changes on the slider handle', () => {
     render(<CompareSlider {...defaultProps} defaultPosition={50} keyboardStep={0.25} />);
     const handle = screen.getByRole('slider');
@@ -122,6 +239,35 @@ describe('@mantine/core/CompareSlider', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '55');
     expect(onKeyDown).toHaveBeenCalledTimes(2);
   });
+
+  it.each(['onKeyDown', 'onKeyDownCapture'])(
+    'preserves handle shortcuts when %s stops bubbling',
+    (prop) => {
+      const root = jest.fn();
+      const onPositionChange = jest.fn();
+      const stop = jest.fn((event: React.KeyboardEvent) => {
+        event.stopPropagation();
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+        }
+      });
+      render(
+        <CompareSlider
+          {...defaultProps}
+          onKeyDown={root}
+          onPositionChange={onPositionChange}
+          attributes={{ handle: { [prop]: stop } }}
+        />
+      );
+      const handle = screen.getByRole('slider');
+      fireEvent.keyDown(handle, { key: 'ArrowRight' });
+      fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+      expect(handle).toHaveAttribute('aria-valuenow', '55');
+      expect(onPositionChange.mock.calls).toEqual([[55]]);
+      expect(stop).toHaveBeenCalledTimes(2);
+      expect(root).not.toHaveBeenCalled();
+    }
+  );
 
   it('forwards aria-labelledby to the slider handle', () => {
     render(<CompareSlider before="Before" after="After" aria-labelledby="label-id" />);

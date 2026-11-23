@@ -49,6 +49,85 @@ describe('@mantine/core/ColorWheel', () => {
     expect(screen.getByRole('slider')).toHaveAttribute('tabindex', '-1');
   });
 
+  it('uses direct thumb naming and tab order ahead of attributes and excludes a disabled thumb', () => {
+    const thumb = {
+      'aria-label': 'Hue',
+      'aria-labelledby': 'hue-label',
+      'aria-describedby': 'hue-help',
+      'aria-valuetext': 'Red',
+      tabIndex: 1,
+    };
+    const direct = {
+      'aria-label': 'Direct hue',
+      'aria-labelledby': 'direct-label',
+      'aria-describedby': 'direct-help',
+      'aria-valuetext': 'Warm red',
+      tabIndex: 0,
+    };
+    const { rerender } = render(<ColorWheel attributes={{ thumb }} />);
+    const slider = screen.getByRole('slider');
+    for (const [name, value] of Object.entries(thumb)) {
+      expect(slider).toHaveAttribute(name.toLowerCase(), String(value));
+    }
+    rerender(
+      <>
+        <ColorWheel attributes={{ thumb }} {...direct} />
+      </>
+    );
+    for (const [name, value] of Object.entries(direct)) {
+      expect(slider).toHaveAttribute(name.toLowerCase(), String(value));
+    }
+    rerender(
+      <>
+        <ColorWheel disabled attributes={{ thumb }} {...direct} />
+      </>
+    );
+    expect(slider).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('composes root handlers once and skips canceled pointer and keyboard changes', () => {
+    const onChange = jest.fn();
+    const onScrubStart = jest.fn();
+    const direct = jest.fn();
+    const cancel = jest.fn((event: React.SyntheticEvent) => event.preventDefault());
+    const handlers = (listener: React.ReactEventHandler) => ({
+      onKeyDown: listener,
+      onMouseDownCapture: listener,
+      onTouchStartCapture: listener,
+    });
+    const view = (listener: React.ReactEventHandler) => (
+      <ColorWheel
+        data-testid="root"
+        {...handlers(listener)}
+        attributes={{ root: handlers(cancel) }}
+        onChange={onChange}
+        onScrubStart={onScrubStart}
+      />
+    );
+    const { rerender } = render(view(direct));
+    const root = screen.getByTestId('root');
+    mockRect(root);
+    const interact = () => {
+      fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+      fireEvent.mouseDown(root, pointAt(90));
+      fireEvent.mouseUp(document, pointAt(90));
+      fireEvent.touchStart(root, { touches: [pointAt(180)], cancelable: true });
+      expect(fireEvent.touchMove(document, { touches: [pointAt(90)], cancelable: true })).toBe(
+        true
+      );
+      fireEvent.touchEnd(document, { changedTouches: [pointAt(90)] });
+    };
+    interact();
+    expect(direct).toHaveBeenCalledTimes(3);
+    expect(cancel).toHaveBeenCalledTimes(3);
+    rerender(<>{view(cancel)}</>);
+    interact();
+    expect(cancel).toHaveBeenCalledTimes(6);
+    expect(screen.getByRole('slider')).not.toHaveFocus();
+    expect(onScrubStart).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('changes value with the keyboard', () => {
     const onChange = jest.fn();
     const onChangeEnd = jest.fn();
@@ -255,6 +334,35 @@ describe('@mantine/core/ColorWheel', () => {
     fireEvent.keyDown(slider, { key: 'ArrowRight' });
     expect(slider).toHaveAttribute('aria-valuenow', '55');
   });
+
+  it.each(['onKeyDown', 'onKeyDownCapture'])(
+    'preserves hue shortcuts when %s stops bubbling',
+    (prop) => {
+      const root = jest.fn();
+      const onChangeEnd = jest.fn();
+      const stop = jest.fn((event: React.KeyboardEvent) => {
+        event.stopPropagation();
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+        }
+      });
+      render(
+        <ColorWheel
+          defaultValue={50}
+          onKeyDown={root}
+          onChangeEnd={onChangeEnd}
+          attributes={{ thumb: { [prop]: stop } }}
+        />
+      );
+      const thumb = screen.getByRole('slider');
+      fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+      fireEvent.keyDown(thumb, { key: 'ArrowLeft' });
+      expect(thumb).toHaveAttribute('aria-valuenow', '51');
+      expect(onChangeEnd.mock.calls).toEqual([[51]]);
+      expect(stop).toHaveBeenCalledTimes(2);
+      expect(root).not.toHaveBeenCalled();
+    }
+  );
 
   it('focuses the slider element on mousedown without scrolling', () => {
     const onMouseDownCapture = jest.fn();
