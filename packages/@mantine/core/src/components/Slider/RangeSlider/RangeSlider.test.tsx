@@ -255,6 +255,98 @@ describe('@mantine/core/RangeSlider', () => {
     expectInputValue('0.69', container, 0);
   });
 
+  it('uses step precision for ordinary arrows and drags even with a fractional largeStep', () => {
+    jest.useFakeTimers();
+    try {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          min={0.25}
+          max={6.25}
+          defaultValue={[0.25, 4.25]}
+          minRange={0}
+          largeStep={2.25}
+          labelAlwaysOn
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      const [from, to] = getSliders();
+      fireEvent.keyDown(from, { key: 'ArrowUp' });
+      fireEvent.keyDown(to, { key: 'ArrowUp' });
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+      jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 120, 20));
+      fireEvent.mouseDown(track, { clientX: 40, clientY: 10 });
+      act(() => jest.advanceTimersByTime(20));
+      fireEvent.mouseUp(document);
+      act(() => jest.advanceTimersByTime(1));
+      expect(onChange.mock.calls).toEqual([[[1, 4]], [[1, 5]], [[2, 5]]]);
+      expect(onChangeEnd.mock.calls).toEqual(onChange.mock.calls);
+      expectInputValue('2', container, 0);
+      expectInputValue('5', container, 1);
+      expect([from.textContent, to.textContent]).toEqual(['2', '5']);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('does not change scaled labels just because a keyboard increment is configured', () => {
+    const view = (largeStep?: number) => (
+      <RangeSlider
+        defaultValue={[15, 35]}
+        scale={(v) => v / 10}
+        labelAlwaysOn
+        largeStep={largeStep}
+      />
+    );
+    const { rerender } = render(view());
+    const labels = getSliders().map((thumb) => thumb.textContent);
+    rerender(<>{view(2.25)}</>);
+    expect(getSliders().map((thumb) => thumb.textContent)).toEqual(labels);
+  });
+
+  it('keeps a fractional keyboard offset on both thumbs when a fixed range pushes the sibling', () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <RangeSlider
+        defaultValue={[1, 3]}
+        minRange={2}
+        maxRange={2}
+        largeStep={0.25}
+        labelAlwaysOn
+        onChange={onChange}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    const [from, to] = getSliders();
+    fireEvent.keyDown(from, { key: 'PageUp' });
+    fireEvent.keyDown(to, { key: 'ArrowUp' });
+    fireEvent.keyDown(from, { key: 'ArrowDown' });
+    expect(onChange.mock.calls).toEqual([[[1.25, 3.25]], [[2.25, 4.25]], [[1.25, 3.25]]]);
+    expect(onChangeEnd.mock.calls).toEqual(onChange.mock.calls);
+    expect([from.textContent, to.textContent]).toEqual(['1.25', '3.25']);
+    expectInputValue('1.25', container, 0);
+    expectInputValue('3.25', container, 1);
+  });
+
+  it('keeps an untouched keyboard fraction without granting extra precision to a replacement value', () => {
+    const onChangeEnd = jest.fn();
+    const view = (value: [number, number]) => (
+      <RangeSlider value={value} minRange={0} largeStep={0.25} onChangeEnd={onChangeEnd} />
+    );
+    const { rerender } = render(view([1, 5]));
+    fireEvent.keyDown(getSliders()[0], { key: 'PageUp' });
+    rerender(<>{view([1.25, 5])}</>);
+    fireEvent.keyDown(getSliders()[1], { key: 'ArrowDown' });
+    expect(onChangeEnd).toHaveBeenLastCalledWith([1.25, 4]);
+    rerender(<>{view([2, 4])}</>);
+    rerender(<>{view([1.25, 4])}</>);
+    fireEvent.keyDown(getSliders()[0], { key: 'ArrowUp' });
+    expect(onChangeEnd).toHaveBeenLastCalledWith([2, 4]);
+  });
+
   it.each([
     [undefined, '1.25'],
     [1, '1.3'],
@@ -665,6 +757,62 @@ describe('@mantine/core/RangeSlider', () => {
     expect(releaseAttribute).toHaveBeenCalledWith(to);
   });
 
+  it.each([
+    [10, 90, 0, 100],
+    [0, 100, 10, 90],
+  ])(
+    'excludes contextual marks from both thumbs and sibling pushes (%s–%s, domain %s–%s)',
+    (min, max, from, to) => {
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          min={min}
+          max={max}
+          domain={[from, to]}
+          defaultValue={[20, 80]}
+          restrictToMarks
+          marks={[0, 20, 50, 80, 100].map((value) => ({ value, label: `Mark ${value}` }))}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      const thumbs = getSliders();
+      for (const [index, key, lower, upper] of [
+        [1, 'PageUp', 20, 80],
+        [0, 'PageDown', 20, 80],
+        [0, 'ArrowRight', 50, 80],
+        [0, 'PageUp', 50, 80],
+        [1, 'ArrowLeft', 20, 50],
+        [1, 'PageDown', 20, 50],
+      ] as const) {
+        fireEvent.keyDown(thumbs[index], { key });
+        expectInputValue(String(lower), container, 0);
+        expectInputValue(String(upper), container, 1);
+        expect(onChangeEnd).toHaveBeenLastCalledWith([lower, upper]);
+      }
+      expect(screen.getByText('Mark 0')).toBeInTheDocument();
+      expect(screen.getByText('Mark 100')).toBeInTheDocument();
+    }
+  );
+
+  it('leaves both thumbs alone when no keyboard marks are selectable', () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <RangeSlider
+        min={10}
+        max={90}
+        defaultValue={[25, 75]}
+        restrictToMarks
+        marks={[{ value: 0 }, { value: 100 }]}
+        onChange={onChange}
+      />
+    );
+    fireEvent.keyDown(getSliders()[0], { key: 'PageDown' });
+    fireEvent.keyDown(getSliders()[1], { key: 'PageUp' });
+    expectInputValue('25', container, 0);
+    expectInputValue('75', container, 1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('delivers thumb focus and key handlers before applying an uncanceled Page shortcut', () => {
     const events: string[] = [];
     const onChange = jest.fn();
@@ -703,6 +851,36 @@ describe('@mantine/core/RangeSlider', () => {
       'key 1',
     ]);
   });
+
+  it.each(['onKeyDown', 'onKeyDownCapture'] as const)(
+    'moves the focused thumb once when %s stops propagation',
+    (prop) => {
+      const stop = jest.fn((event: React.KeyboardEvent) => event.stopPropagation());
+      const root = jest.fn();
+      const track = jest.fn();
+      const end = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          defaultValue={[20, 70]}
+          onKeyDown={root}
+          onChangeEnd={end}
+          thumbProps={() => ({ [prop]: stop })}
+          attributes={{ thumb: { [prop]: stop }, trackContainer: { onKeyDown: track } }}
+        />
+      );
+      const [from, to] = getSliders();
+      act(() => to.focus());
+      fireEvent.keyDown(to, { key: 'PageUp' });
+      act(() => from.focus());
+      fireEvent.keyDown(from, { key: 'PageDown' });
+      expectInputValue('10', container, 0);
+      expectInputValue('80', container, 1);
+      expect(end.mock.calls).toEqual([[[20, 80]], [[10, 80]]]);
+      expect(stop).toHaveBeenCalledTimes(2);
+      expect(track).not.toHaveBeenCalled();
+      expect(root).not.toHaveBeenCalled();
+    }
+  );
 
   it.each(['mouse', 'touch'])('drags the pressed thumb with consumer %s handlers', (device) => {
     jest.useFakeTimers();

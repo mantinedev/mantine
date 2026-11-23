@@ -3,6 +3,7 @@ import { useMergedRef } from '@mantine/hooks';
 import { Box } from '../../../core';
 import { Transition, TransitionOverride } from '../../Transition';
 import { useSliderContext } from '../Slider.context';
+import { getThumbKeyHandlers } from '../utils/get-thumb-key-handlers/get-thumb-key-handlers';
 
 export interface ThumbProps extends Omit<React.ComponentProps<'div'>, 'value'> {
   max: number;
@@ -12,7 +13,7 @@ export interface ThumbProps extends Omit<React.ComponentProps<'div'>, 'value'> {
   dragging: boolean;
   label: React.ReactNode;
   thumbValueText?: string | ((value: number) => string);
-  onKeyDownCapture?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+  applyKey: React.KeyboardEventHandler<HTMLDivElement>;
   onMouseDown?: (event: any) => void;
   labelTransitionProps: TransitionOverride | undefined;
   labelAlwaysOn: boolean | undefined;
@@ -35,6 +36,8 @@ export function Thumb({
   dragging,
   onMouseDown,
   onTouchStart,
+  applyKey,
+  onKeyDown,
   onKeyDownCapture,
   labelTransitionProps,
   labelAlwaysOn,
@@ -90,7 +93,7 @@ export function Thumb({
       }}
       onTouchStart={onTouchStart ?? onMouseDown}
       onMouseDown={onMouseDown}
-      onKeyDownCapture={onKeyDownCapture}
+      {...getThumbKeyHandlers(applyKey, { onKeyDown, onKeyDownCapture }, thumbStyles)}
       onClick={(event) => event.stopPropagation()}
     >
       {children}

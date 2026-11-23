@@ -38,6 +38,111 @@ function clickTrack(container: HTMLElement, clientX: number, clientY: number) {
 }
 
 describe('@mantine/core/Slider', () => {
+  it.each([
+    [10, 90, 0, 100],
+    [0, 100, 10, 90],
+  ])('keeps keyboard navigation within both bounds (%s–%s, domain %s–%s)', (min, max, from, to) => {
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <Slider
+        min={min}
+        max={max}
+        domain={[from, to]}
+        defaultValue={50}
+        restrictToMarks
+        marks={[0, 20, 50, 80, 100].map((value) => ({ value, label: `Mark ${value}` }))}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    for (const [key, expected] of [
+      ['End', 80],
+      ['PageUp', 80],
+      ['ArrowLeft', 50],
+      ['Home', 20],
+      ['PageDown', 20],
+      ['ArrowRight', 50],
+    ] as const) {
+      fireEvent.keyDown(thumb, { key });
+      expectInputValue(String(expected), container);
+      expect(onChangeEnd).toHaveBeenLastCalledWith(expected);
+    }
+    expect(screen.getByText('Mark 0')).toBeInTheDocument();
+    expect(screen.getByText('Mark 100')).toBeInTheDocument();
+  });
+
+  it('leaves its value alone when no keyboard marks are selectable', () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <Slider
+        min={10}
+        max={90}
+        defaultValue={50}
+        restrictToMarks
+        marks={[{ value: 0 }, { value: 100 }]}
+        onChange={onChange}
+      />
+    );
+    for (const key of ['Home', 'End', 'PageUp', 'PageDown']) {
+      fireEvent.keyDown(screen.getByRole('slider'), { key });
+    }
+    expectInputValue('50', container);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('runs thumb and root listeners before committing an uncanceled shortcut', () => {
+    const events: string[] = [];
+    const { container } = render(
+      <Slider
+        defaultValue={50}
+        thumbProps={{
+          onKeyDown: (event) => {
+            events.push('thumb');
+            if (event.key === 'PageDown') {
+              event.preventDefault();
+            }
+          },
+        }}
+        onKeyDown={() => events.push('root')}
+        onChangeEnd={(value) => events.push(`end ${value}`)}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    fireEvent.keyDown(thumb, { key: 'PageDown' });
+    expectInputValue('50', container);
+    fireEvent.keyDown(thumb, { key: 'PageUp' });
+    expectInputValue('60', container);
+    expect(events).toEqual(['thumb', 'root', 'thumb', 'root', 'end 60']);
+  });
+
+  it('composes thumb listeners at the thumb without forwarding stopped Page shortcuts', () => {
+    const stop = jest.fn((event: React.KeyboardEvent) => event.stopPropagation());
+    const cancelDown = jest.fn((event: React.KeyboardEvent) => {
+      if (event.key === 'PageDown') {
+        event.preventDefault();
+      }
+    });
+    const root = jest.fn();
+    const end = jest.fn();
+    const { container } = render(
+      <Slider
+        defaultValue={50}
+        onKeyDown={root}
+        onChangeEnd={end}
+        thumbProps={{ onKeyDown: stop }}
+        attributes={{ thumb: { onKeyDown: cancelDown } }}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    fireEvent.keyDown(thumb, { key: 'PageDown' });
+    fireEvent.keyDown(thumb, { key: 'PageUp' });
+    expectInputValue('60', container);
+    expect(end.mock.calls).toEqual([[60]]);
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(cancelDown).toHaveBeenCalledTimes(2);
+    expect(root).not.toHaveBeenCalled();
+  });
+
   tests.axe([<Slider {...defaultProps} key="1" />]);
   tests.itSupportsSystemProps<SliderProps, SliderStylesNames>({
     component: Slider,
