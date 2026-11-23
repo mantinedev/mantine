@@ -276,14 +276,21 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
     let disposed = false;
 
     const scheduleAt = (due: number) => {
-      const delay = Math.min(MAX_TIMEOUT, Math.max(0, Math.ceil(due - Date.now())));
-      timeoutId = window.setTimeout(() => {
-        if (Date.now() < due) {
-          scheduleAt(due);
+      const delay = Math.max(0, Math.ceil(due - Date.now()));
+      if (delay <= MAX_TIMEOUT) {
+        timeoutId = window.setTimeout(tick, delay);
+        return;
+      }
+
+      const waitForDeadline = () => {
+        const remaining = Math.ceil(due - Date.now());
+        if (remaining > 0) {
+          timeoutId = window.setTimeout(waitForDeadline, Math.min(MAX_TIMEOUT, remaining));
         } else {
           tick();
         }
-      }, delay);
+      };
+      timeoutId = window.setTimeout(waitForDeadline, MAX_TIMEOUT);
     };
 
     const scheduleAfter = (reportedRemaining: number) => {

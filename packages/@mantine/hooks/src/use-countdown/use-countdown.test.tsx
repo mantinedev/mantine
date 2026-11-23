@@ -723,6 +723,62 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['targetDate', 'countStart'] as const)(
+    'updates the remaining %s time on the next ordinary tick after the clock moves backward',
+    (mode) => {
+      const options =
+        mode === 'targetDate' ? { targetDate: Date.now() + 3000 } : { countStart: 3000 };
+      const onTick = jest.fn();
+      const onComplete = jest.fn();
+      const hook = renderHook(() =>
+        useCountdown({ ...options, autoStart: true, onTick, onComplete })
+      );
+      act(() => jest.advanceTimersByTime(2000));
+      expect(hook.result.current.count).toBe(1000);
+
+      jest.setSystemTime(Date.now() - 5000);
+      act(() => jest.advanceTimersByTime(1000));
+      expect(hook.result.current.count).toBe(5000);
+      act(() => jest.advanceTimersByTime(4999));
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(hook.result.current.running).toBe(true);
+      act(() => jest.advanceTimersByTime(1));
+      expect(onTick.mock.calls).toEqual([
+        [2000],
+        [1000],
+        [5000],
+        [4000],
+        [3000],
+        [2000],
+        [1000],
+        [0],
+      ]);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(hook.result.current.running).toBe(false);
+    }
+  );
+
+  it('keeps the last chunk silent if the clock moves backward during a long wait', () => {
+    const maxDelay = 2_147_483_647;
+    const interval = maxDelay + 100;
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const timeout = jest.spyOn(window, 'setTimeout');
+    renderHook(() =>
+      useCountdown({ countStart: interval, interval, autoStart: true, onTick, onComplete })
+    );
+    expect(timeout.mock.lastCall?.[1]).toBe(maxDelay);
+    act(() => jest.advanceTimersByTime(maxDelay));
+
+    jest.setSystemTime(Date.now() - 500);
+    act(() => jest.advanceTimersByTime(599));
+    expect(onTick).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick.mock.calls).toEqual([[0]]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
   it.each([NaN, Infinity])('uses the default tick interval for %s', (interval) => {
     const onTick = jest.fn();
     renderHook(() => useCountdown({ countStart: 2000, autoStart: true, interval, onTick }));
