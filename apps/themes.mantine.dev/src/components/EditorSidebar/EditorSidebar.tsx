@@ -1,6 +1,6 @@
 'use client';
 
-import { Accordion, Divider, ScrollArea, Select, SimpleGrid, Stack } from '@mantine/core';
+import { Divider, ScrollArea, Select, SimpleGrid, Tabs } from '@mantine/core';
 import { upperFirst } from '@mantine/hooks';
 import { useEditorParams } from '@/hooks/use-editor-params';
 import {
@@ -14,16 +14,14 @@ import { FontPicker } from '../FontPicker';
 import { ColorsPanel } from './ColorsPanel';
 import { ScaleControl } from './controls';
 import { ShadowsControl } from './ShadowsControl';
+import { SidebarSection } from './SidebarSection';
 import classes from './EditorSidebar.module.css';
-
-const PANELS = ['colors', 'typography', 'headings', 'layout'];
 
 interface EditorSidebarProps {
   info: PresetThemeInfo | null;
-  loading: boolean;
 }
 
-export function EditorSidebar({ info, loading }: EditorSidebarProps) {
+export function EditorSidebar({ info }: EditorSidebarProps) {
   const { overrides, setParams } = useEditorParams();
 
   const scale = (group: ScaleGroup, label?: string) => (
@@ -55,76 +53,64 @@ export function EditorSidebar({ info, loading }: EditorSidebarProps) {
   );
 
   return (
-    <ScrollArea
-      className={classes.root}
-      scrollbarSize={4}
-      classNames={{ scrollbar: classes.scrollbar }}
+    <Tabs
+      defaultValue="colors"
+      variant="pills"
+      classNames={{
+        root: classes.root,
+        list: classes.categories,
+        tab: classes.category,
+        panel: classes.categoryPanel,
+      }}
     >
-      <div className={classes.content}>
-        <Accordion
-          multiple
-          defaultValue={PANELS}
-          chevronPosition="right"
-          classNames={{
-            item: classes.panel,
-            control: classes.panelControl,
-            label: classes.panelLabel,
-            content: classes.panelContent,
-          }}
-        >
-          <Accordion.Item value="colors">
-            <Accordion.Control>Colors</Accordion.Control>
-            <Accordion.Panel>
-              <ColorsPanel
-                info={info}
-                loading={loading}
-                overrides={overrides}
-                setParams={setParams}
+      <Tabs.List grow aria-label="Theme settings">
+        <Tabs.Tab value="colors">Colors</Tabs.Tab>
+        <Tabs.Tab value="typography">Typography</Tabs.Tab>
+        <Tabs.Tab value="layout">Layout</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="colors">
+        <ScrollArea className={classes.scrollArea} scrollbarSize={4}>
+          <div className={classes.content}>
+            <ColorsPanel info={info} overrides={overrides} setParams={setParams} />
+          </div>
+        </ScrollArea>
+      </Tabs.Panel>
+      <Tabs.Panel value="typography">
+        <ScrollArea className={classes.scrollArea} scrollbarSize={4}>
+          <div className={classes.content}>
+            <SidebarSection title="Fonts">
+              <FontPicker
+                label="Body font"
+                defaultFamily={info?.fonts.body ?? ''}
+                value={overrides.font}
+                onChange={(font) => setParams({ font })}
               />
-            </Accordion.Panel>
-          </Accordion.Item>
-
-          <Accordion.Item value="typography">
-            <Accordion.Control>Typography</Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="md">
-                <FontPicker
-                  label="Body font"
-                  defaultFamily={info?.fonts.body ?? ''}
-                  value={overrides.font}
-                  onChange={(font) => setParams({ font })}
-                />
-                <FontPicker
-                  label="Monospace font"
-                  defaultFamily={info?.fonts.mono ?? ''}
-                  defaultFilter="mono"
-                  value={overrides.monoFont}
-                  onChange={(monoFont) => setParams({ monoFont })}
-                />
-                <Divider />
-                {scale('fontSizes')}
-                <Divider />
-                {scale('lineHeights')}
-                <Divider />
-                <SimpleGrid cols={3} spacing="xs">
-                  {weightSelect('Regular', 'fontWeightRegular', info?.fontWeights.regular)}
-                  {weightSelect('Medium', 'fontWeightMedium', info?.fontWeights.medium)}
-                  {weightSelect('Bold', 'fontWeightBold', info?.fontWeights.bold)}
-                </SimpleGrid>
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
-
-          <Accordion.Item value="headings">
-            <Accordion.Control>Headings</Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="md">
-                <FontPicker
-                  label="Headings font"
-                  defaultFamily={info?.fonts.headings ?? ''}
-                  value={overrides.headingsFont}
-                  onChange={(headingsFont) => setParams({ headingsFont })}
-                />
+              <FontPicker
+                label="Monospace font"
+                defaultFamily={info?.fonts.mono ?? ''}
+                defaultFilter="mono"
+                value={overrides.monoFont}
+                onChange={(monoFont) => setParams({ monoFont })}
+              />
+              <SimpleGrid cols={3} spacing="xs">
+                {weightSelect('Regular', 'fontWeightRegular', info?.fontWeights.regular)}
+                {weightSelect('Medium', 'fontWeightMedium', info?.fontWeights.medium)}
+                {weightSelect('Bold', 'fontWeightBold', info?.fontWeights.bold)}
+              </SimpleGrid>
+            </SidebarSection>
+            <SidebarSection title="Text scale">
+              {scale('fontSizes')}
+              <Divider />
+              {scale('lineHeights')}
+            </SidebarSection>
+            <SidebarSection title="Headings">
+              <FontPicker
+                label="Headings font"
+                defaultFamily={info?.fonts.headings ?? ''}
+                value={overrides.headingsFont}
+                onChange={(headingsFont) => setParams({ headingsFont })}
+              />
+              <SimpleGrid cols={2} spacing="xs">
                 {weightSelect('Headings weight', 'headingsWeight', info?.headingsWeight)}
                 <Select
                   label="Text wrap"
@@ -136,34 +122,36 @@ export function EditorSidebar({ info, loading }: EditorSidebarProps) {
                   allowDeselect={false}
                   comboboxProps={{ withinPortal: false }}
                 />
-                {scale('headingSizes')}
-                {scale('headingLineHeights')}
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
-
-          <Accordion.Item value="layout">
-            <Accordion.Control>Spacing, radius and shadows</Accordion.Control>
-            <Accordion.Panel>
-              <Stack gap="md">
-                {scale('spacing', 'Spacing')}
-                <Divider />
-                {scale('radius', 'Radius')}
-                <Select
-                  label="Default radius"
-                  data={info?.scales.radius.map((item) => item.key) ?? []}
-                  value={overrides.defaultRadius ?? (info?.defaultRadius || null)}
-                  onChange={(defaultRadius) => setParams({ defaultRadius })}
-                  allowDeselect={false}
-                  comboboxProps={{ withinPortal: false }}
-                />
-                <Divider />
-                <ShadowsControl info={info} overrides={overrides} setParams={setParams} />
-              </Stack>
-            </Accordion.Panel>
-          </Accordion.Item>
-        </Accordion>
-      </div>
-    </ScrollArea>
+              </SimpleGrid>
+              <Divider />
+              {scale('headingSizes')}
+              <Divider />
+              {scale('headingLineHeights')}
+            </SidebarSection>
+          </div>
+        </ScrollArea>
+      </Tabs.Panel>
+      <Tabs.Panel value="layout">
+        <ScrollArea className={classes.scrollArea} scrollbarSize={4}>
+          <div className={classes.content}>
+            <SidebarSection title="Spacing">{scale('spacing', 'Spacing scale')}</SidebarSection>
+            <SidebarSection title="Radius">
+              {scale('radius', 'Radius scale')}
+              <Select
+                label="Default radius"
+                data={info?.scales.radius.map((item) => item.key) ?? []}
+                value={overrides.defaultRadius ?? (info?.defaultRadius || null)}
+                onChange={(defaultRadius) => setParams({ defaultRadius })}
+                allowDeselect={false}
+                comboboxProps={{ withinPortal: false }}
+              />
+            </SidebarSection>
+            <SidebarSection title="Shadows">
+              <ShadowsControl info={info} overrides={overrides} setParams={setParams} />
+            </SidebarSection>
+          </div>
+        </ScrollArea>
+      </Tabs.Panel>
+    </Tabs>
   );
 }

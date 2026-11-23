@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { IconColorSwatch } from '@tabler/icons-react';
-import { Button, ColorPicker, ColorSwatch, Stack, Text, TextInput } from '@mantine/core';
+import { Button, ColorPicker, ColorSwatch, Input, Stack, Text, TextInput } from '@mantine/core';
 import {
   type ColorOptions,
   type CustomColor,
@@ -167,24 +167,17 @@ function ColorEditorContent({
         </Button>
         {lightShades && (
           <div>
-            <div className={classes.shadesHead}>
-              <Text size="sm" className={classes.label}>
-                {darkShades ? 'Light color scheme shades' : 'Generated shades'}
-              </Text>
-              {customOptions && (
-                <Button variant="default" size="compact-xs" onClick={() => setOptions({})}>
-                  Reset
-                </Button>
-              )}
-            </div>
+            <Input.Label labelElement="div" className={classes.label}>
+              {darkShades ? 'Light color scheme shades' : 'Generated shades'}
+            </Input.Label>
             <Shades shades={lightShades} />
           </div>
         )}
         {darkShades && (
           <div>
-            <Text size="sm" className={classes.label}>
+            <Input.Label labelElement="div" className={classes.label}>
               Dark color scheme shades
-            </Text>
+            </Input.Label>
             <Shades shades={darkShades} />
           </div>
         )}

@@ -6,6 +6,7 @@ import {
   ColorInput,
   Divider,
   Radio,
+  Input,
   Slider,
   Stack,
   Switch,
@@ -47,9 +48,7 @@ function LabeledSlider({ label, value, min, max, disabled, format, onChange }: L
   return (
     <div>
       <div className={classes.sliderHead}>
-        <Text size="sm" className={classes.label}>
-          {label}
-        </Text>
+        <Input.Label labelElement="div">{label}</Input.Label>
         <Text size="sm">{format(value)}</Text>
       </div>
       <Slider
@@ -172,9 +171,7 @@ function NeutralEditorContent({
                 <Radio.Card key={option.value} value={option.value} className={classes.card}>
                   <div className={classes.cardHead}>
                     <Radio.Indicator size="xs" />
-                    <Text size="sm" className={classes.label}>
-                      {option.label}
-                    </Text>
+                    <Input.Label labelElement="div">{option.label}</Input.Label>
                   </div>
                   <NeutralShades shades={option.shades} withIndices={false} />
                 </Radio.Card>
@@ -182,9 +179,7 @@ function NeutralEditorContent({
               <Radio.Card value={CUSTOM_BASE} className={classes.card}>
                 <div className={classes.cardHead}>
                   <Radio.Indicator size="xs" />
-                  <Text size="sm" className={classes.label}>
-                    Custom color
-                  </Text>
+                  <Input.Label labelElement="div">Custom color</Input.Label>
                 </div>
                 <Text size="xs">
                   Shades follow the library lightness steps, one of them is your color

@@ -1,7 +1,15 @@
 'use client';
 
-import { IconPlus } from '@tabler/icons-react';
-import { ActionIcon, Button, CheckIcon, ColorSwatch, Text } from '@mantine/core';
+import { IconMoon, IconPlus, IconSun } from '@tabler/icons-react';
+import {
+  ActionIcon,
+  Button,
+  CheckIcon,
+  ColorSwatch,
+  Input,
+  Text,
+  useMantineColorScheme,
+} from '@mantine/core';
 import { upperFirst } from '@mantine/hooks';
 import {
   getCustomNeutralKey,
@@ -63,6 +71,9 @@ export function NeutralSwatches({
   onAdd,
   onEdit,
 }: NeutralSwatchesProps) {
+  const { setColorScheme } = useMantineColorScheme();
+  const scheme = neutral === 'gray' ? 'light' : 'dark';
+  const Icon = neutral === 'gray' ? IconSun : IconMoon;
   const selectionKey = `${neutral}Neutral` as const;
   const customKey = `${neutral}Custom` as const;
   const customRamps = overrides[customKey] ?? [];
@@ -94,6 +105,7 @@ export function NeutralSwatches({
     resolveNeutral(neutral, overrides[selectionKey], overrides[customKey]) ?? themeRamp;
 
   const removeSelected = () => {
+    setColorScheme(scheme);
     const index = customRamps.findIndex((_, i) => getCustomNeutralKey(i) === selection);
     const next = customRamps.filter((_, i) => i !== index);
     setParams({
@@ -103,6 +115,7 @@ export function NeutralSwatches({
   };
 
   const selectOption = (option: NeutralOption) => {
+    setColorScheme(scheme);
     if (option.custom && option.key === selection) {
       onEdit(customRamps.findIndex((_, index) => getCustomNeutralKey(index) === option.key));
       return;
@@ -142,17 +155,23 @@ export function NeutralSwatches({
 
   return (
     <div className={classes.neutral}>
-      <div className={`${classes.controlHead} ${classes.neutralHead}`}>
-        <Text size="sm" className={classes.label}>
-          {label}: {selected?.label}
-        </Text>
-        {selection.startsWith('custom-') && (
-          <Button variant="default" size="compact-xs" onClick={removeSelected}>
-            Remove
-          </Button>
-        )}
+      <div>
+        <div className={classes.neutralHead}>
+          <div className={classes.neutralHeading}>
+            <Input.Label labelElement="div">
+              {label}: {selected?.label}
+            </Input.Label>
+            <Input.Description c="inherit">Used for the {scheme} color scheme.</Input.Description>
+          </div>
+          <Icon size={28} stroke={1.5} aria-hidden className={classes.neutralIcon} />
+          {selection.startsWith('custom-') && (
+            <Button variant="default" size="compact-xs" onClick={removeSelected}>
+              Remove
+            </Button>
+          )}
+        </div>
+        <NeutralShades shades={shades} />
       </div>
-      <NeutralShades shades={shades} />
       <div className={classes.swatches}>
         {options.filter((option) => !option.custom).map(renderSwatch)}
         {customRamps.length > 0 && <div className={classes.swatchDivider} />}
@@ -161,7 +180,10 @@ export function NeutralSwatches({
           variant="default"
           radius="xl"
           aria-label={`Add ${neutral} color`}
-          onClick={onAdd}
+          onClick={() => {
+            setColorScheme(scheme);
+            onAdd();
+          }}
           className={classes.addColor}
         >
           <IconPlus size={14} />

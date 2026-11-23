@@ -1,6 +1,5 @@
 .label {
   margin-bottom: 6px;
-  font-weight: var(--mantine-font-weight-medium);
 }
 
 .shades {
@@ -21,16 +20,4 @@
   width: 100%;
   height: auto;
   aspect-ratio: 1;
-}
-
-.shadesHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-xs);
-  margin-bottom: 6px;
-
-  & > .label {
-    margin-bottom: 0;
-  }
 }

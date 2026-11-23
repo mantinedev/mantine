@@ -29,6 +29,10 @@
 }
 
 .code {
-  margin-bottom: 300px;
+  margin-bottom: 150px;
   border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.download {
+  align-self: flex-start;
 }

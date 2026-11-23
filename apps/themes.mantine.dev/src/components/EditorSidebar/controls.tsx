@@ -9,6 +9,7 @@ import {
   NumberInput,
   type NumberInputProps,
   SimpleGrid,
+  Input,
   Slider,
   Switch,
   Text,
@@ -34,9 +35,7 @@ export function Control({ label, value, children }: ControlProps) {
   return (
     <div>
       <div className={classes.controlHead}>
-        <Text size="sm" className={classes.label}>
-          {label}
-        </Text>
+        <Input.Label labelElement="div">{label}</Input.Label>
         {value !== undefined && (
           <Text size="sm" className={classes.value}>
             {value}
@@ -252,9 +251,7 @@ export function ScaleControl({ group, label, base, percent, values, onChange }: 
   return (
     <div className={classes.scale}>
       <div className={classes.controlHead}>
-        <Text size="sm" className={classes.label}>
-          {label ?? config.label}
-        </Text>
+        <Input.Label labelElement="div">{label ?? config.label}</Input.Label>
         <Switch
           size="xs"
           label="Edit each"

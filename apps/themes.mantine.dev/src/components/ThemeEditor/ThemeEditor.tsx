@@ -22,6 +22,7 @@ export function ThemeEditor() {
       <Shell
         sidebar={
           <Tabs
+            color="neutral"
             defaultValue="editor"
             keepMounted={false}
             classNames={{
@@ -43,7 +44,7 @@ export function ThemeEditor() {
             </Tabs.List>
             <Tabs.Panel value="editor">
               <Suspense>
-                <EditorSidebar info={info ?? DEFAULT_PRESET_INFO} loading={info === null} />
+                <EditorSidebar info={info ?? DEFAULT_PRESET_INFO} />
               </Suspense>
             </Tabs.Panel>
             <Tabs.Panel value="code">

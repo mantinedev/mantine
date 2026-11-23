@@ -24,6 +24,7 @@ export function AgentPrompt({ description, getPrompt, disabled }: AgentPromptPro
       </Text>
       <Text size="sm">{description}</Text>
       <Button
+        color="neutral"
         onClick={() => clipboard.copy(getPrompt())}
         disabled={disabled}
         leftSection={clipboard.copied ? <IconCheck size={18} /> : <IconSparkles size={18} />}

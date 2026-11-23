@@ -5,10 +5,6 @@
   margin-bottom: 6px;
 }
 
-.label {
-  font-weight: var(--mantine-font-weight-medium);
-}
-
 .card {
   display: flex;
   flex-direction: column;

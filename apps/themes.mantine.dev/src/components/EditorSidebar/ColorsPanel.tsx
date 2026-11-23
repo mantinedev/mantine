@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import {
   ActionIcon,
+  Button,
   ColorSwatch,
   DEFAULT_THEME,
   Divider,
@@ -34,6 +35,7 @@ import { NeutralEditor } from '../NeutralEditor';
 import { type ThemeDraft, useThemeDraft } from '../ThemeEditor/ThemeDraft.context';
 import { Control, HexColorInput, Swatches, ValueSlider } from './controls';
 import { NeutralSwatches } from './NeutralSwatches';
+import { SidebarSection } from './SidebarSection';
 import classes from './EditorSidebar.module.css';
 
 const RESERVED_NAMES = ['gray', 'dark', 'white', 'black'];
@@ -79,12 +81,11 @@ function Shades({ shades, light, dark }: ShadesProps) {
 
 interface ColorsPanelProps {
   info: PresetThemeInfo | null;
-  loading: boolean;
   overrides: ThemeOverrides;
   setParams: (values: Partial<ThemeOverrides>) => void;
 }
 
-export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanelProps) {
+export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
   const colorScheme = useComputedColorScheme('light');
   const [modal, setModal] = useState<ModalState>(null);
   const [modalOpened, setModalOpened] = useState(false);
@@ -276,138 +277,144 @@ export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanel
     });
 
   return (
-    <Stack gap="md">
-      <Control label="Mantine colors">
-        <Swatches swatches={LIBRARY_SWATCHES} value={primaryColor} onChange={selectPrimary} />
-      </Control>
-
-      <Control label="Preset colors">
-        {presetSwatches.length > 0 ? (
-          <Swatches swatches={presetSwatches} value={primaryColor} onChange={selectPresetPrimary} />
-        ) : (
-          <div className={classes.swatches}>
-            <div className={classes.emptySwatch} />
-            <Text size="xs">
-              {loading ? 'Loading preset' : 'This preset has no colors of its own'}
-            </Text>
-          </div>
-        )}
-      </Control>
-
-      <Control label="Custom colors">
-        <Stack gap="xs">
-          <Swatches swatches={customSwatches} value={primaryColor} onChange={selectPrimary}>
-            <ActionIcon
-              variant="default"
-              radius="xl"
-              aria-label="Add color"
-              onClick={() => openModal({ type: 'add' })}
-              className={classes.addColor}
-            >
-              <IconPlus size={14} />
-            </ActionIcon>
-          </Swatches>
-          {customColors.map((color) => (
-            <div key={color.name} className={classes.customColor}>
-              <ColorSwatch color={toHexColor(color.value) || color.value} size={18} />
-              <Text size="sm" className={classes.customColorName}>
-                {color.name}
-              </Text>
-              <ActionIcon
-                variant="default"
-                size="sm"
-                aria-label={`Edit ${color.name}`}
-                onClick={() => openModal({ type: 'edit', color })}
-              >
-                <IconPencil size={14} />
-              </ActionIcon>
-              <ActionIcon
-                variant="default"
-                size="sm"
-                aria-label={`Remove ${color.name}`}
-                onClick={() => removeColor(color.name)}
-              >
-                <IconTrash size={14} />
-              </ActionIcon>
-            </div>
-          ))}
-        </Stack>
-      </Control>
-
-      {primaryShades.length > 0 && (
-        <Control label={`Primary color: ${primaryColor}`}>
+    <>
+      <SidebarSection title="Primary color" value={primaryColor}>
+        {primaryShades.length > 0 && (
           <Shades shades={primaryShades} light={shadeLight} dark={shadeDark} />
+        )}
+
+        <SimpleGrid cols={2} spacing="md">
+          <ValueSlider
+            label="Light shade"
+            value={shadeLight}
+            min={0}
+            max={9}
+            onChange={(value) => setParams({ primaryShadeLight: value as MantineColorShade })}
+          />
+          <ValueSlider
+            label="Dark shade"
+            value={shadeDark}
+            min={0}
+            max={9}
+            onChange={(value) => setParams({ primaryShadeDark: value as MantineColorShade })}
+          />
+        </SimpleGrid>
+
+        <Divider />
+        <Control label="Mantine colors">
+          <Swatches swatches={LIBRARY_SWATCHES} value={primaryColor} onChange={selectPrimary} />
         </Control>
-      )}
 
-      <SimpleGrid cols={2} spacing="md">
+        {presetSwatches.length > 0 && (
+          <Control label="Preset colors">
+            <Swatches
+              swatches={presetSwatches}
+              value={primaryColor}
+              onChange={selectPresetPrimary}
+            />
+          </Control>
+        )}
+
+        {customColors.length > 0 ? (
+          <Control label="Custom colors">
+            <Stack gap="xs">
+              <Swatches swatches={customSwatches} value={primaryColor} onChange={selectPrimary}>
+                <ActionIcon
+                  variant="default"
+                  radius="xl"
+                  aria-label="Add color"
+                  onClick={() => openModal({ type: 'add' })}
+                  className={classes.addColor}
+                >
+                  <IconPlus size={14} />
+                </ActionIcon>
+              </Swatches>
+              {customColors.map((color) => (
+                <div key={color.name} className={classes.customColor}>
+                  <ColorSwatch color={toHexColor(color.value) || color.value} size={18} />
+                  <Text size="sm" className={classes.customColorName}>
+                    {color.name}
+                  </Text>
+                  <div className={classes.customColorActions}>
+                    <ActionIcon
+                      variant="default"
+                      size="sm"
+                      aria-label={`Edit ${color.name}`}
+                      onClick={() => openModal({ type: 'edit', color })}
+                    >
+                      <IconPencil size={14} />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="default"
+                      size="sm"
+                      c="red"
+                      aria-label={`Remove ${color.name}`}
+                      onClick={() => removeColor(color.name)}
+                    >
+                      <IconTrash size={14} />
+                    </ActionIcon>
+                  </div>
+                </div>
+              ))}
+            </Stack>
+          </Control>
+        ) : (
+          <Button
+            variant="default"
+            leftSection={<IconPlus size={14} />}
+            onClick={() => openModal({ type: 'add' })}
+          >
+            Add color
+          </Button>
+        )}
+      </SidebarSection>
+      <SidebarSection title="Neutral colors">
+        <Stack gap="xl">
+          <NeutralSwatches
+            neutral="gray"
+            label="Gray"
+            themeRamp={info?.gray ?? EMPTY_RAMP}
+            overrides={overrides}
+            setParams={setParams}
+            onAdd={() => openNeutralModal('gray')}
+            onEdit={(index) => openNeutralModal('gray', index)}
+          />
+
+          <NeutralSwatches
+            neutral="dark"
+            label="Dark"
+            themeRamp={info?.dark ?? EMPTY_RAMP}
+            overrides={overrides}
+            setParams={setParams}
+            onAdd={() => openNeutralModal('dark')}
+            onEdit={(index) => openNeutralModal('dark', index)}
+          />
+        </Stack>
+      </SidebarSection>
+      <SidebarSection title="Base colors">
+        <SimpleGrid cols={2} spacing="xs">
+          <HexColorInput
+            label="White"
+            value={overrides.white ?? info?.white ?? null}
+            onChange={(white) => setParams({ white })}
+          />
+          <HexColorInput
+            label="Black"
+            value={overrides.black ?? info?.black ?? null}
+            onChange={(black) => setParams({ black })}
+          />
+        </SimpleGrid>
+
         <ValueSlider
-          label="Light shade"
-          value={shadeLight}
-          min={0}
-          max={9}
-          onChange={(value) => setParams({ primaryShadeLight: value as MantineColorShade })}
+          label="Disabled opacity"
+          value={overrides.disabledOpacity ?? info?.disabledOpacity ?? 0.6}
+          min={0.2}
+          max={1}
+          step={0.05}
+          format={(value) => value.toFixed(2)}
+          onChange={(disabledOpacity) => setParams({ disabledOpacity })}
         />
-        <ValueSlider
-          label="Dark shade"
-          value={shadeDark}
-          min={0}
-          max={9}
-          onChange={(value) => setParams({ primaryShadeDark: value as MantineColorShade })}
-        />
-      </SimpleGrid>
-
-      <Divider />
-
-      <Text size="sm" className={classes.sectionLabel}>
-        Neutral colors
-      </Text>
-
-      <NeutralSwatches
-        neutral="gray"
-        label="Gray"
-        themeRamp={info?.gray ?? EMPTY_RAMP}
-        overrides={overrides}
-        setParams={setParams}
-        onAdd={() => openNeutralModal('gray')}
-        onEdit={(index) => openNeutralModal('gray', index)}
-      />
-
-      <NeutralSwatches
-        neutral="dark"
-        label="Dark"
-        themeRamp={info?.dark ?? EMPTY_RAMP}
-        overrides={overrides}
-        setParams={setParams}
-        onAdd={() => openNeutralModal('dark')}
-        onEdit={(index) => openNeutralModal('dark', index)}
-      />
-
-      <Divider />
-
-      <SimpleGrid cols={2} spacing="xs">
-        <HexColorInput
-          label="White"
-          value={overrides.white ?? info?.white ?? null}
-          onChange={(white) => setParams({ white })}
-        />
-        <HexColorInput
-          label="Black"
-          value={overrides.black ?? info?.black ?? null}
-          onChange={(black) => setParams({ black })}
-        />
-      </SimpleGrid>
-
-      <ValueSlider
-        label="Disabled opacity"
-        value={overrides.disabledOpacity ?? info?.disabledOpacity ?? 0.6}
-        min={0.2}
-        max={1}
-        step={0.05}
-        format={(value) => value.toFixed(2)}
-        onChange={(disabledOpacity) => setParams({ disabledOpacity })}
-      />
-
+      </SidebarSection>
       <ColorEditor
         opened={modalOpened}
         title={modal?.type === 'edit' ? `Edit ${modal.color.name}` : 'Add color'}
@@ -457,6 +464,6 @@ export function ColorsPanel({ info, loading, overrides, setParams }: ColorsPanel
           setNeutralModalOpened(false);
         }}
       />
-    </Stack>
+    </>
   );
 }

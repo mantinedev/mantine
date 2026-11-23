@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { IconShadow } from '@tabler/icons-react';
-import { Button, Text } from '@mantine/core';
+import { Button, Input, Text } from '@mantine/core';
 import {
   createShadows,
   EMPTY_SHADOW_OVERRIDES,
@@ -60,9 +60,7 @@ export function ShadowsControl({ info, overrides, setParams }: ShadowsControlPro
   return (
     <div className={classes.shadows}>
       <div className={classes.shadowsHead}>
-        <Text size="sm" className={classes.label}>
-          {custom ? 'Custom shadows' : 'Preset shadows'}
-        </Text>
+        <Input.Label labelElement="div">{custom ? 'Custom shadows' : 'Preset shadows'}</Input.Label>
         {custom && (
           <Button
             variant="default"
