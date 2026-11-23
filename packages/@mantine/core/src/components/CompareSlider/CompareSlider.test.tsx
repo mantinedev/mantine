@@ -1,6 +1,7 @@
 import { createRef } from 'react';
-import { act, fireEvent } from '@testing-library/react';
-import { render, screen, tests } from '@mantine-tests/core';
+import { act, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { FocusTrap } from '../FocusTrap';
 import { CompareSlider, CompareSliderProps, CompareSliderStylesNames } from './CompareSlider';
 
 const defaultProps: CompareSliderProps = {
@@ -356,6 +357,52 @@ describe('@mantine/core/CompareSlider', () => {
     const handle = screen.getByRole('slider');
     expect(handle).toHaveAttribute('data-hidden');
     expect(handle).toHaveAttribute('tabindex', '0');
+  });
+
+  it.each([
+    [false, false],
+    [true, false],
+    [true, true],
+  ])('skips the custom grip with disabled=%s and withHandle=%s', async (disabled, withHandle) => {
+    const onGripClick = jest.fn();
+    const onNextClick = jest.fn();
+    render(
+      <FocusTrap>
+        <div>
+          <button type="button" data-autofocus>
+            Start
+          </button>
+          <CompareSlider
+            {...defaultProps}
+            disabled={disabled}
+            withHandle={withHandle}
+            handle={
+              <button type="button" onClick={onGripClick}>
+                Grip
+              </button>
+            }
+          />
+          <button type="button" onClick={onNextClick}>
+            Next
+          </button>
+        </div>
+      </FocusTrap>
+    );
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toHaveFocus());
+    await userEvent.tab();
+    const slider = screen.getByRole('slider');
+    const nextButton = screen.getByRole('button', { name: 'Next' });
+    expect(disabled ? nextButton : slider).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(slider).toHaveAttribute('aria-valuenow', disabled ? '50' : '55');
+    if (!disabled) {
+      await userEvent.tab();
+    }
+    expect(nextButton).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(onNextClick).toHaveBeenCalledTimes(1);
+    expect(onGripClick).not.toHaveBeenCalled();
   });
 
   it('forwards aria-describedby to the slider handle', () => {

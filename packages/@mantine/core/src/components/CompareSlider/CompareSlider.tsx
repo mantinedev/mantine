@@ -270,7 +270,13 @@ export const CompareSlider = factory<CompareSliderFactory>((_props) => {
           data-custom={handle ? true : undefined}
           onKeyDown={handleKeyDown}
         >
-          {handle ?? <CompareSliderHandleIcon />}
+          {handle == null ? (
+            <CompareSliderHandleIcon />
+          ) : (
+            <div inert={disabled || !withHandle} style={{ display: 'contents' }}>
+              {handle}
+            </div>
+          )}
         </div>
       </div>
     </Box>
