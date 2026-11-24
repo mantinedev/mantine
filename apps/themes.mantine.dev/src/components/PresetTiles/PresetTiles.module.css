@@ -1,0 +1,45 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xs);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-body);
+
+  &[aria-pressed='true'] {
+    border-color: var(--mantine-primary-color-filled);
+    box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+  }
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 80px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  background-color: var(
+    --preset-stage-bg,
+    light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7))
+  );
+  color: var(--mantine-color-bright);
+  text-align: center;
+}
+
+.name {
+  padding: 6px var(--mantine-spacing-xs);
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  text-align: center;
+}

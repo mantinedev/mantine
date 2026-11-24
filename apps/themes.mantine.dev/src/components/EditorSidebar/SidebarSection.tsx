@@ -5,10 +5,11 @@ import classes from './EditorSidebar.module.css';
 interface SidebarSectionProps {
   title: string;
   value?: React.ReactNode;
+  action?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function SidebarSection({ title, value, children }: SidebarSectionProps) {
+export function SidebarSection({ title, value, action, children }: SidebarSectionProps) {
   const id = useId();
 
   return (
@@ -18,6 +19,7 @@ export function SidebarSection({ title, value, children }: SidebarSectionProps) 
           {title}
         </Text>
         {value && <Text className={classes.sectionValue}>{value}</Text>}
+        {action}
       </div>
       <Stack gap="md" className={classes.sectionContent}>
         {children}

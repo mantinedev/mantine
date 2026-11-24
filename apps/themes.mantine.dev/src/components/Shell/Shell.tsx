@@ -3,14 +3,16 @@
 import { AppShell, Burger, RemoveScroll, useMantineColorScheme } from '@mantine/core';
 import { useDisclosure, useHotkeys, useMediaQuery } from '@mantine/hooks';
 import { AppHeaderContent } from '../AppHeader';
+import type { ToolId } from '../AppHeader/AppHeader';
 import classes from './Shell.module.css';
 
 interface ShellProps {
+  current?: ToolId;
   sidebar: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function Shell({ sidebar, children }: ShellProps) {
+export function Shell({ sidebar, children, current = 'editor' }: ShellProps) {
   const [navbarOpened, { toggle: toggleNavbar }] = useDisclosure();
   const { toggleColorScheme } = useMantineColorScheme();
   const isMobile = useMediaQuery('(max-width: 61.99em)', false, {
@@ -25,14 +27,14 @@ export function Shell({ sidebar, children }: ShellProps) {
     >
       <AppShell.Header>
         <AppHeaderContent
-          current="editor"
+          current={current}
           leftSection={
             <Burger
               opened={navbarOpened}
               onClick={toggleNavbar}
               hiddenFrom="md"
               size="sm"
-              aria-label={navbarOpened ? 'Close theme controls' : 'Open theme controls'}
+              aria-label={`${navbarOpened ? 'Close' : 'Open'} ${current === 'editor' ? 'theme' : 'layout'} controls`}
             />
           }
         />

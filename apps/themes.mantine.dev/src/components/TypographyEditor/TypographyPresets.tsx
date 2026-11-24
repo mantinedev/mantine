@@ -10,6 +10,7 @@ import {
   TYPOGRAPHY_PRESETS,
   TYPOGRAPHY_PRESETS_PREVIEW_TEXT,
 } from './typography-presets';
+import tiles from '../PresetTiles/PresetTiles.module.css';
 import classes from './TypographyEditor.module.css';
 
 interface TypographyPresetsProps {
@@ -22,20 +23,19 @@ export function TypographyPresets({ state, onSelect }: TypographyPresetsProps) {
   useStylesheets([getGoogleFontsUrl(Array.from(fonts.values()), TYPOGRAPHY_PRESETS_PREVIEW_TEXT)]);
 
   return (
-    <div className={classes.presets}>
+    <div className={tiles.grid}>
       {TYPOGRAPHY_PRESETS.map((preset) => {
         const active = isTypographyPresetActive(preset, state);
 
         return (
           <UnstyledButton
             key={preset.name}
-            className={classes.preset}
+            className={tiles.tile}
             aria-label={`${preset.name}: ${preset.state.headingsFont} and ${preset.state.font}`}
             aria-pressed={active}
-            data-active={active || undefined}
             onClick={() => onSelect(preset.state)}
           >
-            <span className={classes.presetStage}>
+            <span className={tiles.stage}>
               <span
                 className={classes.presetHeadingsFont}
                 style={{
@@ -55,7 +55,7 @@ export function TypographyPresets({ state, onSelect }: TypographyPresetsProps) {
                 {preset.state.font}
               </span>
             </span>
-            <span className={classes.presetName}>{preset.name}</span>
+            <span className={tiles.name}>{preset.name}</span>
           </UnstyledButton>
         );
       })}

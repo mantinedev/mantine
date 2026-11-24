@@ -1,0 +1,208 @@
+.diagram {
+  --diagram-accent: light-dark(#15aabf, #ffd43b);
+  width: 134px;
+  max-width: 100%;
+  fill: light-dark(#fff, #373a40);
+  color: light-dark(#e7ecf1, #5c5f66);
+}
+
+.diagramStage {
+  --preset-stage-bg: light-dark(#e7ecf1, #25262b);
+}
+
+.toolbar {
+  height: 60px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.deviceLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  @media (max-width: 26em) {
+    flex-direction: column;
+    gap: 1px;
+    font-size: var(--mantine-font-size-xs);
+    line-height: 1;
+  }
+}
+
+.dimensions {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  height: calc(100dvh - var(--app-shell-header-height) - 60px);
+  min-height: 280px;
+  padding: clamp(10px, 1.8vw, 28px);
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-8));
+}
+
+.fit {
+  container-type: inline-size;
+  height: 100%;
+}
+
+.workbench {
+  margin-inline: auto;
+  position: relative;
+  left: -12px;
+}
+
+.ruler {
+  container-type: inline-size;
+  position: relative;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.tickScale {
+  position: absolute;
+  inset: 31px 0 auto;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.tick {
+  position: absolute;
+  width: 1px;
+  height: 4px;
+  background: var(--mantine-color-default-border);
+
+  &[data-major] {
+    height: 8px;
+    background: var(--mantine-color-dimmed);
+  }
+}
+
+.tickLabel {
+  position: absolute;
+  top: 10px;
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+@container (max-width: 480px) {
+  .tickLabel {
+    writing-mode: vertical-rl;
+  }
+}
+
+.mark {
+  --pin-inset: 8px;
+  --pin-height: 9px;
+  --pin-color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-7));
+  position: absolute;
+  top: 0;
+  transform: translateX(calc(-100% + var(--pin-inset)));
+  width: 64px;
+  line-height: 22px;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--pin-color);
+  color: var(--mantine-color-white);
+  text-align: center;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: calc(100% - var(--pin-inset));
+    transform: translateX(-50%);
+    background: var(--pin-color);
+  }
+
+  &::before {
+    width: 2px;
+    height: calc(var(--pin-height) + 2px);
+    bottom: calc(-1 * var(--pin-height));
+  }
+
+  &::after {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    bottom: calc(-1 * var(--pin-height) - 2px);
+  }
+
+  &[data-current] {
+    --pin-color: var(--mantine-color-text);
+    color: var(--mantine-color-body);
+    z-index: 1;
+  }
+
+  &:focus-visible {
+    z-index: 2;
+  }
+}
+
+.markValue {
+  margin-left: 4px;
+}
+
+.frame {
+  position: relative;
+  box-shadow:
+    0 0 0 1px var(--mantine-color-default-border),
+    var(--mantine-shadow-sm);
+  background: var(--mantine-color-body);
+}
+
+.frameClip {
+  height: 100%;
+  overflow: clip;
+}
+
+.resizeHandle {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 36px;
+  width: 24px;
+  display: grid;
+  place-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  color: var(--mantine-color-dimmed);
+
+  -webkit-tap-highlight-color: transparent;
+
+  &::after {
+    content: '';
+    width: 4px;
+    height: 24px;
+    border-radius: var(--mantine-radius-xl);
+    background-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  @mixin hover {
+    color: var(--mantine-color-text);
+  }
+}
+
+@container (max-width: 620px) {
+  .mark:not([data-current]) {
+    width: 32px;
+  }
+
+  .markValue {
+    display: none;
+  }
+}
+
+.iframe {
+  display: block;
+  transform-origin: top left;
+  border: 0;
+}

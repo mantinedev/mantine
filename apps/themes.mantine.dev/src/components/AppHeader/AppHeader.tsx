@@ -5,6 +5,7 @@ import {
   IconCheck,
   IconChevronDown,
   IconColorSwatch,
+  IconLayoutDashboard,
   IconPalette,
   IconShadow,
   IconTypography,
@@ -14,13 +15,14 @@ import { Button, Menu } from '@mantine/core';
 import { ColorSchemeControl, GithubControl } from '@mantinex/mantine-header';
 import classes from './AppHeader.module.css';
 
-export type ToolId = 'editor' | 'colors' | 'typography' | 'shadows';
+export type ToolId = 'editor' | 'colors' | 'typography' | 'shadows' | 'app-shell';
 
 const TOOLS: { id: ToolId; href: string; label: string; icon: typeof IconPalette }[] = [
   { id: 'editor', href: '/', label: 'Theme editor', icon: IconPalette },
   { id: 'colors', href: '/colors-generator/', label: 'Colors', icon: IconColorSwatch },
   { id: 'typography', href: '/typography/', label: 'Typography', icon: IconTypography },
   { id: 'shadows', href: '/shadows-generator/', label: 'Shadows', icon: IconShadow },
+  { id: 'app-shell', href: '/app-shell/', label: 'Layout designer', icon: IconLayoutDashboard },
 ];
 
 interface AppHeaderContentProps {
