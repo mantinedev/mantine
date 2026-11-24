@@ -955,6 +955,7 @@ class MantineLLMCompiler {
                 'PropsTable',
                 'SponsorButton',
                 'LlmButton',
+                'MigrationGuideButtons',
                 'Video',
                 'ExamplesButton',
                 'ComboboxDisclaimer',
