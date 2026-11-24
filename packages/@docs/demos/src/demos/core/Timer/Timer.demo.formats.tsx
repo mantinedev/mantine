@@ -6,7 +6,7 @@ import { Stack, Timer } from '@mantine/core';
 
 function Demo() {
   return (
-    <Stack align="center">
+    <Stack align="center" c="bright">
       <Timer countdown startMs={41_115_000} format="HH:mm:ss" autoStart />
       <Timer countdown startMs={330_000} format="mm:ss" autoStart />
       <Timer countdown startMs={194_400_000} format="DD:HH:mm:ss" autoStart />
@@ -17,7 +17,7 @@ function Demo() {
 
 function Demo() {
   return (
-    <Stack align="center">
+    <Stack align="center" c="bright">
       <Timer countdown startMs={41_115_000} format="HH:mm:ss" autoStart />
       <Timer countdown startMs={330_000} format="mm:ss" autoStart />
       <Timer countdown startMs={194_400_000} format="DD:HH:mm:ss" autoStart />

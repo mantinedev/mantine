@@ -5,12 +5,12 @@ const code = `
 import { Timer } from '@mantine/core';
 
 function Demo() {
-  return <Timer format="mm:ss:SS" interval={10} autoStart />;
+  return <Timer c="bright" format="mm:ss:SS" interval={10} autoStart />;
 }
 `;
 
 function Demo() {
-  return <Timer format="mm:ss:SS" interval={10} autoStart />;
+  return <Timer c="bright" format="mm:ss:SS" interval={10} autoStart />;
 }
 
 export const stopwatch: MantineDemo = {

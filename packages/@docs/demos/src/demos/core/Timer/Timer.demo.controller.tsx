@@ -9,14 +9,14 @@ function Demo() {
 
   return (
     <Stack align="center">
-      <Timer controller={controller} format="mm:ss:SS" fz={40} fw={700} />
+      <Timer c="bright" controller={controller} format="mm:ss:SS" fz={40} fw={700} />
 
       <Text c="dimmed" size="sm">
         running: {String(controller.isRunning())}, paused: {String(controller.isPaused())}
       </Text>
 
       <Group>
-        <Button onClick={controller.start} disabled={controller.isRunning()}>Start</Button>
+        <Button onClick={controller.start} disabled={controller.isRunning()} variant="default">Start</Button>
         <Button onClick={controller.pause} disabled={!controller.isRunning()} variant="default">Pause</Button>
         <Button onClick={controller.resume} disabled={controller.isRunning()} variant="default">Resume</Button>
         <Button onClick={controller.reset} variant="default">Reset</Button>
@@ -32,14 +32,14 @@ function Demo() {
 
   return (
     <Stack align="center">
-      <Timer controller={controller} format="mm:ss:SS" fz={40} fw={700} />
+      <Timer c="bright" controller={controller} format="mm:ss:SS" fz={40} fw={700} />
 
       <Text c="dimmed" size="sm">
         running: {String(controller.isRunning())}, paused: {String(controller.isPaused())}
       </Text>
 
       <Group>
-        <Button onClick={controller.start} disabled={controller.isRunning()}>
+        <Button onClick={controller.start} disabled={controller.isRunning()} variant="default">
           Start
         </Button>
         <Button onClick={controller.pause} disabled={!controller.isRunning()} variant="default">

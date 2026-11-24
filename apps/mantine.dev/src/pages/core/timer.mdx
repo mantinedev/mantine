@@ -124,8 +124,7 @@ Timer.parse({ hours: 1, minutes: 30 }); // -> 5400000
 Timer.parse('2030-01-01T00:00:00'); // -> milliseconds from now until the date
 ```
 
-With a `Date` or a date string, the result depends on the current time. Calculate it once,
-for example, in a `useState` initializer: a new `startMs` value on every render resets the timer:
+For a date or date string, calculate the remaining time once after mount so the initial render does not depend on the clock:
 
 <Demo data={TimerDemos.deadline} />
 
