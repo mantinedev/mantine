@@ -2,6 +2,7 @@ import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 import { Button, Divider, Stack, Text } from '@mantine/core';
 import {
   CopyThemePromptButton,
+  ThemePalette,
   ThemeSettingsFields,
   useThemeSettings,
 } from '@/components/ThemeControl';
@@ -12,34 +13,8 @@ import { HomePageTitle } from '../shared/HomePageTitle/HomePageTitle';
 import { HomePageColorsPreview } from './HomePageColorsPreview';
 import classes from './HomePageColors.module.css';
 
-const SHADES = Array.from({ length: 10 }, (_, index) => index);
-
-interface PaletteRowProps {
-  name: string;
-  variable: string;
-}
-
-function PaletteRow({ name, variable }: PaletteRowProps) {
-  const shades = SHADES.map((shade) => (
-    <div
-      key={shade}
-      className={classes.shade}
-      style={{ backgroundColor: `var(${variable}-${shade})` }}
-    />
-  ));
-
-  return (
-    <div className={classes.paletteRow}>
-      <Text size="sm" className={classes.paletteName}>
-        {name}
-      </Text>
-      <div className={classes.shades}>{shades}</div>
-    </div>
-  );
-}
-
 export function HomePageColors() {
-  const { settings, reset } = useThemeSettings();
+  const { reset } = useThemeSettings();
 
   return (
     <section className={classes.root}>
@@ -62,11 +37,7 @@ export function HomePageColors() {
             <Text size="sm" className={classes.label}>
               Theme palette
             </Text>
-            <div className={classes.palette}>
-              <PaletteRow name={settings.primaryColor} variable="--mantine-primary-color" />
-              <PaletteRow name="gray" variable="--mantine-color-gray" />
-              <PaletteRow name="dark" variable="--mantine-color-dark" />
-            </div>
+            <ThemePalette />
 
             <Stack gap="xs" mt="xl">
               <CopyThemePromptButton justify="space-between" />
