@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   CheckIcon,
   CircleHalfIcon,
@@ -11,6 +12,7 @@ import {
   ColorSwatch,
   getContrastColor,
   Group,
+  InlineStyles,
   SegmentedControl,
   Slider,
   Stack,
@@ -21,7 +23,12 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { useMounted } from '@mantine/hooks';
-import { NeutralTint, PRIMARY_COLOR_OPTIONS, useThemeSettings } from './theme-settings';
+import {
+  getNeutralColors,
+  NeutralTint,
+  PRIMARY_COLOR_OPTIONS,
+  useThemeSettings,
+} from './theme-settings';
 import classes from './ThemeSettingsFields.module.css';
 
 const ICON_SIZE = 18;
@@ -56,13 +63,66 @@ function SegmentLabel({ icon, children }: SegmentLabelProps) {
   );
 }
 
+function PrimaryColorMixControl() {
+  const theme = useMantineTheme();
+  const { settings, setMixWithPrimary, setMixStrength } = useThemeSettings();
+  const [preview, setPreview] = useState<number | null>(null);
+  const strength = preview ?? settings.mixStrength;
+  const colors =
+    preview !== null && settings.mixWithPrimary && theme.primaryColor !== 'neutral'
+      ? getNeutralColors({ ...settings, mixStrength: preview })
+      : null;
+
+  return (
+    <Stack gap={6} pt="md">
+      {colors && (
+        <InlineStyles
+          selector=":root[data-mantine-color-scheme]"
+          styles={Object.fromEntries(
+            Object.entries(colors).flatMap(([name, shades]) =>
+              shades.map((color, index) => [`--mantine-color-${name}-${index}`, color])
+            )
+          )}
+        />
+      )}
+      <Group justify="space-between" wrap="nowrap">
+        <Switch
+          size="sm"
+          label="Mix with primary color"
+          checked={settings.mixWithPrimary}
+          onChange={(event) => setMixWithPrimary(event.currentTarget.checked)}
+        />
+        <Text size="sm" c={settings.mixWithPrimary ? undefined : 'dimmed'}>
+          {strength}%
+        </Text>
+      </Group>
+      <Slider
+        min={2}
+        max={20}
+        step={1}
+        value={strength}
+        onChange={setPreview}
+        onChangeEnd={(value) => {
+          setPreview(null);
+          if (value !== settings.mixStrength) {
+            setMixStrength(value);
+          }
+        }}
+        label={(value) => `${value}%`}
+        thumbLabel="Primary color mix amount"
+        thumbValueText={(value) => `${value}%`}
+        disabled={!settings.mixWithPrimary}
+      />
+    </Stack>
+  );
+}
+
 export function ThemeSettingsFields() {
   const mounted = useMounted();
   const theme = useMantineTheme();
   const { setColorScheme } = useMantineColorScheme();
   const colorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true });
-  const { settings, setPrimaryColor, setNeutralTint, setMixWithPrimary, setMixStrength } =
-    useThemeSettings();
+  const { settings, setPrimaryColor, setNeutralTint } = useThemeSettings();
 
   const swatches = PRIMARY_COLOR_OPTIONS.map((color) => {
     const selected = settings.primaryColor === color;
@@ -136,30 +196,7 @@ export function ThemeSettingsFields() {
         </SettingRow>
 
         <Collapse expanded={settings.primaryColor !== 'neutral'}>
-          <Stack gap={6} pt="md">
-            <Group justify="space-between" wrap="nowrap">
-              <Switch
-                size="sm"
-                label="Mix with primary color"
-                checked={settings.mixWithPrimary}
-                onChange={(event) => setMixWithPrimary(event.currentTarget.checked)}
-              />
-              <Text size="sm" c={settings.mixWithPrimary ? undefined : 'dimmed'}>
-                {settings.mixStrength}%
-              </Text>
-            </Group>
-            <Slider
-              min={2}
-              max={20}
-              step={1}
-              value={settings.mixStrength}
-              onChange={setMixStrength}
-              label={(value) => `${value}%`}
-              thumbLabel="Primary color mix amount"
-              thumbValueText={(value) => `${value}%`}
-              disabled={!settings.mixWithPrimary}
-            />
-          </Stack>
+          <PrimaryColorMixControl />
         </Collapse>
       </Stack>
     </Stack>
