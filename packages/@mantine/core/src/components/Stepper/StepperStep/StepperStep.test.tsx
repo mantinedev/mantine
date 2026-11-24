@@ -52,6 +52,17 @@ describe('@mantine/core/StepperStep', () => {
     ).toHaveStyle({ '--loader-color': 'currentColor' });
   });
 
+  it('keeps the progress icon visible while it slides out on completion', () => {
+    const step = <Stepper.Step icon="Default icon" progressIcon="In progress" />;
+    const { rerender } = render(<Stepper active={0}>{step}</Stepper>, undefined, {
+      env: 'default',
+    });
+
+    rerender(<Stepper active={1}>{step}</Stepper>);
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+    expect(screen.queryByText('Default icon')).not.toBeInTheDocument();
+  });
+
   it('renders step body if Step has label or description', () => {
     const { rerender, container } = render(<TestContainer />);
     expect(container.querySelectorAll('.mantine-Stepper-stepBody')).toHaveLength(0);

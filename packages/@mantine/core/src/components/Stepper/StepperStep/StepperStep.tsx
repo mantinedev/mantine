@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import {
   BoxProps,
   CompoundStylesApiProps,
@@ -18,6 +20,8 @@ import type { StepFragmentComponent } from '../Stepper';
 import { useStepperContext } from '../Stepper.context';
 import { resolveStepProps, StepperStepState } from './resolve-step-props';
 import classes from '../Stepper.module.css';
+
+const ICON_TRANSITION_DURATION = 220;
 
 const getStepFragment = (
   Fragment: StepFragmentComponent | React.ReactNode,
@@ -151,9 +155,26 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
     ctx
   );
 
+  const isCompleted = resolved.state === 'stepCompleted';
+  const iconContent = loading ? (
+    <Loader
+      {...ctx.getStyles('stepLoader', stylesApi)}
+      size="calc(var(--stepper-icon-size) / 2)"
+      color={resolved.color}
+    />
+  ) : (
+    getStepFragment(resolved.icon, step)
+  );
+  const lastIconContent = useRef(iconContent);
+  useIsomorphicEffect(() => {
+    if (!isCompleted) {
+      lastIconContent.current = iconContent;
+    }
+  }, [isCompleted, iconContent]);
+
   const dataAttributes = {
     'data-progress': resolved.state === 'stepProgress' || undefined,
-    'data-completed': resolved.state === 'stepCompleted' || undefined,
+    'data-completed': isCompleted || undefined,
   };
 
   return (
@@ -187,13 +208,14 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
         <span {...ctx.getStyles('stepWrapper', stylesApi)}>
           <span {...ctx.getStyles('stepIcon', stylesApi)} {...dataAttributes}>
             <Transition
-              mounted={resolved.state === 'stepCompleted'}
-              transition="pop"
-              duration={200}
+              mounted={isCompleted}
+              transition="slide-down"
+              duration={ICON_TRANSITION_DURATION}
             >
               {(transitionStyles) => (
                 <span
                   {...ctx.getStyles('stepCompletedIcon', { style: transitionStyles, ...stylesApi })}
+                  aria-hidden={!isCompleted || undefined}
                 >
                   {loading ? (
                     <Loader
@@ -208,24 +230,25 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
               )}
             </Transition>
 
-            {resolved.state !== 'stepCompleted' ? (
-              <span {...ctx.getStyles('stepIconContent', stylesApi)}>
-                {loading ? (
-                  <Loader
-                    {...ctx.getStyles('stepLoader', stylesApi)}
-                    size="calc(var(--stepper-icon-size) / 2)"
-                    color={resolved.color}
-                  />
-                ) : (
-                  getStepFragment(resolved.icon, step)
-                )}
-              </span>
-            ) : null}
+            <Transition
+              mounted={!isCompleted}
+              transition="slide-up"
+              duration={ICON_TRANSITION_DURATION}
+            >
+              {(transitionStyles) => (
+                <span
+                  {...ctx.getStyles('stepIconContent', { style: transitionStyles, ...stylesApi })}
+                  aria-hidden={isCompleted || undefined}
+                >
+                  {isCompleted ? lastIconContent.current : iconContent}
+                </span>
+              )}
+            </Transition>
           </span>
           {resolved.orientation === 'vertical' && (
             <span
               {...ctx.getStyles('verticalSeparator', stylesApi)}
-              data-active={resolved.state === 'stepCompleted' || undefined}
+              data-active={isCompleted || undefined}
             />
           )}
         </span>

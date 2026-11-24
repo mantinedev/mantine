@@ -172,6 +172,7 @@
   align-items: center;
   justify-content: center;
   position: relative;
+  overflow: hidden;
   font-weight: bold;
   transition:
     background-color 150ms ease,
@@ -194,16 +195,16 @@
   }
 }
 
-.stepIconContent {
-  display: flex;
-}
-
+.stepIconContent,
 .stepCompletedIcon {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.stepCompletedIcon {
   color: var(--stepper-icon-color, var(--mantine-color-white));
 }
 
