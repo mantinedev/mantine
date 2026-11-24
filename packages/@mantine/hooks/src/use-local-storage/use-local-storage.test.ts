@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import {
   readLocalStorageValue,
@@ -50,6 +51,29 @@ describe('@mantine/hooks/use-local-storage', () => {
     const { result } = renderHook(() => useLocalStorage<number>({ key: 'count', defaultValue: 1 }));
     await act(async () => result.current[1]((prev) => prev + 1));
     expect(result.current[0]).toBe(2);
+  });
+
+  it('publishes each functional update once and in order to other hooks', async () => {
+    const options = { key: 'count', defaultValue: { count: 0 } };
+    const { result } = renderHook(() => [useLocalStorage(options), useLocalStorage(options)], {
+      wrapper: StrictMode,
+    });
+    const published: number[] = [];
+    const listener = (event: Event) => published.push((event as CustomEvent).detail.value.count);
+    window.addEventListener('mantine-local-storage', listener);
+
+    try {
+      await act(async () => {
+        result.current[0][1]((prev) => ({ count: prev.count + 1 }));
+        result.current[1][1]((prev) => ({ count: prev.count + 1 }));
+      });
+
+      expect(published).toEqual([1, 2]);
+      expect(result.current.map(([value]) => value.count)).toEqual([2, 2]);
+      expect(readLocalStorageValue({ key: 'count' })).toEqual({ count: 2 });
+    } finally {
+      window.removeEventListener('mantine-local-storage', listener);
+    }
   });
 
   it('removes value from localStorage and resets to defaultValue', () => {

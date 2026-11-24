@@ -1,5 +1,5 @@
 /* oxlint-disable no-console */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWindowEvent } from '../use-window-event/use-window-event';
 
 export type StorageType = 'localStorage' | 'sessionStorage';
@@ -116,25 +116,22 @@ export function createStorage<T>(type: StorageType, hookName: string) {
       [key, defaultValue]
     );
 
-    const [value, setValue] = useState<T>(readStorageValue(getInitialValueInEffect));
+    const [value, setState] = useState<T>(readStorageValue(getInitialValueInEffect));
+    const valueRef = useRef(value);
+
+    const setValue = useCallback((nextValue: T) => {
+      valueRef.current = nextValue;
+      setState(() => nextValue);
+    }, []);
 
     const setStorageValue = useCallback(
       (val: T | ((prevState: T) => T)) => {
-        if (val instanceof Function) {
-          setValue((current) => {
-            const result = val(current);
-            setItem(key, serialize(result));
-            // Defer dispatching this event to avoid the handler being called during render.
-            queueMicrotask(() => dispatchStorageEvent(type, key, result));
-            return result;
-          });
-        } else {
-          setItem(key, serialize(val));
-          dispatchStorageEvent(type, key, val);
-          setValue(val);
-        }
+        const nextValue = val instanceof Function ? val(valueRef.current) : val;
+        setItem(key, serialize(nextValue));
+        dispatchStorageEvent(type, key, nextValue);
+        setValue(nextValue);
       },
-      [key]
+      [key, setValue]
     );
 
     const removeStorageValue = useCallback(() => {
