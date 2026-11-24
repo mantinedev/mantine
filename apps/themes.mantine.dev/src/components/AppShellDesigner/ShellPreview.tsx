@@ -198,6 +198,14 @@ function DocsShell() {
             className={classes.panel}
             gap="sm"
             data-rail={(navbarDesktop && config.rail) || undefined}
+            data-align-header={
+              (navbarDesktop &&
+                config.rail &&
+                config.layout === 'alt' &&
+                props.header &&
+                (headroom || !props.header.collapsed)) ||
+              undefined
+            }
             data-compact={compact || undefined}
             style={{ '--rail-width': `${config.railWidth}px` }}
           >

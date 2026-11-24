@@ -59,6 +59,11 @@
   margin: 0;
 }
 
+[data-align-header] .toggleSlot {
+  height: calc(var(--app-shell-header-height) - 1px);
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .navLabel,
 .queueLabel {
   white-space: nowrap;
@@ -98,4 +103,8 @@
   overflow-y: auto;
   scrollbar-width: none;
   padding: var(--mantine-spacing-sm);
+
+  &[data-align-header] {
+    padding-top: 0;
+  }
 }

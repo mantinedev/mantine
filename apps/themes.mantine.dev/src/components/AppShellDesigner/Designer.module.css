@@ -71,7 +71,6 @@
 
   &[data-major] {
     height: 8px;
-    background: var(--mantine-color-dimmed);
   }
 }
 
