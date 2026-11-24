@@ -50,7 +50,9 @@ To migrate your application to Mantine 10.0, follow [9.x → 10.x migration guid
 
 ## AI skills and plugins
 
-Mantine skills teach coding agents how to build with the library. To train the skills, we gave agents tasks like building an invoice editor or a room booking calendar. We tested the generated apps and revised the instructions where agents got stuck. You can try the [training examples](https://ai.mantine.dev/) and compare each prompt with the code it produced.
+Mantine already offered skills for forms, comboboxes and custom components in 9.x. The collection now also covers theming, data grids, calendars and testing. Plugins for Claude Code and Codex install the skills and the Mantine MCP server together.
+
+We tested the skills by asking agents to build apps such as an invoice editor and a room booking calendar. Try the [training examples](https://ai.mantine.dev/) and compare each prompt with the code it produced.
 
 The following skills are available:
 
@@ -68,8 +70,7 @@ The following skills are available:
 
 ## @mantine/data-grid package
 
-New [@mantine/data-grid](/data-grid/getting-started) package provides a data grid built on
-TanStack Table with sorting, filtering, pagination, editing, virtualization and server-side data:
+The new [@mantine/data-grid](/data-grid/getting-started) package adds an interactive table built on TanStack Table. It supports inline editing, virtualized rows and server-side data. Try sorting the orders by customer, then filter them with the search field:
 
 <Demo data={DataGridDemos.usage} demoProps={{ defaultExpanded: false }} />
 
@@ -90,7 +91,7 @@ Adjust colors, fonts, spacing and shadows, then copy the theme code or a prompt 
 
 ## Colors changes
 
-The default palettes now use OKLCH, so switching hues keeps shades of the same index at a similar brightness. Color names and shade indices are unchanged. If you parse color variables as hex or RGB, see the [migration guide](/guides/9x-to-10x).
+The default palettes now use `oklch()` instead of hex. The same shade index has similar brightness across hues. Color names and indices stay the same, but the default dark `primaryShade` moves from `8` to `7`. If your code parses color variables, see the [migration guide](/guides/9x-to-10x#new-oklch-default-palettes).
 
 Try a warm or cold neutral palette, then mix in your primary color. These controls also update the docs theme, just like the palette button in the header:
 
@@ -118,7 +119,7 @@ import { darkColdColors, tintColors } from '@mantine/core';
 const dark = tintColors(darkColdColors, '#375EAC', 0.15);
 ```
 
-**Generating brand colors.** `generateColors` now builds an OKLCH palette around your input color and keeps that color in the result. Adjust the shades in code or try presets and a separate dark palette in the [colors generator](https://themes.mantine.dev/colors-generator/):
+**Generating brand colors.** In 9.x, `generateColors` picked the shade index for your brand color and returned hex values. It now returns OKLCH shades and lets you choose the index yourself. This example keeps the brand color at shade `7`. Try other settings in the [colors generator](https://themes.mantine.dev/colors-generator/):
 
 ```tsx
 import { generateColors } from '@mantine/colors-generator';
@@ -148,13 +149,11 @@ const theme = createTheme({
 }
 ```
 
-**Surfaces.** The new [Surface](/core/surface) component replaces `Paper`, which is deprecated and will be removed in 11.0. Switch to dark mode to see how each nested surface gets lighter:
+**Surfaces.** The new [Surface](/core/surface) component replaces `Paper`, which is deprecated and will be removed in 11.0. Switch to dark mode to see the three background levels: a surface matches the page, and nested surfaces get progressively lighter:
 
 <Demo data={SurfaceDemos.autoDepth} />
 
-Dropdowns now use the page background. Segmented controls, contained tabs and scrollbars share a sunken background. Code uses a muted surface, and [JsonViewer](/code-highlight/json-viewer) now matches CodeHighlight's syntax colors in both schemes. Sliders, switches and progress bars share `--mantine-color-track`.
-
-Set `surfaces` in your theme to change these backgrounds by color scheme. For example, `input` changes fields, checkboxes, radios, Dropzone and RichTextEditor together:
+The dark page background moves from `dark-7` to `dark-8`. Popover dropdowns match the page, while default inputs move from `dark-6` to `dark-7`. To keep the previous input shade, set the `input` surface in your theme:
 
 ```tsx
 import { createTheme } from '@mantine/core';
@@ -162,16 +161,13 @@ import { createTheme } from '@mantine/core';
 const theme = createTheme({
   surfaces: {
     dark: {
-      panel: '#101113',
-      input: 'var(--mantine-color-dark-8)',
+      input: 'var(--mantine-color-dark-6)',
     },
   },
 });
 ```
 
-**Automatic contrast.** Filled components now pick black or white text to contrast with their background. Chips, switch thumbs and labels, and filled slider thumbs and marks also follow `autoContrast`. Selected combobox options and active time picker controls use the primary contrast color.
-
-Set `autoContrast: false` in your theme to restore the previous default:
+**Automatic contrast.** `autoContrast` was opt-in in 9.x. Filled components now choose black or white text by default, so a yellow button gets dark text. Set `autoContrast: false` in your theme to restore the previous default:
 
 <Demo data={ThemingDemos.autoContrastDisabled} />
 
@@ -181,18 +177,27 @@ Set `autoContrast: false` in your theme to restore the previous default:
 
 ## use-form engine and uncontrolled mode
 
-`useForm` now stores values outside React state by default. Each Mantine input subscribes to its field through `getInputProps`, so typing in one field no longer rerenders the whole form. Calling `form.reset()` or `form.setFieldValue()` updates the input without remounting it. Remove `key={form.key('path')}` from your inputs.
+In 9.x, `useForm` and `useField` were controlled by default. In 10.0, [uncontrolled mode](/form/uncontrolled) is the default for both. Set `mode: 'controlled'` if you render `form.values` and want it to update on every keystroke.
 
-Use `form.getValues()` to read current values in an event handler. To show or hide part of the form as a field changes, subscribe to that field with `form.useWatchValue('path')`. If your UI relies on `form.values` updating on every keystroke, set [`mode: 'controlled'`](/form/uncontrolled#controlled-mode) to keep that behavior.
+**Inputs keep focus when you set a value.** In 9.x uncontrolled forms, `getInputProps` supplied `defaultValue`. Calling `setFieldValue` changed the input’s `form.key()` to remount it with the new value. In 10.0, Mantine inputs subscribe to their field and update in place, even on reset. Remove the form key:
 
-In the example, type a name and email. “Form values” shows the snapshot from the form's last render. Submit to see the values the form actually collected:
+```tsx
+// 9.x, uncontrolled mode
+<TextInput key={form.key('email')} {...form.getInputProps('email')} />
 
-<Demo data={FormDemos.uncontrolled} />
+// 10.0
+<TextInput {...form.getInputProps('email')} />
+```
+
+**Nested updates copy less data.** In 9.x, editing one field deep-cloned the entire values object. In 10.0, editing `users.1.name` copies only the objects and arrays along that path. Other users keep the same object references.
+
+**One input can update another without rerendering the form.** Pass `{ forceUpdate: false }` to `setFieldValue` to update a subscribed input directly. The example uses this to fill in a slug as you type a name:
+
+<ExamplesButton link="/form/examples/GeneratedSlug" label="Open generated slug example" variant="default" />
 
 ## Reusable form fields
 
-New `form.getField('path')` returns a field object with the same type as `useField`.
-A component that accepts it works with any form, see [reusable fields](/form/reusable-fields/):
+Pass `form.getField(path)` to a [reusable field](/form/reusable-fields/) instead of passing the entire form and its field path. The component also accepts a standalone `useField` result. Here the same email input works with two different form shapes:
 
 ```tsx
 import { TextInput } from '@mantine/core';
@@ -221,8 +226,7 @@ function Demo() {
 
 ## Conditional validation
 
-New `when` validator runs a rule only when the condition returns `true`.
-Use it for fields that are required depending on another field, see [validators](/form/validators/#when):
+Instead of writing a custom validator, wrap an existing rule with [`when`](/form/validators/#when). Here the company name is required only when `isCompany` is true:
 
 ```tsx
 import { isNotEmpty, useForm, when } from '@mantine/form';
@@ -240,24 +244,23 @@ const form = useForm({
 
 ## Focus form inputs
 
-`form.focusInput(path)` focuses an input or a control inside a group, such as `Radio.Group`.
-Use it to focus the first invalid field on submit, see [form submission](/form/submission):
+In 9.x, `form.getInputNode(path)?.focus()` worked for a text input but could target a group wrapper instead. Use `form.focusInput(path)` to focus the field or a focusable control inside it. Try submitting this form with the radio group empty:
 
 <Demo data={FormDemos.focusError} />
 
 ## Modal and Drawer updates
 
-Use `Modal.Footer` or `Drawer.Footer` to keep actions visible while the body scrolls. Set `stickyHeader={false}` or `stickyFooter={false}` to scroll that section with the content:
+Modal and Drawer headers were already sticky in 9.x. The new `Modal.Footer` and `Drawer.Footer` keep actions visible at the bottom, too. Set `stickyHeader={false}` or `stickyFooter={false}` to let that section scroll away:
 
 <Demo data={ModalDemos.stickySections} />
 
-`Modal.Stack` and `Drawer.Stack` now keep earlier overlays visible behind the top one. Set `maxDepth` to choose how many stay visible:
+In 9.x, `Modal.Stack` and `Drawer.Stack` hid all but the top dialog. Earlier dialogs now stay visible behind it. Set `maxDepth` to limit how many you see, or `withStackTransform={false}` to show only the top one:
 
 <Demo data={ModalDemos.stack} />
 
 ## Automatic Modal and Drawer stacking
 
-Set `overlayStack` in the theme to stack all modals and drawers without `Modal.Stack` wrappers:
+Set `overlayStack: true` to stack modals across your app without wrapping them in `Modal.Stack` or assigning `stackId` values. Drawers get their own visual stack. Only the topmost modal or drawer handles Escape:
 
 ```tsx
 import { createTheme } from '@mantine/core';
@@ -271,26 +274,23 @@ const theme = createTheme({
 
 ## Drawer swipe to dismiss
 
-[Drawer](/core/drawer) can now be closed with a swipe. It is enabled by default,
-set `withSwipe={false}` to disable it:
+Swipe a [Drawer](/core/drawer) toward its edge of the screen to close it. This works by default in all four positions. Set `withSwipe={false}` to disable the gesture:
 
 <Demo data={DrawerDemos.swipe} />
 
 ## Drawer snap points
 
-New `snapPoints` prop lets the [Drawer](/core/drawer) stop at several sizes:
+Set `snapPoints` to let users drag a [Drawer](/core/drawer#snap-points) between sizes. Drag the handle in this example to switch between 40%, 75% and 100% of the screen height:
 
 <Demo data={DrawerDemos.snapPoints} />
 
 ## Mobile-friendly dates dropdowns
 
-Date picker inputs and `DateTimePicker` now open in a bottom drawer on small screens.
-Use `dropdownType` prop to choose the dropdown type for each breakpoint:
+In 9.x, date picker inputs and `DateTimePicker` opened a popover at every screen size. They now open a bottom drawer below the `sm` breakpoint and a popover at `sm` and up. Set `dropdownType="popover"` to keep the 9.x behavior:
 
 <Demo data={DatePickerInputDemos.dropdownType} />
 
-In drawer and modal dropdowns, the value is applied when the user presses the submit button.
-Set `applyOnSubmit={false}` to apply it on selection:
+In a drawer or modal, the selection is now a draft until the user presses the submit button. Closing without submitting discards the draft. Set `applyOnSubmit={false}` to apply each selection immediately:
 
 <Demo data={DatePickerInputDemos.applyOnSubmit} />
 
@@ -300,24 +300,23 @@ Set `applyOnSubmit={false}` to apply it on selection:
 
 ## Component controllers
 
-A [controller](/guides/controllers#controllers) lets a toolbar button or keyboard shortcut act on a component, even from outside its subtree. You can also read state that the component does not expose through `onChange`.
+Use the [`useAccordion` controller](/guides/controllers#controllers) to operate an accordion from a button outside it.
 
-For example, an “Expand all” button used to need its own list of accordion item values. Pass `useAccordion()` to the `controller` prop and the accordion tracks its mounted items for you. Try expanding all items, then toggle one and watch the list of expanded items update:
+In 9.x, an “Expand all” button had to set the accordion value to a list of item values. Now you can pass the controller to `Accordion` and call `controller.expandAll()` to expand its mounted items:
 
 <Demo data={AccordionDemos.controller} />
 
 ## Component stores
 
-A [store](/guides/controllers#stores) lets you build your own component on top of a Mantine component. For example, you can add option creation to `Select` without rebuilding its dropdown, keyboard navigation or selection handling.
+Pass the [`useSelect` store](/guides/controllers#stores) to `Select` to build on its search and selection behavior.
 
-Pass the result of `useSelect()` to the `store` prop. Your wrapper can read the current search text and offer it as a new option. Type a grocery that is not on the list, then select “Create” to add it:
+For example, a wrapper can now read `store.getSearch()` and offer that text as a new option. Type a grocery that is not on the list, then select “Create” to add it:
 
 <Demo data={SelectDemos.creatable} />
 
 ## NavLink redesign
 
-[NavLink](/core/nav-link) has a new look and a `rail` variant that marks the active link with a bar.
-Set `withGuideline` to display a guideline next to nested links:
+Set `variant="rail"` on [NavLink](/core/nav-link) to mark the active link with a vertical bar. Add `withGuideline` to show which links belong to the same parent:
 
 <Demo data={NavLinkDemos.rail} />
 
@@ -327,37 +326,37 @@ New `size` prop controls font size and spacing:
 
 ## TableOfContents rail variant
 
-[TableOfContents](/core/table-of-contents) has a new default `rail` variant and a smaller default size:
+[TableOfContents](/core/table-of-contents) now marks the active heading with a bar instead of a filled background. The default size changes from `md` to `sm`. Set `variant="filled"` and `size="md"` if you prefer the previous defaults:
 
 <Demo data={TableOfContentsDemos.usage} />
 
 ## Stepper redesign
 
-[Stepper](/core/stepper) has a new look:
+[Stepper](/core/stepper) has smaller step icons. Advance a step to see the horizontal connector fill toward the next icon:
 
 <Demo data={StepperDemos.usage} />
 
 ## Slider thumb redesign
 
-[Slider](/core/slider) and [RangeSlider](/core/range-slider) have a new thumb:
+[Slider](/core/slider) and `RangeSlider` thumbs now have a thinner border and a halo while dragging. Set `variant="filled"` for a thumb in the track color or `variant="white"` for a white thumb in both color schemes:
 
 <Demo data={SliderDemos.variants} />
 
 ## Blockquote redesign
 
-[Blockquote](/core/blockquote) has a new look:
+[Blockquote](/core/blockquote) drops the tinted background and rounded corners. The icon now sits above the quote instead of on its border:
 
 <Demo data={BlockquoteDemos.usage} />
 
 ## Alert redesign
 
-[Alert](/core/alert) has a new look:
+The default [Alert](/core/alert) uses a softer background and neutral title text. The icon and border carry the alert color. Use `size` to scale the spacing, text and icon together:
 
 <Demo data={AlertDemos.colors} />
 
 ## Notification redesign
 
-[Notification](/core/notification) has a new look:
+[Notification](/core/notification) now draws its accent line along the full edge when there is no icon. With an icon, keep the default filled circle, use `variant="light"` for a tinted circle, or `variant="transparent"` for the icon alone:
 
 <Demo data={NotificationDemos.variants} />
 
@@ -390,36 +389,31 @@ Use `formatBytes` to get the same localized value as a string:
 
 ## CodeHighlightFileTree component
 
-New [CodeHighlightFileTree](/code-highlight/code-highlight/#file-tree) component displays
-multi-file code with a file tree instead of tabs. `/` in `fileName` creates folders, the active
-file can be controlled with `activeFile` and `onActiveFileChange` props, and below `hideTreeBelow`
-breakpoint the tree is replaced with a select:
+Use [CodeHighlightFileTree](/code-highlight/code-highlight/#file-tree) instead of tabs when a code example spans several folders. A `fileName` like `src/App.tsx` creates a folder in the tree. On small screens, readers choose a file from a select:
 
 <Demo data={CodeHighlightDemos.fileTree} />
 
 ## Virtualized combobox dropdowns
 
-Pass a `virtualizer` component to render large dropdowns with the scrolling library of your choice.
-It works with the following components:
+In 9.x, you could build a virtualized dropdown with `Combobox`. Now you can pass a `virtualizer` component directly to these ready-made pickers and keep their keyboard navigation:
 
 - [Autocomplete](/core/autocomplete#virtualized-dropdown), [Select](/core/select#virtualized-dropdown), [MultiSelect](/core/multi-select#virtualized-dropdown), and [TagsInput](/core/tags-input#virtualized-dropdown)
 - [ComboboxPopover](/core/combobox-popover#virtualized-dropdown), [TreeSelect](/core/tree-select#virtualized-dropdown), and the [PhoneInput country picker](/core/phone-input#virtualized-dropdown)
 - [Mentions overlay suggestions](/core/mentions#virtualized-dropdown) and [Cascader flat lists](/core/cascader#virtualized-dropdown)
 
-This Autocomplete lets you search and navigate 10,000 options while rendering only the visible rows:
+This Autocomplete only renders the rows around the scroll position. Search for “Option 10000” to find the last item:
 
 <Demo data={AutocompleteDemos.virtualized} />
 
 ## Dropzone upload progress
 
-[Dropzone](/x/dropzone#upload-progress) now supports the `progress` prop to display upload progress inside the dropzone.
-While it is set, the dropzone is disabled and `Dropzone.Uploading` is displayed instead of `Dropzone.Idle`:
+Pass the upload percentage to [Dropzone](/x/dropzone#upload-progress) with `progress`. While it is set, the dropzone shows a progress bar and stops accepting files. Use `Dropzone.Uploading` for a message during the upload:
 
 <Demo data={DropzoneDemos.progress} />
 
 ## Menu filled variant and item description
 
-New `variant="filled"` of [Menu](/core/menu) highlights the hovered item with the primary color:
+Set `variant="filled"` on [Menu](/core/menu) for a solid highlight on the hovered or keyboard-focused item:
 
 <Demo data={MenuDemos.filled} />
 
@@ -429,28 +423,23 @@ New `description` prop of `Menu.Item` displays a second line of text below the l
 
 ## Menu async data
 
-New `Menu.Empty` component displays a message when the menu has no items, for example
-while items are loading or when search returns nothing:
+Render `Menu.Empty` while items are loading or when a search returns no matches. Screen readers announce its message when the menu is open:
 
 <Demo data={MenuDemos.asyncLoading} />
 
-New `Menu.LoadMore` component loads the next page of items when it is scrolled into view,
-focused or clicked:
+Pass your loading function to `Menu.LoadMore` with `onLoadMore`. It runs when the item scrolls into view, receives focus or is clicked:
 
 <Demo data={MenuDemos.loadMore} />
 
 ## Collapsible breadcrumbs
 
-[Breadcrumbs](/core/breadcrumbs#collapsing-items) can now move links into a menu when the trail no longer fits on one line:
+Set `collapse` on [Breadcrumbs](/core/breadcrumbs#collapsing-items) to move links into a menu when the trail no longer fits on one line. The first links collapse first, keeping the current page visible as space allows:
 
 <Demo data={BreadcrumbsDemos.collapse} />
 
 ## Tree keyboard drag and drop
 
-[Tree](/core/tree/#keyboard) nodes can now be moved with the keyboard when `onDragDrop` is set.
-`Ctrl` + arrow key (`Cmd` + arrow key on macOS) picks up the focused node, arrow keys move it,
-`Enter` drops it and `Escape` cancels the move. Screen readers announce every step,
-use the new `labels` prop to translate the announcements:
+If your [Tree](/core/tree/#keyboard) already handles `onDragDrop`, users can now move nodes with the keyboard. Press `Ctrl` + arrow (`Cmd` + arrow on macOS) to pick up the focused node. Use the arrows to move it, `Enter` to drop it, or `Escape` to cancel. Use `labels` to translate the screen reader announcements:
 
 <Demo data={TreeDemos.dragDrop} />
 
@@ -462,7 +451,7 @@ use the new `labels` prop to translate the announcements:
 
 ## Compact notifications
 
-The [Notifications](/x/notifications#snackbar-presentation) component now supports a compact snackbar presentation for brief confirmations:
+Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-presentation) to show brief confirmations at the bottom center. Existing `notifications.show` calls work with either presentation:
 
 <Demo data={NotificationsDemos.snackbar} />
 
@@ -470,9 +459,11 @@ The [Notifications](/x/notifications#snackbar-presentation) component now suppor
 
 **Appearance and theming**
 
-- [ColorPicker](/core/color-picker) now follows `theme.defaultRadius`.
-- [Alert](/core/alert) now supports `size` and `closeButtonProps` props.
-- [Avatar.Group](/core/avatar) now supports `max` prop: avatars that do not fit are replaced with a `+N` counter.
+- [ColorPicker](/core/color-picker) now follows `theme.defaultRadius`. It and `ColorInput` show 10 swatches per row instead of 7. Set `swatchesPerRow={7}` for the old layout.
+- Use `closeButtonProps` on [Alert](/core/alert) to customize its close button.
+- [JsonViewer](/code-highlight/json-viewer) now uses the same syntax colors as CodeHighlight in both color schemes.
+- Override `--mantine-color-track` to change the track color of sliders, switches and progress bars together.
+- Set `max` on [Avatar.Group](/core/avatar) to limit how many avatars it displays. A `+N` counter shows how many are hidden.
 - [Badge](/core/badge) with `variant="dot"` no longer renders `leftSection`.
 - [RingProgress](/core/ring-progress#segments) now supports `segments` prop to divide the ring into equal parts.
 - The [Switch](/core/switch) thumb now stretches while pressed.
@@ -480,27 +471,27 @@ The [Notifications](/x/notifications#snackbar-presentation) component now suppor
 
 **Inputs and dates**
 
-- [Input](/core/input) rendered inside another input's section (for example, `NativeSelect` in the `rightSection` of `NumberInput`) no longer inherits the outer input's section width, error color and size styles.
+- An [Input](/core/input) inside another input's section now keeps its own size, section width and error color.
 - [Input.Wrapper](/core/input#withblockchildren) now supports `withBlockChildren` prop to render non-input children with the same spacing as inputs.
 - [Textarea](/core/textarea#bottom-section) `bottomSection` no longer blocks clicks: a click on it focuses the textarea. Set `bottomSectionPointerEvents="all"` for interactive content.
-- [AngleSlider](/core/angle-slider) now supports `largeStep` and `readOnly` props and `PageUp`/`PageDown` keys.
-- [JsonInput](/core/json-input) now disables browser spellcheck, autocorrect and grammar extensions (Grammarly, LanguageTool) on its textarea.
+- Set `largeStep` on [AngleSlider](/core/angle-slider) to control how far Page Up, Page Down and Shift + arrow move the value. Use `readOnly` to keep it focusable without allowing edits.
+- [JsonInput](/core/json-input) turns off browser spellcheck and autocorrect, and asks grammar extensions to skip its textarea.
 - [NumberInput](/core/number-input#controls-position) now supports `controlsPosition="sides"` to display the decrement button on the left and the increment button on the right.
 - [PasswordInput](/core/password-input) visibility toggle icon is now smaller.
 - [PhoneInput](/core/phone-input) without `defaultCountry` now displays a globe icon in the country button until a country is selected.
 - Pills in [PillsInput](/core/pills-input), `MultiSelect`, `TagsInput` and `TreeSelect` are larger and fill the input.
 - [MultiSelect](/core/multi-select#max-displayed-values) and [TagsInput](/core/tags-input#max-displayed-values) now support `maxDisplayedValues` prop, and `wrapPills={false}` keeps their pills on one line.
-- [Select](/core/select#scrollable-dropdown) and other `Combobox`-based components now support `scrollBehavior="smooth"` for keyboard navigation.
+- Set `scrollBehavior="smooth"` directly on [Select](/core/select#scrollable-dropdown) and other combobox inputs to animate scrolling during keyboard navigation.
 - [DatePickerInput](/dates/date-picker-input#multiple-dates) and the other picker inputs (month, year, week, quarter) with `type="multiple"` now support `valueDisplay="pills"` to render a removable pill per selected value.
-- [DatesProvider](/dates/getting-started#consistent-weeks) `consistentWeeks` is now `true` by default – every month has 6 weeks, set `consistentWeeks: false` to restore the previous behavior.
+- Calendars now show six weeks per month, so their height stays the same between months. Set `consistentWeeks: false` in [DatesProvider](/dates/getting-started#consistent-weeks) for variable-height months.
 
 **Overlays and dropdowns**
 
 - [Drawer](/core/drawer#full-screen) now supports `fullScreen`. Use `fullScreenBelow` on `Modal` or `Drawer` to go full screen below a breakpoint.
 - [Drawer](/core/drawer#auto-size) now fits its content with `size="auto"`. Set [`withHandle`](/core/drawer#drag-handle) to show a drag handle.
-- Dropdowns nested inside a [Popover](/core/popover#nested-popovers) can now keep their portals enabled without closing the outer popover.
+- Dropdowns inside a [Popover](/core/popover#nested-popovers) can keep their portals enabled. Clicking the inner dropdown leaves its parent open, and Escape closes the inner dropdown first.
 - [Popover.ScrollArea](/core/popover#scroll-area), `Menu.ScrollArea` and `Combobox.ScrollArea` make long dropdown content scrollable.
-- [Tooltip](/core/tooltip) now opens on keyboard focus, set `events={{ hover: true, focus: false, touch: false }}` to restore the previous behavior.
+- [Tooltip](/core/tooltip) now opens on keyboard focus as well as hover. Set `events={{ focus: false }}` to keep the 9.x behavior.
 - Set `events={{ click: true }}` on [Tooltip](/core/tooltip#click-to-toggle) to toggle it on click.
 - [Spotlight](/x/spotlight#virtualization) now supports virtualized actions lists: set `totalActionsCount` on `Spotlight.ActionsList` and `selected` on rendered `Spotlight.Action` components.
 
@@ -517,7 +508,7 @@ The [Notifications](/x/notifications#snackbar-presentation) component now suppor
 
 **Accessibility**
 
-- [Combobox.Target](/core/combobox) now sets `role="combobox"` and `aria-expanded`, set `withExpandedAttribute={false}` to restore the previous behavior.
+- [Combobox.Target](/core/combobox) now sets `role="combobox"` and `aria-expanded` by default. Set `withExpandedAttribute={false}` to keep the 9.x markup.
 - [LoadingOverlay](/core/loading-overlay) now announces the loading state to screen readers, change the text with `loadingLabel` prop.
 - [Pill](/core/pill) remove button now has `aria-label="Remove"` by default.
 
@@ -531,9 +522,9 @@ The [Notifications](/x/notifications#snackbar-presentation) component now suppor
 - [use-clipboard](/hooks/use-clipboard) now copies images and other binary data from a `Blob`, `ClipboardItem` or `ClipboardItem[]`. Check `supported` before offering to copy an image.
 - [use-broadcast-channel](/hooks/use-broadcast-channel) exchanges messages between tabs, windows, frames and workers on the same origin.
 - [use-click-outside](/hooks/use-click-outside#iframes) now detects clicks inside iframes, so `Popover`, `Menu` and `Combobox` dropdowns close when the user clicks an iframe.
-- [useMatches](/styles/responsive/#use-matches-hook) now accepts custom breakpoints.
+- [useMatches](/styles/responsive/#use-matches-hook) now accepts breakpoint values like `1200px` alongside named theme breakpoints.
 - [use-uncontrolled](/hooks/use-uncontrolled) now returns the same setter across renders in both modes. It always calls the latest `onChange`.
-- `writeLocalStorageValue` and `removeLocalStorageValue` update [useLocalStorage](/hooks/use-local-storage#write-value-without-rerender) subscribers without rerendering the caller.
+- Use `writeLocalStorageValue` and `removeLocalStorageValue` outside React to update storage and notify [useLocalStorage](/hooks/use-local-storage#write-value-without-rerender) subscribers.
 
 **Examples**
 

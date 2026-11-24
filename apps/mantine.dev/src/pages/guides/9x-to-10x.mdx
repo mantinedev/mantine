@@ -13,7 +13,6 @@ import {
 } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
-import packageJson from '../../../../../package.json';
 
 export default Layout(MDX_DATA.NineToTen);
 
@@ -41,7 +40,7 @@ or a PostCSS plugin that converts `oklch` values.
 
 ## Update dependencies
 
-Update all `@mantine/*` packages to version {packageJson.version}.
+Update all `@mantine/*` packages to the same 10.x version.
 If you use `@mantine/charts`, update `recharts` to 3.11.0 or later.
 
 ## Changes to review by human
@@ -59,8 +58,7 @@ old defaults. If you cannot migrate now, use the [v9 opt-out](#v9-opt-out).
 The default dark `primaryShade` is now `7` instead of `8`. To keep the 9.x shade, set
 `primaryShade: { light: 6, dark: 8 }` in the theme.
 
-`--mantine-color-*` CSS variables now contain `oklch()` strings. Update code that parses them
-as hex or passes them to APIs without `oklch` support, for example canvas.
+If your code reads a default palette shade such as `--mantine-color-blue-6`, do not assume it is hex. Convert the color before passing it to an API that requires hex.
 
 ### autoContrast is enabled by default
 
@@ -77,14 +75,12 @@ const theme = createTheme({
 
 ### Darker dark theme
 
-The dark color scheme is darker than in 9.x: the page is `dark-8` and panels are `dark-7`.
-If your styles use `dark-N` backgrounds, shift the index by one or use the semantic variables below.
+If a custom background should match the page, use `--mantine-color-surface-page`. The dark page moved from `dark-7` to `dark-8`. For panels, use `--mantine-color-surface-panel`, which defaults to `dark-7`.
 
 Focus rings use the `--mantine-color-focus-ring` variable instead of the primary color.
 If you override the focus ring color, override this variable.
 
-Inputs, checkboxes, radios, `Dropzone` and `RichTextEditor` use the page color as background
-instead of the panel color. To keep the 9.x input background, set the `input` surface:
+Default inputs now use `dark-7` instead of `dark-6`. To keep the 9.x shade index, override the `input` surface. Checkboxes, radios, `Dropzone` and `RichTextEditor` also use this surface:
 
 ```tsx
 import { createTheme } from '@mantine/core';
@@ -92,7 +88,7 @@ import { createTheme } from '@mantine/core';
 const theme = createTheme({
   surfaces: {
     dark: {
-      input: 'var(--mantine-color-surface-panel)',
+      input: 'var(--mantine-color-dark-6)',
     },
   },
 });
@@ -181,9 +177,7 @@ function Demo() {
 
 ### Slider thumb
 
-[Slider](/core/slider) and `RangeSlider` thumb is white with a colored border, and its size
-depends on the `size` prop. Set `variant="filled"` to fill the thumb with the slider color and
-`thumbSize` to restore the previous size. Check custom `thumb` styles:
+Check custom thumb styles on [Slider](/core/slider) and `RangeSlider`. The default thumb now contrasts with the track instead of using the track color in dark mode. Set `variant="filled"` for a track-colored thumb or `variant="white"` for a white one:
 
 <Demo data={SliderDemos.variants} />
 
@@ -217,14 +211,11 @@ or in `DatesProvider` settings to change the label, and `submitButtonProps` to c
 
 ### Picker inputs open in a drawer on mobile
 
-Picker inputs and `DateTimePicker` open in a bottom drawer on small screens, and `onChange`
-is called only when the user presses the submit button in the drawer. The first input in the
-demo opens the drawer on every screen size:
+Picker inputs and `DateTimePicker` now open a bottom drawer below `sm` and a popover at `sm` and above. In a drawer or modal, dismissing without submitting discards the selection. The first input in the demo always opens a drawer:
 
 <Demo data={DatePickerInputDemos.dropdownType} />
 
-Set `dropdownType="popover"` to keep the popover on all screens and `applyOnSubmit={false}`
-to call `onChange` on selection. Both props can be set for all components in the theme:
+Set `dropdownType="popover"` to keep the 9.x popover on all screens. To keep the drawer but apply each selection immediately, set `applyOnSubmit={false}`. Set defaults for each picker you use:
 
 ```tsx
 import { createTheme } from '@mantine/core';
@@ -273,13 +264,13 @@ demo. To restore the previous behavior, set `events={{ hover: true, focus: false
 
 ### Uncontrolled form mode is the default
 
-`useForm` and `useField` are uncontrolled by default: the form component does not rerender
-when the user types. The [automated migration](#form-values-read-during-render) replaces
-`form.values`, `form.isDirty()` and `form.isTouched()` reads during render with hooks.
-To keep the 9.x behavior instead, set `mode: 'controlled'` in every `useForm` call:
+`useForm` and `useField` now default to uncontrolled mode. Typing in a subscribed Mantine input no longer rerenders the form. If you display live form values or status, [subscribe during render](#form-values-read-during-render).
+
+To keep the 9.x default instead, set `mode: 'controlled'` on the form or standalone field:
 
 ```tsx
 const form = useForm({ mode: 'controlled', initialValues: { name: '' } });
+const field = useField({ mode: 'controlled', initialValue: '' });
 ```
 
 See [form modes](/form/uncontrolled) for the differences between the two modes.
@@ -371,44 +362,15 @@ follow the `active` prop of `Stepper`.
 }
 ```
 
-### Controller hook types renamed
-
-Rename the imported types of `useTimer`, `useEditable` and `useImageCropper` hooks.
-The `useHook.Options` and `useHook.ReturnValue` namespace types were removed as well,
-replace them with the same types:
-
-<DataTable
-  head={['9.x', '10.x']}
-  data={[
-    [<Code>UseTimerOptions</Code>, <Code>TimerControllerOptions</Code>],
-    [<Code>UseTimerReturnValue</Code>, <Code>TimerController</Code>],
-    [<Code>UseEditableOptions</Code>, <Code>EditableControllerOptions</Code>],
-    [<Code>UseEditableReturnValue</Code>, <Code>EditableController</Code>],
-    [<Code>UseImageCropperOptions</Code>, <Code>ImageCropperControllerOptions</Code>],
-    [<Code>UseImageCropperReturnValue</Code>, <Code>ImageCropperController</Code>],
-  ]}
-/>
-
 ### Controller hooks return a memoized object
 
-`useTimer`, `useEditable`, `useImageCropper` and `usePagination` return the same object until
-the state changes. Replace `useEffect` dependencies on the returned object with the state
-values the effect reads:
+If an effect should run when the active page changes, depend on `pagination.active`. In 9.x, `usePagination` returned a new object on every render. In 10.x, unrelated rerenders keep the same object:
 
 ```tsx
-const controller = useTimer();
-
-// 9.x, ran on every render
+const { active } = usePagination({ total: 10 });
 useEffect(() => {
-  /* ... */
-}, [controller]);
-
-// 10.x
-const running = controller.isRunning();
-
-useEffect(() => {
-  /* ... */
-}, [running]);
+  reportPageView(active);
+}, [active]);
 ```
 
 ### Tree store prop
@@ -456,8 +418,8 @@ instead. Set `withExpandedAttribute={false}` on `Combobox.Target` to restore the
 ### Combobox limit counts options across groups
 
 In `Select`, `MultiSelect`, `Autocomplete` and `TagsInput` with grouped data, `limit` now counts
-options across all groups. In 9.x, every group counted towards the limit as one item. Reduce
-`limit` if the dropdown displays more options than expected.
+options across all groups. In 9.x, a group counted as one item toward the outer limit. Increase
+`limit` if fewer options are visible after upgrading.
 
 ### Pagination root element
 
@@ -471,8 +433,7 @@ Update tests and styles that select the parent link by tag. Set `component="a"` 
 
 ### Portal shared node
 
-`Portal` ignores `className`, `style` and `id` when the shared portal node or `target` is used.
-To keep these props, set `reuseTargetNode={false}` on that `Portal`.
+Set `reuseTargetNode={false}` on a `Portal` that needs its own `className`, `style` or `id`. The shared node no longer takes these props from the first portal. If you pass a `target`, apply them to the target element itself.
 
 ### Modal and Drawer returnFocus without trapFocus
 
@@ -722,8 +683,7 @@ for example a `randomId()`, not the field path. `useField` no longer returns `ke
 
 ### Form values read during render
 
-In uncontrolled mode the component that calls `useForm` does not rerender when values change.
-Replace reads during render with hooks, calls in event handlers and `form.onSubmit` do not change:
+In uncontrolled mode, typing in a subscribed input does not rerender the form. To display live values, dirty state or touched state, use the matching hook during render. In event handlers, read current values with `form.getValues()`:
 
 <DataTable
   head={['9.x', '10.x']}
@@ -759,8 +719,7 @@ form writes the value.
 
 ### Form values are not cloned on every change
 
-The object returned from `form.getValues()` and `form.values` is no longer a copy. Replace
-mutations of it with `form.setFieldValue` or `form.setValues`.
+Treat values read from `form.getValues()` or `form.values` as read-only. In 9.x, updating a nested field cloned the entire values object. In 10.x, unchanged branches are shared with previous values. Use `form.setFieldValue` instead of mutating a nested object.
 
 ### form.setValues clears only errors of changed fields
 
