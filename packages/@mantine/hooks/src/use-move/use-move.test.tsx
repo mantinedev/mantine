@@ -22,6 +22,26 @@ describe('@mantine/hooks/use-move', () => {
     jest.restoreAllMocks();
   });
 
+  it('delivers the last move before ending a drag released within one frame', () => {
+    const onChange = jest.fn();
+    const onScrubEnd = jest.fn();
+    render(<TestComponent onChange={onChange} handlers={{ onScrubEnd }} />);
+    const target = screen.getByTestId('target');
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+
+    fireEvent.mouseDown(target, { clientX: 10, clientY: 20 });
+    fireEvent.mouseMove(document, { clientX: 70, clientY: 80 });
+    fireEvent.mouseUp(document);
+    act(() => jest.runAllTimers());
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith({ x: 0.7, y: 0.8 });
+    expect(onScrubEnd).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.invocationCallOrder[0]).toBeLessThan(
+      onScrubEnd.mock.invocationCallOrder[0]
+    );
+  });
+
   it.each(['touchend', 'touchcancel'])('ends scrubbing on %s and allows another drag', (event) => {
     const onChange = jest.fn();
     const onScrubStart = jest.fn();

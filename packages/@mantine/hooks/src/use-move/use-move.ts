@@ -43,23 +43,29 @@ export function useMove<T extends HTMLElement = any>(
 
   const refCallback: React.RefCallback<T | null> = useCallback(
     (node) => {
-      const onScrub = ({ x, y }: UseMovePosition) => {
-        cancelAnimationFrame(frame.current);
+      let pendingPosition: UseMovePosition | null = null;
 
-        frame.current = requestAnimationFrame(() => {
-          if (mounted.current && node) {
-            node.style.userSelect = 'none';
-            const rect = node.getBoundingClientRect();
+      const flushPosition = () => {
+        if (pendingPosition && mounted.current && node) {
+          const { x, y } = pendingPosition;
+          pendingPosition = null;
+          node.style.userSelect = 'none';
+          const rect = node.getBoundingClientRect();
 
-            if (rect.width && rect.height) {
-              const _x = clamp((x - rect.left) / rect.width, 0, 1);
-              onChange({
-                x: dir === 'ltr' ? _x : 1 - _x,
-                y: clamp((y - rect.top) / rect.height, 0, 1),
-              });
-            }
+          if (rect.width && rect.height) {
+            const _x = clamp((x - rect.left) / rect.width, 0, 1);
+            onChange({
+              x: dir === 'ltr' ? _x : 1 - _x,
+              y: clamp((y - rect.top) / rect.height, 0, 1),
+            });
           }
-        });
+        }
+      };
+
+      const onScrub = (position: UseMovePosition) => {
+        pendingPosition = position;
+        cancelAnimationFrame(frame.current);
+        frame.current = requestAnimationFrame(flushPosition);
       };
 
       const bindEvents = () => {
@@ -92,6 +98,8 @@ export function useMove<T extends HTMLElement = any>(
           isSliding.current = false;
           setActive(false);
           unbindEvents();
+          cancelAnimationFrame(frame.current);
+          flushPosition();
           setTimeout(() => {
             typeof handlers?.onScrubEnd === 'function' && handlers.onScrubEnd();
           }, 0);
