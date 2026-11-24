@@ -28,6 +28,7 @@ import {
 } from './get-grouped-notifications/get-grouped-notifications';
 import { getNotificationStateStyles } from './get-notification-state-styles';
 import { NotificationContainer, WHEEL_GESTURE_QUIET_TIMEOUT } from './NotificationContainer';
+import { NotificationGroup } from './NotificationGroup';
 import {
   hideNotification,
   NotificationAutoCloseProgressPosition,
@@ -189,6 +190,8 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
   const data = useNotifications(store);
   const forceUpdate = useForceUpdate();
   const shouldReduceMotion = useReducedMotion();
+  const reduceMotion = theme.respectReducedMotion ? shouldReduceMotion : false;
+  const duration = reduceMotion ? 1 : transitionDuration;
   const refs = useRef<Record<string, HTMLDivElement>>({});
   const exitedIds = useRef(new Set<string>());
   const previousLength = useRef<number>(0);
@@ -258,17 +261,21 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
   // and the stack stays open until the pointer really leaves.
   // Kept apart from the notification counter above so that it can be released on its own –
   // the group has no unmount hook to fall back on the way a notification does.
-  const getGroupHoverProps = useCallback(
-    (pos: NotificationPosition, height?: number) =>
-      layout === 'stacked'
-        ? {
-            style: height ? { minHeight: height } : undefined,
-            onMouseEnter: () => setHoveredGroups((current) => ({ ...current, [pos]: true })),
-            onMouseLeave: () => setHoveredGroups((current) => ({ ...current, [pos]: false })),
-          }
-        : {},
-    [layout]
-  );
+  const getGroupProps = (pos: NotificationPosition, height?: number) => ({
+    component: NotificationGroup,
+    anchor: pos.startsWith('top') ? 'top' : 'bottom',
+    reflowDuration:
+      presentation === 'snackbar' && layout === 'default' && limit !== 1 && !reduceMotion
+        ? transitionDuration
+        : 0,
+    ...(layout === 'stacked'
+      ? {
+          style: height ? { minHeight: height } : undefined,
+          onMouseEnter: () => setHoveredGroups((current) => ({ ...current, [pos]: true })),
+          onMouseLeave: () => setHoveredGroups((current) => ({ ...current, [pos]: false })),
+        }
+      : {}),
+  });
 
   // Touch devices have no hover, so tapping the stack pins it open until the next tap
   // outside of it. Without this the notifications behind the first one are unreachable.
@@ -422,9 +429,6 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
     },
     [measureNotification]
   );
-
-  const reduceMotion = theme.respectReducedMotion ? shouldReduceMotion : false;
-  const duration = reduceMotion ? 1 : transitionDuration;
 
   const getStyles = useStyles<NotificationsFactory>({
     name: 'Notifications',
@@ -586,7 +590,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
 
       return acc;
     },
-    {} as Record<NotificationPosition, React.ReactNode>
+    {} as Record<NotificationPosition, React.JSX.Element[]>
   );
 
   return (
@@ -598,7 +602,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
         data-presentation={presentation}
         {...others}
       >
-        <TransitionGroup {...getGroupHoverProps('top-center', stackHeights['top-center'])}>
+        <TransitionGroup {...getGroupProps('top-center', stackHeights['top-center'])}>
           {groupedComponents['top-center']}
         </TransitionGroup>
       </Box>
@@ -610,7 +614,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
         data-presentation={presentation}
         {...others}
       >
-        <TransitionGroup {...getGroupHoverProps('top-left', stackHeights['top-left'])}>
+        <TransitionGroup {...getGroupProps('top-left', stackHeights['top-left'])}>
           {groupedComponents['top-left']}
         </TransitionGroup>
       </Box>
@@ -622,7 +626,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
         data-presentation={presentation}
         {...others}
       >
-        <TransitionGroup {...getGroupHoverProps('top-right', stackHeights['top-right'])}>
+        <TransitionGroup {...getGroupProps('top-right', stackHeights['top-right'])}>
           {groupedComponents['top-right']}
         </TransitionGroup>
       </Box>
@@ -634,7 +638,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
         data-presentation={presentation}
         {...others}
       >
-        <TransitionGroup {...getGroupHoverProps('bottom-right', stackHeights['bottom-right'])}>
+        <TransitionGroup {...getGroupProps('bottom-right', stackHeights['bottom-right'])}>
           {groupedComponents['bottom-right']}
         </TransitionGroup>
       </Box>
@@ -646,7 +650,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
         data-presentation={presentation}
         {...others}
       >
-        <TransitionGroup {...getGroupHoverProps('bottom-left', stackHeights['bottom-left'])}>
+        <TransitionGroup {...getGroupProps('bottom-left', stackHeights['bottom-left'])}>
           {groupedComponents['bottom-left']}
         </TransitionGroup>
       </Box>
@@ -658,7 +662,7 @@ export const Notifications = factory<NotificationsFactory>((_props) => {
         data-presentation={presentation}
         {...others}
       >
-        <TransitionGroup {...getGroupHoverProps('bottom-center', stackHeights['bottom-center'])}>
+        <TransitionGroup {...getGroupProps('bottom-center', stackHeights['bottom-center'])}>
           {groupedComponents['bottom-center']}
         </TransitionGroup>
       </Box>

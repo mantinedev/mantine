@@ -49,6 +49,9 @@
 
   &:where([data-layout='default']) > * {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-sm);
   }
 
   & .notification {
@@ -76,8 +79,21 @@
     }
   }
 
-  &:where([data-layout='default']) .notification + .notification {
-    margin-top: var(--mantine-spacing-sm);
+  &:where([data-layout='default']) .notification {
+    margin-top: 0;
+
+    &:where([data-reflow-exit]) {
+      position: absolute;
+      inset-inline: 0;
+    }
+  }
+
+  &:where([data-position^='top']) [data-reflow-exit] {
+    top: var(--notifications-exit-offset);
+  }
+
+  &:where([data-position^='bottom']) [data-reflow-exit] {
+    bottom: var(--notifications-exit-offset);
   }
 
   & .snackbarIcon {
