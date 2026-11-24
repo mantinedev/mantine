@@ -1,17 +1,17 @@
-import { Button, Group, Modal, Text } from '@mantine/core';
+import { Button, Group, Modal, ScrollArea, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { useDisclosure } from '@mantine/hooks';
-import { Modal, Button, Group, Text } from '@mantine/core';
+import { Modal, Button, Group, ScrollArea, Text } from '@mantine/core';
 
 function Demo() {
   const [opened, { open, close }] = useDisclosure(false);
 
   return (
     <>
-      <Modal.Root opened={opened} onClose={close}>
+      <Modal.Root opened={opened} onClose={close} scrollAreaComponent={ScrollArea.Autosize}>
         <Modal.Overlay />
         <Modal.Content>
           <Modal.Header>
@@ -52,7 +52,7 @@ function Demo() {
 
   return (
     <>
-      <Modal.Root opened={opened} onClose={close}>
+      <Modal.Root opened={opened} onClose={close} scrollAreaComponent={ScrollArea.Autosize}>
         <Modal.Overlay />
         <Modal.Content>
           <Modal.Header>
