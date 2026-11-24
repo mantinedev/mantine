@@ -27,7 +27,6 @@ export function TableOfContents({ withTabs, meta }: TableOfContentsProps) {
             <MantineTableOfContents
               key={meta.slug}
               className={classes.items}
-              classNames={{ control: classes.link }}
               scrollSpyOptions={{
                 selector: '#mdx [data-heading][data-order]:not([data-order="1"])',
                 getDepth: (element) => Number(element.dataset.order),

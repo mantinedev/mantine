@@ -32,25 +32,6 @@
   display: none;
 }
 
-.link,
-.action {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.link {
-  --toc-padding-x: 25px;
-
-  padding-inline-end: var(--toc-padding-x-sm);
-  border-start-end-radius: var(--mantine-radius-md);
-  border-end-end-radius: var(--mantine-radius-md);
-  background-color: transparent;
-
-  &[data-active] {
-    background-color: var(--toc-bg);
-  }
-}
-
 .actions {
   margin-top: var(--mantine-spacing-md);
   padding-top: var(--mantine-spacing-md);
@@ -71,6 +52,8 @@
 }
 
 .action {
+  font-size: 13px;
+  font-weight: 600;
   color: var(--mantine-color-bright);
   display: flex;
   align-items: center;

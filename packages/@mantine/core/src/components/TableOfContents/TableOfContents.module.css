@@ -48,13 +48,14 @@
   display: block;
   padding: var(--toc-padding-y) var(--toc-padding-x);
   padding-inline-start: calc(
-    max(var(--depth-offset) - 1, 0) * var(--toc-depth-offset) + var(--toc-padding-x)
+    max(var(--depth-offset) - 1, 0) * var(--toc-depth-offset) + var(--toc-padding-x) +
+      var(--toc-rail-inset, 0px)
   );
   font-size: var(--toc-size, var(--mantine-font-size-sm));
   border-radius: var(--toc-radius, var(--mantine-radius-default));
 
   @mixin where-hover {
-    &:where(:not([data-variant='none'])) {
+    &:where(:not([data-variant='none'], [data-variant='rail'])) {
       background-color: var(--mantine-color-hover);
     }
   }
@@ -67,22 +68,18 @@
   &:where([data-variant='rail']) {
     --toc-bg: var(--mantine-color-selected);
     --toc-color: var(--mantine-color-bright);
+    --toc-rail-inset: rem(13px);
 
-    border-radius: 0;
-
-    @mixin where-hover {
-      background-color: var(--mantine-color-hover);
-    }
+    font-size: var(--toc-size, rem(13px));
+    font-weight: 600;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
 
     &:where([data-active]) {
       box-shadow: inset rem(2px) 0 0 var(--toc-rail-color, var(--mantine-primary-color-filled));
 
       @mixin where-rtl {
         box-shadow: inset rem(-2px) 0 0 var(--toc-rail-color, var(--mantine-primary-color-filled));
-      }
-
-      @mixin where-hover {
-        background-color: var(--mantine-color-neutral-3);
       }
     }
   }

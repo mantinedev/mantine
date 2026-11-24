@@ -88,7 +88,7 @@ export interface TableOfContentsProps
   /** Offset of nested controls, multiplied by (`depth` - `minDepthToOffset`) and added to the horizontal padding, by default depends on `size` (`12px` for `size="sm"`) @category appearance */
   depthOffset?: number | string;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, ignored for `rail` variant @default theme.defaultRadius @category appearance */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius`. In `rail` variant, only the outer corners are rounded. @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
   /** Controls active control styles: `rail` displays a bar at the start of the active control over a neutral background, `filled` and `light` use the corresponding color variant, `none` removes active and hover styles @default 'rail' */
@@ -136,7 +136,7 @@ const varsResolver = createVarsResolver<TableOfContentsFactory>(
         '--toc-bg': !isRail && variant !== 'none' ? colors.background : undefined,
         '--toc-color': !isRail && variant !== 'none' ? colors.color : undefined,
         '--toc-rail-color': isRail ? colors.background : undefined,
-        '--toc-size': getFontSize(size),
+        '--toc-size': getFontSize(isRail && size === 'sm' ? undefined : size),
         '--toc-padding-y': getSize(namedSize, 'toc-padding-y'),
         '--toc-padding-x': getSize(namedSize, 'toc-padding-x'),
         '--toc-depth-offset':
