@@ -732,16 +732,13 @@ class MantineLLMCompiler {
               parent.children &&
               index !== undefined
             ) {
-              const framework = getFramework(node);
               const sharedTree = unified()
                 .use(remarkParse)
                 .use(remarkMdx)
                 .parse(agentsSetupContent);
               const nodes = sharedTree.children.filter((child: any) => child.type !== 'mdxjsEsm');
               const setup = nodes.find((child: any) => child.name === 'AgentsSetup') as any;
-              setup.attributes = framework
-                ? [{ type: 'mdxJsxAttribute', name: 'framework', value: framework }]
-                : [];
+              setup.attributes = node.attributes;
               parent.children.splice(index, 1, ...nodes);
               return [SKIP, index];
             }
@@ -753,18 +750,9 @@ class MantineLLMCompiler {
             }
 
             if (node.name === 'AgentsSetup' && parent && parent.children && index !== undefined) {
-              const framework = getFramework(node);
-              if (framework) {
-                node.children
-                  .filter((child: any) => child.name === 'AgentsSetupTab')
-                  .forEach((child: any) => {
-                    child.attributes.push({
-                      type: 'mdxJsxAttribute',
-                      name: 'framework',
-                      value: framework,
-                    });
-                  });
-              }
+              node.children
+                .filter((child: any) => child.name === 'AgentsSetupTab')
+                .forEach((child: any) => child.attributes.push(...node.attributes));
               parent.children.splice(index, 1, ...node.children);
               return [SKIP, index];
             }
@@ -781,7 +769,19 @@ class MantineLLMCompiler {
                 : [];
               const framework = getFramework(node);
               const steps = node.children.filter((child: any) => child.name === 'Timeline.Item');
+              const hideProjectPrompts = node.attributes.some(
+                (attr: any) => attr.name === 'hideProjectPrompts'
+              );
+              if (!hideProjectPrompts) {
+                steps.push({
+                  attributes: [{ name: 'title', value: 'Set up your project' }],
+                  children: getPromptNodes(framework),
+                });
+              }
               const stepNodes = steps.flatMap((step: any, stepIndex: number) => {
+                if (steps.length === 1) {
+                  return step.children;
+                }
                 const title = step.attributes?.find((attr: any) => attr.name === 'title')?.value;
                 return [
                   {
@@ -792,19 +792,7 @@ class MantineLLMCompiler {
                   ...step.children,
                 ];
               });
-              const projectTitle = framework ? 'Set up your project' : 'Start a new project';
-              parent.children.splice(
-                index,
-                1,
-                ...heading,
-                ...stepNodes,
-                {
-                  type: 'heading',
-                  depth: 4,
-                  children: [{ type: 'text', value: `${steps.length + 1}. ${projectTitle}` }],
-                },
-                ...getPromptNodes(framework)
-              );
+              parent.children.splice(index, 1, ...heading, ...stepNodes);
               return [SKIP, index];
             }
 

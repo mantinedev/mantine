@@ -1,5 +1,6 @@
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { Button, CopyButton, Group } from '@mantine/core';
+import { CopyLabel } from '../CopyLabel/CopyLabel';
 import { MdxLink } from '../MdxProvider/MdxLink/MdxLink';
 import { MdxParagraph } from '../MdxProvider/MdxTypography/MdxTypography';
 import { Framework, frameworkNames, getFrameworkPrompts, templatePrompts } from './prompts';
@@ -16,10 +17,10 @@ export function AgentPrompts({ framework }: { framework?: Framework }) {
         </MdxParagraph>
       ) : (
         <MdxParagraph>
-          Copy a prompt and paste it into your agent. It clones the{' '}
+          Copy a prompt to start from the{' '}
           <MdxLink href="https://github.com/mantinedev/vite-template">Vite</MdxLink> or{' '}
           <MdxLink href="https://github.com/mantinedev/next-app-template">Next.js</MdxLink>{' '}
-          template, installs dependencies, runs the tests and starts the dev server.
+          template, or to add Mantine to your existing project.
         </MdxParagraph>
       )}
       <Group gap="sm" mt="md">
@@ -31,7 +32,7 @@ export function AgentPrompts({ framework }: { framework?: Framework }) {
                 onClick={copy}
                 leftSection={copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
               >
-                {copied ? 'Prompt copied' : item.label}
+                <CopyLabel copied={copied}>{item.label}</CopyLabel>
               </Button>
             )}
           </CopyButton>

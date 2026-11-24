@@ -41,8 +41,7 @@ describeCompiled('compiled agent setup (run npm run compile:llm first)', () => {
         expect(instructions).toContain(command);
         expect(instructions).toMatch(/#### 1\. (Install|Set up|Add)/);
         const step = agent === 'GitHub Copilot' || agent === 'Kimi Code' ? 3 : 2;
-        const title = framework ? 'Set up your project' : 'Start a new project';
-        expect(instructions).toContain(`#### ${step}. ${title}`);
+        expect(instructions).toContain(`#### ${step}. Set up your project`);
         for (const { prompt } of prompts) {
           expect(instructions).toContain(`\`\`\`text\n${prompt}\n\`\`\``);
         }
@@ -54,6 +53,17 @@ describeCompiled('compiled agent setup (run npm run compile:llm first)', () => {
       expect(section).toContain('https://mantine.dev/llms/guides-llms.md#mcp-server');
     }
   );
+
+  it('shows only installation instructions in the changelog, numbering multi-step setups', () => {
+    const content = fs.readFileSync(path.join(publicPath, 'llms/changelog-10-0-0.md'), 'utf8');
+    const section = content.split('## AI skills and plugins\n')[1].split('\n## ')[0];
+    const claude = section.split('### Claude Code\n')[1].split('\n### ')[0];
+    expect(claude).toContain('claude plugin install');
+    expect(claude).not.toContain('####');
+    expect(section).toContain('#### 2. Set up VS Code');
+    expect(section).not.toContain('Set up your project');
+    expect(section).not.toContain('```text');
+  });
 
   it('includes the agent setup sections in the complete documentation', () => {
     const content = fs.readFileSync(path.join(publicPath, 'llms-full.txt'), 'utf8');

@@ -1,6 +1,5 @@
 interface TemplatePrompt {
   value: string;
-  framework: string;
   label: string;
   prompt: string;
 }
@@ -53,7 +52,6 @@ export function getFrameworkPrompts(framework: Framework): TemplatePrompt[] {
   return [
     {
       value: 'new',
-      framework: name,
       label: 'Create new project',
       prompt: `Create a new ${name} project with Mantine.
 
@@ -68,7 +66,6 @@ ${tools}`,
     },
     {
       value: 'existing',
-      framework: name,
       label: 'Add to existing project',
       prompt: `Add Mantine to my existing ${name} project.
 
@@ -100,14 +97,25 @@ Use the Mantine MCP server and Mantine skills if they are installed.`;
 export const templatePrompts: TemplatePrompt[] = [
   {
     value: 'vite',
-    framework: 'Vite',
     label: 'Copy Vite prompt',
     prompt: getTemplatePrompt({ framework: 'Vite', repository: 'vite-template' }),
   },
   {
     value: 'next',
-    framework: 'Next.js',
     label: 'Copy Next.js prompt',
     prompt: getTemplatePrompt({ framework: 'Next.js', repository: 'next-app-template' }),
+  },
+  {
+    value: 'existing',
+    label: 'Add to existing project',
+    prompt: `Add Mantine to my existing React project.
+
+1. Identify the framework, router, package manager and existing styling setup.
+2. Read https://mantine.dev/llms/getting-started.md and follow the linked guide for this framework.
+3. Install @mantine/core and @mantine/hooks with the project's package manager. Configure MantineProvider, styles and PostCSS in the existing project without scaffolding a new app.
+4. Preserve existing providers, routes and styles. Add a small Mantine example to verify the integration.
+5. Run the project's checks and verify that the example renders in the dev server.
+
+Use the Mantine MCP server and Mantine skills if they are installed.`,
   },
 ];

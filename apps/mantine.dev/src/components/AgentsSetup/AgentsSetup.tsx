@@ -23,10 +23,15 @@ const agentIcons = {
   'kimi-code': KimiIcon,
 };
 
-interface AgentsSetupTabProps {
+interface ProjectPromptProps {
   /** Framework used by the project prompts */
   framework?: Framework;
 
+  /** Show only agent installation instructions */
+  hideProjectPrompts?: boolean;
+}
+
+interface AgentsSetupTabProps extends ProjectPromptProps {
   /** Agent key, selects the logo */
   value: keyof typeof agentIcons;
 
@@ -37,33 +42,44 @@ interface AgentsSetupTabProps {
   children: React.ReactNode;
 }
 
-export function AgentsSetupTab({ value, children, framework }: AgentsSetupTabProps) {
+export function AgentsSetupTab({
+  value,
+  children,
+  framework,
+  hideProjectPrompts,
+}: AgentsSetupTabProps) {
   const steps = Children.toArray(children).filter(isValidElement<TimelineItemProps>);
+  if (!hideProjectPrompts) {
+    steps.push(
+      <Timeline.Item key="project" title="Set up your project">
+        <AgentPrompts framework={framework} />
+      </Timeline.Item>
+    );
+  }
 
   return (
-    <Tabs.Panel value={value} className="mantine-focus-auto">
-      <Timeline bulletSize={32} lineWidth={1} radius="md" classNames={timelineClasses}>
-        {steps.map((step, index) => cloneElement(step, { bullet: index + 1 }))}
-        <Timeline.Item
-          bullet={steps.length + 1}
-          title={framework ? 'Set up your project' : 'Start a new project'}
-        >
-          <AgentPrompts framework={framework} />
-        </Timeline.Item>
-      </Timeline>
+    <Tabs.Panel
+      value={value}
+      className="mantine-focus-auto"
+      data-single-step={steps.length === 1 || undefined}
+    >
+      {steps.length === 1 ? (
+        steps[0].props.children
+      ) : (
+        <Timeline bulletSize={32} lineWidth={1} radius="md" classNames={timelineClasses}>
+          {steps.map((step, index) => cloneElement(step, { bullet: index + 1 }))}
+        </Timeline>
+      )}
     </Tabs.Panel>
   );
 }
 
-interface AgentsSetupProps {
-  /** Framework used by the project prompts */
-  framework?: Framework;
-
+interface AgentsSetupProps extends ProjectPromptProps {
   /** `AgentsSetupTab` elements */
   children: React.ReactNode;
 }
 
-export function AgentsSetup({ children, framework }: AgentsSetupProps) {
+export function AgentsSetup({ children, framework, hideProjectPrompts }: AgentsSetupProps) {
   const router = useRouter();
   const tabs = Children.toArray(children).filter(isValidElement<AgentsSetupTabProps>);
   const selected =
@@ -78,7 +94,7 @@ export function AgentsSetup({ children, framework }: AgentsSetupProps) {
         if (agent) {
           const url = new URL(router.asPath, window.location.origin);
           url.searchParams.set('agent', agent);
-          router.replace(`${url.pathname}${url.search}${url.hash}`, undefined, {
+          router.replace(`${url.pathname}${url.search}`, undefined, {
             shallow: true,
             scroll: false,
           });
@@ -97,7 +113,7 @@ export function AgentsSetup({ children, framework }: AgentsSetupProps) {
           );
         })}
       </Tabs.List>
-      {tabs.map((tab) => cloneElement(tab, { framework }))}
+      {tabs.map((tab) => cloneElement(tab, { framework, hideProjectPrompts }))}
     </Tabs>
   );
 }
