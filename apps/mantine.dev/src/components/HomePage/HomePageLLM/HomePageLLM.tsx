@@ -6,6 +6,7 @@ import {
   CodexIcon,
   GitHubCopilotIcon,
   KimiIcon,
+  OpenCodeIcon,
   QwenIcon,
 } from '@/components/AgentsSetup/AgentIcons';
 import { HomePageDescription } from '../shared/HomePageDescription/HomePageDescription';
@@ -35,6 +36,7 @@ const rows = [
 const agents = [
   { name: 'Claude Code', icon: ClaudeIcon },
   { name: 'Codex', icon: CodexIcon },
+  { name: 'OpenCode', icon: OpenCodeIcon },
   { name: 'GitHub Copilot', icon: GitHubCopilotIcon },
   { name: 'Qwen Code', icon: QwenIcon },
   { name: 'Kimi Code', icon: KimiIcon },

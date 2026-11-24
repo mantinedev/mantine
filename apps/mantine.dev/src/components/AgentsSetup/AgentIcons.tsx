@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Box } from '@mantine/core';
 import type { IconProps } from '../icons/types';
 
-// Claude, GitHub Copilot and Kimi logos from @lobehub/icons, MIT license
+// Claude, GitHub Copilot, Kimi and OpenCode logos from @lobehub/icons, MIT license
 
 export function ClaudeIcon({ size = 20, ...others }: IconProps) {
   return (
@@ -55,6 +55,21 @@ export function CodexIcon({ size = 20, ...others }: IconProps) {
           <stop offset="1" stopColor="#3941FF" />
         </linearGradient>
       </defs>
+    </Box>
+  );
+}
+
+export function OpenCodeIcon({ size = 20, ...others }: IconProps) {
+  return (
+    <Box
+      component="svg"
+      viewBox="0 0 24 24"
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      {...others}
+    >
+      <path d="M16 6H8v12h8V6zm4 16H4V2h16v20z" fill="currentColor" fillRule="evenodd" />
     </Box>
   );
 }

@@ -1,7 +1,14 @@
 import { Children, cloneElement, isValidElement } from 'react';
 import { useRouter } from 'next/router';
 import { Tabs, Timeline, TimelineItemProps } from '@mantine/core';
-import { ClaudeIcon, CodexIcon, GitHubCopilotIcon, KimiIcon, QwenIcon } from './AgentIcons';
+import {
+  ClaudeIcon,
+  CodexIcon,
+  GitHubCopilotIcon,
+  KimiIcon,
+  OpenCodeIcon,
+  QwenIcon,
+} from './AgentIcons';
 import { AgentPrompts } from './AgentPrompts';
 import { Framework } from './prompts';
 import classes from './AgentsSetup.module.css';
@@ -10,6 +17,7 @@ import timelineClasses from './AgentsTimeline.module.css';
 const agentIcons = {
   'claude-code': ClaudeIcon,
   codex: CodexIcon,
+  opencode: OpenCodeIcon,
   'github-copilot': GitHubCopilotIcon,
   'qwen-code': QwenIcon,
   'kimi-code': KimiIcon,

@@ -5,11 +5,19 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: var(--mantine-spacing-sm);
 
-  @container (min-width: 560px) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  @container (min-width: 17rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @container (min-width: 26rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @container (min-width: 52rem) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

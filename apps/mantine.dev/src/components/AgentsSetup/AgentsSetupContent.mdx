@@ -48,6 +48,27 @@ npx skills add mantinedev/skills -g -a codex -y
 
 </Timeline.Item>
 </AgentsSetupTab>
+<AgentsSetupTab value="opencode" label="OpenCode">
+<Timeline.Item title="Add the MCP server">
+
+Register the Mantine MCP server for all your OpenCode projects:
+
+```bash
+opencode mcp add mantine --global -- npx -y @mantine/mcp-server
+```
+
+</Timeline.Item>
+<Timeline.Item title="Install Mantine skills">
+
+If you already installed Mantine skills in `~/.agents/skills` for Codex, OpenCode picks them up automatically.
+Otherwise, install them for OpenCode:
+
+```bash
+npx skills add mantinedev/skills -g -a opencode -y
+```
+
+</Timeline.Item>
+</AgentsSetupTab>
 <AgentsSetupTab value="github-copilot" label="GitHub Copilot">
 <Timeline.Item title="Set up Copilot CLI">
 
