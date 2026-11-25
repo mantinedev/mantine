@@ -9,11 +9,11 @@ import {
   DatePickerInputDemos,
   DateTimePickerDemos,
   DrawerDemos,
-  DropzoneDemos,
   EditableDemos,
   FileSizeDemos,
   FormDemos,
   ImageCropperDemos,
+  KbdDemos,
   MenuDemos,
   NavLinkDemos,
   TableOfContentsDemos,
@@ -24,10 +24,8 @@ import {
   SliderDemos,
   StepperDemos,
   SurfaceDemos,
-  TabsDemos,
   ThemingDemos,
   TimerDemos,
-  TreeDemos,
 } from '@docs/demos';
 import AgentsSetupContent from '@/components/AgentsSetup/AgentsSetupContent.mdx';
 import { MigrationGuideButtons } from '@/components/MigrationGuideButtons/MigrationGuideButtons';
@@ -197,6 +195,12 @@ In 9.x, `useForm` and `useField` were controlled by default. In 10.0, [uncontrol
 
 <ExamplesButton link="/form/examples/GeneratedSlug" label="Open generated slug example" variant="default" />
 
+## Form examples
+
+Explore complete forms built with `useForm`, from a login screen to a multi-step form:
+
+<ExamplesButton link="/form/examples/LoginForm" label="Browse form examples" variant="default" />
+
 ## Reusable form fields
 
 Pass `form.getField(path)` to a [reusable field](/form/reusable-fields/) instead of passing the entire form and its field path. The component also accepts a standalone `useField` result. Here the same email input works with two different form shapes:
@@ -257,6 +261,18 @@ Modal and Drawer headers were already sticky in 9.x. The new `Modal.Footer` and 
 In 9.x, `Modal.Stack` and `Drawer.Stack` hid all but the top dialog. Earlier dialogs now stay visible behind it. Set `maxDepth` to limit how many you see, or `withStackTransform={false}` to show only the top one:
 
 <Demo data={ModalDemos.stack} />
+
+## useModal and useDrawer
+
+Open a modal or drawer from an event handler with [`useModal`](/core/modal/#usemodal-hook) or `useDrawer`, without rendering the overlay in JSX:
+
+<Demo data={ModalDemos.useModalHook} />
+
+## Modal and Drawer close guards
+
+Use [`useModalCloseGuard`](/core/modal/#close-guard) or `useDrawerCloseGuard` to ask before discarding unsaved changes. Edit the note, then press Escape to try it:
+
+<Demo data={ModalDemos.closeGuard} />
 
 ## Automatic Modal and Drawer stacking
 
@@ -360,6 +376,12 @@ The default [Alert](/core/alert) uses a softer background and neutral title text
 
 <Demo data={NotificationDemos.variants} />
 
+## Kbd redesign
+
+[Kbd](/core/kbd) now looks like a raised keycap in both light and dark color schemes:
+
+<Demo data={KbdDemos.usage} />
+
 ## ImageCropper component
 
 New [ImageCropper](/core/image-cropper) lets users pan, zoom, rotate and flip an image inside a rectangular or circular crop window.
@@ -405,22 +427,6 @@ This Autocomplete only renders the rows around the scroll position. Search for â
 
 <Demo data={AutocompleteDemos.virtualized} />
 
-## Dropzone upload progress
-
-Pass the upload percentage to [Dropzone](/x/dropzone#upload-progress) with `progress`. While it is set, the dropzone shows a progress bar and stops accepting files. Use `Dropzone.Uploading` for a message during the upload:
-
-<Demo data={DropzoneDemos.progress} />
-
-## Menu filled variant and item description
-
-Set `variant="filled"` on [Menu](/core/menu) for a solid highlight on the hovered or keyboard-focused item:
-
-<Demo data={MenuDemos.filled} />
-
-New `description` prop of `Menu.Item` displays a second line of text below the label:
-
-<Demo data={MenuDemos.description} />
-
 ## Menu async data
 
 Render `Menu.Empty` while items are loading or when a search returns no matches. Screen readers announce its message when the menu is open:
@@ -437,18 +443,6 @@ Set `collapse` on [Breadcrumbs](/core/breadcrumbs#collapsing-items) to move link
 
 <Demo data={BreadcrumbsDemos.collapse} />
 
-## Tree keyboard drag and drop
-
-If your [Tree](/core/tree/#keyboard) already handles `onDragDrop`, users can now move nodes with the keyboard. Press `Ctrl` + arrow (`Cmd` + arrow on macOS) to pick up the focused node. Use the arrows to move it, `Enter` to drop it, or `Escape` to cancel. Use `labels` to translate the screen reader announcements:
-
-<Demo data={TreeDemos.dragDrop} />
-
-## Tabs variants
-
-[Tabs](/core/tabs) now support four new variants: `inset`, `pill-compact`, `contained` and `enclosed`:
-
-<Demo data={TabsDemos.variants} />
-
 ## Compact notifications
 
 Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-presentation) to show brief confirmations at the bottom center. Existing `notifications.show` calls work with either presentation:
@@ -460,73 +454,46 @@ Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-prese
 **Appearance and theming**
 
 - [ColorPicker](/core/color-picker) now follows `theme.defaultRadius`. It and `ColorInput` show 10 swatches per row instead of 7. Set `swatchesPerRow={7}` for the old layout.
-- Use `closeButtonProps` on [Alert](/core/alert) to customize its close button.
-- [JsonViewer](/code-highlight/json-viewer) now uses the same syntax colors as CodeHighlight in both color schemes.
 - Override `--mantine-color-track` to change the track color of sliders, switches and progress bars together.
 - Set `max` on [Avatar.Group](/core/avatar) to limit how many avatars it displays. A `+N` counter shows how many are hidden.
 - [Badge](/core/badge) with `variant="dot"` no longer renders `leftSection`.
-- [RingProgress](/core/ring-progress#segments) now supports `segments` prop to divide the ring into equal parts.
-- The [Switch](/core/switch) thumb now stretches while pressed.
-- [Kbd](/core/kbd) now looks like a raised keycap in both light and dark color schemes.
 
 **Inputs and dates**
 
-- An [Input](/core/input) inside another input's section now keeps its own size, section width and error color.
-- [Input.Wrapper](/core/input#withblockchildren) now supports `withBlockChildren` prop to render non-input children with the same spacing as inputs.
+- Pass an upload percentage to [`Dropzone`](/x/dropzone#upload-progress) with `progress` to show a progress bar and stop accepting files until the upload finishes.
 - [Textarea](/core/textarea#bottom-section) `bottomSection` no longer blocks clicks: a click on it focuses the textarea. Set `bottomSectionPointerEvents="all"` for interactive content.
-- Set `largeStep` on [AngleSlider](/core/angle-slider) to control how far Page Up, Page Down and Shift + arrow move the value. Use `readOnly` to keep it focusable without allowing edits.
-- [JsonInput](/core/json-input) turns off browser spellcheck and autocorrect, and asks grammar extensions to skip its textarea.
 - [NumberInput](/core/number-input#controls-position) now supports `controlsPosition="sides"` to display the decrement button on the left and the increment button on the right.
-- [PasswordInput](/core/password-input) visibility toggle icon is now smaller.
-- [PhoneInput](/core/phone-input) without `defaultCountry` now displays a globe icon in the country button until a country is selected.
-- Pills in [PillsInput](/core/pills-input), `MultiSelect`, `TagsInput` and `TreeSelect` are larger and fill the input.
 - [MultiSelect](/core/multi-select#max-displayed-values) and [TagsInput](/core/tags-input#max-displayed-values) now support `maxDisplayedValues` prop, and `wrapPills={false}` keeps their pills on one line.
-- Set `scrollBehavior="smooth"` directly on [Select](/core/select#scrollable-dropdown) and other combobox inputs to animate scrolling during keyboard navigation.
 - [DatePickerInput](/dates/date-picker-input#multiple-dates) and the other picker inputs (month, year, week, quarter) with `type="multiple"` now support `valueDisplay="pills"` to render a removable pill per selected value.
 - Calendars now show six weeks per month, so their height stays the same between months. Set `consistentWeeks: false` in [DatesProvider](/dates/getting-started#consistent-weeks) for variable-height months.
 
 **Overlays and dropdowns**
 
+- Set `variant="filled"` on [Menu](/core/menu#filled-variant) for a solid item highlight. Add a [description](/core/menu#item-description) to show a second line below an item label.
 - [Drawer](/core/drawer#full-screen) now supports `fullScreen`. Use `fullScreenBelow` on `Modal` or `Drawer` to go full screen below a breakpoint.
 - [Drawer](/core/drawer#auto-size) now fits its content with `size="auto"`. Set [`withHandle`](/core/drawer#drag-handle) to show a drag handle.
 - Dropdowns inside a [Popover](/core/popover#nested-popovers) can keep their portals enabled. Clicking the inner dropdown leaves its parent open, and Escape closes the inner dropdown first.
 - [Popover.ScrollArea](/core/popover#scroll-area), `Menu.ScrollArea` and `Combobox.ScrollArea` make long dropdown content scrollable.
 - [Tooltip](/core/tooltip) now opens on keyboard focus as well as hover. Set `events={{ focus: false }}` to keep the 9.x behavior.
-- Set `events={{ click: true }}` on [Tooltip](/core/tooltip#click-to-toggle) to toggle it on click.
 - [Spotlight](/x/spotlight#virtualization) now supports virtualized actions lists: set `totalActionsCount` on `Spotlight.ActionsList` and `selected` on rendered `Spotlight.Action` components.
 
 **Navigation and layout**
 
-- [Breadcrumbs](/core/breadcrumbs) and [Pagination](/core/pagination) root elements are now `nav` landmarks.
-- [NavLink](/core/nav-link) with nested links and without `href` is now rendered as a `button` element.
-- [Stepper.Step](/core/stepper#wrapping-stepperstep) and [Timeline.Item](/core/timeline#wrapping-timelineitem) can now be wrapped in other components.
-- [Timeline.Item](/core/timeline) now supports `active` and `lineActive` props.
+- [Tabs](/core/tabs#variants) adds four variants: `inset`, `pill-compact`, `contained` and `enclosed`.
+- In a draggable [Tree](/core/tree/#keyboard), press Ctrl + arrow (Cmd + arrow on macOS) to pick up a node. Move it with the arrows, then press Enter to drop it or Escape to cancel.
 - `Tree` now receives its store with the `store` prop, see the [migration guide](/guides/9x-to-10x).
 - The [Tree store](/core/tree#scroll-to-node) now has `scrollTo` to expand a node's ancestors and scroll it into view. Use `getNodePath` to get its path.
-- [Affix](/core/affix) now supports `withSafeArea` prop to keep the content clear of the device notch.
-- Set `withControls={false}` on [Scroller](/core/scroller#without-controls) to hide its navigation buttons.
-
-**Accessibility**
-
-- [Combobox.Target](/core/combobox) now sets `role="combobox"` and `aria-expanded` by default. Set `withExpandedAttribute={false}` to keep the 9.x markup.
-- [LoadingOverlay](/core/loading-overlay) now announces the loading state to screen readers, change the text with `loadingLabel` prop.
-- [Pill](/core/pill) remove button now has `aria-label="Remove"` by default.
 
 **Hooks**
 
-- [useModal](/core/modal/#usemodal-hook) and [useDrawer](/core/drawer/#usedrawer-hook) open overlays without rendering them in JSX. Pass props to `open` to customize a single opening.
-- [useModalCloseGuard](/core/modal/#close-guard) and `useDrawerCloseGuard` let you block dismissal during submission or ask before discarding edits.
 - `form.useDirty` and `form.useTouched` subscribe to form state. Use `useFormField` to subscribe a custom input to [one field](/form/uncontrolled).
 - [use-hold-repeat](/hooks/use-hold-repeat) repeats an action while a control is held. [use-hold-repeat-handlers](/hooks/use-hold-repeat-handlers) adds pointer and keyboard controls.
 - [use-debounced-effect](/hooks/use-debounced-effect) waits until changes stop. [use-throttled-effect](/hooks/use-throttled-effect) runs at most once per interval while changes continue.
 - [use-clipboard](/hooks/use-clipboard) now copies images and other binary data from a `Blob`, `ClipboardItem` or `ClipboardItem[]`. Check `supported` before offering to copy an image.
 - [use-broadcast-channel](/hooks/use-broadcast-channel) exchanges messages between tabs, windows, frames and workers on the same origin.
-- [use-click-outside](/hooks/use-click-outside#iframes) now detects clicks inside iframes, so `Popover`, `Menu` and `Combobox` dropdowns close when the user clicks an iframe.
 - [useMatches](/styles/responsive/#use-matches-hook) now accepts breakpoint values like `1200px` alongside named theme breakpoints.
-- [use-uncontrolled](/hooks/use-uncontrolled) now returns the same setter across renders in both modes. It always calls the latest `onChange`.
 - Use `writeLocalStorageValue` and `removeLocalStorageValue` outside React to update storage and notify [useLocalStorage](/hooks/use-local-storage#write-value-without-rerender) subscribers.
 
 **Examples**
 
 - New [Combobox examples](/combobox/MultiSelectSelectAll): select all in multiselect, category filter in the dropdown header, option details panel and mobile bottom sheet.
-- New [form examples](/form/examples/LoginForm) show complete forms built with `useForm`.
