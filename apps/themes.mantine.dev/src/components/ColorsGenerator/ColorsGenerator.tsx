@@ -230,6 +230,7 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
     <main className={classes.main} data-mode="page">
       <aside className={classes.editor} aria-label="Colors settings">
         <Tabs
+          color="neutral"
           defaultValue="editor"
           keepMounted={false}
           classNames={{

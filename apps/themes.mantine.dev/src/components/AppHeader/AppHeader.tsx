@@ -8,11 +8,13 @@ import {
   IconLayoutDashboard,
   IconPalette,
   IconShadow,
+  IconShare2,
   IconTypography,
 } from '@tabler/icons-react';
 import cx from 'clsx';
 import { Button, Menu } from '@mantine/core';
-import { ColorSchemeControl, GithubControl } from '@mantinex/mantine-header';
+import { useClipboard } from '@mantine/hooks';
+import { ColorSchemeControl, GithubControl, HeaderControl } from '@mantinex/mantine-header';
 import classes from './AppHeader.module.css';
 
 export type ToolId = 'editor' | 'colors' | 'typography' | 'shadows' | 'app-shell';
@@ -41,6 +43,7 @@ export function AppHeaderContent({
   withColorSchemeControl = true,
 }: AppHeaderContentProps) {
   const active = TOOLS.find((tool) => tool.id === current) ?? TOOLS[0];
+  const clipboard = useClipboard();
 
   return (
     <div className={classes.inner}>
@@ -90,6 +93,12 @@ export function AppHeaderContent({
       </Menu>
 
       <div className={classes.controls}>
+        <HeaderControl
+          tooltip={clipboard.copied ? 'Link copied' : 'Copy link'}
+          onClick={() => clipboard.copy(window.location.href)}
+        >
+          {clipboard.copied ? <IconCheck size={22} /> : <IconShare2 size={22} />}
+        </HeaderControl>
         <GithubControl link="https://github.com/mantinedev/mantine" />
         {withColorSchemeControl && <ColorSchemeControl />}
       </div>

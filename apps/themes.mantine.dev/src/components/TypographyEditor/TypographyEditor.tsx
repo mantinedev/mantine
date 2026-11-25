@@ -26,6 +26,7 @@ function TypographyPage() {
     <main className={classes.main}>
       <aside className={classes.controls} aria-label="Typography settings">
         <Tabs
+          color="neutral"
           defaultValue="editor"
           keepMounted={false}
           classNames={{
