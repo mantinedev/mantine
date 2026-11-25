@@ -1,7 +1,18 @@
+import { PackageInstallPrompt } from '@/components/AgentsSetup';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.GettingStartedEmoji);
+
+## Get started with agent
+
+Paste the prompt into your coding agent to install `@mantine/emoji`, import its styles, and connect emoji data to the picker.
+
+<PackageInstallPrompt
+  pkg="emoji"
+  dependencies="@emoji-mart/data"
+  instructions="Import data from @emoji-mart/data and emojiMartAdapter from @mantine/emoji. Pass emojiMartAdapter(data) to the data prop of EmojiPicker."
+/>
 
 ## Installation
 

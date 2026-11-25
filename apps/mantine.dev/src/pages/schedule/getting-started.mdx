@@ -1,3 +1,4 @@
+import { PackageInstallPrompt } from '@/components/AgentsSetup';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -9,6 +10,12 @@ export default Layout(MDX_DATA.GettingStartedSchedule);
 
 `@mantine/schedule` package provides components for building calendar interfaces:
 day, week, month and year views with events, drag and drop and time slot interactions.
+
+## Get started with agent
+
+Paste the prompt into your coding agent to install `@mantine/schedule` and its date dependencies. It also imports the styles in the required order.
+
+<PackageInstallPrompt pkg="schedule" dependencies="@mantine/dates dayjs" styles={['dates', 'schedule']} />
 
 ## Installation
 

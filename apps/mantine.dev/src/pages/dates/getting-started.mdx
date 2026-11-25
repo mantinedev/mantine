@@ -2,10 +2,17 @@ import {
   DatePickerInputDemos,
   DatesProviderDemos,
 } from '@docs/demos';
+import { PackageInstallPrompt } from '@/components/AgentsSetup';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.GettingStartedDates);
+
+## Get started with agent
+
+Paste the prompt into your coding agent to install `@mantine/dates` with `dayjs` and import the date picker styles.
+
+<PackageInstallPrompt pkg="dates" dependencies="dayjs" />
 
 ## Installation
 

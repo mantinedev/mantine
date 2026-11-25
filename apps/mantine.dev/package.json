@@ -49,6 +49,7 @@
     "@mdx-js/react": "^3.1.1",
     "@next/mdx": "16.4.6",
     "@phosphor-icons/react": "^2.1.10",
+    "@tabler/icons-react": "^3.49.0",
     "@tiptap/core": "^3.35.0",
     "@tiptap/extension-code-block": "^3.35.0",
     "@tiptap/extension-code-block-lowlight": "^3.35.0",

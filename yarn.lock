@@ -11089,6 +11089,7 @@ __metadata:
     "@mdx-js/react": "npm:^3.1.1"
     "@next/mdx": "npm:16.4.6"
     "@phosphor-icons/react": "npm:^2.1.10"
+    "@tabler/icons-react": "npm:^3.49.0"
     "@tiptap/core": "npm:^3.35.0"
     "@tiptap/extension-code-block": "npm:^3.35.0"
     "@tiptap/extension-code-block-lowlight": "npm:^3.35.0"
