@@ -134,20 +134,7 @@ function Demo() {
 Set `withRowNumbers` in `useDataGrid` to add a row number column.
 Numbers count data rows only and continue across pages:
 
-```tsx
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-import { columns, data } from './data';
-
-function Demo() {
-  const store = useDataGrid({ data, columns, withRowNumbers: true, pageSize: 10 });
-
-  return (
-    <DataGrid store={store}>
-      <DataGrid.Footer />
-    </DataGrid>
-  );
-}
-```
+<Demo data={DataGridDemos.rowNumbers} />
 
 ## Row focus and keyboard navigation
 
@@ -250,22 +237,10 @@ to its edges. Without `height`, pinned items are moved to the start / end of the
 
 ## Row reorder
 
-Pass `withRowReorder` to `useDataGrid` to add a drag handle column. `onRowOrderChange` is called
-with a new copy of the data array after rows are reordered:
+Set `withRowReorder` to add a drag handle. Use `onRowOrderChange` to save the reordered array.
+For keyboard users, provide move up and move down controls as an alternative to dragging.
 
-```tsx
-const [data, setData] = useState(initialData);
+Row reordering disables sorting and is unavailable with tree data, grouping, virtualization and list view.
+Unpin pinned rows before dragging them:
 
-const store = useDataGrid({
-  data,
-  columns,
-  withRowReorder: true,
-  onRowOrderChange: setData,
-});
-```
-
-Reordering is pointer-only: the handle has no keyboard alternative. If keyboard users need to
-reorder rows, provide your own controls, for example move up/down actions in a row menu.
-
-Sorting is disabled when `withRowReorder` is set. Row reorder is not available with tree data,
-grouping, `virtualize` and list view. Pinned rows cannot be reordered, unpin a row to reorder it.
+<Demo data={DataGridDemos.rowReorder} />

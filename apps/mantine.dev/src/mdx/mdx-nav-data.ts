@@ -2,14 +2,16 @@ import { Frontmatter, MdxPagesCategory } from '@/types';
 import { MDX_META_DATA } from './data/mdx-meta-data';
 import { MDX_DATA } from './mdx-data';
 
-function sortCategoriesPages(categories: MdxPagesCategory[]) {
-  return categories.map((category) => ({
+function sortCategoriesPages(categories: (MdxPagesCategory & { preserveOrder?: boolean })[]) {
+  return categories.map(({ preserveOrder, ...category }) => ({
     ...category,
-    pages: category.pages.sort(
-      (a, b) =>
-        Number(b.title === 'Getting started') - Number(a.title === 'Getting started') ||
-        a.title.localeCompare(b.title)
-    ),
+    pages: preserveOrder
+      ? category.pages
+      : category.pages.sort(
+          (a, b) =>
+            Number(b.title === 'Getting started') - Number(a.title === 'Getting started') ||
+            a.title.localeCompare(b.title)
+        ),
   }));
 }
 
@@ -563,6 +565,7 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
 
   {
     category: 'Data grid',
+    preserveOrder: true,
     pages: [
       MDX_DATA.GettingStartedDataGrid,
       MDX_DATA.DataGrid,
@@ -572,17 +575,17 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.DataGridColumnFeatures,
       MDX_DATA.DataGridColumnSizing,
       MDX_DATA.DataGridColumnVisibility,
-      MDX_DATA.DataGridPinning,
       MDX_DATA.DataGridRowFeatures,
-      MDX_DATA.DataGridVirtualization,
-      MDX_DATA.DataGridPerformance,
-      MDX_DATA.DataGridStates,
+      MDX_DATA.DataGridPinning,
       MDX_DATA.DataGridEditing,
       MDX_DATA.DataGridGrouping,
-      MDX_DATA.DataGridServerSide,
-      MDX_DATA.DataGridCustomization,
       MDX_DATA.DataGridTreeData,
+      MDX_DATA.DataGridStates,
+      MDX_DATA.DataGridCustomization,
       MDX_DATA.DataGridAccessibility,
+      MDX_DATA.DataGridServerSide,
+      MDX_DATA.DataGridVirtualization,
+      MDX_DATA.DataGridPerformance,
       MDX_DATA.DataGridTanStackCompat,
     ],
   },

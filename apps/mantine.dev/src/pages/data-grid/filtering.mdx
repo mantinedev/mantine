@@ -80,8 +80,7 @@ pass an array of `FilterOperator` objects to `createOperatorFilterFn`:
 
 ## Filter chips
 
-Render `store.getColumnFilters()` as removable pills to show active filters. Use the `getColumnLabel`
-function exported from `@mantine/data-grid` to get the column label:
+Use `Chip.Group` to filter a column by several values at once. Clear the column filter when the last chip is deselected:
 
 <Demo data={DataGridDemos.filterChips} />
 

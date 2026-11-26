@@ -1,10 +1,10 @@
-import { Button, Group, RangeSlider, Select, Text } from '@mantine/core';
+import { Button, Group, NumberInput, Select, Text } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
 
 const code = `
-import { Button, Group, RangeSlider, Select, Text } from '@mantine/core';
+import { Button, Group, NumberInput, Select, Text } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
 
@@ -26,11 +26,19 @@ function Demo() {
     withFaceting: true,
   });
 
-  const [min, max] = store.getFacetedMinMaxValues('salary') ?? [0, 0];
-  const range = (store.getColumnFilterValue('salary') as [number, number] | undefined) ?? [min, max];
+  const bounds = store.getFacetedMinMaxValues('salary');
+  const range = (store.getColumnFilterValue('salary') as [number?, number?]) ?? [];
 
   return (
-    <DataGrid store={store}>
+    <DataGrid
+      store={store}
+      styles={store.table.getRowModel().rows.length === 0 ? { thead: { display: 'none' } } : undefined}
+      emptyState={
+        <Text ta="center" py="xl" c="dimmed" role="status">
+          No employees match these filters.
+        </Text>
+      }
+    >
       <DataGrid.Toolbar>
         <Select
           size={store.getControlSize()}
@@ -48,21 +56,30 @@ function Demo() {
           value={(store.getColumnFilterValue('status') as string) ?? null}
           onChange={(value) => store.setColumnFilter('status', value)}
         />
-        <Group gap="xs" wrap="nowrap" style={{ flex: 1, minWidth: 220 }}>
+        <Group gap="xs">
           <Text size="xs" c="dimmed">
             Salary
           </Text>
-          <RangeSlider
-            size="sm"
-            style={{ flex: 1 }}
-            min={min}
-            max={max}
-            step={1000}
-            minRange={1000}
-            value={range}
-            label={(value) => \`$\${value.toLocaleString()}\`}
-            onChange={(value) => store.setColumnFilter('salary', value)}
-          />
+          {['Min', 'Max'].map((label, index) => (
+            <NumberInput
+              key={label}
+              aria-label={\`\${label} salary\`}
+              placeholder={bounds ? \`\${label} $\${bounds[index].toLocaleString()}\` : label}
+              size={store.getControlSize()}
+              w={112}
+              hideControls
+              allowNegative={false}
+              allowDecimal={false}
+              prefix="$"
+              thousandSeparator=","
+              value={range[index] ?? ''}
+              onChange={(value) => {
+                const next = [...range];
+                next[index] = typeof value === 'number' ? value : undefined;
+                store.setColumnFilter('salary', next);
+              }}
+            />
+          ))}
         </Group>
         <Button
           size={store.getControlSize()}
@@ -96,14 +113,21 @@ function Demo() {
     withFaceting: true,
   });
 
-  const [min, max] = store.getFacetedMinMaxValues('salary') ?? [0, 0];
-  const range = (store.getColumnFilterValue('salary') as [number, number] | undefined) ?? [
-    min,
-    max,
-  ];
+  const bounds = store.getFacetedMinMaxValues('salary');
+  const range = (store.getColumnFilterValue('salary') as [number?, number?]) ?? [];
 
   return (
-    <DataGrid store={store}>
+    <DataGrid
+      store={store}
+      styles={
+        store.table.getRowModel().rows.length === 0 ? { thead: { display: 'none' } } : undefined
+      }
+      emptyState={
+        <Text ta="center" py="xl" c="dimmed" role="status">
+          No employees match these filters.
+        </Text>
+      }
+    >
       <DataGrid.Toolbar>
         <Select
           size={store.getControlSize()}
@@ -121,21 +145,30 @@ function Demo() {
           value={(store.getColumnFilterValue('status') as string) ?? null}
           onChange={(value) => store.setColumnFilter('status', value)}
         />
-        <Group gap="xs" wrap="nowrap" style={{ flex: 1, minWidth: 220 }}>
+        <Group gap="xs">
           <Text size="xs" c="dimmed">
             Salary
           </Text>
-          <RangeSlider
-            size="sm"
-            style={{ flex: 1 }}
-            min={min}
-            max={max}
-            step={1000}
-            minRange={1000}
-            value={range}
-            label={(value) => `$${value.toLocaleString()}`}
-            onChange={(value) => store.setColumnFilter('salary', value)}
-          />
+          {['Min', 'Max'].map((label, index) => (
+            <NumberInput
+              key={label}
+              aria-label={`${label} salary`}
+              placeholder={bounds ? `${label} $${bounds[index].toLocaleString()}` : label}
+              size={store.getControlSize()}
+              w={112}
+              hideControls
+              allowNegative={false}
+              allowDecimal={false}
+              prefix="$"
+              thousandSeparator=","
+              value={range[index] ?? ''}
+              onChange={(value) => {
+                const next = [...range];
+                next[index] = typeof value === 'number' ? value : undefined;
+                store.setColumnFilter('salary', next);
+              }}
+            />
+          ))}
         </Group>
         <Button
           size={store.getControlSize()}

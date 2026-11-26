@@ -3,7 +3,7 @@ import { Frontmatter } from '@/types';
 export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   GettingStartedDataGrid: {
     title: 'Getting started',
-    description: 'Get started with @mantine/data-grid package',
+    description: 'Install @mantine/data-grid and render your first grid',
     package: '@mantine/data-grid',
     license: 'MIT',
     slug: '/data-grid/getting-started',

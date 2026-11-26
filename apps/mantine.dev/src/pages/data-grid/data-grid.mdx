@@ -1,4 +1,5 @@
 import { DataGridDemos } from '@docs/demos';
+import { DataGridFeatureDemo as Demo } from '@/components/DataGridFeatureDemo/DataGridFeatureDemo';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -6,4 +7,277 @@ export default Layout(MDX_DATA.DataGrid);
 
 ## Usage
 
+DataGrid displays records in a table and supports sorting, filtering, selection and editing.
+To create a grid, [define its columns and pass your data](/data-grid/getting-started#quick-start):
+
 <Demo data={DataGridDemos.usage} />
+
+## Sorting
+
+Rows can be sorted by one column or by [multiple columns in priority order](/data-grid/sorting#multi-column-sort):
+
+<Demo data={DataGridDemos.multiSort} />
+
+## Search
+
+Global search matches plain text across columns. For [fuzzy search](/data-grid/filtering#fuzzy-search), DataGrid uses `@tanstack/match-sorter-utils` to rank matches by relevance:
+
+<Demo data={DataGridDemos.fuzzySearch} />
+
+## Column filters
+
+Each column can use its own filter function and input. A [filters popover](/data-grid/filtering#filters-popover) keeps those inputs together in the toolbar:
+
+<Demo data={DataGridDemos.columnFilters} />
+
+## Faceted filters
+
+[Faceted filters](/data-grid/filtering#faceted-filters) derive the available choices and numeric ranges for each column from the data:
+
+<Demo data={DataGridDemos.facetedFilters} />
+
+## Filter operators
+
+[Filter operators](/data-grid/filtering#operator-filters) let users choose how a column matches a value. DataGrid provides operators for text, numbers and booleans, and supports custom operators:
+
+<Demo data={DataGridDemos.operatorFilters} />
+
+## Filter chips
+
+[Filter chips](/data-grid/filtering#filter-chips) keep common choices visible and let users match any of the selected values:
+
+<Demo data={DataGridDemos.filterChips} />
+
+## Pagination
+
+[Pagination](/data-grid/pagination) divides rows into pages and lets users change the page size:
+
+<Demo data={DataGridDemos.pagination} />
+
+## Header groups
+
+[Header groups](/data-grid/column-features#header-groups) give related columns a shared heading above their individual labels:
+
+<Demo data={DataGridDemos.headerGroups} />
+
+## Row actions
+
+An [actions column](/data-grid/editing#actions-column) holds buttons or a menu for actions that apply to a single row:
+
+<Demo data={DataGridDemos.actionsColumn} />
+
+## Column reordering
+
+Users can [reorder columns](/data-grid/column-features#column-reorder) by dragging headers or using the column menu:
+
+<Demo data={DataGridDemos.columnReorder} />
+
+## Column resizing
+
+[Resizable columns](/data-grid/column-sizing) support drag handles, minimum and maximum widths, and automatic sizing to fit their content:
+
+<Demo data={DataGridDemos.columnResizing} />
+
+## Column visibility
+
+The [column visibility menu](/data-grid/column-visibility) lets users show or hide columns. Individual columns can be marked as required to stay visible:
+
+<Demo data={DataGridDemos.columnVisibility} />
+
+## Column menu
+
+The [column menu](/data-grid/customization#column-menu) groups actions for a single column in its header. It includes enabled actions and supports custom items:
+
+<Demo data={DataGridDemos.columnMenu} />
+
+## Cell spanning
+
+[Cell spanning](/data-grid/column-features#cell-spanning) merges adjacent cells in a column when their values match or a custom condition is met:
+
+<Demo data={DataGridDemos.cellSpanning} />
+
+## Row selection
+
+[Row selection](/data-grid/row-features#row-selection) supports individual checkboxes and a select-all checkbox in the header:
+
+<Demo data={DataGridDemos.rowSelection} />
+
+## Row numbers
+
+The [row number column](/data-grid/row-features#row-numbers) counts data rows consecutively across pages:
+
+<Demo data={DataGridDemos.rowNumbers} />
+
+## Bulk actions
+
+A [selection bar](/data-grid/customization#selection-bar) shows the number of selected rows and provides a place for bulk actions:
+
+<Demo data={DataGridDemos.selectionBar} />
+
+## Cell selection
+
+Users can [select a range of cells](/data-grid/row-features#cell-selection) with the pointer or extend the selection with Shift and the arrow keys:
+
+<Demo data={DataGridDemos.cellSelection} />
+
+## Keyboard navigation
+
+[Keyboard navigation](/data-grid/accessibility#keyboard-navigation) moves focus between rows by default and between individual cells when cell selection is enabled:
+
+<Demo data={DataGridDemos.sorting} />
+
+## Row reordering
+
+[Row reordering](/data-grid/row-features#row-reorder) gives each row a drag handle and returns the updated order so you can save it:
+
+<Demo data={DataGridDemos.rowReorder} />
+
+## Row expansion
+
+[Expandable rows](/data-grid/row-features#row-expansion) display a custom detail panel beneath a row without adding columns:
+
+<Demo data={DataGridDemos.rowExpansion} />
+
+## List view
+
+[List view](/data-grid/row-features#list-view) displays records as cards or flat list items. Each item can use column labels or a custom layout:
+
+<Demo data={DataGridDemos.listView} />
+
+## Pinned columns
+
+[Pinned columns](/data-grid/pinning#interactive-column-pinning) stay visible at either edge of the grid during horizontal scrolling:
+
+<Demo data={DataGridDemos.columnPinningInteractive} />
+
+## Pinned rows
+
+[Pinned rows](/data-grid/pinning#interactive-row-pinning) stay visible at the top or bottom of the grid during vertical scrolling:
+
+<Demo data={DataGridDemos.rowPinningInteractive} />
+
+## Sticky header
+
+A [sticky header](/data-grid/pinning#sticky-header) keeps column labels visible while the rows scroll beneath them:
+
+<Demo data={DataGridDemos.rowColumnPinning} />
+
+## Cell editing
+
+[Cell editing](/data-grid/editing#cell-editing) lets users change one value in place and save or cancel with the keyboard:
+
+<Demo data={DataGridDemos.cellEditing} />
+
+## Custom editors
+
+Each column can use a [custom editor](/data-grid/editing#custom-edit-components) instead of the default text input:
+
+<Demo data={DataGridDemos.customEditComponent} />
+
+## Row editing
+
+[Row editing](/data-grid/editing#row-editing) opens all editable cells in a row so users can save or discard their changes together:
+
+<Demo data={DataGridDemos.rowEditing} />
+
+## Validation
+
+[Column validation rules](/data-grid/editing#validation) can return an error message and prevent an invalid edit from being saved:
+
+<Demo data={DataGridDemos.cellValidation} />
+
+## Grouping
+
+[Grouping](/data-grid/grouping#interactive-grouping) organizes rows by shared column values. Groups can be expanded or collapsed:
+
+<Demo data={DataGridDemos.groupingInteractive} />
+
+## Aggregation
+
+[Aggregation](/data-grid/grouping#aggregation) summarizes each group with a count, sum, average or custom calculation:
+
+<Demo data={DataGridDemos.groupingAggregation} />
+
+## Totals row
+
+A [totals row](/data-grid/grouping#totals-row) summarizes filtered records across all pages, whether or not the rows are grouped:
+
+<Demo data={DataGridDemos.groupingTinted} />
+
+## Tree data
+
+[Tree data](/data-grid/tree-data) displays parent and child records as an expandable hierarchy:
+
+<Demo data={DataGridDemos.treeData} />
+
+## Empty state
+
+A custom [empty state](/data-grid/states#empty-state) can distinguish an empty dataset from one where no rows match the active filters:
+
+<Demo data={DataGridDemos.emptyState} />
+
+## Loading state
+
+DataGrid shows skeleton rows on the first load and supports different [loading indicators](/data-grid/states#loading) when refreshing existing rows:
+
+<Demo data={DataGridDemos.loadingVariants} />
+
+## Toolbar
+
+The [toolbar](/data-grid/customization#toolbar) can combine built-in search, visibility and export controls with your own actions:
+
+<Demo data={DataGridDemos.toolbarComposed} />
+
+## Export
+
+The [export menu](/data-grid/customization#export-button) supports CSV, Excel, printing and copying to the clipboard. Exports can include all, filtered, selected or current-page rows:
+
+<Demo data={DataGridDemos.exportButton} />
+
+## Footer
+
+The [footer](/data-grid/pagination#custom-footer) displays row counts and pagination controls, or you can replace it with custom content:
+
+<Demo data={DataGridDemos.customFooter} />
+
+## Grid size
+
+[Grid size](/data-grid/customization#size) controls row height, cell padding, font size and the size of built-in controls:
+
+<Demo data={DataGridDemos.sizeToggle} />
+
+## Styling
+
+The [Styles API](/data-grid/customization#styles-api) lets you style individual grid elements and target states such as selected rows or invalid cells:
+
+<Demo data={DataGridDemos.stylesApi} />
+
+## Controlled state
+
+Your application can manage grid state, including [sorting](/data-grid/sorting#controlled-sorting), filters and pagination, through values and change callbacks:
+
+<Demo data={DataGridDemos.controlledSorting} />
+
+## Server-side data
+
+Sorting, filtering and pagination can [run on the server](/data-grid/server-side#full-example) so the grid only needs the current page of rows:
+
+<Demo data={DataGridDemos.fullServerSide} />
+
+## Row virtualization
+
+[Row virtualization](/data-grid/virtualization#basic-virtualization) keeps large datasets scrollable by rendering only the rows in and around the viewport:
+
+<Demo data={DataGridDemos.virtualization} />
+
+## Column virtualization
+
+[Column virtualization](/data-grid/virtualization#column-virtualization) renders only the visible columns and a small buffer on either side:
+
+<Demo data={DataGridDemos.virtualColumns} />
+
+## Infinite scrolling
+
+[Infinite scrolling](/data-grid/virtualization#infinite-scroll) can load more rows as users approach the bottom of the grid:
+
+<Demo data={DataGridDemos.infiniteScroll} />

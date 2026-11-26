@@ -8,6 +8,11 @@ export const Demo_usage = {
   render: renderDemo(demos.usage),
 };
 
+export const Demo_quickStart = {
+  name: '⭐ Demo: quickStart',
+  render: renderDemo(demos.quickStart),
+};
+
 export const Demo_sorting = {
   name: '⭐ Demo: sorting',
   render: renderDemo(demos.sorting),
@@ -86,6 +91,16 @@ export const Demo_pagination = {
 export const Demo_controlledPagination = {
   name: '⭐ Demo: controlledPagination',
   render: renderDemo(demos.controlledPagination),
+};
+
+export const Demo_rowNumbers = {
+  name: '⭐ Demo: rowNumbers',
+  render: renderDemo(demos.rowNumbers),
+};
+
+export const Demo_rowReorder = {
+  name: '⭐ Demo: rowReorder',
+  render: renderDemo(demos.rowReorder),
 };
 
 export const Demo_columnReorder = {
@@ -206,6 +221,11 @@ export const Demo_rowExpansionControlled = {
 export const Demo_stripedHover = {
   name: '⭐ Demo: stripedHover',
   render: renderDemo(demos.stripedHover),
+};
+
+export const Demo_virtualColumns = {
+  name: '⭐ Demo: virtualColumns',
+  render: renderDemo(demos.virtualColumns),
 };
 
 export const Demo_virtualization = {

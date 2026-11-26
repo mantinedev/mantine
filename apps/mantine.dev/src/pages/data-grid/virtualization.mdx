@@ -67,8 +67,12 @@ progress without hiding the rows that are already loaded:
 
 ## Column virtualization
 
-Set `virtualize="columns"` to render only the columns visible in the horizontal scroll area.
-Use it for grids with 50 or more columns. Fine-tune behavior with the `virtualColumnConfig` prop:
+Set `virtualize="columns"` to render only the columns near the horizontal viewport.
+Scroll across the grid to see all 100 weeks:
+
+<Demo data={DataGridDemos.virtualColumns} />
+
+Use `virtualColumnConfig` to adjust the estimated width and the number of columns rendered outside the viewport:
 
 ```tsx
 <DataGrid

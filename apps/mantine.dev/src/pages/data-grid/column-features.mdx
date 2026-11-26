@@ -4,6 +4,26 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DataGridColumnFeatures);
 
+## Column definitions
+
+Use an accessor column to read a row field, a display column for controls, or a group column for a shared header.
+For type-checked accessors, pass your row type to `createDataGridColumnHelper`:
+
+```tsx
+import { createDataGridColumnHelper } from '@mantine/data-grid';
+
+interface Book {
+  title: string;
+  price: number;
+}
+
+const column = createDataGridColumnHelper<Book>();
+const columns = [
+  column.accessor('title', { header: 'Title' }),
+  column.accessor('price', { header: 'Price', cell: ({ getValue }) => `$${getValue()}` }),
+];
+```
+
 ## Column reorder
 
 Pass `withColumnReorder` to `useDataGrid` to let users reorder columns by dragging column headers.
