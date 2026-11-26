@@ -376,7 +376,6 @@
 .headerCell {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: rem(4px);
   width: 100%;
   min-width: 0;
@@ -396,16 +395,21 @@
     inset: 0;
   }
 
-  :where(.root[data-sort-indicator-position='inline']) & {
-    justify-content: flex-start;
+  :where(.th, .virtualCell)[data-align='end'] > & {
+    justify-content: flex-end;
+    text-align: end;
   }
 
-  :where(.th, .virtualCell)[data-align='end'] > & {
+  :where(.root[data-sort-indicator-position='inline'])
+    :where(.th, .virtualCell)[data-align='end']
+    > & {
     flex-direction: row-reverse;
+    justify-content: flex-start;
   }
 
   :where(.th, .virtualCell)[data-align='center'] > & {
     justify-content: center;
+    text-align: center;
   }
 
   :where(.th, .virtualCell)[data-utility] > & {
@@ -422,6 +426,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  :where(.root[data-sort-indicator-position='trailing']) :where([data-sortable]) > .headerCell > & {
+    flex: 1;
+  }
 
   :where(.th, .virtualCell)[data-utility] & {
     overflow: visible;
@@ -1044,21 +1052,7 @@
   }
 }
 
-.th {
-  &:where([data-align='center']) > .headerCell {
-    justify-content: center;
-  }
-
-  &:where([data-align='end']) > .headerCell {
-    justify-content: flex-start;
-  }
-}
-
 .virtualCell {
-  &:where([data-align='end']) > .headerCell {
-    justify-content: flex-start;
-  }
-
   &:where([data-align='center']) {
     justify-content: center;
   }
