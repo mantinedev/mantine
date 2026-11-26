@@ -11,7 +11,7 @@ describe('@mantine/data-grid/data-grid-sizes', () => {
       rowNumberWidth: 32,
       controlSize: 12,
       iconSize: 14,
-      footerHeight: 36,
+      footerHeight: 47,
     });
     expect(DATA_GRID_SIZES.sm.rowHeight).toBe(32);
     expect(DATA_GRID_SIZES.md.rowHeight).toBe(36);
@@ -25,7 +25,7 @@ describe('@mantine/data-grid/data-grid-sizes', () => {
       rowNumberWidth: 48,
       controlSize: 20,
       iconSize: 20,
-      footerHeight: 52,
+      footerHeight: 55,
     });
   });
 

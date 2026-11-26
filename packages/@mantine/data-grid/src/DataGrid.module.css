@@ -41,11 +41,8 @@
   --dg-icon-size-lg: rem(18px);
   --dg-icon-size-xl: rem(20px);
 
-  --dg-footer-height-xs: rem(36px);
-  --dg-footer-height-sm: rem(40px);
-  --dg-footer-height-md: rem(44px);
-  --dg-footer-height-lg: rem(48px);
-  --dg-footer-height-xl: rem(52px);
+  --dg-footer-control-height: calc(var(--dg-control-size) + rem(10px));
+  --dg-footer-padding: rem(12px);
   --dg-footer-height: 0px;
 
   --dg-tree-indent: rem(20px);
@@ -1175,11 +1172,16 @@
 }
 
 .footer {
+  --input-height-grid-footer: var(--dg-footer-control-height);
+  --pagination-control-size-grid-footer: var(--dg-footer-control-height);
+  --mantine-font-size-grid-footer: max(rem(11px), calc(var(--dg-font-size) - rem(2px)));
+  --combobox-chevron-size-grid-footer: var(--dg-icon-size);
+
   display: flex;
   align-items: center;
   gap: rem(16px);
-  height: var(--dg-footer-height);
-  padding: 0 rem(12px);
+  min-height: var(--dg-footer-height);
+  padding: var(--dg-footer-padding);
   border-top: rem(1px) solid var(--dg-border-color);
   white-space: nowrap;
   color: var(--mantine-color-text);
@@ -1294,23 +1296,9 @@
 }
 
 .root:where(:has(> .footer)) {
-  --dg-footer-height: var(--dg-footer-height-sm);
-
-  &:where([data-size='xs']) {
-    --dg-footer-height: var(--dg-footer-height-xs);
-  }
-
-  &:where([data-size='md']) {
-    --dg-footer-height: var(--dg-footer-height-md);
-  }
-
-  &:where([data-size='lg']) {
-    --dg-footer-height: var(--dg-footer-height-lg);
-  }
-
-  &:where([data-size='xl']) {
-    --dg-footer-height: var(--dg-footer-height-xl);
-  }
+  --dg-footer-height: calc(
+    var(--dg-footer-control-height) + 2 * var(--dg-footer-padding) + rem(1px)
+  );
 }
 
 .toolbar > [data-toolbar-spacer] {

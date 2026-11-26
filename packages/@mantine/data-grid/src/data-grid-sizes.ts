@@ -24,7 +24,7 @@ export const DATA_GRID_SIZES: Record<MantineSize, DataGridSizeValues> = {
     rowNumberWidth: 32,
     controlSize: 12,
     iconSize: 14,
-    footerHeight: 36,
+    footerHeight: 47,
   },
   sm: {
     fontSize: 13,
@@ -35,7 +35,7 @@ export const DATA_GRID_SIZES: Record<MantineSize, DataGridSizeValues> = {
     rowNumberWidth: 36,
     controlSize: 14,
     iconSize: 16,
-    footerHeight: 40,
+    footerHeight: 49,
   },
   md: {
     fontSize: 14,
@@ -46,7 +46,7 @@ export const DATA_GRID_SIZES: Record<MantineSize, DataGridSizeValues> = {
     rowNumberWidth: 40,
     controlSize: 16,
     iconSize: 16,
-    footerHeight: 44,
+    footerHeight: 51,
   },
   lg: {
     fontSize: 15,
@@ -57,7 +57,7 @@ export const DATA_GRID_SIZES: Record<MantineSize, DataGridSizeValues> = {
     rowNumberWidth: 44,
     controlSize: 18,
     iconSize: 18,
-    footerHeight: 48,
+    footerHeight: 53,
   },
   xl: {
     fontSize: 16,
@@ -68,7 +68,7 @@ export const DATA_GRID_SIZES: Record<MantineSize, DataGridSizeValues> = {
     rowNumberWidth: 48,
     controlSize: 20,
     iconSize: 20,
-    footerHeight: 52,
+    footerHeight: 55,
   },
 };
 

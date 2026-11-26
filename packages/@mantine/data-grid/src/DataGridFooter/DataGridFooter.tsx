@@ -158,9 +158,13 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
           {withPageSizeSelect && (
             <Select
               variant="default"
-              size={store.controlSize}
+              size="grid-footer"
               {...ctx.getStyles('footerPageSize', { classNames, styles })}
               {...selectProps}
+              comboboxProps={{
+                size: selectProps?.size ?? store.controlSize,
+                ...selectProps?.comboboxProps,
+              }}
               value={String(pageSize)}
               onChange={(value) => {
                 if (value) {
@@ -179,7 +183,8 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
             <div {...ctx.getStyles('footerPagination', { classNames, styles })}>
               <span data-page-label>{pageLabel}</span>
               <Pagination
-                size={`input-${store.controlSize}`}
+                size="grid-footer"
+                gap={4}
                 withPages={resolvedPagination === 'pages'}
                 {...paginationProps}
                 getControlProps={(control) => ({
