@@ -43,37 +43,28 @@ point down: the same icon is rotated for ascending order:
 
 ## Column menu
 
-With `withColumnMenu` set on `DataGrid`, every sortable column gets **Sort ascending**,
-**Sort descending** and **Clear sort** items in its column menu, see
-[Customization](/data-grid/customization#column-menu).
+Set `withColumnMenu` on `DataGrid` to let users choose a sort direction or clear sorting
+from the [column menu](/data-grid/customization#column-menu):
+
+<Demo data={DataGridDemos.sortColumnMenu} />
 
 ## Custom sort functions
 
-Set `sortFn` on a column definition to change how the column is sorted. The value is the name
-of a built-in sort function or a comparator function:
+Pass a comparator to a column's `sortFn` to define its ascending order.
+This example sorts priorities from low to high instead of alphabetically:
 
-```tsx
-const columns = [
-  {
-    accessorKey: 'date',
-    header: 'Date',
-    enableSorting: true,
-    sortFn: 'datetime',
-  },
-  {
-    accessorKey: 'name',
-    header: 'Name',
-    enableSorting: true,
-    sortFn: (rowA, rowB, columnId) => {
-      return rowA.getValue(columnId).localeCompare(rowB.getValue(columnId));
-    },
-  },
-];
-```
+<Demo data={DataGridDemos.customSortFn} />
 
 ## Built-in sort functions
 
-Built-in sort functions of TanStack Table that can be used as `sortFn`:
+Pass the name of a built-in sort function to `sortFn`. For example, `alphanumeric` puts "Item 2" before "Item 10":
+
+```tsx
+const store = useDataGrid({
+  data: [{ name: 'Item 10' }, { name: 'Item 2' }],
+  columns: [{ accessorKey: 'name', header: 'Item', enableSorting: true, sortFn: 'alphanumeric' }],
+});
+```
 
 <DataTable
   head={['Name', 'Description']}
@@ -89,36 +80,15 @@ Built-in sort functions of TanStack Table that can be used as `sortFn`:
 
 ## Sort removal behavior
 
-Pass `enableSortingRemoval: false` to `useDataGrid` to remove the unsorted state from the cycle:
+Pass `enableSortingRemoval: false` to `useDataGrid` to skip the unsorted state.
+After the first click, clicking the same header alternates between ascending and descending:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  enableSortingRemoval: false,
-});
-```
+<Demo data={DataGridDemos.sortRemoval} />
 
 ## Sort direction
 
 By default, the first click sorts text columns ascending and numeric columns descending.
-Pass `sortDescFirst: true` to `useDataGrid` to sort every column descending on the first click,
-or set `sortDescFirst` on a column definition to override a single column:
+Set `sortDescFirst` in `useDataGrid` to change the default, or on a single column to override it.
+Here, Last Name starts descending and Salary starts ascending:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  sortDescFirst: true,
-});
-```
-
-## Server-side sorting
-
-Set `manualSorting: true` and sort the data in your data fetching logic.
-See the [Server-side](/data-grid/server-side) page for a complete example.
-
-## Accessibility
-
-Sortable column headers are buttons that can be activated with `Enter` or `Space`. The header
-cell has the `aria-sort` attribute. Headers of columns that are not sortable cannot be focused.
+<Demo data={DataGridDemos.sortDirection} />

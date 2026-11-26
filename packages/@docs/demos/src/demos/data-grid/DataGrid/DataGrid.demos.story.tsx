@@ -28,6 +28,26 @@ export const Demo_customSortIcons = {
   render: renderDemo(demos.customSortIcons),
 };
 
+export const Demo_sortColumnMenu = {
+  name: '⭐ Demo: sortColumnMenu',
+  render: renderDemo(demos.sortColumnMenu),
+};
+
+export const Demo_customSortFn = {
+  name: '⭐ Demo: customSortFn',
+  render: renderDemo(demos.customSortFn),
+};
+
+export const Demo_sortRemoval = {
+  name: '⭐ Demo: sortRemoval',
+  render: renderDemo(demos.sortRemoval),
+};
+
+export const Demo_sortDirection = {
+  name: '⭐ Demo: sortDirection',
+  render: renderDemo(demos.sortDirection),
+};
+
 export const Demo_columnFilters = {
   name: '⭐ Demo: columnFilters',
   render: renderDemo(demos.columnFilters),

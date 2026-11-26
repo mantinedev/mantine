@@ -49,13 +49,13 @@ Editing:
   ]}
 />
 
-Header:
+Sortable header labels are buttons. Non-sortable labels are skipped when tabbing:
 
 <DataTable
   head={['Key', 'Action']}
   data={[
     [<code>Tab</code>, 'Moves between sortable headers, column menu buttons and other header controls'],
-    [<><code>Enter</code> / <code>Space</code></>, 'Toggles sorting, opens the column menu'],
+    [<><code>Enter</code> / <code>Space</code></>, 'Toggles sorting on a focused header button or opens the menu on a focused column menu button'],
     [<code>Escape</code>, 'Cancels an active column drag'],
   ]}
 />
