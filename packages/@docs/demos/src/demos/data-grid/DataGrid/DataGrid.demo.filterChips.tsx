@@ -27,7 +27,7 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} minHeight={96}>
       <DataGrid.Toolbar>
         <Text inherit fw={500}>Department</Text>
         <Chip.Group
@@ -69,7 +69,7 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} minHeight={96}>
       <DataGrid.Toolbar>
         <Text inherit fw={500}>
           Department

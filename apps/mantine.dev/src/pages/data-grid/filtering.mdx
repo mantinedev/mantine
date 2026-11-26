@@ -40,6 +40,8 @@ Column filtering is enabled automatically when any column has `enableColumnFilte
 Rows are filtered with `filterFn` of the column. It is the name of a built-in TanStack Table
 filter function, for example `includesString` or `inNumberRange`, or your own function.
 
+Set `minHeight` on `DataGrid` to reserve space when few rows match. The grid still grows when more rows match.
+
 ## Global search
 
 Pass `withGlobalFilter` to `useDataGrid` to enable search across all columns.

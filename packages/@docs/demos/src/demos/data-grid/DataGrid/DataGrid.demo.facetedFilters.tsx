@@ -32,7 +32,7 @@ function Demo() {
   const range = (store.getColumnFilterValue('salary') as [number?, number?]) ?? [];
 
   return (
-    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
+    <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Select
           size={store.getControlSize()}
@@ -111,7 +111,7 @@ function Demo() {
   const range = (store.getColumnFilterValue('salary') as [number?, number?]) ?? [];
 
   return (
-    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
+    <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Select
           size={store.getControlSize()}

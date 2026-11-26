@@ -32,7 +32,11 @@ function Demo() {
         onChange={(event) => store.setGlobalFilter(event.currentTarget.value)}
         mb="md"
       />
-      <DataGrid store={store} {...getFilterEmptyStateProps(store, 'No employees match your search.')} />
+      <DataGrid
+        store={store}
+        minHeight={96}
+        {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+      />
     </>
   );
 }
@@ -62,6 +66,7 @@ function Demo() {
       />
       <DataGrid
         store={store}
+        minHeight={96}
         {...getFilterEmptyStateProps(store, 'No employees match your search.')}
       />
     </>

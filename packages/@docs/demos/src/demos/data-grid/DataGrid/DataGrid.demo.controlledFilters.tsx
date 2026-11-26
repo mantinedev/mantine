@@ -41,7 +41,7 @@ function Demo() {
       <Text mb="md">
         Active filters: <Code>{JSON.stringify(columnFilters)}</Code>
       </Text>
-      <DataGrid store={store} {...getFilterEmptyStateProps(store)} />
+      <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)} />
     </>
   );
 }
@@ -74,7 +74,7 @@ function Demo() {
       <Text mb="md">
         Active filters: <Code>{JSON.stringify(columnFilters)}</Code>
       </Text>
-      <DataGrid store={store} {...getFilterEmptyStateProps(store)} />
+      <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)} />
     </>
   );
 }

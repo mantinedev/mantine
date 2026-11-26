@@ -807,6 +807,19 @@ describe('@mantine/data-grid/DataGrid', () => {
       );
     });
 
+    it('reserves space with minHeight without enabling vertical scrolling', () => {
+      const { container } = render(<DataGrid {...defaultProps} minHeight={80} />);
+      const scrollArea = container.querySelector(
+        '.mantine-DataGrid-scrollContainer'
+      ) as HTMLElement;
+      expect(scrollArea.style.minHeight).toBe('calc(5rem * var(--mantine-scale))');
+      expect(scrollArea.style.height).toBe('');
+      expect(container.querySelector('.mantine-ScrollArea-viewport')).toHaveAttribute(
+        'data-scrollbars',
+        'x'
+      );
+    });
+
     it('sizes the ScrollArea and enables vertical scrolling when height is set', () => {
       const { container } = render(<DataGrid {...defaultProps} height={300} stickyHeader />);
       const scrollArea = container.querySelector(

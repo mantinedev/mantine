@@ -45,7 +45,7 @@ function Demo() {
         onChange={(event) => store.setColumnFilter('department', event.currentTarget.value)}
         mb="md"
       />
-      <DataGrid store={store} {...getFilterEmptyStateProps(store)} />
+      <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)} />
     </>
   );
 }
@@ -70,7 +70,7 @@ function Demo() {
         onChange={(event) => store.setColumnFilter('department', event.currentTarget.value)}
         mb="md"
       />
-      <DataGrid store={store} {...getFilterEmptyStateProps(store)} />
+      <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)} />
     </>
   );
 }

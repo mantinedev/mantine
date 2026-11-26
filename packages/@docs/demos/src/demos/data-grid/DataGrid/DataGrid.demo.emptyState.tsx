@@ -36,6 +36,7 @@ function Demo() {
       />
       <DataGrid
         store={store}
+        minHeight={224}
         emptyState={({ isFiltered, rowCount }) => (
           <Stack align="center" gap="xs" py="xl">
             <Text fw={500}>{isFiltered ? 'No employees match your search' : 'No employees yet'}</Text>
@@ -87,6 +88,7 @@ function Demo() {
       />
       <DataGrid
         store={store}
+        minHeight={224}
         emptyState={({ isFiltered, rowCount }) => (
           <Stack align="center" gap="xs" py="xl">
             <Text fw={500}>

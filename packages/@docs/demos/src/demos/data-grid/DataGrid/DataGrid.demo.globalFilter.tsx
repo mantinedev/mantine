@@ -33,6 +33,7 @@ function Demo() {
       />
       <DataGrid
         store={store}
+        minHeight={96}
         {...getFilterEmptyStateProps(store, 'No employees match your search.')}
       />
     </>
@@ -63,6 +64,7 @@ function Demo() {
       />
       <DataGrid
         store={store}
+        minHeight={96}
         {...getFilterEmptyStateProps(store, 'No employees match your search.')}
       />
     </>

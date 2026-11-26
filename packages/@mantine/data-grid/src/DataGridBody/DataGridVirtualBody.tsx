@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Row } from '@tanstack/react-table';
 import { useVirtualizer, VirtualItem } from '@tanstack/react-virtual';
-import { rem } from '@mantine/core';
 import { useDidUpdate } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from '../column-cell-props';
 import { getRowHeightEstimate } from '../data-grid-sizes';
@@ -19,8 +18,8 @@ import { useVirtualColumns } from './use-virtual-columns';
 import { VirtualRow } from './virtual-row';
 
 interface DataGridVirtualBodyProps {
-  /** Fixed height for the scroll container */
-  height?: number | string;
+  /** Height and minimum height for the native scroll container */
+  containerSize: Pick<React.CSSProperties, 'height' | 'minHeight'>;
   /** Virtual scroll configuration */
   virtualScrollConfig?: {
     overscan?: number;
@@ -57,7 +56,7 @@ function useHasAutoRowHeight(
 }
 
 export function DataGridVirtualBody({
-  height,
+  containerSize,
   virtualScrollConfig,
   virtualColumnConfig,
   onScroll,
@@ -315,7 +314,7 @@ export function DataGridVirtualBody({
       onScroll={onScroll}
       data-dg-scroll
       {...ctx.getStyles('virtualScrollContainer', {
-        style: { height: height ? rem(height) : undefined, overflow: 'auto' },
+        style: { ...containerSize, overflow: 'auto' },
       })}
     >
       {grid}

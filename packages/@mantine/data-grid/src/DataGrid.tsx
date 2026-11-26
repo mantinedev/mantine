@@ -228,6 +228,9 @@ export interface DataGridProps<TData extends RowData = any>
   /** Fixed height of the scroll container, the grid scrolls inside its frame and `stickyHeader` / pinned rows stick within it; required when `virtualize` includes rows @category appearance */
   height?: number | string;
 
+  /** Minimum height of the grid content area, excluding the toolbar and footer. Numbers are converted to rem. @category appearance */
+  minHeight?: number | string;
+
   /** Configuration for virtual scroll behavior */
   virtualScrollConfig?: {
     overscan?: number;
@@ -424,6 +427,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     emptyState,
     virtualize,
     height,
+    minHeight,
     virtualScrollConfig,
     virtualColumnConfig,
     onScrollToBottom,
@@ -664,6 +668,10 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     </table>
   );
 
+  const containerSize = {
+    ...(height && { height: rem(height) }),
+    ...(minHeight !== undefined && { minHeight: rem(minHeight) }),
+  };
   const content = listViewMode ? <ListView /> : table;
 
   const renderScrollArea = (children: React.ReactNode) => (
@@ -676,7 +684,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
       viewportProps={scrollViewportProps}
       {...getStyles('scrollContainer', {
         className: scrollAreaProps?.className,
-        style: [height ? { height: rem(height) } : undefined, scrollAreaProps?.style],
+        style: [containerSize, scrollAreaProps?.style],
       })}
     >
       {children}
@@ -687,7 +695,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
   if (withVirtualization) {
     scrollContainer = (
       <DataGridVirtualBody
-        height={height}
+        containerSize={containerSize}
         virtualScrollConfig={virtualScrollConfig}
         virtualColumnConfig={virtualColumnConfig}
         renderScrollArea={withScrollArea ? renderScrollArea : undefined}
@@ -706,7 +714,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
         onScroll={onScrollToBottom ? handleScroll : undefined}
         data-dg-scroll
         {...getStyles('scrollContainer', {
-          style: height ? { height: rem(height), overflow: 'auto' } : { overflowX: 'auto' },
+          style: { ...containerSize, ...(height ? { overflow: 'auto' } : { overflowX: 'auto' }) },
         })}
       >
         {content}
@@ -812,7 +820,12 @@ export const DataGrid = genericFactory<DataGridFactory>(((
       >
         {selectionBarVisible && !floatingSelectionBar && selectionBarChild}
         {toolbarChildren}
-        <div style={{ position: 'relative' }}>
+        <div
+          style={{
+            position: 'relative',
+            minHeight: listViewMode && !height ? containerSize.minHeight : undefined,
+          }}
+        >
           {scrollContainer}
           {withLoadingOverlay && (
             <LoadingOverlay

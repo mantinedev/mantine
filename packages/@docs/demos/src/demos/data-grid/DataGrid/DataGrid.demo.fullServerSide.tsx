@@ -125,7 +125,13 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store} loading={loading} loadingVariant="bar" {...(!loading && getFilterEmptyStateProps(store))}>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      loading={loading}
+      loadingVariant="bar"
+      {...(!loading && getFilterEmptyStateProps(store))}
+    >
       <DataGrid.Toolbar>
         <TextInput
           size={store.getControlSize()}
@@ -286,6 +292,7 @@ function Demo() {
   return (
     <DataGrid
       store={store}
+      minHeight={96}
       loading={loading}
       loadingVariant="bar"
       {...(!loading && getFilterEmptyStateProps(store))}

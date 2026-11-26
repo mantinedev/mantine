@@ -26,7 +26,7 @@ function Demo() {
   const activeCount = store.getColumnFilters().length;
 
   return (
-    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
+    <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Popover position="bottom-start" shadow="md">
           <Popover.Target>
@@ -97,7 +97,7 @@ function Demo() {
   const activeCount = store.getColumnFilters().length;
 
   return (
-    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
+    <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Popover position="bottom-start" shadow="md">
           <Popover.Target>

@@ -68,7 +68,7 @@ function Demo() {
   };
 
   return (
-    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
+    <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Group gap={4} wrap="nowrap">
           <Select
@@ -165,7 +165,7 @@ function Demo() {
   };
 
   return (
-    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
+    <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Group gap={4} wrap="nowrap">
           <Select

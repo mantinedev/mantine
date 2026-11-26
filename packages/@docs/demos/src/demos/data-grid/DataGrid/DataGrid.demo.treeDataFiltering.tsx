@@ -129,7 +129,11 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store} {...getFilterEmptyStateProps(store, 'No files or folders match your search.')}>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No files or folders match your search.')}
+    >
       <DataGrid.Toolbar />
     </DataGrid>
   );
@@ -160,6 +164,7 @@ function Demo() {
   return (
     <DataGrid
       store={store}
+      minHeight={96}
       {...getFilterEmptyStateProps(store, 'No files or folders match your search.')}
     >
       <DataGrid.Toolbar />
