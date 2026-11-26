@@ -36,7 +36,7 @@ function Demo() {
       <Text mb="md">
         Current page: <Code>{JSON.stringify(pagination)}</Code>
       </Text>
-      <DataGrid store={store}>
+      <DataGrid store={store} minHeight={36 + Math.min(pagination.pageSize, employees.length) * 32}>
         <DataGrid.Footer />
       </DataGrid>
     </>
@@ -68,7 +68,7 @@ function Demo() {
       <Text mb="md">
         Current page: <Code>{JSON.stringify(pagination)}</Code>
       </Text>
-      <DataGrid store={store}>
+      <DataGrid store={store} minHeight={36 + Math.min(pagination.pageSize, employees.length) * 32}>
         <DataGrid.Footer />
       </DataGrid>
     </>

@@ -21,7 +21,7 @@ function Demo() {
 
   return (
     <Box style={{ resize: 'horizontal', overflow: 'auto', minWidth: 320, maxWidth: '100%' }}>
-      <DataGrid store={store}>
+      <DataGrid store={store} minHeight={36 + Math.min(store.pagination.pageSize, employees.length) * 32}>
         <DataGrid.Footer pageSizeOptions={[3, 6, 9]} />
       </DataGrid>
     </Box>
@@ -42,7 +42,10 @@ function Demo() {
 
   return (
     <Box style={{ resize: 'horizontal', overflow: 'auto', minWidth: 320, maxWidth: '100%' }}>
-      <DataGrid store={store}>
+      <DataGrid
+        store={store}
+        minHeight={36 + Math.min(store.pagination.pageSize, employees.length) * 32}
+      >
         <DataGrid.Footer pageSizeOptions={[3, 6, 9]} />
       </DataGrid>
     </Box>

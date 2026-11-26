@@ -7,8 +7,8 @@ export default Layout(MDX_DATA.DataGridPagination);
 ## Basic pagination
 
 Pass `pageSize` to `useDataGrid` to split data into pages, 10 rows per page by default.
-Add `DataGrid.Footer` as a child of `DataGrid` to display the status text, the page size select
-and the page buttons:
+Add `DataGrid.Footer` to display the status text, page size select and page buttons.
+Use `paginationProps` to customize the page buttons:
 
 <Demo data={DataGridDemos.pagination} />
 
@@ -42,16 +42,10 @@ Set `pagination="none"` to display the status text only:
 
 ## Page size
 
-Use `pageSizeOptions` to change the options of the page size select, `[10, 25, 50, 100]` by
-default. Set `withPageSize={false}` to hide the select, use `selectProps` to pass props to it:
+Set `pageSizeOptions` to change the available page sizes. The default options are `[10, 25, 50, 100]`.
+Use `selectProps` to customize the select or `withPageSize={false}` to hide it:
 
-```tsx
-<DataGrid store={store}>
-  <DataGrid.Footer pageSizeOptions={[5, 10, 25]} selectProps={{ w: 130 }} />
-</DataGrid>
-```
-
-`paginationProps` are passed down to the `Pagination` component.
+<Demo data={DataGridDemos.footerPageSize} />
 
 ## One page
 
@@ -59,11 +53,7 @@ When all rows fit on one page, the footer hides the page buttons.
 The page size select stays while a smaller page size would add pages.
 Set `hideWithOnePage={false}` on `DataGrid.Footer` to keep the page buttons:
 
-```tsx
-<DataGrid store={store}>
-  <DataGrid.Footer hideWithOnePage={false} />
-</DataGrid>
-```
+<Demo data={DataGridDemos.footerOnePage} />
 
 ## Controlled pagination
 
@@ -83,19 +73,35 @@ for the floating [selection bar](/data-grid/row-features#bulk-actions) to stay a
 
 ## Page navigation methods
 
-Use `store.table` methods to change the page programmatically:
+Use `store.table` methods in event handlers to navigate between pages.
+Call `setPageIndex` with a zero-based index to jump to a page, or `setPageSize` to change the page size:
 
 ```tsx
-store.table.firstPage();
-store.table.previousPage();
-store.table.nextPage();
-store.table.lastPage();
-store.table.setPageIndex(2);
-store.table.setPageSize(25);
-store.table.getCanPreviousPage();
-store.table.getCanNextPage();
-store.table.getPageCount();
-store.table.getRowCount();
+import { Button, Group } from '@mantine/core';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function EmployeesGrid({ employees }: { employees: { name: string }[] }) {
+  const store = useDataGrid({
+    data: employees,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    pageSize: 5,
+  });
+  const { table, pagination } = store;
+
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Footer>
+        <span>Page {pagination.pageIndex + 1} of {table.getPageCount()}</span>
+        <Group gap="xs" ml="auto">
+          <Button onClick={() => table.firstPage()} disabled={!table.getCanPreviousPage()}>First</Button>
+          <Button onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Previous</Button>
+          <Button onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Next</Button>
+          <Button onClick={() => table.lastPage()} disabled={!table.getCanNextPage()}>Last</Button>
+        </Group>
+      </DataGrid.Footer>
+    </DataGrid>
+  );
+}
 ```
 
 ## Auto-reset page index
@@ -104,44 +110,59 @@ By default, the page index resets to `0` when data, sorting or filtering changes
 Pass `autoResetPageIndex: false` to `useDataGrid` to keep the current page:
 
 ```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  autoResetPageIndex: false,
-});
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function EmployeesGrid({ employees }: { employees: { name: string }[] }) {
+  const store = useDataGrid({
+    data: employees,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    pageSize: 5,
+    withSorting: true,
+    autoResetPageIndex: false,
+  });
+
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Footer />
+    </DataGrid>
+  );
+}
 ```
 
 ## Server-side pagination
 
-Set `manualPagination` and provide `rowCount` with the total number of rows, or `pageCount`
-if you only know the number of pages:
+Set `manualPagination` when the server returns one page of rows at a time.
+Pass the total as `rowCount`, or use `pageCount` if the server returns the number of pages.
+The parent fetches a new page when `onPaginationChange` updates its pagination state:
 
 ```tsx
-const store = useDataGrid({
-  data: serverData,
-  columns,
-  manualPagination: true,
-  pagination,
-  onPaginationChange,
-  rowCount: totalRows,
-});
+import type { OnChangeFn, PaginationState } from '@tanstack/react-table';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+interface EmployeesGridProps {
+  rows: { name: string }[];
+  totalRows: number;
+  pagination: PaginationState;
+  onPaginationChange: OnChangeFn<PaginationState>;
+}
+
+function EmployeesGrid({ rows, totalRows, pagination, onPaginationChange }: EmployeesGridProps) {
+  const store = useDataGrid({
+    data: rows,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    manualPagination: true,
+    pagination,
+    onPaginationChange,
+    rowCount: totalRows,
+  });
+
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Footer />
+    </DataGrid>
+  );
+}
 ```
 
 Without `rowCount` and `pageCount`, the footer displays `Page 3` with previous / next controls.
 See the [Server-side](/data-grid/server-side) page for a complete example.
-
-## Labels
-
-Use `labels` prop of `DataGrid` to translate the footer texts:
-
-- `footerRange` – `{from}–{to} of {total}`
-- `footerRangeLong` – `Showing {from}–{to} of {total}`
-- `footerRows` – `{count} rows`
-- `footerRowsOne` – `{count} row`
-- `footerSelected` – `{count} selected`
-- `footerPage` – `Page {page} of {total}`
-- `footerPageUnknownTotal` – `Page {page}`
-- `pageSize` – `{count} / page`
-- `pageSizeLabel` – `Rows per page`
-- `paginationPrevious` – `Previous page`
-- `paginationNext` – `Next page`

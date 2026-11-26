@@ -82,3 +82,41 @@ are not handled by the row.
 
 The table body renders semantic table elements, the virtualized body relies on the ARIA grid roles listed above.
 The footer status text, the row count and the selection bar count are not live regions.
+
+## Pagination labels
+
+Use the `labels` prop on `DataGrid` to translate footer text and accessible names.
+Keep the placeholders in translated strings so the footer can insert page numbers and row counts:
+
+```tsx
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function EmployeesGrid({ employees }: { employees: { name: string }[] }) {
+  const store = useDataGrid({
+    data: employees,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    pageSize: 5,
+  });
+
+  return (
+    <DataGrid
+      store={store}
+      labels={{
+        footerRange: '{from}–{to} of {total}',
+        footerRangeLong: 'Showing {from}–{to} of {total}',
+        footerRows: '{count} rows',
+        footerRowsOne: '{count} row',
+        footerSelected: '{count} selected',
+        footerPage: 'Page {page} of {total}',
+        footerPageUnknownTotal: 'Page {page}',
+        pageSize: '{count} / page',
+        pageSizeLabel: 'Rows per page',
+        paginationPrevious: 'Previous page',
+        paginationNext: 'Next page',
+      }}
+    >
+      <DataGrid.Footer />
+    </DataGrid>
+  );
+}
+```

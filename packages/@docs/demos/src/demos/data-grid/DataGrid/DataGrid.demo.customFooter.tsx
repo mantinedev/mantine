@@ -24,7 +24,7 @@ function Demo() {
   const total = store.table.getRowCount();
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} minHeight={196}>
       <DataGrid.Footer>
         <Text size="sm">
           Employees {pageIndex * pageSize + 1}–{Math.min((pageIndex + 1) * pageSize, total)} of{' '}
@@ -70,7 +70,7 @@ function Demo() {
   const total = store.table.getRowCount();
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} minHeight={196}>
       <DataGrid.Footer>
         <Text size="sm">
           Employees {pageIndex * pageSize + 1}–{Math.min((pageIndex + 1) * pageSize, total)} of{' '}

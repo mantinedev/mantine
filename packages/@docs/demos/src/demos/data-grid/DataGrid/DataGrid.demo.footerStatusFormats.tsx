@@ -35,7 +35,7 @@ function Demo() {
         value={statusFormat}
         onChange={(value) => setStatusFormat(value as DataGridFooterProps['statusFormat'])}
       />
-      <DataGrid store={store}>
+      <DataGrid store={store} minHeight={36 + Math.min(store.pagination.pageSize, employees.length) * 32}>
         <DataGrid.Footer statusFormat={statusFormat} />
       </DataGrid>
     </>
@@ -68,7 +68,10 @@ function Demo() {
         value={statusFormat}
         onChange={(value) => setStatusFormat(value as DataGridFooterProps['statusFormat'])}
       />
-      <DataGrid store={store}>
+      <DataGrid
+        store={store}
+        minHeight={36 + Math.min(store.pagination.pageSize, employees.length) * 32}
+      >
         <DataGrid.Footer statusFormat={statusFormat} />
       </DataGrid>
     </>

@@ -20,7 +20,7 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} minHeight={36 + Math.min(store.pagination.pageSize, employees.length) * 32}>
       <DataGrid.Footer />
     </DataGrid>
   );
@@ -41,7 +41,10 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store}>
+    <DataGrid
+      store={store}
+      minHeight={36 + Math.min(store.pagination.pageSize, employees.length) * 32}
+    >
       <DataGrid.Footer />
     </DataGrid>
   );

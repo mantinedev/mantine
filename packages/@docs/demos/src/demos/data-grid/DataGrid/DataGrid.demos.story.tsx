@@ -457,3 +457,13 @@ export const Demo_footerCompact = {
   name: '⭐ Demo: footerCompact',
   render: renderDemo(demos.footerCompact),
 };
+
+export const Demo_footerOnePage = {
+  name: '⭐ Demo: footerOnePage',
+  render: renderDemo(demos.footerOnePage),
+};
+
+export const Demo_footerPageSize = {
+  name: '⭐ Demo: footerPageSize',
+  render: renderDemo(demos.footerPageSize),
+};
