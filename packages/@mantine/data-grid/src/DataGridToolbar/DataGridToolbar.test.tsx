@@ -46,7 +46,7 @@ const toolbar = (container: HTMLElement) => container.querySelector('.mantine-Da
 
 describe('@mantine/data-grid/DataGridToolbar', () => {
   describe('zero-config toolbar', () => {
-    it('renders global filter, spacer, column visibility toggle and export button', () => {
+    it('renders the global filter before the column visibility toggle and export button', () => {
       const { container } = render(
         <Grid storeOptions={{ withGlobalFilter: true, withColumnVisibility: true }}>
           <DataGrid.Toolbar />
@@ -100,7 +100,7 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
   });
 
   describe('GlobalFilter', () => {
-    it('takes the control size from the store and renders a search icon', () => {
+    it('uses the store control size and renders a plain input by default', () => {
       const { container } = render(
         <Grid storeOptions={{ withGlobalFilter: true, size: 'lg' }}>
           <DataGrid.Toolbar>
@@ -110,7 +110,7 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
       );
       const wrapper = container.querySelector('.mantine-DataGrid-globalFilter')!;
       const input = wrapper.querySelector('input')!;
-      expect(wrapper.querySelector('.mantine-Input-section svg')).toBeInTheDocument();
+      expect(wrapper.querySelector('svg')).not.toBeInTheDocument();
       expect(
         (wrapper.querySelector('.mantine-Input-wrapper') as HTMLElement).style.getPropertyValue(
           '--input-height'

@@ -45,8 +45,7 @@ export const DataGridToolbar = factory<DataGridToolbarFactory>((props) => {
     >
       {children ?? (
         <>
-          {ctx.withGlobalFilter && <DataGridGlobalFilter />}
-          <div data-toolbar-spacer />
+          {ctx.withGlobalFilter ? <DataGridGlobalFilter /> : <div data-toolbar-spacer />}
           {ctx.withColumnVisibility && <DataGridColumnVisibilityToggle />}
           <DataGridExportButton />
         </>

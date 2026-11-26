@@ -10,7 +10,6 @@ import {
   useProps,
 } from '@mantine/core';
 import { useDataGridContext } from '../DataGrid.context';
-import { SearchIcon } from '../icons';
 import classes from '../DataGrid.module.css';
 
 export type DataGridGlobalFilterStylesNames = 'globalFilter';
@@ -44,7 +43,6 @@ export const DataGridGlobalFilter = factory<DataGridGlobalFilterFactory>((props)
     <Box {...ctx.getStyles('globalFilter', { className, classNames, style, styles })} {...others}>
       <TextInput
         size={ctx.store.controlSize}
-        leftSection={<SearchIcon />}
         {...textInputProps}
         value={(ctx.store.globalFilter as string) ?? ''}
         onChange={(event) => ctx.table.setGlobalFilter(event.currentTarget.value)}

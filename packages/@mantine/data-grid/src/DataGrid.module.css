@@ -463,7 +463,7 @@
 }
 
 .globalFilter {
-  flex: 0 1 rem(240px);
+  flex: 1 1 rem(240px);
   min-width: 0;
 }
 
