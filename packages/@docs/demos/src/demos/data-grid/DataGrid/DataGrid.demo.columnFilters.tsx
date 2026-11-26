@@ -2,11 +2,13 @@ import { Badge, Button, Group, Popover, Select, Stack, TextInput } from '@mantin
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { Badge, Button, Group, Popover, Select, Stack, TextInput } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 function Demo() {
   const store = useDataGrid({
@@ -24,7 +26,7 @@ function Demo() {
   const activeCount = store.getColumnFilters().length;
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Popover position="bottom-start" shadow="md">
           <Popover.Target>
@@ -95,7 +97,7 @@ function Demo() {
   const activeCount = store.getColumnFilters().length;
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Popover position="bottom-start" shadow="md">
           <Popover.Target>
@@ -161,5 +163,6 @@ export const columnFilters: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

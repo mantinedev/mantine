@@ -3,12 +3,14 @@ import { ColumnFiltersState, PaginationState, SortingState } from '@tanstack/rea
 import { Select, TextInput } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ColumnFiltersState, PaginationState, SortingState } from '@tanstack/react-table';
 import { Select, TextInput } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 interface ServerRow {
   id: string;
@@ -123,7 +125,7 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store} loading={loading} loadingVariant="bar">
+    <DataGrid store={store} loading={loading} loadingVariant="bar" {...(!loading && getFilterEmptyStateProps(store))}>
       <DataGrid.Toolbar>
         <TextInput
           size={store.getControlSize()}
@@ -282,7 +284,12 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store} loading={loading} loadingVariant="bar">
+    <DataGrid
+      store={store}
+      loading={loading}
+      loadingVariant="bar"
+      {...(!loading && getFilterEmptyStateProps(store))}
+    >
       <DataGrid.Toolbar>
         <TextInput
           size={store.getControlSize()}
@@ -307,5 +314,5 @@ function Demo() {
 export const fullServerSide: MantineDemo = {
   type: 'code',
   component: Demo,
-  code,
+  code: [{ code, language: 'tsx', fileName: 'Demo.tsx' }, filterEmptyStateFile],
 };

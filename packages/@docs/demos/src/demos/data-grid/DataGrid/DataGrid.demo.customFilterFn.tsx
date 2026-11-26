@@ -2,6 +2,7 @@ import { TextInput } from '@mantine/core';
 import { DataGrid, DataGridFilterFn, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const exactMatchFilter: DataGridFilterFn = (row, columnId, filterValue) => {
   if (!filterValue) {
@@ -15,6 +16,7 @@ const code = `
 import { TextInput } from '@mantine/core';
 import { DataGrid, DataGridFilterFn, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 const exactMatchFilter: DataGridFilterFn = (row, columnId, filterValue) => {
   if (!filterValue) {
@@ -43,7 +45,7 @@ function Demo() {
         onChange={(event) => store.setColumnFilter('department', event.currentTarget.value)}
         mb="md"
       />
-      <DataGrid store={store} />
+      <DataGrid store={store} {...getFilterEmptyStateProps(store)} />
     </>
   );
 }
@@ -68,7 +70,7 @@ function Demo() {
         onChange={(event) => store.setColumnFilter('department', event.currentTarget.value)}
         mb="md"
       />
-      <DataGrid store={store} />
+      <DataGrid store={store} {...getFilterEmptyStateProps(store)} />
     </>
   );
 }
@@ -79,5 +81,6 @@ export const customFilterFn: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

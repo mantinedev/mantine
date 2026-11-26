@@ -2,11 +2,13 @@ import { Button, Group, NumberInput, Select, Text } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { Button, Group, NumberInput, Select, Text } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 function Demo() {
   const store = useDataGrid({
@@ -30,15 +32,7 @@ function Demo() {
   const range = (store.getColumnFilterValue('salary') as [number?, number?]) ?? [];
 
   return (
-    <DataGrid
-      store={store}
-      styles={store.table.getRowModel().rows.length === 0 ? { thead: { display: 'none' } } : undefined}
-      emptyState={
-        <Text ta="center" py="xl" c="dimmed" role="status">
-          No employees match these filters.
-        </Text>
-      }
-    >
+    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Select
           size={store.getControlSize()}
@@ -117,17 +111,7 @@ function Demo() {
   const range = (store.getColumnFilterValue('salary') as [number?, number?]) ?? [];
 
   return (
-    <DataGrid
-      store={store}
-      styles={
-        store.table.getRowModel().rows.length === 0 ? { thead: { display: 'none' } } : undefined
-      }
-      emptyState={
-        <Text ta="center" py="xl" c="dimmed" role="status">
-          No employees match these filters.
-        </Text>
-      }
-    >
+    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Select
           size={store.getControlSize()}
@@ -189,5 +173,6 @@ export const facetedFilters: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

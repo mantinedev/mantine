@@ -10,6 +10,7 @@ import {
 } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { useState } from 'react';
@@ -23,6 +24,7 @@ import {
   useDataGrid,
 } from '@mantine/data-grid';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 const stringOperatorOptions = stringOperators.map(({ value, label }) => ({ value, label }));
 const numberOperatorOptions = numberOperators.map(({ value, label }) => ({ value, label }));
@@ -66,7 +68,7 @@ function Demo() {
   };
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Group gap={4} wrap="nowrap">
           <Select
@@ -163,7 +165,7 @@ function Demo() {
   };
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Group gap={4} wrap="nowrap">
           <Select
@@ -223,5 +225,6 @@ export const operatorFilters: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

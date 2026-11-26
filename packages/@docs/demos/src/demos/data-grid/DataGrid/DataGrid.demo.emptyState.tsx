@@ -39,7 +39,7 @@ function Demo() {
         emptyState={({ isFiltered, rowCount }) => (
           <Stack align="center" gap="xs" py="xl">
             <Text fw={500}>{isFiltered ? 'No employees match your search' : 'No employees yet'}</Text>
-            <Text size="sm" c="dimmed">
+            <Text inherit>
               {isFiltered
                 ? \`Nothing matched in \${rowCount} employees\`
                 : 'Add an employee to get started'}
@@ -92,7 +92,7 @@ function Demo() {
             <Text fw={500}>
               {isFiltered ? 'No employees match your search' : 'No employees yet'}
             </Text>
-            <Text size="sm" c="dimmed">
+            <Text inherit>
               {isFiltered
                 ? `Nothing matched in ${rowCount} employees`
                 : 'Add an employee to get started'}

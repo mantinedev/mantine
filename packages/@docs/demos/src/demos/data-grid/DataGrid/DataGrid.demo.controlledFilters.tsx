@@ -4,6 +4,7 @@ import { Code, Text, TextInput } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import { ColumnFiltersState } from '@tanstack/react-table';
 import { Code, Text, TextInput } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 function Demo() {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -39,7 +41,7 @@ function Demo() {
       <Text mb="md">
         Active filters: <Code>{JSON.stringify(columnFilters)}</Code>
       </Text>
-      <DataGrid store={store} />
+      <DataGrid store={store} {...getFilterEmptyStateProps(store)} />
     </>
   );
 }
@@ -72,7 +74,7 @@ function Demo() {
       <Text mb="md">
         Active filters: <Code>{JSON.stringify(columnFilters)}</Code>
       </Text>
-      <DataGrid store={store} />
+      <DataGrid store={store} {...getFilterEmptyStateProps(store)} />
     </>
   );
 }
@@ -83,5 +85,6 @@ export const controlledFilters: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

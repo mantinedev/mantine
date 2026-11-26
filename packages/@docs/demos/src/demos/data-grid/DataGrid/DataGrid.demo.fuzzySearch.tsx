@@ -2,11 +2,13 @@ import { TextInput } from '@mantine/core';
 import { DataGrid, fuzzyFilter, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { DataGrid, fuzzyFilter, useDataGrid } from '@mantine/data-grid';
 import { TextInput } from '@mantine/core';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 function Demo() {
   const store = useDataGrid({
@@ -30,7 +32,7 @@ function Demo() {
         onChange={(event) => store.setGlobalFilter(event.currentTarget.value)}
         mb="md"
       />
-      <DataGrid store={store} />
+      <DataGrid store={store} {...getFilterEmptyStateProps(store, 'No employees match your search.')} />
     </>
   );
 }
@@ -58,7 +60,10 @@ function Demo() {
         onChange={(event) => store.setGlobalFilter(event.currentTarget.value)}
         mb="md"
       />
-      <DataGrid store={store} />
+      <DataGrid
+        store={store}
+        {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+      />
     </>
   );
 }
@@ -69,5 +74,6 @@ export const fuzzySearch: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

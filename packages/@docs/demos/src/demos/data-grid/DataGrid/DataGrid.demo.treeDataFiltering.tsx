@@ -1,5 +1,6 @@
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 interface FileItem {
   id: string;
@@ -104,6 +105,7 @@ export const data: FileItem[] = [
 const code = `
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { data } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 function Demo() {
   const store = useDataGrid({
@@ -127,7 +129,7 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store}>
+    <DataGrid store={store} {...getFilterEmptyStateProps(store, 'No files or folders match your search.')}>
       <DataGrid.Toolbar />
     </DataGrid>
   );
@@ -156,7 +158,10 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store}>
+    <DataGrid
+      store={store}
+      {...getFilterEmptyStateProps(store, 'No files or folders match your search.')}
+    >
       <DataGrid.Toolbar />
     </DataGrid>
   );
@@ -168,5 +173,6 @@ export const treeDataFiltering: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };
