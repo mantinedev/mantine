@@ -73,6 +73,7 @@ function Demo() {
             size={store.getControlSize()}
             w={130}
             allowDeselect={false}
+            checkIconPosition="right"
             data={stringOperatorOptions}
             value={nameOperator}
             onChange={(operator) => {
@@ -95,6 +96,7 @@ function Demo() {
             size={store.getControlSize()}
             w={72}
             allowDeselect={false}
+            checkIconPosition="right"
             data={numberOperatorOptions}
             value={salaryOperator}
             onChange={(operator) => {
@@ -168,6 +170,7 @@ function Demo() {
             size={store.getControlSize()}
             w={130}
             allowDeselect={false}
+            checkIconPosition="right"
             data={stringOperatorOptions}
             value={nameOperator}
             onChange={(operator) => {
@@ -190,6 +193,7 @@ function Demo() {
             size={store.getControlSize()}
             w={72}
             allowDeselect={false}
+            checkIconPosition="right"
             data={numberOperatorOptions}
             value={salaryOperator}
             onChange={(operator) => {
