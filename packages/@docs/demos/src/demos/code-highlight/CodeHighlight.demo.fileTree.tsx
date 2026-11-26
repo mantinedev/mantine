@@ -14,6 +14,7 @@ function Demo() {
       code={fileTreeCode}
       getFileIcon={getFileIcon}
       getFolderIcon={getFolderIcon}
+      treeWidth={260}
       radius="md"
       withBorder
     />
@@ -78,6 +79,7 @@ function Demo() {
       code={fileTreeCode}
       getFileIcon={getFileIcon}
       getFolderIcon={getFolderIcon}
+      treeWidth={260}
       radius="md"
       withBorder
     />
