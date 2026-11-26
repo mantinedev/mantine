@@ -7,24 +7,15 @@ const dataGridApi = {
 };
 
 export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
-  GettingStartedDataGrid: {
+  DataGrid: {
     ...dataGridApi,
     title: 'Getting started',
-    description: 'Install @mantine/data-grid and render your first grid',
+    description: 'Install @mantine/data-grid and explore its features',
     package: '@mantine/data-grid',
     license: 'MIT',
     slug: '/data-grid/getting-started',
     docs: 'data-grid/getting-started.mdx',
-    hideInSearch: true,
-  },
-
-  DataGrid: {
-    ...dataGridApi,
-    title: 'DataGrid',
-    package: '@mantine/data-grid',
-    slug: '/data-grid/data-grid',
-    description: 'Fully-featured data grid with sorting, filtering, pagination, and more',
-    docs: 'data-grid/data-grid.mdx',
+    searchTags: 'data grid',
   },
 
   DataGridSorting: {

@@ -567,7 +567,6 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
     category: 'Data grid',
     preserveOrder: true,
     pages: [
-      MDX_DATA.GettingStartedDataGrid,
       MDX_DATA.DataGrid,
       MDX_DATA.DataGridSorting,
       MDX_DATA.DataGridFiltering,
