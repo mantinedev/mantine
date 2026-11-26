@@ -4,183 +4,64 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DataGridFiltering);
 
-## Overview
+## Column filters
 
-DataGrid manages the filter state but does not render filter inputs. Build the filter UI
-with `@mantine/core` components and connect it to the store:
-
-```ts
-interface DataGridStore<TData extends RowData = any> {
-  /** Active column filters, each with an id and value. */
-  columnFilters: ColumnFiltersState;
-
-  /** Set one filter. Pass undefined, null or '' to remove it. */
-  setColumnFilter: (columnId: string, value: unknown) => void;
-  getColumnFilterValue: (columnId: string) => unknown;
-
-  /** Replace all column filters, or update them from the previous state. */
-  setColumnFilters: (updater: Updater<ColumnFiltersState>) => void;
-  resetColumnFilters: () => void;
-
-  /** Distinct column values. Requires withFaceting. */
-  getFacetedUniqueValues: (columnId: string) => DataGridFacetedValue[];
-
-  /** Numeric column range. Requires withFaceting. */
-  getFacetedMinMaxValues: (columnId: string) => [number, number] | undefined;
-
-  /** Global search value and setter. */
-  globalFilter: any;
-  setGlobalFilter: (value: any) => void;
-}
-```
-
-Column filtering is enabled automatically when any column has `enableColumnFilter: true` or
-`filterFn`. Set `withFiltering: true` to enable it for all columns.
-
-Rows are filtered with `filterFn` of the column. It is the name of a built-in TanStack Table
-filter function, for example `includesString` or `inNumberRange`, or your own function.
-
-Set `minHeight` on `DataGrid` to reserve space when few rows match. The grid still grows when more rows match.
-
-## Global search
-
-Pass `withGlobalFilter` to `useDataGrid` to enable search across all columns.
-`DataGrid.GlobalFilter` renders the search input, `DataGrid.Toolbar` without children includes it.
-To use your own input, connect it with `store.getGlobalFilter()` and `store.setGlobalFilter()`:
-
-<Demo data={DataGridDemos.globalFilter} />
-
-## Filters popover
-
-A **Filters** button in the toolbar opens a popover with one control per filterable column.
-Controls read values with `getColumnFilterValue` and write them with `setColumnFilter`:
+Set `filterFn` on a column to choose how it matches rows. A row must match every active column filter.
+Use `store.setColumnFilter` to set a value, or pass `undefined` to remove that filter:
 
 <Demo data={DataGridDemos.columnFilters} />
 
 ## Faceted filters
 
-Pass `withFaceting: true` to `useDataGrid` to get unique values and numeric ranges of columns
-from the data:
-
-- `getFacetedUniqueValues(columnId)` returns `{ value, label }[]` that can be passed as `data` to `Select` or `MultiSelect`
-- `getFacetedMinMaxValues(columnId)` returns `[min, max]` for `RangeSlider` or number inputs
-
-Use the matching `filterFn`: `equals` for a single value, `arrIncludesSome` for multiple values
-and `inNumberRange` for a range:
+Set `withFaceting: true` to derive filter choices from rows that match the other column filters.
+`getFacetedUniqueValues` returns the distinct choices for a column. `getFacetedMinMaxValues` returns its numeric range:
 
 <Demo data={DataGridDemos.facetedFilters} />
 
 ## Operator filters
 
-`stringOperators`, `numberOperators` and `booleanOperators` are sets of filter operators:
-contains, equals, starts with, is empty, greater than, etc. Set
-`filterFn: createOperatorFilterFn(stringOperators)` on the column and use an
-`{ operator, value }` object as its filter value. To define your own operators,
-pass an array of `FilterOperator` objects to `createOperatorFilterFn`:
+Use `createOperatorFilterFn` to let users choose the comparison for a column. Pass the selected comparison and its operand to `setColumnFilter` as `{ operator, value }`.
+DataGrid provides operators for strings, numbers and booleans, or you can supply your own:
 
 <Demo data={DataGridDemos.operatorFilters} />
 
-## Filter chips
-
-Use `Chip.Group` to filter a column by several values at once. Clear the column filter when the last chip is deselected:
-
-<Demo data={DataGridDemos.filterChips} />
-
-## Controlled filters
-
-Pass `columnFilters` and `onColumnFiltersChange` to `useDataGrid` to control filter state.
-The state is an array of `{ id, value }` objects:
-
-<Demo data={DataGridDemos.controlledFilters} />
-
 ## Custom filter functions
 
-Set `filterFn` on a column definition to a function that receives the row, column id and
-filter value and returns `true` if the row should be included:
+Pass a function to `filterFn` to define what counts as a match. This example keeps a row if its department matches any of the selected values:
 
 <Demo data={DataGridDemos.customFilterFn} />
 
-## Disable filtering per column
+## Global search
 
-Set `enableColumnFilter: false` on a column definition to disable filtering of that column:
-
-```tsx
-const store = useDataGrid({
-  data,
-  withFiltering: true,
-  columns: [
-    { accessorKey: 'id', header: 'ID', enableColumnFilter: false },
-    { accessorKey: 'name', header: 'Name' },
-    { accessorKey: 'email', header: 'Email' },
-  ],
-});
-```
-
-## Global filter column exclusion
-
-Set `enableGlobalFilter: false` on a column definition to exclude the column from the global search:
+Set `withGlobalFilter: true` to search across columns with `DataGrid.GlobalFilter`.
+Set `enableGlobalFilter: false` on a column to exclude it from the search:
 
 <Demo data={DataGridDemos.globalFilterExclude} />
 
 ## Fuzzy search
 
-Pass `fuzzyFilter` exported from `@mantine/data-grid` as `globalFilterFn` to `useDataGrid`
-for typo-tolerant global search. Use `fuzzySort` to sort rows by their match rank:
+Set `globalFilterFn: fuzzyFilter` to match letters in order even when they are not next to each other.
+For example, `engnr` matches `Engineering`:
 
 <Demo data={DataGridDemos.fuzzySearch} />
 
-## Debounced and server-side filtering
+## Controlled filters
 
-For server-side filtering, set `manualFiltering: true`, keep the filter state controlled and
-debounce it with `useDebouncedValue` before sending a request:
+Pass `columnFilters` and `onColumnFiltersChange` to keep the active filters in React state.
+Each entry contains a column id and its filter value:
 
 ```tsx
-import { useState } from 'react';
-import { ColumnFiltersState } from '@tanstack/react-table';
-import { TextInput } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
+const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
+  { id: 'status', value: 'active' },
+]);
 
-function Demo() {
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [debouncedFilters] = useDebouncedValue(columnFilters, 300);
-
-  // Use debouncedFilters in your data fetching logic
-  const data = useQuery(['employees', debouncedFilters], () =>
-    fetchEmployees(debouncedFilters)
-  );
-
-  const store = useDataGrid({
-    data: data ?? [],
-    columns: [
-      { accessorKey: 'firstName', header: 'First Name' },
-      { accessorKey: 'lastName', header: 'Last Name' },
-      { accessorKey: 'department', header: 'Department' },
-    ],
-    withFiltering: true,
-    manualFiltering: true,
-    columnFilters,
-    onColumnFiltersChange: setColumnFilters,
-  });
-
-  return (
-    <DataGrid store={store}>
-      <DataGrid.Toolbar>
-        <TextInput
-          size={store.getControlSize()}
-          placeholder="First name"
-          value={(store.getColumnFilterValue('firstName') as string) ?? ''}
-          onChange={(event) => store.setColumnFilter('firstName', event.currentTarget.value)}
-        />
-      </DataGrid.Toolbar>
-    </DataGrid>
-  );
-}
+const store = useDataGrid({
+  data,
+  columns,
+  withFiltering: true,
+  columnFilters,
+  onColumnFiltersChange: setColumnFilters,
+});
 ```
 
-See the [Server-side](/data-grid/server-side) page for a complete example.
-
-## Empty results
-
-When all rows are filtered out, `emptyState` is displayed. Use `isFiltered` from its payload
-to offer a "Clear filters" action, see [States](/data-grid/states).
+For [server-side filtering](/data-grid/server-side#server-side-filtering), set `manualFiltering: true` and pass the rows returned by your API.

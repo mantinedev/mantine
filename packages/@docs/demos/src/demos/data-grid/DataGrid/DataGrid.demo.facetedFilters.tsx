@@ -1,11 +1,11 @@
-import { Button, Group, NumberInput, Select, Text } from '@mantine/core';
+import { NumberInput, Select } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
 import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
-import { Button, Group, NumberInput, Select, Text } from '@mantine/core';
+import { NumberInput, Select } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
 import { getFilterEmptyStateProps } from './filter-empty-state';
@@ -15,74 +15,32 @@ function Demo() {
     data: employees,
     columns: [
       { accessorKey: 'firstName', header: 'First Name' },
-      { accessorKey: 'lastName', header: 'Last Name' },
       { accessorKey: 'department', header: 'Department', filterFn: 'equals' },
-      { accessorKey: 'status', header: 'Status', filterFn: 'equals' },
-      {
-        accessorKey: 'salary',
-        header: 'Salary',
-        filterFn: 'inNumberRange',
-        meta: { align: 'end' },
-      },
+      { accessorKey: 'salary', header: 'Salary', filterFn: 'inNumberRange' },
     ],
     withFaceting: true,
   });
 
   const bounds = store.getFacetedMinMaxValues('salary');
-  const range = (store.getColumnFilterValue('salary') as [number?, number?]) ?? [];
+  const range = store.getColumnFilterValue('salary') as [number, undefined] | undefined;
 
   return (
     <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Select
-          size={store.getControlSize()}
-          placeholder="Department"
+          label="Department"
+          placeholder="Any department"
           clearable
           data={store.getFacetedUniqueValues('department')}
           value={(store.getColumnFilterValue('department') as string) ?? null}
           onChange={(value) => store.setColumnFilter('department', value)}
         />
-        <Select
-          size={store.getControlSize()}
-          placeholder="Status"
-          clearable
-          data={store.getFacetedUniqueValues('status')}
-          value={(store.getColumnFilterValue('status') as string) ?? null}
-          onChange={(value) => store.setColumnFilter('status', value)}
+        <NumberInput
+          label="Minimum salary"
+          placeholder={bounds?.join(' – ')}
+          value={range?.[0] ?? ''}
+          onChange={(value) => store.setColumnFilter('salary', typeof value === 'number' ? [value, undefined] : undefined)}
         />
-        <Group gap="xs">
-          <Text size="xs" c="dimmed">
-            Salary
-          </Text>
-          {['Min', 'Max'].map((label, index) => (
-            <NumberInput
-              key={label}
-              aria-label={\`\${label} salary\`}
-              placeholder={bounds ? \`\${label} $\${bounds[index].toLocaleString()}\` : label}
-              size={store.getControlSize()}
-              w={112}
-              hideControls
-              allowNegative={false}
-              allowDecimal={false}
-              prefix="$"
-              thousandSeparator=","
-              value={range[index] ?? ''}
-              onChange={(value) => {
-                const next = [...range];
-                next[index] = typeof value === 'number' ? value : undefined;
-                store.setColumnFilter('salary', next);
-              }}
-            />
-          ))}
-        </Group>
-        <Button
-          size={store.getControlSize()}
-          variant="default"
-          disabled={store.getColumnFilters().length === 0}
-          onClick={() => store.resetColumnFilters()}
-        >
-          Reset
-        </Button>
       </DataGrid.Toolbar>
     </DataGrid>
   );
@@ -94,74 +52,37 @@ function Demo() {
     data: employees,
     columns: [
       { accessorKey: 'firstName', header: 'First Name' },
-      { accessorKey: 'lastName', header: 'Last Name' },
       { accessorKey: 'department', header: 'Department', filterFn: 'equals' },
-      { accessorKey: 'status', header: 'Status', filterFn: 'equals' },
-      {
-        accessorKey: 'salary',
-        header: 'Salary',
-        filterFn: 'inNumberRange',
-        meta: { align: 'end' },
-      },
+      { accessorKey: 'salary', header: 'Salary', filterFn: 'inNumberRange' },
     ],
     withFaceting: true,
   });
 
   const bounds = store.getFacetedMinMaxValues('salary');
-  const range = (store.getColumnFilterValue('salary') as [number?, number?]) ?? [];
+  const range = store.getColumnFilterValue('salary') as [number, undefined] | undefined;
 
   return (
     <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <Select
-          size={store.getControlSize()}
-          placeholder="Department"
+          label="Department"
+          placeholder="Any department"
           clearable
           data={store.getFacetedUniqueValues('department')}
           value={(store.getColumnFilterValue('department') as string) ?? null}
           onChange={(value) => store.setColumnFilter('department', value)}
         />
-        <Select
-          size={store.getControlSize()}
-          placeholder="Status"
-          clearable
-          data={store.getFacetedUniqueValues('status')}
-          value={(store.getColumnFilterValue('status') as string) ?? null}
-          onChange={(value) => store.setColumnFilter('status', value)}
+        <NumberInput
+          label="Minimum salary"
+          placeholder={bounds?.join(' – ')}
+          value={range?.[0] ?? ''}
+          onChange={(value) =>
+            store.setColumnFilter(
+              'salary',
+              typeof value === 'number' ? [value, undefined] : undefined
+            )
+          }
         />
-        <Group gap="xs">
-          <Text size="xs" c="dimmed">
-            Salary
-          </Text>
-          {['Min', 'Max'].map((label, index) => (
-            <NumberInput
-              key={label}
-              aria-label={`${label} salary`}
-              placeholder={bounds ? `${label} $${bounds[index].toLocaleString()}` : label}
-              size={store.getControlSize()}
-              w={112}
-              hideControls
-              allowNegative={false}
-              allowDecimal={false}
-              prefix="$"
-              thousandSeparator=","
-              value={range[index] ?? ''}
-              onChange={(value) => {
-                const next = [...range];
-                next[index] = typeof value === 'number' ? value : undefined;
-                store.setColumnFilter('salary', next);
-              }}
-            />
-          ))}
-        </Group>
-        <Button
-          size={store.getControlSize()}
-          variant="default"
-          disabled={store.getColumnFilters().length === 0}
-          onClick={() => store.resetColumnFilters()}
-        >
-          Reset
-        </Button>
       </DataGrid.Toolbar>
     </DataGrid>
   );

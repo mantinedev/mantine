@@ -1,4 +1,3 @@
-import { TextInput } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
@@ -6,7 +5,6 @@ import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-
 
 const code = `
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
-import { TextInput } from '@mantine/core';
 import { employees } from './data';
 import { getFilterEmptyStateProps } from './filter-empty-state';
 
@@ -33,19 +31,15 @@ function Demo() {
   });
 
   return (
-    <>
-      <TextInput
-        placeholder="Search..."
-        value={store.getGlobalFilter() ?? ''}
-        onChange={(event) => store.setGlobalFilter(event.currentTarget.value)}
-        mb="md"
-      />
-      <DataGrid
-        store={store}
-        minHeight={96}
-        {...getFilterEmptyStateProps(store, 'No employees match your search.')}
-      />
-    </>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+    >
+      <DataGrid.Toolbar>
+        <DataGrid.GlobalFilter />
+      </DataGrid.Toolbar>
+    </DataGrid>
   );
 }
 `;
@@ -73,19 +67,15 @@ function Demo() {
   });
 
   return (
-    <>
-      <TextInput
-        placeholder="Search..."
-        value={store.getGlobalFilter() ?? ''}
-        onChange={(event) => store.setGlobalFilter(event.currentTarget.value)}
-        mb="md"
-      />
-      <DataGrid
-        store={store}
-        minHeight={96}
-        {...getFilterEmptyStateProps(store, 'No employees match your search.')}
-      />
-    </>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+    >
+      <DataGrid.Toolbar>
+        <DataGrid.GlobalFilter />
+      </DataGrid.Toolbar>
+    </DataGrid>
   );
 }
 

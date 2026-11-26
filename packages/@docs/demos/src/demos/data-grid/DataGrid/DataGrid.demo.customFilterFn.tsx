@@ -1,30 +1,14 @@
-import { TextInput } from '@mantine/core';
-import { DataGrid, DataGridFilterFn, useDataGrid } from '@mantine/data-grid';
+import { MultiSelect } from '@mantine/core';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
 import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
-const exactMatchFilter: DataGridFilterFn = (row, columnId, filterValue) => {
-  if (!filterValue) {
-    return true;
-  }
-  const cellValue = String(row.getValue(columnId));
-  return cellValue === filterValue;
-};
-
 const code = `
-import { TextInput } from '@mantine/core';
-import { DataGrid, DataGridFilterFn, useDataGrid } from '@mantine/data-grid';
+import { MultiSelect } from '@mantine/core';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
 import { getFilterEmptyStateProps } from './filter-empty-state';
-
-const exactMatchFilter: DataGridFilterFn = (row, columnId, filterValue) => {
-  if (!filterValue) {
-    return true;
-  }
-  const cellValue = String(row.getValue(columnId));
-  return cellValue === filterValue;
-};
 
 function Demo() {
   const store = useDataGrid({
@@ -32,21 +16,27 @@ function Demo() {
     columns: [
       { accessorKey: 'firstName', header: 'First Name' },
       { accessorKey: 'lastName', header: 'Last Name' },
-      { accessorKey: 'department', header: 'Department (exact match)', filterFn: exactMatchFilter },
-      { accessorKey: 'salary', header: 'Salary' },
+      {
+        accessorKey: 'department',
+        header: 'Department',
+        filterFn: (row, id, values: string[]) => values.includes(row.getValue(id)),
+      },
     ],
+    withFaceting: true,
   });
 
   return (
-    <>
-      <TextInput
-        placeholder="Department, exact match (e.g. Engineering)"
-        value={(store.getColumnFilterValue('department') as string) ?? ''}
-        onChange={(event) => store.setColumnFilter('department', event.currentTarget.value)}
-        mb="md"
-      />
-      <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)} />
-    </>
+    <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
+      <DataGrid.Toolbar>
+        <MultiSelect
+          label="Departments"
+          placeholder="Select departments"
+          data={store.getFacetedUniqueValues('department')}
+          value={(store.getColumnFilterValue('department') as string[]) ?? []}
+          onChange={(values) => store.setColumnFilter('department', values.length ? values : undefined)}
+        />
+      </DataGrid.Toolbar>
+    </DataGrid>
   );
 }
 `;
@@ -57,21 +47,29 @@ function Demo() {
     columns: [
       { accessorKey: 'firstName', header: 'First Name' },
       { accessorKey: 'lastName', header: 'Last Name' },
-      { accessorKey: 'department', header: 'Department (exact match)', filterFn: exactMatchFilter },
-      { accessorKey: 'salary', header: 'Salary' },
+      {
+        accessorKey: 'department',
+        header: 'Department',
+        filterFn: (row, id, values: string[]) => values.includes(row.getValue(id)),
+      },
     ],
+    withFaceting: true,
   });
 
   return (
-    <>
-      <TextInput
-        placeholder="Department, exact match (e.g. Engineering)"
-        value={(store.getColumnFilterValue('department') as string) ?? ''}
-        onChange={(event) => store.setColumnFilter('department', event.currentTarget.value)}
-        mb="md"
-      />
-      <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)} />
-    </>
+    <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
+      <DataGrid.Toolbar>
+        <MultiSelect
+          label="Departments"
+          placeholder="Select departments"
+          data={store.getFacetedUniqueValues('department')}
+          value={(store.getColumnFilterValue('department') as string[]) ?? []}
+          onChange={(values) =>
+            store.setColumnFilter('department', values.length ? values : undefined)
+          }
+        />
+      </DataGrid.Toolbar>
+    </DataGrid>
   );
 }
 
