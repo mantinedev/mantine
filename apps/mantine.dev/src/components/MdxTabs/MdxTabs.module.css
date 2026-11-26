@@ -132,5 +132,9 @@
 .panel {
   &:focus {
     outline: none;
+
+    :where(input, textarea) {
+      caret-color: transparent;
+    }
   }
 }
