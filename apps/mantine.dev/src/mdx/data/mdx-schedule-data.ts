@@ -8,7 +8,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/schedule/getting-started',
     docs: 'schedule/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Schedule',
   },
 
   DayView: {

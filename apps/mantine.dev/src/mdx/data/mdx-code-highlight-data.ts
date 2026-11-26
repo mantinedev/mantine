@@ -8,7 +8,7 @@ export const MDX_CODE_HIGHLIGHT_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/code-highlight/getting-started',
     docs: 'code-highlight/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Code Highlight',
   },
 
   CodeHighlight: {

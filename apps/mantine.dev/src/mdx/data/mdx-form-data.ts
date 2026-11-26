@@ -2,9 +2,10 @@ import { Frontmatter } from '@/types';
 
 export const MDX_FORM_DATA: Record<string, Frontmatter> = {
   FormPackage: {
-    title: 'Get started',
+    title: 'Getting started',
+    package: '@mantine/form',
     slug: '/form/package',
-    hideInSearch: true,
+    searchPrefix: 'Form',
     hideHeader: true,
   },
 

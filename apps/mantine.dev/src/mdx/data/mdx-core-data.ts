@@ -2,9 +2,10 @@ import { Frontmatter } from '@/types';
 
 export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   CorePackage: {
-    title: 'Get started',
+    title: 'Getting started',
+    package: '@mantine/core',
     slug: '/core/package',
-    hideInSearch: true,
+    searchPrefix: 'Core',
     hideHeader: true,
   },
 

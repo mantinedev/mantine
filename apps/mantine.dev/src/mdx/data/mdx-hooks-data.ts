@@ -15,9 +15,10 @@ function hDocs(hook: string, description: string): Frontmatter {
 
 export const MDX_HOOKS_DATA: Record<string, Frontmatter> = {
   HooksPackage: {
-    title: 'Get started',
+    title: 'Getting started',
+    package: '@mantine/hooks',
     slug: '/hooks/package',
-    hideInSearch: true,
+    searchPrefix: 'Hooks',
     hideHeader: true,
   },
 

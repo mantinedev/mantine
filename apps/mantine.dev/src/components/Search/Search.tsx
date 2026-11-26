@@ -18,7 +18,7 @@ export function Search() {
     label: getSearchTitle(page),
     description:
       page.search || page.description || (page.date ? `Released ${page.date}` : undefined),
-    keywords: page.searchTags,
+    keywords: page.searchTags?.split(',').map((tag) => tag.trim()),
     onClick: () => router.push(page.slug),
   }));
 

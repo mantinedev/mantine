@@ -591,7 +591,10 @@ class MantineLLMCompiler {
         const importName = resolveImportName({
           title: metadata?.title,
           mdxKey: componentName,
-          isLandingPage: Boolean(metadata?.hideInSearch),
+          isLandingPage:
+            Boolean(metadata?.hideInSearch) ||
+            componentName.startsWith('GettingStarted') ||
+            componentName.endsWith('Package'),
         });
 
         if (importName) {

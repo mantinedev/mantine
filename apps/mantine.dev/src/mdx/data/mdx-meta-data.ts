@@ -19,6 +19,7 @@ export const MDX_META_DATA: Record<string, Frontmatter> = {
 
   GettingStarted: {
     title: 'Getting started',
+    searchPrefix: 'Mantine',
     search: 'Getting started with Mantine',
     slug: '/getting-started',
     hideSiblings: true,

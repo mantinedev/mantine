@@ -15,7 +15,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/data-grid/getting-started',
     docs: 'data-grid/getting-started.mdx',
-    searchTags: 'data grid',
+    searchTags: 'data grid, DataGrid',
   },
 
   DataGridSorting: {
