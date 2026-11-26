@@ -1,7 +1,14 @@
 import { Frontmatter } from '@/types';
 
+const dataGridApi = {
+  props: ['DataGrid'],
+  styles: ['DataGrid'],
+  source: '@mantine/data-grid/src/DataGrid.tsx',
+};
+
 export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   GettingStartedDataGrid: {
+    ...dataGridApi,
     title: 'Getting started',
     description: 'Install @mantine/data-grid and render your first grid',
     package: '@mantine/data-grid',
@@ -12,17 +19,16 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGrid: {
+    ...dataGridApi,
     title: 'DataGrid',
     package: '@mantine/data-grid',
     slug: '/data-grid/data-grid',
     description: 'Fully-featured data grid with sorting, filtering, pagination, and more',
-    props: ['DataGrid'],
-    styles: ['DataGrid'],
-    source: '@mantine/data-grid/src/DataGrid.tsx',
     docs: 'data-grid/data-grid.mdx',
   },
 
   DataGridSorting: {
+    ...dataGridApi,
     title: 'Sorting',
     package: '@mantine/data-grid',
     slug: '/data-grid/sorting',
@@ -31,6 +37,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridFiltering: {
+    ...dataGridApi,
     title: 'Filtering',
     package: '@mantine/data-grid',
     slug: '/data-grid/filtering',
@@ -39,6 +46,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridPagination: {
+    ...dataGridApi,
     title: 'Pagination',
     package: '@mantine/data-grid',
     slug: '/data-grid/pagination',
@@ -47,6 +55,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridColumnFeatures: {
+    ...dataGridApi,
     title: 'Column features',
     package: '@mantine/data-grid',
     slug: '/data-grid/column-features',
@@ -55,6 +64,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridColumnSizing: {
+    ...dataGridApi,
     title: 'Column sizing',
     package: '@mantine/data-grid',
     slug: '/data-grid/column-sizing',
@@ -63,6 +73,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridColumnVisibility: {
+    ...dataGridApi,
     title: 'Column visibility',
     package: '@mantine/data-grid',
     slug: '/data-grid/column-visibility',
@@ -71,6 +82,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridPinning: {
+    ...dataGridApi,
     title: 'Pinning',
     package: '@mantine/data-grid',
     slug: '/data-grid/pinning',
@@ -79,6 +91,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridRowFeatures: {
+    ...dataGridApi,
     title: 'Row features',
     package: '@mantine/data-grid',
     slug: '/data-grid/row-features',
@@ -87,6 +100,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridVirtualization: {
+    ...dataGridApi,
     title: 'Virtualization',
     package: '@mantine/data-grid',
     slug: '/data-grid/virtualization',
@@ -95,6 +109,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridPerformance: {
+    ...dataGridApi,
     title: 'Performance',
     package: '@mantine/data-grid',
     slug: '/data-grid/performance',
@@ -104,6 +119,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridStates: {
+    ...dataGridApi,
     title: 'States',
     package: '@mantine/data-grid',
     slug: '/data-grid/states',
@@ -113,6 +129,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridEditing: {
+    ...dataGridApi,
     title: 'Editing',
     package: '@mantine/data-grid',
     slug: '/data-grid/editing',
@@ -121,6 +138,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridGrouping: {
+    ...dataGridApi,
     title: 'Grouping',
     package: '@mantine/data-grid',
     slug: '/data-grid/grouping',
@@ -129,6 +147,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridServerSide: {
+    ...dataGridApi,
     title: 'Server-side',
     package: '@mantine/data-grid',
     slug: '/data-grid/server-side',
@@ -137,6 +156,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridCustomization: {
+    ...dataGridApi,
     title: 'Customization',
     package: '@mantine/data-grid',
     slug: '/data-grid/customization',
@@ -145,6 +165,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridTreeData: {
+    ...dataGridApi,
     title: 'Tree data',
     package: '@mantine/data-grid',
     slug: '/data-grid/tree-data',
@@ -154,6 +175,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridAccessibility: {
+    ...dataGridApi,
     title: 'Accessibility',
     package: '@mantine/data-grid',
     slug: '/data-grid/accessibility',
@@ -162,6 +184,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
   },
 
   DataGridTanStackCompat: {
+    ...dataGridApi,
     title: 'TanStack compatibility',
     package: '@mantine/data-grid',
     slug: '/data-grid/tanstack-compat',
