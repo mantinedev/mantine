@@ -42,7 +42,7 @@
     opacity: var(--mantine-disabled-opacity);
   }
 
-  border-color: var(--mantine-color-default-border);
+  border-color: light-dark(var(--mantine-color-default-border), var(--mantine-color-border-input));
   background-color: var(--mantine-color-default);
 
   @mixin hover {
