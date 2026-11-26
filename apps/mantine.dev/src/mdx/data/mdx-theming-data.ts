@@ -45,6 +45,7 @@ export const MDX_THEMING_DATA: Record<string, Frontmatter> = {
 
   TypographyTheming: {
     title: 'Typography',
+    searchPrefix: 'Theming',
     slug: '/theming/typography',
     search: 'Change fonts, @font-face',
     searchTags: 'font family, font sizes, line heights, headings, h1 h2 h3 h4 h5 h6',

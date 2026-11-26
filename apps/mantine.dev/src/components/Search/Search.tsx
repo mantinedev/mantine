@@ -3,6 +3,7 @@ import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useHotkeys } from '@mantine/hooks';
 import { createSpotlight, Spotlight } from '@mantine/spotlight';
 import { MDX_NAV_SEARCH_PAGES } from '@/mdx';
+import { getSearchTitle } from './get-search-title';
 import { searchFilter } from './search-filter';
 import classes from './Search.module.css';
 
@@ -14,7 +15,7 @@ export function Search() {
   const actions = MDX_NAV_SEARCH_PAGES.filter((page) => !page.hideInSearch).map((page) => ({
     id: page.slug,
     group: page.package?.replace(/^@mantine\//, '').replaceAll('-', ' '),
-    label: page.title,
+    label: getSearchTitle(page),
     description:
       page.search || page.description || (page.date ? `Released ${page.date}` : undefined),
     keywords: page.searchTags,

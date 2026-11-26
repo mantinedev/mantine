@@ -20,6 +20,9 @@ export interface Frontmatter {
   /** Page keywords, used for search in spotlight */
   search?: string;
 
+  /** Prefix displayed before the page title in Spotlight search results */
+  searchPrefix?: string;
+
   /** Tags used for search, not visible in UI */
   searchTags?: string;
 

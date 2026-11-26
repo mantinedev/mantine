@@ -30,6 +30,7 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
 
   formGetInputProps: {
     title: 'getInputProps',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/get-input-props',
     description: 'Connect Mantine, native and custom inputs to form fields',
@@ -48,6 +49,7 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
 
   formWatch: {
     title: 'Watching values',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/watch',
     description: 'Subscribe to form value changes with onValuesChange, watch and useWatchValue',
@@ -67,6 +69,7 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
 
   formNested: {
     title: 'Nested fields and lists',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/nested',
     description: 'Manage nested objects and arrays with use-form hook',
@@ -94,6 +97,7 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
 
   formSchemaValidation: {
     title: 'Schema validation',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/schema-validation',
     description:
@@ -104,6 +108,7 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
 
   formValidators: {
     title: 'Validators',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/validators',
     description: 'Premade validation functions',
@@ -131,6 +136,7 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
 
   formReusableFields: {
     title: 'Reusable fields',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/reusable-fields',
     description: 'Field components that work in any form and with use-field',
