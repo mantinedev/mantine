@@ -390,6 +390,12 @@
     outline: none;
   }
 
+  :where(.th, .virtualCell)[data-sortable] > &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
   :where(.root[data-sort-indicator-position='inline']) & {
     justify-content: flex-start;
   }
