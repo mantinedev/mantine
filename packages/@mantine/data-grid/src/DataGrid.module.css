@@ -57,7 +57,7 @@
   --dg-border-color: var(--mantine-color-border);
   --dg-row-border-color: var(--dg-border-color);
   --dg-hover-color: var(--mantine-color-hover);
-  --dg-selected-color: var(--mantine-color-selected);
+  --dg-selected-color: light-dark(var(--mantine-color-selected), var(--mantine-color-dark-7));
 
   --dg-striped-color: var(--mantine-color-surface-muted);
 
@@ -1547,7 +1547,7 @@
   }
 
   :where(.root[data-tinted-expanded-rows]) &:where([data-expanded]) {
-    border-bottom-color: transparent;
+    --dg-row-border-color: var(--dg-striped-color);
   }
 
   :where(.root[data-tinted-expanded-rows]) &:where([data-expanded][data-selected]) {
@@ -1983,7 +1983,8 @@
   padding: 5px 4px;
 }
 
-.clearFilters {
+.clearFilters,
+.clearSelection {
   display: inline-flex;
   align-items: center;
   flex: none;

@@ -6,6 +6,7 @@ const RUNTIME_EXPORTS = [
   'DataGrid',
   'DataGridColumnMenu',
   'DataGridClearFilters',
+  'DataGridClearSelection',
   'DataGridColumnVisibilityToggle',
   'DataGridExportButton',
   'DataGridFilterChip',
@@ -59,6 +60,7 @@ const STATICS = [
   'SelectFilter',
   'ToggleFilter',
   'ClearFilters',
+  'ClearSelection',
 ];
 
 describe('@mantine/data-grid/index', () => {

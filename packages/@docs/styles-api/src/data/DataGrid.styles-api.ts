@@ -65,6 +65,7 @@ export const DataGridStylesApi: StylesApiData<DataGridFactory> = {
     filterChipClear: 'Button of an active filter chip that removes the filter',
     filterChipDropdown: 'Popover dropdown that holds the filter editor',
     clearFilters: 'Button rendered by `DataGrid.ClearFilters`',
+    clearSelection: 'Button rendered by `DataGrid.ClearSelection`',
     selectionBar: 'Selection bar rendered in the toolbar slot while rows are selected',
     selectionBarCount: 'Selected rows count inside the selection bar',
     selectionBarClose: 'Close button inside the selection bar that clears the selection',

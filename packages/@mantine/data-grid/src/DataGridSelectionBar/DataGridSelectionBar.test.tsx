@@ -109,15 +109,22 @@ describe('@mantine/data-grid/DataGridSelectionBar', () => {
     expect(q(container, 'toolbar')).not.toHaveAttribute('data-hidden');
   });
 
-  it('clears the Shift+click range anchor through the close button', async () => {
-    const { container } = render(<Grid />);
-    const checkboxOf = (id: string) =>
-      container.querySelector<HTMLInputElement>(`tr[data-row-id="${id}"] input`)!;
-    await userEvent.click(checkboxOf('0'));
-    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
-    fireEvent.click(checkboxOf('3'), { shiftKey: true });
-    expect(lastStore!.rowSelection).toEqual({ 3: true });
-  });
+  it.each([true, false])(
+    'clears the Shift+click range anchor (withCloseButton=%s)',
+    async (withCloseButton) => {
+      const { container } = render(
+        <Grid
+          barProps={{ withCloseButton, children: !withCloseButton && <DataGrid.ClearSelection /> }}
+        />
+      );
+      const checkboxOf = (id: string) =>
+        container.querySelector<HTMLInputElement>(`tr[data-row-id="${id}"] input`)!;
+      await userEvent.click(checkboxOf('0'));
+      await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+      fireEvent.click(checkboxOf('3'), { shiftKey: true });
+      expect(lastStore!.rowSelection).toEqual({ 3: true });
+    }
+  );
 
   it('hides the close button with withCloseButton={false}', () => {
     render(<Grid barProps={{ withCloseButton: false }} />);

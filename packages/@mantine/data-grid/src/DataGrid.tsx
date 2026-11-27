@@ -51,7 +51,12 @@ import { DataGridFooter, DataGridFooterFactory } from './DataGridFooter';
 import { DataGridHeader } from './DataGridHeader/DataGridHeader';
 import { HeaderOverlays } from './DataGridHeader/header-overlays';
 import { useHeaderInteractions } from './DataGridHeader/use-header-interactions';
-import { DataGridSelectionBar, DataGridSelectionBarFactory } from './DataGridSelectionBar';
+import {
+  DataGridClearSelection,
+  DataGridClearSelectionFactory,
+  DataGridSelectionBar,
+  DataGridSelectionBarFactory,
+} from './DataGridSelectionBar';
 import { DataGridTfoot } from './DataGridTfoot/DataGridTfoot';
 import {
   DataGridColumnVisibilityToggle,
@@ -129,6 +134,7 @@ export type DataGridStylesNames =
   | 'selectionBar'
   | 'selectionBarCount'
   | 'selectionBarClose'
+  | 'clearSelection'
   | 'treeLabel'
   | 'aggregationLabel'
   | 'aggregationValue'
@@ -346,6 +352,7 @@ export type DataGridFactory = Factory<{
     ExportButton: typeof DataGridExportButton;
     RowCount: typeof DataGridRowCount;
     SelectionBar: typeof DataGridSelectionBar;
+    ClearSelection: typeof DataGridClearSelection;
     ColumnMenu: typeof DataGridColumnMenu;
     FilterChip: typeof DataGridFilterChip;
     TextFilter: typeof DataGridTextFilter;
@@ -899,6 +906,7 @@ DataGrid.ColumnVisibilityToggle = DataGridColumnVisibilityToggle;
 DataGrid.ExportButton = DataGridExportButton;
 DataGrid.RowCount = DataGridRowCount;
 DataGrid.SelectionBar = DataGridSelectionBar;
+DataGrid.ClearSelection = DataGridClearSelection;
 DataGrid.ColumnMenu = DataGridColumnMenu;
 DataGrid.FilterChip = DataGridFilterChip;
 DataGrid.TextFilter = DataGridTextFilter;
@@ -945,6 +953,11 @@ export namespace DataGrid {
   export namespace RowCount {
     export type Props = import('./DataGridToolbar').DataGridRowCountProps;
     export type Factory = DataGridRowCountFactory;
+  }
+
+  export namespace ClearSelection {
+    export type Props = import('./DataGridSelectionBar').DataGridClearSelectionProps;
+    export type Factory = DataGridClearSelectionFactory;
   }
 
   export namespace SelectionBar {
