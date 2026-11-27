@@ -634,9 +634,8 @@
   font-weight: 600;
 }
 
-/* Styles API selector for the ScrollArea wrapper; ScrollArea provides its own styles */
-/* stylelint-disable-next-line block-no-empty */
-.scrollContainer {
+.scrollContainer > :where([data-dg-scroll]) {
+  isolation: isolate;
 }
 
 .virtualScrollContainer {
@@ -1143,7 +1142,7 @@
     opacity: 0.4;
   }
 
-  &:where([data-header-group-end]) {
+  &:where([data-header-group-end]:not([data-pinned='start'][data-pinned-edge])) {
     border-inline-end: rem(1px) solid var(--dg-border-color);
   }
 
