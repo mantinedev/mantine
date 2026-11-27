@@ -429,6 +429,9 @@ export interface UseDataGridOptions<TData extends RowData> {
   /** Pointer gesture that starts editing a cell, @default 'doubleClick' */
   editTrigger?: 'click' | 'doubleClick';
 
+  /** Action taken when a cell editor loses focus in cell editing mode, @default 'save' */
+  cellEditOnBlur?: 'save' | 'cancel';
+
   /** Called when a row or cell enters edit mode */
   onEditStart?: (payload: DataGridEditStartPayload<DataGridFeatures, TData>) => void;
 

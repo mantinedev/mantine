@@ -153,6 +153,23 @@ describe('@mantine/data-grid/editing', () => {
       expect(lastStore!.editing).toBeNull();
     });
 
+    it.each(['42', '-1'])('discards the draft %s when configured to cancel on blur', (value) => {
+      const onEditSave = jest.fn();
+      const onEditCancel = jest.fn();
+      const { container } = render(
+        <Grid storeOptions={{ cellEditOnBlur: 'cancel', onEditSave, onEditCancel }} />
+      );
+      const cell = cellsOf(container, 0)[1];
+      fireEvent.doubleClick(cell);
+      const editor = editorsOf(cell)[0];
+      fireEvent.change(editor, { target: { value } });
+      fireEvent.blur(editor);
+      expect(cell).toHaveTextContent('30');
+      expect(lastStore!.editing).toBeNull();
+      expect(onEditCancel).toHaveBeenCalledTimes(1);
+      expect(onEditSave).not.toHaveBeenCalled();
+    });
+
     it('marks an invalid draft, shows the message and blocks the save', () => {
       const onEditSave = jest.fn();
       const { container } = render(<Grid storeOptions={{ onEditSave }} />);

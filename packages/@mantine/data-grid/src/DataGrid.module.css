@@ -1746,7 +1746,7 @@
   & input[data-editor] {
     font: inherit;
     color: inherit;
-    border-color: transparent;
+    border: 0;
     background-color: transparent;
   }
 
@@ -1772,52 +1772,57 @@
 }
 
 :where(.root[data-editing-mode='row']) {
+  --dg-editing-row-color: color-mix(in srgb, var(--mantine-primary-color-filled) 50%, transparent);
+
   .tr[data-editing] > .td,
   .virtualRow[data-editing] > .virtualCell {
     --dg-td-shadow-edit:
-      inset 0 rem(2px) 0 0 var(--mantine-primary-color-filled),
-      inset 0 rem(-2px) 0 0 var(--mantine-primary-color-filled);
+      inset 0 rem(2px) 0 0 var(--dg-editing-row-color),
+      inset 0 rem(-2px) 0 0 var(--dg-editing-row-color);
   }
 
   .tr[data-editing] > .td:first-child,
   .virtualRow[data-editing] > .virtualCell:first-child {
     --dg-td-shadow-edit:
-      inset rem(2px) 0 0 0 var(--mantine-primary-color-filled),
-      inset 0 rem(2px) 0 0 var(--mantine-primary-color-filled),
-      inset 0 rem(-2px) 0 0 var(--mantine-primary-color-filled);
+      inset rem(2px) 0 0 0 var(--dg-editing-row-color),
+      inset 0 rem(2px) 0 0 var(--dg-editing-row-color),
+      inset 0 rem(-2px) 0 0 var(--dg-editing-row-color);
   }
 
   .tr[data-editing] > .td:last-child,
   .virtualRow[data-editing] > .virtualCell:last-child {
     --dg-td-shadow-edit:
-      inset rem(-2px) 0 0 0 var(--mantine-primary-color-filled),
-      inset 0 rem(2px) 0 0 var(--mantine-primary-color-filled),
-      inset 0 rem(-2px) 0 0 var(--mantine-primary-color-filled);
-  }
-
-  .tr[data-editing] > .td:first-child:last-child,
-  .virtualRow[data-editing] > .virtualCell:first-child:last-child,
-  .tr[data-editing] > .td[data-editing]:focus-within,
-  .virtualRow[data-editing] > .virtualCell[data-editing]:focus-within {
-    --dg-td-shadow-edit: inset 0 0 0 rem(2px) var(--mantine-primary-color-filled);
+      inset rem(-2px) 0 0 0 var(--dg-editing-row-color),
+      inset 0 rem(2px) 0 0 var(--dg-editing-row-color),
+      inset 0 rem(-2px) 0 0 var(--dg-editing-row-color);
   }
 
   @mixin where-rtl {
     .tr[data-editing] > .td:first-child,
     .virtualRow[data-editing] > .virtualCell:first-child {
       --dg-td-shadow-edit:
-        inset rem(-2px) 0 0 0 var(--mantine-primary-color-filled),
-        inset 0 rem(2px) 0 0 var(--mantine-primary-color-filled),
-        inset 0 rem(-2px) 0 0 var(--mantine-primary-color-filled);
+        inset rem(-2px) 0 0 0 var(--dg-editing-row-color),
+        inset 0 rem(2px) 0 0 var(--dg-editing-row-color),
+        inset 0 rem(-2px) 0 0 var(--dg-editing-row-color);
     }
 
     .tr[data-editing] > .td:last-child,
     .virtualRow[data-editing] > .virtualCell:last-child {
       --dg-td-shadow-edit:
-        inset rem(2px) 0 0 0 var(--mantine-primary-color-filled),
-        inset 0 rem(2px) 0 0 var(--mantine-primary-color-filled),
-        inset 0 rem(-2px) 0 0 var(--mantine-primary-color-filled);
+        inset rem(2px) 0 0 0 var(--dg-editing-row-color),
+        inset 0 rem(2px) 0 0 var(--dg-editing-row-color),
+        inset 0 rem(-2px) 0 0 var(--dg-editing-row-color);
     }
+  }
+
+  .tr[data-editing] > .td:only-child,
+  .virtualRow[data-editing] > .virtualCell:only-child {
+    --dg-td-shadow-edit: inset 0 0 0 rem(2px) var(--dg-editing-row-color);
+  }
+
+  .tr[data-editing] > .td[data-editing]:focus-within,
+  .virtualRow[data-editing] > .virtualCell[data-editing]:focus-within {
+    --dg-td-shadow-edit: inset 0 0 0 rem(2px) var(--mantine-primary-color-filled);
   }
 }
 

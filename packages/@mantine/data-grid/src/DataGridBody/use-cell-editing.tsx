@@ -17,7 +17,7 @@ function focusElement(element: HTMLElement | null | undefined) {
   }
 
   element.focus();
-  if (element instanceof HTMLInputElement) {
+  if (element instanceof HTMLInputElement && !element.readOnly) {
     element.select();
   }
 }
@@ -164,7 +164,14 @@ export function useCellEditing<T extends HTMLElement>(
             return;
           }
           focusMovedRef.current = next instanceof Element;
-          onSave();
+          if (row.getIsSaving()) {
+            return;
+          }
+          if (ctx.table.options.cellEditOnBlur === 'cancel') {
+            row.cancelEditing();
+          } else {
+            onSave();
+          }
         }
       : undefined;
   const onCancel = () => row.cancelEditing();

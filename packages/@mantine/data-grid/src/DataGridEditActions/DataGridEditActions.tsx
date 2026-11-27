@@ -48,7 +48,7 @@ export function DataGridEditActions({ rootRef }: DataGridEditActionsProps) {
       <Button
         size={ctx.store.controlSize}
         radius="xl"
-        variant="subtle"
+        variant="default"
         onClick={() => ctx.table.cancelEditing()}
       >
         {ctx.labels.cancelRow}

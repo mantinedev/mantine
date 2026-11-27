@@ -190,6 +190,7 @@ export function buildTableOptions<TData extends RowData>({
     ...(flags.withEditing && {
       editingMode: options.editingMode,
       editTrigger: options.editTrigger,
+      cellEditOnBlur: options.cellEditOnBlur,
       onEditStart: options.onEditStart,
       onEditSave: options.onEditSave,
       onEditSaveError: options.onEditSaveError,

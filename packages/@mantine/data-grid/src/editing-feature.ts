@@ -98,6 +98,9 @@ export interface TableOptions_DataGridEditing<
   /** Pointer gesture that starts editing a cell, @default 'doubleClick' */
   editTrigger?: 'click' | 'doubleClick';
 
+  /** Action taken when a cell editor loses focus in cell editing mode, @default 'save' */
+  cellEditOnBlur?: 'save' | 'cancel';
+
   /** Called with an updater when the editing state changes, pair with `state.editing` for controlled editing */
   onEditingChange?: OnChangeFn<DataGridEditingState | null>;
 
