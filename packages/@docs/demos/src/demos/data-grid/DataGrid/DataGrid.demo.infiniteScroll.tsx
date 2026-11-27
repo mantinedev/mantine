@@ -56,6 +56,7 @@ function Demo() {
   return (
     <DataGrid
       data={data}
+      withScrollArea
       virtualize="rows"
       height={400}
       loading={loading}
@@ -117,6 +118,7 @@ function Demo() {
   return (
     <DataGrid
       data={data}
+      withScrollArea
       virtualize="rows"
       height={400}
       loading={loading}

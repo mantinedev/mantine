@@ -4,27 +4,24 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DataGridVirtualization);
 
-## virtualize prop
+## How virtualization works
 
-The `virtualize` prop controls which axis is virtualized. The `height` prop is required
-in all virtualization modes:
-
-```tsx
-<DataGrid store={store} virtualize="rows" height={500} />
-<DataGrid store={store} virtualize="columns" height={500} />
-<DataGrid store={store} virtualize="rows,columns" height={500} />
-```
+`DataGrid` uses [TanStack Virtual for React](https://tanstack.com/virtual/latest/docs/framework/react/react-virtual) to render only the rows or columns in and around the viewport.
+Set `height` to give the grid a viewport to scroll within.
 
 ## Basic virtualization
 
-Set `virtualize="rows"` to render only the rows visible in the viewport:
+Set `virtualize="rows"` to virtualize rows:
 
 <Demo data={DataGridDemos.virtualization} />
 
 ## Row height estimate
 
-Set `estimateRowHeight` to estimate row height before virtualized rows are measured.
-Return `'auto'` from `getRowHeight` to let rows grow to fit wrapped content:
+When rows have a uniform height, use a fixed height so the grid can position them without measuring each one.
+Return `'auto'` from `getRowHeight` when content needs room to wrap.
+
+The grid can only measure a row after it renders. Until then, it uses an estimate to calculate the total scroll height.
+Set `estimateRowHeight` close to a typical row's height in pixels so the scrollbar changes less as you scroll:
 
 ```tsx
 <DataGrid
@@ -88,10 +85,6 @@ Use `virtualColumnConfig` to adjust the estimated width and the number of column
 
 Set `virtualize="rows,columns"` for grids with many rows and many columns.
 
-## Parity with the table body
-
-The virtualized body has a sticky header and uses the same [keyboard navigation](/data-grid/accessibility#keyboard-navigation) as the table body.
-
 ## Feature compatibility
 
 <DataTable
@@ -111,10 +104,3 @@ The virtualized body has a sticky header and uses the same [keyboard navigation]
     [<code>withScrollArea</code>, 'Opt-in', 'Opt-in'],
   ]}
 />
-
-## Performance tips
-
-Virtualization keeps the number of rendered rows small, the rest of the cost is in your options
-and cell renderers. See [Performance](/data-grid/performance) for the rendering model, stable
-options and large data sets. Adjust `overscan` to the row height: fewer rows for tall rows,
-more for short rows.

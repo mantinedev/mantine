@@ -15,7 +15,7 @@ const data = Array.from({ length: 8 }, (_, row) =>
 );
 
 function Demo() {
-  return <DataGrid columns={columns} data={data} virtualize="columns" height={320} />;
+  return <DataGrid columns={columns} data={data} withScrollArea virtualize="columns" height={320} />;
 }
 `;
 
@@ -30,7 +30,9 @@ const data = Array.from({ length: 8 }, (_, row) =>
 );
 
 function Demo() {
-  return <DataGrid columns={columns} data={data} virtualize="columns" height={320} />;
+  return (
+    <DataGrid columns={columns} data={data} withScrollArea virtualize="columns" height={320} />
+  );
 }
 
 export const virtualColumns: MantineDemo = { type: 'code', component: Demo, code };
