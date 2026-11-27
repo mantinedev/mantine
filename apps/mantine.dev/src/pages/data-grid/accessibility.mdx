@@ -17,6 +17,7 @@ Row focus model:
   data={[
     [<code>Tab</code>, 'Moves focus into the grid and out of it'],
     [<><code>ArrowDown</code> / <code>ArrowUp</code></>, 'Move focus to the next / previous row'],
+    [<code>Alt + ArrowUp / ArrowDown</code>, 'Moves the focused row one position when row reordering is enabled'],
     [<><code>Home</code> / <code>End</code></>, 'Move focus to the first / last rendered row'],
     [<code>Enter</code>, <>Calls <code>onRowClick</code>, toggles an expandable or group row, starts editing of an editable row</>],
     [<code>F2</code>, 'Starts editing of the focused row'],
@@ -69,7 +70,7 @@ are not handled by the row.
 - Sortable headers have `aria-sort`, group rows and expand toggles have `aria-expanded`
 - Checkboxes, expand toggles and the column menu button are labelled with the `labels` prop values, translate them for your users
 - The default editor is labelled with the column label. Use `getColumnLabel(cell.column)` to get the same label in a custom `editComponent`
-- The row reorder grip is pointer-only and hidden from assistive technology
+- Reorderable rows expose their keyboard shortcuts with `aria-keyshortcuts`
 - The grid has `aria-busy` while `loading` is set, a row with a pending async save has `aria-busy`, invalid editor cells have `aria-invalid`
 - The virtualized body uses `role="grid"` with `aria-rowcount`, `aria-rowindex` and `aria-colindex`
 

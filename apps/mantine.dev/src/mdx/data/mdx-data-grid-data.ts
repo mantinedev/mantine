@@ -81,12 +81,21 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
     docs: 'data-grid/pinning.mdx',
   },
 
+  DataGridRowSelection: {
+    ...dataGridApi,
+    title: 'Row selection',
+    package: '@mantine/data-grid',
+    slug: '/data-grid/row-selection',
+    description: 'Select rows with checkboxes or row clicks and apply bulk actions',
+    docs: 'data-grid/row-selection.mdx',
+  },
+
   DataGridRowFeatures: {
     ...dataGridApi,
     title: 'Row features',
     package: '@mantine/data-grid',
     slug: '/data-grid/row-features',
-    description: 'DataGrid row selection, expansion, tree data',
+    description: 'DataGrid row expansion, row numbers, cell selection, list view and row reorder',
     docs: 'data-grid/row-features.mdx',
   },
 

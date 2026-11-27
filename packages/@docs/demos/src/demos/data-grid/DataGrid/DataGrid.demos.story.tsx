@@ -233,6 +233,16 @@ export const Demo_rowSelectionPerRow = {
   render: renderDemo(demos.rowSelectionPerRow),
 };
 
+export const Demo_rowSelectionLimit = {
+  name: '⭐ Demo: rowSelectionLimit',
+  render: renderDemo(demos.rowSelectionLimit),
+};
+
+export const Demo_rowSelectionOnClick = {
+  name: '⭐ Demo: rowSelectionOnClick',
+  render: renderDemo(demos.rowSelectionOnClick),
+};
+
 export const Demo_rowSelectionBulkActions = {
   name: '⭐ Demo: rowSelectionBulkActions',
   render: renderDemo(demos.rowSelectionBulkActions),
@@ -246,6 +256,21 @@ export const Demo_rowExpansion = {
 export const Demo_rowExpansionControlled = {
   name: '⭐ Demo: rowExpansionControlled',
   render: renderDemo(demos.rowExpansionControlled),
+};
+
+export const Demo_rowExpansionConditional = {
+  name: '⭐ Demo: rowExpansionConditional',
+  render: renderDemo(demos.rowExpansionConditional),
+};
+
+export const Demo_rowExpansionOnClick = {
+  name: '⭐ Demo: rowExpansionOnClick',
+  render: renderDemo(demos.rowExpansionOnClick),
+};
+
+export const Demo_rowEvents = {
+  name: '⭐ Demo: rowEvents',
+  render: renderDemo(demos.rowEvents),
 };
 
 export const Demo_stripedHover = {

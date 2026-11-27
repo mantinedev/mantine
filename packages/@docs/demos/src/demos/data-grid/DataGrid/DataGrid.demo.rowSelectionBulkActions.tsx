@@ -41,10 +41,11 @@ function Demo() {
   return (
     <DataGrid store={store}>
       <DataGrid.Toolbar />
-      <DataGrid.SelectionBar>
+      <DataGrid.SelectionBar withCloseButton={false}>
         <Button size={store.getControlSize()} variant="default" onClick={handleDeleteSelected}>
           Delete selected
         </Button>
+        <DataGrid.ClearSelection />
       </DataGrid.SelectionBar>
     </DataGrid>
   );
@@ -80,10 +81,11 @@ function Demo() {
   return (
     <DataGrid store={store}>
       <DataGrid.Toolbar />
-      <DataGrid.SelectionBar>
+      <DataGrid.SelectionBar withCloseButton={false}>
         <Button size={store.getControlSize()} variant="default" onClick={handleDeleteSelected}>
           Delete selected
         </Button>
+        <DataGrid.ClearSelection />
       </DataGrid.SelectionBar>
     </DataGrid>
   );

@@ -34,7 +34,8 @@ function Demo() {
 
   return (
     <>
-      <Paper withBorder p="md" mb="md">
+      <DataGrid store={store} />
+      <Paper withBorder p="md" mt="md">
         <Group justify="space-between" mb={selectedIds.length > 0 ? 'xs' : undefined}>
           <Text size="sm" fw={500}>
             Selected rows: {selectedIds.length}
@@ -50,7 +51,6 @@ function Demo() {
         </Group>
         {selectedIds.length > 0 && <Code block>{JSON.stringify(selectedIds, null, 2)}</Code>}
       </Paper>
-      <DataGrid store={store} />
     </>
   );
 }
@@ -78,7 +78,8 @@ function Demo() {
 
   return (
     <>
-      <Paper withBorder p="md" mb="md">
+      <DataGrid store={store} />
+      <Paper withBorder p="md" mt="md">
         <Group justify="space-between" mb={selectedIds.length > 0 ? 'xs' : undefined}>
           <Text size="sm" fw={500}>
             Selected rows: {selectedIds.length}
@@ -94,7 +95,6 @@ function Demo() {
         </Group>
         {selectedIds.length > 0 && <Code block>{JSON.stringify(selectedIds, null, 2)}</Code>}
       </Paper>
-      <DataGrid store={store} />
     </>
   );
 }

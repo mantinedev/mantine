@@ -4,69 +4,6 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DataGridRowFeatures);
 
-## Row selection
-
-Pass `withRowSelection` to `useDataGrid` to add a checkbox column with a select-all checkbox
-in the header. `getRowId` is required to provide stable row ids. Selected rows have the
-`data-selected` attribute, use it to style a custom selection column:
-
-<Demo data={DataGridDemos.rowSelection} />
-
-## Controlled selection
-
-Pass `rowSelection` and `onRowSelectionChange` to `useDataGrid` to control selection state.
-The state is keyed by row ids from `getRowId`:
-
-<Demo data={DataGridDemos.rowSelectionControlled} />
-
-## Single selection
-
-Set `enableMultiRowSelection: false` to allow selecting one row at a time. Rows render a
-radio control instead of a checkbox:
-
-<Demo data={DataGridDemos.rowSelectionSingle} />
-
-## Conditional selection
-
-Pass a function to `enableRowSelection` to control which rows can be selected. Other rows
-render a disabled checkbox:
-
-<Demo data={DataGridDemos.rowSelectionPerRow} />
-
-## Select on row click
-
-Set `selectOnRowClick` on `DataGrid` to select rows by clicking anywhere on a row:
-
-- Click selects only that row
-- `Shift + click` extends the selection to a range from the last selected row
-- `Ctrl / Cmd + click` toggles the row without changing the others
-- `Space` toggles the focused row, `Shift + Space` extends the range
-
-```tsx
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-import { columns, data } from './data';
-
-function Demo() {
-  const store = useDataGrid({
-    data,
-    columns,
-    getRowId: (row) => row.id,
-    withRowSelection: true,
-  });
-
-  return <DataGrid store={store} selectOnRowClick />;
-}
-```
-
-## Bulk actions
-
-Add `DataGrid.SelectionBar` next to `DataGrid.Toolbar`. While rows are selected, it replaces
-the toolbar with the selected count, your bulk action controls and a clear button.
-Get the selected rows with `store.table.getSelectedRowModel().rows`. See
-[Customization](/data-grid/customization#selection-bar) for the floating variant:
-
-<Demo data={DataGridDemos.rowSelectionBulkActions} />
-
 ## Row expansion
 
 Pass `withRowExpansion` to `useDataGrid` to add an expand column. Set `renderExpandedRow`
@@ -85,49 +22,17 @@ Pass `expanded` and `onExpandedChange` to `useDataGrid` to control expansion sta
 
 <Demo data={DataGridDemos.rowExpansionControlled} />
 
-## Expand all rows
-
-Call `store.table.toggleAllRowsExpanded()` to expand or collapse all rows:
-
-```tsx
-store.table.toggleAllRowsExpanded(true);
-store.table.toggleAllRowsExpanded(false);
-```
-
 ## Conditional expansion
 
-Use `getRowCanExpand` in `useDataGrid` to control which rows display the expand toggle:
+Use `getRowCanExpand` to choose which rows can expand. Here, only active employees have an expand toggle:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  withRowExpansion: true,
-  getRowCanExpand: (row) => row.original.hasDetails,
-});
-```
+<Demo data={DataGridDemos.rowExpansionConditional} />
 
 ## Expand on click
 
-Set `expandOnRowClick` on `DataGrid` to toggle row expansion by clicking anywhere on the row.
-With tree data, expansion reveals child rows and `renderExpandedRow` is ignored:
+Set `expandOnRowClick` to open or close the details panel by clicking the row:
 
-```tsx
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-import { columns, data } from './data';
-
-function Demo() {
-  const store = useDataGrid({ data, columns, withRowExpansion: true });
-
-  return (
-    <DataGrid
-      store={store}
-      expandOnRowClick
-      renderExpandedRow={({ row }) => <div>{row.original.email}</div>}
-    />
-  );
-}
-```
+<Demo data={DataGridDemos.rowExpansionOnClick} />
 
 ## Row numbers
 
@@ -138,28 +43,15 @@ Numbers count data rows only and continue across pages:
 
 ## Row click and double-click
 
-Use `onRowClick` and `onRowDoubleClick` props on `DataGrid` to respond to row interactions.
-Both callbacks receive the `row` object and the `event`:
+Use `onRowClick` to show an employee’s contact details and `onRowDoubleClick` to edit their email:
 
-```tsx
-<DataGrid
-  store={store}
-  onRowClick={(row, event) => {
-    console.log('Clicked row:', row.original);
-  }}
-  onRowDoubleClick={(row, event) => {
-    console.log('Double-clicked row:', row.original);
-  }}
-/>
-```
+<Demo data={DataGridDemos.rowEvents} />
 
 ## Cell selection
 
 Pass `withCellSelection` to `useDataGrid` to enable spreadsheet-style cell range selection.
 Text selection inside cells is disabled, and [keyboard navigation](/data-grid/accessibility#keyboard-navigation) moves between cells instead of rows.
-Set `enableCellSelection: false` on a column definition to exclude it from selection:
-
-<Demo data={DataGridDemos.cellSelection} />
+Set `enableCellSelection: false` on a column definition to exclude it from selection.
 
 <DataTable
   head={['Interaction', 'Action']}
@@ -170,6 +62,10 @@ Set `enableCellSelection: false` on a column definition to exclude it from selec
     [<code>Ctrl / Cmd + click</code>, 'Adds or removes a cell from the selection as another range'],
   ]}
 />
+
+Select cells to copy their values, inspect unique values or clear the selection:
+
+<Demo data={DataGridDemos.cellSelection} />
 
 Use `cellSelection` and `onCellSelectionChange` to control the state. To read the current
 selection, use `store.getCellSelection()` or the table helpers:
@@ -214,7 +110,7 @@ to its edges. Without `height`, pinned items are moved to the start / end of the
 ## Row reorder
 
 Set `withRowReorder` to add a drag handle. Use `onRowOrderChange` to save the reordered array.
-For keyboard users, provide move up and move down controls as an alternative to dragging.
+Focus a row and press `Alt + ArrowUp` or `Alt + ArrowDown` to move it one position.
 
 Row reordering disables sorting and is unavailable with tree data, grouping, virtualization and list view.
 Unpin pinned rows before dragging them:

@@ -574,6 +574,7 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.DataGridColumnFeatures,
       MDX_DATA.DataGridColumnSizing,
       MDX_DATA.DataGridColumnVisibility,
+      MDX_DATA.DataGridRowSelection,
       MDX_DATA.DataGridRowFeatures,
       MDX_DATA.DataGridPinning,
       MDX_DATA.DataGridEditing,
