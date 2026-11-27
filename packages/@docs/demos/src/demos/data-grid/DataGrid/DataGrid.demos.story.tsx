@@ -188,6 +188,26 @@ export const Demo_pinningWithGroups = {
   render: renderDemo(demos.pinningWithGroups),
 };
 
+export const Demo_stickyHeader = {
+  name: '⭐ Demo: stickyHeader',
+  render: renderDemo(demos.stickyHeader),
+};
+
+export const Demo_keepPinnedRows = {
+  name: '⭐ Demo: keepPinnedRows',
+  render: renderDemo(demos.keepPinnedRows),
+};
+
+export const Demo_perRowPinning = {
+  name: '⭐ Demo: perRowPinning',
+  render: renderDemo(demos.perRowPinning),
+};
+
+export const Demo_controlledPinning = {
+  name: '⭐ Demo: controlledPinning',
+  render: renderDemo(demos.controlledPinning),
+};
+
 export const Demo_columnVisibility = {
   name: '⭐ Demo: columnVisibility',
   render: renderDemo(demos.columnVisibility),

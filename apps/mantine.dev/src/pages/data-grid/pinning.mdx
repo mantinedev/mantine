@@ -55,64 +55,34 @@ are pinned to the same side:
 
 ## Sticky header
 
-Set `stickyHeader` on `DataGrid` to keep the header visible while the page scrolls.
-Use `stickyHeaderOffset` to set where the header sticks, for example under a fixed app header:
+Set `stickyHeader` to keep the header visible as you scroll. Set `stickyHeaderOffset` when the header needs space above it.
+Top-pinned rows stay just below the header:
 
-```tsx
-<DataGrid store={store} stickyHeader stickyHeaderOffset={60} />
-```
-
-Top-pinned rows stick under the sticky header. With `virtualize`, the header is always sticky
-and `stickyHeaderOffset` is not applied.
+<Demo data={DataGridDemos.stickyHeader} />
 
 ## keepPinnedRows
 
 By default, pinned rows stay visible when filters or pagination would hide them.
-Set `keepPinnedRows: false` in `useDataGrid` to let them be hidden:
+Set `keepPinnedRows: false` to pin rows only when they match the filter and belong to the current page:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  rowPinning: { top: ['1'], bottom: [] },
-  keepPinnedRows: false,
-  getRowId: (row) => row.id,
-});
-```
+<Demo data={DataGridDemos.keepPinnedRows} />
 
 ## Per-row pinning control
 
-Pass a function to `enableRowPinning` to control which rows can be pinned:
+Pass a function to `enableRowPinning` to choose which rows can be pinned.
+Use `row.getCanPin()` to disable the pin control for other rows:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  rowPinning: { top: [], bottom: [] },
-  enableRowPinning: (row) => row.original.status === 'active',
-  getRowId: (row) => row.id,
-});
-```
+<Demo data={DataGridDemos.perRowPinning} />
 
 ## Controlled pinning state
 
-Column pinning is controlled with `columnPinning` and `onColumnPinningChange`, row pinning
-with `rowPinning` and `onRowPinningChange`. Read the current state from the store:
+Pair `columnPinning` with `onColumnPinningChange` and `rowPinning` with `onRowPinningChange` to manage both in React state.
+This lets a single button clear all pins:
 
-```tsx
-const store = useDataGrid({ data, columns, columnPinning, onColumnPinningChange });
-
-// Read current state
-store.getColumnPinning() // { start: ['firstName'], end: [] }
-store.getRowPinning()    // { top: ['1'], bottom: [] }
-```
-
-## Sticky positioning design
-
-Pinned cells use `position: sticky` and inherit the background of their row, so stripes, hover
-and selection styles apply to them.
+<Demo data={DataGridDemos.controlledPinning} />
 
 ## Limitations
 
+- With `virtualize`, the header is always sticky and `stickyHeaderOffset` is not applied.
 - Rows of a grid with pinned columns have an opaque `--mantine-color-body` background. If the grid is rendered on a tinted surface, override the row background with Styles API.
 - Row pinning is not supported with `virtualize`. Column pinning works with both standard and virtualized grids.
