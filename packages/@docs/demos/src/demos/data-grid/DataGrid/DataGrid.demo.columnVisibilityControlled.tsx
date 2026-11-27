@@ -1,20 +1,16 @@
 import { useState } from 'react';
 import { ColumnVisibilityState } from '@tanstack/react-table';
 import { Checkbox, Group } from '@mantine/core';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { DataGrid, getColumnLabel, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
-
-const allColumns = ['firstName', 'lastName', 'email', 'department', 'salary', 'status'];
 
 const code = `
 import { useState } from 'react';
 import { ColumnVisibilityState } from '@tanstack/react-table';
 import { Checkbox, Group } from '@mantine/core';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { DataGrid, getColumnLabel, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
-
-const allColumns = ['firstName', 'lastName', 'email', 'department', 'salary', 'status'];
 
 function Demo() {
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
@@ -33,23 +29,22 @@ function Demo() {
     onColumnVisibilityChange: setColumnVisibility,
   });
 
-  const visibleColumns = allColumns.filter((col) => columnVisibility[col] !== false);
+  const columns = store.table
+    .getAllLeafColumns()
+    .filter((column) => !column.columnDef.meta?.utility && column.getCanHide());
 
   return (
     <>
-      <Checkbox.Group value={visibleColumns} onChange={(value) => {
-        const next: ColumnVisibilityState = {};
-        allColumns.forEach((col) => {
-          next[col] = value.includes(col);
-        });
-        setColumnVisibility(next);
-      }} mb="md">
-        <Group>
-          {allColumns.map((col) => (
-            <Checkbox key={col} value={col} label={col} />
-          ))}
-        </Group>
-      </Checkbox.Group>
+      <Group mb="md">
+        {columns.map((column) => (
+          <Checkbox
+            key={column.id}
+            label={getColumnLabel(column)}
+            checked={column.getIsVisible()}
+            onChange={(event) => column.toggleVisibility(event.currentTarget.checked)}
+          />
+        ))}
+      </Group>
       <DataGrid store={store} />
     </>
   );
@@ -73,27 +68,22 @@ function Demo() {
     onColumnVisibilityChange: setColumnVisibility,
   });
 
-  const visibleColumns = allColumns.filter((col) => columnVisibility[col] !== false);
+  const columns = store.table
+    .getAllLeafColumns()
+    .filter((column) => !column.columnDef.meta?.utility && column.getCanHide());
 
   return (
     <>
-      <Checkbox.Group
-        value={visibleColumns}
-        onChange={(value) => {
-          const next: ColumnVisibilityState = {};
-          allColumns.forEach((col) => {
-            next[col] = value.includes(col);
-          });
-          setColumnVisibility(next);
-        }}
-        mb="md"
-      >
-        <Group>
-          {allColumns.map((col) => (
-            <Checkbox key={col} value={col} label={col} />
-          ))}
-        </Group>
-      </Checkbox.Group>
+      <Group mb="md">
+        {columns.map((column) => (
+          <Checkbox
+            key={column.id}
+            label={getColumnLabel(column)}
+            checked={column.getIsVisible()}
+            onChange={(event) => column.toggleVisibility(event.currentTarget.checked)}
+          />
+        ))}
+      </Group>
       <DataGrid store={store} />
     </>
   );

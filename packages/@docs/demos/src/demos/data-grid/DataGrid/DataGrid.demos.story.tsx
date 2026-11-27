@@ -203,6 +203,16 @@ export const Demo_columnVisibilityEnableHiding = {
   render: renderDemo(demos.columnVisibilityEnableHiding),
 };
 
+export const Demo_columnVisibilityInitial = {
+  name: '⭐ Demo: columnVisibilityInitial',
+  render: renderDemo(demos.columnVisibilityInitial),
+};
+
+export const Demo_columnVisibilityToggleAll = {
+  name: '⭐ Demo: columnVisibilityToggleAll',
+  render: renderDemo(demos.columnVisibilityToggleAll),
+};
+
 export const Demo_rowSelection = {
   name: '⭐ Demo: rowSelection',
   render: renderDemo(demos.rowSelection),

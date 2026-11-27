@@ -38,6 +38,8 @@ export { pinningWithGroups } from './DataGrid.demo.pinningWithGroups';
 export { columnVisibility } from './DataGrid.demo.columnVisibility';
 export { columnVisibilityControlled } from './DataGrid.demo.columnVisibilityControlled';
 export { columnVisibilityEnableHiding } from './DataGrid.demo.columnVisibilityEnableHiding';
+export { columnVisibilityInitial } from './DataGrid.demo.columnVisibilityInitial';
+export { columnVisibilityToggleAll } from './DataGrid.demo.columnVisibilityToggleAll';
 export { rowSelection } from './DataGrid.demo.rowSelection';
 export { rowSelectionControlled } from './DataGrid.demo.rowSelectionControlled';
 export { rowSelectionSingle } from './DataGrid.demo.rowSelectionSingle';

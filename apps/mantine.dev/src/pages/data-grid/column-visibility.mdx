@@ -26,24 +26,12 @@ Such columns are not listed in the visibility menu:
 
 <Demo data={DataGridDemos.columnVisibilityEnableHiding} />
 
-## Column menu
-
-With `withColumnMenu` on `DataGrid`, every hideable column gets a **Hide column** item in its
-header menu, see [Customization](/data-grid/customization#column-menu).
-
 ## Toggle all columns
 
-Use the table instance to show or hide all columns:
+Call `store.table.toggleAllColumnsVisible(false)` to hide every column that allows hiding.
+Set `enableHiding: false` on the ID column to keep it visible:
 
-```tsx
-const store = useDataGrid({ data, columns, withColumnVisibility: true });
-
-// Hide all columns
-store.table.toggleAllColumnsVisible(false);
-
-// Show all columns
-store.table.toggleAllColumnsVisible(true);
-```
+<Demo data={DataGridDemos.columnVisibilityToggleAll} />
 
 ## Programmatic visibility
 
@@ -59,12 +47,7 @@ store.table.getColumn('email')?.toggleVisibility(false);
 
 ## Initial hidden columns
 
-Pass `columnVisibility` to `useDataGrid` to hide columns initially:
+Set column ids to `false` in `tableOptions.initialState.columnVisibility` to hide them initially.
+Users can show them later from the visibility menu:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  columnVisibility: { email: false, startDate: false },
-});
-```
+<Demo data={DataGridDemos.columnVisibilityInitial} />
