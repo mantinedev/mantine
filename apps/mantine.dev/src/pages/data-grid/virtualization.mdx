@@ -90,9 +90,7 @@ Set `virtualize="rows,columns"` for grids with many rows and many columns.
 
 ## Parity with the table body
 
-The virtualized body renders `div` elements with ARIA grid roles instead of a `<table>`.
-It looks and behaves like the table body, and its header is always sticky. See the table
-below for the features that are not supported.
+The virtualized body has a sticky header and uses the same [keyboard navigation](/data-grid/accessibility#keyboard-navigation) as the table body.
 
 ## Feature compatibility
 
@@ -120,10 +118,3 @@ Virtualization keeps the number of rendered rows small, the rest of the cost is 
 and cell renderers. See [Performance](/data-grid/performance) for the rendering model, stable
 options and large data sets. Adjust `overscan` to the row height: fewer rows for tall rows,
 more for short rows.
-
-## Accessibility
-
-The virtualized grid sets `aria-rowcount`, `aria-rowindex` and `aria-colindex`. Screen readers
-announce the row position (for example "row 500 of 100,000") even though only a part of the rows
-is in the DOM. Keyboard navigation follows the same focus model as the table body, see
-[Accessibility](/data-grid/accessibility).

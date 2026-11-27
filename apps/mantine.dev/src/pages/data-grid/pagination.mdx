@@ -58,7 +58,8 @@ Set `hideWithOnePage={false}` on `DataGrid.Footer` to keep the page buttons:
 ## Controlled pagination
 
 Pass `pagination` and `onPaginationChange` to `useDataGrid` to control pagination state.
-The state is an object with `pageIndex` and `pageSize`:
+To fetch one page at a time, see [server-side pagination](/data-grid/server-side#server-side-pagination).
+The pagination state contains `pageIndex` and `pageSize`:
 
 <Demo data={DataGridDemos.controlledPagination} />
 
@@ -128,41 +129,3 @@ function EmployeesGrid({ employees }: { employees: { name: string }[] }) {
   );
 }
 ```
-
-## Server-side pagination
-
-Set `manualPagination` when the server returns one page of rows at a time.
-Pass the total as `rowCount`, or use `pageCount` if the server returns the number of pages.
-The parent fetches a new page when `onPaginationChange` updates its pagination state:
-
-```tsx
-import type { OnChangeFn, PaginationState } from '@tanstack/react-table';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-
-interface EmployeesGridProps {
-  rows: { name: string }[];
-  totalRows: number;
-  pagination: PaginationState;
-  onPaginationChange: OnChangeFn<PaginationState>;
-}
-
-function EmployeesGrid({ rows, totalRows, pagination, onPaginationChange }: EmployeesGridProps) {
-  const store = useDataGrid({
-    data: rows,
-    columns: [{ accessorKey: 'name', header: 'Name' }],
-    manualPagination: true,
-    pagination,
-    onPaginationChange,
-    rowCount: totalRows,
-  });
-
-  return (
-    <DataGrid store={store}>
-      <DataGrid.Footer />
-    </DataGrid>
-  );
-}
-```
-
-Without `rowCount` and `pageCount`, the footer displays `Page 3` with previous / next controls.
-See the [Server-side](/data-grid/server-side) page for a complete example.

@@ -581,11 +581,11 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.DataGridTreeData,
       MDX_DATA.DataGridStates,
       MDX_DATA.DataGridCustomization,
-      MDX_DATA.DataGridAccessibility,
-      MDX_DATA.DataGridServerSide,
       MDX_DATA.DataGridVirtualization,
       MDX_DATA.DataGridPerformance,
       MDX_DATA.DataGridTanStackCompat,
+      MDX_DATA.DataGridAccessibility,
+      MDX_DATA.DataGridServerSide,
     ],
   },
 

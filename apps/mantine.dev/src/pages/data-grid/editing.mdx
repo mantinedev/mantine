@@ -8,7 +8,7 @@ export default Layout(MDX_DATA.DataGridEditing);
 
 Set `editingMode` in `useDataGrid` to `cell` or `row` to enable editing. Only one cell or row
 can be edited at a time. Cells of accessor columns are editable unless `meta.disableEditing` is set.
-Editing is not available in list view.
+Editing is not available in list view. See [keyboard navigation](/data-grid/accessibility#keyboard-navigation) for editing shortcuts.
 
 ## Cell editing
 
@@ -42,23 +42,6 @@ next to the row being edited. It works in row mode only. Use `saveRow` and `canc
 to change the button text:
 
 <Demo data={DataGridDemos.floatingEditActions} />
-
-## Keyboard
-
-<DataTable
-  head={['Key', 'Context', 'Action']}
-  data={[
-    [<><code>Enter</code> / <code>F2</code></>, 'Focused row or cell', 'Starts editing'],
-    [<code>Enter</code>, 'Inside an editor', 'Validates and saves the changes'],
-    [<code>Escape</code>, 'Inside an editor', 'Cancels editing'],
-    [<><code>Tab</code> / <code>Shift + Tab</code></>, 'Inside an editor, row mode', 'Moves focus to the next / previous editor of the row'],
-    ['Blur', 'Default editor, cell mode', 'Saves the value when focus leaves the editor'],
-    ['Outside click', 'Row mode', 'Saves the row'],
-  ]}
-/>
-
-Custom editors receive `onSave` and `onCancel` and decide which keys call them.
-When editing ends, focus returns to the row.
 
 ## Editing options
 

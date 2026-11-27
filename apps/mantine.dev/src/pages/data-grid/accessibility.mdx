@@ -17,7 +17,7 @@ Row focus model:
   data={[
     [<code>Tab</code>, 'Moves focus into the grid and out of it'],
     [<><code>ArrowDown</code> / <code>ArrowUp</code></>, 'Move focus to the next / previous row'],
-    [<><code>Home</code> / <code>End</code></>, 'Move focus to the first / last row'],
+    [<><code>Home</code> / <code>End</code></>, 'Move focus to the first / last rendered row'],
     [<code>Enter</code>, <>Calls <code>onRowClick</code>, toggles an expandable or group row, starts editing of an editable row</>],
     [<code>F2</code>, 'Starts editing of the focused row'],
     [<code>Space</code>, <>Toggles selection of the focused row with <code>selectOnRowClick</code>, toggles a group row</>],
@@ -38,7 +38,7 @@ Cell focus model (`withCellSelection`):
   ]}
 />
 
-Editing:
+Default editor shortcuts are listed below. In a custom editor, bind the save and cancel keys to `onSave` and `onCancel`:
 
 <DataTable
   head={['Key', 'Action']}
@@ -80,7 +80,8 @@ are not handled by the row.
 
 ## Screen readers
 
-The table body renders semantic table elements, the virtualized body relies on the ARIA grid roles listed above.
+The table body renders semantic table elements. The virtualized body uses ARIA grid roles instead.
+Screen readers can announce a row's position in the full grid even when only some rows are rendered.
 The footer status text, the row count and the selection bar count are not live regions.
 
 ## Pagination labels

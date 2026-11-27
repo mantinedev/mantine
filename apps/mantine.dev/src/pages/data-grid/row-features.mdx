@@ -136,27 +136,6 @@ Numbers count data rows only and continue across pages:
 
 <Demo data={DataGridDemos.rowNumbers} />
 
-## Row focus and keyboard navigation
-
-Without cell selection, rows are the focus targets. The same keys work in the table body,
-the virtualized body and the list view:
-
-<DataTable
-  head={['Key', 'Action']}
-  data={[
-    [<><code>ArrowDown</code> / <code>ArrowUp</code></>, 'Move focus to the next / previous row'],
-    [<><code>Home</code> / <code>End</code></>, 'Move focus to the first / last rendered row'],
-    [<code>Enter</code>, <>Calls <code>onRowClick</code> and toggles expansion, or starts editing when the row is editable</>],
-    [<code>F2</code>, 'Starts editing the row when editing is enabled'],
-    [<code>Space</code>, <>Toggles selection under <code>selectOnRowClick</code>, on a group row toggles the group</>],
-    [<code>Shift + Space</code>, <>Extends the selection range under <code>selectOnRowClick</code></>],
-    [<code>Escape</code>, 'Blurs the row'],
-  ]}
-/>
-
-Keys pressed inside controls within a row (checkboxes, buttons, editors) are not handled by the row.
-See [Accessibility](/data-grid/accessibility) for the full list of keyboard interactions.
-
 ## Row click and double-click
 
 Use `onRowClick` and `onRowDoubleClick` props on `DataGrid` to respond to row interactions.
@@ -177,7 +156,7 @@ Both callbacks receive the `row` object and the `event`:
 ## Cell selection
 
 Pass `withCellSelection` to `useDataGrid` to enable spreadsheet-style cell range selection.
-Cells become the focus targets instead of rows and text selection inside cells is disabled.
+Text selection inside cells is disabled, and [keyboard navigation](/data-grid/accessibility#keyboard-navigation) moves between cells instead of rows.
 Set `enableCellSelection: false` on a column definition to exclude it from selection:
 
 <Demo data={DataGridDemos.cellSelection} />
@@ -189,9 +168,6 @@ Set `enableCellSelection: false` on a column definition to exclude it from selec
     ['Drag', 'Selects the range from the pressed cell to the cell under the pointer'],
     [<code>Shift + click</code>, 'Extends the current range to the clicked cell'],
     [<code>Ctrl / Cmd + click</code>, 'Adds or removes a cell from the selection as another range'],
-    [<><code>Arrow</code> keys</>, 'Move the focused cell and start a new range there'],
-    [<code>Shift + Arrow</code>, 'Extends the current range in that direction'],
-    [<><code>Enter</code> / <code>F2</code></>, 'Starts editing the focused cell when editing is enabled'],
   ]}
 />
 

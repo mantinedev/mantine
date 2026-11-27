@@ -39,39 +39,11 @@ to count top-level rows only:
 
 <Demo data={DataGridDemos.treeDataPagination} />
 
-## Server-side expansion
-
-Load children in your data fetching logic when `expanded` changes, then pass the updated nested data to the grid.
-Use `getRowCanExpand` to display an expand control before children are loaded.
-In this example, `useFolders` is your application's data fetching hook:
-
-```tsx
-import { useState } from 'react';
-import { ExpandedState } from '@tanstack/react-table';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-import { useFolders } from './use-folders';
-
-function Demo() {
-  const [expanded, setExpanded] = useState<ExpandedState>({});
-  const { data } = useFolders(expanded);
-
-  const store = useDataGrid({
-    data,
-    columns: [{ accessorKey: 'name', header: 'Name' }],
-    getRowId: (row) => row.id,
-    getSubRows: (row) => row.children,
-    getRowCanExpand: (row) => row.original.hasChildren,
-    expanded,
-    onExpandedChange: setExpanded,
-  });
-
-  return <DataGrid store={store} />;
-}
-```
-
 ## Per-row expand control
 
-Use `getRowCanExpand` to control which rows can be expanded:
+Use `getRowCanExpand` to control which rows can be expanded.
+To load children on demand, see [server-side expansion](/data-grid/server-side#server-side-expansion).
+For children already in memory, check the row data:
 
 ```tsx
 const store = useDataGrid({

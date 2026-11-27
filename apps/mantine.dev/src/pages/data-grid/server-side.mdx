@@ -44,24 +44,46 @@ const store = useDataGrid({
 
 ## Server-side pagination
 
-Set `manualPagination` and provide `rowCount` with the total number of rows. `DataGrid.Footer`
-uses it to display the `1–10 of 200` range and the page count:
+Set `manualPagination` and fetch a page whenever `pagination` changes. Pass the rows from that page to the grid.
+The footer uses the total from your API:
+
+- Pass `rowCount` to show a range like `1–10 of 200`.
+- Pass `pageCount` if only the number of pages is known.
+- Omit both to show the current page with previous and next buttons.
 
 ```tsx
-const store = useDataGrid({
-  data: serverData,
-  columns,
-  manualPagination: true,
-  pagination,
-  onPaginationChange: setPagination,
-  rowCount: totalRowCount,
-});
+import type { OnChangeFn, PaginationState } from '@tanstack/react-table';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+interface EmployeesGridProps {
+  rows: { name: string }[];
+  totalRows: number;
+  pagination: PaginationState;
+  onPaginationChange: OnChangeFn<PaginationState>;
+}
+
+function EmployeesGrid({ rows, totalRows, pagination, onPaginationChange }: EmployeesGridProps) {
+  const store = useDataGrid({
+    data: rows,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    manualPagination: true,
+    pagination,
+    onPaginationChange,
+    rowCount: totalRows,
+  });
+
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Footer />
+    </DataGrid>
+  );
+}
 ```
 
 ## Full example
 
-Server-side sorting, filtering and pagination with a simulated API delay. With
-`loadingVariant="bar"`, the current rows stay visible while the next page is fetched.
+This example fetches rows when sorting, filters or pagination change.
+With `loadingVariant="bar"`, the grid shows skeletons on the first load and keeps existing rows visible during later requests.
 See [States](/data-grid/states) for the other loading variants:
 
 <Demo data={DataGridDemos.fullServerSide} />
@@ -80,6 +102,35 @@ const store = useDataGrid({
   onGroupingChange,
   tableOptions: { manualGrouping: true },
 });
+```
+
+## Server-side expansion
+
+Fetch child rows when `expanded` changes and return them as nested data from your data fetching hook (`useFolders` below).
+Use `getRowCanExpand` to show the expand control before the children are loaded:
+
+```tsx
+import { useState } from 'react';
+import type { ExpandedState } from '@tanstack/react-table';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { useFolders } from './use-folders';
+
+function Demo() {
+  const [expanded, setExpanded] = useState<ExpandedState>({});
+  const { data } = useFolders(expanded);
+
+  const store = useDataGrid({
+    data,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    getRowId: (row) => row.id,
+    getSubRows: (row) => row.children,
+    getRowCanExpand: (row) => row.original.hasChildren,
+    expanded,
+    onExpandedChange: setExpanded,
+  });
+
+  return <DataGrid store={store} />;
+}
 ```
 
 ## Debounced filtering
