@@ -510,7 +510,6 @@ const DATA_GRID_PAGES_GROUP: MdxPagesCategory[] = [
       MDX_DATA.DataGridCustomization,
       MDX_DATA.DataGridVirtualization,
       MDX_DATA.DataGridPerformance,
-      MDX_DATA.DataGridTanStackCompat,
       MDX_DATA.DataGridAccessibility,
       MDX_DATA.DataGridServerSide,
     ],
