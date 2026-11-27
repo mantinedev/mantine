@@ -1,12 +1,12 @@
 import { FileIcon, FolderIcon, FolderOpenIcon } from '@phosphor-icons/react';
-import { Group } from '@mantine/core';
+import { FileSize, Group, Text } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { fileTree, treeDataCode as dataCode } from './_tree-data';
 
 const code = `
 import { FileIcon, FolderIcon, FolderOpenIcon } from '@phosphor-icons/react';
-import { Group } from '@mantine/core';
+import { FileSize, Group, Text } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { fileTree } from './data';
 
@@ -17,30 +17,23 @@ function Demo() {
       {
         accessorKey: 'name',
         header: 'Name',
-        cell: ({ row, getValue }) => (
-          <Group gap={6} wrap="nowrap">
-            {row.original.type === 'folder' ? (
-              row.getIsExpanded() ? (
-                <FolderOpenIcon size={16} />
-              ) : (
-                <FolderIcon size={16} />
-              )
-            ) : (
-              <FileIcon size={16} />
-            )}
-            {getValue<string>()}
-          </Group>
-        ),
+        size: 240,
+        cell: ({ row, getValue }) => {
+          const Icon = row.original.type === 'file' ? FileIcon : row.getIsExpanded() ? FolderOpenIcon : FolderIcon;
+          return (
+            <Group gap={6} wrap="nowrap">
+              <Icon size={16} style={{ flexShrink: 0 }} />
+              <Text span inherit truncate>{getValue<string>()}</Text>
+            </Group>
+          );
+        },
       },
       { accessorKey: 'type', header: 'Type' },
       {
         accessorKey: 'size',
         header: 'Size',
         meta: { align: 'end' },
-        cell: ({ getValue }) => {
-          const size = getValue<number | undefined>();
-          return size !== undefined ? \`\${size.toLocaleString()} B\` : '';
-        },
+        cell: ({ row }) => <FileSize value={row.original.size} />,
       },
     ],
     getSubRows: (row) => row.children,
@@ -59,30 +52,30 @@ function Demo() {
       {
         accessorKey: 'name',
         header: 'Name',
-        cell: ({ row, getValue }) => (
-          <Group gap={6} wrap="nowrap">
-            {row.original.type === 'folder' ? (
-              row.getIsExpanded() ? (
-                <FolderOpenIcon size={16} />
-              ) : (
-                <FolderIcon size={16} />
-              )
-            ) : (
-              <FileIcon size={16} />
-            )}
-            {getValue<string>()}
-          </Group>
-        ),
+        size: 240,
+        cell: ({ row, getValue }) => {
+          const Icon =
+            row.original.type === 'file'
+              ? FileIcon
+              : row.getIsExpanded()
+                ? FolderOpenIcon
+                : FolderIcon;
+          return (
+            <Group gap={6} wrap="nowrap">
+              <Icon size={16} style={{ flexShrink: 0 }} />
+              <Text span inherit truncate>
+                {getValue<string>()}
+              </Text>
+            </Group>
+          );
+        },
       },
       { accessorKey: 'type', header: 'Type' },
       {
         accessorKey: 'size',
         header: 'Size',
         meta: { align: 'end' },
-        cell: ({ getValue }) => {
-          const size = getValue<number | undefined>();
-          return size !== undefined ? `${size.toLocaleString()} B` : '';
-        },
+        cell: ({ row }) => <FileSize value={row.original.size} />,
       },
     ],
     getSubRows: (row) => row.children,

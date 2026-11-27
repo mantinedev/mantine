@@ -27,8 +27,7 @@ other inline content:
 
 ## Filtering through tree hierarchy
 
-Set `filterFromLeafRows` to filter from leaf rows upward. When a leaf row matches
-the filter, its parent rows are kept to preserve the tree structure:
+Set `filterFromLeafRows` to keep the parents of matching rows. Expand the filtered tree to show matches and use `Highlight` to mark them in file names:
 
 <Demo data={DataGridDemos.treeDataFiltering} />
 
@@ -41,36 +40,14 @@ to count top-level rows only:
 
 ## Per-row expand control
 
-Use `getRowCanExpand` to control which rows can be expanded.
 To load children on demand, see [server-side expansion](/data-grid/server-side#server-side-expansion).
-For children already in memory, check the row data:
+Use `getRowCanExpand` to control which folders can be opened. This example only allows top-level folders to expand:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  getSubRows: (row) => row.children,
-  getRowCanExpand: (row) => (row.original.children?.length ?? 0) > 0,
-});
-```
+<Demo data={DataGridDemos.treeDataExpandControl} />
 
 ## Selection
 
 With `withRowSelection`, selecting a parent row selects its children. Set
 `enableSubRowSelection: false` to select the parent row only:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  getRowId: (row) => row.id,
-  getSubRows: (row) => row.children,
-  withRowSelection: true,
-  enableSubRowSelection: false,
-});
-```
-
-## List view and row reorder
-
-In list view, tree rows are rendered flat without indentation. Row reorder is not available
-with tree data.
+<Demo data={DataGridDemos.treeDataSelection} />

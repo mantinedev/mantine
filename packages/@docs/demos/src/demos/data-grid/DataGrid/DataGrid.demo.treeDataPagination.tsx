@@ -1,3 +1,4 @@
+import { FileSize } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 
@@ -124,6 +125,7 @@ export const data: FileItem[] = [
 `;
 
 const code = `
+import { FileSize } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { data } from './data';
 
@@ -131,15 +133,12 @@ function Demo() {
   const store = useDataGrid({
     data,
     columns: [
-      { accessorKey: 'name', header: 'Name' },
+      { accessorKey: 'name', header: 'Name', size: 240 },
       { accessorKey: 'type', header: 'Type' },
       {
         accessorKey: 'size',
         header: 'Size',
-        cell: ({ getValue }) => {
-          const size = getValue<number | undefined>();
-          return size !== undefined ? \`\${size.toLocaleString()} B\` : '—';
-        },
+        cell: ({ row }) => <FileSize value={row.original.size} />,
       },
     ],
     getSubRows: (row) => row.children,
@@ -160,15 +159,12 @@ function Demo() {
   const store = useDataGrid({
     data,
     columns: [
-      { accessorKey: 'name', header: 'Name' },
+      { accessorKey: 'name', header: 'Name', size: 240 },
       { accessorKey: 'type', header: 'Type' },
       {
         accessorKey: 'size',
         header: 'Size',
-        cell: ({ getValue }) => {
-          const size = getValue<number | undefined>();
-          return size !== undefined ? `${size.toLocaleString()} B` : '—';
-        },
+        cell: ({ row }) => <FileSize value={row.original.size} />,
       },
     ],
     getSubRows: (row) => row.children,

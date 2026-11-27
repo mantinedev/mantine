@@ -383,6 +383,16 @@ export const Demo_treeData = {
   render: renderDemo(demos.treeData),
 };
 
+export const Demo_treeDataExpandControl = {
+  name: '⭐ Demo: treeDataExpandControl',
+  render: renderDemo(demos.treeDataExpandControl),
+};
+
+export const Demo_treeDataSelection = {
+  name: '⭐ Demo: treeDataSelection',
+  render: renderDemo(demos.treeDataSelection),
+};
+
 export const Demo_treeDataFiltering = {
   name: '⭐ Demo: treeDataFiltering',
   render: renderDemo(demos.treeDataFiltering),
