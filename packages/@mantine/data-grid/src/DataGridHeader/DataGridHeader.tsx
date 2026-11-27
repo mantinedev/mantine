@@ -2,6 +2,7 @@ import { useDataGridContext } from '../DataGrid.context';
 import { getLeafHeaders } from '../get-leaf-headers';
 import type { DataGridStore } from '../hooks';
 import { getHeaderCellAttributes, HeaderCellContent } from './header-cell';
+import { useHeaderGroups } from './use-header-groups';
 
 function getFillColumnId(table: DataGridStore['table']) {
   const columns = table.getVisibleLeafColumns();
@@ -15,7 +16,7 @@ function getFillColumnId(table: DataGridStore['table']) {
 
 export function DataGridHeader() {
   const ctx = useDataGridContext();
-  const headerGroups = ctx.table.getHeaderGroups();
+  const { headerGroups, groupEnds } = useHeaderGroups();
   const withFixedWidths = ctx.withColumnResizing || ctx.tableLayout === 'fixed';
   const withLeafColumnWidths = headerGroups.length > 1 && withFixedWidths;
   const withFillBuffer =
@@ -50,6 +51,7 @@ export function DataGridHeader() {
                   key={header.id}
                   ref={ctx.headerInteractions.registerHeaderCell(header)}
                   colSpan={header.colSpan}
+                  data-header-group-end={groupEnds.has(header) || undefined}
                   {...attributes}
                   {...ctx.getStyles('th', {
                     style: {

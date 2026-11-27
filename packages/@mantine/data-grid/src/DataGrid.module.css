@@ -1112,11 +1112,11 @@
     opacity: 0.4;
   }
 
-  &:where([data-header-group]):not(:last-child) {
+  &:where([data-header-group-end]) {
     border-inline-end: rem(1px) solid var(--dg-border-color);
   }
 
-  &[data-placeholder] {
+  &[data-placeholder]:where(:not([data-header-group-end])) {
     border-inline-end: 0;
   }
 }

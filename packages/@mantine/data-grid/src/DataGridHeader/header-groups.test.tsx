@@ -86,6 +86,24 @@ describe('@mantine/data-grid/DataGridHeader header groups', () => {
     fireEvent.pointerUp(document);
   });
 
+  it.each([undefined, 'rows'] as const)(
+    'places group dividers on the last visible nested header (virtualize: %s)',
+    (virtualize) => {
+      const { container } = render(
+        <Grid
+          virtualize={virtualize}
+          height={200}
+          storeOptions={{ tableOptions: { initialState: { columnVisibility: { age: false } } } }}
+        />
+      );
+
+      const ends = container.querySelectorAll('[data-header-group-end]');
+      expect(ends).toHaveLength(2);
+      expect(ends[0]).toHaveAttribute('data-header-group');
+      expect(ends[1]).toHaveAttribute('data-column-id', 'name');
+    }
+  );
+
   it('renders the same group attributes in the virtual header', () => {
     const { container } = render(<Grid virtualize="rows" height={200} />);
     const group = container.querySelector('[role="columnheader"][data-header-group]')!;
