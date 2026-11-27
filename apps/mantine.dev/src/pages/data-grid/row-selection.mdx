@@ -11,6 +11,14 @@ Use `getRowId` to give each row a stable id:
 
 <Demo data={DataGridDemos.rowSelection} />
 
+## Selection hit area
+
+By default, checkboxes capture clicks up to 8px above, below and on their leading side.
+Set `selectionHitArea` on `DataGrid` to adjust this distance without changing the checkbox size.
+Set it to `0` to require a direct click:
+
+<Demo data={DataGridDemos.selectionHitArea} />
+
 ## Controlled selection
 
 Pass `rowSelection` and `onRowSelectionChange` to `useDataGrid` to control selection state.

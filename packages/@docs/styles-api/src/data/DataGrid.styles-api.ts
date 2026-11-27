@@ -85,6 +85,7 @@ export const DataGridStylesApi: StylesApiData<DataGridFactory> = {
       '--dg-cell-padding-y': 'Controls vertical cell padding, resolved from `size`',
       '--dg-control-size':
         'Controls checkbox and radio size in utility columns, resolved from `size`',
+      '--dg-selection-hit-area': 'Extra clickable space around selection controls',
       '--dg-icon-size': 'Controls size of chevrons, grips and sort arrows, resolved from `size`',
       '--dg-radius': 'Controls border-radius of the frame, resolved from `radius`',
       '--dg-border-color': 'Controls border color of the frame, header and tfoot rules',

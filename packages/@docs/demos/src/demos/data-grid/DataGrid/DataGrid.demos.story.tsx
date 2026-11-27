@@ -218,6 +218,11 @@ export const Demo_rowSelection = {
   render: renderDemo(demos.rowSelection),
 };
 
+export const Demo_selectionHitArea = {
+  name: '⭐ Demo: selectionHitArea',
+  render: renderDemo(demos.selectionHitArea),
+};
+
 export const Demo_rowSelectionControlled = {
   name: '⭐ Demo: rowSelectionControlled',
   render: renderDemo(demos.rowSelectionControlled),

@@ -1027,6 +1027,28 @@
 .selectionCheckbox,
 .selectAllCheckbox {
   vertical-align: middle;
+  min-width: var(--dg-control-size);
+  min-height: var(--dg-control-size);
+}
+
+.selectionControlBody {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: clip;
+  pointer-events: none;
+
+  & :where(input) {
+    pointer-events: auto;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: calc(-1 * var(--dg-selection-hit-area));
+      inset-inline: calc(-1 * var(--dg-selection-hit-area)) 0;
+    }
+  }
 }
 
 .expandIcon {

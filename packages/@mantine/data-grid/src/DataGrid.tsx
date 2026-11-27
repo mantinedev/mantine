@@ -158,6 +158,7 @@ export type DataGridCssVariables = {
     | '--dg-cell-padding-x'
     | '--dg-cell-padding-y'
     | '--dg-control-size'
+    | '--dg-selection-hit-area'
     | '--dg-icon-size'
     | '--dg-radius'
     | '--dg-border-color'
@@ -283,6 +284,9 @@ export interface DataGridProps<TData extends RowData = any>
   /** When true, clicking a row toggles its selection, @default false @category behavior */
   selectOnRowClick?: boolean;
 
+  /** Extra clickable space in pixels above, below and on the inline-start side of selection controls. Set to `0` to disable, @default 8 @category behavior */
+  selectionHitArea?: number;
+
   /** Makes the header stick to the top of the grid's scroll container, set `height` so the grid scrolls inside its frame, @default false @category appearance */
   stickyHeader?: boolean;
 
@@ -370,6 +374,7 @@ const defaultProps = {
   sortIndicatorPosition: 'trailing',
   withColumnMenu: false,
   withLastColumnResizing: false,
+  selectionHitArea: 8,
   tableLayout: 'fixed',
   textOverflow: 'ellipsis',
   withTreeLines: true,
@@ -380,7 +385,10 @@ const defaultProps = {
 const EMPTY_STORE_OPTIONS: UseDataGridOptions<any> = { data: [], columns: [] };
 
 const varsResolver = createVarsResolver<DataGridFactory>(
-  (theme, { borderColor, stripedColor, highlightOnHoverColor, radius, store }) => {
+  (
+    theme,
+    { borderColor, stripedColor, highlightOnHoverColor, radius, store, selectionHitArea }
+  ) => {
     const size = store?.size ?? 'sm';
 
     return {
@@ -391,6 +399,7 @@ const varsResolver = createVarsResolver<DataGridFactory>(
         '--dg-cell-padding-x': getSize(size, 'dg-cell-padding-x'),
         '--dg-cell-padding-y': getSize(size, 'dg-cell-padding-y'),
         '--dg-control-size': getSize(size, 'dg-control-size'),
+        '--dg-selection-hit-area': rem(selectionHitArea),
         '--dg-icon-size': getSize(size, 'dg-icon-size'),
         '--dg-radius': getRadius(radius),
         '--dg-border-color': borderColor ? getThemeColor(borderColor, theme) : undefined,
@@ -469,6 +478,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     renderExpandedRow,
     expandOnRowClick,
     selectOnRowClick,
+    selectionHitArea,
     stickyHeader,
     stickyHeaderOffset,
     labels: labelsProp,

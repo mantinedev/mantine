@@ -41,6 +41,7 @@ export { columnVisibilityEnableHiding } from './DataGrid.demo.columnVisibilityEn
 export { columnVisibilityInitial } from './DataGrid.demo.columnVisibilityInitial';
 export { columnVisibilityToggleAll } from './DataGrid.demo.columnVisibilityToggleAll';
 export { rowSelection } from './DataGrid.demo.rowSelection';
+export { selectionHitArea } from './DataGrid.demo.selectionHitArea';
 export { rowSelectionControlled } from './DataGrid.demo.rowSelectionControlled';
 export { rowSelectionSingle } from './DataGrid.demo.rowSelectionSingle';
 export { rowSelectionPerRow } from './DataGrid.demo.rowSelectionPerRow';

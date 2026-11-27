@@ -11,6 +11,7 @@ import {
   handleSelectionControlChange,
 } from '../DataGridBody/row-selection';
 import { ExpandChevron, GripIcon } from '../icons';
+import classes from '../DataGrid.module.css';
 
 export type DataGridUtilityColumn = 'reorder' | 'select' | 'expand' | 'rowNumber';
 
@@ -100,6 +101,7 @@ export function normalizeColumnPinning(
 
 const checkboxVars = () => ({ root: { '--checkbox-size': 'var(--dg-control-size)' } });
 const radioVars = () => ({ root: { '--radio-size': 'var(--dg-control-size)' } });
+const selectionClassNames = { body: classes.selectionControlBody };
 
 function SelectAllHeader() {
   const ctx = useDataGridContext();
@@ -127,6 +129,7 @@ function SelectAllHeader() {
         clearSelectionAnchor(ctx.table.store);
       }}
       aria-label={ctx.labels.selectAll}
+      classNames={selectionClassNames}
       vars={checkboxVars}
       {...ctx.getStyles('selectAllCheckbox')}
     />
@@ -157,6 +160,7 @@ function SelectCell({ row }: { row: DataGridRow<any> }) {
         onChange={onChange}
         onClick={stopPropagation}
         aria-label={ctx.labels.selectGroup}
+        classNames={selectionClassNames}
         vars={checkboxVars}
         {...ctx.getStyles('selectionCheckbox')}
       />
@@ -172,6 +176,7 @@ function SelectCell({ row }: { row: DataGridRow<any> }) {
         readOnly
         onClick={stopPropagation}
         aria-label={ctx.labels.selectRow}
+        classNames={selectionClassNames}
         vars={singleSelection ? radioVars : checkboxVars}
         {...ctx.getStyles('selectionCheckbox')}
       />
@@ -185,6 +190,7 @@ function SelectCell({ row }: { row: DataGridRow<any> }) {
         onChange={onChange}
         onClick={stopPropagation}
         aria-label={ctx.labels.selectRow}
+        classNames={selectionClassNames}
         vars={radioVars}
         {...ctx.getStyles('selectionCheckbox')}
       />
@@ -200,6 +206,7 @@ function SelectCell({ row }: { row: DataGridRow<any> }) {
       onChange={onChange}
       onClick={stopPropagation}
       aria-label={ctx.labels.selectRow}
+      classNames={selectionClassNames}
       vars={checkboxVars}
       {...ctx.getStyles('selectionCheckbox')}
     />
