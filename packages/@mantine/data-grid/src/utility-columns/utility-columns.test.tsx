@@ -1,5 +1,5 @@
-import { act } from 'react';
-import { createEvent, fireEvent } from '@testing-library/react';
+import { act, useState } from 'react';
+import { createEvent, fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { getRowDragSource } from '../DataGridBody/row-drag-source';
@@ -318,6 +318,81 @@ describe('@mantine/data-grid/utility-columns', () => {
   });
 
   describe('row reorder drag and drop', () => {
+    it('continues cell navigation from the reordered record when row spans change', async () => {
+      const spannedColumns = [{ accessorKey: 'team', spanRows: true }, ...columns];
+      function ReorderGrid() {
+        const [records, setRecords] = useState(() =>
+          data.map((record, index) => ({ ...record, team: index % 2 ? 'Blue' : 'Red' }))
+        );
+        return (
+          <Grid
+            storeOptions={{
+              data: records,
+              columns: spannedColumns,
+              onRowOrderChange: setRecords,
+              withCellSelection: true,
+            }}
+          />
+        );
+      }
+      const { container } = render(<ReorderGrid />);
+      await act(async () => lastStore!.table.setFocusedCell('2', 'name'));
+      expect(getRow(container, 'Charlie').querySelector('[data-column-id="name"]')).toHaveFocus();
+      await act(async () => {
+        fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp', altKey: true });
+      });
+      expect(getRow(container, 'Charlie')).toHaveAttribute('data-row-id', '1');
+      expect(getRow(container, 'Charlie').querySelector('[data-column-id="name"]')).toHaveFocus();
+      await waitFor(() => expect(lastStore!.table.getFocusedCell()?.row.id).toBe('1'));
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+      expect(getRow(container, 'Charlie').querySelector('[data-column-id="age"]')).toHaveFocus();
+    });
+
+    it('updates keyboard shortcuts when the reorder callback changes availability', () => {
+      const onRowOrderChange = jest.fn();
+      const { container, rerender } = render(<Grid storeOptions={{ withRowReorder: true }} />);
+      const row = getRow(container, 'Alice');
+      rerender(<Grid storeOptions={{ withRowReorder: true, onRowOrderChange }} />);
+      fireEvent.keyDown(row, { key: 'ArrowDown', altKey: true });
+      expect(onRowOrderChange).toHaveBeenCalledTimes(1);
+      rerender(<Grid storeOptions={{ withRowReorder: true }} />);
+      expect(row).not.toHaveAttribute('aria-keyshortcuts');
+    });
+
+    it.each([true, false])('keeps focus on the moved record with stable ids: %s', (stableIds) => {
+      function ReorderGrid() {
+        const [records, setRecords] = useState(data);
+        return (
+          <Grid
+            storeOptions={{
+              data: records,
+              onRowOrderChange: setRecords,
+              getRowId: stableIds ? (record) => record.name : undefined,
+            }}
+          />
+        );
+      }
+
+      const { container } = render(<ReorderGrid />);
+      getRow(container, 'Charlie').focus();
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp', altKey: true });
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp', altKey: true });
+      expect(container.querySelector('tbody tr')).toHaveTextContent('Charlie');
+      expect(getRow(container, 'Charlie')).toHaveFocus();
+    });
+
+    it('moves the focused row with Alt+Arrow and skips pinned rows', () => {
+      const onRowOrderChange = jest.fn();
+      const { container } = render(
+        <Grid storeOptions={{ onRowOrderChange, rowPinning: { top: ['1'], bottom: [] } }} />
+      );
+      const alice = getRow(container, 'Alice');
+      fireEvent.keyDown(alice, { key: 'ArrowUp', altKey: true });
+      expect(onRowOrderChange).not.toHaveBeenCalled();
+      fireEvent.keyDown(alice, { key: 'ArrowDown', altKey: true });
+      expect(onRowOrderChange).toHaveBeenCalledWith([data[2], data[1], data[0], data[3]]);
+    });
+
     function createDataTransfer(initial: Record<string, string> = {}) {
       const store: Record<string, string> = { ...initial };
       return {
@@ -329,6 +404,7 @@ describe('@mantine/data-grid/utility-columns', () => {
           store[type] = value;
         },
         effectAllowed: 'all',
+        setDragImage: jest.fn(),
         dropEffect: 'none',
       };
     }
@@ -344,6 +420,11 @@ describe('@mantine/data-grid/utility-columns', () => {
       const { container } = render(<Grid storeOptions={{ onRowOrderChange }} />);
       const dataTransfer = createDataTransfer();
       fireEvent.dragStart(getGrip(getRow(container, 'Alice')), { dataTransfer });
+      expect(dataTransfer.setDragImage).toHaveBeenCalledWith(
+        getRow(container, 'Alice'),
+        expect.any(Number),
+        expect.any(Number)
+      );
       fireEvent.dragOver(getRow(container, 'Charlie'), { dataTransfer, clientY: 100 });
       expect(getRow(container, 'Charlie')).toHaveAttribute('data-drop-edge');
       fireEvent.drop(getRow(container, 'Charlie'), { dataTransfer, clientY: 100 });

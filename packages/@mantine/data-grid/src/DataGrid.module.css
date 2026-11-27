@@ -871,7 +871,7 @@
 
 .dragHandle {
   cursor: grab;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
@@ -1823,11 +1823,29 @@
   border-bottom: 0;
 }
 
-.tr[data-drop-edge='before'] > .td {
+.tr[data-drag-preview] {
+  --dg-border-color: var(--mantine-color-body);
+  --dg-row-border-color: var(--mantine-color-body);
+
+  &,
+  & > .td {
+    background-color: var(--mantine-color-body);
+    border-color: var(--mantine-color-body);
+    box-shadow: none;
+  }
+}
+
+.tr[data-drop-edge='before'] > .td,
+.tr[data-drop-edge='after'] + .tr[data-row-id] > .td,
+.tr[data-drop-edge='after'] + .tr[data-expanded-row] + .tr[data-row-id] > .td {
   --dg-td-shadow-edge: inset 0 rem(2px) 0 0 var(--mantine-primary-color-filled);
 }
 
-.tr[data-drop-edge='after'] > .td {
+.tr[data-drop-edge='after'] + .tr[data-expanded-row]:last-child > td {
+  box-shadow: inset 0 rem(-2px) 0 0 var(--mantine-primary-color-filled);
+}
+
+.tr[data-drop-edge='after']:last-child > .td {
   --dg-td-shadow-edge: inset 0 rem(-2px) 0 0 var(--mantine-primary-color-filled);
 }
 

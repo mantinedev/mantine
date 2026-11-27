@@ -539,6 +539,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     store.withRowExpansion,
     store.withRowPinning,
     store.withRowReorder,
+    !!store.onRowOrderChange,
     store.withRowNumbers,
     store.withColumnPinning,
     store.withCellSelection,

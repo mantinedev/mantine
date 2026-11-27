@@ -261,9 +261,20 @@ function ReorderCell({ row }: { row: DataGridRow<any> }) {
       aria-hidden
       draggable
       title={ctx.labels.dragToReorder}
-      onDragStart={(event: React.DragEvent) =>
-        startRowDrag(ctx.table.store, row.id, event.dataTransfer)
-      }
+      onDragStart={(event) => {
+        startRowDrag(ctx.table.store, row.id, event.dataTransfer);
+        const element = event.currentTarget.closest('tr');
+        if (element) {
+          const rect = element.getBoundingClientRect();
+          element.dataset.dragPreview = 'true';
+          requestAnimationFrame(() => delete element.dataset.dragPreview);
+          event.dataTransfer.setDragImage(
+            element,
+            event.clientX - rect.left,
+            event.clientY - rect.top
+          );
+        }
+      }}
       onDragEnd={endRowDrag}
       {...ctx.getStyles('dragHandle')}
     >
