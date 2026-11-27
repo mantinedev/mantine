@@ -71,6 +71,7 @@ export { groupingAggregation } from './DataGrid.demo.groupingAggregation';
 export { customAggregation } from './DataGrid.demo.customAggregation';
 export { groupedColumnMode } from './DataGrid.demo.groupedColumnMode';
 export { fullServerSide } from './DataGrid.demo.fullServerSide';
+export { serverFilterOptions } from './DataGrid.demo.serverFilterOptions';
 export { stylesApi } from './DataGrid.demo.stylesApi';
 export { compoundComponents } from './DataGrid.demo.compoundComponents';
 export { treeData } from './DataGrid.demo.treeData';

@@ -368,6 +368,11 @@ export const Demo_fullServerSide = {
   render: renderDemo(demos.fullServerSide),
 };
 
+export const Demo_serverFilterOptions = {
+  name: '⭐ Demo: serverFilterOptions',
+  render: renderDemo(demos.serverFilterOptions),
+};
+
 export const Demo_stylesApi = {
   name: '⭐ Demo: stylesApi',
   render: renderDemo(demos.stylesApi),
