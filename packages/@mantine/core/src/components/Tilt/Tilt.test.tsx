@@ -36,6 +36,15 @@ describe('@mantine/core/Tilt', () => {
     expect(Tilt.Layer).toBe(TiltLayer);
   });
 
+  it('exposes the class used by Tilt.Layer', () => {
+    const { getByText } = render(
+      <Tilt>
+        <Tilt.Layer>layer</Tilt.Layer>
+      </Tilt>
+    );
+    expect(getByText('layer')).toHaveClass(Tilt.Layer.classes.layer);
+  });
+
   it('renders glare only when withGlare is set', () => {
     const { container, rerender } = render(
       <Tilt>
@@ -72,9 +81,11 @@ describe('@mantine/core/Tilt', () => {
     expect(container.querySelector('.mantine-Tilt-root')).toHaveAttribute('data-track-window');
   });
 
-  it('rotates the content based on the pointer position', () => {
+  it('rotates the content based on the pointer position when root refs are provided', () => {
+    const ref = jest.fn();
+    const attributeRef = jest.fn();
     const { container } = render(
-      <Tilt maxRotate={20}>
+      <Tilt maxRotate={20} ref={ref} attributes={{ root: { ref: attributeRef } }}>
         <div>content</div>
       </Tilt>
     );
@@ -85,12 +96,14 @@ describe('@mantine/core/Tilt', () => {
     const content = container.querySelector('.mantine-Tilt-content') as HTMLElement;
     expect(content.style.transform).toContain('rotateX(20deg)');
     expect(content.style.transform).toContain('rotateY(20deg)');
+    expect(ref).toHaveBeenCalledWith(root);
+    expect(attributeRef).toHaveBeenCalledWith(root);
   });
 
-  it('shifts Tilt.Layer based on its depth', () => {
+  it('scales the layer shift by its depth', () => {
     const { container } = render(
       <Tilt>
-        <Tilt.Layer depth={1} shift={20}>
+        <Tilt.Layer depth={0.5} shift={30}>
           layer
         </Tilt.Layer>
       </Tilt>
@@ -101,7 +114,7 @@ describe('@mantine/core/Tilt', () => {
     fireEvent.mouseMove(root, { clientX: 200, clientY: 0 });
 
     const layer = container.querySelector('.mantine-Tilt-layer') as HTMLElement;
-    expect(layer.style.transform).toBe('translate(20px, -20px)');
+    expect(layer.style.transform).toBe('translate(15px, -15px)');
   });
 
   it('resets the content when the pointer leaves', () => {

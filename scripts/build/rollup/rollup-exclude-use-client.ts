@@ -1,6 +1,9 @@
 // Files names that should not have use client directive at the top of the output file
 export const ROLLUP_EXCLUDE_USE_CLIENT = [
   'index',
+  'components/QRCode/encode-qr',
+  'components/QRCode/encoder/encode',
+  'components/QRCode/encoder/qrcode',
   'core/utils/deep-merge/deep-merge',
   'core/utils/units-converters/rem',
   'core/utils/units-converters/px',

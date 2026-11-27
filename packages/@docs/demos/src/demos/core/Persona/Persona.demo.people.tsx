@@ -46,15 +46,15 @@ function Demo() {
   );
 }
 
-const code = `
-import { Paper, Persona, PersonaPresenceValue, Stack } from '@mantine/core';
+const dataCode = `
+import type { PersonaPresenceValue } from '@mantine/core';
 
-const members: { name: string; role: string; image: string; presence: PersonaPresenceValue }[] = [
-  { name: 'Emily Johnson', role: 'Product manager', image: image1, presence: 'available' },
-  { name: 'Kevin Gilbert', role: 'Frontend developer', image: image2, presence: 'do-not-disturb' },
-  { name: 'Mary Smith', role: 'UX researcher', image: image3, presence: { status: 'busy', outOfOffice: true } },
-  { name: 'Robert Wolf', role: 'Backend developer', image: image4, presence: 'offline' },
-];
+export const members: { name: string; role: string; image: string; presence: PersonaPresenceValue }[] = ${JSON.stringify(members, null, 2)};
+`;
+
+const code = `
+import { Paper, Persona, Stack } from '@mantine/core';
+import { members } from './data';
 
 function Demo() {
   return (
@@ -78,7 +78,10 @@ function Demo() {
 export const people: MantineDemo = {
   type: 'code',
   component: Demo,
-  code,
+  code: [
+    { fileName: 'Demo.tsx', language: 'tsx', code },
+    { fileName: 'data.ts', language: 'tsx', code: dataCode },
+  ],
   centered: true,
   maxWidth: 360,
 };

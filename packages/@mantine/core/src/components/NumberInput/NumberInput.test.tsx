@@ -326,12 +326,39 @@ describe('@mantine/core/NumberInput', () => {
     expectValue('20');
   });
 
+  it('uses an exact decimal increment for the default largeStep', () => {
+    const onChange = jest.fn();
+    render(<NumberInput defaultValue={0} step={0.07} onChange={onChange} />);
+    fireEvent.keyDown(getInput(), { key: 'PageUp' });
+    expect(onChange).toHaveBeenLastCalledWith(0.7);
+    expectValue('0.7');
+  });
+
   it('increments/decrements by largeStep with PageUp and PageDown', () => {
     render(<NumberInput defaultValue={50} largeStep={25} />);
     fireEvent.keyDown(getInput(), { key: 'PageUp' });
     expectValue('75');
     fireEvent.keyDown(getInput(), { key: 'PageDown' });
     expectValue('50');
+  });
+
+  it.each([
+    ['PageUp', 1, 1.5],
+    ['PageDown', 2, 1.4],
+  ] as const)('keeps the fractional bound when clamping %s', (key, value, bound) => {
+    const onChange = jest.fn();
+    render(
+      <NumberInput
+        defaultValue={value}
+        min={key === 'PageDown' ? bound : undefined}
+        max={key === 'PageUp' ? bound : undefined}
+        step={0.1}
+        onChange={onChange}
+      />
+    );
+    fireEvent.keyDown(getInput(), { key });
+    expect(onChange).toHaveBeenLastCalledWith(bound);
+    expectValue(String(bound));
   });
 
   it('increments by smallStep with Alt + ArrowUp when smallStep is set', () => {

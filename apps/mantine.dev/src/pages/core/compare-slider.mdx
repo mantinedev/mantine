@@ -54,6 +54,7 @@ import { CompareSlider, Image } from '@mantine/core';
 function Demo() {
   return (
     <CompareSlider
+      h={200}
       withHandle={false}
       before={<Image src="/before.png" />}
       after={<Image src="/after.png" />}
@@ -95,7 +96,7 @@ milliseconds. The transition is not applied while the divider is dragged and whe
 import { CompareSlider } from '@mantine/core';
 
 function Demo() {
-  return <CompareSlider transition={200} before="Before" after="After" />;
+  return <CompareSlider h={200} transition={200} before="Before" after="After" />;
 }
 ```
 
@@ -107,6 +108,8 @@ Set the `disabled` prop to lock the divider and prevent user interaction:
 
 ## Accessibility
 
+Keep interactive controls outside the comparison layers when possible. A partially visible layer can contain controls that are fully clipped but still reachable with Tab.
+
 The divider handle is a `role="slider"` element. To make the component accessible for screen
 readers, set the `aria-label` prop:
 
@@ -114,7 +117,9 @@ readers, set the `aria-label` prop:
 import { CompareSlider } from '@mantine/core';
 
 function Demo() {
-  return <CompareSlider aria-label="Compare before and after" before="Before" after="After" />;
+  return (
+    <CompareSlider h={200} aria-label="Compare before and after" before="Before" after="After" />
+  );
 }
 ```
 

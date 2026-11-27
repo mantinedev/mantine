@@ -12,7 +12,9 @@ import {
   useProps,
   useStyles,
 } from '../../core';
+import { mergeElementProps } from '../../core/utils/merge-element-props/merge-element-props';
 import { getLastRadialStep, stepRadialValue } from '../AngleSlider/step-radial-value';
+import { getThumbKeyHandlers } from '../Slider/utils/get-thumb-key-handlers/get-thumb-key-handlers';
 import classes from './ColorWheel.module.css';
 
 export type ColorWheelStylesNames = 'root' | 'thumb';
@@ -40,7 +42,7 @@ export interface ColorWheelProps
   /** Called in `onMouseDown` and `onTouchStart` */
   onScrubStart?: () => void;
 
-  /** Called in `onMouseUp` and `onTouchEnd` */
+  /** Called in `onMouseUp`, `onTouchEnd` and `onTouchCancel` */
   onScrubEnd?: () => void;
 
   /** Wheel outer diameter @default 180 */
@@ -132,9 +134,8 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
     'aria-describedby': ariaDescribedby,
+    'aria-valuetext': ariaValuetext,
     tabIndex,
-    onMouseDownCapture,
-    onTouchStartCapture,
     mod,
     attributes,
     ref,
@@ -143,6 +144,7 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const thumbRef = useRef<HTMLDivElement | null>(null);
+  const canceledStarts = useRef(new WeakSet<Event>());
 
   const [_value, setValue] = useUncontrolled({
     value,
@@ -159,6 +161,16 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
 
   const { ref: radialMoveRef } = useRadialMove(update, {
     step,
+    shouldStart: (event) => {
+      if (disabled || event.defaultPrevented || canceledStarts.current.has(event)) {
+        return false;
+      }
+
+      if (event.type === 'mousedown') {
+        event.preventDefault();
+      }
+      return true;
+    },
     onChangeEnd: disabled ? undefined : onChangeEnd,
     onScrubStart,
     onScrubEnd,
@@ -178,14 +190,24 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
     varsResolver,
   });
 
-  const focusThumb = () => {
-    if (!disabled) {
+  const rootProps = mergeElementProps(getStyles('root', { focusable: true }), others);
+  const thumbProps: React.ComponentProps<'div'> = getStyles('thumb', {
+    style: {
+      backgroundColor: `hsl(${_value}, ${saturation}%, ${lightness}%)`,
+      transform: `rotate(${_value}deg) translateY(calc(-1 * var(--cw-thumb-offset)))`,
+    },
+  });
+
+  const focusThumb = (event: React.MouseEvent | React.TouchEvent) => {
+    if (event.defaultPrevented) {
+      canceledStarts.current.add(event.nativeEvent);
+    } else if (!disabled) {
       thumbRef.current?.focus({ preventScroll: true, focusVisible: false });
     }
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) {
+    if (disabled || event.defaultPrevented || event.target !== thumbRef.current) {
       return;
     }
 
@@ -221,42 +243,37 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
 
   return (
     <Box
-      ref={useMergedRef(ref, rootRef, radialMoveRef)}
-      {...getStyles('root', { focusable: true })}
+      {...rootProps}
+      ref={useMergedRef(ref, rootRef, radialMoveRef, attributes?.root?.ref)}
       mod={[{ disabled }, mod]}
+      onKeyDown={(event) => {
+        rootProps.onKeyDown?.(event);
+        handleKeyDown(event);
+      }}
       onMouseDownCapture={(event) => {
-        onMouseDownCapture?.(event);
-        if (!disabled) {
-          event.preventDefault();
-        }
-        focusThumb();
+        rootProps.onMouseDownCapture?.(event);
+        focusThumb(event);
       }}
       onTouchStartCapture={(event) => {
-        onTouchStartCapture?.(event);
-        focusThumb();
+        rootProps.onTouchStartCapture?.(event);
+        focusThumb(event);
       }}
-      {...others}
     >
       <div
-        ref={thumbRef}
-        tabIndex={tabIndex ?? (disabled ? -1 : 0)}
         role="slider"
         aria-valuemax={360}
         aria-valuemin={0}
         aria-valuenow={_value}
-        aria-valuetext={`${_value}°`}
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabelledby}
-        aria-describedby={ariaDescribedby}
-        aria-disabled={disabled}
         data-hidden={!withThumbIndicator || undefined}
-        onKeyDown={handleKeyDown}
-        {...getStyles('thumb', {
-          style: {
-            backgroundColor: `hsl(${_value}, ${saturation}%, ${lightness}%)`,
-            transform: `rotate(${_value}deg) translateY(calc(-1 * var(--cw-thumb-offset)))`,
-          },
-        })}
+        {...thumbProps}
+        {...getThumbKeyHandlers(handleKeyDown, thumbProps)}
+        tabIndex={disabled ? -1 : (tabIndex ?? thumbProps.tabIndex ?? 0)}
+        aria-valuetext={ariaValuetext ?? thumbProps['aria-valuetext'] ?? `${_value}°`}
+        aria-label={ariaLabel ?? thumbProps['aria-label']}
+        aria-labelledby={ariaLabelledby ?? thumbProps['aria-labelledby']}
+        aria-describedby={ariaDescribedby ?? thumbProps['aria-describedby']}
+        aria-disabled={disabled ? true : (thumbProps['aria-disabled'] ?? disabled)}
+        ref={useMergedRef(thumbRef, thumbProps.ref)}
       />
       <input type="hidden" name={name} value={_value} {...hiddenInputProps} />
     </Box>

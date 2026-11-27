@@ -31,6 +31,7 @@ import { getPosition } from '../utils/get-position/get-position';
 import { getPrecision } from '../utils/get-precision/get-precision';
 import {
   getFirstMarkValue,
+  getKeyboardMarks,
   getLastMarkValue,
   getNextMarkValue,
   getPreviousMarkValue,
@@ -232,7 +233,14 @@ export const Slider = factory<SliderFactory>((_props) => {
   });
 
   const valueRef = useRef(_value);
+  const fractionalKeyboardValue = useRef<number | null>(null);
   const onChangeEndRef = useRef(onChangeEnd);
+
+  useEffect(() => {
+    if (fractionalKeyboardValue.current !== _value) {
+      fractionalKeyboardValue.current = null;
+    }
+  }, [_value]);
 
   useEffect(() => {
     onChangeEndRef.current = onChangeEnd;
@@ -245,7 +253,7 @@ export const Slider = factory<SliderFactory>((_props) => {
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision = _precision ?? getPrecision(step);
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
   const startPosition = hasStartPoint
@@ -257,14 +265,12 @@ export const Slider = factory<SliderFactory>((_props) => {
   const handleChange = useCallback(
     ({ x }: { x: number }) => {
       if (!disabled) {
-        const nextValue = getChangeValue({
-          value: x,
-          min: domainMin,
-          max: domainMax,
-          step,
-          precision,
-        });
+        const nextValue =
+          restrictToMarks && marks?.length
+            ? domainMin + x * (domainMax - domainMin)
+            : getChangeValue({ value: x, min: domainMin, max: domainMax, step, precision });
         const clampedValue = clamp(nextValue, min!, max!);
+        fractionalKeyboardValue.current = null;
         setValue(
           restrictToMarks && marks?.length
             ? findClosestNumber(
@@ -307,29 +313,56 @@ export const Slider = factory<SliderFactory>((_props) => {
     [disabled]
   );
 
-  const handleTrackKeydownCapture = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!disabled) {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!disabled && !event.defaultPrevented) {
+      const keyboardMarks =
+        restrictToMarks && marks
+          ? getKeyboardMarks(marks, min, max, domainMin, domainMax)
+          : undefined;
+      if (keyboardMarks?.length === 0) {
+        return;
+      }
+
+      const setMarkValue = (next: number) => {
+        if (keyboardMarks?.some((mark) => mark.value === next)) {
+          setValue(next);
+          callOnChangeEnd(next);
+        }
+      };
+
+      const setKeyboardValue = (value: number) => {
+        const isLargeStep = event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown';
+        const keyboardPrecision =
+          _precision ??
+          Math.max(
+            precision,
+            isLargeStep ? getPrecision(largeStep ?? 0) : 0,
+            fractionalKeyboardValue.current === _value ? getPrecision(_value) : 0
+          );
+        const lower = isLargeStep ? Math.max(min, domainMin) : domainMin;
+        const upper = isLargeStep ? Math.min(max, domainMax) : domainMax;
+        const nextValue =
+          value <= lower
+            ? lower
+            : value >= upper
+              ? upper
+              : clamp(getFloatingValue(value, keyboardPrecision), lower, upper);
+        fractionalKeyboardValue.current = keyboardPrecision > precision ? nextValue : null;
+        setValue(nextValue);
+        callOnChangeEnd(nextValue);
+      };
+
       switch (event.key) {
         case 'ArrowUp': {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue = getNextMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(getNextMarkValue(_value, keyboardMarks));
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(_value + (event.shiftKey ? largeStepValue : step), domainMin),
-              domainMax
-            ),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(_value + (event.shiftKey ? largeStepValue : step));
           break;
         }
 
@@ -337,24 +370,15 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue =
-              dir === 'rtl' ? getPreviousMarkValue(_value, marks) : getNextMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(
+              (dir === 'rtl' ? getPreviousMarkValue : getNextMarkValue)(_value, keyboardMarks)
+            );
             break;
           }
 
           const delta = event.shiftKey ? largeStepValue : step;
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(dir === 'rtl' ? _value - delta : _value + delta, domainMin),
-              domainMax
-            ),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(dir === 'rtl' ? _value - delta : _value + delta);
           break;
         }
 
@@ -362,22 +386,12 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue = getPreviousMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(getPreviousMarkValue(_value, keyboardMarks));
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(_value - (event.shiftKey ? largeStepValue : step), domainMin),
-              domainMax
-            ),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(_value - (event.shiftKey ? largeStepValue : step));
           break;
         }
 
@@ -385,24 +399,15 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue =
-              dir === 'rtl' ? getNextMarkValue(_value, marks) : getPreviousMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(
+              (dir === 'rtl' ? getNextMarkValue : getPreviousMarkValue)(_value, keyboardMarks)
+            );
             break;
           }
 
           const delta = event.shiftKey ? largeStepValue : step;
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(dir === 'rtl' ? _value + delta : _value - delta, domainMin),
-              domainMax
-            ),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(dir === 'rtl' ? _value + delta : _value - delta);
           break;
         }
 
@@ -410,19 +415,12 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue = getNextMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(getNextMarkValue(_value, keyboardMarks));
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(Math.max(_value + largeStepValue, domainMin), domainMax),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(_value + largeStepValue);
           break;
         }
 
@@ -430,19 +428,12 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue = getPreviousMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(getPreviousMarkValue(_value, keyboardMarks));
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(Math.max(_value - largeStepValue, domainMin), domainMax),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(_value - largeStepValue);
           break;
         }
 
@@ -450,9 +441,8 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            setValue(getFirstMarkValue(marks));
-            callOnChangeEnd(getFirstMarkValue(marks));
+          if (keyboardMarks) {
+            setMarkValue(getFirstMarkValue(keyboardMarks));
             break;
           }
 
@@ -465,9 +455,8 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            setValue(getLastMarkValue(marks));
-            callOnChangeEnd(getLastMarkValue(marks));
+          if (keyboardMarks) {
+            setMarkValue(getLastMarkValue(keyboardMarks));
             break;
           }
 
@@ -488,7 +477,13 @@ export const Slider = factory<SliderFactory>((_props) => {
       <SliderRoot
         {...others}
         ref={useMergedRef(ref, root)}
-        onKeyDownCapture={handleTrackKeydownCapture}
+        onKeyDown={(event) => {
+          others.onKeyDown?.(event);
+          if (attributes?.root?.onKeyDown !== others.onKeyDown) {
+            attributes?.root?.onKeyDown?.(event);
+          }
+          handleKeyDown(event);
+        }}
         onMouseDownCapture={() => root.current?.focus()}
         size={size}
         disabled={disabled}
@@ -511,6 +506,7 @@ export const Slider = factory<SliderFactory>((_props) => {
           }}
         >
           <Thumb
+            applyKey={handleKeyDown}
             max={domainMax}
             min={domainMin}
             value={scaledValue}

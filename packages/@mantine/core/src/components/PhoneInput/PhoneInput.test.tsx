@@ -176,10 +176,10 @@ describe('@mantine/core/PhoneInput', () => {
 
   it('preserves a typed Russian area code starting with 8 when the mask is full', async () => {
     const onChange = jest.fn();
-    render(<PhoneInput defaultCountry="ru" onChange={onChange} />);
+    render(<PhoneInput defaultCountry="ru" defaultValue="" onChange={onChange} />);
     const input = screen.getByRole('textbox');
 
-    await userEvent.type(input, '8431234567');
+    await userEvent.type(input, '+78431234567');
     await userEvent.type(input, '8');
 
     expect(onChange).toHaveBeenLastCalledWith('+78431234567', expect.anything());
@@ -187,10 +187,10 @@ describe('@mantine/core/PhoneInput', () => {
 
   it('does not strip a legitimate Russian 879 area code when the mask is full', async () => {
     const onChange = jest.fn();
-    render(<PhoneInput defaultCountry="ru" onChange={onChange} />);
+    render(<PhoneInput defaultCountry="ru" defaultValue="" onChange={onChange} />);
     const input = screen.getByRole('textbox');
 
-    await userEvent.type(input, '8793123456');
+    await userEvent.type(input, '+78793123456');
     await userEvent.type(input, '7');
 
     expect(onChange).toHaveBeenLastCalledWith('+78793123456', expect.anything());
@@ -224,11 +224,11 @@ describe('@mantine/core/PhoneInput', () => {
     }
   );
 
-  it('keeps foreign dial-code detection when national trunk prefix matches its first digit', () => {
+  it('detects an explicit foreign dial code when its first digit matches the national prefix', () => {
     const onChange = jest.fn();
     render(<PhoneInput defaultCountry="ru" withCountryAutoDetect onChange={onChange} />);
 
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: '8613812345678' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '+8613812345678' } });
 
     expect(onChange).toHaveBeenLastCalledWith(
       '+8613812345678',
@@ -659,6 +659,8 @@ describe('@mantine/core/PhoneInput', () => {
     'empty controlled input with %s prefix handling',
     (nationalPrefixBehavior) => {
       it.each([
+        ['9161234567', '+79161234567', '+7 (916) 123-45-67'],
+        ['9961234567', '+79961234567', '+7 (996) 123-45-67'],
         ['+78121234567', '+78121234567', '+7 (812) 123-45-67'],
         ['+78001002247', '+78001002247', '+7 (800) 100-22-47'],
         ['88121234567', '+78121234567', '+7 (812) 123-45-67'],
@@ -776,6 +778,68 @@ describe('@mantine/core/PhoneInput', () => {
       expect(input).toHaveValue('+7 (812) 123-45-67');
     }
   );
+
+  describe.each([false, true])('saved number with auto-detection=%s', (withCountryAutoDetect) => {
+    it.each([
+      ['89991234567', '+79991234567', '+7 (999) 123-45-67'],
+      ['8121234567', '+78121234567', '+7 (812) 123-45-67'],
+    ])(
+      'normalizes %s after deleting national digits',
+      async (digits, expectedValue, expectedDisplay) => {
+        const onChange = jest.fn();
+        function Controlled() {
+          const [value, setValue] = useState('+79022134012');
+          return (
+            <PhoneInput
+              value={value}
+              onChange={(rawValue, details) => {
+                setValue(rawValue);
+                onChange(rawValue, details);
+              }}
+              defaultCountry="ru"
+              withCountryAutoDetect={withCountryAutoDetect}
+            />
+          );
+        }
+
+        render(<Controlled />);
+        const input = screen.getByRole('textbox') as HTMLInputElement;
+        await userEvent.click(input);
+        input.setSelectionRange(3, input.value.length);
+        await userEvent.keyboard('{Backspace}');
+        await userEvent.type(input, digits);
+
+        expect(input).toHaveValue(expectedDisplay);
+        expect(onChange).toHaveBeenLastCalledWith(
+          expectedValue,
+          expect.objectContaining({ formattedValue: expectedDisplay })
+        );
+      }
+    );
+
+    it.each(['auto', 'strip', 'preserve'] as const)(
+      'does not emit hidden digits with %s prefix handling',
+      async (nationalPrefixBehavior) => {
+        const onChange = jest.fn();
+        render(
+          <PhoneInput
+            defaultValue="+79161234567"
+            defaultCountry="ru"
+            withCountryAutoDetect={withCountryAutoDetect}
+            nationalPrefixBehavior={nationalPrefixBehavior}
+            onChange={onChange}
+          />
+        );
+
+        await userEvent.type(screen.getByRole('textbox'), '89');
+        expect(screen.getByRole('textbox')).toHaveValue('+7 (916) 123-45-67');
+        expect(onChange).toHaveBeenLastCalledWith(
+          '+79161234567',
+          expect.objectContaining({ formattedValue: '+7 (916) 123-45-67' })
+        );
+      }
+    );
+  });
 
   it.each(['', '+7'])(
     'resets prefix handling when a controlled value is set to "%s" externally',

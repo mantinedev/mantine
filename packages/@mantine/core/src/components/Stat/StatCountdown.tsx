@@ -1,15 +1,32 @@
 import { useCountdown, useMounted } from '@mantine/hooks';
-import { BoxProps, ElementProps, factory, Factory, StylesApiProps, useProps } from '../../core';
+import {
+  BoxProps,
+  createVarsResolver,
+  ElementProps,
+  factory,
+  Factory,
+  StylesApiProps,
+  useProps,
+} from '../../core';
+import { useStylesWithThemeProps } from '../../core/styles-api/use-styles/use-styles';
 import { formatCountdown, hasFractionToken } from './format-countdown';
-import { StatBase, type StatFactory, type StatProps } from './StatBase';
+import {
+  StatLayout,
+  varsResolver as statVarsResolver,
+  type StatCssVariables,
+  type StatFactory,
+  type StatProps,
+  type StatStylesNames,
+} from './StatBase';
 import { StatIcon } from './StatIcon';
 import { StatLabel } from './StatLabel';
 import { StatValue } from './StatValue';
+import classes from './Stat.module.css';
 
 export interface StatCountdownProps
   extends
     BoxProps,
-    StylesApiProps<StatFactory>,
+    StylesApiProps<StatCountdownFactory>,
     ElementProps<'div', 'prefix' | 'color'>,
     Pick<StatProps, 'label' | 'prefix' | 'suffix' | 'color' | 'icon' | 'size'> {
   /** Target time to count down to, a `Date` or a timestamp in milliseconds. Keep it stable between renders (`useState` or `useMemo`), a new target restarts the countdown */
@@ -28,11 +45,18 @@ export interface StatCountdownProps
 export type StatCountdownFactory = Factory<{
   props: StatCountdownProps;
   ref: HTMLDivElement;
+  stylesNames: StatStylesNames;
+  vars: StatCssVariables;
 }>;
 
 const defaultProps = {
   format: 'HH:mm:ss',
+  size: 'md',
 } satisfies Partial<StatCountdownProps>;
+
+const varsResolver = createVarsResolver<StatCountdownFactory>((theme, { size }, ctx) =>
+  statVarsResolver(theme, { size }, ctx)
+);
 
 function getInitialRemaining(value: number | Date | undefined) {
   if (value === undefined) {
@@ -44,8 +68,90 @@ function getInitialRemaining(value: number | Date | undefined) {
 }
 
 export const StatCountdown = factory<StatCountdownFactory>((_props) => {
-  const props = useProps(['Stat', 'StatCountdown'], defaultProps, _props);
-  const { label, value, format, prefix, suffix, color, icon, onFinish, onTick, ...others } = props;
+  const statDefaults = useProps<StatProps, null>('Stat', null, {});
+  const ownProps = useProps('StatCountdown', null, _props);
+  const {
+    value: metricValue,
+    classNames: inheritedClassNames,
+    styles: inheritedStyles,
+    vars: inheritedVars,
+    decimalScale,
+    fixedDecimalScale,
+    decimalSeparator,
+    thousandSeparator,
+    formatter,
+    diff,
+    diffFormatter,
+    diffLabels,
+    withDiffIcon,
+    animate,
+    animationDuration,
+    loading,
+    children,
+    ...sharedDefaults
+  } = statDefaults;
+  const props = {
+    ...defaultProps,
+    ...sharedDefaults,
+    value: typeof metricValue === 'number' ? metricValue : undefined,
+    styles: typeof inheritedStyles === 'function' ? undefined : inheritedStyles,
+    classNames: typeof inheritedClassNames === 'function' ? undefined : inheritedClassNames,
+    ...ownProps,
+  };
+  const {
+    label,
+    value,
+    format,
+    prefix,
+    suffix,
+    color,
+    icon,
+    onFinish,
+    onTick,
+    classNames,
+    className,
+    style,
+    styles,
+    vars,
+    unstyled,
+    attributes,
+    ...others
+  } = props;
+
+  const statProps = {
+    ...statDefaults,
+    ...others,
+    label,
+    prefix,
+    suffix,
+    color,
+    icon,
+    value: typeof value === 'number' ? value : undefined,
+    className,
+    style,
+    unstyled,
+    attributes,
+  } satisfies StatProps;
+  const getStyles = useStylesWithThemeProps<StatCountdownFactory, StatFactory>({
+    name: ['Stat', 'StatCountdown'],
+    classes,
+    props,
+    themeProps: { Stat: statProps },
+    inherited: {
+      props: statProps,
+      classNames: 'classNames' in ownProps ? undefined : inheritedClassNames,
+      styles: 'styles' in ownProps ? undefined : inheritedStyles,
+      vars: 'vars' in ownProps ? undefined : inheritedVars,
+    },
+    className,
+    style,
+    classNames,
+    styles,
+    unstyled,
+    attributes,
+    vars,
+    varsResolver,
+  });
 
   const interval = hasFractionToken(format!) ? Math.ceil(1000 / 30) : 1000;
   const mounted = useMounted();
@@ -59,18 +165,24 @@ export const StatCountdown = factory<StatCountdownFactory>((_props) => {
   const remaining = mounted ? countdown.count : getInitialRemaining(value);
 
   return (
-    <StatBase {...others}>
-      {icon != null && <StatIcon>{icon}</StatIcon>}
+    <StatLayout
+      {...others}
+      getStyles={getStyles}
+      unstyled={unstyled}
+      icon={icon != null && <StatIcon>{icon}</StatIcon>}
+    >
       {label != null && <StatLabel>{label}</StatLabel>}
       <StatValue prefix={prefix} suffix={suffix} c={color} aria-live="off">
         <span key={mounted ? 'live' : 'ssr'} suppressHydrationWarning={!mounted}>
           {formatCountdown(remaining, format!)}
         </span>
       </StatValue>
-    </StatBase>
+    </StatLayout>
   );
 });
 
+StatCountdown.classes = classes;
+StatCountdown.varsResolver = varsResolver;
 StatCountdown.displayName = '@mantine/core/StatCountdown';
 
 export namespace StatCountdown {

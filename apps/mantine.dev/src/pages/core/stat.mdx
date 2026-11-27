@@ -104,7 +104,7 @@ or `useMemo`), a new value restarts the countdown.
 - The remaining time is rounded up: a 3 hour countdown starts at `03:00:00` and
   `00:00:00` is displayed only when it has finished
 
-`Stat.Countdown` supports the same display props and Styles API selectors as `Stat`:
+`onTick` receives the remaining time in milliseconds. `onFinish` runs once when the countdown ends:
 
 ```tsx
 import { useState } from 'react';
@@ -124,9 +124,6 @@ function Demo() {
   );
 }
 ```
-
-`onFinish` is called once when the target time is reached, and `onTick` is called on every
-tick with the remaining time in milliseconds.
 
 ## Size
 

@@ -32,6 +32,7 @@ import { getPosition } from '../utils/get-position/get-position';
 import { getPrecision } from '../utils/get-precision/get-precision';
 import {
   getFirstMarkValue,
+  getKeyboardMarks,
   getLastMarkValue,
   getNextMarkValue,
   getPreviousMarkValue,
@@ -187,6 +188,10 @@ const defaultProps = {
   maxRange: Infinity,
 } satisfies Partial<RangeSliderProps>;
 
+function offsetRangeValue(value: number, offset: number) {
+  return getFloatingValue(value + offset, Math.max(getPrecision(value), getPrecision(offset)));
+}
+
 export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   const props = useProps('RangeSlider', defaultProps, _props);
   const {
@@ -248,7 +253,6 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { dir } = useDirection();
-  const [focused, setFocused] = useState(-1);
   const [hovered, setHovered] = useState(false);
   const [_value, setValue] = useUncontrolled<RangeSliderValue>({
     value,
@@ -257,7 +261,13 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     onChange,
   });
   const valueRef = useRef(_value);
-  const thumbs = useRef<HTMLDivElement[]>([]);
+  const fractionalKeyboardValues = useRef<[number | null, number | null]>([null, null]);
+  const fromThumbRef = useRef<HTMLDivElement>(null);
+  const toThumbRef = useRef<HTMLDivElement>(null);
+  const fromThumbProps = thumbProps?.(0);
+  const toThumbProps = thumbProps?.(1);
+  const mergedFromThumbRef = useMergedRef(fromThumbRef, fromThumbProps?.ref);
+  const mergedToThumbRef = useMergedRef(toThumbRef, toThumbProps?.ref);
   const root = useRef<HTMLDivElement>(null);
   const thumbIndex = useRef<number | undefined>(undefined);
   const [domainMin, domainMax] = domain || [min!, max!];
@@ -267,7 +277,8 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   ];
 
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision = _precision ?? getPrecision(step);
+  const hasRestrictedMarks = restrictToMarks && marks.length > 0;
 
   const _setValue = (val: RangeSliderValue) => {
     setValue(val);
@@ -278,30 +289,46 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     () => {
       if (Array.isArray(value)) {
         valueRef.current = value;
+        for (const i of [0, 1]) {
+          if (fractionalKeyboardValues.current[i] !== value[i]) {
+            fractionalKeyboardValues.current[i] = null;
+          }
+        }
       }
     },
     Array.isArray(value) ? [value[0], value[1]] : [null, null]
   );
 
-  const setRangedValue = (val: number, index: number, triggerChangeEnd: boolean) => {
+  const setRangedValue = (
+    val: number,
+    index: number,
+    keyboard?: { rangePrecision?: number; retainFraction?: boolean }
+  ) => {
     if (index === -1) {
       return;
     }
 
     const clone: RangeSliderValue = [...valueRef.current];
+    const rangePrecision = keyboard?.rangePrecision;
 
     if (restrictToMarks && marks) {
+      const selectableMarks = keyboard
+        ? getKeyboardMarks(marks, min, max, domainMin, domainMax)
+        : marks;
+      if (keyboard && selectableMarks.length === 0) {
+        return;
+      }
       const closest = findClosestNumber(
         val,
-        marks.map((m) => m.value)
+        selectableMarks.map((m) => m.value)
       );
 
       const current = clone[index];
       clone[index] = closest;
       const otherIndex = index === 0 ? 1 : 0;
 
-      const lastMarkValue = getLastMarkValue(marks);
-      const firstMarkValue = getFirstMarkValue(marks);
+      const lastMarkValue = getLastMarkValue(selectableMarks);
+      const firstMarkValue = getFirstMarkValue(selectableMarks);
 
       if (closest === lastMarkValue && clone[otherIndex] === lastMarkValue) {
         clone[index] = current;
@@ -309,9 +336,9 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         clone[index] = current;
       } else if (closest === clone[otherIndex]) {
         if (current > clone[otherIndex]) {
-          clone[otherIndex] = getPreviousMarkValue(closest, marks);
+          clone[otherIndex] = getPreviousMarkValue(closest, selectableMarks);
         } else {
-          clone[otherIndex] = getNextMarkValue(closest, marks);
+          clone[otherIndex] = getNextMarkValue(closest, selectableMarks);
         }
       }
     } else {
@@ -319,21 +346,21 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       clone[index] = clampedVal;
 
       if (index === 0) {
-        if (clampedVal > clone[1] - (minRange - 0.000000001)) {
+        if (clampedVal > offsetRangeValue(clone[1], -minRange)) {
           if (pushOnOverlap) {
-            clone[1] = Math.min(val + minRange, max);
+            clone[1] = Math.min(offsetRangeValue(clampedVal, minRange), max);
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal > (max - (minRange - 0.000000001) || min)) {
+        if (clampedVal > offsetRangeValue(max, -minRange)) {
           clone[index] = valueRef.current[index];
         }
 
-        if (clone[1] - val > maxRange) {
+        if (clampedVal < offsetRangeValue(clone[1], -maxRange)) {
           if (pushOnOverlap) {
-            clone[1] = val + maxRange;
+            clone[1] = offsetRangeValue(clampedVal, maxRange);
           } else {
             clone[index] = valueRef.current[index];
           }
@@ -341,21 +368,21 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       }
 
       if (index === 1) {
-        if (clampedVal < clone[0] + minRange) {
+        if (clampedVal < offsetRangeValue(clone[0], minRange)) {
           if (pushOnOverlap) {
-            clone[0] = Math.max(val - minRange, min);
+            clone[0] = Math.max(offsetRangeValue(clampedVal, -minRange), min);
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal < clone[0] + minRange) {
+        if (clampedVal < offsetRangeValue(clone[0], minRange)) {
           clone[index] = valueRef.current[index];
         }
 
-        if (clampedVal - clone[0] > maxRange) {
+        if (clampedVal > offsetRangeValue(clone[0], maxRange)) {
           if (pushOnOverlap) {
-            clone[0] = val - maxRange;
+            clone[0] = offsetRangeValue(clampedVal, -maxRange);
           } else {
             clone[index] = valueRef.current[index];
           }
@@ -363,8 +390,26 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       }
     }
 
-    clone[0] = getFloatingValue(clone[0], precision);
-    clone[1] = getFloatingValue(clone[1], precision);
+    for (const i of [0, 1]) {
+      if (hasRestrictedMarks) {
+        fractionalKeyboardValues.current[i] = null;
+        continue;
+      }
+      if (rangePrecision !== undefined && clone[i] === valueRef.current[i]) {
+        continue;
+      }
+      const retainedSibling =
+        _precision === undefined &&
+        i !== index &&
+        fractionalKeyboardValues.current[i] === valueRef.current[i];
+      if (!retainedSibling || rangePrecision !== undefined) {
+        clone[i] = getFloatingValue(clone[i], rangePrecision ?? precision);
+      }
+      fractionalKeyboardValues.current[i] =
+        (keyboard?.retainFraction || retainedSibling) && getPrecision(clone[i]) > precision
+          ? clone[i]
+          : null;
+    }
 
     if (clone[0] > clone[1]) {
       const temp = clone[0];
@@ -374,21 +419,19 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
 
     _setValue(clone);
 
-    if (triggerChangeEnd) {
+    if (keyboard) {
       onChangeEnd?.(valueRef.current);
     }
   };
 
+  const getMarkPointerValue = (position: number) => domainMin + position * (domainMax - domainMin);
+
   const handleChange = (val: number) => {
     if (!disabled && thumbIndex.current !== undefined) {
-      const nextValue = getChangeValue({
-        value: val,
-        min: domainMin,
-        max: domainMax,
-        step,
-        precision,
-      });
-      setRangedValue(nextValue, thumbIndex.current, false);
+      const nextValue = hasRestrictedMarks
+        ? getMarkPointerValue(val)
+        : getChangeValue({ value: val, min: domainMin, max: domainMax, step, precision });
+      setRangedValue(nextValue, thumbIndex.current);
     }
   };
 
@@ -398,79 +441,101 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     dir
   );
 
-  function handleThumbMouseDown(index: number) {
-    thumbIndex.current = index;
-  }
+  const getThumbIndex = (target: Node | null) =>
+    toThumbRef.current?.contains(target) ? 1 : fromThumbRef.current?.contains(target) ? 0 : null;
 
   const handleTrackMouseDownCapture = (
     event: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>
   ) => {
     if (containerRef.current) {
       containerRef.current.focus();
+      const targetIndex = getThumbIndex(event.target as Node);
+      if (targetIndex !== null) {
+        thumbIndex.current = targetIndex;
+        return;
+      }
       const rect = containerRef.current.getBoundingClientRect();
       const changePosition = getClientPosition(event.nativeEvent, orientation);
 
-      const changeValue =
-        orientation === 'vertical'
-          ? getChangeValue({
-              value: rect.bottom - changePosition,
-              max,
-              min,
-              step,
-              containerWidth: rect.height,
-            })
-          : getChangeValue({
-              value: changePosition - rect.left,
-              max,
-              min,
-              step,
-              containerWidth: rect.width,
-            });
+      const vertical = orientation === 'vertical';
+      const rtl = !vertical && dir === 'rtl';
+      const offset = vertical ? rect.bottom - changePosition : changePosition - rect.left;
+      const length = vertical ? rect.height : rect.width;
+      const changeValue = hasRestrictedMarks
+        ? getMarkPointerValue(rtl ? 1 - offset / length : offset / length)
+        : getChangeValue({ value: offset, min, max, step, containerWidth: length });
 
       const nearestHandle =
         Math.abs(_value[0] - changeValue) > Math.abs(_value[1] - changeValue) ? 1 : 0;
-      const _nearestHandle =
-        orientation === 'vertical'
-          ? nearestHandle
-          : dir === 'ltr'
-            ? nearestHandle
-            : nearestHandle === 1
-              ? 0
-              : 1;
-
-      thumbIndex.current = _nearestHandle;
+      thumbIndex.current = rtl && !hasRestrictedMarks ? 1 - nearestHandle : nearestHandle;
     }
   };
 
-  const getFocusedThumbIndex = () => {
-    if (focused !== 1 && focused !== 0) {
-      setFocused(0);
-      return 0;
-    }
+  const handleTrackKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!disabled && !event.defaultPrevented) {
+      const focusThumb = () => {
+        const index =
+          getThumbIndex(event.target as Node) ??
+          getThumbIndex(event.currentTarget.ownerDocument.activeElement) ??
+          0;
+        (index === 0 ? fromThumbRef : toThumbRef).current?.focus();
+        return index;
+      };
 
-    return focused;
-  };
+      const setKeyboardValue = (value: number, index: number) => {
+        if (hasRestrictedMarks) {
+          setRangedValue(value, index, {});
+          return;
+        }
 
-  const handleTrackKeydownCapture = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!disabled) {
+        const isLargeStep = event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown';
+        const current = valueRef.current[index];
+        const keyboardPrecision =
+          _precision ??
+          Math.max(
+            precision,
+            isLargeStep ? getPrecision(largeStep ?? 0) : 0,
+            fractionalKeyboardValues.current[index] === current ? getPrecision(current) : 0
+          );
+        const roundedValue = getFloatingValue(value, keyboardPrecision);
+        const lowerBound = Math.max(min, domainMin);
+        const upperBound = Math.min(max, domainMax);
+        const rangePrecision =
+          isLargeStep || keyboardPrecision > precision
+            ? Math.max(
+                keyboardPrecision,
+                ...[lowerBound, upperBound, minRange, maxRange].map(getPrecision)
+              )
+            : undefined;
+        let nextValue = roundedValue;
+        if (!restrictToMarks && isLargeStep) {
+          const pushDistance = pushOnOverlap ? Math.min(minRange, upperBound - lowerBound) : 0;
+          const from = index === 1 ? offsetRangeValue(lowerBound, pushDistance) : lowerBound;
+          const to = index === 0 ? offsetRangeValue(upperBound, -pushDistance) : upperBound;
+          nextValue = value <= from ? from : value >= to ? to : clamp(roundedValue, from, to);
+        }
+        setRangedValue(nextValue, index, {
+          rangePrecision,
+          retainFraction: keyboardPrecision > precision,
+        });
+      };
+
       switch (event.key) {
         case 'ArrowUp': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
           const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
             restrictToMarks && marks
               ? getNextMarkValue(valueRef.current[focusedIndex], marks)
               : Math.min(Math.max(valueRef.current[focusedIndex] + delta, domainMin), domainMax);
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
         case 'ArrowRight': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
 
           const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
@@ -489,27 +554,25 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                   domainMax
                 );
 
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
         case 'ArrowDown': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
           const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
             restrictToMarks && marks
               ? getPreviousMarkValue(valueRef.current[focusedIndex], marks)
               : Math.min(Math.max(valueRef.current[focusedIndex] - delta, domainMin), domainMax);
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
         case 'ArrowLeft': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
 
           const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
@@ -528,14 +591,13 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                   domainMax
                 );
 
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
         case 'PageUp': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
           const nextValue =
             restrictToMarks && marks
               ? getNextMarkValue(valueRef.current[focusedIndex], marks)
@@ -543,14 +605,13 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                   Math.max(valueRef.current[focusedIndex] + largeStepValue, domainMin),
                   domainMax
                 );
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
         case 'PageDown': {
           event.preventDefault();
-          const focusedIndex = getFocusedThumbIndex();
-          thumbs.current[focusedIndex].focus();
+          const focusedIndex = focusThumb();
           const nextValue =
             restrictToMarks && marks
               ? getPreviousMarkValue(valueRef.current[focusedIndex], marks)
@@ -558,7 +619,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                   Math.max(valueRef.current[focusedIndex] - largeStepValue, domainMin),
                   domainMax
                 );
-          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          setKeyboardValue(nextValue, focusedIndex);
           break;
         }
 
@@ -576,10 +637,17 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     labelTransitionProps,
     labelAlwaysOn,
     orientation,
-    onBlur: () => setFocused(-1),
   };
 
   const hasArrayThumbChildren = Array.isArray(thumbChildren);
+  const getThumbLabel = (val: number) =>
+    typeof label === 'function'
+      ? label(
+          _precision === undefined && (hasRestrictedMarks || getPrecision(val) > precision)
+            ? scale(val)
+            : getFloatingValue(scale(val), precision)
+        )
+      : label;
 
   return (
     <SliderProvider value={{ getStyles }}>
@@ -591,10 +659,10 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         orientation={orientation}
         onMouseDownCapture={() => root.current?.focus()}
         onKeyDownCapture={() => {
-          if (thumbs.current[0]?.parentElement?.contains(document.activeElement)) {
+          if (fromThumbRef.current?.parentElement?.contains(document.activeElement)) {
             return;
           }
-          thumbs.current[0]?.focus();
+          fromThumbRef.current?.focus();
         }}
       >
         <Track
@@ -619,59 +687,44 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             onMouseUpCapture: () => {
               thumbIndex.current = -1;
             },
-            onKeyDownCapture: handleTrackKeydownCapture,
+            onKeyDown: (event) => {
+              attributes?.trackContainer?.onKeyDown?.(event);
+              handleTrackKeyDown(event);
+            },
           }}
         >
           <Thumb
             {...sharedThumbProps}
+            applyKey={handleTrackKeyDown}
             value={scale(_value[0])}
             position={positions[0]}
             dragging={active}
-            label={
-              typeof label === 'function'
-                ? label(getFloatingValue(scale(_value[0]), precision))
-                : label
-            }
-            ref={(node) => {
-              if (node) {
-                thumbs.current[0] = node;
-              }
-            }}
+            label={getThumbLabel(_value[0])}
             thumbLabel={thumbFromLabel}
             thumbValueText={thumbValueText}
-            onMouseDown={() => handleThumbMouseDown(0)}
-            onFocus={() => setFocused(0)}
             showLabelOnHover={showLabelOnHover}
             isHovered={hovered}
             disabled={disabled}
-            {...thumbProps?.(0)}
+            {...fromThumbProps}
+            ref={mergedFromThumbRef}
           >
             {hasArrayThumbChildren ? thumbChildren[0] : thumbChildren}
           </Thumb>
 
           <Thumb
             {...sharedThumbProps}
+            applyKey={handleTrackKeyDown}
             thumbLabel={thumbToLabel}
             value={scale(_value[1])}
             position={positions[1]}
             dragging={active}
-            label={
-              typeof label === 'function'
-                ? label(getFloatingValue(scale(_value[1]), precision))
-                : label
-            }
-            ref={(node) => {
-              if (node) {
-                thumbs.current[1] = node;
-              }
-            }}
+            label={getThumbLabel(_value[1])}
             thumbValueText={thumbValueText}
-            onMouseDown={() => handleThumbMouseDown(1)}
-            onFocus={() => setFocused(1)}
             showLabelOnHover={showLabelOnHover}
             isHovered={hovered}
             disabled={disabled}
-            {...thumbProps?.(1)}
+            {...toThumbProps}
+            ref={mergedToThumbRef}
           >
             {hasArrayThumbChildren ? thumbChildren[1] : thumbChildren}
           </Thumb>
