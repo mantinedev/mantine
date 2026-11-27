@@ -14,6 +14,7 @@ import { useDataGridContext } from '../DataGrid.context';
 import { clearSelectionAnchor } from '../DataGridBody/row-selection';
 import { formatLabel } from '../format-label';
 import { getSelectedCount } from '../get-selected-count';
+import { ViewportSelectionBar } from './ViewportSelectionBar';
 import classes from '../DataGrid.module.css';
 
 export type DataGridSelectionBarStylesNames =
@@ -29,8 +30,11 @@ export interface DataGridSelectionBarProps
   /** Props passed down to the `CloseButton` component */
   closeButtonProps?: __CloseButtonProps & ElementProps<'button'> & DataAttributes;
 
-  /** Renders the bar floating above the grid content instead of replacing the toolbar, @default false */
+  /** Renders a separate action bar instead of replacing the toolbar, @default false */
   floating?: boolean;
+
+  /** Positions the floating bar below the grid or at the bottom of the viewport, @default 'grid' */
+  floatingPosition?: 'grid' | 'viewport';
 
   /** Bulk action controls rendered after the selected count */
   children?: React.ReactNode;
@@ -56,6 +60,7 @@ export const DataGridSelectionBar = factory<DataGridSelectionBarFactory>((props)
     withCloseButton,
     closeButtonProps,
     floating,
+    floatingPosition = 'grid',
     children,
     ...others
   } = useProps('DataGridSelectionBar', defaultProps, props);
@@ -63,10 +68,11 @@ export const DataGridSelectionBar = factory<DataGridSelectionBarFactory>((props)
   const ctx = useDataGridContext();
   const count = getSelectedCount(ctx.store.rowSelection);
 
-  return (
+  const bar = (
     <Box
       {...ctx.getStyles('selectionBar', { className, classNames, style, styles })}
       data-floating={floating || undefined}
+      data-floating-position={floating ? floatingPosition : undefined}
       {...others}
     >
       <span {...ctx.getStyles('selectionBarCount', { classNames, styles })}>
@@ -75,7 +81,7 @@ export const DataGridSelectionBar = factory<DataGridSelectionBarFactory>((props)
       {children}
       {withCloseButton && (
         <CloseButton
-          size={ctx.store.controlSize}
+          size="grid-toolbar"
           aria-label={ctx.labels.selectionBarClear}
           {...closeButtonProps}
           onClick={(event) => {
@@ -91,6 +97,12 @@ export const DataGridSelectionBar = factory<DataGridSelectionBarFactory>((props)
         />
       )}
     </Box>
+  );
+
+  return floating && floatingPosition === 'viewport' ? (
+    <ViewportSelectionBar>{bar}</ViewportSelectionBar>
+  ) : (
+    bar
   );
 });
 
