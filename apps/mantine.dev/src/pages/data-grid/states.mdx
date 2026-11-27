@@ -45,7 +45,7 @@ Set the `loading` prop on `DataGrid` to display the loading state:
   head={['Variant', 'Rendering']}
   data={[
     [<><code>overlay</code> (default)</>, <><code>LoadingOverlay</code> over the body, the toolbar, header and footer stay clear. Interaction is blocked while it is visible</>],
-    [<code>bar</code>, 'Progress bar under the header, the rows are dimmed and stay interactive. Suits background refreshes and infinite scroll'],
+    [<code>bar</code>, <>A progress bar under the header. Set <code>loadingBarPosition</code> to <code>top</code> or <code>bottom</code> to place it at a grid edge. Rows stay interactive.</>],
     [<code>skeleton</code>, 'Skeleton rows replace the existing rows'],
   ]}
 />

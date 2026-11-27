@@ -329,8 +329,11 @@ export interface DataGridProps<TData extends RowData = any>
   /** Paints expanded rows and their panels with the striped color and drops the rule between them, @default false @category appearance */
   withTintedExpandedRows?: boolean;
 
-  /** What `loading` renders over existing rows: an overlay, a 2px progress bar under the header, or skeleton rows in place of the rows, @default 'overlay' @category appearance */
+  /** What `loading` renders over existing rows: an overlay, a progress bar, or skeleton rows in place of the rows, @default 'overlay' @category appearance */
   loadingVariant?: 'overlay' | 'bar' | 'skeleton';
+
+  /** Position of the loading bar: under the header or at the top or bottom edge of the grid, @default 'header' @category appearance */
+  loadingBarPosition?: 'header' | 'top' | 'bottom';
 
   /** Number of skeleton rows rendered while loading without pagination, with pagination the page size is used, @default 10 @category appearance */
   skeletonRowCount?: number;
@@ -379,6 +382,7 @@ const defaultProps = {
   textOverflow: 'ellipsis',
   withTreeLines: true,
   loadingVariant: 'overlay',
+  loadingBarPosition: 'header',
   skeletonRowCount: 10,
 } satisfies Partial<DataGridProps>;
 
@@ -494,6 +498,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     withTreeLines,
     withTintedExpandedRows,
     loadingVariant,
+    loadingBarPosition,
     skeletonRowCount,
     loadingOverlayProps,
     withFloatingEditActions,
@@ -630,7 +635,9 @@ export const DataGrid = genericFactory<DataGridFactory>(((
   const withSkeletonRows =
     isLoading && !listViewMode && (bodyEmpty || loadingVariant === 'skeleton');
   const withLoadingOverlay = isLoading && !withSkeletonRows && loadingVariant !== 'bar';
-  const withLoadingBar = isLoading && !withSkeletonRows && loadingVariant === 'bar';
+  const loadingBar = isLoading && !withSkeletonRows && loadingVariant === 'bar' && (
+    <div aria-hidden data-position={loadingBarPosition} {...getStyles('loadingBar')} />
+  );
 
   const withRowNumberGetter = store.withRowNumbers || !!striped;
   const getRowNumber = useRowNumbers({
@@ -889,8 +896,9 @@ export const DataGrid = genericFactory<DataGridFactory>(((
               })}
             />
           )}
-          {withLoadingBar && <div aria-hidden {...getStyles('loadingBar')} />}
+          {loadingBarPosition === 'header' && loadingBar}
         </div>
+        {loadingBarPosition !== 'header' && loadingBar}
         {otherChildren}
         {floatingSelectionBar && selectionBarChild}
         {withFloatingEditActions && store.editingMode === 'row' && !listViewMode && (

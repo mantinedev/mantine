@@ -1661,37 +1661,39 @@
   }
 }
 
-@keyframes dg-loading-bar-rtl {
-  from {
-    transform: translateX(100%);
-  }
-
-  to {
-    transform: translateX(-250%);
-  }
-}
-
 .loadingBar {
   position: absolute;
   inset-inline: 0;
-  top: calc(var(--dg-thead-height, 0px) - rem(1px));
   height: rem(2px);
   overflow: hidden;
   pointer-events: none;
   z-index: 3;
 
+  &:where([data-position='header']) {
+    top: calc(var(--dg-thead-height, 0px) - rem(1px));
+  }
+
+  &:where([data-position='top']) {
+    top: 0;
+  }
+
+  &:where([data-position='bottom']) {
+    bottom: 0;
+  }
+
   &::before {
     content: '';
     position: absolute;
     inset-block: 0;
-    inset-inline-start: 0;
+    left: 0;
     width: 40%;
-    background-color: var(--mantine-primary-color-filled);
-    animation: dg-loading-bar 1.2s ease-in-out infinite;
-
-    @mixin where-rtl {
-      animation-name: dg-loading-bar-rtl;
-    }
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--mantine-primary-color-filled),
+      transparent
+    );
+    animation: dg-loading-bar 1.2s linear infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {

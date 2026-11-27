@@ -69,8 +69,7 @@ export const DataGridStylesApi: StylesApiData<DataGridFactory> = {
     selectionBar: 'Selection bar rendered in the toolbar slot while rows are selected',
     selectionBarCount: 'Selected rows count inside the selection bar',
     selectionBarClose: 'Close button inside the selection bar that clears the selection',
-    loadingBar:
-      'Indeterminate 2px progress bar rendered under the header by the `bar` loading variant',
+    loadingBar: 'Indeterminate progress bar rendered by the `bar` loading variant',
     skeleton: 'Skeleton bar rendered in every data cell of a skeleton row while loading',
     editActions:
       'Floating Save / Cancel pill rendered next to the editing row with `withFloatingEditActions`',
