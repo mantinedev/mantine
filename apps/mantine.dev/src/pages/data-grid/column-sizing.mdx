@@ -17,39 +17,14 @@ Set `withLastColumnResizing` on `DataGrid` to add a resize handle to the last co
 Double-click a handle to fit the column width to its content.
 To resize columns from your code, pass the table and grid element to `autosizeColumns`:
 
-```tsx
-import { useRef } from 'react';
-import { Button } from '@mantine/core';
-import { autosizeColumns, DataGrid, useDataGrid } from '@mantine/data-grid';
-import { columns, data } from './data';
-
-function Demo() {
-  const ref = useRef<HTMLDivElement>(null);
-  const store = useDataGrid({ data, columns, withColumnResizing: true });
-
-  return (
-    <>
-      <Button
-        onClick={() => {
-          if (ref.current) {
-            autosizeColumns(store.table, ref.current);
-          }
-        }}
-      >
-        Fit columns to content
-      </Button>
-      <DataGrid ref={ref} store={store} withLastColumnResizing />
-    </>
-  );
-}
-```
+<Demo data={DataGridDemos.resizeHandles} />
 
 ## Resize mode
 
-Set `columnResizeMode` to change when column widths are updated:
+With `columnResizeMode="onEnd"` (default), a guide line follows the handle and the column width changes only on release.
+This keeps dragging smooth in large grids because the browser does not repeatedly lay out the cells.
 
-- `onEnd` (default) – when the user releases the handle, a guide line previews the new width while dragging
-- `onChange` – while the user drags the handle
+Use `columnResizeMode="onChange"` for a live preview. Cells resize as you drag, which can feel slower when many rows are visible:
 
 <Demo data={DataGridDemos.columnResizeMode} />
 
@@ -67,20 +42,11 @@ Pass `columnSizing` and `onColumnSizingChange` to `useDataGrid` for controlled c
 
 ## Disable resizing per column
 
-Set `enableResizing: false` on a column definition to disable resizing of that column:
-
-```tsx
-const columns = [
-  { accessorKey: 'id', header: 'ID', size: 60, enableResizing: false },
-  { accessorKey: 'name', header: 'Name', size: 200 },
-  { accessorKey: 'email', header: 'Email', size: 250 },
-];
-
-const store = useDataGrid({ data, columns, withColumnResizing: true });
-```
-
 Utility columns and actions columns cannot be resized by the user. Their width depends on
 the grid `size`, use `columnSizing` to override it.
+Set `enableResizing: false` on a column definition to remove its resize handle:
+
+<Demo data={DataGridDemos.disableColumnResizing} />
 
 ## Column size defaults
 
@@ -114,36 +80,19 @@ By default, columns use their configured width and the last column fills the rem
 Set `tableLayout="auto"` to let the browser distribute column widths based on content.
 Use `textOverflow="wrap"` to wrap text that does not fit:
 
-```tsx
-<DataGrid store={store} tableLayout="auto" textOverflow="wrap" />
-```
+<Demo data={DataGridDemos.tableLayout} />
 
 ## Header groups
 
-Group headers have resize handles too: dragging resizes all columns of the group
-proportionally, double-click autosizes them:
+Drag the **Name** group’s resize handle to resize both columns proportionally.
+Double-click the same handle to fit each column to its content:
 
-```tsx
-const store = useDataGrid({
-  data,
-  withColumnResizing: true,
-  columns: [
-    {
-      header: 'Name',
-      columns: [
-        { accessorKey: 'firstName', header: 'First name' },
-        { accessorKey: 'lastName', header: 'Last name' },
-      ],
-    },
-    { accessorKey: 'email', header: 'Email' },
-  ],
-});
-```
+<Demo data={DataGridDemos.resizeHeaderGroup} />
 
 ## RTL support
 
-The resize direction is taken from the closest `DirectionProvider`. Set `columnResizeDirection`
-to override it:
+Column resizing follows the nearest [DirectionProvider](/styles/rtl).
+Set `columnResizeDirection` on `useDataGrid` only to override that direction:
 
 ```tsx
 const store = useDataGrid({

@@ -118,6 +118,26 @@ export const Demo_columnResizing = {
   render: renderDemo(demos.columnResizing),
 };
 
+export const Demo_resizeHandles = {
+  name: '⭐ Demo: resizeHandles',
+  render: renderDemo(demos.resizeHandles),
+};
+
+export const Demo_resizeHeaderGroup = {
+  name: '⭐ Demo: resizeHeaderGroup',
+  render: renderDemo(demos.resizeHeaderGroup),
+};
+
+export const Demo_disableColumnResizing = {
+  name: '⭐ Demo: disableColumnResizing',
+  render: renderDemo(demos.disableColumnResizing),
+};
+
+export const Demo_tableLayout = {
+  name: '⭐ Demo: tableLayout',
+  render: renderDemo(demos.tableLayout),
+};
+
 export const Demo_columnResizeMode = {
   name: '⭐ Demo: columnResizeMode',
   render: renderDemo(demos.columnResizeMode),
