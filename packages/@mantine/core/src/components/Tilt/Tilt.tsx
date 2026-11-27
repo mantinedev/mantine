@@ -135,8 +135,8 @@ export const Tilt = factory<TiltFactory>((_props) => {
   return (
     <TiltProvider value={{ getStyles, roll: activeRoll, tilt: activeTilt, transition }}>
       <Box
-        ref={useMergedRef(ref, tiltRef)}
         {...getStyles('root')}
+        ref={useMergedRef(ref, tiltRef, attributes?.root?.ref)}
         mod={[{ 'track-window': trackWindow, glare: withGlare }, mod]}
         {...others}
       >

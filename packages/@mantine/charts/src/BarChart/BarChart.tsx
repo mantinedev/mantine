@@ -266,6 +266,8 @@ export const BarChart = factory<BarChartFactory>((_props) => {
     const dimmed = shouldHighlight && highlightedArea !== item.name;
     const resolvedBarProps = typeof barProps === 'function' ? barProps(item) : barProps;
     const userShape = resolvedBarProps?.shape;
+    const barFill = resolvedBarProps?.fill;
+    const fallbackFill = typeof barFill === 'string' ? barFill : (barFill?.color ?? color);
 
     return (
       <Bar
@@ -284,11 +286,15 @@ export const BarChart = factory<BarChartFactory>((_props) => {
         {...resolvedBarProps}
         shape={(shapeProps: BarShapeProps) => {
           const entry = shapeProps.payload;
+          const shapeFill =
+            typeof shapeProps.fill === 'string' && shapeProps.fill !== entry?.fill
+              ? shapeProps.fill
+              : fallbackFill;
           const cellColor = entry?.color
             ? getThemeColor(entry.color, theme)
             : typeof getBarColor === 'function'
               ? getThemeColor(getBarColor(entry?.[item.name], item), theme)
-              : (shapeProps.fill ?? color);
+              : shapeFill;
           const coloredProps = { ...shapeProps, fill: cellColor };
           if (typeof userShape === 'function') {
             return (userShape as (props: BarShapeProps) => React.ReactElement)(coloredProps);

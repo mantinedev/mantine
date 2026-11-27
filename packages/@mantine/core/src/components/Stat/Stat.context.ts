@@ -1,8 +1,11 @@
-import { createSafeContext, GetStylesApi } from '../../core';
-import type { StatFactory } from './StatBase';
+import { createSafeContext, GetStylesApiOptions } from '../../core';
+import type { StatStylesNames } from './StatBase';
 
 interface StatContextValue {
-  getStyles: GetStylesApi<StatFactory>;
+  getStyles: (
+    selector: StatStylesNames,
+    options?: GetStylesApiOptions
+  ) => { className: string; style: React.CSSProperties };
   unstyled: boolean | undefined;
 }
 

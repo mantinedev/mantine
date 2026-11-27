@@ -87,6 +87,7 @@ or a timestamp in milliseconds, keep it stable between renders: a new value rest
 - Units absent from the format roll into the leading token: `mm:ss` displays 62 minutes as `62:00`
 - `S` displays tenths of a second, `SS` hundredths and `SSS` milliseconds
 - Literal characters are escaped with square brackets, for example `D[d] HH:mm:ss`
+- The countdown rounds up and shows `00:00:00` only when it has finished
 
 <Demo data={StatDemos.countdown} />
 

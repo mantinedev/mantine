@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDidUpdate } from '../use-did-update/use-did-update';
 import { useIsomorphicEffect } from '../use-isomorphic-effect/use-isomorphic-effect';
-import { useCallbackRef, useLatestRef } from '../utils';
+import { useCallbackRef } from '../utils';
 
 export interface UseCountdownFormatted {
   /** Number of whole days remaining */
@@ -84,24 +84,27 @@ interface TickGridInput {
   alignToEnd: boolean;
 }
 
-function positiveModulo(value: number, divisor: number) {
-  return ((value % divisor) + divisor) % divisor;
-}
+const MAX_TIMEOUT = 2_147_483_647;
 
 function getNextTickDelay({ now, end, startedAt, interval, alignToEnd }: TickGridInput) {
   const gridOrigin = alignToEnd ? end : startedAt;
-  const toNextGridLine = positiveModulo(gridOrigin - now - 1, interval) + 1;
+  const remainder = (gridOrigin - now - 1) % interval;
+  const toNextGridLine = (remainder < 0 ? remainder + interval : remainder) + 1;
   return Math.max(0, Math.min(end - now, toNextGridLine));
 }
 
-function getGridRemaining({ now, end, startedAt, interval, alignToEnd }: TickGridInput) {
+function getGridRemaining(
+  { now, end, startedAt, interval, alignToEnd }: TickGridInput,
+  round = Math.round
+) {
   if (now >= end) {
     return 0;
   }
 
   const gridOrigin = alignToEnd ? end : startedAt;
-  const gridNow = gridOrigin + Math.round((now - gridOrigin) / interval) * interval;
-  return Math.max(0, end - gridNow);
+  const gridNow = gridOrigin + round((now - gridOrigin) / interval) * interval;
+  const remaining = end - gridNow;
+  return remaining > 0 ? remaining : remaining + interval;
 }
 
 function getTargetTime(targetDate: Date | number | string): number {
@@ -118,29 +121,42 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
     onTick,
   } = options;
 
-  const interval = Math.max(1, intervalOption);
+  const clampedInterval = Math.max(1, intervalOption);
+  const interval = Number.isFinite(clampedInterval) ? clampedInterval : 1000;
 
   const isTargetMode = targetDate !== undefined && targetDate !== null;
   const clampedCountStart = Math.max(0, countStart ?? 0);
   const resolvedAutoStart = autoStart ?? isTargetMode;
 
   const [count, setCount] = useState(() => (isTargetMode ? 0 : clampedCountStart));
-  const [running, setRunning] = useState(false);
+  const [runId, setRunId] = useState<symbol | null>(null);
 
   const endRef = useRef(0);
   const anchorRef = useRef(0);
   const countRef = useRef(count);
-  const runningRef = useRef(false);
+  const activeRunRef = useRef<symbol | null>(null);
+  const mountedRef = useRef(false);
   const completedRef = useRef(false);
   const initializedRef = useRef(false);
-  const optionsRef = useLatestRef({ targetDate, clampedCountStart, interval });
+  const optionsRef = useRef({ targetDate, clampedCountStart, interval });
+
+  useIsomorphicEffect(() => {
+    optionsRef.current = { targetDate, clampedCountStart, interval };
+  }, [targetDate, clampedCountStart, interval]);
 
   const handleComplete = useCallbackRef(onComplete);
   const handleTick = useCallbackRef(onTick);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const setRunningState = useCallback((value: boolean) => {
-    runningRef.current = value;
-    setRunning(value);
+    activeRunRef.current = value ? Symbol() : null;
+    setRunId(activeRunRef.current);
   }, []);
 
   const setCountState = useCallback((value: number) => {
@@ -181,7 +197,7 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
   }, []);
 
   const start = useCallback(() => {
-    if (runningRef.current) {
+    if (activeRunRef.current) {
       return;
     }
 
@@ -195,7 +211,7 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
   }, []);
 
   const stop = useCallback(() => {
-    if (runningRef.current) {
+    if (activeRunRef.current) {
       syncToEnd(endRef.current);
     }
     setRunningState(false);
@@ -206,8 +222,19 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
     syncToEnd(getEnd(false));
   }, []);
 
+  const getGridInput = (): TickGridInput => ({
+    now: Date.now(),
+    end: endRef.current,
+    startedAt: anchorRef.current,
+    interval,
+    alignToEnd: isTargetMode,
+  });
+
   useIsomorphicEffect(() => {
     if (initializedRef.current) {
+      if (activeRunRef.current) {
+        setCountState(Math.min(countRef.current, getGridRemaining(getGridInput(), Math.floor)));
+      }
       return;
     }
 
@@ -227,69 +254,84 @@ export function useCountdown(options: UseCountdownOptions = {}): UseCountdownRet
       return;
     }
 
-    if (syncToEnd(targetTime, runningRef.current) <= 0) {
+    if (syncToEnd(targetTime, activeRunRef.current !== null) <= 0) {
       complete();
-    } else if (!runningRef.current && resolvedAutoStart) {
+    } else if (!activeRunRef.current && resolvedAutoStart) {
       start();
     }
   }, [targetTime]);
 
   useDidUpdate(() => {
-    if (!isTargetMode && !runningRef.current) {
+    if (!isTargetMode && !activeRunRef.current) {
       syncToEnd(getEnd(false));
     }
   }, [clampedCountStart]);
 
   useEffect(() => {
-    if (!running) {
+    if (runId === null) {
       return undefined;
     }
 
     let timeoutId = -1;
+    let disposed = false;
 
-    const getGridInput = (): TickGridInput => ({
-      now: Date.now(),
-      end: endRef.current,
-      startedAt: anchorRef.current,
-      interval,
-      alignToEnd: isTargetMode,
-    });
+    const scheduleAt = (due: number) => {
+      const delay = Math.max(0, Math.ceil(due - Date.now()));
+      if (delay <= MAX_TIMEOUT) {
+        timeoutId = window.setTimeout(tick, delay);
+        return;
+      }
 
-    const schedule = () => {
-      timeoutId = window.setTimeout(tick, getNextTickDelay(getGridInput()));
+      const waitForDeadline = () => {
+        const remaining = Math.ceil(due - Date.now());
+        if (remaining > 0) {
+          timeoutId = window.setTimeout(waitForDeadline, Math.min(MAX_TIMEOUT, remaining));
+        } else {
+          tick();
+        }
+      };
+      timeoutId = window.setTimeout(waitForDeadline, MAX_TIMEOUT);
     };
 
     const scheduleAfter = (reportedRemaining: number) => {
       const now = Date.now();
       const nextGridLineAt = endRef.current - reportedRemaining + interval;
-      const delay = Math.min(endRef.current, nextGridLineAt) - now;
-      timeoutId = window.setTimeout(tick, Math.max(1, delay));
+      scheduleAt(Math.max(now + 1, Math.min(endRef.current, nextGridLineAt)));
     };
 
     const tick = () => {
-      if (!runningRef.current) {
+      if (activeRunRef.current !== runId) {
         return;
       }
 
-      const remaining = getGridRemaining(getGridInput());
+      const grid = getGridInput();
+      const remaining = getGridRemaining(grid);
       setCountState(remaining);
       handleTick(remaining);
 
+      if (!mountedRef.current || activeRunRef.current !== runId || endRef.current !== grid.end) {
+        return;
+      }
+
       if (remaining <= 0) {
         complete();
-      } else {
+      } else if (!disposed) {
         scheduleAfter(remaining);
       }
     };
 
-    schedule();
+    const grid = getGridInput();
+    scheduleAt(grid.now + getNextTickDelay(grid));
 
-    return () => window.clearTimeout(timeoutId);
-  }, [running, interval, targetTime]);
+    return () => {
+      disposed = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [runId, interval, targetTime]);
 
   const formatted = useMemo(() => formatCountdown(count), [count]);
 
-  return { count, formatted, running, start, stop, reset };
+  return { count, formatted, running: runId !== null, start, stop, reset };
 }
 
 export namespace useCountdown {
