@@ -90,7 +90,7 @@ function VirtualRowComponent({
             key={cells[cellIndex].id}
             cell={cells[cellIndex]}
             cellIndex={cellIndex}
-            isTreeCell={ctx.withTreeData && cellIndex === firstDataColumnIndex}
+            isFirstDataCell={cellIndex === firstDataColumnIndex}
             isSelectionEntry={cells[cellIndex].id === selectionEntryId}
           />
         ))}

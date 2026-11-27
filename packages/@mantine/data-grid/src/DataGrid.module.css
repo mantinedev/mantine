@@ -54,6 +54,7 @@
   --dg-footer-height: 0px;
 
   --dg-tree-indent: rem(20px);
+  --dg-group-toggle-gap: rem(4px);
   --dg-border-color: var(--mantine-color-border);
   --dg-row-border-color: var(--dg-border-color);
   --dg-hover-color: var(--mantine-color-hover);
@@ -606,7 +607,7 @@
 .groupHeader {
   display: flex;
   align-items: center;
-  gap: rem(4px);
+  gap: var(--dg-group-toggle-gap);
   min-width: 0;
   font: inherit;
   color: inherit;
@@ -1481,6 +1482,12 @@
   --dg-edge-bottom: 0 0 0 0 transparent;
   --dg-edge-left: 0 0 0 0 transparent;
   --dg-edge-right: 0 0 0 0 transparent;
+
+  &:where([data-group-indent]) {
+    padding-inline-start: calc(
+      var(--dg-cell-padding-x) + var(--dg-icon-size) + var(--dg-group-toggle-gap)
+    );
+  }
 
   &:where([data-selected]) {
     background-color: var(--mantine-primary-color-light);

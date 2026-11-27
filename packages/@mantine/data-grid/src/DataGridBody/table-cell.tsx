@@ -7,8 +7,8 @@ import { useBodyCell } from './use-body-cell';
 interface TableCellProps {
   /** TanStack cell instance */
   cell: Cell<DataGridFeatures, any, unknown>;
-  /** Whether this is the first data cell of a tree data row, which renders the tree indent and toggle */
-  isTreeCell: boolean;
+  /** Whether this is the first visible non-utility cell in the row */
+  isFirstDataCell: boolean;
   /** Number of columns this cell should span */
   colSpan?: number;
   /** Number of rows this cell should span */
@@ -19,14 +19,14 @@ interface TableCellProps {
 
 export function TableCell({
   cell,
-  isTreeCell,
+  isFirstDataCell,
   colSpan,
   rowSpan,
   isSelectionEntry,
 }: TableCellProps) {
   const ctx = useDataGridContext();
   const { style, ...columnProps } = getColumnCellProps(cell.column, ctx.withColumnPinning);
-  const bodyCell = useBodyCell<HTMLTableCellElement>(cell, { isTreeCell, isSelectionEntry });
+  const bodyCell = useBodyCell<HTMLTableCellElement>(cell, { isFirstDataCell, isSelectionEntry });
 
   return (
     <td

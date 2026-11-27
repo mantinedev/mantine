@@ -171,7 +171,7 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
         cell={cell}
         colSpan={colSpan > 1 ? colSpan : undefined}
         rowSpan={rowSpan > 1 ? rowSpan : undefined}
-        isTreeCell={ctx.withTreeData && i === firstDataCellIndex}
+        isFirstDataCell={i === firstDataCellIndex}
         isSelectionEntry={cell.id === selectionEntryId}
       />
     );

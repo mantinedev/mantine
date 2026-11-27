@@ -8,13 +8,13 @@ import { useCellEditing } from './use-cell-editing';
 import { useCellSelection } from './use-cell-selection';
 
 interface UseBodyCellOptions {
-  isTreeCell: boolean;
+  isFirstDataCell: boolean;
   isSelectionEntry: boolean;
 }
 
 export function useBodyCell<T extends HTMLElement>(
   cell: Cell<DataGridFeatures, any, unknown>,
-  { isTreeCell, isSelectionEntry }: UseBodyCellOptions
+  { isFirstDataCell, isSelectionEntry }: UseBodyCellOptions
 ) {
   const ctx = useDataGridContext();
   const elementRef = useRef<T>(null);
@@ -41,6 +41,7 @@ export function useBodyCell<T extends HTMLElement>(
       : undefined;
 
   const rendered = flexRender(cell.column.columnDef.cell, cell.getContext());
+  const isTreeCell = ctx.withTreeData && isFirstDataCell;
   const content =
     editing.editor ??
     (isTreeCell ? <TreeCellContent row={cell.row}>{rendered}</TreeCellContent> : rendered);
@@ -50,6 +51,9 @@ export function useBodyCell<T extends HTMLElement>(
     props: {
       ...cellSelection.props,
       ...editing.attributes,
+      'data-group-indent':
+        (isFirstDataCell && ctx.withGrouping && cell.row.getParentRow()?.getIsGrouped()) ||
+        undefined,
       onClick,
       onDoubleClick: editing.handlers.onDoubleClick,
       onKeyDown,
