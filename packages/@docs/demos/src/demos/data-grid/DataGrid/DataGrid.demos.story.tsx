@@ -508,9 +508,29 @@ export const Demo_floatingEditActions = {
   render: renderDemo(demos.floatingEditActions),
 };
 
+export const Demo_asyncSaves = {
+  name: '⭐ Demo: asyncSaves',
+  render: renderDemo(demos.asyncSaves),
+};
+
 export const Demo_cellValidation = {
   name: '⭐ Demo: cellValidation',
   render: renderDemo(demos.cellValidation),
+};
+
+export const Demo_cellStatus = {
+  name: '⭐ Demo: cellStatus',
+  render: renderDemo(demos.cellStatus),
+};
+
+export const Demo_disableEditing = {
+  name: '⭐ Demo: disableEditing',
+  render: renderDemo(demos.disableEditing),
+};
+
+export const Demo_modalEditing = {
+  name: '⭐ Demo: modalEditing',
+  render: renderDemo(demos.modalEditing),
 };
 
 export const Demo_columnMenu = {

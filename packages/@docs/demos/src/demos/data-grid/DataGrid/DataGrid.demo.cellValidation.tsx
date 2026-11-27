@@ -44,6 +44,7 @@ function Demo() {
     ],
     getRowId: (row) => row.id,
     editingMode: 'cell',
+    cellEditOnBlur: 'cancel',
     onEditSave: ({ row, newRow, changedColumnIds }) => {
       setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
       setDirtyCells((prev) => {
@@ -95,6 +96,7 @@ function Demo() {
     ],
     getRowId: (row) => row.id,
     editingMode: 'cell',
+    cellEditOnBlur: 'cancel',
     onEditSave: ({ row, newRow, changedColumnIds }) => {
       setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
       setDirtyCells((prev) => {

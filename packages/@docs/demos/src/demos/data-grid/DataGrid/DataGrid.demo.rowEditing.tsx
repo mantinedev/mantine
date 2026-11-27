@@ -3,6 +3,7 @@ import { ActionIcon, Group } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, Employee, employees } from './_data';
+import { PencilIcon, pencilIconCode } from './_PencilIcon';
 
 const code = `
 import { useState } from 'react';
@@ -128,24 +129,6 @@ function Demo() {
   return <DataGrid store={store} />;
 }
 
-function PencilIcon() {
-  return (
-    <svg
-      width={14}
-      height={14}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
-      <path d="M13.5 6.5l4 4" />
-    </svg>
-  );
-}
-
 function CheckIcon() {
   return (
     <svg
@@ -182,23 +165,7 @@ function CloseIcon() {
 }
 
 const iconsCode = `
-export function PencilIcon() {
-  return (
-    <svg
-      width={14}
-      height={14}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
-      <path d="M13.5 6.5l4 4" />
-    </svg>
-  );
-}
+${pencilIconCode}
 
 export function CheckIcon() {
   return (

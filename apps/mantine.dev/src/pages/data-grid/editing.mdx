@@ -55,6 +55,9 @@ interface UseDataGridOptions<TData extends RowData> {
   /** Gesture that starts editing. Defaults to 'doubleClick'. */
   editTrigger?: 'click' | 'doubleClick';
 
+  /** Action when a cell editor loses focus in cell mode. Defaults to 'save'. */
+  cellEditOnBlur?: 'save' | 'cancel';
+
   /** Receives the row and columnId when editing starts. */
   onEditStart?: (payload: DataGridEditStartPayload<DataGridFeatures, TData>) => void;
 
@@ -88,47 +91,26 @@ the new value is written to `newRow[column.id]`.
 ## Async saves
 
 Return a promise from `onEditSave` to keep the editor open while the save is pending.
-If the promise is rejected, `onEditSaveError` is called and the editor stays open:
+In custom editors, use `cell.row.getIsSaving()` to disable the input during the save.
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  editingMode: 'row',
-  onEditSave: async ({ newRow, changedColumnIds }) => {
-    await api.updateEmployee(newRow.id, pick(newRow, changedColumnIds));
-    setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
-  },
-  onEditSaveError: (error) => {
-    notifications.show({ color: 'red', message: String(error) });
-  },
-});
-```
+Double-click an email and press `Enter` to save. Try another employee’s email to see how `onEditSaveError` reports the error while the editor stays open:
 
-In custom editors, use `cell.row.getIsSaving()` to disable the input while the save is pending.
+<Demo data={DataGridDemos.asyncSaves} />
 
 ## Validation
 
 Add `meta.validate` to a column to validate the value before it is saved. The function receives
 the value and the row and returns an error message, or `null` if the value is valid.
-The error is displayed in a tooltip and the value cannot be saved until it is changed:
+Press `Enter` to save a valid value. This example sets `cellEditOnBlur: 'cancel'` so clicking outside discards the edit, just like `Escape`:
 
 <Demo data={DataGridDemos.cellValidation} />
 
 ## Cell status
 
 Use `getCellStatus` to highlight cells that are not being edited.
-Return `dirty` for unsaved changes, `invalid` for invalid values or `undefined` for the default appearance.
-The following example marks empty email cells as invalid:
+In this example, empty emails are marked `invalid`. Edit an email and press `Enter` to mark it `dirty`, or restore its original value to clear the highlight:
 
-```tsx
-const store = useDataGrid({
-  data,
-  columns,
-  getCellStatus: ({ columnId, value }) =>
-    columnId === 'email' && !String(value ?? '').trim() ? 'invalid' : undefined,
-});
-```
+<Demo data={DataGridDemos.cellStatus} />
 
 ## Custom edit components
 
@@ -140,23 +122,17 @@ the following props:
 - `error` – validation error
 - `cell` – the cell being edited
 
-To save the value as soon as an option is picked, call `onSave` in `onChange`:
+The department editor opens its dropdown immediately and saves when you pick an option.
+The salary column uses `NumberFormatter` and `NumberInput` to keep thousands separators visible while editing:
 
 <Demo data={DataGridDemos.customEditComponent} />
 
 ## Disabling editing per column
 
-Set `meta.disableEditing: true` on a column definition to make the column read-only:
+Set `meta.disableEditing: true` to make a column read-only. Utility, display and actions columns are always read-only.
+Double-click a name to edit it, then try the ID column:
 
-```tsx
-const columns = [
-  { accessorKey: 'id', header: 'ID', meta: { disableEditing: true } },
-  { accessorKey: 'firstName', header: 'First Name' },
-  { accessorKey: 'department', header: 'Department' },
-];
-```
-
-Utility columns, display columns and the actions column are never editable.
+<Demo data={DataGridDemos.disableEditing} />
 
 ## Imperative API and controlled state
 
@@ -188,15 +164,6 @@ If it cannot be saved, the new one is not opened.
 
 ## Modal editing
 
-For complex edit forms, use `onRowDoubleClick` to open a modal instead of inline editing:
+Use `onRowDoubleClick` to open a form for the selected row. Double-click a row or choose **Edit** to change both names together:
 
-```tsx
-<DataGrid
-  data={data}
-  columns={columns}
-  onRowDoubleClick={(row) => {
-    setEditingRow(row.original);
-    openModal();
-  }}
-/>
-```
+<Demo data={DataGridDemos.modalEditing} />

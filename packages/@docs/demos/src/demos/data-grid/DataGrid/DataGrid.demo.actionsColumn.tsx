@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { EyeIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { CheckIcon, EyeIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { ActionIcon, Group, Tooltip } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, Employee, employees } from './_data';
+import { PencilIcon, pencilIconCode } from './_PencilIcon';
 
 const code = `
 import { useState } from 'react';
-import { EyeIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { CheckIcon, EyeIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { ActionIcon, Group, Tooltip } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
+import { PencilIcon } from './icons';
 
 function Demo() {
   const [data, setData] = useState(employees);
@@ -27,7 +29,26 @@ function Demo() {
         header: 'Actions',
         size: 110,
         meta: { type: 'actions' },
-        cell: ({ row }) => (
+        cell: ({ row }) => row.getIsEditing() ? (
+          <Group gap={4} justify="flex-end" wrap="nowrap">
+            <ActionIcon
+              variant="default"
+              size={store.getControlSize()}
+              aria-label="Save"
+              onClick={() => row.saveEditing()}
+            >
+              <CheckIcon size={14} />
+            </ActionIcon>
+            <ActionIcon
+              variant="default"
+              size={store.getControlSize()}
+              aria-label="Cancel"
+              onClick={() => row.cancelEditing()}
+            >
+              <XIcon size={14} />
+            </ActionIcon>
+          </Group>
+        ) : (
           <Group gap={4} justify="flex-end" wrap="nowrap">
             <Tooltip label="View profile">
               <ActionIcon variant="default" size={store.getControlSize()} aria-label="View">
@@ -35,8 +56,13 @@ function Demo() {
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Edit">
-              <ActionIcon variant="default" size={store.getControlSize()} aria-label="Edit">
-                <PencilSimpleIcon size={14} />
+              <ActionIcon
+                variant="default"
+                size={store.getControlSize()}
+                aria-label="Edit"
+                onClick={() => row.startEditing()}
+              >
+                <PencilIcon />
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Delete">
@@ -46,7 +72,7 @@ function Demo() {
                 aria-label="Delete"
                 onClick={() => setData((prev) => prev.filter((item) => item.id !== row.id))}
               >
-                <TrashIcon size={14} />
+                <TrashIcon size={14} color="var(--mantine-color-red-text)" />
               </ActionIcon>
             </Tooltip>
           </Group>
@@ -54,6 +80,10 @@ function Demo() {
       },
     ],
     getRowId: (row) => row.id,
+    editingMode: 'row',
+    onEditSave: ({ newRow }) => {
+      setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
+    },
     pageSize: 6,
     autoResetPageIndex: false,
   });
@@ -81,33 +111,62 @@ function Demo() {
         header: 'Actions',
         size: 110,
         meta: { type: 'actions' },
-        cell: ({ row }) => (
-          <Group gap={4} justify="flex-end" wrap="nowrap">
-            <Tooltip label="View profile">
-              <ActionIcon variant="default" size={store.getControlSize()} aria-label="View">
-                <EyeIcon size={14} />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip label="Edit">
-              <ActionIcon variant="default" size={store.getControlSize()} aria-label="Edit">
-                <PencilSimpleIcon size={14} />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip label="Delete">
+        cell: ({ row }) =>
+          row.getIsEditing() ? (
+            <Group gap={4} justify="flex-end" wrap="nowrap">
               <ActionIcon
                 variant="default"
                 size={store.getControlSize()}
-                aria-label="Delete"
-                onClick={() => setData((prev) => prev.filter((item) => item.id !== row.id))}
+                aria-label="Save"
+                onClick={() => row.saveEditing()}
               >
-                <TrashIcon size={14} />
+                <CheckIcon size={14} />
               </ActionIcon>
-            </Tooltip>
-          </Group>
-        ),
+              <ActionIcon
+                variant="default"
+                size={store.getControlSize()}
+                aria-label="Cancel"
+                onClick={() => row.cancelEditing()}
+              >
+                <XIcon size={14} />
+              </ActionIcon>
+            </Group>
+          ) : (
+            <Group gap={4} justify="flex-end" wrap="nowrap">
+              <Tooltip label="View profile">
+                <ActionIcon variant="default" size={store.getControlSize()} aria-label="View">
+                  <EyeIcon size={14} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label="Edit">
+                <ActionIcon
+                  variant="default"
+                  size={store.getControlSize()}
+                  aria-label="Edit"
+                  onClick={() => row.startEditing()}
+                >
+                  <PencilIcon />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label="Delete">
+                <ActionIcon
+                  variant="default"
+                  size={store.getControlSize()}
+                  aria-label="Delete"
+                  onClick={() => setData((prev) => prev.filter((item) => item.id !== row.id))}
+                >
+                  <TrashIcon size={14} color="var(--mantine-color-red-text)" />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          ),
       },
     ],
     getRowId: (row) => row.id,
+    editingMode: 'row',
+    onEditSave: ({ newRow }) => {
+      setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
+    },
     pageSize: 6,
     autoResetPageIndex: false,
   });
@@ -124,6 +183,7 @@ export const actionsColumn: MantineDemo = {
   component: Demo,
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
+    { code: pencilIconCode, language: 'tsx', fileName: 'icons.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
   ],
 };

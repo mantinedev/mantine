@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Select } from '@mantine/core';
+import { NumberFormatter, NumberInput, Select } from '@mantine/core';
 import { DataGrid, DataGridEditComponentProps, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, Employee, employees } from './_data';
 
 const code = `
 import { useState } from 'react';
-import { Select } from '@mantine/core';
+import { NumberFormatter, NumberInput, Select } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
 
@@ -26,21 +26,46 @@ function Demo() {
         meta: {
           editComponent: ({ value, onChange, onSave, onCancel, error }) => (
             <Select
+              aria-label="Department"
+              data-editor
+              defaultDropdownOpened
+              allowDeselect={false}
               data={DEPARTMENTS}
               value={value as string}
               error={error}
-              onChange={(next) => {
+              onOptionSubmit={(next) => {
                 onChange(next);
                 onSave();
               }}
               onKeyDown={(event) => event.key === 'Escape' && onCancel()}
               variant="unstyled"
-              autoFocus
             />
           ),
         },
       },
-      { accessorKey: 'salary', header: 'Salary', meta: { align: 'end' } },
+      {
+        accessorKey: 'salary',
+        header: 'Salary',
+        cell: ({ row }) => <NumberFormatter value={row.original.salary} thousandSeparator />,
+        meta: {
+          align: 'end',
+          validate: (value) => typeof value === 'number' ? null : 'Enter a salary',
+          editComponent: ({ value, onChange, error }) => (
+            <NumberInput
+              aria-label="Salary"
+              data-editor
+              variant="unstyled"
+              value={value as number | string}
+              onChange={onChange}
+              error={error}
+              hideControls
+              thousandSeparator
+              allowDecimal={false}
+              allowNegative={false}
+            />
+          ),
+        },
+      },
     ],
     getRowId: (row) => row.id,
     editingMode: 'cell',
@@ -75,21 +100,46 @@ function Demo() {
             error,
           }: DataGridEditComponentProps<Employee>) => (
             <Select
+              aria-label="Department"
+              data-editor
+              defaultDropdownOpened
+              allowDeselect={false}
               data={DEPARTMENTS}
               value={value as string}
               error={error}
-              onChange={(next) => {
+              onOptionSubmit={(next) => {
                 onChange(next);
                 onSave();
               }}
               onKeyDown={(event) => event.key === 'Escape' && onCancel()}
               variant="unstyled"
-              autoFocus
             />
           ),
         },
       },
-      { accessorKey: 'salary', header: 'Salary', meta: { align: 'end' } },
+      {
+        accessorKey: 'salary',
+        header: 'Salary',
+        cell: ({ row }) => <NumberFormatter value={row.original.salary} thousandSeparator />,
+        meta: {
+          align: 'end',
+          validate: (value) => (typeof value === 'number' ? null : 'Enter a salary'),
+          editComponent: ({ value, onChange, error }: DataGridEditComponentProps<Employee>) => (
+            <NumberInput
+              aria-label="Salary"
+              data-editor
+              variant="unstyled"
+              value={value as number | string}
+              onChange={onChange}
+              error={error}
+              hideControls
+              thousandSeparator
+              allowDecimal={false}
+              allowNegative={false}
+            />
+          ),
+        },
+      },
     ],
     getRowId: (row) => row.id,
     editingMode: 'cell',
