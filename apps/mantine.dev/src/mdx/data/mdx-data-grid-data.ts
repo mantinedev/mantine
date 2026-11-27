@@ -179,16 +179,7 @@ export const MDX_DATA_GRID_DATA: Record<string, Frontmatter> = {
     title: 'Accessibility',
     package: '@mantine/data-grid',
     slug: '/data-grid/accessibility',
-    description: 'DataGrid keyboard navigation, ARIA attributes, and screen reader support',
+    description: 'DataGrid keyboard shortcuts, custom editor labels, and pagination labels',
     docs: 'data-grid/accessibility.mdx',
-  },
-
-  DataGridTanStackCompat: {
-    ...dataGridApi,
-    title: 'TanStack compatibility',
-    package: '@mantine/data-grid',
-    slug: '/data-grid/tanstack-compat',
-    description: 'DataGrid TanStack Table v8 feature support matrix',
-    docs: 'data-grid/tanstack-compat.mdx',
   },
 };

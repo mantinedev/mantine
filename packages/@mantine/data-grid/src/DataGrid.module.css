@@ -48,6 +48,7 @@
   --button-height-grid-toolbar: var(--dg-toolbar-control-height);
   --button-padding-x-grid-toolbar: 8px;
   --ai-size-grid-toolbar: var(--dg-toolbar-control-height);
+  --cb-size-grid-toolbar: var(--dg-toolbar-control-height);
   --combobox-chevron-size-grid-toolbar: var(--dg-icon-size);
   --mantine-font-size-grid-toolbar: var(--dg-toolbar-font-size);
   --dg-footer-padding: rem(12px);
@@ -58,16 +59,22 @@
   --dg-border-color: var(--mantine-color-border);
   --dg-row-border-color: var(--dg-border-color);
   --dg-hover-color: var(--mantine-color-hover);
+  --dg-striped-hover-color: var(--mantine-color-hover-strong);
   --dg-selected-color: light-dark(var(--mantine-color-selected), var(--mantine-color-dark-7));
 
   --dg-striped-color: var(--mantine-color-surface-muted);
-
   position: relative;
-  overflow: clip;
   font-size: var(--dg-font-size);
   line-height: var(--mantine-line-height);
 
-  &:where([data-with-table-border]):not([data-list-view='cards']) {
+  &:where(:not([data-with-floating-bar])),
+  & > .frame {
+    position: relative;
+    overflow: clip;
+  }
+
+  &:where([data-with-table-border]:not([data-list-view='cards'], [data-with-floating-bar])),
+  &:where([data-with-table-border]:not([data-list-view='cards'])) > .frame {
     border: rem(1px) solid var(--dg-border-color);
     border-radius: var(--dg-radius);
   }
@@ -152,7 +159,7 @@
   }
 
   &:where([data-striped]) {
-    --dg-hover-color: var(--mantine-color-hover-strong);
+    --dg-hover-color: var(--dg-striped-hover-color);
 
     background-color: var(--dg-striped-color);
   }
@@ -375,7 +382,9 @@
   background-color: var(--mantine-color-body);
 }
 
-:where(.root[data-column-borders]) :where(.th, .td):not(:last-child) {
+:where(.root[data-column-borders='all']) :where(.th, .td, .virtualCell):not(:last-child),
+:where(.root[data-column-borders='data'])
+  :where(.th, .td, .virtualCell):not(:last-child, [data-utility]:has(+ [data-utility])) {
   border-inline-end: rem(1px) solid var(--dg-border-color);
 }
 
@@ -451,7 +460,7 @@
   height: var(--dg-icon-size);
 
   :where(.root[data-sort-indicator='hover'])
-    :where(.th, .virtualCell):not(:hover, :focus-within, [data-sort-asc], [data-sort-desc])
+    :where(.th, .virtualCell):not(:hover, :has(:focus-visible), [data-sort-asc], [data-sort-desc])
     & {
     opacity: 0;
   }
@@ -462,7 +471,8 @@
   }
 }
 
-.toolbar {
+.toolbar,
+.selectionBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -682,7 +692,7 @@
   }
 
   &:where([data-striped]) {
-    --dg-hover-color: var(--mantine-color-hover-strong);
+    --dg-hover-color: var(--dg-striped-hover-color);
 
     background-color: var(--dg-striped-color);
   }
@@ -851,7 +861,7 @@
   opacity: 0;
 
   :where(.th, .virtualCell):hover > &,
-  :where(.th, .virtualCell):focus-within > &,
+  :where(.th, .virtualCell):has(:focus-visible) > &,
   &:has([data-expanded]) {
     opacity: 1;
   }
@@ -920,7 +930,7 @@
   }
 
   &:where([data-striped]) {
-    --dg-hover-color: var(--mantine-color-hover-strong);
+    --dg-hover-color: var(--dg-striped-hover-color);
 
     background-color: var(--dg-striped-color);
   }
@@ -1015,15 +1025,6 @@
   }
 }
 
-:where(.root[data-column-borders='data']) :where(.th, .td):where([data-utility]) {
-  border-inline-end: 0;
-}
-
-:where(.root[data-column-borders='data'])
-  :where(.th, .td):where([data-utility]):has(+ :not([data-utility])) {
-  border-inline-end: rem(1px) solid var(--dg-border-color);
-}
-
 .selectionCheckbox,
 .selectAllCheckbox {
   vertical-align: middle;
@@ -1095,19 +1096,6 @@
   &:where([data-actions]) {
     padding-block: 0;
   }
-}
-
-:where(.root[data-column-borders]) .virtualCell:not(:last-child) {
-  border-inline-end: rem(1px) solid var(--dg-border-color);
-}
-
-:where(.root[data-column-borders='data']) .virtualCell:where([data-utility]) {
-  border-inline-end: 0;
-}
-
-:where(.root[data-column-borders='data'])
-  .virtualCell:where([data-utility]):has(+ :not([data-utility])) {
-  border-inline-end: rem(1px) solid var(--dg-border-color);
 }
 
 .virtualCell {
@@ -1326,7 +1314,7 @@
   }
 }
 
-.root:where(:has(> .footer)) {
+.root:where(:has(> .footer, > .frame > .footer)) {
   --dg-footer-height: calc(
     var(--dg-footer-control-height) + 2 * var(--dg-footer-padding) + rem(1px)
   );
@@ -1350,29 +1338,36 @@
 }
 
 .selectionBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: rem(8px);
-  padding: rem(10px) rem(12px);
   background-color: var(--mantine-color-body);
-  border-bottom: rem(1px) solid var(--dg-border-color);
 
   &:where([data-floating]) {
-    position: absolute;
-    inset-inline: 0;
-    bottom: calc(var(--dg-footer-height, 0px) + rem(16px));
-    z-index: 5;
     width: fit-content;
-    min-height: rem(48px);
+    gap: rem(8px);
+    max-width: 100%;
+    margin-top: rem(8px);
     margin-inline: auto;
     padding-block: rem(8px);
     padding-inline: rem(14px) rem(8px);
     border: rem(1px) solid var(--dg-border-color);
     border-radius: var(--mantine-radius-md);
     box-shadow: var(--mantine-shadow-lg);
-    flex-wrap: nowrap;
-    white-space: nowrap;
+  }
+}
+
+.selectionBarDock {
+  display: flow-root;
+  padding: 0 rem(8px) max(rem(8px), env(safe-area-inset-bottom));
+
+  &:where([data-docked]) {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: var(--mantine-z-index-app);
+    pointer-events: none;
+
+    & > .selectionBar {
+      pointer-events: auto;
+    }
   }
 }
 

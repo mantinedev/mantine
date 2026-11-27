@@ -313,6 +313,11 @@ export const Demo_virtualization = {
   render: renderDemo(demos.virtualization),
 };
 
+export const Demo_largeDataSet = {
+  name: '⭐ Demo: largeDataSet',
+  render: renderDemo(demos.largeDataSet),
+};
+
 export const Demo_infiniteScroll = {
   name: '⭐ Demo: infiniteScroll',
   render: renderDemo(demos.infiniteScroll),
@@ -366,6 +371,11 @@ export const Demo_groupedColumnMode = {
 export const Demo_fullServerSide = {
   name: '⭐ Demo: fullServerSide',
   render: renderDemo(demos.fullServerSide),
+};
+
+export const Demo_serverFilterOptions = {
+  name: '⭐ Demo: serverFilterOptions',
+  render: renderDemo(demos.serverFilterOptions),
 };
 
 export const Demo_stylesApi = {
@@ -561,6 +571,16 @@ export const Demo_frame = {
 export const Demo_separators = {
   name: '⭐ Demo: separators',
   render: renderDemo(demos.separators),
+};
+
+export const Demo_scrollArea = {
+  name: '⭐ Demo: scrollArea',
+  render: renderDemo(demos.scrollArea),
+};
+
+export const Demo_statePersistence = {
+  name: '⭐ Demo: statePersistence',
+  render: renderDemo(demos.statePersistence),
 };
 
 export const Demo_sizes = {

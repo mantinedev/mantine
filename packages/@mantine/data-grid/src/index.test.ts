@@ -84,7 +84,8 @@ describe('@mantine/data-grid/index', () => {
   });
 
   it('ships the final labels shape', () => {
-    expect(Object.keys(pkg.DEFAULT_LABELS)).toHaveLength(62);
+    expect(Object.keys(pkg.DEFAULT_LABELS)).toHaveLength(63);
+    expect(pkg.DEFAULT_LABELS.exportCopied).toBe('Copied');
     expect(pkg.DEFAULT_LABELS.selectGroup).toBe('Select group');
   });
 });

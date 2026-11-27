@@ -40,11 +40,11 @@ function Demo() {
           {count > 0 ? (
             <>
               <Text size="sm">Selected: {count}</Text>
-              <Button variant="default" size="xs" onClick={copyValues}>
+              <Button variant="default" size="grid-toolbar" onClick={copyValues}>
                 {clipboard.copied ? 'Copied' : 'Copy cells'}
               </Button>
-              <Button variant="default" size="xs" onClick={() => setShowValues(true)}>Show unique values</Button>
-              <Button variant="subtle" size="xs" onClick={() => store.table.resetCellSelection(true)}>Clear selection</Button>
+              <Button variant="default" size="grid-toolbar" onClick={() => setShowValues(true)}>Show unique values</Button>
+              <Button variant="subtle" size="grid-toolbar" onClick={() => store.table.resetCellSelection(true)}>Clear selection</Button>
             </>
           ) : <Text size="sm">Select cells to see actions</Text>}
         </DataGrid.Toolbar>
@@ -90,15 +90,15 @@ function Demo() {
           {count > 0 ? (
             <>
               <Text size="sm">Selected: {count}</Text>
-              <Button variant="default" size="xs" onClick={copyValues}>
+              <Button variant="default" size="grid-toolbar" onClick={copyValues}>
                 {clipboard.copied ? 'Copied' : 'Copy cells'}
               </Button>
-              <Button variant="default" size="xs" onClick={() => setShowValues(true)}>
+              <Button variant="default" size="grid-toolbar" onClick={() => setShowValues(true)}>
                 Show unique values
               </Button>
               <Button
                 variant="subtle"
-                size="xs"
+                size="grid-toolbar"
                 onClick={() => store.table.resetCellSelection(true)}
               >
                 Clear selection

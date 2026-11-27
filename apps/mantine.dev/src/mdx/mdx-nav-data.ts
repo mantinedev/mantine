@@ -2,16 +2,14 @@ import { Frontmatter, MdxPagesCategory } from '@/types';
 import { MDX_META_DATA } from './data/mdx-meta-data';
 import { MDX_DATA } from './mdx-data';
 
-function sortCategoriesPages(categories: (MdxPagesCategory & { preserveOrder?: boolean })[]) {
-  return categories.map(({ preserveOrder, ...category }) => ({
+function sortCategoriesPages(categories: MdxPagesCategory[]) {
+  return categories.map((category) => ({
     ...category,
-    pages: preserveOrder
-      ? category.pages
-      : category.pages.sort(
-          (a, b) =>
-            Number(b.title === 'Getting started') - Number(a.title === 'Getting started') ||
-            a.title.localeCompare(b.title)
-        ),
+    pages: category.pages.sort(
+      (a, b) =>
+        Number(b.title === 'Getting started') - Number(a.title === 'Getting started') ||
+        a.title.localeCompare(b.title)
+    ),
   }));
 }
 
@@ -270,7 +268,7 @@ const HOOKS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   },
 ]);
 
-const COMPONENTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
+const CORE_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: '',
     pages: [MDX_DATA.CorePackage],
@@ -462,11 +460,7 @@ const COMPONENTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   },
 ]);
 
-const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
-  {
-    category: '',
-    pages: [MDX_DATA.ExtensionsPackage],
-  },
+const DATES_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: 'Dates',
     pages: [
@@ -493,7 +487,36 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.Calendar,
     ],
   },
+]);
 
+const DATA_GRID_PAGES_GROUP: MdxPagesCategory[] = [
+  {
+    category: 'Data Grid',
+    pages: [
+      MDX_DATA.DataGrid,
+      MDX_DATA.DataGridSorting,
+      MDX_DATA.DataGridFiltering,
+      MDX_DATA.DataGridPagination,
+      MDX_DATA.DataGridColumnFeatures,
+      MDX_DATA.DataGridColumnSizing,
+      MDX_DATA.DataGridColumnVisibility,
+      MDX_DATA.DataGridRowSelection,
+      MDX_DATA.DataGridRowFeatures,
+      MDX_DATA.DataGridPinning,
+      MDX_DATA.DataGridEditing,
+      MDX_DATA.DataGridGrouping,
+      MDX_DATA.DataGridTreeData,
+      MDX_DATA.DataGridStates,
+      MDX_DATA.DataGridCustomization,
+      MDX_DATA.DataGridVirtualization,
+      MDX_DATA.DataGridPerformance,
+      MDX_DATA.DataGridAccessibility,
+      MDX_DATA.DataGridServerSide,
+    ],
+  },
+];
+
+const CHARTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: 'Charts',
     pages: [
@@ -522,7 +545,9 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.MatrixChart,
     ],
   },
+]);
 
+const SCHEDULE_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: 'Schedule',
     pages: [
@@ -542,7 +567,13 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.ScheduleEventsData,
     ],
   },
+]);
 
+const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
+  {
+    category: '',
+    pages: [MDX_DATA.ExtensionsPackage],
+  },
   {
     category: 'Code highlight',
     pages: [
@@ -560,33 +591,6 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.EmojiPicker,
       MDX_DATA.EmojiPickerPopover,
       MDX_DATA.EmojiPickerInput,
-    ],
-  },
-
-  {
-    category: 'Data grid',
-    preserveOrder: true,
-    pages: [
-      MDX_DATA.DataGrid,
-      MDX_DATA.DataGridSorting,
-      MDX_DATA.DataGridFiltering,
-      MDX_DATA.DataGridPagination,
-      MDX_DATA.DataGridColumnFeatures,
-      MDX_DATA.DataGridColumnSizing,
-      MDX_DATA.DataGridColumnVisibility,
-      MDX_DATA.DataGridRowSelection,
-      MDX_DATA.DataGridRowFeatures,
-      MDX_DATA.DataGridPinning,
-      MDX_DATA.DataGridEditing,
-      MDX_DATA.DataGridGrouping,
-      MDX_DATA.DataGridTreeData,
-      MDX_DATA.DataGridStates,
-      MDX_DATA.DataGridCustomization,
-      MDX_DATA.DataGridVirtualization,
-      MDX_DATA.DataGridPerformance,
-      MDX_DATA.DataGridTanStackCompat,
-      MDX_DATA.DataGridAccessibility,
-      MDX_DATA.DataGridServerSide,
     ],
   },
 
@@ -652,9 +656,13 @@ export const MDX_NAV_DATA = {
   gettingStarted: GETTING_STARTED_PAGES_GROUP,
   theming: THEMING_PAGES_GROUP,
   hooks: HOOKS_PAGES_GROUP,
-  components: COMPONENTS_PAGES_GROUP,
-  extensions: EXTENSIONS_PAGES_GROUP,
   form: FORM_PAGES_GROUP,
+  core: CORE_PAGES_GROUP,
+  dates: DATES_PAGES_GROUP,
+  dataGrid: DATA_GRID_PAGES_GROUP,
+  charts: CHARTS_PAGES_GROUP,
+  schedule: SCHEDULE_PAGES_GROUP,
+  extensions: EXTENSIONS_PAGES_GROUP,
 };
 
 export type MdxNavCategory = keyof typeof MDX_NAV_DATA;

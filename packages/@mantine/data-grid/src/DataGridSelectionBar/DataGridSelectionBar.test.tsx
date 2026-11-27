@@ -162,16 +162,30 @@ describe('@mantine/data-grid/DataGridSelectionBar', () => {
     expect(q(container, 'root')!.firstElementChild).toBe(q(container, 'selectionBar'));
   });
 
-  it('keeps the toolbar visible and renders inside the root in floating mode', () => {
+  it('keeps the toolbar visible and renders below the grid in floating mode', () => {
     const { container } = render(<Grid barProps={{ floating: true }} />);
     select(['0', '1']);
     const root = q(container, 'root')!;
     const bar = q(container, 'selectionBar')!;
     expect(bar).toHaveAttribute('data-floating');
-    expect(bar.parentElement).toBe(root);
-    expect(root.firstElementChild).toBe(q(container, 'toolbar'));
+    expect(root.lastElementChild).toBe(bar);
+    expect(bar.previousElementSibling).toContainElement(q(container, 'footer'));
+    expect(bar.previousElementSibling).toContainElement(q(container, 'toolbar'));
     expect(q(container, 'toolbar')).not.toHaveAttribute('data-hidden');
     expect(root).toHaveAttribute('data-selection-bar-visible');
+  });
+
+  it('keeps viewport actions inside the containing dialog', async () => {
+    render(
+      <div role="dialog">
+        <Grid barProps={{ floating: true, floatingPosition: 'viewport' }} />
+      </div>
+    );
+    select(['0']);
+    const closeButton = screen.getByRole('button', { name: 'Clear selection' });
+    expect(screen.getByRole('dialog')).toContainElement(closeButton);
+    await userEvent.click(closeButton);
+    expect(closeButton).not.toBeInTheDocument();
   });
 
   it('never renders for the virtual body either', () => {

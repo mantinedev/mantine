@@ -3,91 +3,77 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DataGridAccessibility);
 
-## Focus model
-
-By default, rows are the focus targets: `Tab` moves focus to the first row and arrow keys move it between rows.
-With `withCellSelection`, cells are the focus targets. The list view always uses the row model.
-
 ## Keyboard navigation
 
-Row focus model:
+Use these shortcuts when a row has focus:
 
-<DataTable
-  head={['Key', 'Action']}
+<KeyboardEventsTable
   data={[
-    [<code>Tab</code>, 'Moves focus into the grid and out of it'],
-    [<><code>ArrowDown</code> / <code>ArrowUp</code></>, 'Move focus to the next / previous row'],
-    [<code>Alt + ArrowUp / ArrowDown</code>, 'Moves the focused row one position when row reordering is enabled'],
-    [<><code>Home</code> / <code>End</code></>, 'Move focus to the first / last rendered row'],
-    [<code>Enter</code>, <>Calls <code>onRowClick</code>, toggles an expandable or group row, starts editing of an editable row</>],
-    [<code>F2</code>, 'Starts editing of the focused row'],
-    [<code>Space</code>, <>Toggles selection of the focused row with <code>selectOnRowClick</code>, toggles a group row</>],
-    [<code>Shift + Space</code>, <>Extends the selection range with <code>selectOnRowClick</code></>],
-    [<code>Escape</code>, 'Blurs the focused row'],
+    { key: 'Tab', description: 'Moves focus into or out of the grid body' },
+    { key: 'ArrowUp / ArrowDown', description: 'Focuses the previous or next row' },
+    { key: 'Home / End', description: 'Focuses the first or last rendered row' },
+    { key: 'Alt + ArrowUp / ArrowDown', description: 'Moves the row up or down when reordering is enabled' },
+    { key: 'Enter', description: 'Activates the row, expands or collapses it, or starts editing' },
+    { key: 'F2', description: 'Starts editing an editable row' },
+    { key: 'Space', description: 'Expands or collapses a group row, or toggles selection with selectOnRowClick' },
+    { key: 'Shift + Space', description: 'Extends the selection range with selectOnRowClick' },
+    { key: 'Escape', description: 'Removes focus from the row' },
   ]}
 />
 
-Cell focus model (`withCellSelection`):
+Enable `withCellSelection` to navigate by cell instead of by row in table view:
 
-<DataTable
-  head={['Key', 'Action']}
+<KeyboardEventsTable
   data={[
-    [<><code>Arrow</code> keys</>, 'Move the focused cell and start a new range there'],
-    [<code>Shift + Arrow</code>, 'Extends the current range'],
-    [<><code>Enter</code> / <code>F2</code></>, 'Starts editing of the focused cell'],
-    [<code>Tab</code>, 'Moves focus into the grid (the last focused cell) and out of it'],
+    { key: 'Tab', description: 'Returns to the last focused cell or leaves the grid body' },
+    { key: 'Arrow keys', description: 'Focuses the adjacent cell and starts a new selection there' },
+    { key: 'Shift + Arrow', description: 'Extends the selection by one cell' },
+    { key: 'Enter / F2', description: 'Starts editing the focused cell if it is editable' },
   ]}
 />
 
-Default editor shortcuts are listed below. In a custom editor, bind the save and cancel keys to `onSave` and `onCancel`:
+While editing:
 
-<DataTable
-  head={['Key', 'Action']}
+<KeyboardEventsTable
   data={[
-    [<code>Enter</code>, 'Validates and saves the changes'],
-    [<code>Escape</code>, 'Cancels editing'],
-    [<><code>Tab</code> / <code>Shift + Tab</code></>, 'Moves between the editors of the row in row editing mode'],
+    { key: 'Enter', description: 'Validates and saves changes' },
+    { key: 'Escape', description: 'Cancels editing' },
+    { key: 'Tab / Shift + Tab', description: 'Focuses the next or previous editor in row editing mode' },
   ]}
 />
 
-Sortable header labels are buttons. Non-sortable labels are skipped when tabbing:
+Enable `withColumnMenu` alongside `withColumnReorder` so keyboard users can choose **Move left** or **Move right** from the column menu.
+Use these shortcuts in the header:
 
-<DataTable
-  head={['Key', 'Action']}
+<KeyboardEventsTable
   data={[
-    [<code>Tab</code>, 'Moves between sortable headers, column menu buttons and other header controls'],
-    [<><code>Enter</code> / <code>Space</code></>, 'Toggles sorting on a focused header button or opens the menu on a focused column menu button'],
-    [<code>Escape</code>, 'Cancels an active column drag'],
+    { key: 'Tab', description: 'Moves between sortable headers, column menu buttons and other controls' },
+    { key: 'Enter / Space', description: 'Toggles sorting on a sortable header or opens the focused column menu' },
+    { key: 'Escape', description: 'Cancels a column drag' },
   ]}
 />
 
-With `withColumnReorder` and `withColumnMenu`, the **Move left** and **Move right** menu items reorder
-columns from the keyboard. Keys pressed inside controls within a row (checkboxes, buttons, editors)
-are not handled by the row.
+## Custom editor labels
 
-## ARIA attributes
+When supplying a custom `editComponent`, give its input an accessible name using the column label:
 
-- Sortable headers have `aria-sort`, group rows and expand toggles have `aria-expanded`
-- Checkboxes, expand toggles and the column menu button are labelled with the `labels` prop values, translate them for your users
-- The default editor is labelled with the column label. Use `getColumnLabel(cell.column)` to get the same label in a custom `editComponent`
-- Reorderable rows expose their keyboard shortcuts with `aria-keyshortcuts`
-- The grid has `aria-busy` while `loading` is set, a row with a pending async save has `aria-busy`, invalid editor cells have `aria-invalid`
-- The virtualized body uses `role="grid"` with `aria-rowcount`, `aria-rowindex` and `aria-colindex`
+```tsx
+import { getColumnLabel, type DataGridEditComponentProps } from '@mantine/data-grid';
 
-## Focus management
-
-- When editing ends, focus returns to the row or to the cell. The default editor is focused and its content is selected when editing starts
-- In virtualized mode, rows that scroll out of view are unmounted. Move focus with the arrow keys to keep it inside the rendered rows
-
-## Screen readers
-
-The table body renders semantic table elements. The virtualized body uses ARIA grid roles instead.
-Screen readers can announce a row's position in the full grid even when only some rows are rendered.
-The footer status text, the row count and the selection bar count are not live regions.
+function NameEditor({ cell, value, onChange }: DataGridEditComponentProps) {
+  return (
+    <input
+      aria-label={getColumnLabel(cell.column)}
+      value={String(value ?? '')}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  );
+}
+```
 
 ## Pagination labels
 
-Use the `labels` prop on `DataGrid` to translate footer text and accessible names.
+Use the `labels` prop to translate accessible names for pagination buttons, checkboxes, expand buttons and column menus.
 Keep the placeholders in translated strings so the footer can insert page numbers and row counts:
 
 ```tsx
@@ -104,17 +90,11 @@ function EmployeesGrid({ employees }: { employees: { name: string }[] }) {
     <DataGrid
       store={store}
       labels={{
-        footerRange: '{from}–{to} of {total}',
-        footerRangeLong: 'Showing {from}–{to} of {total}',
-        footerRows: '{count} rows',
-        footerRowsOne: '{count} row',
-        footerSelected: '{count} selected',
-        footerPage: 'Page {page} of {total}',
-        footerPageUnknownTotal: 'Page {page}',
-        pageSize: '{count} / page',
-        pageSizeLabel: 'Rows per page',
-        paginationPrevious: 'Previous page',
-        paginationNext: 'Next page',
+        footerRange: '{from}–{to} de {total}',
+        footerPage: 'Página {page} de {total}',
+        pageSizeLabel: 'Filas por página',
+        paginationPrevious: 'Página anterior',
+        paginationNext: 'Página siguiente',
       }}
     >
       <DataGrid.Footer />

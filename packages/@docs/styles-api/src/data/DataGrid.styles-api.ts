@@ -66,7 +66,7 @@ export const DataGridStylesApi: StylesApiData<DataGridFactory> = {
     filterChipDropdown: 'Popover dropdown that holds the filter editor',
     clearFilters: 'Button rendered by `DataGrid.ClearFilters`',
     clearSelection: 'Button rendered by `DataGrid.ClearSelection`',
-    selectionBar: 'Selection bar rendered in the toolbar slot while rows are selected',
+    selectionBar: 'Bulk actions bar displayed while rows are selected',
     selectionBarCount: 'Selected rows count inside the selection bar',
     selectionBarClose: 'Close button inside the selection bar that clears the selection',
     loadingBar: 'Indeterminate progress bar rendered by the `bar` loading variant',
@@ -92,9 +92,9 @@ export const DataGridStylesApi: StylesApiData<DataGridFactory> = {
         'Controls color of rules between rows, defaults to `--dg-border-color`',
       '--dg-striped-color': 'Controls background color of striped rows',
       '--dg-hover-color': 'Controls background color on row hover',
+      '--dg-striped-hover-color': 'Controls background color on striped row hover',
       '--dg-selected-color': 'Controls background color of selected rows',
-      '--dg-footer-height':
-        'Height of `DataGrid.Footer`, `0px` without a footer; set it on a custom footer so the floating selection bar sits above it',
+      '--dg-footer-height': 'Minimum height of `DataGrid.Footer`',
       '--dg-dirty-color': 'Background of cells reported as `dirty` by `getCellStatus`',
       '--dg-invalid-color':
         'Background of cells reported as `invalid` by `getCellStatus`, of editors that fail `meta.validate` and of a rejected save',
@@ -378,6 +378,12 @@ export const DataGridStylesApi: StylesApiData<DataGridFactory> = {
     {
       modifier: 'data-floating',
       selector: 'selectionBar',
+      condition: '`floating` prop is set on `DataGrid.SelectionBar`',
+    },
+    {
+      modifier: 'data-floating-position',
+      selector: 'selectionBar',
+      value: 'Value of `floatingPosition` prop',
       condition: '`floating` prop is set on `DataGrid.SelectionBar`',
     },
     {

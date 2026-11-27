@@ -313,7 +313,7 @@ export function ColumnFilters() {
   const activeCount = store.columnFilters.length;
   return (
     <Box p="md">
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
         <DataGrid.Toolbar>
           <DataGrid.GlobalFilter />
           <Popover position="bottom-start" shadow="md" width={260}>
@@ -385,7 +385,7 @@ export function GlobalFilter() {
   });
   return (
     <Box p="md">
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
         <DataGrid.Toolbar>
           <DataGrid.GlobalFilter placeholder="Search employees..." />
         </DataGrid.Toolbar>
@@ -617,19 +617,29 @@ export function Frame() {
   return (
     <Stack p="md">
       <Text fw={600}>default frame (theme.defaultRadius)</Text>
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
         <DataGrid.Toolbar />
         <DataGrid.Footer />
       </DataGrid>
       <Text fw={600}>radius="xl"</Text>
-      <DataGrid store={store} radius="xl">
+      <DataGrid
+        minHeight={96}
+        emptyState="No employees match your search."
+        store={store}
+        radius="xl"
+      >
         <DataGrid.Toolbar />
         <DataGrid.Footer />
       </DataGrid>
       <Text fw={600}>radius={0}</Text>
       <DataGrid store={store} radius={0} />
       <Text fw={600}>withTableBorder={false} (toolbar and footer rules stay)</Text>
-      <DataGrid store={store} withTableBorder={false}>
+      <DataGrid
+        minHeight={96}
+        emptyState="No employees match your search."
+        store={store}
+        withTableBorder={false}
+      >
         <DataGrid.Toolbar />
         <DataGrid.Footer />
       </DataGrid>
@@ -808,6 +818,7 @@ export function EmptyState() {
         }
       />
       <DataGrid
+        minHeight={96}
         store={store}
         emptyState={({ isFiltered, filteredRowCount, rowCount }) => (
           <Stack align="center" gap="xs" py="xl">
@@ -916,7 +927,7 @@ export function CompoundComponents() {
 
   return (
     <Box p="md">
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
         <DataGrid.Toolbar />
         <DataGrid.Footer pageSizeOptions={[5, 10, 20]} />
       </DataGrid>
@@ -995,7 +1006,7 @@ function SizedToolbarGrid({ size }: { size: 'xs' | 'sm' | 'md' | 'lg' | 'xl' }) 
     size,
   });
   return (
-    <DataGrid store={store}>
+    <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
       <DataGrid.Toolbar />
     </DataGrid>
   );
@@ -1028,7 +1039,7 @@ export function RowCount() {
   });
   return (
     <Box p="md">
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
         <DataGrid.Toolbar>
           <DataGrid.GlobalFilter />
           <DataGrid.RowCount />
@@ -1049,7 +1060,7 @@ export function SelectionBar() {
   });
   return (
     <Stack p="md">
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
         <DataGrid.Toolbar />
         <DataGrid.SelectionBar>
           <Button size={store.controlSize} color="red" variant="light">
@@ -1058,7 +1069,7 @@ export function SelectionBar() {
         </DataGrid.SelectionBar>
         <DataGrid.Footer />
       </DataGrid>
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
         <DataGrid.Toolbar />
         <DataGrid.SelectionBar floating>
           <Button size={store.controlSize} color="red" variant="light">
@@ -1098,6 +1109,7 @@ export function AllFeatures() {
   return (
     <Box p="md">
       <DataGrid
+        emptyState="No employees match your search."
         store={store}
         striped
         highlightOnHover
@@ -1394,11 +1406,24 @@ export function ListView() {
   return (
     <Stack p="md">
       <Text fw={600}>listView (cards)</Text>
-      <DataGrid store={store} listView selectOnRowClick>
+      <DataGrid
+        minHeight={96}
+        emptyState="No employees match your search."
+        store={store}
+        listView
+        selectOnRowClick
+      >
         <DataGrid.Toolbar />
       </DataGrid>
       <Text fw={600}>listView="flat"</Text>
-      <DataGrid store={store} listView="flat" selectOnRowClick highlightOnHover>
+      <DataGrid
+        minHeight={96}
+        emptyState="No employees match your search."
+        store={store}
+        listView="flat"
+        selectOnRowClick
+        highlightOnHover
+      >
         <DataGrid.Toolbar />
         <DataGrid.Footer pagination="none" />
       </DataGrid>
@@ -1709,7 +1734,7 @@ export function Totals() {
   return (
     <Stack p="md">
       <Text fw={600}>totals over every filtered row, footer after the tfoot</Text>
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No employees match your search." store={store}>
         <DataGrid.Toolbar />
         <DataGrid.Footer />
       </DataGrid>

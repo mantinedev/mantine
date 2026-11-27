@@ -30,7 +30,11 @@ const navigationLinksData: NavigationLinkData[] = [
   { link: MDX_DATA.MantineProvider.slug, label: 'Theming & Styles', category: 'theming' },
   { link: MDX_DATA.HooksPackage.slug, label: 'Hooks', category: 'hooks' },
   { link: MDX_DATA.FormPackage.slug, label: 'Form', category: 'form' },
-  { link: MDX_DATA.CorePackage.slug, label: 'Components', category: 'components' },
+  { link: MDX_DATA.CorePackage.slug, label: 'Core', category: 'core' },
+  { link: MDX_DATA.GettingStartedDates.slug, label: 'Dates', category: 'dates' },
+  { link: MDX_DATA.DataGrid.slug, label: 'Data Grid', category: 'dataGrid' },
+  { link: MDX_DATA.GettingStartedCharts.slug, label: 'Charts', category: 'charts' },
+  { link: MDX_DATA.GettingStartedSchedule.slug, label: 'Schedule', category: 'schedule' },
   { link: MDX_DATA.ExtensionsPackage.slug, label: 'Extensions', category: 'extensions' },
 ];
 

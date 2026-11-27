@@ -165,6 +165,7 @@ export type DataGridCssVariables = {
     | '--dg-row-border-color'
     | '--dg-striped-color'
     | '--dg-hover-color'
+    | '--dg-striped-hover-color'
     | '--dg-selected-color'
     | '--dg-footer-height'
     | '--dg-dirty-color'
@@ -394,6 +395,9 @@ const varsResolver = createVarsResolver<DataGridFactory>(
     { borderColor, stripedColor, highlightOnHoverColor, radius, store, selectionHitArea }
   ) => {
     const size = store?.size ?? 'sm';
+    const hoverColor = highlightOnHoverColor
+      ? getThemeColor(highlightOnHoverColor, theme)
+      : undefined;
 
     return {
       root: {
@@ -409,9 +413,8 @@ const varsResolver = createVarsResolver<DataGridFactory>(
         '--dg-border-color': borderColor ? getThemeColor(borderColor, theme) : undefined,
         '--dg-row-border-color': undefined,
         '--dg-striped-color': stripedColor ? getThemeColor(stripedColor, theme) : undefined,
-        '--dg-hover-color': highlightOnHoverColor
-          ? getThemeColor(highlightOnHoverColor, theme)
-          : undefined,
+        '--dg-hover-color': hoverColor,
+        '--dg-striped-hover-color': hoverColor,
         '--dg-selected-color': undefined,
         '--dg-footer-height': undefined,
         '--dg-dirty-color': undefined,
@@ -660,6 +663,8 @@ export const DataGrid = genericFactory<DataGridFactory>(((
   const selectionBarVisible = selectionBarChild !== undefined && selectedCount > 0;
   const floatingSelectionBar = selectionBarVisible && !!selectionBarChild.props.floating;
   const toolbarHidden = selectionBarVisible && !floatingSelectionBar;
+  const hasFloatingBar = !!selectionBarChild?.props.floating;
+  const Frame = hasFloatingBar ? 'div' : React.Fragment;
 
   useRowEditOutsideClick({
     table: store.table,
@@ -842,6 +847,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
             loading,
             virtualized: withVirtualization || undefined,
             'with-table-border': withTableBorder,
+            'with-floating-bar': hasFloatingBar,
             'with-row-borders': !!withRowBorders,
             'row-borders': withRowBorders === 'subtle' ? 'subtle' : undefined,
             'column-borders':
@@ -871,45 +877,47 @@ export const DataGrid = genericFactory<DataGridFactory>(((
         data-editing-mode={store.editingMode}
         {...others}
       >
-        {selectionBarVisible && !floatingSelectionBar && selectionBarChild}
-        {toolbarChildren}
-        <div
-          style={{
-            position: 'relative',
-            minHeight: listViewMode && !height ? containerSize.minHeight : undefined,
-          }}
-        >
-          {scrollContainer}
-          {withLoadingOverlay && (
-            <LoadingOverlay
-              visible
-              {...loadingOverlayProps}
-              overlayProps={{
-                blur: 2,
-                backgroundOpacity: 0.6,
-                ...loadingOverlayProps?.overlayProps,
-              }}
-              loaderProps={{ size: store.controlSize, ...loadingOverlayProps?.loaderProps }}
-              {...getStyles('loadingOverlay', {
-                className: loadingOverlayProps?.className,
-                style: [{ top: 'var(--dg-thead-height, 0px)' }, loadingOverlayProps?.style],
-              })}
-            />
+        <Frame {...(hasFloatingBar ? { className: classes.frame } : {})}>
+          {selectionBarVisible && !floatingSelectionBar && selectionBarChild}
+          {toolbarChildren}
+          <div
+            style={{
+              position: 'relative',
+              minHeight: listViewMode && !height ? containerSize.minHeight : undefined,
+            }}
+          >
+            {scrollContainer}
+            {withLoadingOverlay && (
+              <LoadingOverlay
+                visible
+                {...loadingOverlayProps}
+                overlayProps={{
+                  blur: 2,
+                  backgroundOpacity: 0.6,
+                  ...loadingOverlayProps?.overlayProps,
+                }}
+                loaderProps={{ size: store.controlSize, ...loadingOverlayProps?.loaderProps }}
+                {...getStyles('loadingOverlay', {
+                  className: loadingOverlayProps?.className,
+                  style: [{ top: 'var(--dg-thead-height, 0px)' }, loadingOverlayProps?.style],
+                })}
+              />
+            )}
+            {loadingBarPosition === 'header' && loadingBar}
+          </div>
+          {loadingBarPosition !== 'header' && loadingBar}
+          {otherChildren}
+          {withFloatingEditActions && store.editingMode === 'row' && !listViewMode && (
+            <DataGridEditActions rootRef={rootRef} />
           )}
-          {loadingBarPosition === 'header' && loadingBar}
-        </div>
-        {loadingBarPosition !== 'header' && loadingBar}
-        {otherChildren}
+          <HeaderOverlays
+            drag={headerInteractions.drag}
+            dropTarget={headerInteractions.dropTarget}
+            guide={headerInteractions.guide}
+            ghostRef={headerInteractions.ghostRef}
+          />
+        </Frame>
         {floatingSelectionBar && selectionBarChild}
-        {withFloatingEditActions && store.editingMode === 'row' && !listViewMode && (
-          <DataGridEditActions rootRef={rootRef} />
-        )}
-        <HeaderOverlays
-          drag={headerInteractions.drag}
-          dropTarget={headerInteractions.dropTarget}
-          guide={headerInteractions.guide}
-          ghostRef={headerInteractions.ghostRef}
-        />
       </Box>
     </DataGridProvider>
   );

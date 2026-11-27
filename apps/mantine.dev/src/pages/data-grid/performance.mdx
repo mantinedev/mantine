@@ -1,3 +1,4 @@
+import { DataGridDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -85,9 +86,8 @@ function Demo({ users }: { users: User[] }) {
 
 ## Cell renderers
 
-A `cell` function runs every time its row renders. Keep it cheap: create `Intl` formatters
-and lookup tables at module level, and prefer plain text or a `Badge` over a component with
-its own state. A row action menu is fine, its dropdown is not rendered until it opens.
+A `cell` function runs every time its row renders. Prefer plain text or a `Badge` when a cell does not need its own state.
+A row action menu is fine: its dropdown only renders when opened.
 
 Values that cells read from your own React context must be memoized too. A context value
 created on every render re-renders every cell that reads it:
@@ -96,52 +96,15 @@ created on every render re-renders every cell that reads it:
 const value = useMemo(() => ({ onEdit, onDelete }), [onEdit, onDelete]);
 ```
 
+Define formatters and lookup tables outside the component. Here every salary cell uses the same `Intl.NumberFormat` instance:
+
+<Demo data={DataGridDemos.stylesApi} />
+
 ## Sorting and filtering large data sets
 
-Client-side sorting and filtering go through every row. With a hundred thousand rows, each sort
-or each search keystroke takes a noticeable fraction of a second, while the grid renders
-only the rows on screen. Debounce the search input and pass the debounced value to the
-store, the input itself stays responsive:
+Virtualization limits how many rows render, but client-side sorting and filtering still process the full data set.
+If the data does not fit in memory, move [sorting, filtering and pagination to the server](/data-grid/server-side).
 
-```tsx
-import { useState } from 'react';
-import { TextInput } from '@mantine/core';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-import { useDebouncedValue } from '@mantine/hooks';
+This grid sorts 100,000 rows and waits until you stop typing for 200 ms before filtering:
 
-function Demo() {
-  const [search, setSearch] = useState('');
-  const [debouncedSearch] = useDebouncedValue(search, 200);
-
-  const store = useDataGrid({
-    data,
-    columns,
-    getRowId: (row) => row.id,
-    globalFilter: debouncedSearch,
-    onGlobalFilterChange: (value) => setSearch(String(value ?? '')),
-  });
-
-  return (
-    <DataGrid store={store} virtualize="rows" height={600}>
-      <DataGrid.Toolbar>
-        <TextInput
-          size="grid-toolbar"
-          placeholder="Search"
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-        />
-      </DataGrid.Toolbar>
-    </DataGrid>
-  );
-}
-```
-
-Above a few hundred thousand rows, or when the data does not fit in memory, move sorting,
-filtering and pagination to the API, see [Server-side](/data-grid/server-side).
-
-## Finding the cause of slow renders
-
-Use the React DevTools profiler with "Record why each component rendered" enabled. When
-every body cell renders after an unrelated state change, one of the options listed in
-[Stable options](#stable-options) is created during render. When only a few cells render but the
-interaction is still slow, the cost is in the browser layout, reduce the number of rows in the DOM.
+<Demo data={DataGridDemos.largeDataSet} />

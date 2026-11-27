@@ -23,10 +23,10 @@ function Demo() {
   return (
     <DataGrid store={store}>
       <DataGrid.Toolbar>
-        <Button variant="default" onClick={() => store.table.toggleAllColumnsVisible(false)}>
+        <Button size="grid-toolbar" variant="default" onClick={() => store.table.toggleAllColumnsVisible(false)}>
           Hide all except ID
         </Button>
-        <Button variant="default" onClick={() => store.table.toggleAllColumnsVisible(true)}>
+        <Button size="grid-toolbar" variant="default" onClick={() => store.table.toggleAllColumnsVisible(true)}>
           Show all columns
         </Button>
       </DataGrid.Toolbar>
@@ -50,10 +50,18 @@ function Demo() {
   return (
     <DataGrid store={store}>
       <DataGrid.Toolbar>
-        <Button variant="default" onClick={() => store.table.toggleAllColumnsVisible(false)}>
+        <Button
+          size="grid-toolbar"
+          variant="default"
+          onClick={() => store.table.toggleAllColumnsVisible(false)}
+        >
           Hide all except ID
         </Button>
-        <Button variant="default" onClick={() => store.table.toggleAllColumnsVisible(true)}>
+        <Button
+          size="grid-toolbar"
+          variant="default"
+          onClick={() => store.table.toggleAllColumnsVisible(true)}
+        >
           Show all columns
         </Button>
       </DataGrid.Toolbar>

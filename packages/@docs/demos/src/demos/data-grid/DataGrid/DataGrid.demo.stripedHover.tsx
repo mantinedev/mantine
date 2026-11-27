@@ -13,8 +13,8 @@ function Demo() {
       striped
       highlightOnHover
       withRowBorders={false}
-      stripedColor="var(--mantine-color-blue-light)"
-      highlightOnHoverColor="var(--mantine-color-blue-light-hover)"
+      stripedColor="color-mix(in srgb, var(--mantine-color-blue-light) 50%, transparent)"
+      highlightOnHoverColor="color-mix(in srgb, var(--mantine-color-blue-light-hover) 50%, transparent)"
       columns={[
         { accessorKey: 'firstName', header: 'First Name' },
         { accessorKey: 'lastName', header: 'Last Name' },
@@ -34,8 +34,8 @@ function Demo() {
       striped
       highlightOnHover
       withRowBorders={false}
-      stripedColor="var(--mantine-color-blue-light)"
-      highlightOnHoverColor="var(--mantine-color-blue-light-hover)"
+      stripedColor="color-mix(in srgb, var(--mantine-color-blue-light) 50%, transparent)"
+      highlightOnHoverColor="color-mix(in srgb, var(--mantine-color-blue-light-hover) 50%, transparent)"
       columns={[
         { accessorKey: 'firstName', header: 'First Name' },
         { accessorKey: 'lastName', header: 'Last Name' },

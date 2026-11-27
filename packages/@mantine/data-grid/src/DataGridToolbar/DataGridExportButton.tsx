@@ -2,6 +2,7 @@ import {
   Box,
   BoxProps,
   Button,
+  CheckIcon,
   CompoundStylesApiProps,
   ElementProps,
   factory,
@@ -10,9 +11,10 @@ import {
   MenuProps,
   useProps,
 } from '@mantine/core';
+import { useClipboard } from '@mantine/hooks';
 import { useDataGridContext } from '../DataGrid.context';
-import { copyToClipboard, exportToCsv, exportToExcel, exportToPrint } from '../export';
-import type { ClipboardCopyOptions } from '../export/clipboard-copy';
+import { exportToCsv, exportToExcel, exportToPrint } from '../export';
+import { type ClipboardCopyOptions, getClipboardText } from '../export/clipboard-copy';
 import type { ExportCsvOptions } from '../export/export-csv';
 import type { ExportExcelOptions } from '../export/export-excel';
 import type { ExportPrintOptions } from '../export/export-print';
@@ -97,6 +99,8 @@ export const DataGridExportButton = factory<DataGridExportButtonFactory>((props)
 
   const ctx = useDataGridContext();
   const { table, labels, store } = ctx;
+  const clipboard = useClipboard();
+  const showCopied = formats.length === 1 && formats[0] === 'copy' && clipboard.copied;
 
   const formatLabels: Record<DataGridExportFormat, string> = {
     csv: labels.exportCsv,
@@ -117,7 +121,7 @@ export const DataGridExportButton = factory<DataGridExportButtonFactory>((props)
         exportToPrint(table, { rows, columns, ...printOptions });
         break;
       case 'copy':
-        void copyToClipboard(table, { rows, columns, ...copyOptions });
+        clipboard.copy(getClipboardText(table, { rows, columns, ...copyOptions }));
         break;
     }
     onExport?.(format);
@@ -132,11 +136,11 @@ export const DataGridExportButton = factory<DataGridExportButtonFactory>((props)
         <Button
           variant="default"
           size="grid-toolbar"
-          leftSection={<DownloadIcon />}
+          leftSection={showCopied ? <CheckIcon size="var(--dg-icon-size)" /> : <DownloadIcon />}
           disabled={disabled}
           onClick={() => handleExport(formats[0])}
         >
-          {label}
+          {showCopied ? labels.exportCopied : label}
         </Button>
       ) : (
         <Menu withinPortal position="bottom-end" {...menuProps}>

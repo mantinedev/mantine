@@ -4,190 +4,33 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DataGridServerSide);
 
-## Overview
+## Server-side state
 
-Use server-side mode when the dataset is too large to load in the browser, or when sorting,
-filtering and pagination are handled by an API. Set the `manual*` options and pass controlled
-state to `useDataGrid`.
+When your API sorts, filters or paginates rows, enable the matching manual option in `useDataGrid`.
+Control the corresponding state, send it to your API when it changes, and pass the returned rows as `data`.
 
-## Server-side sorting
+<DataTable
+  head={['Operation', 'Manual option', 'State', 'Change handler']}
+  data={[
+    ['Sorting', <code>manualSorting</code>, <code>sorting</code>, <code>onSortingChange</code>],
+    ['Filtering', <code>manualFiltering</code>, <code>columnFilters</code>, <code>onColumnFiltersChange</code>],
+    ['Pagination', <code>manualPagination</code>, <code>pagination</code>, <code>onPaginationChange</code>],
+    ['Grouping', <code>tableOptions.manualGrouping</code>, <code>grouping</code>, <code>onGroupingChange</code>],
+  ]}
+/>
 
-Set `manualSorting` to disable client-side sorting. Use controlled `sorting` and
-`onSortingChange` to send the sort state to your API:
+- **Filtering:** Reset the page index to `0` when filters change. For text inputs, debounce the value you send to the API.
+- **Pagination:** Pass `rowCount` or `pageCount` from the response if the total is known. Set `getRowId` to a stable ID to preserve row selection across pages.
+- **Grouping:** Enable `withGrouping` and return grouped rows from the API.
+- **Tree expansion:** Fetch children when `expanded` changes and expose them with `getSubRows`. Use `getRowCanExpand` to show the expand button before children are loaded.
 
-```tsx
-const store = useDataGrid({
-  data: serverData,
-  columns,
-  manualSorting: true,
-  sorting,
-  onSortingChange: setSorting,
-});
-```
-
-## Server-side filtering
-
-Set `manualFiltering` to disable client-side filtering. Use controlled `columnFilters`
-and `onColumnFiltersChange` to send the filter state to your API. The grid renders no filter
-inputs in this mode, bind your own controls to the store filter methods, see [Filtering](/data-grid/filtering):
-
-```tsx
-const store = useDataGrid({
-  data: serverData,
-  columns,
-  withFiltering: true,
-  manualFiltering: true,
-  columnFilters,
-  onColumnFiltersChange: setColumnFilters,
-});
-```
-
-## Server-side pagination
-
-Set `manualPagination` and fetch a page whenever `pagination` changes. Pass the rows from that page to the grid.
-The footer uses the total from your API:
-
-- Pass `rowCount` to show a range like `1–10 of 200`.
-- Pass `pageCount` if only the number of pages is known.
-- Omit both to show the current page with previous and next buttons.
-
-```tsx
-import type { OnChangeFn, PaginationState } from '@tanstack/react-table';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-
-interface EmployeesGridProps {
-  rows: { name: string }[];
-  totalRows: number;
-  pagination: PaginationState;
-  onPaginationChange: OnChangeFn<PaginationState>;
-}
-
-function EmployeesGrid({ rows, totalRows, pagination, onPaginationChange }: EmployeesGridProps) {
-  const store = useDataGrid({
-    data: rows,
-    columns: [{ accessorKey: 'name', header: 'Name' }],
-    manualPagination: true,
-    pagination,
-    onPaginationChange,
-    rowCount: totalRows,
-  });
-
-  return (
-    <DataGrid store={store}>
-      <DataGrid.Footer />
-    </DataGrid>
-  );
-}
-```
-
-## Full example
-
-This example fetches rows when sorting, filters or pagination change.
-With `loadingVariant="bar"`, the grid shows skeletons on the first load and keeps existing rows visible during later requests.
-See [States](/data-grid/states) for the other loading variants:
+This example fetches a page when sorting, filters or pagination change. Set `loadingVariant="bar"` to keep the current rows visible while the next page loads:
 
 <Demo data={DataGridDemos.fullServerSide} />
 
-## Server-side grouping
-
-Set `manualGrouping` in `tableOptions` to disable client-side grouping. Use controlled
-`grouping` and `onGroupingChange` to send the grouping state to your API:
-
-```tsx
-const store = useDataGrid({
-  data: serverData,
-  columns,
-  withGrouping: true,
-  grouping,
-  onGroupingChange,
-  tableOptions: { manualGrouping: true },
-});
-```
-
-## Server-side expansion
-
-Fetch child rows when `expanded` changes and return them as nested data from your data fetching hook (`useFolders` below).
-Use `getRowCanExpand` to show the expand control before the children are loaded:
-
-```tsx
-import { useState } from 'react';
-import type { ExpandedState } from '@tanstack/react-table';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-import { useFolders } from './use-folders';
-
-function Demo() {
-  const [expanded, setExpanded] = useState<ExpandedState>({});
-  const { data } = useFolders(expanded);
-
-  const store = useDataGrid({
-    data,
-    columns: [{ accessorKey: 'name', header: 'Name' }],
-    getRowId: (row) => row.id,
-    getSubRows: (row) => row.children,
-    getRowCanExpand: (row) => row.original.hasChildren,
-    expanded,
-    onExpandedChange: setExpanded,
-  });
-
-  return <DataGrid store={store} />;
-}
-```
-
-## Debounced filtering
-
-Debounce the filter value to avoid sending a request on every keystroke:
-
-```tsx
-import { useEffect, useState } from 'react';
-import { useDebouncedValue } from '@mantine/hooks';
-
-const [filter, setFilter] = useState('');
-const [debouncedFilter] = useDebouncedValue(filter, 300);
-
-// Use debouncedFilter in your API call
-useEffect(() => {
-  fetchData({ filter: debouncedFilter });
-}, [debouncedFilter]);
-```
-
-## Stable row IDs
-
-Always provide `getRowId` when server-side pagination is used together with row selection.
-Without it, selection is keyed by row index and breaks when the page changes:
-
-```tsx
-const store = useDataGrid({
-  data: serverData,
-  columns,
-  manualPagination: true,
-  withRowSelection: true,
-  getRowId: (row) => row.id,
-  rowCount: totalRowCount,
-});
-```
-
 ## Filter options from the API
 
-With server-side filtering, `withFaceting` only sees the current page. Get the available filter
-values from your API and pass them to your own filter controls, for example a `Select` in the toolbar:
+With server-side pagination, `withFaceting` only sees values on the current page.
+Return the available filter values alongside the page of rows and pass them to `DataGrid.SelectFilter` with `data`:
 
-```tsx
-<DataGrid store={store}>
-  <DataGrid.Toolbar>
-    <Select
-      size="grid-toolbar"
-      comboboxProps={{ size: store.getControlSize() }}
-      placeholder="Department"
-      clearable
-      data={facets.department}
-      value={(store.getColumnFilterValue('department') as string) ?? null}
-      onChange={(value) => store.setColumnFilter('department', value)}
-    />
-  </DataGrid.Toolbar>
-</DataGrid>
-```
-
-## Empty results
-
-The `emptyState` payload reports `rowCount` from the `rowCount` option, so a server-side grid can
-tell an empty data source from an empty page of results, see [States](/data-grid/states).
+<Demo data={DataGridDemos.serverFilterOptions} />
