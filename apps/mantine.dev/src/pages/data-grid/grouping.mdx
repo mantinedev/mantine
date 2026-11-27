@@ -68,32 +68,10 @@ const columns = [
 
 ## Custom aggregation
 
-Use `constructAggregationFn` from TanStack Table to define a custom aggregation function.
-It receives the rows and a `getValue` accessor:
+Use `constructAggregationFn` from TanStack Table to calculate a custom summary.
+This example shows total salary and employee count for each department and for the entire grid:
 
-```tsx
-import { constructAggregationFn } from '@tanstack/react-table';
-
-const salaryTotal = constructAggregationFn({
-  aggregate: ({ rows, getValue }) => {
-    const values = rows.map((row) => getValue(row) as number);
-    const total = values.reduce((sum, val) => sum + val, 0);
-    return { total, count: values.length };
-  },
-});
-
-const columns = [
-  {
-    accessorKey: 'salary',
-    header: 'Salary',
-    aggregationFn: salaryTotal,
-    aggregatedCell: ({ getValue }) => {
-      const { total, count } = getValue();
-      return `$${total.toLocaleString()} (${count} employees)`;
-    },
-  },
-];
-```
+<Demo data={DataGridDemos.customAggregation} />
 
 ## groupedColumnMode
 
@@ -111,12 +89,6 @@ see [Column reorder](/data-grid/column-features#column-reorder).
 />
 
 <Demo data={DataGridDemos.groupedColumnMode} />
-
-## Group selection
-
-With `withRowSelection`, the checkbox of a group row selects or deselects all rows of the group.
-Group rows themselves are never selected, `rowSelection` contains data row ids only.
-The group checkbox is not displayed in single selection mode.
 
 ## Expand and collapse all groups
 
@@ -161,8 +133,3 @@ function Demo() {
   return <DataGrid store={store} />;
 }
 ```
-
-## Cell selection
-
-With `withCellSelection`, group cells are excluded from ranges. The label cell of a group row is
-the keyboard target, `Enter` / `Space` toggle the group.

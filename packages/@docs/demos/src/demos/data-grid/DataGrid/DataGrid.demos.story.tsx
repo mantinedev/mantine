@@ -353,6 +353,11 @@ export const Demo_groupingAggregation = {
   render: renderDemo(demos.groupingAggregation),
 };
 
+export const Demo_customAggregation = {
+  name: '⭐ Demo: customAggregation',
+  render: renderDemo(demos.customAggregation),
+};
+
 export const Demo_groupedColumnMode = {
   name: '⭐ Demo: groupedColumnMode',
   render: renderDemo(demos.groupedColumnMode),

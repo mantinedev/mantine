@@ -68,6 +68,7 @@ export { grouping } from './DataGrid.demo.grouping';
 export { groupingInteractive } from './DataGrid.demo.groupingInteractive';
 export { groupingMultiLevel } from './DataGrid.demo.groupingMultiLevel';
 export { groupingAggregation } from './DataGrid.demo.groupingAggregation';
+export { customAggregation } from './DataGrid.demo.customAggregation';
 export { groupedColumnMode } from './DataGrid.demo.groupedColumnMode';
 export { fullServerSide } from './DataGrid.demo.fullServerSide';
 export { stylesApi } from './DataGrid.demo.stylesApi';
