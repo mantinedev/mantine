@@ -1,11 +1,9 @@
-import { MultiSelect } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
 import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
-import { MultiSelect } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
 import { getFilterEmptyStateProps } from './filter-empty-state';
@@ -28,13 +26,7 @@ function Demo() {
   return (
     <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
-        <MultiSelect
-          label="Departments"
-          placeholder="Select departments"
-          data={store.getFacetedUniqueValues('department')}
-          value={(store.getColumnFilterValue('department') as string[]) ?? []}
-          onChange={(values) => store.setColumnFilter('department', values.length ? values : undefined)}
-        />
+        <DataGrid.SelectFilter column="department" />
       </DataGrid.Toolbar>
     </DataGrid>
   );
@@ -59,15 +51,7 @@ function Demo() {
   return (
     <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
-        <MultiSelect
-          label="Departments"
-          placeholder="Select departments"
-          data={store.getFacetedUniqueValues('department')}
-          value={(store.getColumnFilterValue('department') as string[]) ?? []}
-          onChange={(values) =>
-            store.setColumnFilter('department', values.length ? values : undefined)
-          }
-        />
+        <DataGrid.SelectFilter column="department" />
       </DataGrid.Toolbar>
     </DataGrid>
   );

@@ -333,6 +333,16 @@ export const Demo_filterChips = {
   render: renderDemo(demos.filterChips),
 };
 
+export const Demo_filterComponents = {
+  name: '⭐ Demo: filterComponents',
+  render: renderDemo(demos.filterComponents),
+};
+
+export const Demo_customFilterChip = {
+  name: '⭐ Demo: customFilterChip',
+  render: renderDemo(demos.customFilterChip),
+};
+
 export const Demo_sizeToggle = {
   name: '⭐ Demo: sizeToggle',
   render: renderDemo(demos.sizeToggle),

@@ -134,13 +134,14 @@ function Demo() {
     >
       <DataGrid.Toolbar>
         <TextInput
-          size={store.getControlSize()}
+          size="grid-toolbar"
           placeholder="Filter by name"
           value={(store.getColumnFilterValue('name') as string) ?? ''}
           onChange={(event) => store.setColumnFilter('name', event.currentTarget.value)}
         />
         <Select
-          size={store.getControlSize()}
+          size="grid-toolbar"
+          comboboxProps={{ size: store.getControlSize() }}
           placeholder="Any department"
           clearable
           data={departments}
@@ -299,13 +300,14 @@ function Demo() {
     >
       <DataGrid.Toolbar>
         <TextInput
-          size={store.getControlSize()}
+          size="grid-toolbar"
           placeholder="Filter by name"
           value={(store.getColumnFilterValue('name') as string) ?? ''}
           onChange={(event) => store.setColumnFilter('name', event.currentTarget.value)}
         />
         <Select
-          size={store.getControlSize()}
+          size="grid-toolbar"
+          comboboxProps={{ size: store.getControlSize() }}
           placeholder="Any department"
           clearable
           data={departments}

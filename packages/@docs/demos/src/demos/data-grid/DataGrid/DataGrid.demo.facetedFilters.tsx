@@ -1,12 +1,10 @@
-import { NumberInput, Select } from '@mantine/core';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { DataGrid, numberFilterFn, selectFilterFn, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
 import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
-import { NumberInput, Select } from '@mantine/core';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
+import { DataGrid, numberFilterFn, selectFilterFn, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
 import { getFilterEmptyStateProps } from './filter-empty-state';
 
@@ -15,31 +13,21 @@ function Demo() {
     data: employees,
     columns: [
       { accessorKey: 'firstName', header: 'First Name' },
-      { accessorKey: 'department', header: 'Department', filterFn: 'equals' },
-      { accessorKey: 'salary', header: 'Salary', filterFn: 'inNumberRange' },
+      { accessorKey: 'department', header: 'Department', filterFn: selectFilterFn },
+      { accessorKey: 'salary', header: 'Salary', filterFn: numberFilterFn },
     ],
     withFaceting: true,
   });
 
-  const bounds = store.getFacetedMinMaxValues('salary');
-  const range = store.getColumnFilterValue('salary') as [number, undefined] | undefined;
-
   return (
     <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
-        <Select
-          label="Department"
-          placeholder="Any department"
-          clearable
-          data={store.getFacetedUniqueValues('department')}
-          value={(store.getColumnFilterValue('department') as string) ?? null}
-          onChange={(value) => store.setColumnFilter('department', value)}
-        />
-        <NumberInput
-          label="Minimum salary"
-          placeholder={bounds?.join(' – ')}
-          value={range?.[0] ?? ''}
-          onChange={(value) => store.setColumnFilter('salary', typeof value === 'number' ? [value, undefined] : undefined)}
+        <DataGrid.SelectFilter column="department" />
+        <DataGrid.NumberFilter
+          column="salary"
+          defaultOperator="gte"
+          formatValue={(value) => value.toLocaleString('en-US')}
+          numberInputProps={{ hideControls: true, thousandSeparator: ',' }}
         />
       </DataGrid.Toolbar>
     </DataGrid>
@@ -52,36 +40,21 @@ function Demo() {
     data: employees,
     columns: [
       { accessorKey: 'firstName', header: 'First Name' },
-      { accessorKey: 'department', header: 'Department', filterFn: 'equals' },
-      { accessorKey: 'salary', header: 'Salary', filterFn: 'inNumberRange' },
+      { accessorKey: 'department', header: 'Department', filterFn: selectFilterFn },
+      { accessorKey: 'salary', header: 'Salary', filterFn: numberFilterFn },
     ],
     withFaceting: true,
   });
 
-  const bounds = store.getFacetedMinMaxValues('salary');
-  const range = store.getColumnFilterValue('salary') as [number, undefined] | undefined;
-
   return (
     <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
-        <Select
-          label="Department"
-          placeholder="Any department"
-          clearable
-          data={store.getFacetedUniqueValues('department')}
-          value={(store.getColumnFilterValue('department') as string) ?? null}
-          onChange={(value) => store.setColumnFilter('department', value)}
-        />
-        <NumberInput
-          label="Minimum salary"
-          placeholder={bounds?.join(' – ')}
-          value={range?.[0] ?? ''}
-          onChange={(value) =>
-            store.setColumnFilter(
-              'salary',
-              typeof value === 'number' ? [value, undefined] : undefined
-            )
-          }
+        <DataGrid.SelectFilter column="department" />
+        <DataGrid.NumberFilter
+          column="salary"
+          defaultOperator="gte"
+          formatValue={(value) => value.toLocaleString('en-US')}
+          numberInputProps={{ hideControls: true, thousandSeparator: ',' }}
         />
       </DataGrid.Toolbar>
     </DataGrid>

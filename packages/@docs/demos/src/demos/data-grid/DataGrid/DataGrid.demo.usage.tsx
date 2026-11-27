@@ -216,7 +216,7 @@ function FiltersPopover({ store }: { store: DataGridStore<Order> }) {
       <Popover.Target>
         <Button
           variant="default"
-          size={store.getControlSize()}
+          size="grid-toolbar"
           onClick={() => setOpened((o) => !o)}
           rightSection={
             activeCount > 0 ? (
@@ -382,7 +382,7 @@ function FiltersPopover({ store }: { store: DataGridStore<Order> }) {
       <Popover.Target>
         <Button
           variant="default"
-          size={store.getControlSize()}
+          size="grid-toolbar"
           onClick={() => setOpened((o) => !o)}
           rightSection={
             activeCount > 0 ? (

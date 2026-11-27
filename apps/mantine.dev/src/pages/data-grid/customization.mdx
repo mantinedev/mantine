@@ -54,6 +54,8 @@ use [CSS variables](#css-variables) to change individual values:
 <Demo data={DataGridDemos.sizes} />
 
 Pass `store.getControlSize()` to your own buttons and inputs inside the grid so they match the grid size.
+Controls in `DataGrid.Toolbar` are more compact: pass `size="grid-toolbar"` to your buttons, inputs and action icons there to match the built-in toolbar controls.
+The dropdown of `Select` and similar inputs is rendered outside the grid, size it with `comboboxProps={{ size: store.getControlSize() }}`.
 To let users change the density, call `store.setSize`:
 
 <Demo data={DataGridDemos.sizeToggle} />

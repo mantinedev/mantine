@@ -175,7 +175,8 @@ values from your API and pass them to your own filter controls, for example a `S
 <DataGrid store={store}>
   <DataGrid.Toolbar>
     <Select
-      size={store.getControlSize()}
+      size="grid-toolbar"
+      comboboxProps={{ size: store.getControlSize() }}
       placeholder="Department"
       clearable
       data={facets.department}

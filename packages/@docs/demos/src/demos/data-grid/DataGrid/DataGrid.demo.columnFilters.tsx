@@ -24,12 +24,15 @@ function Demo() {
     <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <TextInput
+          size="grid-toolbar"
           aria-label="First name contains"
           placeholder="First name contains"
           value={(store.getColumnFilterValue('firstName') as string) ?? ''}
           onChange={(event) => store.setColumnFilter('firstName', event.currentTarget.value)}
         />
         <Select
+          size="grid-toolbar"
+          comboboxProps={{ size: store.getControlSize() }}
           aria-label="Status"
           placeholder="Any status"
           clearable
@@ -57,12 +60,15 @@ function Demo() {
     <DataGrid store={store} minHeight={96} {...getFilterEmptyStateProps(store)}>
       <DataGrid.Toolbar>
         <TextInput
+          size="grid-toolbar"
           aria-label="First name contains"
           placeholder="First name contains"
           value={(store.getColumnFilterValue('firstName') as string) ?? ''}
           onChange={(event) => store.setColumnFilter('firstName', event.currentTarget.value)}
         />
         <Select
+          size="grid-toolbar"
+          comboboxProps={{ size: store.getControlSize() }}
           aria-label="Status"
           placeholder="Any status"
           clearable

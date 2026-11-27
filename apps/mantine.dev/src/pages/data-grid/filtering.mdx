@@ -4,30 +4,59 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DataGridFiltering);
 
+## Filter components
+
+DataGrid provides compact filter controls for `DataGrid.Toolbar`. Each one is bound to a column with the `column` prop,
+shows the column label until a value is set, and edits the value in a popover.
+Set the matching `filterFn` on the column so that it understands the value the control writes:
+
+- `DataGrid.TextFilter` writes `{ operator, value }`, use `textFilterFn`
+- `DataGrid.NumberFilter` writes `{ operator, value }`, use `numberFilterFn`
+- `DataGrid.SelectFilter` writes an array of the selected values, or a single value with `multiple={false}`, use `selectFilterFn`
+- `DataGrid.ToggleFilter` writes its `value` prop (`true` by default) while pressed, use `'equals'`
+- `DataGrid.ClearFilters` removes all column filters and is rendered only while a column filter is set
+
+<Demo data={DataGridDemos.filterComponents} />
+
+## Custom filter components
+
+Use `DataGrid.FilterChip` and the `useDataGridColumnFilter` hook to build a filter for any value type.
+The hook returns the column label, the current filter value and functions to set and clear it.
+`DataGrid.FilterChip` renders the `label`, `operator` and `value` you pass and opens its children in a popover.
+Without children it is a plain button, handle clicks with `controlProps`:
+
+<Demo data={DataGridDemos.customFilterChip} />
+
 ## Column filters
 
 Set `filterFn` on a column to choose how it matches rows. A row must match every active column filter.
-Use `store.setColumnFilter` to set a value, or pass `undefined` to remove that filter:
+Use `store.setColumnFilter` to set a value from any control, or pass `undefined` to remove that filter.
+Pass `size="grid-toolbar"` to your own inputs and buttons in the toolbar to match the height of the built-in controls:
 
 <Demo data={DataGridDemos.columnFilters} />
 
 ## Faceted filters
 
 Set `withFaceting: true` to derive filter choices from rows that match the other column filters.
-`getFacetedUniqueValues` returns the distinct choices for a column. `getFacetedMinMaxValues` returns its numeric range:
+`DataGrid.SelectFilter` then lists the distinct values of its column with row counts,
+and `DataGrid.NumberFilter` shows the numeric range of its column as the input placeholder.
+Use `numberInputProps` to pass props to the value input, for example to hide its controls or add a thousands separator, and `formatValue` to format the value displayed in the chip.
+In your own controls, `store.getFacetedUniqueValues` returns the distinct choices for a column and `store.getFacetedMinMaxValues` returns its numeric range:
 
 <Demo data={DataGridDemos.facetedFilters} />
 
 ## Operator filters
 
-Use `createOperatorFilterFn` to let users choose the comparison for a column. Pass the selected comparison and its operand to `setColumnFilter` as `{ operator, value }`.
-DataGrid provides operators for strings, numbers and booleans, or you can supply your own:
+Use `createOperatorFilterFn` to choose which comparisons a column supports. The filter value is `{ operator, value }`.
+DataGrid provides operators for strings, numbers and booleans, or you can supply your own.
+Pass the same list to the `operators` prop of `DataGrid.TextFilter` or `DataGrid.NumberFilter`:
 
 <Demo data={DataGridDemos.operatorFilters} />
 
 ## Custom filter functions
 
-Pass a function to `filterFn` to define what counts as a match. This example keeps a row if its department matches any of the selected values:
+Pass a function to `filterFn` to define what counts as a match. It receives the value the filter control writes.
+This example keeps a row if its department matches any of the values selected in `DataGrid.SelectFilter`:
 
 <Demo data={DataGridDemos.customFilterFn} />
 

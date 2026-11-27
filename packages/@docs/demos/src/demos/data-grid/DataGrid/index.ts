@@ -64,6 +64,8 @@ export { cellSpanning } from './DataGrid.demo.cellSpanning';
 export { facetedFilters } from './DataGrid.demo.facetedFilters';
 export { operatorFilters } from './DataGrid.demo.operatorFilters';
 export { filterChips } from './DataGrid.demo.filterChips';
+export { filterComponents } from './DataGrid.demo.filterComponents';
+export { customFilterChip } from './DataGrid.demo.customFilterChip';
 export { sizeToggle } from './DataGrid.demo.sizeToggle';
 export { toolbarComposed } from './DataGrid.demo.toolbarComposed';
 export { exportButton } from './DataGrid.demo.exportButton';
