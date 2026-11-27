@@ -313,6 +313,11 @@ export const Demo_virtualization = {
   render: renderDemo(demos.virtualization),
 };
 
+export const Demo_largeDataSet = {
+  name: '⭐ Demo: largeDataSet',
+  render: renderDemo(demos.largeDataSet),
+};
+
 export const Demo_infiniteScroll = {
   name: '⭐ Demo: infiniteScroll',
   render: renderDemo(demos.infiniteScroll),

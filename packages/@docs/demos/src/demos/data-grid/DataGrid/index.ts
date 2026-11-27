@@ -59,6 +59,7 @@ export { rowExpansionOnClick } from './DataGrid.demo.rowExpansionOnClick';
 export { rowEvents } from './DataGrid.demo.rowEvents';
 export { stripedHover } from './DataGrid.demo.stripedHover';
 export { virtualization } from './DataGrid.demo.virtualization';
+export { largeDataSet } from './DataGrid.demo.largeDataSet';
 export { virtualColumns } from './DataGrid.demo.virtualColumns';
 export { infiniteScroll } from './DataGrid.demo.infiniteScroll';
 export { cellEditing } from './DataGrid.demo.cellEditing';
