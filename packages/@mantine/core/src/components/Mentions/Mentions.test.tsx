@@ -35,6 +35,9 @@ function createClipboard(initial: Record<string, string> = {}) {
   const store: Record<string, string> = { ...initial };
   return {
     store,
+    get types() {
+      return Object.keys(store);
+    },
     getData: (type: string) => store[type] ?? '',
     setData: (type: string, value: string) => {
       store[type] = value;
@@ -1082,7 +1085,71 @@ describe('@mantine/core/Mentions', () => {
       expect(textarea.selectionStart).toBe(17);
     });
 
-    it('falls back to the default paste without the custom type', async () => {
+    it('preserves mention ids when the clipboard retains only standard formats', async () => {
+      const markup = 'Ask @[Jack & Jill](id-"42")';
+      const onChange = jest.fn();
+      const { container } = await renderWithAct(
+        <>
+          <Mentions defaultValue={markup} readOnly>
+            <Mention trigger="@" />
+          </Mentions>
+          <Mentions onChange={onChange}>
+            <Mention trigger="@" />
+          </Mentions>
+        </>
+      );
+      const [source, target] = container.querySelectorAll('textarea');
+      setCaret(source, 0, source.value.length);
+      const copied = createClipboard();
+      fireEvent(source, createEvent.copy(source, { clipboardData: copied }));
+      fireEvent(window, new Event('blur'));
+      const clipboardData = createClipboard({
+        'text/html': copied.store['text/html'],
+        'text/plain': copied.store['text/plain'],
+      });
+      fireEvent(target, createEvent.paste(target, { clipboardData }));
+      expect(onChange.mock.calls.at(-1)?.[0].value).toBe(markup);
+    });
+
+    it('restores a same-page mention when paste exposes only the copied plain text', async () => {
+      const onChange = jest.fn();
+      const { container } = await renderWithAct(
+        <>
+          <Mentions defaultValue={value} readOnly>
+            <Mention trigger="@" />
+          </Mentions>
+          <Mentions onChange={onChange}>
+            <Mention trigger="@" />
+          </Mentions>
+        </>
+      );
+      const [source, target] = container.querySelectorAll('textarea');
+      setCaret(source, 0, source.value.length);
+      const copy = () => fireEvent.copy(source, { clipboardData: createClipboard() });
+      const paste = (text: string) =>
+        fireEvent.paste(target, { clipboardData: createClipboard({ 'text/plain': text }) });
+
+      copy();
+      expect(paste(source.value)).toBe(false);
+      expect(onChange.mock.calls.at(-1)?.[0].value).toBe(value);
+
+      expect(paste('Someone else')).toBe(true);
+      expect(paste(source.value)).toBe(true);
+
+      copy();
+      fireEvent.copy(document.body);
+      expect(paste(source.value)).toBe(true);
+
+      copy();
+      fireEvent(window, new Event('blur'));
+      expect(paste(source.value)).toBe(true);
+
+      copy();
+      fireEvent.keyDown(target, { key: 'V', metaKey: true, shiftKey: true });
+      expect(paste(source.value)).toBe(true);
+    });
+
+    it('falls back to the default paste for plain text', async () => {
       const { container } = await renderWithAct(
         <Mentions defaultValue="Hey ">
           <Mention trigger="@" data={users} />
