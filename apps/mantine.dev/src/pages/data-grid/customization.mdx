@@ -37,7 +37,8 @@ interface DataGridProps<TData extends RowData = any> {
 }
 ```
 
-To display stripes without row borders, set `striped` and `withRowBorders={false}`:
+Set `withColumnBorders={true}` to show a divider between every pair of columns.
+Set `withColumnBorders="data"` to remove the divider between the checkbox and row number:
 
 <Demo data={DataGridDemos.separators} />
 
@@ -47,51 +48,29 @@ Example with custom stripe and hover colors:
 
 ## Size
 
-`size` is a `useDataGrid` option, `sm` by default. It controls the font size, row height,
-cell padding and the size of controls and icons. It does not accept numbers,
-use [CSS variables](#css-variables) to change individual values:
+Set `size` in `useDataGrid` to change row height, spacing and control sizes. The default is `sm`:
 
 <Demo data={DataGridDemos.sizes} />
 
-Pass `store.getControlSize()` to your own buttons and inputs inside the grid so they match the grid size.
-Controls in `DataGrid.Toolbar` are more compact: pass `size="grid-toolbar"` to your buttons, inputs and action icons there to match the built-in toolbar controls.
-The dropdown of `Select` and similar inputs is rendered outside the grid, size it with `comboboxProps={{ size: store.getControlSize() }}`.
-To let users change the density, call `store.setSize`:
+Use `store.getControlSize()` for custom controls in cells. In the toolbar or selection bar, use `size="grid-toolbar"` to match the built-in buttons and inputs:
 
-<Demo data={DataGridDemos.sizeToggle} />
-
-## CSS variables
-
-The following CSS variables are set on the root element. Override them with `vars`,
-the Styles API or in a stylesheet.
-
-<DataTable
-  head={['Variable', 'Description']}
-  data={[
-    [<code>--dg-font-size</code>, 'Font size of cell content'],
-    [<code>--dg-row-height</code>, 'Row height'],
-    [<code>--dg-header-height</code>, 'Header row height'],
-    [<code>--dg-cell-padding-x</code>, 'Horizontal cell padding'],
-    [<code>--dg-cell-padding-y</code>, 'Vertical cell padding'],
-    [<code>--dg-control-size</code>, 'Checkbox and radio size in utility columns'],
-    [<code>--dg-icon-size</code>, 'Chevron, grip, kebab and unsorted arrow size'],
-    [<code>--dg-footer-height</code>, <>Height of <code>DataGrid.Footer</code></>],
-    [<code>--dg-radius</code>, 'Frame border-radius'],
-    [<code>--dg-border-color</code>, 'Frame, header, toolbar and footer border color'],
-    [<code>--dg-row-border-color</code>, 'Border color between rows'],
-    [<code>--dg-striped-color</code>, 'Striped, tinted group and tinted expanded row background'],
-    [<code>--dg-hover-color</code>, 'Row, header, group row and toggle hover background'],
-    [<code>--dg-selected-color</code>, 'Selected row background'],
-    [<code>--dg-dirty-color</code>, <>Background of cells with <code>dirty</code> status</>],
-    [<code>--dg-invalid-color</code>, <>Background of invalid cells and cells with <code>invalid</code> status</>],
-  ]}
-/>
+```tsx
+<DataGrid.Toolbar>
+  <Select
+    aria-label="Grid size"
+    size="grid-toolbar"
+    comboboxProps={{ size: store.getControlSize() }}
+    data={['xs', 'sm', 'md', 'lg', 'xl']}
+    value={store.getSize()}
+    allowDeselect={false}
+    onChange={(value) => store.setSize(value as MantineSize)}
+  />
+</DataGrid.Toolbar>
+```
 
 ## Styles API
 
-DataGrid supports `classNames` and `styles` props. Open the Styles API tab for the list of selectors.
-Row and cell states are available as data attributes,
-for example `data-selected`, `data-striped` and `data-pinned`:
+Use `classNames` to style individual grid elements. This payroll report separates the total from individual salaries and emphasizes the final amount:
 
 <Demo data={DataGridDemos.stylesApi} />
 
@@ -100,14 +79,14 @@ for example `data-selected`, `data-striped` and `data-pinned`:
 Use compound components to add a toolbar, a selection bar and a footer to the grid.
 The toolbar and the selection bar are displayed above the table, other children below it:
 
-- `DataGrid.Toolbar` -- bar above the table
-- `DataGrid.GlobalFilter` -- global search input
-- `DataGrid.ColumnVisibilityToggle` -- column visibility menu button
-- `DataGrid.ExportButton` -- export menu
-- `DataGrid.RowCount` -- total / filtered row count text
-- `DataGrid.SelectionBar` -- bulk actions bar displayed while rows are selected
-- `DataGrid.Footer` -- bar below the table with status text, page size select and pagination
-- `DataGrid.ColumnMenu` -- column menu button for custom header cells
+- `DataGrid.Toolbar` – bar above the table
+- `DataGrid.GlobalFilter` – global search input
+- `DataGrid.ColumnVisibilityToggle` – column visibility menu button
+- `DataGrid.ExportButton` – export menu
+- `DataGrid.RowCount` – total or filtered row count
+- `DataGrid.SelectionBar` – bulk actions displayed while rows are selected
+- `DataGrid.Footer` – bar below the table with status text, page size select and pagination
+- `DataGrid.ColumnMenu` – column menu button for custom header cells
 
 <Demo data={DataGridDemos.compoundComponents} />
 
@@ -136,21 +115,15 @@ Utility columns, actions columns and columns with `meta.disableExport` are never
 
 ## Selection bar
 
-`DataGrid.SelectionBar` replaces the toolbar while rows are selected. It displays the number
-of selected rows, bulk actions passed as `children` and a button that clears the selection.
-Set `withCloseButton={false}` to remove the close button:
+`DataGrid.SelectionBar` replaces the toolbar while rows are selected. Pass bulk actions as `children`.
+To show a “Clear selection” text button, add `DataGrid.ClearSelection` and set `withCloseButton={false}`:
 
 <Demo data={DataGridDemos.selectionBar} />
 
-Set `floating` to display the bar over the grid content near the bottom of the grid,
-the toolbar stays visible:
+Set `floating` to keep the toolbar visible and show bulk actions below the grid.
+Set `floatingPosition="viewport"` to dock the actions at the bottom of the screen when there is room below the grid:
 
 <Demo data={DataGridDemos.selectionBarFloating} />
-
-## Footer
-
-`DataGrid.Footer` renders the status text, the page size select and pagination controls in one bar
-at the bottom of the frame, see [Pagination](/data-grid/pagination).
 
 ## Column menu
 
@@ -240,6 +213,7 @@ Use the `labels` prop of `DataGrid` to change or translate text labels. All keys
     exportExcel: 'Excel',
     exportPrint: 'Imprimer',
     exportCopy: 'Copier',
+    exportCopied: 'Copié',
     rowCount: '{count} lignes',
     rowCountOne: '{count} ligne',
     rowCountFiltered: '{filtered} sur {count} lignes',
@@ -272,107 +246,31 @@ The full list of keys is the `DataGridLabels` type, exported from the package to
 
 ## State persistence
 
-To save and restore grid state, use controlled state options of `useDataGrid`.
-The example below saves the sorting state to `localStorage`:
+`useDataGridState` saves the fields in `persistedState` to `localStorage`. Sort a column or hide it, then reload the page to restore your preferences:
 
-```tsx
-import { useState, useEffect } from 'react';
-import { SortingState } from '@tanstack/react-table';
-import { DataGrid, useDataGrid } from '@mantine/data-grid';
-
-const STORAGE_KEY = 'my-grid-state';
-
-function Demo() {
-  const [sorting, setSorting] = useState<SortingState>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved).sorting : [];
-  });
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sorting }));
-  }, [sorting]);
-
-  const store = useDataGrid({
-    data,
-    columns,
-    sorting,
-    onSortingChange: setSorting,
-  });
-
-  return <DataGrid store={store} />;
-}
-```
-
-## useDataGridState
-
-`useDataGridState` saves the state keys listed in `persistedState` to `localStorage`
-and restores them on mount:
-
-```tsx
-import { DataGrid, useDataGrid, useDataGridState } from '@mantine/data-grid';
-
-function Demo() {
-  const store = useDataGrid({ data, columns, withSorting: true, withColumnReorder: true });
-
-  useDataGridState({
-    store,
-    stateStorageKey: 'my-grid-state',
-    persistedState: ['sorting', 'columnOrder', 'columnVisibility', 'size'],
-  });
-
-  return <DataGrid store={store} />;
-}
-```
-
-## Theme integration
-
-Use `DataGrid.extend` to set default props and class names for all grids in your application:
-
-```tsx
-import { createTheme } from '@mantine/core';
-import { DataGrid } from '@mantine/data-grid';
-
-const theme = createTheme({
-  components: {
-    DataGrid: DataGrid.extend({
-      defaultProps: { withRowBorders: 'subtle', highlightOnHover: true, radius: 'md' },
-      classNames: { root: 'my-grid-root' },
-    }),
-  },
-});
-```
-
-## Dark mode
-
-DataGrid colors are based on Mantine CSS variables and follow the current color scheme,
-no additional configuration is required.
+<Demo data={DataGridDemos.statePersistence} />
 
 ## ScrollArea configuration
 
-The table is wrapped in `ScrollArea`. Use `scrollAreaProps` to pass props to it, or set
-`withScrollArea={false}` to use native scrollbars. For virtualized grids, set `withScrollArea`
-to enable `ScrollArea`. This option does not apply to list view.
+Set `withScrollArea={false}` to use native scrollbars. For virtualized grids, set `withScrollArea` to opt into `ScrollArea`.
+Use `scrollAreaProps` to configure it, for example to keep the vertical scrollbar visible:
 
-```tsx
-<DataGrid
-  store={store}
-  scrollAreaProps={{ type: 'always', offsetScrollbars: true }}
-/>
-```
+<Demo data={DataGridDemos.scrollArea} />
 
 ## TanStack passthrough
 
-Use `tableOptions` in `useDataGrid` to pass options that the hook does not cover to TanStack Table:
+Use `useDataGrid` options for built-in features such as multi-column sorting.
+Pass `tableOptions` when you need finer control over TanStack Table behavior.
+For example, keep a column in a multi-sort when the user cycles through its sort directions:
 
 ```tsx
 const store = useDataGrid({
-  data,
-  columns,
-  tableOptions: {
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    sortDescFirst: false,
-    debugTable: process.env.NODE_ENV === 'development',
-  },
+  data: employees,
+  columns: [
+    { accessorKey: 'department', header: 'Department', enableSorting: true },
+    { accessorKey: 'lastName', header: 'Last name', enableSorting: true },
+  ],
+  enableMultiSort: true,
+  tableOptions: { enableMultiRemove: false },
 });
 ```

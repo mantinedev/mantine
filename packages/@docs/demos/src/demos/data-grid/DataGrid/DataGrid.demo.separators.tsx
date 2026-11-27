@@ -1,84 +1,90 @@
-import { Stack, Text } from '@mantine/core';
-import { DataGrid, DataGridProps } from '@mantine/data-grid';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
-import { dataCode, employees } from './_data';
+import { employees, dataCode } from './_data';
 
-const code = `
-import { Stack, Text } from '@mantine/core';
-import { DataGrid, DataGridProps } from '@mantine/data-grid';
+const code = ({ withRowBorders = 'true', withColumnBorders = 'false', striped = 'false' }) => `
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
 
-const columns = [
-  { accessorKey: 'firstName', header: 'First Name' },
-  { accessorKey: 'lastName', header: 'Last Name' },
-  { accessorKey: 'department', header: 'Department' },
-  { accessorKey: 'salary', header: 'Salary', meta: { align: 'end' as const } },
-];
-
-const looks: { label: string; props: Partial<DataGridProps> }[] = [
-  { label: 'Default rules', props: {} },
-  { label: 'Subtle rules', props: { withRowBorders: 'subtle' } },
-  { label: 'Stripes without rules', props: { striped: true, withRowBorders: false } },
-  { label: 'Column borders between data columns', props: { withColumnBorders: 'data' } },
-  { label: 'Every separator', props: { striped: 'even', withColumnBorders: true } },
-];
-
 function Demo() {
+  const store = useDataGrid({
+    data: employees.slice(0, 5),
+    columns: [
+      { accessorKey: 'firstName', header: 'First name' },
+      { accessorKey: 'lastName', header: 'Last name' },
+      { accessorKey: 'department', header: 'Department' },
+    ],
+    withRowNumbers: true,
+    withRowSelection: true,
+  });
+
   return (
-    <Stack gap="lg">
-      {looks.map(({ label, props }) => (
-        <div key={label}>
-          <Text size="sm" fw={500} mb="xs">
-            {label}
-          </Text>
-          <DataGrid
-            data={employees.slice(0, 4)}
-            columns={columns}
-            highlightOnHover
-            {...props}
-          />
-        </div>
-      ))}
-    </Stack>
+    <DataGrid
+      store={store}
+      withRowBorders=${withRowBorders === 'subtle' ? '"subtle"' : `{${withRowBorders}}`}
+      withColumnBorders=${withColumnBorders === 'data' ? '"data"' : `{${withColumnBorders}}`}
+      striped=${striped === 'false' ? '{false}' : `"${striped}"`}
+    />
   );
 }
 `;
 
-const columns = [
-  { accessorKey: 'firstName', header: 'First Name' },
-  { accessorKey: 'lastName', header: 'Last Name' },
-  { accessorKey: 'department', header: 'Department' },
-  { accessorKey: 'salary', header: 'Salary', meta: { align: 'end' as const } },
-];
+interface DemoProps {
+  withRowBorders: 'true' | 'false' | 'subtle';
+  withColumnBorders: 'true' | 'false' | 'data';
+  striped: 'false' | 'odd' | 'even';
+}
 
-const looks: { label: string; props: Partial<DataGridProps> }[] = [
-  { label: 'Default rules', props: {} },
-  { label: 'Subtle rules', props: { withRowBorders: 'subtle' } },
-  { label: 'Stripes without rules', props: { striped: true, withRowBorders: false } },
-  { label: 'Column borders between data columns', props: { withColumnBorders: 'data' } },
-  { label: 'Every separator', props: { striped: 'even', withColumnBorders: true } },
-];
+function Demo({ withRowBorders, withColumnBorders, striped }: DemoProps) {
+  const store = useDataGrid({
+    data: employees.slice(0, 5),
+    columns: [
+      { accessorKey: 'firstName', header: 'First name' },
+      { accessorKey: 'lastName', header: 'Last name' },
+      { accessorKey: 'department', header: 'Department' },
+    ],
+    withRowNumbers: true,
+    withRowSelection: true,
+  });
 
-function Demo() {
   return (
-    <Stack gap="lg">
-      {looks.map(({ label, props }) => (
-        <div key={label}>
-          <Text size="sm" fw={500} mb="xs">
-            {label}
-          </Text>
-          <DataGrid data={employees.slice(0, 4)} columns={columns} highlightOnHover {...props} />
-        </div>
-      ))}
-    </Stack>
+    <DataGrid
+      store={store}
+      withRowBorders={withRowBorders === 'subtle' ? 'subtle' : withRowBorders === 'true'}
+      withColumnBorders={withColumnBorders === 'data' ? 'data' : withColumnBorders === 'true'}
+      striped={striped !== 'false' && striped}
+    />
   );
 }
 
 export const separators: MantineDemo = {
-  type: 'code',
+  type: 'configurator',
   component: Demo,
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+  ],
+  controls: [
+    {
+      prop: 'withRowBorders',
+      type: 'segmented',
+      data: ['true', 'false', 'subtle'],
+      initialValue: 'true',
+      libraryValue: 'true',
+    },
+    {
+      prop: 'withColumnBorders',
+      type: 'segmented',
+      data: ['false', 'true', 'data'],
+      initialValue: 'false',
+      libraryValue: 'false',
+    },
+    {
+      prop: 'striped',
+      type: 'segmented',
+      data: ['false', 'odd', 'even'],
+      initialValue: 'false',
+      libraryValue: 'false',
+    },
   ],
 };

@@ -221,7 +221,7 @@ export function Table1kRows() {
   });
   return (
     <PerfRoot store={store}>
-      <DataGrid store={store} highlightOnHover>
+      <DataGrid minHeight={96} emptyState="No matching rows." store={store} highlightOnHover>
         <DataGrid.Toolbar>
           <DataGrid.GlobalFilter />
         </DataGrid.Toolbar>
@@ -337,7 +337,7 @@ export function Paginated100kRows() {
   });
   return (
     <PerfRoot store={store}>
-      <DataGrid store={store}>
+      <DataGrid minHeight={96} emptyState="No matching rows." store={store}>
         <DataGrid.Toolbar>
           <DataGrid.GlobalFilter />
         </DataGrid.Toolbar>
@@ -357,7 +357,7 @@ export function Virtual100kRows() {
   });
   return (
     <PerfRoot store={store}>
-      <DataGrid store={store} virtualize="rows" height={600}>
+      <DataGrid emptyState="No matching rows." store={store} virtualize="rows" height={600}>
         <DataGrid.Toolbar>
           <DataGrid.GlobalFilter />
         </DataGrid.Toolbar>
@@ -381,6 +381,7 @@ export function Virtual100kRowsFeatures() {
   return (
     <PerfRoot store={store}>
       <DataGrid
+        emptyState="No matching rows."
         store={store}
         virtualize="rows"
         height={600}

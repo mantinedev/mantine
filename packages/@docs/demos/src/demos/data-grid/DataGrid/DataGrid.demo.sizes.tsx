@@ -1,103 +1,74 @@
-import { MantineSize, Stack, Text } from '@mantine/core';
+import type { MantineSize } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
-import { dataCode, employees } from './_data';
+import { employees, dataCode } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
-const code = `
-import { MantineSize, Stack, Text } from '@mantine/core';
+const code = ({ size = 'sm' }: Record<string, string>) => `
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
-const gridSizes: MantineSize[] = ['xs', 'sm', 'md', 'lg', 'xl'];
-
-function SizedGrid({ size }: { size: MantineSize }) {
+function Demo() {
   const store = useDataGrid({
     data: employees,
     columns: [
-      { accessorKey: 'firstName', header: 'First Name', enableSorting: true },
-      { accessorKey: 'lastName', header: 'Last Name', enableSorting: true },
+      { accessorKey: 'firstName', header: 'First name', enableSorting: true },
+      { accessorKey: 'lastName', header: 'Last name', enableSorting: true },
       { accessorKey: 'department', header: 'Department' },
-      { accessorKey: 'salary', header: 'Salary', meta: { align: 'end' } },
     ],
-    getRowId: (row) => row.id,
-    size,
+    size: '${size}',
     withRowSelection: true,
-    withRowNumbers: true,
     withGlobalFilter: true,
-    pageSize: 3,
+    pageSize: 4,
   });
 
   return (
-    <div>
-      <Text size="sm" fw={500} mb="xs">
-        size="{size}"
-      </Text>
-      <DataGrid store={store}>
-        <DataGrid.Toolbar />
-        <DataGrid.Footer />
-      </DataGrid>
-    </div>
-  );
-}
-
-function Demo() {
-  return (
-    <Stack gap="lg">
-      {gridSizes.map((size) => (
-        <SizedGrid key={size} size={size} />
-      ))}
-    </Stack>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+    >
+      <DataGrid.Toolbar />
+      <DataGrid.Footer />
+    </DataGrid>
   );
 }
 `;
 
-const gridSizes: MantineSize[] = ['xs', 'sm', 'md', 'lg', 'xl'];
-
-function SizedGrid({ size }: { size: MantineSize }) {
+function Demo({ size }: { size: MantineSize }) {
   const store = useDataGrid({
     data: employees,
     columns: [
-      { accessorKey: 'firstName', header: 'First Name', enableSorting: true },
-      { accessorKey: 'lastName', header: 'Last Name', enableSorting: true },
+      { accessorKey: 'firstName', header: 'First name', enableSorting: true },
+      { accessorKey: 'lastName', header: 'Last name', enableSorting: true },
       { accessorKey: 'department', header: 'Department' },
-      { accessorKey: 'salary', header: 'Salary', meta: { align: 'end' } },
     ],
-    getRowId: (row) => row.id,
     size,
     withRowSelection: true,
-    withRowNumbers: true,
     withGlobalFilter: true,
-    pageSize: 3,
+    pageSize: 4,
   });
 
   return (
-    <div>
-      <Text size="sm" fw={500} mb="xs">
-        size="{size}"
-      </Text>
-      <DataGrid store={store}>
-        <DataGrid.Toolbar />
-        <DataGrid.Footer />
-      </DataGrid>
-    </div>
-  );
-}
-
-function Demo() {
-  return (
-    <Stack gap="lg">
-      {gridSizes.map((size) => (
-        <SizedGrid key={size} size={size} />
-      ))}
-    </Stack>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+    >
+      <DataGrid.Toolbar />
+      <DataGrid.Footer />
+    </DataGrid>
   );
 }
 
 export const sizes: MantineDemo = {
-  type: 'code',
+  type: 'configurator',
   component: Demo,
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
+  controls: [{ prop: 'size', type: 'size', initialValue: 'sm', libraryValue: 'sm' }],
 };

@@ -113,6 +113,8 @@ export { modalEditing } from './DataGrid.demo.modalEditing';
 export { columnMenu } from './DataGrid.demo.columnMenu';
 export { frame } from './DataGrid.demo.frame';
 export { separators } from './DataGrid.demo.separators';
+export { scrollArea } from './DataGrid.demo.scrollArea';
+export { statePersistence } from './DataGrid.demo.statePersistence';
 export { sizes } from './DataGrid.demo.sizes';
 export { sortIndicators } from './DataGrid.demo.sortIndicators';
 export { actionsColumn } from './DataGrid.demo.actionsColumn';

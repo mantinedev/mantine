@@ -153,12 +153,9 @@ Children of `DataGrid`. `Toolbar` and `SelectionBar` render above the table, eve
 | `DataGrid.ColumnVisibilityToggle` | `menuProps`, `children` (button label). Lists hideable data columns |
 | `DataGrid.ExportButton` | `formats` (`('csv' \| 'excel' \| 'print' \| 'copy')[]`, one format renders a plain button), `fileName` (default `'data'`), `rows` (`'all'` default \| `'filtered'` \| `'selected'` \| `'page'`), `columns` (`'visible'` default \| `'all'` \| `string[]`), `csvOptions`, `excelOptions`, `printOptions`, `copyOptions`, `menuProps`, `onExport(format)`, `children` (label) |
 | `DataGrid.RowCount` | Text such as `18 rows` / `5 of 18 rows` |
-| `DataGrid.SelectionBar` | `children` (bulk actions), `floating` (overlays the rows, toolbar stays), `withCloseButton` (default `true`), `closeButtonProps` |
+| `DataGrid.SelectionBar` | `children` (bulk actions), `floating` (keeps the toolbar visible), `floatingPosition` (`grid` below the grid, or `viewport`), `withCloseButton` (default `true`), `closeButtonProps` |
 | `DataGrid.Footer` | `statusFormat` (`'compact'` default \| `'long'`), `pagination` (`'pages'` default \| `'arrows'` \| `'none'`), `withPageSize` (default `true`), `pageSizeOptions` (default `[10, 25, 50, 100]`), `selectProps`, `paginationProps`, `children` (replace the default content). Narrow grids switch to a compact layout automatically |
 | `DataGrid.ColumnMenu` | `column` (required), `menuProps`, `children` (items after the built-in ones). For custom `header` renderers |
-
-A footer built without `DataGrid.Footer` must set `--dg-footer-height` on its element so a floating
-selection bar stays above it.
 
 ---
 

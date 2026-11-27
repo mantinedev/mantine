@@ -11,6 +11,7 @@ import {
 } from '@mantine/core';
 import { DataGrid, DataGridStore, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 interface Order {
   id: string;
@@ -199,6 +200,7 @@ import { Badge, Button, Group, NumberFormatter, NumberInput, Popover, Select, St
 import { DataGrid, DataGridStore, useDataGrid } from '@mantine/data-grid';
 import { orders, statusColors } from './data';
 import type { Order } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 function FiltersPopover({ store }: { store: DataGridStore<Order> }) {
   const [opened, setOpened] = useState(false);
@@ -344,7 +346,12 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store} highlightOnHover>
+    <DataGrid
+      store={store}
+      highlightOnHover
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No orders match your search.')}
+    >
       <DataGrid.Toolbar>
         <DataGrid.GlobalFilter placeholder="Search orders..." />
         <FiltersPopover store={store} />
@@ -353,10 +360,10 @@ function Demo() {
         <DataGrid.ExportButton fileName="orders" />
       </DataGrid.Toolbar>
       <DataGrid.SelectionBar>
-        <Button size={store.getControlSize()} variant="default">
+        <Button size="grid-toolbar" variant="default">
           Mark as shipped
         </Button>
-        <Button size={store.getControlSize()} variant="default">
+        <Button size="grid-toolbar" variant="default">
           Cancel orders
         </Button>
       </DataGrid.SelectionBar>
@@ -510,7 +517,12 @@ function Demo() {
   });
 
   return (
-    <DataGrid store={store} highlightOnHover>
+    <DataGrid
+      store={store}
+      highlightOnHover
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No orders match your search.')}
+    >
       <DataGrid.Toolbar>
         <DataGrid.GlobalFilter placeholder="Search orders..." />
         <FiltersPopover store={store} />
@@ -519,10 +531,10 @@ function Demo() {
         <DataGrid.ExportButton fileName="orders" />
       </DataGrid.Toolbar>
       <DataGrid.SelectionBar>
-        <Button size={store.getControlSize()} variant="default">
+        <Button size="grid-toolbar" variant="default">
           Mark as shipped
         </Button>
-        <Button size={store.getControlSize()} variant="default">
+        <Button size="grid-toolbar" variant="default">
           Cancel orders
         </Button>
       </DataGrid.SelectionBar>
@@ -537,5 +549,6 @@ export const usage: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

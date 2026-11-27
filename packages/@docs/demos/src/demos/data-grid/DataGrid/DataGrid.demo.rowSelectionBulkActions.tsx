@@ -4,6 +4,7 @@ import { Button } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import { RowSelectionState } from '@tanstack/react-table';
 import { Button } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 function Demo() {
   const [data, setData] = useState(employees);
@@ -39,10 +41,14 @@ function Demo() {
   };
 
   return (
-    <DataGrid store={store}>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+    >
       <DataGrid.Toolbar />
       <DataGrid.SelectionBar withCloseButton={false}>
-        <Button size={store.getControlSize()} variant="default" onClick={handleDeleteSelected}>
+        <Button size="grid-toolbar" variant="default" onClick={handleDeleteSelected}>
           Delete selected
         </Button>
         <DataGrid.ClearSelection />
@@ -79,10 +85,14 @@ function Demo() {
   };
 
   return (
-    <DataGrid store={store}>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+    >
       <DataGrid.Toolbar />
       <DataGrid.SelectionBar withCloseButton={false}>
-        <Button size={store.getControlSize()} variant="default" onClick={handleDeleteSelected}>
+        <Button size="grid-toolbar" variant="default" onClick={handleDeleteSelected}>
           Delete selected
         </Button>
         <DataGrid.ClearSelection />
@@ -97,5 +107,6 @@ export const rowSelectionBulkActions: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

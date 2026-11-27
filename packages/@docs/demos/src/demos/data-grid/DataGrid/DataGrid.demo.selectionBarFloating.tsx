@@ -4,6 +4,7 @@ import { Button } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
+import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import { RowSelectionState } from '@tanstack/react-table';
 import { Button } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
+import { getFilterEmptyStateProps } from './filter-empty-state';
 
 function Demo() {
   const [data, setData] = useState(employees);
@@ -50,15 +52,20 @@ function Demo() {
   };
 
   return (
-    <DataGrid store={store}>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+    >
       <DataGrid.Toolbar />
-      <DataGrid.SelectionBar floating>
-        <Button size={store.getControlSize()} variant="default" onClick={deactivateSelected}>
+      <DataGrid.SelectionBar floating {{props}} withCloseButton={false}>
+        <Button size="grid-toolbar" variant="default" onClick={deactivateSelected}>
           Deactivate
         </Button>
-        <Button size={store.getControlSize()} variant="default" onClick={deleteSelected}>
+        <Button size="grid-toolbar" variant="default" onClick={deleteSelected}>
           Delete
         </Button>
+        <DataGrid.ClearSelection ms="auto" />
       </DataGrid.SelectionBar>
       <DataGrid.Footer />
     </DataGrid>
@@ -66,7 +73,7 @@ function Demo() {
 }
 `;
 
-function Demo() {
+function Demo({ floatingPosition }: { floatingPosition: 'grid' | 'viewport' }) {
   const [data, setData] = useState(employees);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
@@ -104,15 +111,20 @@ function Demo() {
   };
 
   return (
-    <DataGrid store={store}>
+    <DataGrid
+      store={store}
+      minHeight={96}
+      {...getFilterEmptyStateProps(store, 'No employees match your search.')}
+    >
       <DataGrid.Toolbar />
-      <DataGrid.SelectionBar floating>
-        <Button size={store.getControlSize()} variant="default" onClick={deactivateSelected}>
+      <DataGrid.SelectionBar floating floatingPosition={floatingPosition} withCloseButton={false}>
+        <Button size="grid-toolbar" variant="default" onClick={deactivateSelected}>
           Deactivate
         </Button>
-        <Button size={store.getControlSize()} variant="default" onClick={deleteSelected}>
+        <Button size="grid-toolbar" variant="default" onClick={deleteSelected}>
           Delete
         </Button>
+        <DataGrid.ClearSelection ms="auto" />
       </DataGrid.SelectionBar>
       <DataGrid.Footer />
     </DataGrid>
@@ -120,10 +132,20 @@ function Demo() {
 }
 
 export const selectionBarFloating: MantineDemo = {
-  type: 'code',
+  type: 'configurator',
+  controls: [
+    {
+      prop: 'floatingPosition',
+      type: 'segmented',
+      data: ['grid', 'viewport'],
+      initialValue: 'grid',
+      libraryValue: 'grid',
+    },
+  ],
   component: Demo,
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    filterEmptyStateFile,
   ],
 };

@@ -22,7 +22,7 @@ export function getFilterEmptyStateProps(
 
 export const filterEmptyStateFile = {
   fileName: 'filter-empty-state.tsx',
-  language: 'tsx',
+  language: 'tsx' as const,
   code: `
 import { Text } from '@mantine/core';
 import type { DataGridStore } from '@mantine/data-grid';

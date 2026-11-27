@@ -563,6 +563,16 @@ export const Demo_separators = {
   render: renderDemo(demos.separators),
 };
 
+export const Demo_scrollArea = {
+  name: '⭐ Demo: scrollArea',
+  render: renderDemo(demos.scrollArea),
+};
+
+export const Demo_statePersistence = {
+  name: '⭐ Demo: statePersistence',
+  render: renderDemo(demos.statePersistence),
+};
+
 export const Demo_sizes = {
   name: '⭐ Demo: sizes',
   render: renderDemo(demos.sizes),

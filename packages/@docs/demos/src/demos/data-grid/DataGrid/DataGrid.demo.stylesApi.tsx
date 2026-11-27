@@ -1,50 +1,82 @@
 import { DataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
-import { dataCode, employees } from './_data';
+import { employees, dataCode } from './_data';
+import classes from './DataGrid.demo.stylesApi.module.css';
 
 const code = `
 import { DataGrid } from '@mantine/data-grid';
+import classes from './Demo.module.css';
 import { employees } from './data';
+
+const currency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
 
 function Demo() {
   return (
     <DataGrid
-      data={employees}
+      data={employees.slice(0, 5)}
       columns={[
-        { accessorKey: 'firstName', header: 'First Name' },
-        { accessorKey: 'lastName', header: 'Last Name' },
-        { accessorKey: 'department', header: 'Department' },
-        { accessorKey: 'salary', header: 'Salary' },
-        { accessorKey: 'status', header: 'Status' },
+        { accessorKey: 'firstName', header: 'First name' },
+        { accessorKey: 'lastName', header: 'Last name' },
+        {
+          accessorKey: 'salary',
+          header: 'Annual salary',
+          cell: ({ row }) => currency.format(row.original.salary),
+          aggregationFn: 'sum',
+          meta: {
+            align: 'end',
+            aggregationLabel: 'Total payroll',
+            formatAggregatedValue: (value) => currency.format(Number(value)),
+          },
+        },
       ]}
-      styles={{
-        thead: { backgroundColor: 'var(--mantine-color-blue-light)' },
-        th: { fontWeight: 700 },
-        td: { fontSize: 'var(--mantine-font-size-sm)' },
-        tr: { borderBottom: '1px solid var(--mantine-color-border)' },
-      }}
+      classNames={{ aggregationCell: classes.total, aggregationValue: classes.amount }}
     />
   );
 }
 `;
 
+const cssCode = `
+.total {
+  border-top: 2px solid var(--mantine-color-border);
+  background: var(--mantine-color-surface-muted);
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+`;
+
+const currency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
 function Demo() {
   return (
     <DataGrid
-      data={employees}
+      data={employees.slice(0, 5)}
       columns={[
-        { accessorKey: 'firstName', header: 'First Name' },
-        { accessorKey: 'lastName', header: 'Last Name' },
-        { accessorKey: 'department', header: 'Department' },
-        { accessorKey: 'salary', header: 'Salary' },
-        { accessorKey: 'status', header: 'Status' },
+        { accessorKey: 'firstName', header: 'First name' },
+        { accessorKey: 'lastName', header: 'Last name' },
+        {
+          accessorKey: 'salary',
+          header: 'Annual salary',
+          cell: ({ row }) => currency.format(row.original.salary),
+          aggregationFn: 'sum',
+          meta: {
+            align: 'end',
+            aggregationLabel: 'Total payroll',
+            formatAggregatedValue: (value) => currency.format(Number(value)),
+          },
+        },
       ]}
-      styles={{
-        thead: { backgroundColor: 'var(--mantine-color-blue-light)' },
-        th: { fontWeight: 700 },
-        td: { fontSize: 'var(--mantine-font-size-sm)' },
-        tr: { borderBottom: '1px solid var(--mantine-color-border)' },
-      }}
+      classNames={{ aggregationCell: classes.total, aggregationValue: classes.amount }}
     />
   );
 }
@@ -55,5 +87,6 @@ export const stylesApi: MantineDemo = {
   code: [
     { code, language: 'tsx', fileName: 'Demo.tsx' },
     { code: dataCode, language: 'tsx', fileName: 'data.ts' },
+    { code: cssCode, language: 'scss', fileName: 'Demo.module.css' },
   ],
 };

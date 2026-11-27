@@ -32,7 +32,7 @@ function Demo() {
         </Text>
         <Group gap="xs" ml="auto">
           <Button
-            size={store.getControlSize()}
+            size="grid-toolbar"
             variant="default"
             disabled={!store.table.getCanPreviousPage()}
             onClick={() => store.table.previousPage()}
@@ -40,7 +40,7 @@ function Demo() {
             Previous
           </Button>
           <Button
-            size={store.getControlSize()}
+            size="grid-toolbar"
             variant="default"
             disabled={!store.table.getCanNextPage()}
             onClick={() => store.table.nextPage()}
@@ -78,7 +78,7 @@ function Demo() {
         </Text>
         <Group gap="xs" ml="auto">
           <Button
-            size={store.getControlSize()}
+            size="grid-toolbar"
             variant="default"
             disabled={!store.table.getCanPreviousPage()}
             onClick={() => store.table.previousPage()}
@@ -86,7 +86,7 @@ function Demo() {
             Previous
           </Button>
           <Button
-            size={store.getControlSize()}
+            size="grid-toolbar"
             variant="default"
             disabled={!store.table.getCanNextPage()}
             onClick={() => store.table.nextPage()}

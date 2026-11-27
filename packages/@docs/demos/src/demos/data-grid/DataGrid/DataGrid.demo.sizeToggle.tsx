@@ -1,10 +1,10 @@
-import { MantineSize, SegmentedControl } from '@mantine/core';
+import { MantineSize, Select } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { MantineDemo } from '@mantinex/demo';
 import { dataCode, employees } from './_data';
 
 const code = `
-import { MantineSize, SegmentedControl } from '@mantine/core';
+import { MantineSize, Select } from '@mantine/core';
 import { DataGrid, useDataGrid } from '@mantine/data-grid';
 import { employees } from './data';
 
@@ -27,9 +27,13 @@ function Demo() {
     <DataGrid store={store}>
       <DataGrid.Toolbar>
         <DataGrid.RowCount />
-        <SegmentedControl
+        <Select
           ml="auto"
-          size="xs"
+          size="grid-toolbar"
+          aria-label="Grid size"
+          w={80}
+          allowDeselect={false}
+          comboboxProps={{ size: store.getControlSize() }}
           data={['xs', 'sm', 'md', 'lg', 'xl']}
           value={store.getSize()}
           onChange={(value) => store.setSize(value as MantineSize)}
@@ -60,9 +64,13 @@ function Demo() {
     <DataGrid store={store}>
       <DataGrid.Toolbar>
         <DataGrid.RowCount />
-        <SegmentedControl
+        <Select
           ml="auto"
-          size="xs"
+          size="grid-toolbar"
+          aria-label="Grid size"
+          w={80}
+          allowDeselect={false}
+          comboboxProps={{ size: store.getControlSize() }}
           data={['xs', 'sm', 'md', 'lg', 'xl']}
           value={store.getSize()}
           onChange={(value) => store.setSize(value as MantineSize)}
