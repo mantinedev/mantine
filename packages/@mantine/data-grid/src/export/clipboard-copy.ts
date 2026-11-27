@@ -17,10 +17,10 @@ export interface ClipboardCopyOptions {
   valueFormatter?: (value: unknown, columnId: string) => string;
 }
 
-export function copyToClipboard<TData extends RowData>(
+export function getClipboardText<TData extends RowData>(
   table: Table<DataGridFeatures, TData>,
   options?: ClipboardCopyOptions
-): Promise<void> {
+) {
   const {
     rows: rowsOption = 'all',
     columns: columnsOption = 'visible',
@@ -33,13 +33,18 @@ export function copyToClipboard<TData extends RowData>(
       ? 'page'
       : rowsOption;
 
-  const tsv = formatCsv(table, {
+  return formatCsv(table, {
     rows: effectiveRows,
     columns: columnsOption,
     includeHeaders,
     valueFormatter,
     delimiter: '\t',
   });
+}
 
-  return navigator.clipboard.writeText(tsv);
+export function copyToClipboard<TData extends RowData>(
+  table: Table<DataGridFeatures, TData>,
+  options?: ClipboardCopyOptions
+): Promise<void> {
+  return navigator.clipboard.writeText(getClipboardText(table, options));
 }

@@ -39,6 +39,7 @@ export interface DataGridLabels {
   exportExcel: string;
   exportPrint: string;
   exportCopy: string;
+  exportCopied: string;
   rowCount: string;
   /** `DataGrid.RowCount` text for a single row */
   rowCountOne: string;
@@ -113,6 +114,7 @@ export const DEFAULT_LABELS: DataGridLabels = {
   exportExcel: 'Excel',
   exportPrint: 'Print',
   exportCopy: 'Copy to clipboard',
+  exportCopied: 'Copied',
   rowCount: '{count} rows',
   rowCountOne: '{count} row',
   rowCountFiltered: '{filtered} of {count} rows',
