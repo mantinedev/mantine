@@ -165,6 +165,7 @@ export type DataGridCssVariables = {
     | '--dg-row-border-color'
     | '--dg-striped-color'
     | '--dg-hover-color'
+    | '--dg-striped-hover-color'
     | '--dg-selected-color'
     | '--dg-footer-height'
     | '--dg-dirty-color'
@@ -394,6 +395,9 @@ const varsResolver = createVarsResolver<DataGridFactory>(
     { borderColor, stripedColor, highlightOnHoverColor, radius, store, selectionHitArea }
   ) => {
     const size = store?.size ?? 'sm';
+    const hoverColor = highlightOnHoverColor
+      ? getThemeColor(highlightOnHoverColor, theme)
+      : undefined;
 
     return {
       root: {
@@ -409,9 +413,8 @@ const varsResolver = createVarsResolver<DataGridFactory>(
         '--dg-border-color': borderColor ? getThemeColor(borderColor, theme) : undefined,
         '--dg-row-border-color': undefined,
         '--dg-striped-color': stripedColor ? getThemeColor(stripedColor, theme) : undefined,
-        '--dg-hover-color': highlightOnHoverColor
-          ? getThemeColor(highlightOnHoverColor, theme)
-          : undefined,
+        '--dg-hover-color': hoverColor,
+        '--dg-striped-hover-color': hoverColor,
         '--dg-selected-color': undefined,
         '--dg-footer-height': undefined,
         '--dg-dirty-color': undefined,

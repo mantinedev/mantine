@@ -58,6 +58,7 @@
   --dg-border-color: var(--mantine-color-border);
   --dg-row-border-color: var(--dg-border-color);
   --dg-hover-color: var(--mantine-color-hover);
+  --dg-striped-hover-color: var(--mantine-color-hover-strong);
   --dg-selected-color: light-dark(var(--mantine-color-selected), var(--mantine-color-dark-7));
 
   --dg-striped-color: var(--mantine-color-surface-muted);
@@ -152,7 +153,7 @@
   }
 
   &:where([data-striped]) {
-    --dg-hover-color: var(--mantine-color-hover-strong);
+    --dg-hover-color: var(--dg-striped-hover-color);
 
     background-color: var(--dg-striped-color);
   }
@@ -375,7 +376,9 @@
   background-color: var(--mantine-color-body);
 }
 
-:where(.root[data-column-borders]) :where(.th, .td):not(:last-child) {
+:where(.root[data-column-borders='all']) :where(.th, .td, .virtualCell):not(:last-child),
+:where(.root[data-column-borders='data'])
+  :where(.th, .td, .virtualCell):not(:last-child, [data-utility]:has(+ [data-utility])) {
   border-inline-end: rem(1px) solid var(--dg-border-color);
 }
 
@@ -451,7 +454,7 @@
   height: var(--dg-icon-size);
 
   :where(.root[data-sort-indicator='hover'])
-    :where(.th, .virtualCell):not(:hover, :focus-within, [data-sort-asc], [data-sort-desc])
+    :where(.th, .virtualCell):not(:hover, :has(:focus-visible), [data-sort-asc], [data-sort-desc])
     & {
     opacity: 0;
   }
@@ -682,7 +685,7 @@
   }
 
   &:where([data-striped]) {
-    --dg-hover-color: var(--mantine-color-hover-strong);
+    --dg-hover-color: var(--dg-striped-hover-color);
 
     background-color: var(--dg-striped-color);
   }
@@ -851,7 +854,7 @@
   opacity: 0;
 
   :where(.th, .virtualCell):hover > &,
-  :where(.th, .virtualCell):focus-within > &,
+  :where(.th, .virtualCell):has(:focus-visible) > &,
   &:has([data-expanded]) {
     opacity: 1;
   }
@@ -920,7 +923,7 @@
   }
 
   &:where([data-striped]) {
-    --dg-hover-color: var(--mantine-color-hover-strong);
+    --dg-hover-color: var(--dg-striped-hover-color);
 
     background-color: var(--dg-striped-color);
   }
@@ -1015,15 +1018,6 @@
   }
 }
 
-:where(.root[data-column-borders='data']) :where(.th, .td):where([data-utility]) {
-  border-inline-end: 0;
-}
-
-:where(.root[data-column-borders='data'])
-  :where(.th, .td):where([data-utility]):has(+ :not([data-utility])) {
-  border-inline-end: rem(1px) solid var(--dg-border-color);
-}
-
 .selectionCheckbox,
 .selectAllCheckbox {
   vertical-align: middle;
@@ -1095,19 +1089,6 @@
   &:where([data-actions]) {
     padding-block: 0;
   }
-}
-
-:where(.root[data-column-borders]) .virtualCell:not(:last-child) {
-  border-inline-end: rem(1px) solid var(--dg-border-color);
-}
-
-:where(.root[data-column-borders='data']) .virtualCell:where([data-utility]) {
-  border-inline-end: 0;
-}
-
-:where(.root[data-column-borders='data'])
-  .virtualCell:where([data-utility]):has(+ :not([data-utility])) {
-  border-inline-end: rem(1px) solid var(--dg-border-color);
 }
 
 .virtualCell {
