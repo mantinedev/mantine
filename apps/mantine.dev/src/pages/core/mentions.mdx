@@ -128,33 +128,12 @@ function Demo() {
 }
 ```
 
-## onAdd
-
-`onAdd` on `Mentions.Mention` is called when a suggestion is inserted. `startPos` and `endPos`
-are positions in the text the user sees, not in the markup value:
-
-```tsx
-import { Mentions } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Mentions>
-      <Mentions.Mention
-        trigger="@"
-        data={[{ id: 'walter', display: 'Walter White' }]}
-        onAdd={({ id, display, startPos, endPos }) => {
-          console.log(`Mentioned ${display} (${id}) at ${startPos}–${endPos}`);
-        }}
-      />
-    </Mentions>
-  );
-}
-```
-
 ## Copy and paste
 
-Mentions are kept when text is copied or cut and then pasted into a `Mentions` field
-with the same triggers. Other applications receive plain text.
+Copy or cut a complete mention and paste it into another `Mentions` field with the same triggers to keep its ID.
+Other applications receive plain text:
+
+<Demo data={MentionsDemos.copyPaste} />
 
 ## Multiple triggers
 
@@ -263,124 +242,38 @@ aborted when the request becomes stale. Use `debounceMs` to debounce requests:
 
 ## Loading, empty and error states
 
-Use `loadingMessage`, `errorMessage` and `nothingFoundMessage` props to change messages
-displayed in the dropdown. To change them for a single source, use `renderEmpty` and
-`renderError` on `Mentions.Mention`:
+Use `loadingMessage` while a search is in progress:
 
-```tsx
-import { Mentions } from '@mantine/core';
+<Demo data={MentionsDemos.loading} />
 
-function Demo() {
-  return (
-    <Mentions
-      loadingMessage="Searching users…"
-      errorMessage="Could not load users"
-      nothingFoundMessage="No users found"
-    >
-      <Mentions.Mention
-        trigger="@"
-        data={searchUsers}
-        renderEmpty={(query) => `No users match "${query}"`}
-        renderError={(query) => `Search for "${query}" failed`}
-      />
-    </Mentions>
-  );
-}
-```
+Use `nothingFoundMessage` when no suggestions match. To customize the message for a single source, set `renderEmpty` on `Mentions.Mention`:
+
+<Demo data={MentionsDemos.empty} />
+
+Use `errorMessage` when a search fails. To customize the message for a single source, set `renderError` on `Mentions.Mention`:
+
+<Demo data={MentionsDemos.error} />
 
 ## Custom markup
 
-Use `markup` prop of `Mentions.Mention` to change how mentions are stored, for example
-`{{__id__}}`. If the format cannot be described with a template, pass a serializer object
-with `insert` and `findAll` methods. Use a serializer when `id` can contain `)` or
-`display` can contain `](`.
+Use `markup` to change how mentions are stored. For formats a template cannot express, pass a serializer with `insert` and `findAll` methods.
+This example stores only the mention ID:
 
-```tsx
-import { Mentions } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Mentions label="Comment" defaultValue="Assigned to {{walter}}">
-      <Mentions.Mention
-        trigger="@"
-        markup="{{__id__}}"
-        data={[{ id: 'walter', display: 'Walter White' }]}
-      />
-    </Mentions>
-  );
-}
-```
+<Demo data={MentionsDemos.customMarkup} />
 
 ## displayTransform
 
 `displayTransform` on `Mentions.Mention` changes the displayed text of mentions without
 changing the value, for example to display only the first name:
 
-```tsx
-import { Mentions } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Mentions defaultValue="Assigned to @[Walter White](walter)">
-      <Mentions.Mention
-        trigger="@"
-        data={users}
-        displayTransform={(id, display) => display.split(' ')[0]}
-      />
-    </Mentions>
-  );
-}
-```
-
-## Mention styles
-
-Set `className` and `style` on `Mentions.Mention` to style mentions of a single source:
-
-```tsx
-import { Mentions } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Mentions>
-      <Mentions.Mention trigger="@" data={users} />
-      <Mentions.Mention
-        trigger="#"
-        data={tags}
-        style={{ backgroundColor: 'var(--mantine-color-teal-light)' }}
-      />
-    </Mentions>
-  );
-}
-```
-
-To style mentions of all sources, use the `highlight` Styles API selector or the
-`--mentions-highlight-color` and `--mentions-highlight-bg` CSS variables.
+<Demo data={MentionsDemos.displayTransform} />
 
 ## Anchor mode
 
-By default, the dropdown is displayed below the caret. Set `anchorMode="left"` to align it
-with the left edge of the input. Set `suggestionsPlacement="above"` to display it above the
-input or `"auto"` to pick the side with more space.
+By default, suggestions appear below the caret. Set `anchorMode="left"` to align the dropdown with the input instead.
+Change `suggestionsPlacement` to position the dropdown above the anchor or let it flip automatically:
 
-```tsx
-import { Mentions } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Mentions
-      label="Comment"
-      placeholder="Type @ to mention someone"
-      anchorMode="left"
-      suggestionsPlacement="above"
-    >
-      <Mentions.Mention
-        trigger="@"
-        data={[{ id: 'walter', display: 'Walter White' }]}
-      />
-    </Mentions>
-  );
-}
-```
+<Demo data={MentionsDemos.anchorMode} />
 
 ## Inline suggestions
 
@@ -411,43 +304,23 @@ const mentions = getMentions('Hey @[Walter White](walter)', [{ trigger: '@' }]);
 `createMarkupSerializer` builds a serializer from a template string, `makeTriggerRegex`
 builds a trigger `RegExp`.
 
-## Undo and redo
-
-`Mentions` keeps its own undo history: undo and redo shortcuts restore removed mentions.
-External changes of a controlled `value`, for example a form reset, can be undone as well.
-
 ## Single line
 
 Set `singleLine` to render an `input` instead of a `textarea`:
 
-```tsx
-import { Mentions } from '@mantine/core';
+<Demo data={MentionsDemos.singleLine} />
 
-function Demo() {
-  return (
-    <Mentions singleLine label="Assignee" placeholder="Type @ to mention someone">
-      <Mentions.Mention trigger="@" data={users} />
-    </Mentions>
-  );
-}
-```
+## Disabled
 
-## Disabled and static
+Set `disabled` to disable the input:
 
-Set `disabled` to disable the input. Set `mode="static"` to display a value with mentions
-that cannot be edited:
+<Demo data={MentionsDemos.disabled} />
 
-```tsx
-import { Mentions } from '@mantine/core';
+## Static
 
-function Demo() {
-  return (
-    <Mentions mode="static" defaultValue="Ping @[Walter White](walter) about it">
-      <Mentions.Mention trigger="@" />
-    </Mentions>
-  );
-}
-```
+Set `mode="static"` to display mentions without allowing edits:
+
+<Demo data={MentionsDemos.staticMode} />
 
 ## Accessibility
 
@@ -467,20 +340,28 @@ function Demo() {
 
 ## Keyboard interactions
 
-Keyboard interactions while the suggestions dropdown is open:
+When the suggestions dropdown is open:
 
-- <kbd>ArrowDown</kbd> / <kbd>ArrowUp</kbd> – highlight the next/previous suggestion
-- <kbd>Enter</kbd> / <kbd>Tab</kbd> – insert the highlighted suggestion
-- <kbd>Escape</kbd> – close the dropdown. Inside `Modal` or `Drawer`, the first <kbd>Escape</kbd>
-  closes the dropdown only
+<KeyboardEventsTable
+  data={[
+    { key: 'ArrowDown', description: 'Highlights the next suggestion' },
+    { key: 'ArrowUp', description: 'Highlights the previous suggestion' },
+    { key: 'Enter', description: 'Inserts the highlighted suggestion' },
+    { key: 'Tab', description: 'Inserts the highlighted suggestion' },
+    { key: 'Escape', description: 'Closes the dropdown without closing a parent Modal or Drawer' },
+  ]}
+/>
 
-Keyboard interactions with `suggestionsDisplay="inline"` while the ghost text is visible:
+When an inline suggestion is visible:
 
-- <kbd>Tab</kbd> / <kbd>Enter</kbd> – accept the suggestion
-- <kbd>→</kbd> – accept the suggestion when the caret is at the end of the text
-- <kbd>Escape</kbd> – dismiss the suggestion
-
-## Styles API
+<KeyboardEventsTable
+  data={[
+    { key: 'Tab', description: 'Accepts the suggestion' },
+    { key: 'Enter', description: 'Accepts the suggestion' },
+    { key: 'ArrowRight', description: 'Accepts the suggestion when the caret is at the end of the text' },
+    { key: 'Escape', description: 'Dismisses the suggestion' },
+  ]}
+/>
 
 <StylesApiSelectors component="Mentions" />
 
