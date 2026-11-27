@@ -56,6 +56,22 @@ export interface DataGridLabels {
   aggregationExtent: string;
   saveRow: string;
   cancelRow: string;
+  /** Text of `DataGrid.ClearFilters` */
+  clearFilters: string;
+  /** Accessible label of the clear button of `DataGrid.FilterChip` */
+  clearFilter: string;
+  /** Accessible label of the clear button of the built-in column filters */
+  clearColumnFilter: string;
+  /** Placeholder of the value input of `DataGrid.TextFilter` and `DataGrid.NumberFilter` */
+  filterValuePlaceholder: string;
+  /** Accessible label of the operator list of `DataGrid.TextFilter` and `DataGrid.NumberFilter` */
+  filterOperator: string;
+  /** Placeholder of the options search of `DataGrid.SelectFilter` */
+  filterSearchPlaceholder: string;
+  /** Text of `DataGrid.SelectFilter` when no option matches the search */
+  filterNothingFound: string;
+  /** Value of `DataGrid.SelectFilter` when more options are selected than it displays */
+  filterSelectedCount: string;
 }
 
 export const DEFAULT_LABELS: DataGridLabels = {
@@ -113,4 +129,12 @@ export const DEFAULT_LABELS: DataGridLabels = {
   aggregationExtent: 'Range',
   saveRow: 'Save',
   cancelRow: 'Cancel',
+  clearFilters: 'Clear filters',
+  clearFilter: 'Clear filter',
+  clearColumnFilter: 'Clear {column} filter',
+  filterValuePlaceholder: 'Value',
+  filterOperator: 'Operator',
+  filterSearchPlaceholder: 'Search',
+  filterNothingFound: 'Nothing found',
+  filterSelectedCount: '{count} selected',
 };

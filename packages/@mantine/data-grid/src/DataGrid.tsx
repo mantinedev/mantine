@@ -33,6 +33,20 @@ import { ListView } from './DataGridBody/list-view';
 import { getRowSections, getRowSectionsCount } from './DataGridBody/row-sections';
 import { DataGridColumnMenu, DataGridColumnMenuFactory } from './DataGridColumnMenu';
 import { DataGridEditActions } from './DataGridEditActions/DataGridEditActions';
+import {
+  DataGridClearFilters,
+  DataGridClearFiltersFactory,
+  DataGridFilterChip,
+  DataGridFilterChipFactory,
+  DataGridNumberFilter,
+  DataGridNumberFilterFactory,
+  DataGridSelectFilter,
+  DataGridSelectFilterFactory,
+  DataGridTextFilter,
+  DataGridTextFilterFactory,
+  DataGridToggleFilter,
+  DataGridToggleFilterFactory,
+} from './DataGridFilters';
 import { DataGridFooter, DataGridFooterFactory } from './DataGridFooter';
 import { DataGridHeader } from './DataGridHeader/DataGridHeader';
 import { HeaderOverlays } from './DataGridHeader/header-overlays';
@@ -120,7 +134,15 @@ export type DataGridStylesNames =
   | 'aggregationValue'
   | 'loadingBar'
   | 'skeleton'
-  | 'editActions';
+  | 'editActions'
+  | 'filterChip'
+  | 'filterChipControl'
+  | 'filterChipLabel'
+  | 'filterChipOperator'
+  | 'filterChipValue'
+  | 'filterChipClear'
+  | 'filterChipDropdown'
+  | 'clearFilters';
 
 export type DataGridCssVariables = {
   root:
@@ -325,6 +347,12 @@ export type DataGridFactory = Factory<{
     RowCount: typeof DataGridRowCount;
     SelectionBar: typeof DataGridSelectionBar;
     ColumnMenu: typeof DataGridColumnMenu;
+    FilterChip: typeof DataGridFilterChip;
+    TextFilter: typeof DataGridTextFilter;
+    NumberFilter: typeof DataGridNumberFilter;
+    SelectFilter: typeof DataGridSelectFilter;
+    ToggleFilter: typeof DataGridToggleFilter;
+    ClearFilters: typeof DataGridClearFilters;
   };
 }>;
 
@@ -872,6 +900,12 @@ DataGrid.ExportButton = DataGridExportButton;
 DataGrid.RowCount = DataGridRowCount;
 DataGrid.SelectionBar = DataGridSelectionBar;
 DataGrid.ColumnMenu = DataGridColumnMenu;
+DataGrid.FilterChip = DataGridFilterChip;
+DataGrid.TextFilter = DataGridTextFilter;
+DataGrid.NumberFilter = DataGridNumberFilter;
+DataGrid.SelectFilter = DataGridSelectFilter;
+DataGrid.ToggleFilter = DataGridToggleFilter;
+DataGrid.ClearFilters = DataGridClearFilters;
 
 export namespace DataGrid {
   export type Props = DataGridProps;
@@ -916,5 +950,35 @@ export namespace DataGrid {
   export namespace SelectionBar {
     export type Props = import('./DataGridSelectionBar').DataGridSelectionBarProps;
     export type Factory = DataGridSelectionBarFactory;
+  }
+
+  export namespace FilterChip {
+    export type Props = import('./DataGridFilters').DataGridFilterChipProps;
+    export type Factory = DataGridFilterChipFactory;
+  }
+
+  export namespace TextFilter {
+    export type Props = import('./DataGridFilters').DataGridTextFilterProps;
+    export type Factory = DataGridTextFilterFactory;
+  }
+
+  export namespace NumberFilter {
+    export type Props = import('./DataGridFilters').DataGridNumberFilterProps;
+    export type Factory = DataGridNumberFilterFactory;
+  }
+
+  export namespace SelectFilter {
+    export type Props = import('./DataGridFilters').DataGridSelectFilterProps;
+    export type Factory = DataGridSelectFilterFactory;
+  }
+
+  export namespace ToggleFilter {
+    export type Props = import('./DataGridFilters').DataGridToggleFilterProps;
+    export type Factory = DataGridToggleFilterFactory;
+  }
+
+  export namespace ClearFilters {
+    export type Props = import('./DataGridFilters').DataGridClearFiltersProps;
+    export type Factory = DataGridClearFiltersFactory;
   }
 }

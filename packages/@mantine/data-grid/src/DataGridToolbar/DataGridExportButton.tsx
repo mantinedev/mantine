@@ -131,7 +131,7 @@ export const DataGridExportButton = factory<DataGridExportButtonFactory>((props)
       {formats.length === 1 ? (
         <Button
           variant="default"
-          size={store.controlSize}
+          size="grid-toolbar"
           leftSection={<DownloadIcon />}
           disabled={disabled}
           onClick={() => handleExport(formats[0])}
@@ -143,7 +143,7 @@ export const DataGridExportButton = factory<DataGridExportButtonFactory>((props)
           <Menu.Target>
             <Button
               variant="default"
-              size={store.controlSize}
+              size="grid-toolbar"
               leftSection={<DownloadIcon />}
               disabled={disabled}
             >

@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import {
   constructFilterFn,
   filterFn_empty,
@@ -13,11 +14,22 @@ import {
   filterFn_weakEquals,
   FilterFn,
 } from '@tanstack/react-table';
+import {
+  EqualsIcon,
+  GreaterThanIcon,
+  GreaterThanOrEqualIcon,
+  LessThanIcon,
+  LessThanOrEqualIcon,
+  NotEqualsIcon,
+} from '../icons';
 import { DataGridFeatures } from '../table-features';
 
 export interface FilterOperator {
   /** Human-readable operator name, rendered by user-land filter UI */
   label: string;
+
+  /** Icon rendered instead of the label by `DataGrid.TextFilter` and `DataGrid.NumberFilter`, the label stays the accessible name */
+  icon?: React.ReactNode;
 
   /** Operator id stored in the column filter value as `operator` */
   value: string;
@@ -54,12 +66,27 @@ export const stringOperators: FilterOperator[] = [
 ];
 
 export const numberOperators: FilterOperator[] = [
-  { label: '=', value: 'eq', filterFn: filterFn_weakEquals },
-  { label: '≠', value: 'neq', filterFn: filterFn_notWeakEquals },
-  { label: '>', value: 'gt', filterFn: filterFn_greaterThan },
-  { label: '<', value: 'lt', filterFn: filterFn_lessThan },
-  { label: '≥', value: 'gte', filterFn: filterFn_greaterThanOrEqualTo },
-  { label: '≤', value: 'lte', filterFn: filterFn_lessThanOrEqualTo },
+  { label: '=', value: 'eq', icon: createElement(EqualsIcon), filterFn: filterFn_weakEquals },
+  {
+    label: '≠',
+    value: 'neq',
+    icon: createElement(NotEqualsIcon),
+    filterFn: filterFn_notWeakEquals,
+  },
+  { label: '>', value: 'gt', icon: createElement(GreaterThanIcon), filterFn: filterFn_greaterThan },
+  { label: '<', value: 'lt', icon: createElement(LessThanIcon), filterFn: filterFn_lessThan },
+  {
+    label: '≥',
+    value: 'gte',
+    icon: createElement(GreaterThanOrEqualIcon),
+    filterFn: filterFn_greaterThanOrEqualTo,
+  },
+  {
+    label: '≤',
+    value: 'lte',
+    icon: createElement(LessThanOrEqualIcon),
+    filterFn: filterFn_lessThanOrEqualTo,
+  },
 ];
 
 export const booleanOperators: FilterOperator[] = [

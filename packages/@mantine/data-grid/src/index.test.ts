@@ -5,12 +5,18 @@ const RUNTIME_EXPORTS = [
   'DEFAULT_LABELS',
   'DataGrid',
   'DataGridColumnMenu',
+  'DataGridClearFilters',
   'DataGridColumnVisibilityToggle',
   'DataGridExportButton',
+  'DataGridFilterChip',
   'DataGridFooter',
   'DataGridGlobalFilter',
+  'DataGridNumberFilter',
   'DataGridRowCount',
+  'DataGridSelectFilter',
   'DataGridSelectionBar',
+  'DataGridTextFilter',
+  'DataGridToggleFilter',
   'DataGridToolbar',
   'UTILITY_COLUMN_IDS',
   'autosizeColumns',
@@ -28,9 +34,13 @@ const RUNTIME_EXPORTS = [
   'fuzzyFilter',
   'fuzzySort',
   'getColumnLabel',
+  'numberFilterFn',
   'numberOperators',
+  'selectFilterFn',
   'stringOperators',
+  'textFilterFn',
   'useDataGrid',
+  'useDataGridColumnFilter',
   'useDataGridState',
 ];
 
@@ -43,6 +53,12 @@ const STATICS = [
   'RowCount',
   'SelectionBar',
   'ColumnMenu',
+  'FilterChip',
+  'TextFilter',
+  'NumberFilter',
+  'SelectFilter',
+  'ToggleFilter',
+  'ClearFilters',
 ];
 
 describe('@mantine/data-grid/index', () => {
@@ -66,7 +82,7 @@ describe('@mantine/data-grid/index', () => {
   });
 
   it('ships the final labels shape', () => {
-    expect(Object.keys(pkg.DEFAULT_LABELS)).toHaveLength(54);
+    expect(Object.keys(pkg.DEFAULT_LABELS)).toHaveLength(62);
     expect(pkg.DEFAULT_LABELS.selectGroup).toBe('Select group');
   });
 });

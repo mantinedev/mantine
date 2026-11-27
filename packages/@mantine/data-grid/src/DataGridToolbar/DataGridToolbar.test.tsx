@@ -100,7 +100,7 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
   });
 
   describe('GlobalFilter', () => {
-    it('uses the store control size and renders a plain input by default', () => {
+    it('uses the compact toolbar size and renders a plain input by default', () => {
       const { container } = render(
         <Grid storeOptions={{ withGlobalFilter: true, size: 'lg' }}>
           <DataGrid.Toolbar>
@@ -115,7 +115,7 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
         (wrapper.querySelector('.mantine-Input-wrapper') as HTMLElement).style.getPropertyValue(
           '--input-height'
         )
-      ).toBe('var(--input-height-md)');
+      ).toBe('var(--input-height-grid-toolbar)');
       expect(input).toHaveAttribute('placeholder', 'Search...');
     });
 
@@ -159,7 +159,7 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
   });
 
   describe('ColumnVisibilityToggle', () => {
-    it('renders a labeled default button at the control size', () => {
+    it('renders a labeled default button at the compact toolbar size', () => {
       render(
         <Grid storeOptions={{ withColumnVisibility: true, size: 'md' }}>
           <DataGrid.Toolbar>
@@ -169,7 +169,9 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
       );
       const button = screen.getByRole('button', { name: 'Columns' });
       expect(button).toHaveAttribute('data-variant', 'default');
-      expect(button.style.getPropertyValue('--button-height')).toBe('var(--button-height-sm)');
+      expect(button.style.getPropertyValue('--button-height')).toBe(
+        'var(--button-height-grid-toolbar)'
+      );
       expect(button.querySelector('svg')).toBeInTheDocument();
     });
 

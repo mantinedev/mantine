@@ -56,7 +56,7 @@ export const DataGridColumnVisibilityToggle = factory<DataGridColumnVisibilityTo
       >
         <Menu withinPortal position="bottom-end" {...menuProps}>
           <Menu.Target>
-            <Button variant="default" size={ctx.store.controlSize} leftSection={<ColumnsIcon />}>
+            <Button variant="default" size="grid-toolbar" leftSection={<ColumnsIcon />}>
               {children ?? ctx.labels.columnVisibilityLabel}
             </Button>
           </Menu.Target>

@@ -6,4 +6,6 @@ export {
   createOperatorFilterFn,
 } from './filter-operators';
 
+export { textFilterFn, numberFilterFn, selectFilterFn } from './filter-fns';
+
 export { fuzzyFilter, fuzzySort } from './fuzzy-filter';

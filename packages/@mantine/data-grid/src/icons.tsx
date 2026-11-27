@@ -177,3 +177,66 @@ export function DownloadIcon() {
     </svg>
   );
 }
+
+interface ChipIconProps {
+  path: string;
+}
+
+function ChipIcon({ path }: ChipIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: 'block', flex: 'none', width: '1em', height: '1em' }}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+export const ChipPlusIcon = () => <ChipIcon path="M12 5v14M5 12h14" />;
+export const ChipCloseIcon = () => <ChipIcon path="M18 6L6 18M6 6l12 12" />;
+export const ChipCheckIcon = () => <ChipIcon path="M5 12l5 5L20 7" />;
+
+interface OperatorIconProps {
+  path: string;
+}
+
+function OperatorIcon({ path }: OperatorIconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 256 256"
+      fill="currentColor"
+      aria-hidden
+      style={{ display: 'block', flex: 'none', width: '1em', height: '1em' }}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+export const EqualsIcon = () => (
+  <OperatorIcon path="M228,160a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,160ZM40,108H216a12,12,0,0,0,0-24H40a12,12,0,0,0,0,24Z" />
+);
+export const NotEqualsIcon = () => (
+  <OperatorIcon path="M228,160a12,12,0,0,1-12,12H104.22L56.88,224.07a12,12,0,0,1-17.76-16.14L71.78,172H40a12,12,0,0,1,0-24H93.6L130,108H40a12,12,0,0,1,0-24H151.78l47.34-52.07a12,12,0,0,1,17.76,16.14L184.22,84H216a12,12,0,0,1,0,24H162.4L126,148h90A12,12,0,0,1,228,160Z" />
+);
+export const GreaterThanIcon = () => (
+  <OperatorIcon path="M228,128a12,12,0,0,1-6.86,10.84l-152,72a12,12,0,0,1-10.27-21.69L188,128,58.87,66.85A12,12,0,0,1,69.14,45.16l152,72A12,12,0,0,1,228,128Z" />
+);
+export const LessThanIcon = () => (
+  <OperatorIcon path="M210.84,205.13a12,12,0,0,1-16,5.71l-152-72a12,12,0,0,1,0-21.68l152-72a12,12,0,1,1,10.27,21.69L76,128l129.1,61.15A12,12,0,0,1,210.84,205.13Z" />
+);
+export const GreaterThanOrEqualIcon = () => (
+  <OperatorIcon path="M51.85,148.74,173.29,104,51.85,59.26a12,12,0,0,1,8.3-22.52l152,56a12,12,0,0,1,0,22.52l-152,56a12,12,0,1,1-8.3-22.52ZM208,188H56a12,12,0,0,0,0,24H208a12,12,0,0,0,0-24Z" />
+);
+export const LessThanOrEqualIcon = () => (
+  <OperatorIcon path="M36,104a12,12,0,0,1,7.85-11.26l152-56a12,12,0,1,1,8.3,22.52L82.71,104l121.44,44.74A12,12,0,0,1,200,172a11.85,11.85,0,0,1-4.15-.74l-152-56A12,12,0,0,1,36,104Zm164,84H48a12,12,0,0,0,0,24H200a12,12,0,0,0,0-24Z" />
+);

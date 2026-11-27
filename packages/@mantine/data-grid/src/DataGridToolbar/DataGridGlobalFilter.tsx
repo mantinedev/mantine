@@ -19,7 +19,7 @@ export interface DataGridGlobalFilterProps
   /** Placeholder text for the search input, `labels.globalFilterPlaceholder` by default */
   placeholder?: string;
 
-  /** Props passed down to the `TextInput` component, `size` defaults to `store.controlSize` */
+  /** Props passed down to the `TextInput` component, `size` defaults to the compact toolbar control size */
   textInputProps?: Partial<TextInputProps>;
 }
 
@@ -42,7 +42,7 @@ export const DataGridGlobalFilter = factory<DataGridGlobalFilterFactory>((props)
   return (
     <Box {...ctx.getStyles('globalFilter', { className, classNames, style, styles })} {...others}>
       <TextInput
-        size={ctx.store.controlSize}
+        size="grid-toolbar"
         {...textInputProps}
         value={(ctx.store.globalFilter as string) ?? ''}
         onChange={(event) => ctx.table.setGlobalFilter(event.currentTarget.value)}

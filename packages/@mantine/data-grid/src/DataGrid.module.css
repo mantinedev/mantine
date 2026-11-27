@@ -42,6 +42,14 @@
   --dg-icon-size-xl: rem(20px);
 
   --dg-footer-control-height: calc(var(--dg-control-size) + rem(10px));
+  --dg-toolbar-control-height: var(--dg-footer-control-height);
+  --dg-toolbar-font-size: max(11px, calc(var(--dg-font-size) - 1px));
+  --input-height-grid-toolbar: var(--dg-toolbar-control-height);
+  --button-height-grid-toolbar: var(--dg-toolbar-control-height);
+  --button-padding-x-grid-toolbar: 8px;
+  --ai-size-grid-toolbar: var(--dg-toolbar-control-height);
+  --combobox-chevron-size-grid-toolbar: var(--dg-icon-size);
+  --mantine-font-size-grid-toolbar: var(--dg-toolbar-font-size);
   --dg-footer-padding: rem(12px);
   --dg-footer-height: 0px;
 
@@ -457,8 +465,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  padding: rem(10px) rem(12px);
-  gap: rem(8px);
+  padding: 6px 8px;
+  gap: 6px;
+  font-size: var(--dg-toolbar-font-size);
   border-bottom: rem(1px) solid var(--dg-border-color);
 }
 
@@ -1820,4 +1829,174 @@
 
 .tr[data-drop-edge='after'] > .td {
   --dg-td-shadow-edge: inset 0 rem(-2px) 0 0 var(--mantine-primary-color-filled);
+}
+
+.filterChip {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  max-width: 100%;
+  height: var(--dg-toolbar-control-height);
+  border: 1px dashed var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+  background-color: var(--mantine-color-default);
+  color: var(--mantine-color-default-color);
+  font-size: var(--dg-toolbar-font-size);
+  line-height: 1;
+  white-space: nowrap;
+
+  &:where([data-active]) {
+    border-style: solid;
+  }
+
+  &:where(:has([aria-expanded='true'])) {
+    border-style: solid;
+    border-color: var(--mantine-primary-color-filled);
+  }
+
+  &:where([data-disabled]) {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+.filterChipControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 8px;
+  border-radius: inherit;
+  font-size: inherit;
+  line-height: var(--mantine-line-height);
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  &:where(:not(:last-child)) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+.filterChipLabel {
+  &:where(:not(:last-child)) {
+    position: relative;
+    padding-inline-end: 7px;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: 1px;
+      height: 1em;
+      margin-block: auto;
+      background-color: var(--mantine-color-default-border);
+    }
+  }
+}
+
+.filterChipOperator {
+  display: inline-flex;
+  align-items: center;
+  text-transform: lowercase;
+}
+
+.filterOperatorIcon {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.filterChipDropdown .filterOperatorIcon {
+  font-size: calc(1em * var(--mantine-line-height));
+}
+
+.filterChipValue {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.filterChipClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: calc(var(--dg-toolbar-control-height) - 2px);
+  border-inline-start: 1px solid var(--mantine-color-default-border);
+  font-size: inherit;
+  border-start-end-radius: inherit;
+  border-end-end-radius: inherit;
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.filterChipDropdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 200px;
+  padding: 8px;
+}
+
+.filterOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 240px;
+  margin-inline: -4px;
+  overflow-y: auto;
+}
+
+.filterOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--mantine-radius-sm);
+  cursor: pointer;
+
+  @mixin hover {
+    background-color: var(--mantine-color-hover);
+  }
+}
+
+.filterOptionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filterOptionCount {
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+.filterOptionsEmpty {
+  padding: 5px 4px;
+}
+
+.clearFilters {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: var(--dg-toolbar-control-height);
+  padding-inline: 6px;
+  border-radius: var(--mantine-radius-default);
+  color: var(--mantine-color-text);
+  font-size: var(--dg-toolbar-font-size);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  @mixin hover {
+    background-color: var(--mantine-color-hover);
+  }
 }

@@ -23,6 +23,7 @@ export * from './DataGridFooter/index';
 export * from './DataGridSelectionBar/index';
 export * from './DataGridToolbar/index';
 export * from './DataGridColumnMenu/index';
+export * from './DataGridFilters/index';
 export * from './filters/index';
 export * from './labels';
 export * from './export/index';
