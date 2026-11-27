@@ -59,7 +59,7 @@ describe('@mantine/core/DownloadTrigger', () => {
 
   it('downloads string data as a Blob when triggered', async () => {
     render(
-      <DownloadTrigger data="hello" fileName="greeting.txt" mimeType="text/plain">
+      <DownloadTrigger data="café" fileName="greeting.txt" mimeType="text/plain">
         {({ download }) => <Button onClick={download}>Download</Button>}
       </DownloadTrigger>
     );
@@ -69,6 +69,13 @@ describe('@mantine/core/DownloadTrigger', () => {
     const blob = createObjectURL.mock.calls[0][0] as Blob;
     expect(blob).toBeInstanceOf(Blob);
     expect(blob.type).toBe('text/plain');
+    const bytes = await new Promise<Uint8Array>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(blob);
+    });
+    expect(Array.from(bytes)).toEqual([0x63, 0x61, 0x66, 0xc3, 0xa9]);
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(lastDownload).toBe('greeting.txt');
   });

@@ -8,6 +8,7 @@ import {
   useProps,
 } from '../../core';
 import { useStatContext } from './Stat.context';
+import classes from './Stat.module.css';
 
 export type StatIconStylesNames = 'icon';
 
@@ -38,4 +39,5 @@ export const StatIcon = factory<StatIconFactory>((_props) => {
   );
 });
 
+StatIcon.classes = classes;
 StatIcon.displayName = '@mantine/core/StatIcon';

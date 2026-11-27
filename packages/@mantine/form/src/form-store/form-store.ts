@@ -2,7 +2,8 @@ import isEqual from 'fast-deep-equal';
 import { getInputOnChange } from '../get-input-on-change';
 import { getInputValueProps } from '../get-input-value-props';
 import { getStatus } from '../get-status';
-import { changeErrorIndices, clearChildKeys, reorderErrors } from '../lists';
+import { getUpdatedDirty } from '../get-status/get-updated-dirty';
+import { changeErrorIndices, reorderErrors } from '../lists';
 import {
   getDataPath,
   getPath,
@@ -228,22 +229,8 @@ export function createFormStore(input: UseFormInput<any, any>) {
     );
   };
 
-  const setCalculatedFieldDirty = (path: unknown, value: unknown) => {
-    const cleared = clearChildKeys(path as PropertyKey, dirty);
-    cleared[path as string] = !isEqual(getPath(path, valuesSnapshot), value);
-    setDirty(cleared);
-  };
-
-  const clearFieldDirty = (path: unknown) => {
-    setDirty((current) => {
-      if (typeof path !== 'string') {
-        return current;
-      }
-
-      const result = clearChildKeys(path, current);
-      delete result[path];
-      return isEqual(result, current) ? current : result;
-    });
+  const updateFieldDirty = (key: string, clear = false) => {
+    setDirty(getUpdatedDirty(dirty, key, values, valuesSnapshot, clear));
   };
 
   const isTouched = (path?: unknown) => getStatus(touched, path);
@@ -472,7 +459,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
       values = setPath(path, resolvedValue, values);
     }
 
-    setCalculatedFieldDirty(path, resolvedValue);
+    updateFieldDirty(key);
     options.touchTrigger === 'change' && setFieldTouched(path, true);
     !shouldValidate && options.clearInputErrorOnChange && clearFieldErrorTree(path);
 
@@ -506,7 +493,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
     values = { ...previousValues, ...resolvedValues };
 
     Object.keys(resolvedValues).forEach((key) => {
-      setCalculatedFieldDirty(key, resolvedValues[key]);
+      updateFieldDirty(key);
     });
 
     options.onValuesChange?.(values, previousValues);
@@ -547,18 +534,20 @@ export function createFormStore(input: UseFormInput<any, any>) {
   const resetField = (path: unknown) => {
     const key = String(path);
     const snapshotValue = getPath(path, valuesSnapshot);
-    clearFieldDirty(key);
+    const previousValues = values;
+    const changed = snapshotValue !== undefined && getPath(path, values) !== snapshotValue;
+    if (changed) {
+      values = setPath(path, snapshotValue, values);
+    }
+
+    updateFieldDirty(key, true);
     clearFieldErrorTree(key);
 
     if (typeof snapshotValue === 'undefined') {
       return;
     }
 
-    const currentValue = getPath(path, values);
-
-    if (currentValue !== snapshotValue) {
-      const previousValues = values;
-      values = setPath(path, snapshotValue, values);
+    if (changed) {
       render();
       options.onValuesChange?.(values, previousValues);
       notifyFieldWatchers(key, previousValues);
@@ -581,6 +570,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
       hasRootRule && shouldValidateOnChange(path, options.validateInputOnChange);
     const previousValues = values;
     values = nextValues;
+    updateFieldDirty(key);
     !shouldValidate && options.clearInputErrorOnChange && clearFieldError(key);
     render();
     options.onValuesChange?.(values, previousValues);
@@ -591,25 +581,21 @@ export function createFormStore(input: UseFormInput<any, any>) {
   };
 
   const reorderListItem = (path: unknown, payload: ReorderPayload) => {
-    clearFieldDirty(path);
     setErrors((current) => reorderErrors(path, payload, current));
     writeList(path, reorderPath(path, payload, values));
   };
 
   const removeListItem = (path: unknown, index: number) => {
-    clearFieldDirty(path);
     setErrors((current) => changeErrorIndices(path as PropertyKey, index, current, -1));
     writeList(path, removePath(path, index, values));
   };
 
   const insertListItem = (path: unknown, item: unknown, index?: number) => {
-    clearFieldDirty(path);
     setErrors((current) => changeErrorIndices(path as PropertyKey, index, current, 1));
     writeList(path, insertPath(path, item, index, values));
   };
 
   const replaceListItem = (path: unknown, index: number, item: unknown) => {
-    clearFieldDirty(path);
     writeList(path, replacePath(path, item, index, values));
   };
 

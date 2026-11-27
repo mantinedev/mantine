@@ -131,10 +131,6 @@ function toPx(value: unknown): number | null {
 
   const trimmed = value.trim();
 
-  if (trimmed.endsWith('%')) {
-    return Infinity;
-  }
-
   const px = trimmed.match(/^(\d*\.?\d+)(px)?$/);
   if (px) {
     return parseFloat(px[1]);
@@ -153,11 +149,15 @@ function isRoundRadius(
     return true;
   }
 
-  const radiusPx = toPx(
+  const resolvedRadius =
     typeof radius === 'string' && Object.hasOwn(theme.radius, radius)
       ? theme.radius[radius]
-      : radius
-  );
+      : radius;
+  if (typeof resolvedRadius === 'string' && /^\d*\.?\d+%$/.test(resolvedRadius.trim())) {
+    return parseFloat(resolvedRadius) >= 50;
+  }
+
+  const radiusPx = toPx(resolvedRadius);
   const sizePx =
     typeof size === 'string' && Object.hasOwn(AVATAR_SIZES, size) ? AVATAR_SIZES[size] : toPx(size);
 
@@ -340,7 +340,7 @@ export const Persona = polymorphicFactory<PersonaFactory>(
       >
         <Box
           {...getStyles('root', { focusable: true })}
-          type={_props.component === 'button' ? 'button' : undefined}
+          type={props.component === 'button' ? 'button' : undefined}
           mod={[
             {
               'text-position': textPosition,

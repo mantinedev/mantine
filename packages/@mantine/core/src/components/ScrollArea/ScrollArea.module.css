@@ -239,4 +239,8 @@
 
 .content {
   min-width: 100%;
+
+  :where([data-scroll-fade='x'], [data-scroll-fade='xy']) > & {
+    min-width: min-content;
+  }
 }

@@ -191,6 +191,9 @@ function resolveScrollFadeAxis(
 }
 
 function setFadeAttribute(element: HTMLElement, name: string, active: boolean) {
+  if (element.hasAttribute(name) === active) {
+    return;
+  }
   if (active) {
     element.setAttribute(name, 'true');
   } else {
@@ -262,6 +265,7 @@ export const ScrollArea = factory<ScrollAreaFactory>((_props) => {
 
   const { dir } = useDirection();
   const resolvedScrollFade = resolveScrollFadeAxis(scrollFade, scrollbars);
+  const wasFading = useRef(false);
 
   const updateFadeState = () => {
     const element = localViewportRef.current;
@@ -281,6 +285,11 @@ export const ScrollArea = factory<ScrollAreaFactory>((_props) => {
     }
 
     const { scrollTop, scrollHeight, clientHeight, scrollLeft, scrollWidth, clientWidth } = element;
+    const isRtl =
+      fadeX &&
+      (getComputedStyle(element).direction ||
+        element.closest('[dir]')?.getAttribute('dir') ||
+        dir) === 'rtl';
 
     setFadeAttribute(element, 'data-fade-top', fadeY && scrollTop > 0);
     setFadeAttribute(
@@ -293,8 +302,8 @@ export const ScrollArea = factory<ScrollAreaFactory>((_props) => {
     const distanceFromStart = Math.abs(scrollLeft);
     const contentHiddenBeforeStart = distanceFromStart > 0;
     const contentHiddenAfterEnd = maxScrollLeft - distanceFromStart > 0.8;
-    const contentHiddenLeft = dir === 'rtl' ? contentHiddenAfterEnd : contentHiddenBeforeStart;
-    const contentHiddenRight = dir === 'rtl' ? contentHiddenBeforeStart : contentHiddenAfterEnd;
+    const contentHiddenLeft = isRtl ? contentHiddenAfterEnd : contentHiddenBeforeStart;
+    const contentHiddenRight = isRtl ? contentHiddenBeforeStart : contentHiddenAfterEnd;
 
     setFadeAttribute(element, 'data-fade-left', fadeX && contentHiddenLeft);
     setFadeAttribute(element, 'data-fade-right', fadeX && contentHiddenRight);
@@ -329,8 +338,11 @@ export const ScrollArea = factory<ScrollAreaFactory>((_props) => {
   }, []);
 
   useIsomorphicEffect(() => {
-    updateFadeState();
-  }, [resolvedScrollFade, dir]);
+    if (resolvedScrollFade || wasFading.current) {
+      updateFadeState();
+    }
+    wasFading.current = !!resolvedScrollFade;
+  });
 
   return (
     <ScrollAreaRoot

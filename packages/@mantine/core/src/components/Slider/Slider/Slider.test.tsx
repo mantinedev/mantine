@@ -1,4 +1,6 @@
+import { act, fireEvent } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { DirectionProvider } from '../../../core';
 import { SliderStylesNames } from '../Slider.context';
 import { Slider, SliderProps } from './Slider';
 
@@ -17,7 +19,130 @@ const expectInputValue = (value: string, container: HTMLElement) =>
 const pressArrow = (kind: 'right' | 'left') =>
   userEvent.type(screen.getByRole('slider'), kind === 'right' ? '{arrowright}' : '{arrowleft}');
 
+function clickTrack(container: HTMLElement, clientX: number, clientY: number) {
+  jest.useFakeTimers();
+  try {
+    const track = container.querySelector('.mantine-Slider-trackContainer')!;
+    jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 160, 80));
+    fireEvent.mouseDown(track, { clientX, clientY });
+    act(() => {
+      jest.advanceTimersByTime(20);
+    });
+    fireEvent.mouseUp(document);
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+  } finally {
+    jest.useRealTimers();
+  }
+}
+
 describe('@mantine/core/Slider', () => {
+  it.each([
+    [10, 90, 0, 100],
+    [0, 100, 10, 90],
+  ])('keeps keyboard navigation within both bounds (%s–%s, domain %s–%s)', (min, max, from, to) => {
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <Slider
+        min={min}
+        max={max}
+        domain={[from, to]}
+        defaultValue={50}
+        restrictToMarks
+        marks={[0, 20, 50, 80, 100].map((value) => ({ value, label: `Mark ${value}` }))}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    for (const [key, expected] of [
+      ['End', 80],
+      ['PageUp', 80],
+      ['ArrowLeft', 50],
+      ['Home', 20],
+      ['PageDown', 20],
+      ['ArrowRight', 50],
+    ] as const) {
+      fireEvent.keyDown(thumb, { key });
+      expectInputValue(String(expected), container);
+      expect(onChangeEnd).toHaveBeenLastCalledWith(expected);
+    }
+    expect(screen.getByText('Mark 0')).toBeInTheDocument();
+    expect(screen.getByText('Mark 100')).toBeInTheDocument();
+  });
+
+  it('leaves its value alone when no keyboard marks are selectable', () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <Slider
+        min={10}
+        max={90}
+        defaultValue={50}
+        restrictToMarks
+        marks={[{ value: 0 }, { value: 100 }]}
+        onChange={onChange}
+      />
+    );
+    for (const key of ['Home', 'End', 'PageUp', 'PageDown']) {
+      fireEvent.keyDown(screen.getByRole('slider'), { key });
+    }
+    expectInputValue('50', container);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('runs thumb and root listeners before committing an uncanceled shortcut', () => {
+    const events: string[] = [];
+    const { container } = render(
+      <Slider
+        defaultValue={50}
+        thumbProps={{
+          onKeyDown: (event) => {
+            events.push('thumb');
+            if (event.key === 'PageDown') {
+              event.preventDefault();
+            }
+          },
+        }}
+        onKeyDown={() => events.push('root')}
+        onChangeEnd={(value) => events.push(`end ${value}`)}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    fireEvent.keyDown(thumb, { key: 'PageDown' });
+    expectInputValue('50', container);
+    fireEvent.keyDown(thumb, { key: 'PageUp' });
+    expectInputValue('60', container);
+    expect(events).toEqual(['thumb', 'root', 'thumb', 'root', 'end 60']);
+  });
+
+  it('composes thumb listeners at the thumb without forwarding stopped Page shortcuts', () => {
+    const stop = jest.fn((event: React.KeyboardEvent) => event.stopPropagation());
+    const cancelDown = jest.fn((event: React.KeyboardEvent) => {
+      if (event.key === 'PageDown') {
+        event.preventDefault();
+      }
+    });
+    const root = jest.fn();
+    const end = jest.fn();
+    const { container } = render(
+      <Slider
+        defaultValue={50}
+        onKeyDown={root}
+        onChangeEnd={end}
+        thumbProps={{ onKeyDown: stop }}
+        attributes={{ thumb: { onKeyDown: cancelDown } }}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    fireEvent.keyDown(thumb, { key: 'PageDown' });
+    fireEvent.keyDown(thumb, { key: 'PageUp' });
+    expectInputValue('60', container);
+    expect(end.mock.calls).toEqual([[60]]);
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(cancelDown).toHaveBeenCalledTimes(2);
+    expect(root).not.toHaveBeenCalled();
+  });
+
   tests.axe([<Slider {...defaultProps} key="1" />]);
   tests.itSupportsSystemProps<SliderProps, SliderStylesNames>({
     component: Slider,
@@ -257,6 +382,40 @@ describe('@mantine/core/Slider', () => {
     expect(spy).toHaveBeenLastCalledWith(50);
   });
 
+  it('keeps decimal step precision when largeStep is omitted', async () => {
+    const onChange = jest.fn();
+    render(<Slider defaultValue={0.46} step={0.23} onChange={onChange} />);
+    await pressArrow('right');
+    expect(onChange).toHaveBeenLastCalledWith(0.69);
+  });
+
+  it('increments by ten steps when the step is written in scientific notation', async () => {
+    const onChange = jest.fn();
+    render(<Slider defaultValue={0.000001} step={1e-7} onChange={onChange} />);
+    await userEvent.keyboard('{Tab}{PageUp}');
+    expect(onChange).toHaveBeenLastCalledWith(0.000002);
+  });
+
+  it.each([
+    [0.12, '{PageUp}', 0.124],
+    [-0.12, '{PageDown}', -0.124],
+  ] as const)('reaches the fractional endpoint from %s with %s', async (value, key, bound) => {
+    const onChangeEnd = jest.fn();
+    render(
+      <Slider
+        min={-0.124}
+        max={0.124}
+        defaultValue={value}
+        step={0.01}
+        largeStep={1}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    await userEvent.keyboard(`{Tab}${key}`);
+    expect(onChangeEnd).toHaveBeenLastCalledWith(bound);
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', String(bound));
+  });
+
   it('still moves by step with plain arrow keys when largeStep is set', async () => {
     const spy = jest.fn();
     render(<Slider defaultValue={50} step={1} largeStep={10} onChange={spy} />);
@@ -276,6 +435,37 @@ describe('@mantine/core/Slider', () => {
     render(<Slider defaultValue={5} min={0} max={100} largeStep={10} onChange={spy} />);
     await userEvent.type(screen.getByRole('slider'), '{PageDown}');
     expect(spy).toHaveBeenLastCalledWith(0);
+  });
+
+  it.each([
+    [85, '{PageUp}', 90],
+    [15, '{Shift>}{ArrowLeft}{/Shift}', 10],
+  ] as const)(
+    'keeps large keyboard steps within the selectable bounds from %s',
+    async (value, key, expected) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <Slider
+          min={10}
+          max={90}
+          domain={[0, 100]}
+          defaultValue={value}
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      await userEvent.type(screen.getByRole('slider'), key);
+      expectInputValue(String(expected), container);
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+      expect(onChangeEnd).toHaveBeenLastCalledWith(expected);
+    }
+  );
+
+  it('uses explicit precision for a fractional largeStep', async () => {
+    const { container } = render(<Slider defaultValue={1} largeStep={0.25} precision={1} />);
+    await userEvent.type(screen.getByRole('slider'), '{PageUp}');
+    expectInputValue('1.3', container);
   });
 
   it('ignores largeStep and stays mark-to-mark when restrictToMarks is set', async () => {
@@ -311,6 +501,81 @@ describe('@mantine/core/Slider', () => {
     render(<Slider defaultValue={1} min={0} max={10} step={1} largeStep={0.25} onChange={spy} />);
     await userEvent.type(screen.getByRole('slider'), '{Shift>}{ArrowUp}{/Shift}');
     expect(spy).toHaveBeenLastCalledWith(1.25);
+  });
+
+  it.each([
+    ['horizontal', 'ltr', undefined, 39, 40, 1.25],
+    ['horizontal', 'ltr', 2.25, 39, 40, 1.25],
+    ['horizontal', 'rtl', 2.25, 121, 40, 1.25],
+    ['vertical', 'rtl', 2.25, 80, 61, 1.25],
+    ['horizontal', 'ltr', 2.25, 36, 40, 1],
+    ['horizontal', 'ltr', undefined, 0, 40, 0.25],
+    ['horizontal', 'ltr', undefined, 160, 40, 2.25],
+  ] as const)(
+    'selects the nearest mark on a %s %s track with largeStep=%s at (%s, %s)',
+    (orientation, dir, largeStep, x, y, expected) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const { container } = render(
+        <DirectionProvider initialDirection={dir} detectDirection={false}>
+          <Slider
+            domain={[-0.75, 7.25]}
+            min={0.25}
+            max={2.25}
+            orientation={orientation}
+            restrictToMarks
+            largeStep={largeStep}
+            marks={[0, 0.25, 1, 1.25, 2.25, 4].map((value) => ({ value }))}
+            scale={(value) => value * 10}
+            labelAlwaysOn
+            onChange={onChange}
+            onChangeEnd={onChangeEnd}
+          />
+        </DirectionProvider>
+      );
+      clickTrack(container, x, y);
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+      expect(onChangeEnd).toHaveBeenLastCalledWith(expected);
+      expectInputValue(String(expected * 10), container);
+      expect(screen.getByText(String(expected * 10))).toBeInTheDocument();
+    }
+  );
+
+  it.each([undefined, 2.25])(
+    'keeps ordinary drag and arrow precision independent of largeStep=%s',
+    (largeStep) => {
+      const onChange = jest.fn();
+      const { container } = render(
+        <Slider min={0.25} max={4.25} largeStep={largeStep} labelAlwaysOn onChange={onChange} />
+      );
+      fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowUp' });
+      clickTrack(container, 80, 40);
+      expect(onChange.mock.calls).toEqual([[1], [2]]);
+      expectInputValue('2', container);
+      expect(screen.getByText('2')).toBeInTheDocument();
+    }
+  );
+
+  it('retains the fractional offset of a large keyboard step on the next plain arrow', () => {
+    const { container } = render(<Slider defaultValue={1} step={1} largeStep={0.25} />);
+    const thumb = screen.getByRole('slider');
+    fireEvent.keyDown(thumb, { key: 'PageUp' });
+    expectInputValue('1.25', container);
+    fireEvent.keyDown(thumb, { key: 'ArrowUp' });
+    expectInputValue('2.25', container);
+  });
+
+  it('uses ordinary arrow precision after a controlled value replaces the keyboard result', () => {
+    const onChange = jest.fn();
+    const view = (value: number) => <Slider value={value} largeStep={0.25} onChange={onChange} />;
+    const { rerender } = render(view(1));
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'PageUp' });
+    expect(onChange).toHaveBeenLastCalledWith(1.25);
+    rerender(view(1.25));
+    rerender(view(4));
+    rerender(view(1.25));
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(2);
   });
 
   it('domain prop restricts keyboard navigation', async () => {

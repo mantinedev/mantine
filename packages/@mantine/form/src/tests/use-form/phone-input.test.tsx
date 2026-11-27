@@ -69,11 +69,11 @@ describe('@mantine/form/use-form/phone-input', () => {
     expect(form.getValues().phone).toBe('+442071234567');
     expect(screen.getByLabelText('United Kingdom')).toBeInTheDocument();
 
-    act(() => form.setFieldValue('phone', '+12025559876'));
-    expect(input.value).toBe('+1 (202) 555-9876');
+    act(() => form.setFieldValue('phone', '+1202555987'));
+    expect(input.value).toBe('+1 (202) 555-987');
     expect(screen.getByLabelText('United States')).toBeInTheDocument();
 
-    await userEvent.type(input, '1');
-    expect(form.getValues().phone).toBe('+120255598761');
+    await userEvent.type(input, '6');
+    expect(form.getValues().phone).toBe('+12025559876');
   });
 });
