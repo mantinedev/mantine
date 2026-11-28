@@ -57,33 +57,6 @@ Example of using `Checkbox` with [@mantine/form](/form/use-form):
 
 <Demo data={CheckboxDemos.withUseForm} />
 
-## Checkbox with uncontrolled forms
-
-`Checkbox` can be used with uncontrolled forms the same way as native `input[type="checkbox"]`.
-Set the `name` attribute to include checkbox value in `FormData` object on form submission.
-To control initial checked state in uncontrolled forms, use `defaultChecked` prop.
-
-Example usage of uncontrolled `Checkbox` with `FormData`:
-
-```tsx
-import { Checkbox } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Checkbox value:', !!formData.get('terms'));
-      }}
-    >
-      <Checkbox label="Accept terms and conditions" name="terms" defaultChecked />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## States
 
 <Demo data={CheckboxDemos.states} />
@@ -188,38 +161,6 @@ Example of using `Checkbox.Group` with [@mantine/form](/form/use-form):
 
 <Demo data={CheckboxDemos.groupWithUseForm} />
 
-## Checkbox.Group with uncontrolled forms
-
-`Checkbox.Group` can be used with uncontrolled forms, it renders a hidden input
-which joins all checked values into a single string using `hiddenInputValuesSeparator` prop.
-
-Props for usage with uncontrolled forms:
-- `name` – name attribute passed to the hidden input
-- `hiddenInputValuesSeparator` – string used to join checked values into a single string, `','` by default
-- `hiddenInputProps` – additional props passed to the hidden input
-
-```tsx
-import { Checkbox } from '@mantine/core';
-
-export function UncontrolledForm() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Checkbox group value:', formData.get('frameworks'));
-      }}
-    >
-      <Checkbox.Group label="Frameworks" name="frameworks" hiddenInputValuesSeparator="|">
-        <Checkbox label="React" value="react" />
-        <Checkbox label="Angular" value="ng" />
-      </Checkbox.Group>
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Checkbox.Indicator
 
 `Checkbox.Indicator` looks exactly the same as the `Checkbox` component, but it does not
@@ -259,6 +200,66 @@ import { Checkbox } from '@mantine/core';
 function Demo() {
   const ref = useRef<HTMLDivElement>(null);
   return <Checkbox rootRef={ref} />;
+}
+```
+
+## Checkbox with uncontrolled forms
+
+`Checkbox` can be used with uncontrolled forms the same way as native `input[type="checkbox"]`.
+Set the `name` attribute to include checkbox value in `FormData` object on form submission.
+To control initial checked state in uncontrolled forms, use `defaultChecked` prop.
+
+Example usage of uncontrolled `Checkbox` with `FormData`:
+
+```tsx
+import { Checkbox } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Checkbox value:', !!formData.get('terms'));
+      }}
+    >
+      <Checkbox label="Accept terms and conditions" name="terms" defaultChecked />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
+## Checkbox.Group with uncontrolled forms
+
+`Checkbox.Group` can be used with uncontrolled forms, it renders a hidden input
+which joins all checked values into a single string using `hiddenInputValuesSeparator` prop.
+
+Props for usage with uncontrolled forms:
+
+- `name` – name attribute passed to the hidden input
+- `hiddenInputValuesSeparator` – string used to join checked values into a single string, `','` by default
+- `hiddenInputProps` – additional props passed to the hidden input
+
+```tsx
+import { Checkbox } from '@mantine/core';
+
+export function UncontrolledForm() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Checkbox group value:', formData.get('frameworks'));
+      }}
+    >
+      <Checkbox.Group label="Frameworks" name="frameworks" hiddenInputValuesSeparator="|">
+        <Checkbox label="React" value="react" />
+        <Checkbox label="Angular" value="ng" />
+      </Checkbox.Group>
+      <button type="submit">Submit</button>
+    </form>
+  );
 }
 ```
 

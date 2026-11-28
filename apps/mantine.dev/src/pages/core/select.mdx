@@ -13,44 +13,6 @@ Unlike [Autocomplete](/core/autocomplete/), `Select` does not allow entering cus
 
 <Demo data={SelectDemos.usage} />
 
-## Select with uncontrolled forms
-
-Set `name` to submit the selected option’s value rather than its label:
-
-```tsx
-import { Select } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('language'));
-      }}
-    >
-      <Select
-        name="language"
-        label="Language"
-        data={[
-          { value: 'js', label: 'JavaScript' },
-          { value: 'ts', label: 'TypeScript' },
-        ]}
-        defaultValue="js"
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
-## Loading state
-
-Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
-This is useful for async operations like API calls, searches, or validations:
-
-<Demo data={SelectDemos.loading} />
-
 ## Controlled
 
 The `Select` value must be a primitive type (string, number, or boolean).
@@ -99,21 +61,6 @@ Set the `autoSelectOnBlur` prop to automatically select the highlighted option w
 Note: This prop only has an effect when `searchable` is set to `true`. To see this feature in action: select an option with the up/down arrows, then click outside the input:
 
 <Demo data={SelectDemos.autoSelectOnBlur} />
-
-## Clearable
-
-Set the `clearable` prop to display the clear button in the right section. The button is not displayed
-when:
-
-- The component does not have a value
-- The component is disabled
-- The component is read only
-
-<Demo data={SelectDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={SelectDemos.clearSectionMode} />
 
 ## Allow deselect
 
@@ -215,29 +162,6 @@ The `renderOption` callback allows you to customize option rendering. It is call
 checked state. The function must return a React node.
 
 <Demo data={SelectDemos.renderOption} />
-
-## Building on Select with useSelect
-
-`Select` component supports the [store pattern](/guides/controllers#stores). Use the `useSelect` hook to build your own component on top of `Select`.
-
-The example below builds a `CreatableSelect` that offers to create an option from the search text:
-
-<Demo data={SelectDemos.creatable} />
-
-The store exposes the following actions and queries:
-
-- `getValue()` – current value, `null` when nothing is selected
-- `setValue(value, option?)` – set the value; pass `option` to show its label before `data` contains it
-- `getSearch()` / `setSearch(search)` – current search text and its setter
-- `getDisplayedSearch()` – text displayed in the input: the search text, or the label of the selected option until the search is set
-- `getValueOption()` – the option of the current value, kept even after it is removed from `data`
-
-The Select store is also a [Combobox store](/core/combobox#usecombobox-hook): `Select` passes it to the
-underlying `Combobox`, so it includes every `useCombobox` action and query as well – for example,
-`openDropdown()`, `closeDropdown()`, `isDropdownOpened()`, `selectFirstOption()` and
-`clickSelectedOption()`. A `store` passed in `comboboxProps` is always ignored, pass the store to the `store` prop instead.
-
-To use a value type other than `string`, pass it explicitly: `useSelect<number>()`.
 
 ## Scrollable dropdown
 
@@ -370,6 +294,44 @@ Set `readOnly` to make the input read only. When `readOnly` is set,
 
 <Demo data={SelectDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button in the right section. The button is not displayed
+when:
+
+- The component does not have a value
+- The component is disabled
+- The component is read only
+
+<Demo data={SelectDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={SelectDemos.clearSectionMode} />
+
+## Building on Select with useSelect
+
+`Select` component supports the [store pattern](/guides/controllers#stores). Use the `useSelect` hook to build your own component on top of `Select`.
+
+The store exposes the following actions and queries:
+
+- `getValue()` – current value, `null` when nothing is selected
+- `setValue(value, option?)` – set the value; pass `option` to show its label before `data` contains it
+- `getSearch()` / `setSearch(search)` – current search text and its setter
+- `getDisplayedSearch()` – text displayed in the input: the search text, or the label of the selected option until the search is set
+- `getValueOption()` – the option of the current value, kept even after it is removed from `data`
+
+The Select store is also a [Combobox store](/core/combobox#usecombobox-hook): `Select` passes it to the
+underlying `Combobox`, so it includes every `useCombobox` action and query as well – for example,
+`openDropdown()`, `closeDropdown()`, `isDropdownOpened()`, `selectFirstOption()` and
+`clickSelectedOption()`. A `store` passed in `comboboxProps` is always ignored, pass the store to the `store` prop instead.
+
+To use a value type other than `string`, pass it explicitly: `useSelect<number>()`.
+
+The example below builds a `CreatableSelect` that offers to create an option from the search text:
+
+<Demo data={SelectDemos.creatable} />
+
 ## Disabled
 
 Set `disabled` to disable the input. When `disabled` is set,
@@ -381,6 +343,13 @@ the user cannot interact with the input and `Select` will not show suggestions.
 
 <Demo data={SelectDemos.error} />
 
+## Loading state
+
+Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
+This is useful for async operations like API calls, searches, or validations:
+
+<Demo data={SelectDemos.loading} />
+
 ## Success state
 
 <Demo data={SelectDemos.success} />
@@ -390,6 +359,37 @@ the user cannot interact with the input and `Select` will not show suggestions.
 <Demo data={SelectDemos.stylesApi} />
 
 <GetElementRef component="Select" refType="input" />
+
+## Select with uncontrolled forms
+
+Set `name` to submit the selected option’s value rather than its label:
+
+```tsx
+import { Select } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('language'));
+      }}
+    >
+      <Select
+        name="language"
+        label="Language"
+        data={[
+          { value: 'js', label: 'JavaScript' },
+          { value: 'ts', label: 'TypeScript' },
+        ]}
+        defaultValue="js"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="Select" />
 

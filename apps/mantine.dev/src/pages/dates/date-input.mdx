@@ -9,34 +9,6 @@ export default Layout(MDX_DATA.DateInput);
 `DateInput` supports most of the [DatePicker](/dates/date-picker/) props.
 Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
 
-## DateInput with uncontrolled forms
-
-Set `name` to submit the date as `YYYY-MM-DD`, or `YYYY-MM-DD HH:mm:ss` with `withTime`. The display format does not affect the submitted value:
-
-```tsx
-import { DateInput } from '@mantine/dates';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('birthday'));
-      }}
-    >
-      <DateInput
-        name="birthday"
-        label="Birthday"
-        valueFormat="DD/MM/YYYY"
-        defaultValue="2025-05-12"
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Usage
 
 <Demo data={DateInputDemos.usage} />
@@ -105,17 +77,6 @@ Use the `dateParser` prop to replace the default date parser. The parser functio
 and returns a `YYYY-MM-DD` date string (`YYYY-MM-DD HH:mm:ss` with `withTime`) or `null` if the input cannot be parsed. A `Date` object is also accepted:
 
 <Demo data={DateInputDemos.parser} />
-
-## Allow clear
-
-Set the `clearable` prop to allow removing the value from the input. The input will be cleared if the
-user selects the same date in the dropdown or clears the input value:
-
-<Demo data={DateInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={DateInputDemos.clearSectionMode} />
 
 ## Min and max date
 
@@ -197,11 +158,50 @@ both exported from `@mantine/dates`, the same types as the
 
 <Demo data={DateInputDemos.configurator} />
 
+## Allow clear
+
+Set the `clearable` prop to allow removing the value from the input. The input will be cleared if the
+user selects the same date in the dropdown or clears the input value:
+
+<Demo data={DateInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={DateInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="DateInput"
   refType="input"
   package="@mantine/dates"
 />
+
+## DateInput with uncontrolled forms
+
+Set `name` to submit the date as `YYYY-MM-DD`, or `YYYY-MM-DD HH:mm:ss` with `withTime`. The display format does not affect the submitted value:
+
+```tsx
+import { DateInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('birthday'));
+      }}
+    >
+      <DateInput
+        name="birthday"
+        label="Birthday"
+        valueFormat="DD/MM/YYYY"
+        defaultValue="2025-05-12"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="DateInput"

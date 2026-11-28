@@ -8,6 +8,19 @@ export default Layout(MDX_DATA.FileButton);
 
 <Demo data={FileButtonDemos.usage} />
 
+## Multiple files
+
+Set the `multiple` prop to allow picking multiple files:
+
+<Demo data={FileButtonDemos.multiple} />
+
+## Reset file
+
+`resetRef` should be used to fix the issue with stale value on the hidden input element as input type file cannot be controlled.
+Call `resetRef` when the user selection is cleared:
+
+<Demo data={FileButtonDemos.reset} />
+
 ## FileButton with uncontrolled forms
 
 Set `name` on `FileButton` to submit the chosen files. With `multiple`, use `getAll` to read every `File`:
@@ -32,18 +45,5 @@ function Demo() {
   );
 }
 ```
-
-## Multiple files
-
-Set the `multiple` prop to allow picking multiple files:
-
-<Demo data={FileButtonDemos.multiple} />
-
-## Reset file
-
-`resetRef` should be used to fix the issue with stale value on the hidden input element as input type file cannot be controlled.
-Call `resetRef` when the user selection is cleared:
-
-<Demo data={FileButtonDemos.reset} />
 
 <ServerComponentsIncompatible component="FileButton" />

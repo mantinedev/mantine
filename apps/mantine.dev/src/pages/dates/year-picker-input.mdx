@@ -9,29 +9,6 @@ export default Layout(MDX_DATA.YearPickerInput);
 `YearPickerInput` supports most of the [YearPicker](/dates/year-picker/) props.
 Read through the [YearPicker](/dates/year-picker/) documentation to learn about all component features that are not listed on this page.
 
-## YearPickerInput with uncontrolled forms
-
-Set `name` to submit the first day of the selected year as `YYYY-MM-DD`:
-
-```tsx
-import { YearPickerInput } from '@mantine/dates';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('year'));
-      }}
-    >
-      <YearPickerInput name="year" label="Year" defaultValue="2025-01-01" />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Usage
 
 <Demo data={YearPickerInputDemos.usage} />
@@ -133,17 +110,6 @@ Example of using a custom formatter function with `type="multiple"`:
 
 <Demo data={YearPickerInputDemos.valueFormatter} />
 
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={YearPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={YearPickerInputDemos.clearSectionMode} />
-
 ## Disabled state
 
 <Demo data={YearPickerInputDemos.disabled} />
@@ -186,11 +152,45 @@ It accepts a [dayjs format string](https://day.js.org/docs/en/display/format).
 
 <Demo data={YearPickerInputDemos.icon} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
+prop, the clear button will not be displayed.
+
+<Demo data={YearPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={YearPickerInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="YearPickerInput"
   refType="button"
   package="@mantine/dates"
 />
+
+## YearPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected year as `YYYY-MM-DD`:
+
+```tsx
+import { YearPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('year'));
+      }}
+    >
+      <YearPickerInput name="year" label="Year" defaultValue="2025-01-01" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="YearPickerInput"

@@ -181,6 +181,26 @@ Use compound components for a custom layout, or `Editable.Textarea` for multilin
 
 <Demo data={EditableDemos.triggers} />
 
+## Focus management
+
+After a keyboard or trigger action, focus returns to the preview. Use `finalFocusRef` to choose another destination. Focusing an internal trigger does not commit the edit:
+
+```tsx
+import { useRef } from 'react';
+import { Button, Editable, Group } from '@mantine/core';
+
+function Demo() {
+  const nextRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <Group>
+      <Editable defaultValue="Project name" finalFocusRef={nextRef} />
+      <Button ref={nextRef}>Next step</Button>
+    </Group>
+  );
+}
+```
+
 ## Editable with uncontrolled forms
 
 Set `name` to include the value in native form submission.
@@ -208,26 +228,6 @@ function Demo() {
       />
       <Button type="submit" mt="md">Save</Button>
     </form>
-  );
-}
-```
-
-## Focus management
-
-After a keyboard or trigger action, focus returns to the preview. Use `finalFocusRef` to choose another destination. Focusing an internal trigger does not commit the edit:
-
-```tsx
-import { useRef } from 'react';
-import { Button, Editable, Group } from '@mantine/core';
-
-function Demo() {
-  const nextRef = useRef<HTMLButtonElement>(null);
-
-  return (
-    <Group>
-      <Editable defaultValue="Project name" finalFocusRef={nextRef} />
-      <Button ref={nextRef}>Next step</Button>
-    </Group>
   );
 }
 ```

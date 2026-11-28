@@ -9,29 +9,6 @@ export default Layout(MDX_DATA.MonthPickerInput);
 `MonthPickerInput` supports most of the [MonthPicker](/dates/month-picker/) props.
 Read through the [MonthPicker](/dates/month-picker/) documentation to learn about all component features that are not listed on this page.
 
-## MonthPickerInput with uncontrolled forms
-
-Set `name` to submit the first day of the selected month as `YYYY-MM-DD`:
-
-```tsx
-import { MonthPickerInput } from '@mantine/dates';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('month'));
-      }}
-    >
-      <MonthPickerInput name="month" label="Month" defaultValue="2025-05-01" />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Usage
 
 <Demo data={MonthPickerInputDemos.usage} />
@@ -132,17 +109,6 @@ Example of using a custom formatter function with `type="multiple"`:
 
 <Demo data={MonthPickerInputDemos.valueFormatter} />
 
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={MonthPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={MonthPickerInputDemos.clearSectionMode} />
-
 ## Disabled state
 
 <Demo data={MonthPickerInputDemos.disabled} />
@@ -195,11 +161,45 @@ The props accept a [dayjs format string](https://day.js.org/docs/en/display/form
 
 <Demo data={MonthPickerInputDemos.nativeLevelSelect} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
+prop, the clear button will not be displayed.
+
+<Demo data={MonthPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={MonthPickerInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="MonthPickerInput"
   refType="button"
   package="@mantine/dates"
 />
+
+## MonthPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected month as `YYYY-MM-DD`:
+
+```tsx
+import { MonthPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('month'));
+      }}
+    >
+      <MonthPickerInput name="month" label="Month" defaultValue="2025-05-01" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="MonthPickerInput"

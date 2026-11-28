@@ -10,38 +10,6 @@ export default Layout(MDX_DATA.TreeSelect);
 
 <Demo data={TreeSelectDemos.usage} />
 
-## TreeSelect with uncontrolled forms
-
-Set `name` to submit node values rather than labels. In multiple and checkbox modes, values share one field; `hiddenInputValuesDivider` sets the separator:
-
-```tsx
-import { TreeSelect } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('languages'));
-      }}
-    >
-      <TreeSelect
-        name="languages"
-        label="Languages"
-        mode="multiple"
-        data={[
-          { value: 'js', label: 'JavaScript' },
-          { value: 'ts', label: 'TypeScript' },
-        ]}
-        defaultValue={['js', 'ts']}
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Virtualized dropdown
 
 Use `virtualizer` to render only visible tree rows:
@@ -123,12 +91,6 @@ Set `nothingFoundMessage` prop to display a message when no options match the se
 or there is no data:
 
 <Demo data={TreeSelectDemos.nothingFound} />
-
-## Clearable
-
-Set the `clearable` prop to display the clear button in the right section:
-
-<Demo data={TreeSelectDemos.clearable} />
 
 ## Expand on click
 
@@ -280,6 +242,12 @@ Set `readOnly` to make the input read only, the dropdown is not displayed and `o
 
 <Demo data={TreeSelectDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button in the right section:
+
+<Demo data={TreeSelectDemos.clearable} />
+
 ## Disabled
 
 Set `disabled` to disable the input:
@@ -295,6 +263,38 @@ Set `disabled` to disable the input:
 <Demo data={TreeSelectDemos.success} />
 
 <GetElementRef component="TreeSelect" refType="input" />
+
+## TreeSelect with uncontrolled forms
+
+Set `name` to submit node values rather than labels. In multiple and checkbox modes, values share one field; `hiddenInputValuesDivider` sets the separator:
+
+```tsx
+import { TreeSelect } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('languages'));
+      }}
+    >
+      <TreeSelect
+        name="languages"
+        label="Languages"
+        mode="multiple"
+        data={[
+          { value: 'js', label: 'JavaScript' },
+          { value: 'ts', label: 'TypeScript' },
+        ]}
+        defaultValue={['js', 'ts']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="TreeSelect" />
 

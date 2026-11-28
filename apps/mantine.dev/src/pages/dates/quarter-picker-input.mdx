@@ -8,33 +8,6 @@ export default Layout(MDX_DATA.QuarterPickerInput);
 
 For shared calendar options, see [QuarterPicker](/dates/quarter-picker/).
 
-## QuarterPickerInput with uncontrolled forms
-
-Set `name` to submit the first day of the selected quarter as `YYYY-MM-DD`:
-
-```tsx
-import { QuarterPickerInput } from '@mantine/dates';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('quarter'));
-      }}
-    >
-      <QuarterPickerInput
-        name="quarter"
-        label="Quarter"
-        defaultValue="2025-04-01"
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Usage
 
 The value is a date string in `YYYY-MM-DD` format pointing to the first day of the selected quarter:
@@ -103,17 +76,6 @@ Example with `type="multiple"`:
 
 <Demo data={QuarterPickerInputDemos.valueFormatter} />
 
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section.
-The clear button is not displayed when the `rightSection` prop is set:
-
-<Demo data={QuarterPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={QuarterPickerInputDemos.clearSectionMode} />
-
 ## Disabled state
 
 <Demo data={QuarterPickerInputDemos.disabled} />
@@ -144,11 +106,49 @@ Set `maxLevel` to limit the level that can be reached by clicking on the header 
 
 <Demo data={QuarterPickerInputDemos.nativeLevelSelect} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section.
+The clear button is not displayed when the `rightSection` prop is set:
+
+<Demo data={QuarterPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={QuarterPickerInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="QuarterPickerInput"
   refType="button"
   package="@mantine/dates"
 />
+
+## QuarterPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected quarter as `YYYY-MM-DD`:
+
+```tsx
+import { QuarterPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('quarter'));
+      }}
+    >
+      <QuarterPickerInput
+        name="quarter"
+        label="Quarter"
+        defaultValue="2025-04-01"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="QuarterPickerInput"

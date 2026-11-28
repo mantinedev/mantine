@@ -33,33 +33,6 @@ function Demo() {
 }
 ```
 
-## Uncontrolled
-
-`Slider` can be used in uncontrolled forms the same way as a native input element.
-Set the `name` attribute to include the slider value in the `FormData` object on form submission.
-To set the initial value in uncontrolled mode, use the `defaultValue` prop.
-
-Example usage of uncontrolled `Slider` with `FormData`:
-
-```tsx
-import { Slider } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Slider value:', formData.get('volume'));
-      }}
-    >
-      <Slider name="volume" defaultValue={40} min={0} max={100} />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Disabled
 
 <Demo data={SliderDemos.disabled} />
@@ -198,6 +171,33 @@ you don't want to show to the user. Use this feature together with `restrictToMa
 If the `Slider` component does not meet your requirements, you can build a custom slider with the [use-move](/hooks/use-move/) hook:
 
 <Demo data={SliderDemos.customSlider} />
+
+## Uncontrolled
+
+`Slider` can be used in uncontrolled forms the same way as a native input element.
+Set the `name` attribute to include the slider value in the `FormData` object on form submission.
+To set the initial value in uncontrolled mode, use the `defaultValue` prop.
+
+Example usage of uncontrolled `Slider` with `FormData`:
+
+```tsx
+import { Slider } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Slider value:', formData.get('volume'));
+      }}
+    >
+      <Slider name="volume" defaultValue={40} min={0} max={100} />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 ## Accessibility
 

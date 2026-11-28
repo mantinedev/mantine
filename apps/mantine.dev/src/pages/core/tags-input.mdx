@@ -13,36 +13,6 @@ export default Layout(MDX_DATA.TagsInput);
 
 <Demo data={TagsInputDemos.usage} />
 
-## TagsInput with uncontrolled forms
-
-Set `name` to submit the tags as one comma-separated string. Use `hiddenInputValuesDivider` to change the separator:
-
-```tsx
-import { TagsInput } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('tags'));
-      }}
-    >
-      <TagsInput name="tags" label="Tags" defaultValue={['work', 'home']} />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
-## Loading state
-
-Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
-You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
-
-<Demo data={TagsInputDemos.loading} />
-
 ## Controlled
 
 The `TagsInput` value must be an array of strings; other types are not supported.
@@ -77,21 +47,6 @@ function Demo() {
   );
 }
 ```
-
-## Clearable
-
-Set the `clearable` prop to display the clear button in the right section. The button is not displayed
-when:
-
-- The component does not have a value
-- The component is disabled
-- The component is read only
-
-<Demo data={TagsInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={TagsInputDemos.clearSectionMode} />
 
 ## Max selected values
 
@@ -359,6 +314,21 @@ Set `readOnly` to make the input read only. When `readOnly` is set,
 
 <Demo data={TagsInputDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button in the right section. The button is not displayed
+when:
+
+- The component does not have a value
+- The component is disabled
+- The component is read only
+
+<Demo data={TagsInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={TagsInputDemos.clearSectionMode} />
+
 ## Disabled
 
 Set `disabled` to disable the input. When `disabled` is set,
@@ -370,6 +340,13 @@ user cannot interact with the input and `TagsInput` will not show suggestions.
 
 <Demo data={TagsInputDemos.error} />
 
+## Loading state
+
+Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
+You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
+
+<Demo data={TagsInputDemos.loading} />
+
 ## Success state
 
 <Demo data={TagsInputDemos.success} />
@@ -379,6 +356,29 @@ user cannot interact with the input and `TagsInput` will not show suggestions.
 <Demo data={TagsInputDemos.stylesApi} />
 
 <GetElementRef component="TagsInput" refType="input" />
+
+## TagsInput with uncontrolled forms
+
+Set `name` to submit the tags as one comma-separated string. Use `hiddenInputValuesDivider` to change the separator:
+
+```tsx
+import { TagsInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('tags'));
+      }}
+    >
+      <TagsInput name="tags" label="Tags" defaultValue={['work', 'home']} />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="TagsInput" />
 

@@ -9,34 +9,6 @@ export default Layout(MDX_DATA.DatePickerInput);
 `DatePickerInput` supports most of the [DatePicker](/dates/date-picker/) props.
 Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
 
-## DatePickerInput with uncontrolled forms
-
-Set `name` to include the selection in `FormData`. A range submits one string with an en dash between the dates:
-
-```tsx
-import { DatePickerInput } from '@mantine/dates';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('stay'));
-      }}
-    >
-      <DatePickerInput
-        name="stay"
-        label="Stay"
-        type="range"
-        defaultValue={['2025-05-12', '2025-05-16']}
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Usage
 
 <Demo data={DatePickerInputDemos.usage} />
@@ -186,17 +158,6 @@ Example of using a custom formatter function with `type="multiple"`:
 
 <Demo data={DatePickerInputDemos.valueFormatter} />
 
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={DatePickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={DatePickerInputDemos.clearSectionMode} />
-
 ## Disabled state
 
 <Demo data={DatePickerInputDemos.disabled} />
@@ -312,11 +273,50 @@ Styles of the controls can be customised with `styles` prop.
 
 <Demo data={DatePickerInputDemos.nativeLevelSelect} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
+prop, the clear button will not be displayed.
+
+<Demo data={DatePickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={DatePickerInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="DatePickerInput"
   refType="button"
   package="@mantine/dates"
 />
+
+## DatePickerInput with uncontrolled forms
+
+Set `name` to include the selection in `FormData`. A range submits one string with an en dash between the dates:
+
+```tsx
+import { DatePickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('stay'));
+      }}
+    >
+      <DatePickerInput
+        name="stay"
+        label="Stay"
+        type="range"
+        defaultValue={['2025-05-12', '2025-05-16']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="DatePickerInput"

@@ -21,14 +21,6 @@ however users are not limited to suggestions and can type anything.
 
 <Demo data={AutocompleteDemos.usage} />
 
-## Loading state
-
-Set the `loading` prop to display a loading indicator while an async operation – an API call, a
-search or a validation – is in progress. The loader is displayed in the right section of the input;
-set `loadingPosition="left"` to display it in the left section instead:
-
-<Demo data={AutocompleteDemos.loading} />
-
 ## Open on focus
 
 By default, the dropdown opens when the input receives focus. Clicking or typing in either input opens its dropdown.
@@ -48,39 +40,6 @@ import { Autocomplete } from '@mantine/core';
 function Demo() {
   const [value, setValue] = useState('');
   return <Autocomplete data={[]} value={value} onChange={setValue} />;
-}
-```
-
-## Uncontrolled
-
-`Autocomplete` can be used with uncontrolled forms the same way as a native `input` element.
-Set the `name` attribute to include autocomplete value in `FormData` object on form submission.
-To control the initial value in uncontrolled forms, use the `defaultValue` prop.
-
-Example usage of uncontrolled `Autocomplete` with `FormData`:
-
-```tsx
-import { Autocomplete } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Autocomplete value:', formData.get('country'));
-      }}
-    >
-      <Autocomplete
-        label="Select your country"
-        placeholder="Pick one"
-        name="country"
-        data={['United States', 'Canada', 'Mexico']}
-        defaultValue="United States"
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
 }
 ```
 
@@ -200,21 +159,6 @@ When an option is disabled, it cannot be selected and is ignored in keyboard nav
 
 <ComboboxProps component="Autocomplete" />
 
-## Clearable
-
-Set the `clearable` prop to display the clear button in the right section. The button is not displayed
-when:
-
-- The component does not have a value
-- The component is disabled
-- The component is read only
-
-<Demo data={AutocompleteDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={AutocompleteDemos.clearSectionMode} />
-
 ## Control dropdown opened state
 
 You can control the dropdown opened state with the `dropdownOpened` prop. Additionally,
@@ -264,6 +208,21 @@ Set `readOnly` to make the input read only. When `readOnly` is set,
 
 <Demo data={AutocompleteDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button in the right section. The button is not displayed
+when:
+
+- The component does not have a value
+- The component is disabled
+- The component is read only
+
+<Demo data={AutocompleteDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={AutocompleteDemos.clearSectionMode} />
+
 ## Disabled
 
 Set `disabled` to disable the input. When `disabled` is set,
@@ -275,6 +234,14 @@ users cannot interact with the input and `Autocomplete` will not show suggestion
 
 <Demo data={AutocompleteDemos.error} />
 
+## Loading state
+
+Set the `loading` prop to display a loading indicator while an async operation – an API call, a
+search or a validation – is in progress. The loader is displayed in the right section of the input;
+set `loadingPosition="left"` to display it in the left section instead:
+
+<Demo data={AutocompleteDemos.loading} />
+
 ## Success state
 
 <Demo data={AutocompleteDemos.success} />
@@ -284,5 +251,38 @@ users cannot interact with the input and `Autocomplete` will not show suggestion
 <Demo data={AutocompleteDemos.stylesApi} />
 
 <GetElementRef component="Autocomplete" refType="input" />
+
+## Uncontrolled
+
+`Autocomplete` can be used with uncontrolled forms the same way as a native `input` element.
+Set the `name` attribute to include autocomplete value in `FormData` object on form submission.
+To control the initial value in uncontrolled forms, use the `defaultValue` prop.
+
+Example usage of uncontrolled `Autocomplete` with `FormData`:
+
+```tsx
+import { Autocomplete } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Autocomplete value:', formData.get('country'));
+      }}
+    >
+      <Autocomplete
+        label="Select your country"
+        placeholder="Pick one"
+        name="country"
+        data={['United States', 'Canada', 'Mexico']}
+        defaultValue="United States"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="Autocomplete" />

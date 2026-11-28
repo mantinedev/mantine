@@ -12,36 +12,6 @@ Demos on this page switch to the [flat list layout](#flat-list-layout) on small 
 
 <Demo data={CascaderDemos.usage} />
 
-## Cascader with uncontrolled forms
-
-Set `name` to submit the selected path as one comma-separated string of option values:
-
-```tsx
-import { Cascader } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('location'));
-      }}
-    >
-      <Cascader
-        name="location"
-        label="Location"
-        data={[
-          { value: 'fr', label: 'France', children: [{ value: 'paris', label: 'Paris' }] },
-        ]}
-        defaultValue={['fr', 'paris']}
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Data prop
 
 Give each option a `value` that is unique across the tree. Nest options in `children`:
@@ -229,16 +199,6 @@ Set `disabled` on an option to prevent it from being selected or expanded:
 
 <Demo data={CascaderDemos.sections} />
 
-## Clearable
-
-Set the `clearable` prop to display the clear button when a value is selected:
-
-<Demo data={CascaderDemos.clearable} />
-
-Use the `clearSectionMode` prop to control how the clear button and `rightSection` are rendered:
-
-<Demo data={CascaderDemos.clearSectionMode} />
-
 ## Scrollable columns
 
 A column scrolls when its options are taller than `maxDropdownHeight`. Use `scrollAreaProps` to pass props down to the [ScrollArea](/core/scroll-area) of each column:
@@ -316,6 +276,16 @@ Set `readOnly` to prevent opening the dropdown and changing the value:
 
 <Demo data={CascaderDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button when a value is selected:
+
+<Demo data={CascaderDemos.clearable} />
+
+Use the `clearSectionMode` prop to control how the clear button and `rightSection` are rendered:
+
+<Demo data={CascaderDemos.clearSectionMode} />
+
 ## Disabled
 
 Set `disabled` to disable the input:
@@ -326,15 +296,45 @@ Set `disabled` to disable the input:
 
 <Demo data={CascaderDemos.error} />
 
-## Success state
-
-<Demo data={CascaderDemos.success} />
-
 ## Loading state
 
 Set the `loading` prop to display a loader in the right section instead of the chevron:
 
 <Demo data={CascaderDemos.loading} />
+
+## Success state
+
+<Demo data={CascaderDemos.success} />
+
+## Cascader with uncontrolled forms
+
+Set `name` to submit the selected path as one comma-separated string of option values:
+
+```tsx
+import { Cascader } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('location'));
+      }}
+    >
+      <Cascader
+        name="location"
+        label="Location"
+        data={[
+          { value: 'fr', label: 'France', children: [{ value: 'paris', label: 'Paris' }] },
+        ]}
+        defaultValue={['fr', 'paris']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 ## Accessibility
 

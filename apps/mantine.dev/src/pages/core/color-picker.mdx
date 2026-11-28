@@ -23,37 +23,6 @@ function Demo() {
 }
 ```
 
-## Uncontrolled
-
-`ColorPicker` can be used with uncontrolled forms the same way as a native `input` element.
-Set the `name` attribute to include color picker value in `FormData` object on form submission.
-To control the initial value in uncontrolled forms, use the `defaultValue` prop.
-
-Example usage of uncontrolled `ColorPicker` with `FormData`:
-
-```tsx
-import { ColorPicker } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Color value:', formData.get('color'));
-      }}
-    >
-      <ColorPicker
-        name="color"
-        defaultValue="#FF0000"
-        format="hex"
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Color format
 
 `ColorPicker` supports hex, hexa, rgb, rgba, hsl and hsla color formats.
@@ -99,6 +68,37 @@ have a fixed width, but you can still use the `size` prop to control the sizes o
 <StylesApiSelectors component="ColorPicker" />
 
 <Demo data={ColorPickerDemos.stylesApi} />
+
+## Uncontrolled
+
+`ColorPicker` can be used with uncontrolled forms the same way as a native `input` element.
+Set the `name` attribute to include color picker value in `FormData` object on form submission.
+To control the initial value in uncontrolled forms, use the `defaultValue` prop.
+
+Example usage of uncontrolled `ColorPicker` with `FormData`:
+
+```tsx
+import { ColorPicker } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Color value:', formData.get('color'));
+      }}
+    >
+      <ColorPicker
+        name="color"
+        defaultValue="#FF0000"
+        format="hex"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 ## Accessibility
 

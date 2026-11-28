@@ -20,39 +20,6 @@ function Demo() {
 }
 ```
 
-## Uncontrolled
-
-`RangeSlider` can be used with uncontrolled forms the same way as a native input element.
-Set `name` to submit both endpoints. With `name="range"`, read `range_from` and `range_to`.
-To control the initial value in uncontrolled forms, use the `defaultValue` prop.
-
-Example usage of uncontrolled `RangeSlider` with `FormData`:
-
-```tsx
-import { RangeSlider } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('From:', formData.get('range_from'));
-        console.log('To:', formData.get('range_to'));
-      }}
-    >
-      <RangeSlider
-        name="range"
-        defaultValue={[20, 80]}
-        min={0}
-        max={100}
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Disabled
 
 <Demo data={RangeSliderDemos.disabled} />
@@ -147,6 +114,39 @@ This is useful when you want to create a "sticky" snapping behavior to certain v
 you don't want to show to the user. Use this feature together with `restrictToMarks` prop:
 
 <Demo data={RangeSliderDemos.hiddenMarks} />
+
+## Uncontrolled
+
+`RangeSlider` can be used with uncontrolled forms the same way as a native input element.
+Set `name` to submit both endpoints. With `name="range"`, read `range_from` and `range_to`.
+To control the initial value in uncontrolled forms, use the `defaultValue` prop.
+
+Example usage of uncontrolled `RangeSlider` with `FormData`:
+
+```tsx
+import { RangeSlider } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('From:', formData.get('range_from'));
+        console.log('To:', formData.get('range_to'));
+      }}
+    >
+      <RangeSlider
+        name="range"
+        defaultValue={[20, 80]}
+        min={0}
+        max={100}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 ## Accessibility
 

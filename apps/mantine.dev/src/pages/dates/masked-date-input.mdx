@@ -11,33 +11,6 @@ It renders masked fields for day, month and year with an optional calendar dropd
 
 <Demo data={MaskedDateInputDemos.usage} />
 
-## MaskedDateInput with uncontrolled forms
-
-Set `name` to submit a complete date, including the time if `withTime` is set. An incomplete or empty date submits an empty string:
-
-```tsx
-import { MaskedDateInput } from '@mantine/dates';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('birthday'));
-      }}
-    >
-      <MaskedDateInput
-        name="birthday"
-        label="Birthday"
-        defaultValue="2025-05-12"
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Controlled
 
 The value is a string in `YYYY-MM-DD` format, or `YYYY-MM-DD HH:mm:ss` when `withTime` is set.
@@ -178,6 +151,14 @@ Bind the form to a [wrapper that owns the controller](/guides/controllers#usage-
 
 <Demo data={MaskedDateInputDemos.form} />
 
+## Disabled
+
+<Demo data={MaskedDateInputDemos.disabled} />
+
+## Read only
+
+<Demo data={MaskedDateInputDemos.readOnly} />
+
 ## Clearable
 
 Set the `clearable` prop to display a clear button in the right section of the input:
@@ -187,14 +168,6 @@ Set the `clearable` prop to display a clear button in the right section of the i
 <ClearSectionMode />
 
 <Demo data={MaskedDateInputDemos.clearSectionMode} />
-
-## Disabled
-
-<Demo data={MaskedDateInputDemos.disabled} />
-
-## Read only
-
-<Demo data={MaskedDateInputDemos.readOnly} />
 
 ## Input props
 
@@ -221,6 +194,33 @@ function Demo() {
       monthRef={monthRef}
       yearRef={yearRef}
     />
+  );
+}
+```
+
+## MaskedDateInput with uncontrolled forms
+
+Set `name` to submit a complete date, including the time if `withTime` is set. An incomplete or empty date submits an empty string:
+
+```tsx
+import { MaskedDateInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('birthday'));
+      }}
+    >
+      <MaskedDateInput
+        name="birthday"
+        label="Birthday"
+        defaultValue="2025-05-12"
+      />
+      <button type="submit">Submit</button>
+    </form>
   );
 }
 ```

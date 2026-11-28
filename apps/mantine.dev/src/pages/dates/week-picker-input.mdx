@@ -8,29 +8,6 @@ export default Layout(MDX_DATA.WeekPickerInput);
 
 For shared calendar options, see [WeekPicker](/dates/week-picker/).
 
-## WeekPickerInput with uncontrolled forms
-
-Set `name` to submit the first day of the selected week as `YYYY-MM-DD`:
-
-```tsx
-import { WeekPickerInput } from '@mantine/dates';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        console.log(data.get('week'));
-      }}
-    >
-      <WeekPickerInput name="week" label="Week" defaultValue="2025-05-12" />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Usage
 
 The value is a date string in `YYYY-MM-DD` format pointing to the first day of the selected week.
@@ -110,17 +87,6 @@ Use it in your own formatter, for example to add the ISO week number:
 
 <Demo data={WeekPickerInputDemos.weekNumberFormatter} />
 
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section.
-The clear button is not displayed when the `rightSection` prop is set:
-
-<Demo data={WeekPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={WeekPickerInputDemos.clearSectionMode} />
-
 ## Disabled state
 
 <Demo data={WeekPickerInputDemos.disabled} />
@@ -156,11 +122,45 @@ Set `maxLevel` to limit the level that can be reached by clicking on the header 
 
 <Demo data={WeekPickerInputDemos.nativeLevelSelect} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section.
+The clear button is not displayed when the `rightSection` prop is set:
+
+<Demo data={WeekPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={WeekPickerInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="WeekPickerInput"
   refType="button"
   package="@mantine/dates"
 />
+
+## WeekPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected week as `YYYY-MM-DD`:
+
+```tsx
+import { WeekPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('week'));
+      }}
+    >
+      <WeekPickerInput name="week" label="Week" defaultValue="2025-05-12" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="WeekPickerInput"
