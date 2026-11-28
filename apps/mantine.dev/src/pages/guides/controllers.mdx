@@ -99,7 +99,7 @@ Check the `controller` or `store` entry in the component’s props table to see 
 
 ## Usage with forms
 
-If the component owns the selected value, spread [`form.getInputProps()`](/form/use-form) on the component. For example, `useDateInput` controls the calendar, but the selected date stays on `DateInput`:
+If the component owns the selected value, spread `form.getInputProps()` on it to [connect it to the form](/form/use-form). For example, `useDateInput` controls the calendar, but the selected date stays on `DateInput`:
 
 ```tsx
 import { DateInput, useDateInput } from '@mantine/dates';

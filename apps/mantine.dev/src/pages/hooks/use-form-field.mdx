@@ -147,7 +147,7 @@ import type { UseFormFieldOptions, UseFormFieldReturnValue, FormField } from '@m
 
 ## Usage with @mantine/form
 
-Pass the `onChange` from [`form.getInputProps`](/form/use-form/) to the hook. Form methods such as `reset` trigger `onExternalWrite`. With `subscribe: false`, the input receives a new `value` prop instead:
+When using [Mantine form](/form/use-form/), pass the `onChange` from `form.getInputProps` to the hook. Form methods such as `reset` trigger `onExternalWrite`. With `subscribe: false`, the input receives a new `value` prop instead:
 
 ```tsx
 import { useForm } from '@mantine/form';

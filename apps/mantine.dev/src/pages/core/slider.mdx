@@ -93,8 +93,8 @@ The focused thumb moves by `step` when the arrow keys are pressed. Set the `larg
 - **`Shift` + Arrow** and **`PageUp`/`PageDown`** – move by `largeStep`
 - **Arrow keys without modifiers** – move by `step`
 
-`largeStep` is ignored when [`restrictToMarks`](#restrict-selection-to-marks) is set, keyboard
-navigation stays mark-to-mark. The same `largeStep` logic applies to both `Slider` and `RangeSlider`
+When you [restrict selection to marks](#restrict-selection-to-marks), keyboard navigation stays mark-to-mark and ignores `largeStep`.
+The same `largeStep` logic applies to both `Slider` and `RangeSlider`
 (in `RangeSlider` it moves the currently focused thumb):
 
 <Demo data={SliderDemos.largeStep} />

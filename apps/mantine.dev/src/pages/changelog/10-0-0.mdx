@@ -97,7 +97,7 @@ Try a warm or cold neutral palette, then mix in your primary color. These contro
 
 <InlineThemeControl />
 
-**Tinting neutral shades.** Set the gray and dark palettes separately, or start with the ready-made `darkTintedColors` palette. Use [`mixNeutralColors`](/theming/colors#neutral-shades-tint) to mix a percentage of your brand color into either palette:
+**Tinting neutral shades.** Set the gray and dark palettes separately, or start with the ready-made `darkTintedColors` palette. Use `mixNeutralColors` to [tint either palette](/theming/colors#neutral-shades-tint) with your brand color:
 
 ```tsx
 import { mixNeutralColors } from '@mantine/colors-generator';
@@ -230,7 +230,7 @@ function Demo() {
 
 ## Conditional validation
 
-Instead of writing a custom validator, wrap an existing rule with [`when`](/form/validators/#when). Here the company name is required only when `isCompany` is true:
+For [conditional validation](/form/validators/#when), wrap an existing rule with `when`. Here the company name is required only when `isCompany` is true:
 
 ```tsx
 import { isNotEmpty, useForm, when } from '@mantine/form';
@@ -264,13 +264,13 @@ In 9.x, `Modal.Stack` and `Drawer.Stack` hid all but the top dialog. Earlier dia
 
 ## useModal and useDrawer
 
-Open a modal or drawer from an event handler with [`useModal`](/core/modal/#usemodal-hook) or `useDrawer`, without rendering the overlay in JSX:
+[Open a modal](/core/modal/#usemodal-hook) or drawer from an event handler with `useModal` or `useDrawer`, without rendering the overlay in JSX:
 
 <Demo data={ModalDemos.useModalHook} />
 
 ## Modal and Drawer close guards
 
-Use [`useModalCloseGuard`](/core/modal/#close-guard) or `useDrawerCloseGuard` to ask before discarding unsaved changes. Edit the note, then press Escape to try it:
+Add a [close guard](/core/modal/#close-guard) with `useModalCloseGuard` or `useDrawerCloseGuard` to ask before discarding unsaved changes. Edit the note, then press Escape to try it:
 
 <Demo data={ModalDemos.closeGuard} />
 
@@ -316,7 +316,7 @@ In a drawer or modal, the selection is now a draft until the user presses the su
 
 ## Component controllers
 
-Use the [`useAccordion` controller](/guides/controllers#controllers) to operate an accordion from a button outside it.
+Use the `useAccordion` [controller](/guides/controllers#controllers) to operate an accordion from a button outside it.
 
 In 9.x, an “Expand all” button had to set the accordion value to a list of item values. Now you can pass the controller to `Accordion` and call `controller.expandAll()` to expand its mounted items:
 
@@ -324,7 +324,7 @@ In 9.x, an “Expand all” button had to set the accordion value to a list of i
 
 ## Component stores
 
-Pass the [`useSelect` store](/guides/controllers#stores) to `Select` to build on its search and selection behavior.
+Pass the `useSelect` [store](/guides/controllers#stores) to `Select` to build on its search and selection behavior.
 
 For example, a wrapper can now read `store.getSearch()` and offer that text as a new option. Type a grocery that is not on the list, then select “Create” to add it:
 
@@ -460,7 +460,7 @@ Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-prese
 
 **Inputs and dates**
 
-- Pass an upload percentage to [`Dropzone`](/x/dropzone#upload-progress) with `progress` to show a progress bar and stop accepting files until the upload finishes.
+- Pass an upload percentage to `Dropzone` with `progress` to show [upload progress](/x/dropzone#upload-progress) and stop accepting files until the upload finishes.
 - [Textarea](/core/textarea#bottom-section) `bottomSection` no longer blocks clicks: a click on it focuses the textarea. Set `bottomSectionPointerEvents="all"` for interactive content.
 - [NumberInput](/core/number-input#controls-position) now supports `controlsPosition="sides"` to display the decrement button on the left and the increment button on the right.
 - [MultiSelect](/core/multi-select#max-displayed-values) and [TagsInput](/core/tags-input#max-displayed-values) now support `maxDisplayedValues` prop, and `wrapPills={false}` keeps their pills on one line.
@@ -471,7 +471,7 @@ Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-prese
 
 - Set `variant="filled"` on [Menu](/core/menu#filled-variant) for a solid item highlight. Add a [description](/core/menu#item-description) to show a second line below an item label.
 - [Drawer](/core/drawer#full-screen) now supports `fullScreen`. Use `fullScreenBelow` on `Modal` or `Drawer` to go full screen below a breakpoint.
-- [Drawer](/core/drawer#auto-size) now fits its content with `size="auto"`. Set [`withHandle`](/core/drawer#drag-handle) to show a drag handle.
+- [Drawer](/core/drawer#auto-size) now fits its content with `size="auto"`. Set `withHandle` to show a [drag handle](/core/drawer#drag-handle).
 - Dropdowns inside a [Popover](/core/popover#nested-popovers) can keep their portals enabled. Clicking the inner dropdown leaves its parent open, and Escape closes the inner dropdown first.
 - [Popover.ScrollArea](/core/popover#scroll-area), `Menu.ScrollArea` and `Combobox.ScrollArea` make long dropdown content scrollable.
 - [Tooltip](/core/tooltip) now opens on keyboard focus as well as hover. Set `events={{ focus: false }}` to keep the 9.x behavior.
