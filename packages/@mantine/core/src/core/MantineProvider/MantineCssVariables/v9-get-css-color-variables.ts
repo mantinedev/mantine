@@ -46,6 +46,7 @@ export function getV9CSSColorVariables({
       [`--mantine-color-${name}-light`]: `var(--mantine-color-${shadeName}-1)`,
       [`--mantine-color-${name}-light-hover`]: `var(--mantine-color-${shadeName}-2)`,
       [`--mantine-color-${name}-light-color`]: `var(--mantine-color-${shadeName}-9)`,
+      [`--mantine-color-${name}-subtle-hover`]: `var(--mantine-color-${name}-light-hover)`,
       [`--mantine-color-${name}-subtle-color`]: `var(--mantine-color-${shadeName}-9)`,
       [`--mantine-color-${name}-outline`]: `var(--mantine-color-${shadeName}-${primaryShade})`,
       [`--mantine-color-${name}-outline-hover`]: alpha(theme.colors[color][primaryShade], 0.05),
@@ -86,6 +87,7 @@ export function getV9CSSColorVariables({
     [`--mantine-color-${name}-light-hover`]: darken(theme.colors[color][9], 0.3),
     [`--mantine-color-${name}-light-color`]: `var(--mantine-color-${shadeName}-0)`,
     [`--mantine-color-${name}-subtle-color`]: `var(--mantine-color-${shadeName}-0)`,
+    [`--mantine-color-${name}-subtle-hover`]: `var(--mantine-color-${name}-light-hover)`,
     [`--mantine-color-${name}-outline`]: `var(--mantine-color-${shadeName}-${Math.max(primaryShade - 4, 0)})`,
     [`--mantine-color-${name}-outline-hover`]: alpha(
       theme.colors[color][Math.max(primaryShade - 4, 0)],

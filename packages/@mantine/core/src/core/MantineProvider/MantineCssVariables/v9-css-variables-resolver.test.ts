@@ -28,7 +28,13 @@ describe('v9CssVariablesResolver', () => {
     const v9 = v9CssVariablesResolver(DEFAULT_THEME);
     const v10 = defaultCssVariablesResolver(DEFAULT_THEME);
 
-    const expectedSuffixes = ['-light', '-light-hover', '-light-color', '-subtle-color'];
+    const expectedSuffixes = [
+      '-light',
+      '-light-hover',
+      '-light-color',
+      '-subtle-color',
+      '-subtle-hover',
+    ];
 
     const v9Dark = v9.dark as Record<string, string>;
     const v10Dark = v10.dark as Record<string, string>;

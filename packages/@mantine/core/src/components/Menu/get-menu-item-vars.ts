@@ -16,17 +16,25 @@ export function getMenuItemVars({ theme, color, variant }: GetMenuItemVarsInput)
     };
   }
 
-  const lightColors = theme.variantColorResolver({ color, theme, variant: 'light' });
+  const parsedThemeColor = parseThemeColor({ color, theme });
+  const isPaletteColor = parsedThemeColor.isThemeColor && parsedThemeColor.shade === undefined;
+  const itemColors = theme.variantColorResolver({
+    color,
+    theme,
+    variant: isPaletteColor ? 'subtle' : 'light',
+  });
   const filledColors =
     variant === 'filled' ? theme.variantColorResolver({ color, theme, variant: 'filled' }) : null;
-  const parsedThemeColor = parseThemeColor({ color, theme });
 
   return {
-    '--menu-item-color':
-      parsedThemeColor.isThemeColor && parsedThemeColor.shade === undefined
-        ? getThemeColor(`${parsedThemeColor.color}.6`, theme)
-        : lightColors.color,
-    '--menu-item-hover': filledColors ? filledColors.background : lightColors.hover,
+    '--menu-item-color': isPaletteColor
+      ? getThemeColor(`${parsedThemeColor.color}.6`, theme)
+      : itemColors.color,
+    '--menu-item-hover': filledColors
+      ? filledColors.background
+      : isPaletteColor
+        ? itemColors.hover
+        : `color-mix(in srgb, ${itemColors.hover} 50%, transparent)`,
     '--menu-item-hover-color': filledColors ? filledColors.color : undefined,
   };
 }

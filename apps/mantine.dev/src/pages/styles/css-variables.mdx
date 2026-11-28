@@ -634,6 +634,11 @@ For example, for the default `blue` color the following CSS variables are define
     },
     { group: 'Subtle and transparent variants' },
     {
+      variable: '--mantine-color-blue-subtle-hover',
+      description: 'Hover background for subtle controls and colored menu items',
+      defaultValue: 'color-mix(in srgb, var(--mantine-color-blue-light-hover) 50%, transparent)',
+    },
+    {
       variable: '--mantine-color-blue-subtle-color',
       description: 'Text color of subtle and transparent variants, shade 4 in dark color scheme',
       defaultValue: 'var(--mantine-color-blue-8)',
@@ -709,6 +714,11 @@ The following CSS variables are defined for the primary color:
       variable: '--mantine-primary-color-light-color',
       description: 'Text color of light variant',
       defaultValue: 'var(--mantine-color-{primaryColor}-light-color)',
+    },
+    {
+      variable: '--mantine-primary-color-subtle-hover',
+      description: 'Hover background of the subtle variant',
+      defaultValue: 'var(--mantine-color-{primaryColor}-subtle-hover)',
     },
     {
       variable: '--mantine-primary-color-subtle-color',

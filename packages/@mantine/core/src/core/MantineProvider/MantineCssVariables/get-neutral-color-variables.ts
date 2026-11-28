@@ -10,6 +10,7 @@ export function getNeutralColorVariables(name: string, colorScheme: 'light' | 'd
     [`--mantine-color-${name}-light`]: `color-mix(in srgb, ${color} ${light ? 8 : 12}%, transparent)`,
     [`--mantine-color-${name}-light-hover`]: `color-mix(in srgb, ${color} ${light ? 12 : 18}%, transparent)`,
     [`--mantine-color-${name}-light-color`]: color,
+    [`--mantine-color-${name}-subtle-hover`]: `color-mix(in srgb, var(--mantine-color-${name}-light-hover) 50%, transparent)`,
     [`--mantine-color-${name}-subtle-color`]: color,
     [`--mantine-color-${name}-outline`]: color,
     [`--mantine-color-${name}-outline-hover`]: `color-mix(in srgb, ${color} ${light ? 8 : 12}%, transparent)`,

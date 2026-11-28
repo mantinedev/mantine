@@ -139,7 +139,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       if (parsed.shade === undefined) {
         return {
           background: 'transparent',
-          hover: `var(--mantine-color-${color}-light-hover)`,
+          hover: `var(--mantine-color-${color}-subtle-hover)`,
           color: `var(--mantine-color-${color}-subtle-color)`,
           border: `${rem(1)} solid transparent`,
         };

@@ -52,6 +52,7 @@ export function getCSSColorVariables({
       [`--mantine-color-${name}-light`]: `var(--mantine-color-${shadeName}-1)`,
       [`--mantine-color-${name}-light-hover`]: `color-mix(in srgb, var(--mantine-color-${shadeName}-1), var(--mantine-color-${shadeName}-2) 50%)`,
       [`--mantine-color-${name}-light-color`]: `var(--mantine-color-${shadeName}-9)`,
+      [`--mantine-color-${name}-subtle-hover`]: `color-mix(in srgb, var(--mantine-color-${name}-light-hover) 50%, transparent)`,
       [`--mantine-color-${name}-subtle-color`]: `var(--mantine-color-${shadeName}-8)`,
       [`--mantine-color-${name}-outline`]: `var(--mantine-color-${shadeName}-${primaryShade})`,
       [`--mantine-color-${name}-outline-hover`]: alpha(theme.colors[color][primaryShade], 0.05),
@@ -91,6 +92,7 @@ export function getCSSColorVariables({
     [`--mantine-color-${name}-light`]: `color-mix(in srgb, var(--mantine-color-${shadeName}-8), var(--mantine-color-body) 64%)`,
     [`--mantine-color-${name}-light-hover`]: `color-mix(in srgb, var(--mantine-color-${shadeName}-8), var(--mantine-color-body) 57%)`,
     [`--mantine-color-${name}-light-color`]: `var(--mantine-color-${shadeName}-1)`,
+    [`--mantine-color-${name}-subtle-hover`]: `color-mix(in srgb, var(--mantine-color-${name}-light-hover) 50%, transparent)`,
     [`--mantine-color-${name}-subtle-color`]: `var(--mantine-color-${shadeName}-4)`,
     [`--mantine-color-${name}-outline`]: `var(--mantine-color-${shadeName}-${Math.max(primaryShade - 4, 0)})`,
     [`--mantine-color-${name}-outline-hover`]: alpha(
