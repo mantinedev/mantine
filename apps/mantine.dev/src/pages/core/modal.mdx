@@ -11,41 +11,18 @@ export default Layout(MDX_DATA.Modal);
 ## useModal hook
 
 `useModal` hook opens a modal from any component without rendering `Modal` in JSX.
-It accepts [Modal](/core/modal) props and returns an object with `open`, `close`, `toggle`
+It accepts `Modal` props and returns an object with `open`, `close`, `toggle`
 and `isOpened` functions. The modal is rendered by `MantineProvider`, and all props,
 including `children`, are updated every time the component that called the hook renders:
 
 <Demo data={ModalDemos.useModalHook} />
 
-`modal.open` accepts props that are applied on top of the hook options until the next `modal.open` call.
-Use it to open the same modal with different content. The content is remounted on every `modal.open` call
-unless `keepMounted` is set, so a form inside it always starts from its initial values:
+### Access application context
 
-<Demo data={ModalDemos.useModalOverrides} />
+An inline `Modal` inherits context from where you render it. By default, `useModal` renders its content at `MantineProvider` instead.
+To access context from a provider below `MantineProvider`, place one `Modal.Outlet` inside that provider.
 
-`useModal` can be called in list items, for example, to render a delete confirmation for each table row:
-
-<Demo data={ModalDemos.useModalTable} />
-
-`useModal` accepts the following options in addition to `Modal` props:
-
-- `id` – modal id, used as `id` and `stackId` of the rendered `Modal`, generated automatically if not set
-- `defaultOpened` – initial opened state, `false` by default
-- `onOpen` – called when the modal is opened
-- `onClose` – called when the modal is closed with `modal.close()`, close button, overlay click or Escape key
-
-Modals opened with `useModal` and drawers opened with `useDrawer` are rendered in one stack,
-a modal opened from a drawer is displayed above it. They join the [shared stack](#shared-stack)
-when `theme.overlayStack` is set on the `MantineProvider` theme. An inline `Modal` or `Drawer`
-rendered in the component that calls `useModal` is displayed below managed modals: render it inside the
-modal content, open it with `useModal`/`useDrawer` or set `theme.overlayStack`.
-
-Modal content is rendered inside `MantineProvider` and does not have access to contexts provided
-below it. Render one `Modal.Outlet` inside your application providers to render managed modals
-there. Drawers opened with `useDrawer` stay in the automatic outlet and are stacked separately from
-modals rendered by `Modal.Outlet`, so a modal opened from a managed drawer may be displayed below it. To keep
-them in one stack, render `Drawer.Outlet` next to `Modal.Outlet` inside a provider that sets
-`theme.overlayStack`, or do not render outlets:
+If you also use `useDrawer`, enable `theme.overlayStack` and place both outlets together to preserve the opening order:
 
 ```tsx
 import { createTheme, Drawer, MantineProvider, Modal } from '@mantine/core';
@@ -67,20 +44,53 @@ function App() {
 }
 ```
 
-## Shared modal
+### Override props when opening
 
-To open the same modal from different parts of the application, for example, an authentication
-modal, call `useModal` once in a provider component and share the returned object with context.
-`Modal.Outlet` renders all modals opened with `useModal`: render it once, inside every provider
-the modal content uses, including the shared modal context:
+`modal.open` accepts props that are applied on top of the hook options until the next `modal.open` call.
+Use it to open the same modal with different content. The content is remounted on every `modal.open` call
+unless `keepMounted` is set, so a form inside it always starts from its initial values:
+
+<Demo data={ModalDemos.useModalOverrides} />
+
+### Example: Open a modal from a table row
+
+`useModal` can be called in list items, for example, to render a delete confirmation for each table row:
+
+<Demo data={ModalDemos.useModalTable} />
+
+### Hook options
+
+`useModal` accepts an options object with the following type:
+
+```tsx
+import type { ModalProps } from '@mantine/core';
+
+interface UseModalOptions extends Partial<Omit<ModalProps, 'opened' | 'onClose' | 'stackId' | 'id'>> {
+  /** Used as both `id` and `stackId` of the modal. Generated automatically if omitted. */
+  id?: string;
+
+  /** Whether the modal is initially open, `false` by default */
+  defaultOpened?: boolean;
+
+  /** Called when `open()` or `toggle()` opens the modal */
+  onOpen?: () => void;
+
+  /** Called when the modal closes via `close()`, `toggle()`, the close button, an overlay click or Escape */
+  onClose?: () => void;
+}
+```
+
+### Example: Share modal
+
+To open the same modal from different components, call `useModal` once in a provider and share it through context.
+Place `Modal.Outlet` inside the providers the modal content needs, including the shared modal provider:
 
 <Demo data={ModalDemos.useModalShared} />
 
-## Confirm modal
+### Examle: confirm modal
 
-`useModal` is a building block for application specific modals. The example below creates a
-`useConfirmModal` hook that returns a function resolving to `true` when the user confirms and to
-`false` when the modal is canceled or closed:
+You can also wrap `useModal` in a reusable confirmation hook.
+Here, `useConfirmModal` returns a function that resolves to `true` on confirmation and `false` on dismissal:
 
 <Demo data={ModalDemos.useModalConfirm} />
 
@@ -116,15 +126,12 @@ when the `fullScreen` prop is set:
 
 ## Fullscreen on small screens
 
-Set the `fullScreenBelow` prop to make the modal fullscreen only when the viewport is narrower
-than the given breakpoint:
+Use `fullScreenBelow` to make the modal fullscreen below a theme breakpoint, CSS length or width in pixels.
+Resizing the viewport updates the modal even while it is open.
+
+Fullscreen modals ignore `size`. Set `fullScreen` to keep the modal fullscreen at any width, regardless of `fullScreenBelow`:
 
 <Demo data={ModalDemos.fullScreenBelow} />
-
-`fullScreenBelow` accepts a key of `theme.breakpoints` (`xs`, `sm`, `md`, `lg`, `xl`), any CSS length
-(for example, `'50em'` or `'800px'`) or a number of pixels. The modal reacts to viewport changes while
-it is opened. The `size` prop is ignored while the modal is fullscreen. `fullScreen` takes precedence
-over `fullScreenBelow` – it forces fullscreen at any viewport width.
 
 ## Customize overlay
 
@@ -135,22 +142,16 @@ supports with `overlayProps`:
 
 ## Footer
 
-Use the `Modal.Footer` component to render a footer with actions:
+Use `Modal.Footer` to place actions at the bottom of the modal. The footer stays at the bottom even when the content is short:
 
 <Demo data={ModalDemos.footer} />
 
-By default, the footer stays pinned to the bottom of the modal while the body scrolls between the
-header and the footer. When the body content is short, the footer sits at the very bottom with free
-space above it.
-
 ## Sticky header and footer
 
-Header and footer stay visible while the body content scrolls. Set `stickyHeader={false}` or
-`stickyFooter={false}` to make them scroll away with the content:
+By default, the header and footer stay visible while the body scrolls.
+Set `stickyHeader={false}` or `stickyFooter={false}` to let the corresponding section scroll with the body:
 
 <Demo data={ModalDemos.stickySections} />
-
-Both props default to `true`.
 
 ## Modal with scroll
 
@@ -196,24 +197,10 @@ component to create a visually hidden element that will receive initial focus:
 If you do not add the `data-autofocus` attribute and do not use `FocusTrap.InitialFocus`,
 the modal will focus the first focusable element inside it, which is usually the close button.
 
-## Control behavior
-
-The following props can be used to control `Modal` behavior.
-In most cases, it is not recommended to turn these features off –
-it will make the component less accessible.
-
-- `trapFocus` – determines whether focus should be trapped inside the modal
-- `closeOnEscape` – determines whether the modal should be closed when the `Escape` key is pressed
-- `closeOnClickOutside` – determines whether the modal should be closed when the user clicks on the overlay
-- `returnFocus` – determines whether focus should be returned to the element that was focused before the modal was opened
-
 ## Close guard
 
-Use the `useModalCloseGuard` hook inside modal content to decide whether the user can close the modal.
-The guard is called when the close button is clicked, Escape is pressed or the overlay is clicked.
-Return `false`, or a promise that resolves to `false`, to keep the modal opened.
-The hook returns a function that closes the modal through the same guard, use it for Cancel buttons.
-`modal.close()` and the `opened` prop are not affected by guards:
+Use `useModalCloseGuard` inside modal content to confirm before discarding unsaved changes.
+The guard handles user dismissals; calling `modal.close()` or changing `opened` bypasses it:
 
 <Demo data={ModalDemos.closeGuard} />
 

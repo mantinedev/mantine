@@ -28,7 +28,7 @@ function UserRow({ user }: { user: (typeof users)[number] }) {
       <Table.Td>{user.name}</Table.Td>
       <Table.Td>{user.email}</Table.Td>
       <Table.Td>
-        <Button size="compact-xs" color="red" variant="light" onClick={() => modal.open()}>
+        <Button size="compact-xs" variant="default" onClick={() => modal.open()}>
           Delete
         </Button>
       </Table.Td>
@@ -80,7 +80,7 @@ function UserRow({ user }: { user: (typeof users)[number] }) {
       <Table.Td>{user.name}</Table.Td>
       <Table.Td>{user.email}</Table.Td>
       <Table.Td>
-        <Button size="compact-xs" color="red" variant="light" onClick={() => modal.open()}>
+        <Button size="compact-xs" variant="default" onClick={() => modal.open()}>
           Delete
         </Button>
       </Table.Td>
