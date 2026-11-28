@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.DataGridStates);
 
 ## Empty state
 
-Use the `emptyState` prop of `DataGrid` to render content when there are no rows to display.
-The content is rendered in a full-width cell without padding, use the `emptyState` Styles API
-selector to style it. The empty state is not displayed while `loading` is set.
+Set `emptyState` to show content when no rows are visible. It occupies a full-width cell without padding and is hidden while loading.
 
 `emptyState` can be a React node or a function that receives the following object:
 

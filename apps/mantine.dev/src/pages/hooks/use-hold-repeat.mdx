@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.useHoldRepeat);
 
 ## Usage
 
-`use-hold-repeat` calls a function once, then repeats it at a fixed or accelerating interval
-until it is stopped. The hook does not attach DOM events: call `start` and `stop` from your own
-handlers, or use [use-hold-repeat-handlers](/hooks/use-hold-repeat-handlers) to get them ready-made:
+Call `start` and `stop` from your own handlers to repeat an action while held. For ready-made bindings, use [use-hold-repeat-handlers](/hooks/use-hold-repeat-handlers):
 
 <Demo data={UseHoldRepeatDemos.usage} />
 
@@ -72,8 +70,7 @@ function Demo() {
 
 ## Accelerating interval
 
-Pass a function to `interval` to calculate the delay before each repeat from the number of calls
-made so far. `count` starts at `2`: the first call is the immediate one, the second is the first repeat.
+Pass a function to `interval` for a variable delay. Its `count` starts at `2` because the immediate call counts as the first:
 
 ```tsx
 import { useHoldRepeat } from '@mantine/hooks';

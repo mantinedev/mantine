@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.Mentions);
 
 ## Usage
 
-`Mentions` is a textarea that opens a suggestions dropdown when the user types a trigger character,
-for example `@` or `#`. Picking a suggestion inserts a mention. Deleting any part of a mention
-removes the whole mention:
+`Mentions` shows suggestions when users type a trigger such as `@`. Deleting part of a mention removes the whole mention:
 
 <Demo data={MentionsDemos.usage} />
 
@@ -23,16 +21,13 @@ while the user sees only the display text. For example, the value:
 
 is displayed as `Hey Walter White, are you there?`.
 
-By default, the trigger character is not displayed. Set `withTrigger` on `Mentions.Mention`
-to display the same value as `Hey @Walter White, are you there?`:
+Set `withTrigger` on `Mentions.Mention` to keep the trigger visible:
 
 <Demo data={MentionsDemos.showTrigger} />
 
 ## Custom mention rendering
 
-Use `renderMention` prop to customize how mentions are displayed, for example to add
-a tooltip. The returned content must take the same space as the mention text, otherwise
-mentions are misaligned with the input text:
+Use `renderMention` for custom content. Keep it the same size as the mention text so it stays aligned with the input:
 
 <Demo data={MentionsDemos.renderMention} />
 
@@ -256,15 +251,13 @@ Use `errorMessage` when a search fails. To customize the message for a single so
 
 ## Custom markup
 
-Use `markup` to change how mentions are stored. For formats a template cannot express, pass a serializer with `insert` and `findAll` methods.
-This example stores only the mention ID:
+Use `markup` to change how mentions are stored. For formats a template cannot express, pass a serializer with `insert` and `findAll` methods:
 
 <Demo data={MentionsDemos.customMarkup} />
 
 ## displayTransform
 
-`displayTransform` on `Mentions.Mention` changes the displayed text of mentions without
-changing the value, for example to display only the first name:
+Use `displayTransform` to change the visible mention text without changing the stored value:
 
 <Demo data={MentionsDemos.displayTransform} />
 

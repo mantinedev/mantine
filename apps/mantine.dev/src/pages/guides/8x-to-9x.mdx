@@ -437,9 +437,7 @@ function Demo() {
 
 ## Notifications pauseResetOnHover default change
 
-In 8.x, hovering over a notification paused the auto close timer only for that notification.
-In 9.x, hovering over any notification pauses the auto close timer of all
-visible notifications. To keep the previous behavior, set `pauseResetOnHover="notification"`:
+Hovering a notification now pauses all visible notifications. Set `pauseResetOnHover="notification"` to pause only the hovered one:
 
 ```tsx
 import { Notifications } from '@mantine/notifications';

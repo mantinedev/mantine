@@ -57,9 +57,7 @@ const columns = [
 
 ## Utility columns
 
-Row reordering, selection, expansion and row numbers add utility columns at the start of the grid.
-Users cannot sort, filter, resize or hide these columns, and the grid excludes them from exports.
-To list only the columns you defined, skip those marked with `meta.utility`:
+Utility columns hold built-in controls and row numbers. They stay first and are excluded from exports. Skip columns marked `meta.utility` to list only your own:
 
 ```tsx
 const userColumns = store.table.getAllColumns().filter((column) => !column.columnDef.meta?.utility);

@@ -109,8 +109,7 @@ Set `withDropdown={false}` to disable the calendar dropdown:
 
 ## Dropdown position
 
-Use `popoverProps` to pass props down to the underlying [Popover](/core/popover) component, for example to display the dropdown above the input.
-The dropdown scrolls when it does not fit in the viewport, pass `middlewares: { size: false }` to disable this behavior:
+Configure the dropdown with `popoverProps`. It scrolls to fit the viewport unless you set `middlewares: { size: false }`:
 
 <Demo data={MaskedDateInputDemos.dropdownPosition} />
 
@@ -129,12 +128,11 @@ Use `pasteSplit` to parse other formats:
 
 ## Controlling with useMaskedDateInput
 
-`MaskedDateInput` component supports the [controller pattern](/guides/controllers). Use the `useMaskedDateInput` hook to manage `MaskedDateInput` state.
-When the `controller` prop is set, the value, time, format and date limit props of the component are ignored, pass them to `useMaskedDateInput` instead:
+Use [`useMaskedDateInput` as a controller](/guides/controllers). Pass value, time, format and date limits to the hook instead of the component:
 
 <Demo data={MaskedDateInputDemos.controller} />
 
-`useMaskedDateInput` accepts the state options that `MaskedDateInput` accepts as props, and returns actions and queries:
+The hook returns these actions and queries:
 
 ```tsx
 import { MaskedDateInput, useMaskedDateInput } from '@mantine/dates';
@@ -176,9 +174,7 @@ function Demo() {
 
 ## Usage with forms
 
-A controller and `form.getInputProps()` cannot be spread on the same component: the controller ignores `value` and `onChange`.
-Instead, wrap `MaskedDateInput` in a component that owns the controller and bind the form to that component, see the [controllers guide](/guides/controllers#usage-with-forms).
-A partially entered date is `null` for the form, use `controller.hasValue()` and the field queries to report it with a specific message:
+Bind the form to a [wrapper that owns the controller](/guides/controllers#usage-with-forms). An incomplete date reports `null`; use `controller.hasValue()` to distinguish it from an empty input:
 
 <Demo data={MaskedDateInputDemos.form} />
 

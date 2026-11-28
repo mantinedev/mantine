@@ -12,7 +12,7 @@ export default Layout(MDX_DATA.BarsList);
 
 ## Data format
 
-`BarsList` expects data in the following format. Values must be non-negative. Negative and non-finite values are treated as 0:
+Supply a non-negative value for each bar. Negative and non-finite values count as zero:
 
 ```tsx
 export const data = [
@@ -61,8 +61,7 @@ Use `barColor` and `barTextColor` props to set the default background and text c
 
 ## Custom colors
 
-Each bar can have its own color by setting the `color` property in the data.
-Set `variant="filled"` to display bars with solid background. Colors with a shade, for example `blue.6`, always have solid background:
+Set `color` per bar. Use `variant="filled"` for solid backgrounds; colors with an explicit shade, like `blue.6`, are always solid:
 
 <Demo data={BarsListDemos.customColors} />
 

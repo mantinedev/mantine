@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.useThrottledEffect);
 
 ## Usage
 
-`use-throttled-effect` works like `useEffect`, but runs the effect at most once per `wait`
-milliseconds while its dependencies keep changing. Use it for effects that follow a stream of
-updates, for example scroll position or a slider value:
+`use-throttled-effect` runs at most once per `wait` milliseconds while its dependencies keep changing:
 
 <Demo data={UseThrottledEffectDemos.usage} />
 

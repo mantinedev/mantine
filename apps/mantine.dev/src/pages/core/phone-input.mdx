@@ -61,9 +61,7 @@ the selected country:
 
 ## Phone extensions
 
-Set `withExtension` to allow extensions separated by `x`, for example `+12025551234x1234`.
-The extension is included in `value` and available separately as `details.extension` in `onChange`.
-With this prop, `details.extension` is an empty string when no extension digits are entered:
+Set `withExtension` to accept digits after `x`. The extension is part of `value`; read it separately from `details.extension` (empty when omitted):
 
 <Demo data={PhoneInputDemos.extension} />
 
@@ -85,7 +83,7 @@ Use `onlyCountries` to show only specific countries or `excludeCountries` to hid
 
 ## Virtualized dropdown
 
-Use `virtualizer` to render countries as they scroll into view. Open the country picker to choose a dialing code:
+Use `virtualizer` to render only visible countries:
 
 <Demo data={PhoneInputDemos.virtualized} />
 
@@ -145,11 +143,7 @@ With `"strip"`, unprefixed numbers use the selected country. Include `+` to ente
 Use `renderCountryOption` to change how countries are displayed in the dropdown,
 for example to translate country names:
 
-`getCountryLabel` returns the translated name of a country. It is used as the
-country button label for screen readers and in the dropdown search, so users
-can search by translated names. `searchPlaceholder` and `selectCountryLabel`
-translate the search input placeholder and the button label shown before a
-country is selected:
+Use `getCountryLabel` for translated country names in dropdown searches and screen reader labels. Translate the search prompt and country button separately:
 
 <Demo data={PhoneInputDemos.localization} />
 

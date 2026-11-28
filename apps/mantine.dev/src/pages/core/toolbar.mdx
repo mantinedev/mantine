@@ -6,17 +6,13 @@ export default Layout(MDX_DATA.Toolbar);
 
 ## Usage
 
-`Toolbar` is a group of toggle buttons with `role="toolbar"` and arrow keys navigation.
-`Toolbar.Toggle` is stateless: pass `active` and update it in `onClick`, or use `Toolbar.ToggleGroup`
-to manage a set of toggles. For a toggle that manages its own state, use [Toggle](/core/toggle/):
+`Toolbar` groups toggles with arrow-key navigation. For an individual `Toolbar.Toggle`, manage `active` in `onClick`:
 
 <Demo data={ToolbarDemos.usage} />
 
 ## Toggle groups
 
-Use `Toolbar.ToggleGroup` with `Toolbar.ToggleItem` to create groups of toggle buttons.
-Set `type="single"` to allow one active item at a time or `type="multiple"` to allow several.
-With `type="single"`, clicking the active item deselects it and the value becomes `null`:
+Use `Toolbar.ToggleGroup` for single or multiple selection. In single mode, selecting the active item again clears the value to `null`:
 
 <Demo data={ToolbarDemos.toggleGroup} />
 
@@ -36,10 +32,7 @@ to fit the width to the content, for example, a text label:
 
 ## Disabled state
 
-Set `disabled` prop on individual `Toolbar.ToggleItem` components, or on
-`Toolbar.ToggleGroup` to disable all items in the group.
-When `Toolbar.Toggle` is rendered as a non-button element, for example, `component="a"`, the `disabled` prop
-sets `aria-disabled`, removes the element from the tab order and prevents clicks:
+Disable an item or its entire group with `disabled`. Disabled link toggles also ignore clicks and leave the tab order:
 
 <Demo data={ToolbarDemos.disabled} />
 

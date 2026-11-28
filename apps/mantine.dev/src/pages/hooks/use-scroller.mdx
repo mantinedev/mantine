@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.useScroller);
 
 ## Usage
 
-`use-scroller` manages horizontal scrolling of a container. It reports whether the content can
-scroll in each direction, scrolls it with `scrollStart` and `scrollEnd` and supports drag to scroll.
-Use `isDragging` to change the cursor while the content is dragged:
+Attach the ref to a horizontal scroll container. Use the hook’s actions for navigation buttons and `isDragging` to style the cursor:
 
 <Demo data={UseScrollerDemos.usage} />
 

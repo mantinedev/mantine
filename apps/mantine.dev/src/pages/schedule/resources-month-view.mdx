@@ -18,17 +18,13 @@ Set `mode="static"` to disable interactions with events and days. Header navigat
 
 ## Drag and drop
 
-Set `withEventsDragAndDrop` prop to allow dragging events between resources and time slots.
-`onEventDrop` receives `resourceId` of the target resource, use it to update the event's resource.
-To reject a drop, for example to prevent double booking, see [drop validation](/schedule/schedule/#drop-validation):
+Enable `withEventsDragAndDrop` to move events between resources. Use the target `resourceId` from `onEventDrop` when saving. See [drop validation](/schedule/schedule/#drop-validation) to prevent double booking:
 
 <Demo data={ResourcesMonthViewDemos.dragDrop} />
 
 ## Event resize
 
-Set `withEventResize` prop to allow changing event start and end by dragging its edges,
-`onEventResize` is called with the new range. Resize snaps to whole days and keeps the time of day.
-To reject a resize, see [drop validation](/schedule/schedule/#drop-validation):
+With `withEventResize`, dragging an edge changes the date but preserves the time. Save the range in `onEventResize`, or [reject the resize](/schedule/schedule/#drop-validation):
 
 <Demo data={ResourcesMonthViewDemos.eventResize} />
 
@@ -41,7 +37,7 @@ Set `withDragSlotSelect` to allow selecting a date range by dragging across day 
 
 ## Custom event rendering
 
-Use `renderEvent` prop to replace the event element. The example below shows event details in a hover card:
+Use `renderEvent` to wrap an event in your own component:
 
 <Demo data={ResourcesMonthViewDemos.renderEvent} />
 

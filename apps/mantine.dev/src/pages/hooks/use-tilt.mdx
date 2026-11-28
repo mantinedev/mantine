@@ -6,12 +6,9 @@ export default Layout(MDX_DATA.useTilt);
 
 ## Usage
 
-`use-tilt` returns `roll` and `tilt` values based on the pointer position over the target
-element or, on mobile devices, the device orientation. Map them to CSS transforms to create
-a tilt effect. Assign `ref` to a static wrapper and transform its child: an element that
-rotates itself flickers near its edges.
+`use-tilt` tracks pointer position or device orientation. For built-in glare and layers, use [Tilt](/core/tilt).
 
-If you need a ready-to-use component with glare and layers, use [Tilt](/core/tilt):
+Attach `ref` to a stationary wrapper and transform its child to avoid flicker near the edges:
 
 <Demo data={UseTiltDemos.usage} />
 
@@ -119,9 +116,7 @@ further the cursor is from the element.
 
 ## Adjusting values
 
-Use the adjust options to amplify, dampen, clamp or invert the values of each input source.
-In this example, the mouse values are inverted and amplified, so the edge under the cursor
-moves towards the viewer:
+Adjust each input source separately to amplify, clamp or reverse its movement:
 
 <Demo data={UseTiltDemos.adjust} />
 

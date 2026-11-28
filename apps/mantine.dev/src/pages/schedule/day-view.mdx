@@ -18,8 +18,7 @@ Use `startTime` and `endTime` props to set the visible time range:
 
 ## Start scroll time
 
-Use `startScrollTime` prop to set the initial scroll position, for example to open the view
-at the start of business hours instead of midnight:
+Set `startScrollTime` to the time that should be visible initially:
 
 <Demo data={DayViewDemos.startScrollTime} />
 
@@ -31,10 +30,7 @@ at the start of business hours instead of midnight:
 
 ## Slot label interval
 
-By default, the time column shows one label per hour. Set `slotLabelInterval` prop to display
-labels more often, for example every 15 or 30 minutes. The value must be a multiple of
-`intervalMinutes`, other values are rounded up to the next valid one. Increase `slotHeight` so
-that the labels have enough space:
+Use `slotLabelInterval` to label slots more often than once an hour. Values round up to a multiple of `intervalMinutes`. Increase `slotHeight` if labels overlap:
 
 <Demo data={DayViewDemos.slotLabelInterval} />
 
@@ -68,9 +64,7 @@ Set `withCurrentTimeBubble={false}` to hide the time bubble:
 
 ## Current time indicator in a different timezone
 
-The indicator is positioned based on the user's local time, `@mantine/schedule` does not convert timezones.
-To display it in a different timezone, return the current time from `getCurrentTime` prop.
-The example below uses the [dayjs timezone plugin](https://day.js.org/docs/en/plugin/timezone):
+The indicator uses local time. For another timezone, supply `getCurrentTime`, for example with the [dayjs timezone plugin](https://day.js.org/docs/en/plugin/timezone):
 
 <Demo data={DayViewDemos.timezone} />
 
@@ -166,8 +160,7 @@ see [drop validation](/schedule/schedule/#drop-validation):
 
 ## Drag interval
 
-Dragged events snap to `intervalMinutes` by default. Set `eventDragInterval` to use a different step,
-for example to move events in 15-minute increments on a grid with 30-minute slots:
+Set `eventDragInterval` to snap dragged events to a different interval than the grid:
 
 <Demo data={DayViewDemos.eventDragInterval} />
 
@@ -203,8 +196,7 @@ see [drop validation](/schedule/schedule/#drop-validation):
 
 ## Resize interval
 
-Resized events snap to `intervalMinutes` by default. Set `eventResizeInterval` to use a different step,
-for example to resize events in 15-minute increments on a grid with 30-minute slots:
+Set `eventResizeInterval` to resize in steps smaller or larger than a grid slot:
 
 <Demo data={DayViewDemos.eventResizeInterval} />
 
@@ -235,16 +227,13 @@ Recurring events are expanded for the visible day, see [recurring events guide](
 
 ## Background events
 
-Set `display="background"` on an event to render it as a block behind regular events,
-for example to mark unavailability or breaks. Background events cannot be clicked, dragged or resized by default:
+Set `display="background"` to mark unavailable time behind regular events. Background events ignore clicks, dragging and resizing by default:
 
 <Demo data={DayViewDemos.backgroundEvents} />
 
 ## Interactive background events
 
-Set `withInteractiveBackgroundEvents` prop to make background events clickable. `onEventClick`
-is called with the background event, check `event.display === 'background'` to tell it apart.
-An interactive background event covers the time slots underneath it, clicks in its range go to the event:
+Set `withInteractiveBackgroundEvents` to send clicks to the background event instead of the slot beneath it. In `onEventClick`, check `event.display === 'background'`:
 
 <Demo data={DayViewDemos.interactiveBackgroundEvents} />
 
@@ -266,8 +255,7 @@ regular events stay resizable, return `false` from `canResizeEvent`:
 
 ## Custom background event styles with drag and drop blocking
 
-Use Styles API to change background events appearance. The example below displays
-blocked time with diagonal lines and uses `canDropEvent` to reject drops that overlap background events:
+Style blocked time with the Styles API and reject overlapping drops with `canDropEvent`:
 
 <Demo data={DayViewDemos.backgroundEventsCustomStyle} />
 
@@ -311,9 +299,7 @@ Use `date` and `onDateChange` props to control the displayed date:
 
 ## Create and update events
 
-Set `withDragSlotSelect` prop to allow selecting a time range by dragging across time slots.
-`onSlotDragEnd` is called with the range start and end when the drag ends.
-Combine it with slot and event click callbacks to create and edit events:
+Set `withDragSlotSelect` to select a time range by dragging. `onSlotDragEnd` receives the start and end:
 
 <Demo data={DayViewDemos.eventForm} />
 

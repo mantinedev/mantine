@@ -91,7 +91,7 @@ Adjust colors, fonts, spacing and shadows, then copy the theme code or a prompt 
 
 ## Colors changes
 
-The default palettes now use `oklch()` instead of hex. The same shade index has similar brightness across hues. Color names and indices stay the same, but the default dark `primaryShade` moves from `8` to `7`. If your code parses color variables, see the [migration guide](/guides/9x-to-10x#new-oklch-default-palettes).
+The default palettes now use `oklch()`, with similar brightness at the same shade index across hues. The default dark `primaryShade` changes from `8` to `7`. If you parse color variables, see the [migration guide](/guides/9x-to-10x#new-oklch-default-palettes).
 
 Try a warm or cold neutral palette, then mix in your primary color. These controls also update the docs theme, just like the palette button in the header:
 
@@ -119,7 +119,7 @@ import { darkColdColors, tintColors } from '@mantine/core';
 const dark = tintColors(darkColdColors, '#375EAC', 0.15);
 ```
 
-**Generating brand colors.** In 9.x, `generateColors` picked the shade index for your brand color and returned hex values. It now returns OKLCH shades and lets you choose the index yourself. This example keeps the brand color at shade `7`. Try other settings in the [colors generator](https://themes.mantine.dev/colors-generator/):
+**Generating brand colors.** `generateColors` now returns OKLCH shades and lets you choose which index holds your brand color. Try it in the [colors generator](https://themes.mantine.dev/colors-generator/):
 
 ```tsx
 import { generateColors } from '@mantine/colors-generator';
@@ -149,7 +149,7 @@ const theme = createTheme({
 }
 ```
 
-**Surfaces.** The new [Surface](/core/surface) component replaces `Paper`, which is deprecated and will be removed in 11.0. Switch to dark mode to see the three background levels: a surface matches the page, and nested surfaces get progressively lighter:
+**Surfaces.** [Surface](/core/surface) replaces `Paper`, which will be removed in 11.0. In dark mode, nested surfaces get progressively lighter:
 
 <Demo data={SurfaceDemos.autoDepth} />
 
@@ -179,7 +179,7 @@ const theme = createTheme({
 
 In 9.x, `useForm` and `useField` were controlled by default. In 10.0, [uncontrolled mode](/form/uncontrolled) is the default for both. Set `mode: 'controlled'` if you render `form.values` and want it to update on every keystroke.
 
-**Inputs keep focus when you set a value.** In 9.x uncontrolled forms, `getInputProps` supplied `defaultValue`. Calling `setFieldValue` changed the input’s `form.key()` to remount it with the new value. In 10.0, Mantine inputs subscribe to their field and update in place, even on reset. Remove the form key:
+**Inputs keep focus when you set a value.** Uncontrolled Mantine inputs now update in place, including on reset. Remove `form.key()`:
 
 ```tsx
 // 9.x, uncontrolled mode
@@ -296,13 +296,13 @@ Swipe a [Drawer](/core/drawer) toward its edge of the screen to close it. This w
 
 ## Drawer snap points
 
-Set `snapPoints` to let users drag a [Drawer](/core/drawer#snap-points) between sizes. Drag the handle in this example to switch between 40%, 75% and 100% of the screen height:
+Set `snapPoints` to let users drag a [Drawer](/core/drawer#snap-points) between sizes:
 
 <Demo data={DrawerDemos.snapPoints} />
 
 ## Mobile-friendly dates dropdowns
 
-In 9.x, date picker inputs and `DateTimePicker` opened a popover at every screen size. They now open a bottom drawer below the `sm` breakpoint and a popover at `sm` and up. Set `dropdownType="popover"` to keep the 9.x behavior:
+Date picker inputs and `DateTimePicker` now open a bottom drawer below `sm` and a popover at larger sizes. Set `dropdownType="popover"` to keep the 9.x behavior:
 
 <Demo data={DatePickerInputDemos.dropdownType} />
 

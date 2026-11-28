@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.EmojiPicker);
 
 ## Usage
 
-`EmojiPicker` displays a searchable emoji grid with category navigation, skin tone selector and preview.
-Emoji data is passed with the `data` prop, see [getting started](/emoji/getting-started) for setup instructions:
+Pass emoji data to `EmojiPicker` as described in [getting started](/emoji/getting-started):
 
 <Demo data={EmojiPickerDemos.usage} />
 
@@ -43,8 +42,7 @@ Use the `emojiSize` prop to change the size of emoji buttons:
 
 ## Skin tone
 
-The skin tone selector in the preview area opens a popover with all skin tone options.
-Use `skinTone` and `onSkinToneChange` props to control the value:
+Use `skinTone` and `onSkinToneChange` to control the selected skin tone:
 
 <Demo data={EmojiPickerDemos.skinTone} />
 
@@ -102,8 +100,7 @@ function Demo() {
 
 ## Unsupported emoji detection
 
-Set `withUnsupportedDetection` to hide emojis that the current browser or operating system cannot render.
-Detection draws each emoji on a canvas and is not reliable on every platform, so it is disabled by default:
+Set `withUnsupportedDetection` to hide emojis the device cannot render. Detection varies by platform, so it is off by default:
 
 ```tsx
 <EmojiPicker data={emojiData} withUnsupportedDetection />

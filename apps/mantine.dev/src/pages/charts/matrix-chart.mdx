@@ -28,8 +28,7 @@ interface MatrixChartCell {
 
 ## Labels
 
-Set `withXLabels` and `withYLabels` to display axis labels. Use `xLabels` and `yLabels` props to override labels taken from the data.
-Increase `yLabelsWidth` and `xLabelsHeight` if your labels are longer than the reserved space:
+Enable labels on either axis. Override their text with `xLabels` or `yLabels`, and reserve more space for longer labels:
 
 <Demo data={MatrixChartDemos.labels} />
 
@@ -39,8 +38,7 @@ Set `xLabelsPosition="top"` to display x-axis labels above the chart:
 
 ## X-axis labels rotation
 
-Use `xLabelsRotation` prop to change the angle of x-axis labels, for example, `0` for horizontal labels.
-Horizontal labels overlap when they are wider than a cell, rotate long labels instead:
+Rotate long x-axis labels with `xLabelsRotation` to prevent overlap:
 
 <Demo data={MatrixChartDemos.xLabelsRotation} />
 

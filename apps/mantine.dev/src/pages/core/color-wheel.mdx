@@ -19,15 +19,13 @@ Convert the value to a color with `hsl(hue, 100%, 50%)` or any color conversion 
 
 ## Ring colors
 
-Use `saturation` and `lightness` props (0 to 100) to change the ring colors.
-They change only the appearance, the value is always the hue:
+`saturation` and `lightness` change the ring’s appearance (0–100). The selected value is always the hue:
 
 <Demo data={ColorWheelDemos.ringColors} />
 
 ## onChangeEnd
 
-`onChangeEnd` is called when the user stops dragging the wheel or changes the value with the keyboard.
-Use it as a debounced callback to avoid too frequent updates:
+Use `onChangeEnd` to update on drag release or keyboard changes:
 
 <Demo data={ColorWheelDemos.onChangeEnd} />
 

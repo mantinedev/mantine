@@ -13,10 +13,7 @@ to cycle through ascending, descending and unsorted states:
 
 ## Sort indicators
 
-A sorted column displays an arrow. Other sortable columns display an indicator only while
-the header is hovered or focused, set `sortIndicator="always"` to keep it visible.
-Set `sortIndicatorPosition="inline"` to place the indicator next to the label instead of the
-far edge of the header cell:
+Set `sortIndicator="always"` to show indicators on unsorted columns without hover or focus. Use `sortIndicatorPosition="inline"` to place them next to the label:
 
 <Demo data={DataGridDemos.sortIndicators} />
 
@@ -87,8 +84,6 @@ After the first click, clicking the same header alternates between ascending and
 
 ## Sort direction
 
-By default, the first click sorts text columns ascending and numeric columns descending.
-Set `sortDescFirst` in `useDataGrid` to change the default, or on a single column to override it.
-Here, Last Name starts descending and Salary starts ascending:
+Text sorts ascending first; numbers sort descending first. Set `sortDescFirst` in `useDataGrid` or on an individual column to change the initial direction:
 
 <Demo data={DataGridDemos.sortDirection} />

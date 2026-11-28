@@ -20,9 +20,7 @@ They are pinned to the top of the resource row, all-day background events tint t
 
 ## Interactive background events
 
-Set `withInteractiveBackgroundEvents` prop to make background events clickable. `onEventClick`
-is called with the background event, check `event.display === 'background'` to tell it apart.
-An interactive background event covers the time slots underneath it, clicks in its range go to the event:
+Set `withInteractiveBackgroundEvents` to send clicks to the background event instead of the slot beneath it. In `onEventClick`, check `event.display === 'background'`:
 
 <Demo data={ResourcesDayViewDemos.interactiveBackgroundEvents} />
 
@@ -87,16 +85,13 @@ Use `renderEvent` prop to replace the event element:
 
 ## Drag and drop
 
-Set `withEventsDragAndDrop` prop to allow dragging events between resources and time slots.
-`onEventDrop` receives `resourceId` of the target resource, use it to update the event's resource.
-To reject a drop, for example to prevent double booking, see [drop validation](/schedule/schedule/#drop-validation):
+Enable `withEventsDragAndDrop` to move events between resources. Use the target `resourceId` from `onEventDrop` when saving. See [drop validation](/schedule/schedule/#drop-validation) to prevent double booking:
 
 <Demo data={ResourcesDayViewDemos.dragDrop} />
 
 ## Drag interval
 
-Dragged events snap to `intervalMinutes` by default. Set `eventDragInterval` to use a different step,
-for example to move events in 15-minute increments on a grid with 30-minute slots:
+Set `eventDragInterval` to snap dragged events to a different interval than the grid:
 
 <Demo data={ResourcesDayViewDemos.eventDragInterval} />
 
@@ -121,8 +116,7 @@ To reject a resize, see [drop validation](/schedule/schedule/#drop-validation):
 
 ## Resize interval
 
-Resized events snap to `intervalMinutes` by default. Set `eventResizeInterval` to use a different step,
-for example to resize events in 15-minute increments on a grid with 30-minute slots:
+Set `eventResizeInterval` to resize in steps smaller or larger than a grid slot:
 
 <Demo data={ResourcesDayViewDemos.eventResizeInterval} />
 
@@ -148,16 +142,13 @@ Set `withCurrentTimeBubble={false}` to hide the time bubble:
 
 ## Current time indicator in a different timezone
 
-The indicator is positioned based on the user's local time, `@mantine/schedule` does not convert timezones.
-To display it in a different timezone, return the current time from `getCurrentTime` prop.
-The example below uses the [dayjs timezone plugin](https://day.js.org/docs/en/plugin/timezone):
+The indicator uses local time. For another timezone, supply `getCurrentTime`, for example with the [dayjs timezone plugin](https://day.js.org/docs/en/plugin/timezone):
 
 <Demo data={ResourcesDayViewDemos.timezone} />
 
 ## Event permissions
 
-Return `false` from `canDragEvent` and `canResizeEvent` to make an event not draggable or resizable.
-In the example below, locked events cannot be moved:
+Return `false` from `canDragEvent` to prevent moving an event. To prevent resizing it too, return `false` from `canResizeEvent`:
 
 <Demo data={ResourcesDayViewDemos.permissions} />
 

@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.SunburstChart);
 
 ## Usage
 
-`SunburstChart` is based on the [SunburstChart recharts component](https://recharts.github.io/en-US/api/SunburstChart).
-It displays hierarchical data as concentric rings.
-In this storage example, the inner ring shows folders and the outer ring shows their contents:
+[SunburstChart](https://recharts.github.io/en-US/api/SunburstChart) shows a hierarchy as rings, with child nodes outside their parents:
 
 <Demo data={SunburstChartDemos.usage} />
 
@@ -41,8 +39,7 @@ export const data = [
 
 ## Nested data
 
-Add another `children` array to show a deeper level.
-This example expands project folders to reveal how much space their dependencies use:
+Nest `children` to add another ring:
 
 <Demo data={SunburstChartDemos.nestedData} />
 
@@ -62,9 +59,7 @@ Set `legendProps={{ position: 'top' }}` to display it above the chart:
 
 ## Node color
 
-`color` accepts theme colors and any valid CSS color.
-Children inherit their parent's color unless they set their own, like `client-app` below.
-Top-level nodes without `color` use a default palette:
+Children inherit their parent’s `color` unless they specify their own. Top-level nodes use the default palette when no color is set:
 
 <Demo data={SunburstChartDemos.color} />
 
@@ -102,9 +97,7 @@ Without `endAngle`, the chart draws a full circle from `startAngle`:
 
 ## Labels
 
-Set `withLabels` to display value labels inside sectors.
-Labels that do not fit are hidden; increase `size` to give them more space.
-This example shows sales by category and product:
+Set `withLabels` to show values inside sectors. Labels that do not fit are hidden:
 
 <Demo data={SunburstChartDemos.withLabels} />
 

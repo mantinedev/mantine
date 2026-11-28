@@ -47,8 +47,7 @@ Set `redistribute` to borrow space from panels further away.
 
 ### Nearest
 
-`redistribute: 'nearest'` takes space from the nearest panel in the drag direction first,
-then from the next one. Drag the first handle to the right to see it:
+With `redistribute: 'nearest'`, each panel in the drag direction gives up space before the next:
 
 <Demo data={UseSplitterDemos.redistributeNearest} />
 
@@ -61,16 +60,13 @@ drag direction, respecting the minimum size of each panel:
 
 ### Custom function
 
-Pass a function to `redistribute` to decide how space is borrowed. It receives the current sizes,
-the handle index and the drag delta, and returns new sizes. This example borrows from the last
-panel when growing and from the first panel when shrinking:
+For custom redistribution, return new panel sizes from a function of the current sizes, handle index and drag delta:
 
 <Demo data={UseSplitterDemos.redistributeCustom} />
 
 ## Grip only handle
 
-The handle can be a small grip button instead of a full-height bar. In this example, only the
-grip is draggable:
+Apply the handle props to a grip button to make only the grip draggable:
 
 <Demo data={UseSplitterDemos.gripOnly} />
 

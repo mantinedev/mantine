@@ -17,8 +17,7 @@ import '@mantine/lightbox/styles.css';
 
 ## Usage
 
-`@mantine/lightbox` is a full-screen media lightbox built on [embla carousel](https://www.embla-carousel.com/).
-Click any image to open the lightbox:
+`Lightbox` displays images, videos and custom slides in a full-screen gallery:
 
 <Demo data={LightboxDemos.usage} />
 
@@ -66,9 +65,7 @@ const slides: LightboxSlideData[] = [
 
 ### Image loading
 
-By default, only the image of the active slide is loaded when the lightbox opens, other images
-and thumbnails are loaded lazily. Set `thumbSrc` to a smaller image if the originals are large.
-Set `loading: 'eager'` on a slide to preload it:
+Images and thumbnails load lazily. Use `thumbSrc` for a smaller thumbnail, or set `loading: 'eager'` on a slide to preload its image:
 
 ```tsx
 import type { LightboxSlideData } from '@mantine/lightbox';
@@ -81,9 +78,7 @@ const slides: LightboxSlideData[] = [
 
 ## Zoom
 
-Set `withZoom` to enable zoom on image slides. Click an image to zoom in, use the scroll wheel to adjust
-the zoom level and drag to pan. On mobile, double-tap to zoom and pinch to adjust.
-Use `zoomMaxScale` to change the maximum zoom scale, `3` by default:
+Set `withZoom` to enable zoom and pan on images. Touch users can double-tap or pinch. Use `zoomMaxScale` to limit magnification:
 
 <Demo data={LightboxDemos.zoom} />
 
@@ -135,9 +130,7 @@ Set `loop` to continue from the last slide to the first and back:
 
 ## Slide transition
 
-By default, slides change instantly. Set `withSlideTransition` to animate slide changes.
-Use `emblaOptions={{ duration: 40 }}` to change the animation speed, embla duration is not in
-milliseconds, values between 20 and 60 are recommended:
+Set `withSlideTransition` to animate slide changes. Adjust speed with `emblaOptions.duration` (typically 20–60, not milliseconds):
 
 <Demo data={LightboxDemos.transition} />
 
@@ -196,9 +189,7 @@ On mobile, swiping down closes the lightbox. Set `closeOnSwipeDown={false}` to d
 
 ## Click outside to close
 
-Set `closeOnClickOutside` to close the lightbox when an empty area is clicked.
-This includes the space around the slide and the toolbar, caption and thumbnails backgrounds.
-Clicks on images, videos, controls and caption text do not close it:
+Set `closeOnClickOutside` to dismiss the lightbox when users click empty space. Media, controls and caption text remain interactive:
 
 <Demo data={LightboxDemos.closeOnClickOutside} />
 
@@ -272,10 +263,7 @@ Custom slides do not have a default thumbnail, set `renderThumb` or `thumbSrc`:
 
 ## Custom toolbar
 
-Use `toolbarItems` prop to replace the default toolbar items, including the close button.
-Give each custom item a `label` that describes its action.
-It accepts an array of items or a function. The function receives slides and the current index,
-navigation and close handlers, thumbnails, fullscreen and zoom state with their toggles, and `labels`.
+`toolbarItems` replaces the whole toolbar, including its close button. Pass an array or a function of the current lightbox state. Give each item a descriptive `label`.
 
 Use the built-in toolbar item factories for common actions:
 

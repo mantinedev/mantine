@@ -61,8 +61,7 @@ function Demo() {
 
 ## Self-exclusion
 
-A message is not delivered back to the tab that sent it, `data` is never updated by your own `post` calls.
-To update the sending tab, change its local state in addition to calling `post`:
+A tab does not receive its own messages. Update local state as well as calling `post` if the sender should reflect the change:
 
 ```tsx
 import { useState } from 'react';

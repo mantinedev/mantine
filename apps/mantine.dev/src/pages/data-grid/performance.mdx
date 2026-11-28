@@ -6,14 +6,9 @@ export default Layout(MDX_DATA.DataGridPerformance);
 
 ## How rows render
 
-Body rows are memoized. A row re-renders only when its own data, selection, expansion
-or editing state changes. Changes that concern every row re-render all of them: a new
-`columns` array, column visibility, order and sizes, grouping and size changes.
+Updating one row’s data or selection does not rerender its neighbors. Changes to columns, grouping or grid size can affect every row.
 
-The browser adds its own cost on top of React. A `<table>` is laid out as a whole, so any
-change in one cell makes the browser re-layout all rows that are in the DOM. Virtualized rows
-are independent blocks and do not pay this cost. The number of rows in the DOM is what
-every interaction costs, keep it small.
+Large tables can be slow even when React updates a single cell: the browser may still need to lay out the entire table.
 
 ## Rows in the DOM
 
@@ -31,9 +26,7 @@ every interaction costs, keep it small.
 
 ## Stable options
 
-`useDataGrid` options and `DataGrid` props are compared by identity. A value created during
-render is new on every render, and the grid treats it as a change. Define these values outside
-the component or wrap them in `useMemo`/`useCallback`:
+Keep these values stable between renders. Define constants outside the component or use `useMemo` and `useCallback`:
 
 - `data` – a new array rebuilds the row model and re-renders every row, it also resets the page
   index, expanded rows and cell selection

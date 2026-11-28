@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.JsonViewer);
 
 ## Usage
 
-`JsonViewer` displays JSON data as a collapsible tree. Values are serialized the same way as with `JSON.stringify`,
-for example, `Date` is displayed as a string and `Map` as an empty object:
+`JsonViewer` displays values as a collapsible tree using `JSON.stringify` conventions. Dates appear as strings and maps as empty objects:
 
 <Demo data={JsonViewerDemos.usage} />
 

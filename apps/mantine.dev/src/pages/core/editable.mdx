@@ -35,8 +35,7 @@ The edit is committed on `Enter` or blur and cancelled on `Escape`:
 
 ## Select on focus
 
-By default, the input contents are selected when the field enters edit mode.
-Set `selectOnFocus={false}` to place the caret at the end of the value instead:
+Set `selectOnFocus={false}` to place the caret at the end instead of selecting the text:
 
 ```tsx
 import { Editable } from '@mantine/core';
@@ -178,9 +177,7 @@ in `onMouseDown`, otherwise blur commits the edit before the click is handled:
 
 ## Custom layout
 
-Pass compound components as children to change the layout. Triggers are displayed only in
-the relevant mode: the edit trigger in preview mode, the submit and cancel triggers in edit mode.
-Use `Editable.Textarea` instead of `Editable.Input` for multiline values:
+Use compound components for a custom layout, or `Editable.Textarea` for multiline input. Each trigger appears only in the mode where it applies:
 
 <Demo data={EditableDemos.triggers} />
 
@@ -217,9 +214,7 @@ function Demo() {
 
 ## Focus management
 
-When the edit is committed or cancelled with the keyboard or triggers, focus returns to the preview.
-Set `finalFocusRef` to move focus to a different element instead. Moving focus to a trigger inside
-`Editable` does not commit the edit:
+After a keyboard or trigger action, focus returns to the preview. Use `finalFocusRef` to choose another destination. Focusing an internal trigger does not commit the edit:
 
 ```tsx
 import { useRef } from 'react';

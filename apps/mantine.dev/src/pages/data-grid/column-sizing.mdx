@@ -21,10 +21,7 @@ To resize columns from your code, pass the table and grid element to `autosizeCo
 
 ## Resize mode
 
-With `columnResizeMode="onEnd"` (default), a guide line follows the handle and the column width changes only on release.
-This keeps dragging smooth in large grids because the browser does not repeatedly lay out the cells.
-
-Use `columnResizeMode="onChange"` for a live preview. Cells resize as you drag, which can feel slower when many rows are visible:
+By default, a guide follows the handle and the column resizes on release. Set `columnResizeMode="onChange"` to resize as you drag. Prefer the default for large grids:
 
 <Demo data={DataGridDemos.columnResizeMode} />
 
@@ -84,8 +81,7 @@ Use `textOverflow="wrap"` to wrap text that does not fit:
 
 ## Header groups
 
-Drag the **Name** group’s resize handle to resize both columns proportionally.
-Double-click the same handle to fit each column to its content:
+Resizing a group changes its columns proportionally. Double-click the group handle to fit each column to its content:
 
 <Demo data={DataGridDemos.resizeHeaderGroup} />
 

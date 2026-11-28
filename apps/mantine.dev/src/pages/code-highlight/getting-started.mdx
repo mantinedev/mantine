@@ -73,9 +73,7 @@ function App() {
 
 ## Lazy languages loading
 
-By default, shiki loads grammars of all languages passed to the highlighter upfront.
-To load grammars on demand, pass `resolveLanguage` option to `createShikiAdapter`.
-Its return value is passed to shiki `highlighter.loadLanguage`, code is displayed as plain text until the grammar is loaded:
+Pass `resolveLanguage` to `createShikiAdapter` to load grammars on demand. Code appears as plain text until its grammar loads:
 
 ```tsx
 import { createShikiAdapter } from '@mantine/code-highlight';
@@ -123,8 +121,7 @@ its code is displayed as plain text.
 
 ## Unavailable languages
 
-Code in a language that is not loaded is displayed as plain text, a warning is logged in development.
-To fix it, add the language to the `langs` option of the highlighter or load it with `resolveLanguage`.
+If you see a missing-language warning in development, add the language to `langs` or load it with `resolveLanguage`.
 
 ## Usage with highlight.js
 

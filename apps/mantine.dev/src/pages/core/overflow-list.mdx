@@ -10,9 +10,7 @@ export default Layout(MDX_DATA.OverflowList);
 
 ## Width
 
-The list fits items into the width it gets from its parent.
-Inside an absolutely positioned element, set a width on that element.
-Inside a flex row, set `flex={1}` on the list:
+Give the parent a width so the list knows how many items fit. In a flex row, set `flex={1}` on the list:
 
 ```tsx
 import { Badge, Button, Group, OverflowList } from '@mantine/core';

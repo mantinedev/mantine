@@ -12,9 +12,7 @@ export default Layout(MDX_DATA.BulletChart);
 
 ## Data format
 
-Each item in `ranges` sets the upper bound of a band with `value` and its `color`.
-The optional `label` names the band. It is read by screen readers and shown in the default tooltip.
-Visible labels always show the formatted range value.
+Each range sets a band’s upper bound and color. Its optional `label` appears in the tooltip and is read by screen readers. Visible labels show the formatted value:
 
 ```tsx
 const ranges = [

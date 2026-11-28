@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.MaskInput);
 
 ## Usage
 
-`MaskInput` is an input with a fixed format, for example a phone number or a credit card.
-The `mask` string defines the format, see [mask pattern syntax](#mask-pattern-syntax).
-The component is built on top of the [useMask](/hooks/use-mask) hook:
+Set `mask` to the format users should enter. See [mask pattern syntax](#mask-pattern-syntax):
 
 <Demo data={MaskInputDemos.usage} />
 
@@ -106,9 +104,7 @@ In uncontrolled mode, use the `resetRef` prop to get a function that clears the 
 
 ## With use-form
 
-`MaskInput` works with [use-form](/form/use-form) like any other input. The form receives
-the raw value without the mask, for example `1234567890` for `(123) 456-7890`.
-Values passed to `initialValues`, `form.setFieldValue` and `form.reset` must be raw values too:
+With [use-form](/form/use-form), initialize and update the field with the raw, unmasked value:
 
 <Demo data={MaskInputDemos.withUseForm} />
 

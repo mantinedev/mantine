@@ -12,9 +12,7 @@ export default Layout(MDX_DATA.WaffleChart);
 
 ## Total
 
-By default, the sum of all values fills the entire grid. Set `total` to a larger number to leave the remaining cells empty,
-for example, to display progress towards a goal. A `total` smaller than the sum of values is ignored.
-Use `emptyColor` to change the color of empty cells:
+Set `total` above the sum of the values to leave cells empty. Otherwise, the values fill the grid. Set `emptyColor` to color the empty cells:
 
 <Demo data={WaffleChartDemos.emptyColor} />
 

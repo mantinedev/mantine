@@ -201,12 +201,11 @@ export interface ExampleComponentProps extends ElementProps<'input', 'color' | '
 
 ## useProps hook
 
-`useProps` adds [default props](/theming/default-props) support. It accepts the component name,
-component level default props and component props. Props are merged in the following order:
+`useProps` merges [default props](/theming/default-props) in this order, from highest priority to lowest:
 
-1. Component props – highest priority
-2. Default props on theme – lower priority
-3. Default props defined on component level – used only if prop is not defined in previous steps
+1. Props passed to the component
+2. Theme defaults
+3. Component defaults
 
 Example of using `useProps`:
 

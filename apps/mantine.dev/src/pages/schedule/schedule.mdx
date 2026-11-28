@@ -53,9 +53,7 @@ Year view and the mobile layout do not support drag and drop:
 
 ## Create and update events
 
-Set `withDragSlotSelect` prop to allow selecting a range by dragging across time slots or day cells.
-`onSlotDragEnd` is called with the range start and end when the drag ends.
-Combine it with slot, day and event click callbacks to create and edit events:
+Set `withDragSlotSelect` to select a range across slots or days. `onSlotDragEnd` receives the start and end:
 
 <Demo data={ScheduleDemos.eventForm} />
 
@@ -184,10 +182,7 @@ regular events. Background events work in day, week and month views:
 
 ## Responsive layout
 
-Set `layout="responsive"` to switch between views based on the container width.
-Resize the container below to see the view change. On small screens, the month view is replaced
-with [MobileMonthView](/schedule/mobile-month-view). It takes `weekendDays` and `withWeekendDays`
-from `monthViewProps`, use `mobileMonthViewProps` to override them or to set other mobile-specific options:
+Set `layout="responsive"` to switch views by container width. [MobileMonthView](/schedule/mobile-month-view) inherits weekend settings from `monthViewProps`; override them with `mobileMonthViewProps`:
 
 <Demo data={ScheduleDemos.responsiveLayout} />
 

@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.DataGridCustomization);
 
 ## Frame
 
-By default, the grid has a border around the toolbar, the table and the footer.
-Use `radius` to change its border radius and `withTableBorder={false}` to remove the border.
-`borderColor` accepts a key of `theme.colors` or any valid CSS color:
+Use `radius` and `borderColor` to style the grid frame, or `withTableBorder={false}` to remove it:
 
 <Demo data={DataGridDemos.frame} />
 
@@ -70,32 +68,19 @@ Use `store.getControlSize()` for custom controls in cells. In the toolbar or sel
 
 ## Styles API
 
-Use `classNames` to style individual grid elements. This payroll report separates the total from individual salaries and emphasizes the final amount:
+Use `classNames` to style individual grid elements:
 
 <Demo data={DataGridDemos.stylesApi} />
 
 ## Compound components
 
-Use compound components to add a toolbar, a selection bar and a footer to the grid.
-The toolbar and the selection bar are displayed above the table, other children below it:
-
-- `DataGrid.Toolbar` – bar above the table
-- `DataGrid.GlobalFilter` – global search input
-- `DataGrid.ColumnVisibilityToggle` – column visibility menu button
-- `DataGrid.ExportButton` – export menu
-- `DataGrid.RowCount` – total or filtered row count
-- `DataGrid.SelectionBar` – bulk actions displayed while rows are selected
-- `DataGrid.Footer` – bar below the table with status text, page size select and pagination
-- `DataGrid.ColumnMenu` – column menu button for custom header cells
+The toolbar and selection bar appear above the table. Other children appear below it:
 
 <Demo data={DataGridDemos.compoundComponents} />
 
 ## Toolbar
 
-`DataGrid.Toolbar` without children renders the global filter, the column visibility toggle
-and the export button, each when its feature is enabled. Pass children to replace the default content,
-use a `div` with `flex: 1` as a spacer. `DataGrid.RowCount` displays the number of rows,
-for example `5 of 18 rows` when the data is filtered:
+An empty `DataGrid.Toolbar` shows controls for enabled features. Pass children to replace its contents:
 
 <Demo data={DataGridDemos.toolbarComposed} />
 
@@ -127,10 +112,7 @@ Set `floatingPosition="viewport"` to dock the actions at the bottom of the scree
 
 ## Column menu
 
-Set `withColumnMenu` on `DataGrid` to add a menu button to every data column header.
-Menu items depend on the features enabled for the column: sorting, reordering, pinning, hiding,
-grouping and resizing. Use `columnMenuItems` to add your own items and `meta.disableColumnMenu`
-to hide the menu of one column:
+Set `withColumnMenu` to show actions for each column’s enabled features. Add actions with `columnMenuItems`, or hide one column’s menu with `meta.disableColumnMenu`:
 
 <Demo data={DataGridDemos.columnMenu} />
 
@@ -246,7 +228,7 @@ The full list of keys is the `DataGridLabels` type, exported from the package to
 
 ## State persistence
 
-`useDataGridState` saves the fields in `persistedState` to `localStorage`. Sort a column or hide it, then reload the page to restore your preferences:
+Use `useDataGridState` to save the fields listed in `persistedState` to `localStorage`:
 
 <Demo data={DataGridDemos.statePersistence} />
 
@@ -259,9 +241,7 @@ Use `scrollAreaProps` to configure it, for example to keep the vertical scrollba
 
 ## TanStack passthrough
 
-Use `useDataGrid` options for built-in features such as multi-column sorting.
-Pass `tableOptions` when you need finer control over TanStack Table behavior.
-For example, keep a column in a multi-sort when the user cycles through its sort directions:
+Pass `tableOptions` to configure TanStack Table behavior beyond the built-in grid options:
 
 ```tsx
 const store = useDataGrid({

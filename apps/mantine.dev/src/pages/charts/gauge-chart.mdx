@@ -12,8 +12,7 @@ export default Layout(MDX_DATA.GaugeChart);
 
 ## Sections
 
-Use `sections` to split the arc into threshold bands. Each section ends at its `value`, the last section should end at `max`.
-With `sections`, the whole arc is colored, use the [target marker](#target-marker) to show where the value falls:
+Each section colors the arc up to its `value`. End the last section at `max` and add a [target marker](#target-marker) to show the current value:
 
 <Demo data={GaugeChartDemos.sectionsProp} />
 

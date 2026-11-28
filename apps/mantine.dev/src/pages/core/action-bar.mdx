@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.ActionBar);
 
 ## Usage
 
-`ActionBar` is a bottom bar with bulk actions that appears when items are selected.
-Use `ActionBar.Divider` to separate groups of actions and `ActionBar.CloseButton`
-to add a close button that calls `onClose`:
+Use `ActionBar` for actions that apply to the current selection:
 
 <Demo data={ActionBarDemos.usage} />
 
@@ -18,9 +16,7 @@ to add a close button that calls `onClose`:
 
 ## Placement
 
-By default, `ActionBar` is centered at the bottom of the screen. Change it with the `position` prop.
-For non-centered positions, set `styles={{ root: { marginInline: 0 } }}` to remove the auto centering.
-Use `affixProps` to pass props down to the underlying [Affix](/core/affix):
+Use `position` to move the bar from the bottom center. For off-center positions, also set `styles={{ root: { marginInline: 0 } }}`:
 
 <Demo data={ActionBarDemos.placement} />
 

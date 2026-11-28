@@ -6,16 +6,13 @@ export default Layout(MDX_DATA.Treemap);
 
 ## Usage
 
-`Treemap` is based on the [Treemap recharts component](https://recharts.github.io/en-US/api/Treemap).
-It displays data as rectangles with areas proportional to their values.
-This example shows which modules contribute most to a JavaScript bundle's size:
+[Treemap](https://recharts.github.io/en-US/api/Treemap) displays values as rectangles. Larger rectangles represent larger values:
 
 <Demo data={TreemapDemos.usage} />
 
 ## Nested data
 
-Each data item can have a `children` array.
-Here, modules are grouped by output chunk and inherit their chunk's color:
+Nest items in `children` to group them under a parent:
 
 <Demo data={TreemapDemos.nestedData} />
 

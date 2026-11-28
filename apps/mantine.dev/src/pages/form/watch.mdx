@@ -15,8 +15,7 @@ export default Layout(MDX_DATA.formWatch);
 
 ## form.useWatchValue
 
-`form.useWatchValue` returns the current value of a field and rerenders the component only when that field changes.
-Use it to render a part of the form based on a value:
+Use `form.useWatchValue(path)` to rerender when that field changes:
 
 <Demo data={FormDemos.watchValue} />
 

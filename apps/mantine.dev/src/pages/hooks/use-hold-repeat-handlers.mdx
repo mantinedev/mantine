@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.useHoldRepeatHandlers);
 
 ## Usage
 
-`use-hold-repeat-handlers` returns event handlers that add press-and-hold-to-repeat behavior to an element.
-It supports all [use-hold-repeat](/hooks/use-hold-repeat) options. Press and hold the buttons to change the value:
+Use these handlers to repeat an action while a control is held. They accept the options from [use-hold-repeat](/hooks/use-hold-repeat):
 
 <Demo data={UseHoldRepeatHandlersDemos.usage} />
 
@@ -98,9 +97,7 @@ function Demo() {
 }
 ```
 
-To handle several keys on one element, call the hook once per key and merge the handlers
-with [mergeEventHandlers](#combining-handler-bundles). Focus the input and hold <kbd>ArrowUp</kbd>
-or <kbd>ArrowDown</kbd> to change the value:
+For multiple keys on one element, call the hook once per key and [merge the handlers](#combining-handler-bundles):
 
 <Demo data={UseHoldRepeatHandlersDemos.events} />
 
@@ -164,8 +161,7 @@ function Demo() {
 
 ## Exported types
 
-`UseHoldRepeatEvent`, `UseHoldRepeatHandlersOptions` and `UseHoldRepeatHandlersReturnValue` types
-are exported from the `@mantine/hooks` package; you can import them in your application:
+Import the hook’s types from `@mantine/hooks`:
 
 ```tsx
 import type {

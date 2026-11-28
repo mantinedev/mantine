@@ -140,9 +140,7 @@ Background events cannot be clicked, dragged or resized by default:
 
 ## Interactive background events
 
-Set `withInteractiveBackgroundEvents` prop to make background events clickable. `onEventClick`
-is called with the background event, check `event.display === 'background'` to tell it apart.
-An interactive background event covers the day cells underneath it, clicks in its range go to the event:
+Set `withInteractiveBackgroundEvents` to send clicks to the event instead of the day beneath it. In `onEventClick`, check `event.display === 'background'`:
 
 <Demo data={MonthViewDemos.interactiveBackgroundEvents} />
 
@@ -168,9 +166,7 @@ Combine it with `labels` prop to translate all UI text:
 
 ## Create and update events
 
-Set `withDragSlotSelect` prop to allow selecting a date range by dragging across day cells.
-`onSlotDragEnd` is called with the range start and end when the drag ends.
-Combine it with `onDayClick` and `onEventClick` to create and edit events:
+Set `withDragSlotSelect` to select dates by dragging. `onSlotDragEnd` receives the start and end dates:
 
 <Demo data={MonthViewDemos.eventForm} />
 

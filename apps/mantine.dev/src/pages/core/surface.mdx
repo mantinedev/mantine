@@ -7,9 +7,7 @@ export default Layout(MDX_DATA.Surface);
 
 ## Usage
 
-`Surface` is a container with background, optional shadow, border and border-radius.
-Its background color depends on the depth level. `Surface` replaces the deprecated
-[Paper](/core/paper) component and supports the same props:
+`Surface` is a container whose background depends on its nesting depth:
 
 <Demo data={SurfaceDemos.usage} />
 
@@ -26,8 +24,7 @@ Its background color depends on the depth level. `Surface` replaces the deprecat
   ]}
 />
 
-In dark color scheme each level is one shade lighter than the previous one. In light color
-scheme all levels are white by default, switch to dark color scheme to see the demos on this page.
+By default, nested surfaces get lighter in dark mode. In light mode, all levels are white.
 
 ## Automatic depth
 
@@ -100,10 +97,7 @@ function Demo() {
 
 ## Customize surface colors
 
-Use the `surfaces` key of the theme to change surface colors for each color scheme.
-The change applies to all components that use these colors, not only to `Surface`.
-Note that `page` is also the background of the page, modals and dropdowns, see the
-[colors guide](/theming/colors) for all keys:
+Use `theme.surfaces` to set colors per scheme. The `page` color also applies to modals and dropdowns. See the [colors guide](/theming/colors) for all keys:
 
 ```tsx
 import { createTheme, MantineProvider } from '@mantine/core';

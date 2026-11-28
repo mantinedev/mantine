@@ -64,16 +64,13 @@ The callback receives `resourceId` of the target resource:
 
 ## Event resize
 
-Set `withEventResize` prop to allow changing event start and end by dragging its edges.
-In the time layout, week events cannot be resized across days.
-In month view and the week day-cell layout, resizing snaps to whole days and keeps the time of day:
+Set `withEventResize` to resize by dragging. Week events in the time layout cannot cross days. Month and day-cell layouts resize by whole days and preserve the time:
 
 <Demo data={ResourcesScheduleDemos.eventResize} />
 
 ## Drop validation
 
-Use validation props to reject a drop or resize before it is committed, see [drop validation](/schedule/schedule/#drop-validation).
-In resources views, overlap is checked against events of the target resource, its id is passed to the callbacks as `resourceId`:
+[Placement validation](/schedule/schedule/#drop-validation) checks overlaps against the target resource’s events. Callbacks receive its `resourceId`:
 
 <Demo data={ResourcesDayViewDemos.canDropEvent} />
 

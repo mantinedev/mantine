@@ -6,27 +6,20 @@ export default Layout(MDX_DATA.Menubar);
 
 ## Usage
 
-`Menubar` is a horizontal row of menu triggers (File, Edit, View), each opening a dropdown.
-It is built on top of [Menu](/core/menu): dropdown content is composed from `Menu.Item`,
-`Menu.Divider` and other `Menu` components:
+`Menubar` groups [Menu](/core/menu) dropdowns in a horizontal bar:
 
 <Demo data={MenubarDemos.usage} />
 
 ## How it differs from Menu
 
-`Menu` is one target that toggles one dropdown. `Menubar` coordinates multiple menus:
+Use [Menu](/core/menu) for one dropdown. `Menubar` coordinates several:
 
 - Only one menu is open at a time, moving to another target switches the open menu
 - The whole bar is a single tab stop, arrow keys move focus between targets
 
-If you need a single dropdown attached to one button, use [Menu](/core/menu) instead.
-
 ## Composition
 
-- `Menubar` – root element
-- `Menubar.Menu` – wraps a single menu, accepts the same props as `Menu`
-- `Menubar.Target` – top-level trigger button
-- `Menubar.Dropdown` – dropdown container, accepts the same children as `Menu.Dropdown`
+`Menubar.Menu` accepts `Menu` props, and its dropdown accepts the same children as `Menu.Dropdown`:
 
 ```tsx
 import { Menu, Menubar } from '@mantine/core';
@@ -64,8 +57,7 @@ navigation from wrapping around:
 
 ## Submenus
 
-Use `Menu.Sub` inside `Menubar.Dropdown` to create nested submenus, see
-[Menu submenus](/core/menu/#submenus). The usage demo above has a submenu in the File menu.
+Nest `Menu.Sub` inside `Menubar.Dropdown` to add a [submenu](/core/menu/#submenus).
 
 ## Checkbox and radio items
 
@@ -76,17 +68,13 @@ single-choice options. Clicking these items does not close the menu:
 
 ## Controlled
 
-Use `openIndex` and `onOpenChange` props to control which menu is open. `openIndex` is the
-index of the opened `Menubar.Menu` or `null` when all menus are closed. Use `defaultOpenIndex`
-to open a menu initially without controlling the state:
+Control the open menu by index, or use `null` to close all menus. For an initial menu, use `defaultOpenIndex`:
 
 <Demo data={MenubarDemos.controlled} />
 
 ## Controlling with useMenubar
 
-`Menubar` supports the [controller pattern](/guides/controllers). Use the `useMenubar` hook
-to manage `Menubar` state. When `controller` is set, the open index and `loop` props of
-`Menubar` are ignored, pass them to `useMenubar` instead:
+Use [`useMenubar` as a controller](/guides/controllers). Pass the open index and `loop` to the hook instead of the component:
 
 <Demo data={MenubarDemos.controller} />
 

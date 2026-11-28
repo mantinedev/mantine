@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.CompareSlider);
 
 ## Usage
 
-`CompareSlider` displays two layers in the same box with a draggable divider between them,
-for example to compare two versions of an image. The `before` layer is displayed on the left
-of the divider, the `after` layer on the right:
+Use `before` and `after` for the two layers separated by the draggable divider:
 
 <Demo data={CompareSliderDemos.usage} />
 
@@ -62,9 +60,7 @@ function Demo() {
 
 ## Container size
 
-`CompareSlider` takes the full width of its parent and has no intrinsic height. Set the height
-with `h` prop or an `aspect-ratio`. If the parent does not constrain the width, for example a flex
-container, set `w` or `maw` as well. Make both layers fill the box:
+Give the slider a height or an aspect ratio and make both layers fill it. Set `w` or `maw` if the parent does not constrain its width:
 
 ```tsx
 import { CompareSlider, Image } from '@mantine/core';
@@ -83,8 +79,7 @@ function Demo() {
 
 ## Transition
 
-Set `transition` to `true` or a duration in milliseconds to animate keyboard and controlled position changes.
-Dragging and `changePositionOnHover` move the divider immediately. Click the button to see the transition:
+Set `transition` to `true` or a duration in milliseconds to animate keyboard and controlled changes. Pointer movement stays immediate:
 
 <Demo data={CompareSliderDemos.transition} />
 

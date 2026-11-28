@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.useDebouncedEffect);
 
 ## Usage
 
-`use-debounced-effect` works like `useEffect`, but the effect runs only after its
-dependencies stop changing for the given `delay`. Use it for side effects that
-depend on rapidly changing values, for example fetching search results:
+`use-debounced-effect` waits until its dependencies stop changing for `delay` milliseconds before running the effect:
 
 <Demo data={UseDebouncedEffectDemos.usage} />
 

@@ -359,9 +359,7 @@ preventEventOverlap?:
   | ((stillEvent: ScheduleEventData, movingEvent: ScheduleEventData) => boolean);
 ```
 
-Pass a function to decide per pair of events, return `true` to forbid the overlap.
-`movingEvent` has the new `start` and `end` and, in resources views, the target `resourceId`.
-The function is called many times while dragging, it must be pure and cheap.
+Return `true` to forbid an overlap. `movingEvent` contains the proposed times and, in resource views, the target `resourceId`. Keep the check fast; it runs during dragging.
 
 ### canDropEvent / canResizeEventTo / canDropExternalEvent
 

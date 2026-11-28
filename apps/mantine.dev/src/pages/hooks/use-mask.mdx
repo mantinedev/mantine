@@ -13,17 +13,13 @@ value and the raw unmasked value. If you need a ready-made input, use [MaskInput
 
 ## Complete state and transform
 
-`isComplete` is `true` when all required slots are filled, use it to enable a submit button.
-`slotChar` sets the placeholder of empty slots, a multi-character string shows a hint for each slot.
-`transform` converts each character before validation, the example uppercases the input:
+Use `isComplete` to check required slots, `slotChar` for placeholder hints and `transform` to change a character before validation:
 
 <Demo data={UseMaskDemos.complete} />
 
 ## Dynamic mask
 
-Use the `modify` option to change the mask based on the current value.
-This example switches between standard and American Express card formats.
-`generatePattern` always uses the base `mask`:
+Use `modify` to choose a mask from the current value. `generatePattern` still uses the base mask:
 
 <Demo data={UseMaskDemos.dynamic} />
 
@@ -42,8 +38,7 @@ In this example, `\A` is a literal character, not an uppercase letter token:
 
 ## Regex array format
 
-If built-in tokens are not enough, pass an array of string literals and `RegExp` objects.
-In this example, the first digit of hours is restricted to `0-2` and the first digit of minutes to `0-5`:
+For custom character restrictions, pass an array of literals and regular expressions:
 
 <Demo data={UseMaskDemos.regex} />
 

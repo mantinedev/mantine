@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.Timer);
 
 ## Usage
 
-`Timer` is a stopwatch and countdown that can be started, paused, resumed, reset and restarted.
-It does not render playback buttons: add them with [Timer.Control](#custom-layout) or control
-the timer with [useTimer](#controlling-the-timer). Set `autoStart` to start the timer on mount:
+`Timer` counts up or down. Add your own playback controls, or set `autoStart` to start on mount:
 
 <Demo data={TimerDemos.usage} />
 
@@ -72,8 +70,7 @@ set with the `action` prop:
 
 ## useTimer hook
 
-`Timer` supports the [controller pattern](/guides/controllers) with the `useTimer` hook.
-It accepts the same options as `Timer` props and returns the timer state and actions:
+Use [`useTimer` as a controller](/guides/controllers) to read the timer state and call its actions:
 
 ```tsx
 import { useTimer } from '@mantine/core';
@@ -98,8 +95,7 @@ function Demo() {
 
 ## Controlling the timer
 
-Pass the controller created with `useTimer` to the `controller` prop.
-Timer options set on `Timer` are then ignored, pass them to `useTimer` instead:
+Pass timer options to `useTimer` instead of the component:
 
 <Demo data={TimerDemos.controller} />
 

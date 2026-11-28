@@ -151,10 +151,7 @@ Do not pass StyleX class names with the `attributes` prop, Mantine class names o
 
 ## Components CSS variables
 
-StyleX styles also override styles that Mantine applies based on component state. For example,
-if you set `backgroundColor` of a button, disabled buttons keep the same background color.
-To keep state styles, override component CSS variables instead. They are listed on the Styles API
-tab of each component page:
+To preserve disabled and other state styles, override the component’s CSS variables instead of setting properties like `backgroundColor` directly. Find the variables in its Styles API tab:
 
 ```tsx
 import * as stylex from '@stylexjs/stylex';

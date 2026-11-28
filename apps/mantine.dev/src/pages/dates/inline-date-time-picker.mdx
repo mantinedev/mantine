@@ -6,14 +6,11 @@ export default Layout(MDX_DATA.InlineDateTimePicker);
 
 ## DatePicker props
 
-`InlineDateTimePicker` supports most of the [DatePicker](/dates/date-picker/) props.
-Features that are not listed on this page are documented there.
+For shared calendar options, see [DatePicker](/dates/date-picker/).
 
 ## Usage
 
-`InlineDateTimePicker` renders a calendar with a time picker inline, without a dropdown.
-The value is applied when the submit button is pressed.
-Change the button label with the `submitButtonLabel` prop or the same [DatesProvider](/dates/getting-started/#datesprovider) setting, and pass other props with `submitButtonProps`:
+The picker applies the date and time on submit. Set `submitButtonLabel` here or in [DatesProvider](/dates/getting-started/#datesprovider) to change the button text:
 
 <Demo data={InlineDateTimePickerDemos.usage} />
 
@@ -36,9 +33,7 @@ Two time inputs are rendered side by side with a range summary below them:
 
 ## Controlling with useInlineDateTimePicker
 
-`InlineDateTimePicker` component supports the [controller pattern](/guides/controllers). Use the `useInlineDateTimePicker` hook to manage `InlineDateTimePicker` state.
-The controller does not own the selected value, keep using `value` and `onChange` for it.
-When the `controller` prop is set, the date, level and `defaultTimeValue` props of the component are ignored, pass them to `useInlineDateTimePicker` instead:
+Use [`useInlineDateTimePicker` as a controller](/guides/controllers). Pass the displayed date, level and `defaultTimeValue` to the hook. Keep the selected value on the component:
 
 <Demo data={InlineDateTimePickerDemos.controller} />
 

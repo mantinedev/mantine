@@ -20,8 +20,7 @@ Set `virtualize="rows"` to virtualize rows:
 When rows have a uniform height, use a fixed height so the grid can position them without measuring each one.
 Return `'auto'` from `getRowHeight` when content needs room to wrap.
 
-The grid can only measure a row after it renders. Until then, it uses an estimate to calculate the total scroll height.
-Set `estimateRowHeight` close to a typical row's height in pixels so the scrollbar changes less as you scroll:
+Set `estimateRowHeight` close to a typical row’s height in pixels. This keeps the scrollbar steadier as the grid measures new rows:
 
 ```tsx
 <DataGrid
@@ -56,16 +55,13 @@ Fine-tune virtual scroll behavior with the `virtualScrollConfig` prop:
 
 ## Infinite scroll
 
-Use the `onScrollToBottom` callback to load more data when the user scrolls near the bottom of the grid.
-It works with or without virtualization. Combine it with `loading` and `loadingVariant="bar"` to show
-progress without hiding the rows that are already loaded:
+Use `onScrollToBottom` to load more rows, with or without virtualization. Set `loadingVariant="bar"` to keep existing rows visible during loading:
 
 <Demo data={DataGridDemos.infiniteScroll} />
 
 ## Column virtualization
 
-Set `virtualize="columns"` to render only the columns near the horizontal viewport.
-Scroll across the grid to see all 100 weeks:
+Set `virtualize="columns"` to render only columns near the horizontal viewport:
 
 <Demo data={DataGridDemos.virtualColumns} />
 

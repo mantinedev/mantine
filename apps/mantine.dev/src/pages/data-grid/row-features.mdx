@@ -24,7 +24,7 @@ Pass `expanded` and `onExpandedChange` to `useDataGrid` to control expansion sta
 
 ## Conditional expansion
 
-Use `getRowCanExpand` to choose which rows can expand. Here, only active employees have an expand toggle:
+Use `getRowCanExpand` to choose which rows can expand:
 
 <Demo data={DataGridDemos.rowExpansionConditional} />
 
@@ -43,7 +43,7 @@ Numbers count data rows only and continue across pages:
 
 ## Row click and double-click
 
-Use `onRowClick` to show an employee’s contact details and `onRowDoubleClick` to edit their email:
+Use `onRowClick` and `onRowDoubleClick` for row actions:
 
 <Demo data={DataGridDemos.rowEvents} />
 
@@ -80,9 +80,7 @@ store.table.getSelectedCellRangesData(); // values as [region][row][column]
 
 ## List view
 
-Set `listView` on `DataGrid` to render rows as a list instead of a table, for example on narrow
-screens. `listView="cards"` (default) renders bordered cards, `listView="flat"` renders items
-divided by rules. Editing and row reorder are not available in list view:
+Use `listView` on narrow screens. Choose `"cards"` for bordered items or `"flat"` for separators. Editing and row reordering require table view:
 
 <Demo data={DataGridDemos.listView} />
 

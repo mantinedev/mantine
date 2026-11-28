@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.QuarterPicker);
 
 ## Usage
 
-`QuarterPicker` works the same way as [MonthPicker](/dates/month-picker/), but with quarters instead of months.
-The value is a date string in `YYYY-MM-DD` format that points to the first day of the selected quarter, for example `2026-04-01` for Q2 2026.
-Use `getQuarterStart` exported from `@mantine/dates` to get the first day of the quarter for any date:
+The value is the quarter’s first day in `YYYY-MM-DD` format, such as `2026-04-01` for Q2. Use `getQuarterStart` to find it from any date:
 
 <Demo data={QuarterPickerDemos.usage} />
 
@@ -41,9 +39,7 @@ Set `allowSingleDateInRange` to allow it:
 
 ## Presets
 
-Use the `presets` prop to add custom quarter presets. Presets are displayed next to the calendar.
-Any date inside the quarter can be used as a preset value.
-To use the dayjs `quarter` unit with TypeScript, extend dayjs with the [quarterOfYear plugin](https://day.js.org/docs/en/plugin/quarter-of-year) as shown in the demo:
+Any date in a quarter works as its preset value. To use dayjs’s `quarter` unit, enable the [quarterOfYear plugin](https://day.js.org/docs/en/plugin/quarter-of-year):
 
 <Demo data={QuarterPickerDemos.presets} />
 
@@ -60,9 +56,7 @@ Use the `defaultDate` prop to set the year that is displayed initially.
 
 ## Controlling with useCalendar
 
-`QuarterPicker` component supports the [controller pattern](/guides/controllers). Use the `useCalendar` hook to manage the displayed date and level.
-The controller does not own the selected value, keep using `value` and `onChange` for it.
-When the `controller` prop is set, the date and level props of the component are ignored, pass them to `useCalendar` instead:
+Use [`useCalendar` as a controller](/guides/controllers) for the displayed date and level. Keep the selected value on the picker:
 
 <Demo data={QuarterPickerDemos.controller} />
 
@@ -93,7 +87,7 @@ To disallow users from going to the decade level, set `maxLevel="year"`:
 
 ## Full width
 
-Set the `fullWidth` prop to make the quarter picker stretch to fill 100% of its parent container width:
+Set `fullWidth` to fill the parent container:
 
 <Demo data={QuarterPickerDemos.fullWidth} />
 

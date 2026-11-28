@@ -6,17 +6,13 @@ export default Layout(MDX_DATA.DataGridGrouping);
 
 ## Basic grouping
 
-Pass `grouping` with an array of column ids to `useDataGrid` to group rows by one or more columns.
-Each group is displayed as a group row with the grouped value and the number of rows in the group:
+Pass column ids in `grouping` to group rows by those columns:
 
 <Demo data={DataGridDemos.grouping} />
 
 ## Group rows
 
-A group row displays its label in the cell of the grouping column, for example
-`Department: Engineering (5)`. Columns with `aggregationFn` display their `aggregatedCell`.
-Click anywhere on a group row or press `Enter` / `Space` while it is focused to toggle the group.
-Set `withTintedGroupRows` on `DataGrid` to paint group rows with the striped color:
+Group rows show their row count and any `aggregatedCell` values. Click a group to expand it. Use `withTintedGroupRows` to distinguish group rows:
 
 <Demo data={DataGridDemos.groupingTinted} />
 
@@ -68,8 +64,7 @@ const columns = [
 
 ## Custom aggregation
 
-Use `constructAggregationFn` from TanStack Table to calculate a custom summary.
-This example shows total salary and employee count for each department and for the entire grid:
+Use TanStack Table’s `constructAggregationFn` to calculate a custom summary:
 
 <Demo data={DataGridDemos.customAggregation} />
 

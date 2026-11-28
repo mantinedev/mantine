@@ -24,7 +24,7 @@ Control the corresponding state, send it to your API when it changes, and pass t
 - **Grouping:** Enable `withGrouping` and return grouped rows from the API.
 - **Tree expansion:** Fetch children when `expanded` changes and expose them with `getSubRows`. Use `getRowCanExpand` to show the expand button before children are loaded.
 
-This example fetches a page when sorting, filters or pagination change. Set `loadingVariant="bar"` to keep the current rows visible while the next page loads:
+Use `loadingVariant="bar"` to keep the current rows visible while the next page loads:
 
 <Demo data={DataGridDemos.fullServerSide} />
 

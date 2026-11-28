@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.Persona);
 
 ## Usage
 
-`Persona` displays a person identity: an avatar, an optional presence badge and up to
-four text lines. Use it in people pickers, contact lists, comment authors and profile headers:
+`Persona` displays a person’s name, avatar and optional status:
 
 <Demo data={PersonaDemos.usage} />
 
@@ -125,9 +124,7 @@ function Demo() {
 
 ## Compound components
 
-For full control over the layout, use `Persona.Avatar`, `Persona.Presence` and `Persona.Text`
-compound components instead of the shorthand props. `level` prop of `Persona.Text` sets the
-line importance, `1` is the person name:
+Use compound components for a custom layout. `Persona.Text` uses `level={1}` for the person’s name:
 
 <Demo data={PersonaDemos.compound} />
 

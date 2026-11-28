@@ -39,8 +39,7 @@ Apply `delta` to a container's `scrollLeft` to create a drag-to-scroll interacti
 
 ## Touch support
 
-Mouse and touch are both supported. On touch devices, set `touch-action: none` on the
-draggable element so that the browser does not scroll instead:
+Set `touch-action: none` on the draggable element to prevent the browser from scrolling during touch drags:
 
 ```css
 .draggable {
@@ -140,8 +139,7 @@ function useDrag<T extends HTMLElement = any>(
 
 ## Exported types
 
-`UseDragState`, `UseDragOptions` and `UseDragReturnValue` types are exported from the `@mantine/hooks` package;
-you can import them in your application:
+Import the hook’s types from `@mantine/hooks`:
 
 ```tsx
 import type { UseDragState, UseDragOptions, UseDragReturnValue } from '@mantine/hooks';

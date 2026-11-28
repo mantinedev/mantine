@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.ComboboxPopover);
 
 ## Usage
 
-`ComboboxPopover` adds a dropdown with options to any element. It does not render an input,
-pass your own target to `ComboboxPopover.Target`. The target must be a single element
-or a component that accepts `ref`:
+Wrap a single target in `ComboboxPopover.Target`. Custom target components must accept a ref:
 
 <Demo data={ComboboxPopoverDemos.usage} />
 
@@ -82,7 +80,7 @@ Use `renderOption` prop to customize option rendering:
 
 ## Virtualized dropdown
 
-Use `virtualizer` to render only the visible options. Open the popover and search for an option by number:
+Use `virtualizer` to render only visible options:
 
 <Demo data={ComboboxPopoverDemos.virtualized} />
 

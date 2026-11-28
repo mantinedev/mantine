@@ -6,15 +6,13 @@ export default Layout(MDX_DATA.CandlestickChart);
 
 ## Usage
 
-`CandlestickChart` displays open, high, low and close (OHLC) values as candles.
-The candle body shows the open–close range, the thin line shows the high–low range:
+The candle body spans the opening and closing prices. The line spans the low and high:
 
 <Demo data={CandlestickChartDemos.usage} />
 
 ## Data
 
-Set `dataKey` to the property that is used for the x-axis. OHLC values are read from
-the `open`, `high`, `low` and `close` properties of each data item:
+Use `dataKey` for the x-axis. Supply `open`, `high`, `low` and `close` for each candle:
 
 ```tsx
 import { CandlestickChart } from '@mantine/charts';

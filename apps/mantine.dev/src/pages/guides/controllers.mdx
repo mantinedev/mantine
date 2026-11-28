@@ -6,22 +6,16 @@ export default Layout(MDX_DATA.Controllers);
 
 # Controllers and stores
 
-Some Mantine components can be driven with a hook. Call `use<Component>` in your component,
-get back an object with actions and queries, and pass it to the component with a prop. There are
-two kinds of these objects:
+Some components expose a hook for working with their state:
 
-- A controller is passed with the `controller` prop. It adds actions and queries to a component
-  that you use as is, for example `expandAll()` on `Accordion` or `next()` on `Stepper`.
-- A store is passed with the `store` prop. It is a building block for your own component,
-  for example `useSelect` lets you build a custom select on top of `Select`.
+- Use a **controller** to act on an existing component, such as expanding all items in an `Accordion`.
+- Use a **store** to build your own component on top of an existing one.
 
-Both are optional. Every component works without them with `value`, `defaultValue` and `onChange`
-props, see [Controlled vs Uncontrolled](/guides/controlled-vs-uncontrolled).
+Both are optional. You can still use [controlled or uncontrolled props](/guides/controlled-vs-uncontrolled).
 
 ## Controllers
 
-A controller owns the component state. Create it with the hook, pass the same state options
-that the component accepts as props, and pass the result to the `controller` prop:
+Pass state options to the hook and its result to the `controller` prop:
 
 ```tsx
 import { Accordion, Button, useAccordion } from '@mantine/core';
@@ -51,15 +45,11 @@ Use a controller when props are not enough:
   shortcut handler.
 - To read state that `onChange` does not report, for example `isExpanded(item)` or `getItems()`.
 
-Each component documents the actions and queries of its controller on its own page, see the
-[list of components](#components-with-controllers) below.
+See [components with controllers](#components-with-controllers) for available actions and queries.
 
 ## Stores
 
-A store is created with a `use<Component>` hook and passed to the `store` prop. Use it as a base
-for your own component with its own props and behavior. For example, `useSelect` reuses the value,
-search and dropdown handling of `Select` to build a select that offers to create an option from the
-search text:
+Use a store to build on a component’s behavior. For example, `useSelect` handles selection, search and dropdown state while you add an option to create a value:
 
 ```tsx
 import { Select, useSelect } from '@mantine/core';
@@ -105,19 +95,11 @@ const controller = useAccordion();
 <Accordion controller={controller} multiple defaultValue={['first']} />;
 ```
 
-The `controller` prop description in the props table of each component lists the props it
-replaces. Other props, for example `size`, `variant` and `classNames`, work the same way
-with and without a controller. The same rules apply to the `store` prop.
+Check the `controller` or `store` entry in the component’s props table to see which props move to the hook.
 
 ## Usage with forms
 
-`form.getInputProps('field')` from [@mantine/form](/form/use-form) returns value, change handler
-and other props for the component. How they combine with a controller depends on whether
-the controller owns the value.
-
-Most controllers do not own the value. For example, `@mantine/dates` controllers own the displayed
-date, level and dropdown state, while the selected value stays on the component. For these
-components, spread `form.getInputProps()` on the component and pass the controller next to it:
+If the component owns the selected value, spread [`form.getInputProps()`](/form/use-form) on the component. For example, `useDateInput` controls the calendar, but the selected date stays on `DateInput`:
 
 ```tsx
 import { DateInput, useDateInput } from '@mantine/dates';
@@ -133,26 +115,15 @@ function Demo() {
 }
 ```
 
-`usePinInput`, `useTimePicker` and `useMaskedDateInput` own the value, so `form.getInputProps()`
-cannot be spread on the component. Instead, create a wrapper component: it passes the props
-that the controller replaces to the hook and forwards the rest to the component:
+`usePinInput`, `useTimePicker` and `useMaskedDateInput` own the value. To use them with a form, create a wrapper:
 
-<Demo data={PinInputDemos.form} />
-
-The pattern has three rules:
-
-- Pass every prop that the `controller` prop replaces to the hook, not only `value`,
-  `defaultValue` and `onChange`. For example, `length` of `PinInput` and `format` of `TimePicker`
-  are ignored on the component once a controller is set.
+- Pass every option the controller owns to the hook, including options like `length` for `PinInput` or `format` for `TimePicker`.
 - Keep `error`, `onFocus` and `onBlur` on the component.
 - Pass `onChange` to the hook as is, so that `form.reset()` clears a partially entered value.
 
-Controller actions, for example `clear()` or `setValue()`, call `onChange` the same way as typing,
-so the form stays in sync.
+<Demo data={PinInputDemos.form} />
 
-Inside the wrapper you can use controller queries that the form cannot see.
-For example, the form treats an incomplete time as empty, while `controller.hasValue()` knows that
-the user has started typing:
+The form treats an incomplete time as empty. Inside the wrapper, use `controller.hasValue()` to tell whether the user has started typing:
 
 <Demo data={TimePickerDemos.form} />
 

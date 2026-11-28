@@ -17,25 +17,15 @@ export default Layout(meta);
 
 ## Why the click is lost
 
-When a form validates inputs on blur (`validateInputOnBlur` option of `use-form`), the first
-click on the submit button may do nothing. It happens when the focused input holds an invalid
-value and the button is below it:
+With `validateInputOnBlur`, clicking Submit can appear to do nothing when the focused input is invalid.
 
-- The browser fires the `click` event only when `mousedown` and `mouseup` happen on the same element.
-- `mousedown` on the button moves focus away from the input, the input fires `blur`.
-- Validation on blur renders an error message under the input. Everything below the input,
-  including the submit button, moves down.
-- `mouseup` happens on another element. The browser does not fire `click`, the form is not
-  submitted. The user has to click the button again.
+Pressing the button blurs the input. If its error message pushes the button down, the pointer is no longer over it on release. The browser never fires the click.
 
 The same happens on touch devices: the tap is converted to mouse events after the touch ends.
 
 ## Keep focus in the input while the button is pressed
 
-The recommended fix is to call `event.preventDefault()` in the `onMouseDown` handler of the
-submit button. The input keeps focus, does not blur and the layout does not change until
-the click is complete. Validation is not skipped: `form.onSubmit` validates all fields
-anyway and displays all errors.
+Call `event.preventDefault()` in the button’s `onMouseDown` handler to keep focus on the input until the click completes. `form.onSubmit` still validates every field.
 
 ```tsx
 <Button type="submit" onMouseDown={(event) => event.preventDefault()}>
@@ -48,12 +38,7 @@ to move to the button blurs the input before the button is activated.
 
 ## Focus the first invalid input after a failed submit
 
-Since the button does not take focus on press, move focus to the first input with an error
-in the second callback of `form.onSubmit`. It is a good practice for every form, see
-[how to focus the first input with error](/q/focus-first-input-with-error) for details.
-
-In the demo below, type an invalid email and click the submit button right away. The error
-is displayed after the first click, and the email input stays focused:
+Use the second `form.onSubmit` callback to [focus the first invalid input](/q/focus-first-input-with-error):
 
 <Demo data={SubmitClickValidateOnBlur} />
 

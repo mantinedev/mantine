@@ -44,7 +44,7 @@ function Demo() {
 
 ## Virtualized dropdown
 
-Use `virtualizer` to render only the visible tree rows. Expand or collapse a category to change which products appear:
+Use `virtualizer` to render only visible tree rows:
 
 <Demo data={TreeSelectDemos.virtualized} />
 
@@ -203,9 +203,7 @@ to listen to its changes:
 
 ## Dropdown position
 
-By default, the dropdown is displayed below the input if there is enough space, otherwise above it.
-Set `position` and `middlewares` props to change this behavior, they are passed down to
-the underlying [Popover](/core/popover). Example of a dropdown that is always displayed above the input:
+Set `position` through `comboboxProps`. Disable flipping to keep the dropdown above the input even when space is limited:
 
 <Demo data={TreeSelectDemos.dropdownPosition} />
 

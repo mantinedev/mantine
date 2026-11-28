@@ -6,16 +6,11 @@ export default Layout(MDX_DATA.Tour);
 
 ## Usage
 
-`Tour` is a step-by-step guide for application onboarding. It highlights target elements
-one by one and displays a tooltip with navigation controls next to each of them.
-`Tour.Step` components must be direct children of `Tour`.
+Use `Tour` to guide users through a series of highlighted elements. Each `Tour.Step` must be a direct child of `Tour`.
 
 <Demo data={TourDemos.usage} />
 
 ## Complex example
-
-A dashboard onboarding tour: it starts with a centered welcome step, scrolls to targets
-inside `ScrollArea` and changes `position` and `spotlightPadding` of individual steps.
 
 <Demo data={TourDemos.complex} />
 
@@ -95,9 +90,7 @@ use compound components. Compound components do not know your steps:
 
 ## Tooltip position
 
-Set `position` on `Tour.Step` to change the tooltip placement. If there is not enough
-space, the tooltip flips to the opposite side. Use `position="center"` to place the tooltip over
-the center of the target, for example, when the target is too large to fit the tooltip on any side.
+Set `position` on a step to place its tooltip. It flips if space is limited; use `"center"` to show it over the target.
 
 <Demo data={TourDemos.position} />
 

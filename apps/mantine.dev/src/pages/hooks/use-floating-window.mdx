@@ -24,8 +24,7 @@ Set `constrainToViewport` to keep the element inside the viewport. Without it, t
 
 ## Drag handle selector
 
-By default, the entire element is the drag target. Set `dragHandleSelector` to drag only by matching elements,
-and `excludeDragHandleSelector` to exclude elements inside the handle. In the example, the close button is excluded:
+Limit dragging to a handle with `dragHandleSelector`. Use `excludeDragHandleSelector` for controls inside the handle:
 
 <Demo data={UseFloatingWindowDemos.dragHandleSelector} />
 

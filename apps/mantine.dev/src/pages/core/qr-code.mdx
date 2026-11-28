@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.QRCode);
 
 ## Usage
 
-`QRCode` encodes a string into a QR code and renders it as an SVG. It has no external
-dependencies and works with server-side rendering:
+`QRCode` renders a string as an SVG QR code and supports server-side rendering:
 
 <Demo data={QRCodeDemos.usage} />
 
@@ -35,9 +34,7 @@ a denser code:
 
 ## Capacity
 
-A QR code holds from about 1270 bytes with `errorCorrectionLevel="H"` to about 2950 bytes
-with `"L"`. When the value is longer, `QRCode` renders an empty code. Use `encodeQR` to
-validate user input, it throws when the value does not fit:
+If the value exceeds the code’s capacity, `QRCode` renders an empty code. Validate user input with `encodeQR`, which throws if it does not fit:
 
 ```tsx
 import { encodeQR } from '@mantine/core';

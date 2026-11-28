@@ -6,18 +6,17 @@ export default Layout(MDX_DATA.Tilt);
 
 ## Usage
 
-`Tilt` rotates its content in 3D following the pointer. It is built on top of the
-[use-tilt](/hooks/use-tilt) hook, use the hook directly for full control over the transforms.
-Wrap any element with a defined size:
+Wrap an element with a defined size in `Tilt` to rotate it toward the pointer. For custom transforms, use [use-tilt](/hooks/use-tilt):
 
 <Demo data={TiltDemos.usage} />
+
+<br />
 
 <Demo data={TiltDemos.configurator} />
 
 ## Layers
 
-Use `Tilt.Layer` to build a depth effect. Each layer shifts towards the pointer,
-`depth` prop controls how far it shifts: layers with a higher `depth` appear closer to the viewer:
+Use `Tilt.Layer` to add depth. Higher `depth` values move farther toward the pointer:
 
 <Demo data={TiltDemos.layers} />
 

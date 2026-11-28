@@ -6,32 +6,23 @@ export default Layout(MDX_DATA.DataGridEditing);
 
 ## Overview
 
-Set `editingMode` in `useDataGrid` to `cell` or `row` to enable editing. Only one cell or row
-can be edited at a time. Cells of accessor columns are editable unless `meta.disableEditing` is set.
-Editing is not available in list view. See [keyboard navigation](/data-grid/accessibility#keyboard-navigation) for editing shortcuts.
+Set `editingMode` in `useDataGrid` to edit one cell or one row at a time. Only accessor columns are editable. Editing is unavailable in list view. See [editing shortcuts](/data-grid/accessibility#keyboard-navigation).
 
 ## Cell editing
 
-Set `editingMode: 'cell'` to edit one cell at a time. Double-click a cell to open its editor,
-or set `editTrigger: 'click'` to open it with a single click. Press `Enter` to save and `Escape` to cancel,
-the value is also saved when the editor loses focus. `onEditSave` is called with the updated row:
+In cell mode, double-click to edit or set `editTrigger: 'click'`. Leaving the cell saves it. `onEditSave` receives the updated row:
 
 <Demo data={DataGridDemos.cellEditing} />
 
 ## Row editing
 
-Set `editingMode: 'row'` to edit all editable cells of a row at once. Editing starts
-with a double-click on a cell or from an [actions column](#actions-column). `Enter` or a click
-outside the row saves it, `Escape` cancels editing:
+In row mode, double-click a cell or use an [actions column](#actions-column) to edit the row. Press Enter or click outside to save; Escape cancels:
 
 <Demo data={DataGridDemos.rowEditing} />
 
 ## Actions column
 
-Add a display column with `meta.type: 'actions'` to render row action buttons. In its cell,
-use `row.getIsEditing()` to switch between Edit and Save / Cancel buttons and call
-`row.startEditing()`, `row.saveEditing()` and `row.cancelEditing()` when they are clicked.
-Pass `size={store.getControlSize()}` to your buttons so they match the grid size:
+Use an actions column for Edit, Save and Cancel buttons. Match the grid’s button size with `store.getControlSize()`:
 
 <Demo data={DataGridDemos.actionsColumn} />
 
@@ -93,22 +84,19 @@ the new value is written to `newRow[column.id]`.
 Return a promise from `onEditSave` to keep the editor open while the save is pending.
 In custom editors, use `cell.row.getIsSaving()` to disable the input during the save.
 
-Double-click an email and press `Enter` to save. Try another employee’s email to see how `onEditSaveError` reports the error while the editor stays open:
+If `onEditSave` rejects, the editor stays open. Use `onEditSaveError` to explain why the change was rejected:
 
 <Demo data={DataGridDemos.asyncSaves} />
 
 ## Validation
 
-Add `meta.validate` to a column to validate the value before it is saved. The function receives
-the value and the row and returns an error message, or `null` if the value is valid.
-Press `Enter` to save a valid value. This example sets `cellEditOnBlur: 'cancel'` so clicking outside discards the edit, just like `Escape`:
+Return an error message from `meta.validate` to prevent saving, or `null` to accept the value. Set `cellEditOnBlur: 'cancel'` to discard changes on blur:
 
 <Demo data={DataGridDemos.cellValidation} />
 
 ## Cell status
 
-Use `getCellStatus` to highlight cells that are not being edited.
-In this example, empty emails are marked `invalid`. Edit an email and press `Enter` to mark it `dirty`, or restore its original value to clear the highlight:
+Use `getCellStatus` to mark invalid or changed cells even when their editors are closed:
 
 <Demo data={DataGridDemos.cellStatus} />
 
@@ -122,15 +110,13 @@ the following props:
 - `error` – validation error
 - `cell` – the cell being edited
 
-The department editor opens its dropdown immediately and saves when you pick an option.
-The salary column uses `NumberFormatter` and `NumberInput` to keep thousands separators visible while editing:
+A custom editor can save on selection or format a value while the user types:
 
 <Demo data={DataGridDemos.customEditComponent} />
 
 ## Disabling editing per column
 
-Set `meta.disableEditing: true` to make a column read-only. Utility, display and actions columns are always read-only.
-Double-click a name to edit it, then try the ID column:
+Set `meta.disableEditing: true` to make an accessor column read-only. Utility, display and actions columns are always read-only:
 
 <Demo data={DataGridDemos.disableEditing} />
 
@@ -164,6 +150,6 @@ If it cannot be saved, the new one is not opened.
 
 ## Modal editing
 
-Use `onRowDoubleClick` to open a form for the selected row. Double-click a row or choose **Edit** to change both names together:
+Use `onRowDoubleClick` to open a separate form for a row:
 
 <Demo data={DataGridDemos.modalEditing} />

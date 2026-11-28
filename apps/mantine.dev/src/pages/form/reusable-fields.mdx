@@ -121,9 +121,7 @@ function Demo() {
 
 ## Groups of fields
 
-A component that renders several fields accepts the form object.
-`UseFormReturnType<{ email: string }>` accepts any form with a top-level `email` string.
-To render fields under a path that differs between forms, type the path with `FormPath`:
+Pass the form object to components that render several fields. Use `FormPath` when the group’s path varies between forms:
 
 ```tsx
 import { TextInput } from '@mantine/core';

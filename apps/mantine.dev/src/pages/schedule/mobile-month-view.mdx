@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.MobileMonthView);
 
 ## Usage
 
-`MobileMonthView` displays a month grid with a list of events of the selected day below it,
-similar to calendar applications on iOS. It does not support drag and drop:
+`MobileMonthView` lists events for the selected day beneath the calendar. It does not support drag and drop:
 
 <Demo data={MobileMonthViewDemos.usage} />
 
@@ -25,10 +24,7 @@ Set `withOutsideDays` to display days of adjacent months:
 
 ## Hide weekend days
 
-Set `withWeekendDays={false}` to hide weekend days. The grid shrinks to the remaining
-columns and weeks without visible days are not rendered. The days that are considered
-weekend are controlled by the `weekendDays` prop (or [DatesProvider](/dates/getting-started/#datesprovider),
-`[0, 6]` by default).
+Set `withWeekendDays={false}` to hide weekends. Define weekend days locally or in [DatesProvider](/dates/getting-started/#datesprovider); the default is Saturday and Sunday.
 
 <Demo data={MobileMonthViewDemos.withoutWeekendDays} />
 
@@ -86,8 +82,7 @@ Combine it with `labels` prop to translate all UI text:
 
 ### Focus management
 
-Only one day is included in the tab order: the selected day, today or the first day of the month.
-Other days are reached with arrow keys, and the last focused day becomes the new tab stop.
+Tab enters the calendar on the selected day, today or the first of the month. Use arrow keys to move; Tab returns to the last focused day on re-entry.
 
 ### Keyboard interactions
 

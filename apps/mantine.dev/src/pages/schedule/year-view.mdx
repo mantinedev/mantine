@@ -24,8 +24,7 @@ Set `withWeekDays={false}` to hide the weekday names row in each month:
 
 ## Render day
 
-Use `renderDay` to replace the content of a day cell, for example with a count or a badge instead of dots.
-The function receives the date and all events of that day:
+`renderDay` receives the date and that day’s events. Return the content to show in the cell:
 
 <Demo data={YearViewDemos.renderDay} />
 

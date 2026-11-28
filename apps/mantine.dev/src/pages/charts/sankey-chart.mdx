@@ -6,16 +6,13 @@ export default Layout(MDX_DATA.SankeyChart);
 
 ## Usage
 
-`SankeyChart` is based on the [Sankey recharts component](https://recharts.github.io/en-US/api/Sankey).
-It visualizes flow between nodes where the width of each link is proportional to the flow value:
+[SankeyChart](https://recharts.github.io/en-US/api/Sankey) shows flows between nodes. Wider links represent larger flows:
 
 <Demo data={SankeyChartDemos.usage} />
 
 ## Data
 
-Pass an object with `nodes` and `links` arrays to the `data` prop.
-Each link references its source and target nodes by their zero-based index in the `nodes` array.
-Links must not form a cycle:
+Each link identifies its source and target by index in `nodes`, starting at zero. Links must not form a cycle:
 
 ```tsx
 import { SankeyChartData } from '@mantine/charts';

@@ -33,25 +33,19 @@ function Demo() {
 }
 ```
 
-Use `handleValidationFailure` to perform an action when the user tries to submit a form
-with invalid values, for example, to show a notification:
+Use `handleValidationFailure` to respond to an invalid submission:
 
 <Demo data={FormDemos.onSubmitErrors} />
 
 ## Focus the first invalid field
 
-`form.focusInput('path')` focuses an input or the first enabled control inside a group.
-Use it in `handleValidationFailure` to focus the first invalid field. `form.getInputNode('path')`
-still returns the element with `data-path` for DOM access. In a custom control, put
-`data-form-focus` on its preferred focusable child if it is not the first input:
+Call `form.focusInput` with the first invalid field’s path. For a custom group, mark the preferred focus target with `data-form-focus`:
 
 <Demo data={FormDemos.focusError} />
 
 ## Submitting state
 
-`form.submitting` is `true` while the promise returned from `handleSubmit` is pending.
-It is set back to `false` when the promise resolves or rejects. Use it to disable inputs
-and show a loading state on the submit button:
+`form.submitting` stays `true` until the promise returned by `handleSubmit` settles:
 
 <Demo data={FormDemos.submitting} />
 

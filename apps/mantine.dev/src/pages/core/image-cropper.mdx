@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.ImageCropper);
 
 ## Usage
 
-`ImageCropper` lets users pan, zoom, rotate and flip an image behind a fixed crop window.
-Drag the image to pan and use the mouse wheel to zoom:
+Pan and zoom an image behind a fixed crop window:
 
 <Demo data={ImageCropperDemos.usage} />
 
@@ -23,9 +22,7 @@ under the viewport.
 
 ## Aspect ratio
 
-Set `aspectRatio` to control the shape of the crop window, for example `1` for a square or
-`16 / 9` for a widescreen crop. When `aspectRatio` is not set, the crop window matches the viewport
-aspect ratio:
+Set `aspectRatio` to fix the crop window’s proportions. Otherwise it matches the viewport:
 
 <Demo data={ImageCropperDemos.aspectRatio} />
 
@@ -115,18 +112,14 @@ const blob = await controller.getCroppedImage({ type: 'image/jpeg', quality: 0.9
 const dataURL = await controller.getCroppedImage({ output: 'dataURL' });
 ```
 
-To export a remote image, set `crossOrigin="anonymous"` on `ImageCropper` and make sure the
-image host sends permissive CORS headers, otherwise the promise is rejected. Object URLs and
-data URLs, for example from a file input, do not need extra configuration.
+To export a remote image, set `crossOrigin="anonymous"` and enable CORS on the image host. Local object URLs and data URLs need no extra setup.
 
 With `cropShape="circle"`, the area outside the circle is transparent. Use `image/png` or
 `image/webp` type, with `image/jpeg` the corners are filled with an opaque color.
 
 ## Server-side cropping
 
-If you crop the image on the server, use `getCropData()` or the `onCropChange` callback instead
-of exporting the image on the client. Both provide the crop rectangle in pixels of the source image
-as `{ x, y, width, height, rotation }`, `onCropChange` also receives it in percentages:
+For server-side cropping, read source-image pixel coordinates with `getCropData()` or `onCropChange`. The callback also provides percentages:
 
 ```tsx
 import { ImageCropper } from '@mantine/core';
@@ -151,9 +144,7 @@ The rectangle is measured in the rotated image. Flip is not part of the crop dat
 
 ## Custom layout
 
-Use `ImageCropper.Viewport`, `ImageCropper.Image` and `ImageCropper.Controls` compound
-components to change the layout, for example to render the controls above the viewport.
-Pass children to `ImageCropper.Controls` to replace the default controls:
+Use compound components to arrange the viewport and controls. Pass children to `ImageCropper.Controls` to replace the default buttons:
 
 <Demo data={ImageCropperDemos.customLayout} />
 

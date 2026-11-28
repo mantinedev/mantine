@@ -25,9 +25,7 @@ Use the `constrainOffset` prop to set the offset from the viewport edges when co
 
 ## Drag handle selector
 
-By default, the whole window can be dragged. Set `dragHandleSelector` to drag the window
-only by the matching elements. Use `excludeDragHandleSelector` to exclude elements inside the
-handle, for example the close button:
+Use `dragHandleSelector` to limit where a drag can start. Exclude interactive elements inside the handle with `excludeDragHandleSelector`:
 
 <Demo data={FloatingWindowDemos.dragHandleSelector} />
 

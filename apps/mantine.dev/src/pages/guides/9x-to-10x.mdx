@@ -196,7 +196,7 @@ or in `DatesProvider` settings to change the label, and `submitButtonProps` to c
 
 ### Picker inputs open in a drawer on mobile
 
-Picker inputs and `DateTimePicker` now open a bottom drawer below `sm` and a popover at `sm` and above. In a drawer or modal, dismissing without submitting discards the selection. The first input in the demo always opens a drawer:
+Picker inputs and `DateTimePicker` now open a bottom drawer below `sm` and a popover at larger widths. Dismissing a drawer or modal discards an unsubmitted selection:
 
 <Demo data={DatePickerInputDemos.dropdownType} />
 
@@ -320,9 +320,7 @@ function App() {
 
 ## Changes for automated migration
 
-This part is written for coding agents. Each entry names the 9.x usage to search for and the
-replacement. Apply every entry that matches the codebase, run the type checker and tests
-afterwards, and report behavior changes from this list that cannot be resolved by a code change.
+Apply each matching change, then run the type checker and tests. Report any behavior change that needs the project owner’s decision.
 
 ### Stepper.Step step, state, allowStepClick and onClick props
 
@@ -906,7 +904,7 @@ const props = form.getInputProps('name');
 
 ### Form values are not cloned on every change
 
-Treat values read from `form.getValues()` or `form.values` as read-only. In 9.x, updating a nested field cloned the entire values object. In 10.x, unchanged branches are shared with previous values. Use `form.setFieldValue` instead of mutating a nested object.
+Treat `form.getValues()` and `form.values` as read-only: unchanged branches are now shared between updates. Use `form.setFieldValue` to change a nested value.
 
 ```tsx
 // 9.x: look for writes to objects returned by the form

@@ -5,9 +5,7 @@ export default Layout(MDX_DATA.useFormField);
 
 ## Usage
 
-`use-form-field` subscribes a custom input to a form field through its `onChange` handler.
-A state manager such as `useForm` attaches a field to the handler it passes down.
-The input then rerenders on its own when the field value changes, the component that owns the form does not.
+`use-form-field` lets a custom input subscribe through its `onChange` handler. When the field changes, only the input needs to rerender.
 
 Pass the `onChange` prop to the hook. When a field is attached, `field.subscribed` is `true`
 and the component must render `field.value`. Otherwise, keep using the `value` prop:
@@ -56,13 +54,9 @@ function attachField<Handler extends (...args: any[]) => any>(
 
 ## onExternalWrite
 
-Some components keep state that the value cannot express. A date input with a partially typed date
-reports `null` until the date is complete. When the store writes `null` again, the value does not
-change and the component cannot know that it has to clear the entry.
+A partially entered date and an empty date can both report `null`. The input still needs to clear its partial text when the form resets.
 
-`onExternalWrite` is called with the field value on every write made by the store, not by the component.
-It is also called when the component is bound to another field, for example after list items are reordered.
-Update only the internal state in the callback, do not call `onChange`:
+Use `onExternalWrite` to reset internal state when the store writes a value or the input switches fields. Do not call `onChange` from it:
 
 ```tsx
 import { useState } from 'react';
@@ -153,11 +147,7 @@ import type { UseFormFieldOptions, UseFormFieldReturnValue, FormField } from '@m
 
 ## Usage with @mantine/form
 
-[use-form](/form/use-form/) attaches a field to every `onChange` handler returned by `getInputProps`.
-A custom input that calls `use-form-field` rerenders alone when its field changes.
-Writes made with form methods, for example `form.setFieldValue` or `form.reset`, reach `onExternalWrite`.
-With `subscribe: false`, the form rerenders the component that called `useForm` instead,
-so the input receives a new `value` prop:
+Pass the `onChange` from [`form.getInputProps`](/form/use-form/) to the hook. Form methods such as `reset` trigger `onExternalWrite`. With `subscribe: false`, the input receives a new `value` prop instead:
 
 ```tsx
 import { useForm } from '@mantine/form';

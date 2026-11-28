@@ -6,9 +6,7 @@ export default Layout(MDX_DATA.DataGridTreeData);
 
 ## Basic tree data
 
-Pass `getSubRows` to `useDataGrid` to define how child rows are read from your data.
-The tree is rendered in the first visible data column: rows are indented, a chevron toggles
-rows that have children and guide lines connect the levels:
+Use `getSubRows` to read a row’s children. The first visible data column displays the tree:
 
 <Demo data={DataGridDemos.treeData} />
 
@@ -27,7 +25,7 @@ other inline content:
 
 ## Filtering through tree hierarchy
 
-Set `filterFromLeafRows` to keep the parents of matching rows. Expand the filtered tree to show matches and use `Highlight` to mark them in file names:
+Set `filterFromLeafRows` to keep ancestors of matching rows. Expand them to reveal the matches:
 
 <Demo data={DataGridDemos.treeDataFiltering} />
 
@@ -41,7 +39,7 @@ to count top-level rows only:
 ## Per-row expand control
 
 To load children on demand, see [server-side state](/data-grid/server-side#server-side-state).
-Use `getRowCanExpand` to control which folders can be opened. This example only allows top-level folders to expand:
+Use `getRowCanExpand` to control which rows can expand:
 
 <Demo data={DataGridDemos.treeDataExpandControl} />
 
