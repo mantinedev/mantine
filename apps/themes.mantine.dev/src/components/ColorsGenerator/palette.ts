@@ -111,7 +111,7 @@ const TEMPLATE_IDENTIFIERS = new Set([
   'createTheme',
   'MantineProvider',
   'virtualColor',
-  'MantineColorsTuple',
+  'colorsTuple',
 ]);
 
 function toIdentifier(name: string) {
@@ -124,7 +124,7 @@ function toIdentifier(name: string) {
 }
 
 function formatTuple(values: string[]) {
-  return `[\n${values.map((value) => `  '${value}'`).join(',\n')},\n]`;
+  return `colorsTuple([\n${values.map((value) => `  '${value}'`).join(',\n')},\n])`;
 }
 
 function formatShade(light: number, dark: number) {
@@ -146,9 +146,9 @@ export function getThemeCode({ name, light, dark }: ThemeCodeInput) {
   const key = /^[a-z][a-z0-9]*$/.test(name) ? name : `'${name}'`;
 
   if (!dark) {
-    return `import { createTheme, MantineProvider, type MantineColorsTuple } from '@mantine/core';
+    return `import { colorsTuple, createTheme, MantineProvider } from '@mantine/core';
 
-const ${variable}: MantineColorsTuple = ${formatTuple(light.values)};
+const ${variable} = ${formatTuple(light.values)};
 
 const theme = createTheme({
   colors: {
@@ -169,16 +169,11 @@ function Demo() {
 
   const names = getVirtualColorNames(name);
 
-  return `import {
-  createTheme,
-  MantineProvider,
-  virtualColor,
-  type MantineColorsTuple,
-} from '@mantine/core';
+  return `import { colorsTuple, createTheme, MantineProvider, virtualColor } from '@mantine/core';
 
-const ${variable}Light: MantineColorsTuple = ${formatTuple(light.values)};
+const ${variable}Light = ${formatTuple(light.values)};
 
-const ${variable}Dark: MantineColorsTuple = ${formatTuple(dark.values)};
+const ${variable}Dark = ${formatTuple(dark.values)};
 
 const theme = createTheme({
   colors: {

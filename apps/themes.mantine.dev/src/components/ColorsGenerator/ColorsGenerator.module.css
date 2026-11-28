@@ -193,13 +193,6 @@
   align-items: start;
 }
 
-.shade {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
 .swatch {
   position: relative;
   display: flex;
@@ -252,14 +245,6 @@
 .swatchSample {
   font-size: var(--mantine-font-size-md);
   font-weight: var(--mantine-font-weight-medium);
-}
-
-.shadeValue {
-  font-family: var(--mantine-font-family-monospace);
-  font-size: 10px;
-  line-height: 1.3;
-  text-align: center;
-  overflow-wrap: anywhere;
 }
 
 .info {

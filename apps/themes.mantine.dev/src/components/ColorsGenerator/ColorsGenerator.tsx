@@ -187,14 +187,14 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
     <div className={classes.contentInner}>
       <section className={classes.schemeShades}>
         <div>
-          <Text size="sm" className={classes.sectionLabel} mb="sm">
+          <Text component="h2" size="xl" className={classes.sectionLabel} mb="sm">
             {dark ? 'Light color scheme shades' : 'Shades'}
           </Text>
           <ShadesList palette={light} displayInfo={displayInfo} />
         </div>
         {dark && (
           <div>
-            <Text size="sm" className={classes.sectionLabel} mb="sm">
+            <Text component="h2" size="xl" className={classes.sectionLabel} mb="sm">
               Dark color scheme shades
             </Text>
             <ShadesList palette={dark} displayInfo={displayInfo} />
@@ -203,7 +203,7 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
       </section>
 
       <section>
-        <Text size="sm" className={classes.sectionLabel} mb="sm">
+        <Text component="h2" size="xl" className={classes.sectionLabel} mb="sm">
           Components preview
         </Text>
         <ComponentsPreview name={name} light={light} dark={dark} />

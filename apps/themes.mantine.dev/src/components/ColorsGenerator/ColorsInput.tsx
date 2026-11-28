@@ -101,7 +101,7 @@ export function OutputControls({
 
       <Switch
         label="Display colors info"
-        description="Shade index, text contrast and color value on every swatch"
+        description="Show the shade index and text contrast on each swatch"
         checked={displayInfo}
         onChange={(event) => onDisplayInfoChange(event.currentTarget.checked)}
         classNames={{ label: classes.label }}

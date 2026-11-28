@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { IconBraces } from '@tabler/icons-react';
 import { CodeHighlightTabs, type CodeHighlightTabsCode } from '@mantine/code-highlight';
 import { ScrollArea, Text } from '@mantine/core';
 import { getCodeFileIcon } from '@mantinex/dev-icons';
@@ -21,7 +22,12 @@ export function CodeOutput({ name, light, dark }: CodeOutputProps) {
   const files = useMemo<CodeHighlightTabsCode[]>(
     () => [
       { fileName: 'theme.ts', language: 'tsx', code: themeCode },
-      { fileName: 'colors.json', language: 'json', code: getColorsJson({ light, dark }) },
+      {
+        fileName: 'colors.json',
+        language: 'json',
+        icon: <IconBraces size={14} aria-hidden />,
+        code: getColorsJson({ light, dark }),
+      },
     ],
     [themeCode, light, dark]
   );
