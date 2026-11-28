@@ -10,13 +10,6 @@ export default Layout(MDX_DATA.Menubar);
 
 <Demo data={MenubarDemos.usage} />
 
-## How it differs from Menu
-
-Use [Menu](/core/menu) for one dropdown. `Menubar` coordinates several:
-
-- Only one menu is open at a time, moving to another target switches the open menu
-- The whole bar is a single tab stop, arrow keys move focus between targets
-
 ## Composition
 
 `Menubar.Menu` accepts `Menu` props, and its dropdown accepts the same children as `Menu.Dropdown`:
@@ -57,7 +50,9 @@ navigation from wrapping around:
 
 ## Submenus
 
-Nest `Menu.Sub` inside `Menubar.Dropdown` to add a [submenu](/core/menu/#submenus).
+Nest `Menu.Sub` inside `Menubar.Dropdown` to add a [submenu](/core/menu/#submenus):
+
+<Demo data={MenubarDemos.submenus} />
 
 ## Checkbox and radio items
 
@@ -74,7 +69,7 @@ Control the open menu by index, or use `null` to close all menus. For an initial
 
 ## Controlling with useMenubar
 
-Use [`useMenubar` as a controller](/guides/controllers). Pass the open index and `loop` to the hook instead of the component:
+Use `useMenubar` as a [controller](/guides/controllers). A button outside the bar can open a menu and focus its first item:
 
 <Demo data={MenubarDemos.controller} />
 
@@ -119,23 +114,22 @@ function Demo() {
 
 ## Position
 
-Set the `position` prop to change the [dropdown position](/core/menu/#dropdown-position)
-of all menus in the bar:
+Set `position` on `Menubar` to change the [dropdown position](/core/menu/#dropdown-position) for all menus.
+Set it on `Menubar.Menu` to override the position for one menu:
+
+<Demo data={MenubarDemos.position} />
+
+## Accessibility
+
+Set `aria-label` on `Menubar` to give the bar an accessible name:
 
 ```tsx
 import { Menubar } from '@mantine/core';
 
 function Demo() {
-  return (
-    <Menubar position="bottom-end">
-      {/* ...menus */}
-    </Menubar>
-  );
+  return <Menubar aria-label="Application menu">{/* ...menus */}</Menubar>;
 }
 ```
-
-To override settings of a single menu, pass `Menu` props to `Menubar.Menu`,
-for example `position` or `closeOnItemClick`.
 
 ## Keyboard interactions
 
@@ -153,19 +147,3 @@ When RTL direction is set, `ArrowLeft` and `ArrowRight` are swapped.
     { key: 'Tab', description: 'Move focus into or out of the menu bar (single tab stop)' },
   ]}
 />
-
-<StylesApiSelectors component="Menubar" />
-
-<Demo data={MenubarDemos.stylesApi} />
-
-## Accessibility
-
-Set `aria-label` on `Menubar` to give the bar an accessible name:
-
-```tsx
-import { Menubar } from '@mantine/core';
-
-function Demo() {
-  return <Menubar aria-label="Application menu">{/* ...menus */}</Menubar>;
-}
-```
