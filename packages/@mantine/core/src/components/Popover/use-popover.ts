@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 import {
   arrow,
   autoUpdate,
@@ -19,6 +19,7 @@ import { getNodeAncestors, getNodeChildren } from '@floating-ui/react/utils';
 import { useDidUpdate, useFocusReturn, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import { FloatingAxesOffsets, FloatingPosition, FloatingStrategy } from '../../utils/Floating';
 import { PopoverMiddlewares, PopoverWidth } from './Popover.types';
+import { PopoverGroupContext } from './PopoverGroup/PopoverGroup';
 
 function isEscapeInBranch(tree: FloatingTreeType, nodeId: string | undefined, event: Event) {
   const nodes = tree.nodesRef.current;
@@ -173,10 +174,24 @@ export function usePopover(options: UsePopoverOptions) {
     onChange: options.onChange,
   });
 
+  const group = use(PopoverGroupContext);
+  const closedByGroup = useRef(false);
+  useIsomorphicEffect(() => {
+    if (_opened) {
+      closedByGroup.current = false;
+      if (!options.disabled) {
+        return group?.register(() => {
+          closedByGroup.current = true;
+          setOpened(false);
+        });
+      }
+    }
+  }, [_opened, options.disabled, group, setOpened]);
+
   const previouslyOpened = useRef(_opened);
   const restoreFocus = useFocusReturn({
     opened: _opened,
-    shouldReturnFocus: options.returnFocus ?? false,
+    shouldReturnFocus: !!options.returnFocus && (_opened || !closedByGroup.current),
   });
 
   const measuredAfterShowRef = useRef(false);

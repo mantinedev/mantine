@@ -42,6 +42,7 @@ import {
   PopoverContextMenuProps,
 } from './PopoverContextMenu/PopoverContextMenu';
 import { PopoverDropdown, PopoverDropdownProps } from './PopoverDropdown/PopoverDropdown';
+import { PopoverGroup, PopoverGroupContext, PopoverGroupProps } from './PopoverGroup/PopoverGroup';
 import { PopoverScrollArea, PopoverScrollAreaProps } from './PopoverScrollArea/PopoverScrollArea';
 import { PopoverTarget, PopoverTargetProps } from './PopoverTarget/PopoverTarget';
 import { usePopover } from './use-popover';
@@ -460,7 +461,7 @@ function PopoverRoot(_props: PopoverProps) {
             : false,
       }}
     >
-      {children}
+      <PopoverGroupContext value={null}>{children}</PopoverGroupContext>
       {withOverlay && (
         <Transition
           transition="fade"
@@ -497,6 +498,7 @@ export function Popover(props: PopoverProps) {
 }
 
 Popover.Target = PopoverTarget;
+Popover.Group = PopoverGroup;
 Popover.Dropdown = PopoverDropdown;
 Popover.ContextMenu = PopoverContextMenu;
 Popover.ScrollArea = PopoverScrollArea;
@@ -522,6 +524,10 @@ export namespace Popover {
 
   export namespace Target {
     export type Props = PopoverTargetProps;
+  }
+
+  export namespace Group {
+    export type Props = PopoverGroupProps;
   }
 
   export namespace Dropdown {

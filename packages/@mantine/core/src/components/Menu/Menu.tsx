@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { use, useCallback, useRef, useState } from 'react';
 import { useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import {
   factory,
@@ -11,6 +11,7 @@ import {
 } from '../../core';
 import { useDelayedHover } from '../../utils/Floating';
 import { __PopoverProps, Popover, PopoverScrollArea, PopoverStylesNames } from '../Popover';
+import { PopoverGroupContext } from '../Popover/PopoverGroup/PopoverGroup';
 import { MenuContextProvider, MenuContextValue } from './Menu.context';
 import { MenuCheckboxGroup, MenuCheckboxGroupProps } from './MenuCheckboxGroup/MenuCheckboxGroup';
 import { MenuCheckboxItem, MenuCheckboxItemProps } from './MenuCheckboxItem/MenuCheckboxItem';
@@ -51,6 +52,7 @@ export type MenuFactory = Factory<{
   props: MenuProps;
   stylesNames: MenuStylesNames;
   staticComponents: {
+    Group: typeof Popover.Group;
     Item: typeof MenuItem;
     Label: typeof MenuLabel;
     Dropdown: typeof MenuDropdown;
@@ -106,10 +108,10 @@ export interface MenuProps extends __PopoverProps, StylesApiProps<MenuFactory> {
   /** Event trigger to open menu. Note: 'hover' is not keyboard accessible; prefer 'click-hover' for accessible hover menus @category behavior */
   trigger?: 'click' | 'hover' | 'click-hover';
 
-  /** Open delay in ms, applicable only to `trigger="hover"` variant @category behavior */
+  /** Open delay in ms for hover and click-hover triggers. Skipped while another menu in the group is open. @category behavior */
   openDelay?: number;
 
-  /** Close delay in ms, applicable only to `trigger="hover"` variant @category behavior */
+  /** Close delay in ms for hover and click-hover triggers @category behavior */
   closeDelay?: number;
 
   /** If set, the dropdown is closed on outside clicks @category behavior */
@@ -198,8 +200,10 @@ export const Menu = factory<MenuFactory>((_props) => {
     onChange,
   });
   const [openedViaClick, setOpenedViaClick] = useState(false);
+  const group = use(PopoverGroupContext);
 
   const close = () => {
+    clearTimeouts();
     setOpened(false);
     setOpenedViaClick(false);
     _opened && onClose?.();
@@ -214,7 +218,12 @@ export const Menu = factory<MenuFactory>((_props) => {
     _opened ? close() : open();
   };
 
-  const { openDropdown, closeDropdown } = useDelayedHover({ open, close, closeDelay, openDelay });
+  const { openDropdown, closeDropdown, clearTimeouts } = useDelayedHover({
+    open,
+    close,
+    closeDelay,
+    openDelay,
+  });
 
   const activeSubCloseRef = useRef<(() => void) | null>(null);
   const registerOpenSub = useCallback((closeFn: () => void) => {
@@ -299,7 +308,7 @@ export const Menu = factory<MenuFactory>((_props) => {
         setOpenedViaClick,
         closeOnItemClick,
         closeDropdown: trigger === 'click' ? close : closeDropdown,
-        openDropdown: trigger === 'click' ? open : openDropdown,
+        openDropdown: trigger === 'click' ? open : () => openDropdown(group?.hasOpenPopover()),
         closeDropdownImmediately: close,
         loop,
         trigger,
@@ -339,6 +348,7 @@ export const Menu = factory<MenuFactory>((_props) => {
 
 Menu.displayName = '@mantine/core/Menu';
 Menu.classes = classes;
+Menu.Group = Popover.Group;
 Menu.Item = MenuItem;
 Menu.Label = MenuLabel;
 Menu.Dropdown = MenuDropdown;
@@ -360,6 +370,10 @@ export namespace Menu {
   export type StylesNames = MenuStylesNames;
   export type Factory = MenuFactory;
   export type ContextValue = MenuContextValue;
+
+  export namespace Group {
+    export type Props = Popover.Group.Props;
+  }
 
   export namespace Item {
     export type Props = MenuItemProps;

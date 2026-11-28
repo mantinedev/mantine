@@ -19,6 +19,7 @@ import type { MenuSubTargetProps } from './MenuSubTarget/MenuSubTarget';
 import type { MenuTargetProps } from './MenuTarget/MenuTarget';
 
 export { Menu } from './Menu';
+export { PopoverGroup as MenuGroup, type PopoverGroupProps as MenuGroupProps } from '../Popover';
 export { MenuDivider } from './MenuDivider/MenuDivider';
 export { MenuItem } from './MenuItem/MenuItem';
 export { MenuLabel } from './MenuLabel/MenuLabel';

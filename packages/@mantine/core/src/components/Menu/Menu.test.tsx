@@ -109,6 +109,44 @@ describe('@mantine/core/Menu', () => {
     expectOpened();
   });
 
+  it('switches grouped menus immediately after the first hover delay, including click-opened menus', async () => {
+    jest.useFakeTimers();
+    const advance = (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+    try {
+      render(
+        <Menu.Group>
+          <TestContainer trigger="click-hover" openDelay={400} trapFocus={false} />
+          <TestContainer trigger="click-hover" openDelay={400} trapFocus={false} />
+        </Menu.Group>
+      );
+      const [first, second] = screen.getAllByRole('button', { name: 'test-target' });
+      fireEvent.mouseEnter(first);
+      await advance(399);
+      expectClosed();
+      await advance(1);
+      expectOpened();
+      fireEvent.click(first);
+      fireEvent.mouseLeave(first);
+      expect(first).toHaveAttribute('aria-expanded', 'true');
+      await act(async () => {
+        fireEvent.mouseEnter(second);
+      });
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      expect(second).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.mouseLeave(second);
+      fireEvent.mouseEnter(first);
+      await advance(399);
+      expectClosed();
+      await advance(1);
+      expect(first).toHaveAttribute('aria-expanded', 'true');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('closes menu on click outside', async () => {
     render(<TestContainer defaultOpened />);
     await userEvent.click(document.body);
