@@ -41,6 +41,7 @@ const outfit = Outfit({ subsets: ['latin'] });
 
 const excludeShell = [
   '/',
+  '/colors',
   '/combobox',
   '/combobox/[example]',
   '/app-shell',
@@ -82,7 +83,11 @@ export default function App({ Component, pageProps, router }: AppProps) {
       <GaScript />
       <DirectionProvider initialDirection="ltr" detectDirection={false}>
         <MantineEmotionProvider cache={emotionCache}>
-          <ThemeSettingsProvider theme={theme} neutral={router.pathname.startsWith('/app-shell/')}>
+          <ThemeSettingsProvider
+            theme={theme}
+            neutral={router.pathname.startsWith('/app-shell/')}
+            useDefaultTheme={router.pathname === '/colors'}
+          >
             <CodeHighlightAdapterProvider adapter={shikiAdapter}>
               <Search />
               <Notifications />

@@ -1,0 +1,179 @@
+.root {
+  --mantine-font-family: var(--mantine-font-family-monospace);
+  --mantine-font-family-headings: var(--mantine-font-family-monospace);
+
+  font-family: var(--mantine-font-family);
+  min-height: 100vh;
+  padding: clamp(16px, 3vw, 48px);
+  color: var(--mantine-color-text);
+  background-color: var(--mantine-color-body);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mantine-spacing-xl);
+  margin-top: var(--mantine-spacing-xl);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    display: block;
+  }
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--mantine-spacing-md);
+  background: var(--mantine-color-body);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    top: 0;
+    z-index: 1;
+    margin-bottom: var(--mantine-spacing-sm);
+    padding-block: var(--mantine-spacing-xs);
+  }
+}
+
+.navLinks {
+  display: flex;
+  flex-direction: column;
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    flex-direction: row;
+    width: max-content;
+  }
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: 6px var(--mantine-spacing-xs);
+  color: var(--mantine-color-bright);
+  text-decoration: none;
+  text-transform: capitalize;
+  border-radius: var(--mantine-radius-default);
+
+  &[aria-current='location'] {
+    background-color: var(--mantine-color-selected);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.navSwatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: var(--mantine-radius-md);
+}
+
+.section {
+  scroll-margin-block-start: var(--mantine-spacing-md);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    scroll-margin-block-start: 4rem;
+  }
+
+  & + & {
+    margin-top: var(--mantine-spacing-xl);
+    padding-top: var(--mantine-spacing-xl);
+    border-top: 1px solid var(--mantine-color-border-subtle);
+  }
+}
+
+.paletteName {
+  font-size: var(--mantine-h1-font-size);
+  text-transform: capitalize;
+  text-decoration: none;
+  color: inherit;
+}
+
+.shades {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.shade {
+  text-align: center;
+  font-size: var(--mantine-font-size-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.sample,
+.chip {
+  display: block;
+  border: 1px solid color-mix(in srgb, var(--mantine-color-text) 12%, transparent);
+  border-radius: var(--mantine-radius-md);
+}
+
+.sample {
+  height: 72px;
+  margin-bottom: 2px;
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    height: 40px;
+  }
+}
+
+.variant {
+  margin-top: var(--mantine-spacing-lg);
+}
+
+.variantName {
+  font-size: var(--mantine-font-size-xl);
+  text-transform: capitalize;
+}
+
+.variable {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  padding-block: var(--mantine-spacing-sm);
+}
+
+.variableText {
+  min-width: 0;
+}
+
+.chip {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+}
+
+.variableName,
+.value {
+  display: block;
+  position: relative;
+  max-width: 100%;
+  min-width: min(7ch, 100%);
+  font-family: inherit;
+
+  cursor: pointer;
+}
+
+.copied {
+  position: absolute;
+  inset: 0;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-bright);
+  text-align: start;
+}
+
+.variableName {
+  color: var(--mantine-color-bright);
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+
+.value {
+  margin-top: 4px;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

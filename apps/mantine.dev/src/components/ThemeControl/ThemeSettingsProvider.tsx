@@ -14,10 +14,16 @@ import {
 interface ThemeSettingsProviderProps {
   theme: MantineThemeOverride;
   neutral?: boolean;
+  useDefaultTheme?: boolean;
   children: React.ReactNode;
 }
 
-export function ThemeSettingsProvider({ theme, neutral, children }: ThemeSettingsProviderProps) {
+export function ThemeSettingsProvider({
+  theme,
+  neutral,
+  useDefaultTheme,
+  children,
+}: ThemeSettingsProviderProps) {
   const [storedSettings, setSettings] = useLocalStorage<
     Partial<ThemeSettings> & { darkTint?: NeutralTint }
   >({
@@ -63,7 +69,7 @@ export function ThemeSettingsProvider({ theme, neutral, children }: ThemeSetting
 
   return (
     <ThemeSettingsContext.Provider value={value}>
-      <MantineProvider theme={mergedTheme} defaultColorScheme="light">
+      <MantineProvider theme={useDefaultTheme ? undefined : mergedTheme} defaultColorScheme="light">
         <DemoColorProvider>{children}</DemoColorProvider>
       </MantineProvider>
     </ThemeSettingsContext.Provider>
