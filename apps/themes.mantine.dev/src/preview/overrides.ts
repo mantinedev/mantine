@@ -11,6 +11,7 @@ import {
   virtualColor,
 } from '@mantine/core';
 import { clamp } from '@mantine/hooks';
+import { getPresetCustomColor } from './color-presets';
 import { type GeneratedPalette, generatePalette, toHexColor } from './colors';
 import { type GoogleFont, resolveFontStack, SYSTEM_FONT, SYSTEM_MONO_FONT } from './fonts';
 import { NEUTRALS, resolveNeutral } from './neutrals';
@@ -324,9 +325,14 @@ export interface CustomPalette extends CustomColor, GeneratedPalette {
 }
 
 export function getCustomPalettes(
-  overrides: Pick<ThemeOverrides, 'customColors'>
+  overrides: Pick<ThemeOverrides, 'customColors' | 'primaryColor'>
 ): CustomPalette[] {
-  return (overrides.customColors ?? []).flatMap((color) => {
+  const customColors = overrides.customColors ?? [];
+  const preset = customColors.some((color) => color.name === overrides.primaryColor)
+    ? null
+    : getPresetCustomColor(overrides.primaryColor);
+
+  return [...customColors, ...(preset ? [preset] : [])].flatMap((color) => {
     const reserved =
       NEUTRAL_COLORS.includes(color.name) || Object.hasOwn(DEFAULT_THEME.colors, color.name);
     const palette = reserved ? null : generatePalette(color.value, color.light);

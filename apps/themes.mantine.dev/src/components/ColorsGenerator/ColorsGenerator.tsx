@@ -15,6 +15,7 @@ import {
 } from '@mantine/core';
 import { useClipboard, useHotkeys, useLocalStorage } from '@mantine/hooks';
 import {
+  type ColorPreset,
   DEFAULT_COLOR_OPTIONS,
   serializeThemeParams,
   suggestColorName,
@@ -22,7 +23,6 @@ import {
 } from '@/preview';
 import { AppHeader } from '../AppHeader';
 import { CodeOutput } from './CodeOutput';
-import type { ColorPreset } from './color-presets';
 import { ColorField } from './ColorField';
 import { ColorsInput, OutputControls } from './ColorsInput';
 import { ComponentsPreview } from './ComponentsPreview';
@@ -35,18 +35,18 @@ import classes from './ColorsGenerator.module.css';
 
 const EMPTY_NAMES = new Set<string>();
 
-function useSuggestedName(color: string) {
+export function useSuggestedName(color: string, takenNames: Set<string> = EMPTY_NAMES) {
   const [suggestion, setSuggestion] = useState<{ color: string; name: string } | null>(null);
 
   useEffect(() => {
     let active = true;
-    suggestColorName(color, EMPTY_NAMES).then(
+    suggestColorName(color, takenNames).then(
       (result) => active && result && setSuggestion({ color, name: result.name })
     );
     return () => {
       active = false;
     };
-  }, [color]);
+  }, [color, takenNames]);
 
   return suggestion?.name ?? DEFAULT_NAME;
 }
@@ -58,9 +58,23 @@ export interface GeneratorContentProps {
   name: string;
   /** `page` shows the name input, Copy URL and theme editor buttons and code output, `overlay` hides them */
   mode: 'page' | 'overlay';
+  /** Names that cannot be used for the color, the name input is displayed in `overlay` mode when set */
+  takenNames?: Set<string>;
+  /** Keeps the current color name when a preset is selected */
+  keepNameOnPreset?: boolean;
+  /** Called when the name typed in the name input becomes valid or invalid */
+  onNameValidChange?: (valid: boolean) => void;
 }
 
-export function GeneratorContent({ state, onChange, name, mode }: GeneratorContentProps) {
+export function GeneratorContent({
+  state,
+  onChange,
+  name,
+  mode,
+  takenNames,
+  keepNameOnPreset,
+  onNameValidChange,
+}: GeneratorContentProps) {
   const clipboard = useClipboard();
   const [displayInfo, setDisplayInfo] = useLocalStorage({
     key: 'colors-generator-display-info',
@@ -91,7 +105,7 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
     onChange({
       color: preset.color,
       darkColor: preset.darkColor ?? null,
-      ...(mode === 'page' && { name: null }),
+      ...(!keepNameOnPreset && { name: null }),
       virtual: Boolean(preset.dark),
       light: { ...DEFAULT_COLOR_OPTIONS, ...preset.light },
       dark: { ...DEFAULT_COLOR_OPTIONS, ...preset.dark },
@@ -108,7 +122,9 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
         name={name}
         nameOverride={state.name}
         onNameChange={(value) => onChange({ name: value })}
-        mode={mode}
+        withName={mode === 'page' || Boolean(takenNames)}
+        takenNames={takenNames}
+        onNameValidChange={onNameValidChange}
       />
       <Divider />
 

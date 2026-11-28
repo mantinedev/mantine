@@ -11,6 +11,7 @@ import {
 } from '@mantine/core';
 import { useEditorParams } from '@/hooks/use-editor-params';
 import {
+  getPresetCustomColor,
   type EditorMessage,
   getPresetUrl,
   isPreviewMessage,
@@ -81,7 +82,8 @@ export function PresetPreview({ onReady, onExport }: PresetPreviewProps) {
         if (
           overrides.primaryColor &&
           !message.info.swatches.some((swatch) => swatch.name === overrides.primaryColor) &&
-          !overrides.customColors?.some((color) => color.name === overrides.primaryColor)
+          !overrides.customColors?.some((color) => color.name === overrides.primaryColor) &&
+          !getPresetCustomColor(overrides.primaryColor)
         ) {
           setParams({ primaryColor: null });
         }

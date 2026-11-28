@@ -1,4 +1,5 @@
-import type { ColorOptions } from '@/preview';
+import { type ColorOptions, DEFAULT_COLOR_OPTIONS } from './color-options';
+import type { CustomColor } from './params';
 
 export interface ColorPreset {
   /** Matches the name suggested for `color` by `suggestColorName` */
@@ -65,3 +66,18 @@ export const COLOR_PRESETS: ColorPreset[] = [
   { name: 'blue-fjord', color: '#0e7490', light: { hueShift: 10 } },
   { name: 'wavy-navy', color: '#0369a1', light: { lightChroma: 20 } },
 ];
+
+export function getPresetCustomColor(name: string | null | undefined): CustomColor | null {
+  const preset = COLOR_PRESETS.find((item) => item.name === name);
+  if (!preset) {
+    return null;
+  }
+
+  return {
+    name: preset.name,
+    value: preset.color,
+    ...(preset.light && { light: { ...DEFAULT_COLOR_OPTIONS, ...preset.light } }),
+    ...(preset.dark && { dark: { ...DEFAULT_COLOR_OPTIONS, ...preset.dark } }),
+    ...(preset.darkColor && { darkValue: preset.darkColor }),
+  };
+}

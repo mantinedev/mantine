@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { differenceEuclidean } from 'culori';
-import colorNames from '../../preview/color-names.json';
-import { isVirtualBackingName } from '../../preview/params';
+import colorNames from './color-names.json';
 import { COLOR_PRESETS } from './color-presets';
+import { isVirtualBackingName } from './params';
 
 const distance = differenceEuclidean('oklab');
 

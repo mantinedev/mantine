@@ -3,8 +3,13 @@
 import { useMemo } from 'react';
 import { generateColors } from '@mantine/colors-generator';
 import { Text, UnstyledButton } from '@mantine/core';
-import { type ColorOptions, DEFAULT_COLOR_OPTIONS, toGenerateColorsOptions } from '@/preview';
-import { COLOR_PRESETS, type ColorPreset } from './color-presets';
+import {
+  COLOR_PRESETS,
+  type ColorOptions,
+  type ColorPreset,
+  DEFAULT_COLOR_OPTIONS,
+  toGenerateColorsOptions,
+} from '@/preview';
 import type { GeneratorState } from './params';
 import classes from './ColorsGenerator.module.css';
 

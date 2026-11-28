@@ -9,3 +9,4 @@ export * from './color-options';
 export * from './colors';
 export * from './neutrals';
 export * from './shadows';
+export * from './color-presets';

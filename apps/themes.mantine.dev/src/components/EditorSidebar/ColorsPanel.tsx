@@ -16,21 +16,19 @@ import {
   useComputedColorScheme,
 } from '@mantine/core';
 import {
+  COLOR_PRESETS,
   DEFAULT_COLOR,
-  generatePalette,
   getCustomNeutralKey,
   getCustomPalettes,
   getCustomPaletteShade,
   toHexColor,
-  type ColorOptions,
   type CustomColor,
   type Neutral,
   type PresetColorSwatch,
   type PresetThemeInfo,
   type ThemeOverrides,
 } from '@/preview';
-import { ColorEditor } from '../ColorEditor';
-import type { GeneratorResult } from '../ColorsGenerator';
+import { ColorsGeneratorModal } from '../ColorsGenerator';
 import { NeutralEditor } from '../NeutralEditor';
 import { type ThemeDraft, useThemeDraft } from '../ThemeEditor/ThemeDraft.context';
 import { Control, HexColorInput, Swatches, ValueSlider } from './controls';
@@ -150,16 +148,22 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
   const customColors = useMemo(() => overrides.customColors ?? [], [overrides.customColors]);
 
   const customPalettes = useMemo(
-    () => getCustomPalettes({ customColors: overrides.customColors }),
-    [overrides.customColors]
+    () =>
+      getCustomPalettes({
+        customColors: overrides.customColors,
+        primaryColor: overrides.primaryColor,
+      }),
+    [overrides.customColors, overrides.primaryColor]
   );
 
-  const customSwatches: PresetColorSwatch[] = customPalettes.map((palette) => ({
-    name: palette.name,
-    value: palette.shades[palette.baseColorIndex],
-    shades: palette.shades,
-    custom: true,
-  }));
+  const customSwatches: PresetColorSwatch[] = customPalettes
+    .filter((palette) => customColors.some((color) => color.name === palette.name))
+    .map((palette) => ({
+      name: palette.name,
+      value: palette.shades[palette.baseColorIndex],
+      shades: palette.shades,
+      custom: true,
+    }));
 
   const presetSwatches =
     info?.swatches.filter(
@@ -195,18 +199,21 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
   const selectPrimary = (name: string) =>
     setParams({ primaryColor: name === info?.primaryColor ? null : name });
 
+  const themeColorNames = new Set([
+    ...RESERVED_NAMES,
+    ...LIBRARY_SWATCHES.map((swatch) => swatch.name),
+    ...(info?.swatches.map((swatch) => swatch.name) ?? []),
+  ]);
+  const generatorSwatches: PresetColorSwatch[] = COLOR_PRESETS.filter(
+    (preset) => !themeColorNames.has(preset.name)
+  ).map((preset) => ({ name: preset.name, value: preset.color, shades: [], custom: true }));
+
   const selectPresetPrimary = (name: string) =>
     setParams({
       primaryColor: name === info?.primaryColor ? null : name,
       primaryShadeLight: null,
       primaryShadeDark: null,
     });
-
-  const getPalette = useCallback(
-    (value: string, options?: ColorOptions | null) =>
-      generatePalette(value, options)?.shades ?? null,
-    []
-  );
 
   const openModal = (state: NonNullable<ModalState>) => {
     clearDraft();
@@ -217,30 +224,6 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
     setDraft(null);
     setModalOpened(false);
   };
-
-  const editedColor = modal?.type === 'edit' ? modal.color.name : null;
-  const currentPrimary = overrides.primaryColor;
-  const handleColorValue = useCallback(
-    (draft: GeneratorResult) => {
-      if (!modalOpened) {
-        return;
-      }
-
-      const name = editedColor ?? DRAFT_COLOR;
-      showDraft({
-        customColors:
-          editedColor === null
-            ? [...customColors, { name, ...draft }]
-            : customColors.map((color) => (color.name === name ? { name, ...draft } : color)),
-        ...(currentPrimary !== name && {
-          primaryColor: name,
-          primaryShadeLight: null,
-          primaryShadeDark: null,
-        }),
-      });
-    },
-    [currentPrimary, customColors, editedColor, modalOpened, showDraft]
-  );
 
   const submitColor = ({ name, ...value }: CustomColor) => {
     if (modal?.type === 'edit') {
@@ -305,8 +288,16 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
           <Swatches swatches={LIBRARY_SWATCHES} value={primaryColor} onChange={selectPrimary} />
         </Control>
 
+        <Control label="Preset colors">
+          <Swatches
+            swatches={generatorSwatches}
+            value={primaryColor}
+            onChange={selectPresetPrimary}
+          />
+        </Control>
+
         {presetSwatches.length > 0 && (
-          <Control label="Preset colors">
+          <Control label="Theme colors">
             <Swatches
               swatches={presetSwatches}
               value={primaryColor}
@@ -415,21 +406,13 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
           onChange={(disabledOpacity) => setParams({ disabledOpacity })}
         />
       </SidebarSection>
-      <ColorEditor
+      <ColorsGeneratorModal
         opened={modalOpened}
         title={modal?.type === 'edit' ? `Edit ${modal.color.name}` : 'Add color'}
         submitLabel={modal?.type === 'edit' ? 'Save color' : 'Add color'}
-        initialValue={modal?.type === 'edit' ? modal.color.value : DEFAULT_COLOR}
+        initial={modal?.type === 'edit' ? modal.color : { value: DEFAULT_COLOR }}
         initialName={modal?.type === 'edit' ? modal.color.name : undefined}
-        initialOptions={
-          modal?.type === 'edit'
-            ? { light: modal.color.light, dark: modal.color.dark, darkValue: modal.color.darkValue }
-            : undefined
-        }
-        withName
         takenNames={takenNames}
-        getShades={getPalette}
-        onValueChange={handleColorValue}
         onSubmit={submitColor}
         onClose={closeModal}
         onExitTransitionEnd={() => setModal(null)}

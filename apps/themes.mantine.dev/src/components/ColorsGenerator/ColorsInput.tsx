@@ -13,7 +13,9 @@ interface ColorsInputProps {
   name: string;
   nameOverride: string | null;
   onNameChange: (value: string | null) => void;
-  mode: 'page' | 'overlay';
+  withName: boolean;
+  takenNames?: Set<string>;
+  onNameValidChange?: (valid: boolean) => void;
 }
 
 export function ColorsInput({
@@ -22,7 +24,9 @@ export function ColorsInput({
   name,
   nameOverride,
   onNameChange,
-  mode,
+  withName,
+  takenNames,
+  onNameValidChange,
 }: ColorsInputProps) {
   const [nameDraft, setNameDraft] = useState(name);
 
@@ -37,7 +41,14 @@ export function ColorsInput({
         ? 'Use lowercase letters, numbers and dashes, starting with a letter'
         : isVirtualBackingName(nameDraft)
           ? 'Names ending with -light or -dark are reserved for dark color scheme shades'
-          : null;
+          : takenNames?.has(nameDraft)
+            ? 'This name is already used by another theme color'
+            : null;
+  const nameValid = nameError === null;
+
+  useEffect(() => {
+    onNameValidChange?.(nameValid);
+  }, [nameValid, onNameValidChange]);
 
   return (
     <div className={classes.column}>
@@ -48,7 +59,7 @@ export function ColorsInput({
         onChange={onColorChange}
       />
 
-      {mode === 'page' && (
+      {withName && (
         <TextInput
           label="Color name"
           description="Key of the color in theme.colors, used in color props and CSS variables"
@@ -59,7 +70,7 @@ export function ColorsInput({
             setNameDraft(next);
             if (next === '') {
               onNameChange(null);
-            } else if (isColorName(next) && !isVirtualBackingName(next)) {
+            } else if (isColorName(next) && !isVirtualBackingName(next) && !takenNames?.has(next)) {
               onNameChange(next);
             }
           }}
