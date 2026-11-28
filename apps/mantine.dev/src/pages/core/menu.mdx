@@ -10,15 +10,9 @@ export default Layout(MDX_DATA.Menu);
 
 ## Filled variant
 
-Set `variant="filled"` to highlight hovered and keyboard-active items with the primary color
-background. Items with `color` prop use their own color for the highlight:
-
 <Demo data={MenuDemos.filled} />
 
 ## Item description
-
-Use `description` prop to display a secondary line of text below the `Menu.Item` label.
-Description is not used for type-ahead navigation, only the label is matched:
 
 <Demo data={MenuDemos.description} />
 
@@ -26,131 +20,81 @@ Description is not used for type-ahead navigation, only the label is matched:
 
 <Demo data={MenuDemos.sub} demoProps={{ defaultExpanded: false }} />
 
-Use `safeAreaPolygon` to keep a submenu open while the cursor moves from the target toward the dropdown.
-Pass an object to adjust [Floating UI `safePolygon`](https://floating-ui.com/docs/useHover#safepolygon) options, for example when `offset` creates a larger gap between the target and dropdown.
+Use `safeAreaPolygon` to keep the submenu open as the pointer crosses the gap between its target and dropdown:
 
 <Demo data={MenuDemos.subSafeAreaPolygon} demoProps={{ defaultExpanded: false }} />
 
 ## Search
 
-`Menu.Search` renders a search input inside the dropdown. Focus stays on the input while
-`ArrowUp`/`ArrowDown` move a highlight through items, and `Enter` triggers the highlighted item.
-Filtering is controlled by the user – pass `value` and `onChange` and filter `Menu.Item` children
-based on the query. By default, the search value is cleared automatically after the menu close
-transition completes – disable with `clearSearchOnClose={false}` if you want to preserve the query
-between openings.
+`Menu.Search` captures the query. Use it to filter the items you render:
 
 <Demo data={MenuDemos.search} />
 
-The same approach works with submenus. To keep a parent visible when a nested item matches,
-include the parent in the filtered tree if any of its descendants match the query:
+When filtering submenus, keep the parent if any descendant matches:
 
 <Demo data={MenuDemos.searchNested} demoProps={{ defaultExpanded: false }} />
 
-## Async data
+## Empty state
 
-`Menu.Empty` displays a message when the menu has no items. Keyboard navigation skips it.
-Use it for empty search results or a menu with nothing to show yet:
+Use `Menu.Empty` for a message that keyboard navigation skips:
 
 <Demo data={MenuDemos.emptyState} />
 
-To load items when the menu opens, render `Menu.Empty` with a loader until the data arrives:
+## Async data
+
+Fetch items in `onOpen` and show a loader in `Menu.Empty` while waiting:
 
 <Demo data={MenuDemos.asyncLoading} demoProps={{ defaultExpanded: false }} />
 
-The same works in submenus. Use `onChange` of `Menu.Sub` to load items when the submenu opens:
+For a submenu, start loading when `Menu.Sub` calls `onChange` with `true`:
 
 <Demo data={MenuDemos.asyncSub} demoProps={{ defaultExpanded: false }} />
 
-`Menu.LoadMore` is an item placed after the last item. It calls `onLoadMore` when it is
-scrolled into view, focused with the keyboard or clicked. Set `loading` while the next page
-is fetched: the item shows a loader and keyboard navigation skips it. Stop rendering it when
-there are no more items to load. Wrap long lists in `Menu.ScrollArea` to limit the dropdown height.
+`Menu.LoadMore` calls `onLoadMore` when it scrolls into view, receives keyboard focus or is clicked. Render it only while more items are available:
 
 <Demo data={MenuDemos.loadMore} demoProps={{ defaultExpanded: false }} />
 
 ## Virtualization
 
-Use a virtualizer such as [@tanstack/react-virtual](https://tanstack.com/virtual/latest) to render
-only the visible part of a long list. Pass `viewportRef` of `Menu.ScrollArea` to the virtualizer
-as its scroll element. Keyboard navigation and type-ahead only see rendered items, so handle
-`Home`, `End` and looping from the first and last item yourself with `scrollToIndex`:
+Use the `Menu.ScrollArea` viewport as the scroll element for [@tanstack/react-virtual](https://tanstack.com/virtual/latest). Keyboard navigation only sees rendered items. To jump to the first or last item, scroll it into view before focusing it:
 
 <Demo data={MenuDemos.virtualized} demoProps={{ defaultExpanded: false }} />
 
 ## Checkbox items
 
-`Menu.CheckboxItem` renders a menu item with a check indicator. It works like a regular
-[Checkbox](/core/checkbox/) – manage state with `checked`/`onChange` or use `defaultChecked`
-for an uncontrolled value. By default, clicking a checkbox item does not close the menu;
-set `closeMenuOnClick` on the item (or `closeOnItemClick={false}` on the `Menu`)
-to override:
-
 <Demo data={MenuDemos.checkboxItem} />
 
 ## Checkbox group
 
-Wrap `Menu.CheckboxItem` components in `Menu.CheckboxGroup` to manage multi-select state with a
-single `value: string[]` / `onChange` pair (or `defaultValue` for uncontrolled). Each item needs
-a `value`. Clicking an item toggles its value in the group.
-
-`Menu.CheckboxItem` can still be used standalone (without a group) with its own `checked` /
-`defaultChecked` / `onChange` props. Item-level `checked` and `onChange` also override the group
-when both are present.
+Give each checkbox item a `value`. `Menu.CheckboxGroup` tracks the selected values as a string array:
 
 <Demo data={MenuDemos.checkboxGroup} />
 
 ## Radio items
 
-`Menu.RadioItem` represents a single option inside a `Menu.RadioGroup`. The group manages
-the selected value via `value`/`onChange` (or `defaultValue` for uncontrolled). The currently
-selected item displays an indicator dot. Like checkbox items, radio items do not close the
-menu on click by default:
-
 <Demo data={MenuDemos.radioItem} />
 
 ## Aligning labels of items with and without indicators
 
-Use the `alignItemsLabels` prop on `Menu` to control how indicator slot space is reserved.
-This is useful when mixing `Menu.Item` with `Menu.CheckboxItem` or `Menu.RadioItem` and you
-want labels to start at the same horizontal position:
-
-- `alignItemsLabels="with-indicators"` (default) – reserves indicator space on `Menu.CheckboxItem`
-  and `Menu.RadioItem` only. Regular `Menu.Item` is not padded.
-- `alignItemsLabels="all"` – reserves indicator space on every `Menu.Item`, so labels of plain
-  items align with checkbox and radio items.
-- `alignItemsLabels="none"` – reserves indicator space only on items that currently show an
-  indicator. Unchecked checkbox and radio items render without the slot (layout shifts when
-  toggled).
+Set `alignItemsLabels="all"` to line up plain item labels with checkbox and radio item labels:
 
 <Demo data={MenuDemos.alignItemsLabels} />
 
 ## Custom check icon
 
-Use the `checkIcon` prop to replace the default indicator rendered by `Menu.CheckboxItem` and
-`Menu.RadioItem`. Setting `checkIcon` on `Menu` applies to all checkbox/radio items in the
-dropdown. Setting `checkIcon` on an individual item overrides the menu-level value:
+Set `checkIcon` on `Menu` to change all checkbox and radio indicators, or on one item to override it:
 
 <Demo data={MenuDemos.checkIcon} />
 
-## Type-ahead navigation
-
-When focus is inside the dropdown and `Menu.Search` is not used, pressing a printable character
-key moves focus to the next menu item whose label starts with the typed character. Pressing the
-same character again cycles through items that start with it. Multiple characters typed in quick
-succession (within 500ms) match items whose labels start with the full typed string. Disabled
-items are skipped.
-
 ## Context menu
 
-Use `Menu.ContextMenu` instead of `Menu.Target` to open the menu at the pointer on right-click.
-Set `disabled` on `Menu.ContextMenu` to use the browser's context menu instead:
+Use `Menu.ContextMenu` instead of `Menu.Target` to open the menu at the pointer on right-click:
 
 <Demo data={MenuDemos.contextMenu} />
 
-## Touch devices
+## Context menu on touch devices
 
-On touch devices, a long press opens the menu after 500 ms. Set `longPressDelay` to change the delay:
+`longPressDelay` sets how long a touch must last to open the context menu, in milliseconds:
 
 ```tsx
 import { Menu } from '@mantine/core';
@@ -170,9 +114,7 @@ function Demo() {
 }
 ```
 
-## Controlled
-
-The dropdown's opened state can be controlled with the `opened` and `onChange` props:
+## Controlled opened state
 
 ```tsx
 import { useState } from 'react';
@@ -190,24 +132,17 @@ function Demo() {
 
 ## Show menu on hover
 
-Set `trigger="hover"` to reveal the dropdown when hovering over the menu target and dropdown.
-The `closeDelay` and `openDelay` props can be used to control open and close delay in ms.
-Note that:
-
-- If you set `closeDelay={0}` then the menu will close before the user reaches the dropdown, so set `offset={0}` to remove space between the target element and dropdown.
-- Menu with `trigger="hover"` is not accessible – users that navigate with the keyboard will not be able to use it. If you need both hover and click triggers, use `trigger="click-hover"`.
+`closeDelay` gives the pointer time to cross the gap between the target and dropdown. If you set `closeDelay={0}`, also set `offset={0}`:
 
 <Demo data={MenuDemos.hover} />
 
-To make a `Menu` that is revealed on hover accessible on all devices, use `trigger="click-hover"` instead.
-The dropdown will be revealed on hover on desktop and on click on mobile devices.
+Hover alone excludes keyboard and touch users. Use `trigger="click-hover"` to support both:
 
 <Demo data={MenuDemos.clickHover} />
 
 ## Menu group
 
-Wrap sibling menus in `Menu.Group` to close the previous menu when another opens.
-The first hover respects `openDelay`. While a menu is open, hovering another target switches menus immediately:
+Wrap sibling menus in `Menu.Group` so opening one closes the other. Hovering another target then switches menus without waiting for `openDelay`:
 
 <Demo data={MenuDemos.group} />
 
@@ -221,17 +156,13 @@ The first hover respects `openDelay`. While a menu is open, hovering another tar
 
 ## Transitions
 
-The Menu dropdown can be animated with any of the premade transitions from the [Transition](/core/transition/) component:
-
 <Demo data={MenuDemos.transitions} />
 
 ## Custom component as Menu.Item
 
-By default, `Menu.Item` renders as a button element. To change that, set the `component` prop:
-
 <Demo data={MenuDemos.component} />
 
-Note that the component you pass to the `component` prop should allow spreading props to its root element:
+A custom `Menu.Item` component must pass its ref and spread the remaining props onto its root element:
 
 ```tsx
 import { Menu } from '@mantine/core';
@@ -267,9 +198,15 @@ function Demo() {
 
 <TargetComponent component="Menu" />
 
+## Navigation
+
+For site navigation, follow the [disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/):
+
+<Demo data={MenuDemos.navigation} />
+
 ## Accessibility
 
-Use a button as the menu target. To support hover while keeping the menu accessible by keyboard, set `trigger="click-hover"`:
+Use a button as the target so keyboard users can open the menu:
 
 ```tsx
 import { Button, Menu } from '@mantine/core';
@@ -288,15 +225,9 @@ function Demo() {
 }
 ```
 
-## Navigation
-
-For site navigation, follow the [disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/):
-
-<Demo data={MenuDemos.navigation} />
-
 ## Keyboard interactions
 
-When RTL direction is set, `ArrowLeft` and `ArrowRight` are swapped.
+In RTL layouts, the left and right arrow keys are reversed. Set `menuItemTabIndex={0}` to let users tab between items.
 
 <KeyboardEventsTable
   data={[
@@ -338,7 +269,7 @@ When RTL direction is set, `ArrowLeft` and `ArrowRight` are swapped.
     {
       key: 'Space/Enter',
       description:
-        'Clicks the item, then opens the submenu and moves focus to its first item unless the item closes the menu on click',
+        'Activates the item and focuses the first submenu item unless activation closes the menu',
       condition: 'Focus on Menu.Sub.Item',
     },
     {
@@ -359,10 +290,8 @@ When RTL direction is set, `ArrowLeft` and `ArrowRight` are swapped.
     {
       key: 'Printable character',
       description:
-        'Moves focus to the next item whose label starts with the typed character. Pressing the same character cycles through matches. Multiple characters typed within 500ms match items whose labels start with the typed string.',
+        'Focuses the next item whose label starts with the typed text. Repeat a character to cycle through matches.',
       condition: 'Focus within dropdown, no Menu.Search',
     },
   ]}
 />
-
-If you also need to support `Tab` and `Shift + Tab` then set `menuItemTabIndex={0}`.

@@ -4,11 +4,17 @@ import { MantineDemo } from '@mantinex/demo';
 const code = `
 import { Button, Group, Menu } from '@mantine/core';
 
+const menus = {
+  File: ['New', 'Open'],
+  Edit: ['Undo', 'Redo'],
+  View: ['Zoom in', 'Zoom out'],
+};
+
 function Demo() {
   return (
     <Menu.Group>
       <Group>
-        {Object.entries({ File: ['New', 'Open'], Edit: ['Undo', 'Redo'] }).map(([label, items]) => (
+        {Object.entries(menus).map(([label, items]) => (
           <Menu key={label} trigger="click-hover" openDelay={400} trapFocus={false}>
             <Menu.Target>
               <Button variant="default">{label}</Button>
@@ -24,11 +30,17 @@ function Demo() {
 }
 `;
 
+const menus = {
+  File: ['New', 'Open'],
+  Edit: ['Undo', 'Redo'],
+  View: ['Zoom in', 'Zoom out'],
+};
+
 function Demo() {
   return (
     <Menu.Group>
       <Group>
-        {Object.entries({ File: ['New', 'Open'], Edit: ['Undo', 'Redo'] }).map(([label, items]) => (
+        {Object.entries(menus).map(([label, items]) => (
           <Menu key={label} trigger="click-hover" openDelay={400} trapFocus={false}>
             <Menu.Target>
               <Button variant="default">{label}</Button>
