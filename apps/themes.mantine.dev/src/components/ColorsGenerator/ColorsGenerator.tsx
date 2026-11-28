@@ -202,12 +202,7 @@ export function GeneratorContent({ state, onChange, name, mode }: GeneratorConte
         )}
       </section>
 
-      <section>
-        <Text component="h2" size="xl" className={classes.sectionLabel} mb="sm">
-          Components preview
-        </Text>
-        <ComponentsPreview name={name} light={light} dark={dark} />
-      </section>
+      <ComponentsPreview name={name} light={light} dark={dark} />
     </div>
   );
 

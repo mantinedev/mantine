@@ -54,7 +54,6 @@ export function Presets({ state, onSelect }: PresetsProps) {
             <UnstyledButton
               key={`${preset.name}-${preset.color}`}
               className={classes.preset}
-              aria-label={preset.name}
               aria-pressed={active}
               data-active={active || undefined}
               onClick={() => onSelect(preset)}
@@ -68,6 +67,7 @@ export function Presets({ state, onSelect }: PresetsProps) {
                   />
                 ))}
               </span>
+              <span className={classes.presetName}>{preset.name}</span>
             </UnstyledButton>
           );
         })}

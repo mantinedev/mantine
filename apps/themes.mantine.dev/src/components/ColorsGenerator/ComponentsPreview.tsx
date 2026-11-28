@@ -1,41 +1,36 @@
 'use client';
 
-import React, { useMemo, useRef } from 'react';
-import { IconCheck, IconHeart, IconHome, IconPalette, IconSettings } from '@tabler/icons-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActionIcon,
-  Alert,
+  IconChartBar,
+  IconFileInvoice,
+  IconHome,
+  IconPlus,
+  IconSettings,
+  IconUsers,
+} from '@tabler/icons-react';
+import cx from 'clsx';
+import {
   Anchor,
   Avatar,
-  Badge,
-  Blockquote,
   Button,
   Checkbox,
-  Chip,
   createTheme,
-  Divider,
+  defaultCssVariablesResolver,
   Group,
-  Indicator,
-  Loader,
   type MantineColorShade,
   type MantineColorsTuple,
   MantineProvider,
   NavLink,
-  Notification,
   Pagination,
   Progress,
   Radio,
-  RingProgress,
-  SegmentedControl,
-  SimpleGrid,
-  Slider,
-  Stepper,
+  Stack,
   Switch,
+  Table,
   Tabs,
   Text,
-  ThemeIcon,
-  Timeline,
-  Toggle,
+  TextInput,
   useComputedColorScheme,
   useMantineTheme,
   virtualColor,
@@ -45,53 +40,236 @@ import type { Palette } from './palette';
 import classes from './ColorsGenerator.module.css';
 
 const PREVIEW_ID = 'colors-generator-preview';
-const VARIANTS = ['filled', 'light', 'outline', 'subtle', 'transparent'];
+const TOKENS = [
+  { key: 'filled', usage: 'Background of filled buttons, badges and checked inputs' },
+  { key: 'filled-hover', usage: 'Filled background on hover' },
+  { key: 'subtle-hover', usage: 'Hover of the subtle variant and menu items, selected rows' },
+  { key: 'light', usage: 'Background of the light variant' },
+  { key: 'light-hover', usage: 'Light background on hover' },
+  { key: 'light-color', usage: 'Text of the light variant' },
+  { key: 'subtle-color', usage: 'Text of the subtle variant' },
+  { key: 'outline', usage: 'Border and text of the outline variant' },
+  { key: 'outline-hover', usage: 'Outline background on hover' },
+  { key: 'text', usage: 'Links and colored text' },
+];
 
-function VariantsPreview({ color }: { color: string }) {
+function formatTokenValue(value: string | undefined, name: string) {
+  return (value ?? '')
+    .replace(/var\(--mantine-color-body\)/g, 'body')
+    .replace(/var\(--mantine-color-(white|black)\)/g, '$1')
+    .replace(new RegExp(`var\\(--mantine-color-${name}-([a-z-]+)\\)`, 'g'), '$1')
+    .replace(/var\(--mantine-color-[a-z0-9-]+-(\d)\)/g, 'shade $1');
+}
+
+interface TokensListProps {
+  name: string;
+  scheme: 'light' | 'dark';
+}
+
+function TokensList({ name, scheme }: TokensListProps) {
   const theme = useMantineTheme();
+  const [values, setValues] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setValues(defaultCssVariablesResolver(theme)[scheme]);
+  }, [theme, scheme]);
 
   return (
-    <div className={classes.variants}>
-      {VARIANTS.map((variant) => {
-        const colors = theme.variantColorResolver({ color, theme, variant });
+    <Table className={classes.tokens} verticalSpacing="xs" horizontalSpacing="xs">
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Color</Table.Th>
+          <Table.Th>Token</Table.Th>
+          <Table.Th className={classes.tokenOptional}>Value</Table.Th>
+          <Table.Th className={classes.tokenOptional}>Used for</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {TOKENS.map((token) => {
+          const variable = `--mantine-color-${name}-${token.key}`;
 
-        return (
-          <div
-            key={variant}
-            className={classes.variant}
-            style={
-              {
-                '--variant-bg': colors.background,
-                '--variant-hover': colors.hover,
-                '--variant-color': colors.color,
-                '--variant-hover-color': colors.hoverColor ?? colors.color,
-                '--variant-bd': colors.border,
-              } as React.CSSProperties
-            }
-          >
-            {variant}
-          </div>
-        );
-      })}
-    </div>
+          return (
+            <Table.Tr key={token.key}>
+              <Table.Td className={classes.tokenSwatchCell}>
+                <div
+                  className={classes.tokenSwatch}
+                  style={{ backgroundColor: `var(${variable})` }}
+                />
+              </Table.Td>
+              <Table.Td className={classes.tokenName}>{variable}</Table.Td>
+              <Table.Td className={cx(classes.tokenValue, classes.tokenOptional)}>
+                {formatTokenValue(values[variable], name)}
+              </Table.Td>
+              <Table.Td className={classes.tokenOptional}>{token.usage}</Table.Td>
+            </Table.Tr>
+          );
+        })}
+      </Table.Tbody>
+    </Table>
   );
 }
 
-interface PreviewBlockProps {
-  title: string;
+const NAVIGATION = [
+  { label: 'Overview', icon: IconHome },
+  { label: 'Invoices', icon: IconFileInvoice },
+  { label: 'Customers', icon: IconUsers },
+  { label: 'Reports', icon: IconChartBar },
+  { label: 'Settings', icon: IconSettings },
+];
 
-  /** `wide` spans two columns when the grid has them, `wide-lg` only in the three columns layout, `full` spans the whole row */
-  span?: 'wide' | 'wide-lg' | 'full';
-  children: React.ReactNode;
-}
+const INVOICES = [
+  { id: 'INV-2041', customer: 'Northwind Traders', initials: 'NT', status: 'Paid', amount: 4280 },
+  { id: 'INV-2040', customer: 'Aster & Vale', initials: 'AV', status: 'Sent', amount: 1150 },
+  { id: 'INV-2039', customer: 'Juniper Labs', initials: 'JL', status: 'Paid', amount: 9600 },
+  { id: 'INV-2038', customer: 'Harbor Cycle Co.', initials: 'HC', status: 'Draft', amount: 740 },
+  { id: 'INV-2037', customer: 'Olmstead Studio', initials: 'OS', status: 'Sent', amount: 2315 },
+] as const;
 
-function PreviewBlock({ title, span, children }: PreviewBlockProps) {
+const formatAmount = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
+function AppPreview() {
+  const [selected, setSelected] = useState<string[]>(['INV-2040']);
+
+  const toggle = (id: string) =>
+    setSelected((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    );
+
   return (
-    <div className={classes.previewBlock} data-span={span}>
-      <Text size="sm" className={classes.previewTitle}>
-        {title}
-      </Text>
-      {children}
+    <div className={classes.app}>
+      <div className={classes.appSidebar}>
+        <div className={classes.appBrand}>
+          <span className={classes.appBrandMark}>
+            <IconFileInvoice size={16} />
+          </span>
+          Ledgerly
+        </div>
+
+        <div className={classes.appNav}>
+          {NAVIGATION.map((item) => (
+            <NavLink
+              key={item.label}
+              component="button"
+              variant="rail"
+              label={item.label}
+              active={item.label === 'Invoices'}
+              leftSection={<item.icon size={18} stroke={1.5} />}
+            />
+          ))}
+        </div>
+
+        <div className={classes.appUsage}>
+          <div className={classes.appUsageLabel}>
+            <span>Monthly invoices</span>
+            <span>65/100</span>
+          </div>
+          <Progress value={65} size="sm" aria-label="Monthly invoices" />
+        </div>
+      </div>
+
+      <div className={classes.appMain}>
+        <div className={classes.appHeader}>
+          <Text component="h3" className={classes.appTitle}>
+            Invoices
+          </Text>
+          <Group gap="xs">
+            <Button variant="default" size="xs">
+              Export
+            </Button>
+            <Button size="xs" leftSection={<IconPlus size={14} />}>
+              New invoice
+            </Button>
+          </Group>
+        </div>
+
+        <Tabs defaultValue="all" classNames={{ list: classes.appTabsList }}>
+          <Tabs.List>
+            <Tabs.Tab value="all">All</Tabs.Tab>
+            <Tabs.Tab value="unpaid">Unpaid</Tabs.Tab>
+            <Tabs.Tab value="drafts">Drafts</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+
+        <Table className={classes.appTable} verticalSpacing="xs" highlightOnHover>
+          <Table.Tbody>
+            {INVOICES.map((invoice) => (
+              <Table.Tr
+                key={invoice.id}
+                className={classes.appRow}
+                data-selected={selected.includes(invoice.id) || undefined}
+              >
+                <Table.Td className={classes.appCheckboxCell}>
+                  <Checkbox
+                    size="xs"
+                    aria-label={`Select ${invoice.id}`}
+                    checked={selected.includes(invoice.id)}
+                    onChange={() => toggle(invoice.id)}
+                  />
+                </Table.Td>
+                <Table.Td>
+                  <div className={classes.appCustomer}>
+                    <Avatar size="sm" className={classes.appOptional}>
+                      {invoice.initials}
+                    </Avatar>
+                    <span className={classes.appCustomerName}>{invoice.customer}</span>
+                  </div>
+                </Table.Td>
+                <Table.Td className={classes.appOptional}>
+                  <Anchor component="button" type="button" size="sm">
+                    {invoice.id}
+                  </Anchor>
+                </Table.Td>
+                <Table.Td>
+                  <span className={classes.appStatus} data-status={invoice.status}>
+                    {invoice.status}
+                  </span>
+                </Table.Td>
+                <Table.Td className={classes.appAmount}>
+                  {formatAmount.format(invoice.amount)}
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+
+        <div className={classes.appFooter}>
+          <Text size="xs">
+            {selected.length} of {INVOICES.length} selected
+          </Text>
+          <Pagination total={4} defaultValue={2} size="xs" />
+        </div>
+      </div>
+
+      <div className={classes.appDetails}>
+        <Text component="h3" className={classes.appTitle}>
+          New invoice
+        </Text>
+        <TextInput label="Customer" defaultValue="Northwind Traders" size="xs" />
+        <TextInput label="Amount" defaultValue="$4,280" size="xs" />
+        <Radio.Group label="Payment terms" defaultValue="30" size="xs">
+          <Stack gap={6} mt={6}>
+            <Radio value="15" label="Net 15" size="xs" />
+            <Radio value="30" label="Net 30" size="xs" />
+          </Stack>
+        </Radio.Group>
+        <Switch defaultChecked label="Send payment reminders" size="xs" />
+        <Text size="xs">
+          Customers on autopay are charged on the due date.{' '}
+          <Anchor component="button" type="button" inherit>
+            Manage autopay
+          </Anchor>
+        </Text>
+        <div className={classes.appDetailsActions}>
+          <Button variant="default" size="xs">
+            Cancel
+          </Button>
+          <Button size="xs">Create invoice</Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -136,143 +314,19 @@ export function ComponentsPreview({ name, light, dark }: ComponentsPreviewProps)
         forceColorScheme={scheme}
         withGlobalClasses={false}
       >
-        <VariantsPreview color={name} />
+        <section>
+          <Text component="h2" size="xl" className={classes.sectionLabel} mb="sm">
+            Preview
+          </Text>
+          <AppPreview />
+        </section>
 
-        <Divider my="xl" />
-
-        <div className={classes.previewGrid}>
-          <PreviewBlock title="Buttons and badges">
-            <Group gap="xs">
-              <Button>Save</Button>
-              <ActionIcon size="lg" aria-label="Like">
-                <IconHeart size={18} />
-              </ActionIcon>
-              <Badge>New</Badge>
-              <Badge variant="dot">Online</Badge>
-            </Group>
-          </PreviewBlock>
-
-          <PreviewBlock title="Inputs">
-            <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
-              <Checkbox defaultChecked label="Checkbox" />
-              <Switch defaultChecked label="Switch" />
-              <Radio defaultChecked label="Radio" readOnly />
-              <Chip defaultChecked>Chip</Chip>
-            </SimpleGrid>
-          </PreviewBlock>
-
-          <PreviewBlock title="Segmented control">
-            <SegmentedControl
-              color={name}
-              fullWidth
-              data={['Day', 'Week', 'Month']}
-              defaultValue="Week"
-            />
-          </PreviewBlock>
-
-          <PreviewBlock title="Slider and progress">
-            <Slider defaultValue={40} thumbLabel="Preview slider" mb="md" />
-            <Progress value={65} />
-          </PreviewBlock>
-
-          <PreviewBlock title="Tabs">
-            <Tabs defaultValue="overview">
-              <Tabs.List>
-                <Tabs.Tab value="overview">Overview</Tabs.Tab>
-                <Tabs.Tab value="activity">Activity</Tabs.Tab>
-                <Tabs.Tab value="files">Files</Tabs.Tab>
-              </Tabs.List>
-            </Tabs>
-          </PreviewBlock>
-
-          <PreviewBlock title="Pagination">
-            <Pagination total={5} defaultValue={2} size="sm" />
-          </PreviewBlock>
-
-          <PreviewBlock title="Stepper" span="wide">
-            <Stepper active={1} size="sm">
-              <Stepper.Step label="Account" />
-              <Stepper.Step label="Verify" />
-              <Stepper.Step label="Done" />
-            </Stepper>
-          </PreviewBlock>
-
-          <PreviewBlock title="Toggle">
-            <Group gap={4}>
-              <Toggle active aria-label="Bold">
-                B
-              </Toggle>
-              <Toggle aria-label="Italic">I</Toggle>
-              <Toggle active aria-label="Underline">
-                U
-              </Toggle>
-            </Group>
-          </PreviewBlock>
-
-          <PreviewBlock title="Timeline">
-            <Timeline active={1} bulletSize={18} lineWidth={2}>
-              <Timeline.Item title="Palette created">
-                <Text size="xs">Base color picked</Text>
-              </Timeline.Item>
-              <Timeline.Item title="Shades adjusted">
-                <Text size="xs">Lightest and darkest set</Text>
-              </Timeline.Item>
-              <Timeline.Item title="Theme exported">
-                <Text size="xs">Waiting for review</Text>
-              </Timeline.Item>
-            </Timeline>
-          </PreviewBlock>
-
-          <PreviewBlock title="Navigation">
-            <NavLink variant="rail" label="Dashboard" leftSection={<IconHome size={16} />} />
-            <NavLink
-              variant="rail"
-              label="Palettes"
-              active
-              leftSection={<IconPalette size={16} />}
-            />
-            <NavLink variant="rail" label="Settings" leftSection={<IconSettings size={16} />} />
-          </PreviewBlock>
-
-          <PreviewBlock title="Indicators">
-            <Group gap="lg">
-              <Loader size="sm" />
-              <ThemeIcon size="lg" radius="xl">
-                <IconPalette size={18} />
-              </ThemeIcon>
-              <Indicator color={name} offset={4}>
-                <Avatar color={name} variant="light" radius="xl">
-                  MT
-                </Avatar>
-              </Indicator>
-              <RingProgress size={56} thickness={6} sections={[{ value: 65, color: name }]} />
-            </Group>
-          </PreviewBlock>
-
-          <PreviewBlock title="Notification">
-            <Notification title="Theme saved" withCloseButton={false}>
-              New shades are applied to every component
-            </Notification>
-          </PreviewBlock>
-
-          <PreviewBlock title="Blockquote and link" span="wide-lg">
-            <Blockquote cite="Mantine documentation">
-              Every color in the theme is an array of ten shades. Read more about{' '}
-              <Anchor href="https://mantine.dev/theming/colors/" target="_blank" inherit>
-                colors in the theme
-              </Anchor>
-              .
-            </Blockquote>
-          </PreviewBlock>
-
-          <PreviewBlock title="Alert" span="full">
-            <Alert title="Palette ready" icon={<IconCheck size={18} />}>
-              {dark && dark.baseColorIndex !== light.baseColorIndex
-                ? `Shade ${light.baseColorIndex} in light and shade ${dark.baseColorIndex} in dark color scheme are used for filled components.`
-                : `Shade ${light.baseColorIndex} is used for filled components in both color schemes.`}
-            </Alert>
-          </PreviewBlock>
-        </div>
+        <section>
+          <Text component="h2" size="xl" className={classes.sectionLabel} mb="sm">
+            Tokens
+          </Text>
+          <TokensList name={name} scheme={scheme} />
+        </section>
       </MantineProvider>
     </div>
   );
