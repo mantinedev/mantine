@@ -143,19 +143,14 @@ items are skipped.
 
 ## Context menu
 
-Use `Menu.ContextMenu` to open the menu dropdown at the cursor position on right-click.
-It replaces `Menu.Target` and wraps the element that should respond to the `contextmenu` event –
-the browser's default context menu is suppressed, and the Mantine `Menu.Dropdown` is positioned
-at the cursor instead. Right-clicking again repositions the dropdown to the new coordinates.
-Set `disabled` to restore the browser's default context menu:
+Use `Menu.ContextMenu` instead of `Menu.Target` to open the menu at the pointer on right-click.
+Set `disabled` on `Menu.ContextMenu` to use the browser's context menu instead:
 
 <Demo data={MenuDemos.contextMenu} />
 
-### Touch devices
+## Touch devices
 
-On touch devices (most notably iOS Safari, which does not fire the `contextmenu` event),
-the dropdown is opened with a long-press instead. Use the `longPressDelay` prop to control
-how long the element must be pressed before the dropdown opens, `500`ms by default:
+On touch devices, a long press opens the menu after 500 ms. Set `longPressDelay` to change the delay:
 
 ```tsx
 import { Menu } from '@mantine/core';
@@ -174,10 +169,6 @@ function Demo() {
   );
 }
 ```
-
-To prevent the native text-selection callout from appearing under the dropdown on touch
-devices, `Menu.ContextMenu` disables text selection (`user-select: none`) on the wrapped
-element.
 
 ## Controlled
 

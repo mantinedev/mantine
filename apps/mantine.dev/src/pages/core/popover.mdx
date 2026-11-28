@@ -227,23 +227,14 @@ function Demo() {
 
 ## Context menu
 
-Use `Popover.ContextMenu` to open the dropdown at the cursor position on right-click.
-It replaces `Popover.Target` and wraps the element that should respond to the `contextmenu`
-event – the browser's default context menu is suppressed, and `Popover.Dropdown` is positioned
-at the cursor. Right-clicking again repositions the dropdown to the new coordinates.
-`Popover.Dropdown` can contain any content. Set `disabled` to restore the browser's default
-context menu:
+Use `Popover.ContextMenu` instead of `Popover.Target` to open the dropdown at the pointer on right-click.
+Set `disabled` on `Popover.ContextMenu` to use the browser's context menu instead:
 
 <Demo data={PopoverDemos.contextMenu} />
 
-### Touch devices
+## Touch devices
 
-On touch devices (most notably iOS Safari, which does not fire the `contextmenu` event),
-the dropdown is opened with a long-press instead. Use the `longPressDelay` prop to control
-how long the element must be pressed before the dropdown opens, `500`ms by default. To
-prevent the native text-selection callout from appearing under the dropdown on touch
-devices, `Popover.ContextMenu` disables text selection (`user-select: none`) on the wrapped
-element.
+On touch devices, a long press opens the dropdown after 500 ms. Set `longPressDelay` on `Popover.ContextMenu` to change the delay.
 
 ## Nested popovers
 
