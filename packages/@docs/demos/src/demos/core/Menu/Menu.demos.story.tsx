@@ -48,6 +48,11 @@ export const Demo_clickHover = {
   render: renderDemo(demos.clickHover),
 };
 
+export const Demo_group = {
+  name: '⭐ Demo: group',
+  render: renderDemo(demos.group),
+};
+
 export const Demo_navigation = {
   name: '⭐ Demo: navigation',
   render: renderDemo(demos.navigation),

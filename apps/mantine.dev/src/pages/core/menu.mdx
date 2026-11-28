@@ -204,6 +204,13 @@ The dropdown will be revealed on hover on desktop and on click on mobile devices
 
 <Demo data={MenuDemos.clickHover} />
 
+## Menu group
+
+Wrap sibling menus in `Menu.Group` to close the previous menu when another opens.
+The first hover respects `openDelay`. While a menu is open, hovering another target switches menus immediately:
+
+<Demo data={MenuDemos.group} />
+
 ## Disabled items
 
 <Demo data={MenuDemos.disabled} />

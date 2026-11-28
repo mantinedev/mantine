@@ -23,6 +23,11 @@ export const Demo_sameWidth = {
   render: renderDemo(demos.sameWidth),
 };
 
+export const Demo_group = {
+  name: '⭐ Demo: group',
+  render: renderDemo(demos.group),
+};
+
 export const Demo_inline = {
   name: '⭐ Demo: inline',
   render: renderDemo(demos.inline),

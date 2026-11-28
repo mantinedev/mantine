@@ -8,6 +8,7 @@ export { disabled } from './Menu.demo.disabled';
 export { customControl } from './Menu.demo.customControl';
 export { clickHover } from './Menu.demo.clickHover';
 export { navigation } from './Menu.demo.navigation';
+export { group } from './Menu.demo.group';
 export { search } from './Menu.demo.search';
 export { searchNested } from './Menu.demo.searchNested';
 export { sub, subSafeAreaPolygon } from './Menu.demo.sub';

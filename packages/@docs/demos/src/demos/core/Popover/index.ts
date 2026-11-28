@@ -1,6 +1,7 @@
 export { usage } from './Popover.demo.usage';
 export { form } from './Popover.demo.form';
 export { hover } from './Popover.demo.hover';
+export { group } from './Popover.demo.group';
 export { sameWidth } from './Popover.demo.sameWidth';
 export { inline } from './Popover.demo.inline';
 export { offsetAxis } from './Popover.demo.offsetAxis';

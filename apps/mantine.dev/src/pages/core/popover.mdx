@@ -36,6 +36,13 @@ Controlled example with mouse events:
 
 <Demo data={PopoverDemos.hover} demoProps={{ toggle: false }} />
 
+## Popover group
+
+Wrap popovers in `Popover.Group` to close the previous dropdown when another opens.
+For controlled popovers, handle `onChange` to let the group close them:
+
+<Demo data={PopoverDemos.group} />
+
 ## Focus trap
 
 If you need to use interactive elements (inputs, buttons, etc.) inside `Popover.Dropdown`, set the `trapFocus` prop:
