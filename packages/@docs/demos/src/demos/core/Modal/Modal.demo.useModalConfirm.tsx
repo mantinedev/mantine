@@ -6,12 +6,14 @@ const code = `
 import { useRef, useState } from 'react';
 import { Button, Group, Text, useModal, UseModalOptions } from '@mantine/core';
 
-interface ConfirmOptions extends UseModalOptions {
+interface ConfirmDefaults extends UseModalOptions {
   labels?: { confirm: React.ReactNode; cancel: React.ReactNode };
   confirmColor?: string;
 }
 
-function useConfirmModal(defaults: ConfirmOptions = {}) {
+type ConfirmOptions = Omit<ConfirmDefaults, 'id' | 'defaultOpened' | 'onOpen' | 'onClose'>;
+
+function useConfirmModal({ labels, confirmColor, ...defaults }: ConfirmDefaults = {}) {
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
   const modal = useModal({
     ...defaults,
@@ -22,15 +24,20 @@ function useConfirmModal(defaults: ConfirmOptions = {}) {
     },
   });
 
-  return (options: ConfirmOptions = {}) =>
+  return ({
+    labels: buttonLabels = labels,
+    confirmColor: buttonColor = confirmColor,
+    children = defaults.children,
+    ...modalProps
+  }: ConfirmOptions = {}) =>
     new Promise<boolean>((resolve) => {
-      const { labels, confirmColor, children, ...modalProps } = { ...defaults, ...options };
       const settle = (confirmed: boolean) => {
         resolveRef.current = null;
         resolve(confirmed);
         modal.close();
       };
 
+      resolveRef.current?.(false);
       resolveRef.current = resolve;
       modal.open({
         ...modalProps,
@@ -39,10 +46,10 @@ function useConfirmModal(defaults: ConfirmOptions = {}) {
             {children}
             <Group justify="flex-end" mt="md">
               <Button variant="default" onClick={() => settle(false)}>
-                {labels?.cancel ?? 'Cancel'}
+                {buttonLabels?.cancel ?? 'Cancel'}
               </Button>
-              <Button color={confirmColor} onClick={() => settle(true)}>
-                {labels?.confirm ?? 'Confirm'}
+              <Button color={buttonColor} onClick={() => settle(true)}>
+                {buttonLabels?.confirm ?? 'Confirm'}
               </Button>
             </Group>
           </>
@@ -76,12 +83,14 @@ function Demo() {
 }
 `;
 
-interface ConfirmOptions extends UseModalOptions {
+interface ConfirmDefaults extends UseModalOptions {
   labels?: { confirm: React.ReactNode; cancel: React.ReactNode };
   confirmColor?: string;
 }
 
-function useConfirmModal(defaults: ConfirmOptions = {}) {
+type ConfirmOptions = Omit<ConfirmDefaults, 'id' | 'defaultOpened' | 'onOpen' | 'onClose'>;
+
+function useConfirmModal({ labels, confirmColor, ...defaults }: ConfirmDefaults = {}) {
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
   const modal = useModal({
     ...defaults,
@@ -92,15 +101,20 @@ function useConfirmModal(defaults: ConfirmOptions = {}) {
     },
   });
 
-  return (options: ConfirmOptions = {}) =>
+  return ({
+    labels: buttonLabels = labels,
+    confirmColor: buttonColor = confirmColor,
+    children = defaults.children,
+    ...modalProps
+  }: ConfirmOptions = {}) =>
     new Promise<boolean>((resolve) => {
-      const { labels, confirmColor, children, ...modalProps } = { ...defaults, ...options };
       const settle = (confirmed: boolean) => {
         resolveRef.current = null;
         resolve(confirmed);
         modal.close();
       };
 
+      resolveRef.current?.(false);
       resolveRef.current = resolve;
       modal.open({
         ...modalProps,
@@ -109,10 +123,10 @@ function useConfirmModal(defaults: ConfirmOptions = {}) {
             {children}
             <Group justify="flex-end" mt="md">
               <Button variant="default" onClick={() => settle(false)}>
-                {labels?.cancel ?? 'Cancel'}
+                {buttonLabels?.cancel ?? 'Cancel'}
               </Button>
-              <Button color={confirmColor} onClick={() => settle(true)}>
-                {labels?.confirm ?? 'Confirm'}
+              <Button color={buttonColor} onClick={() => settle(true)}>
+                {buttonLabels?.confirm ?? 'Confirm'}
               </Button>
             </Group>
           </>

@@ -11,7 +11,12 @@ function Demo() {
 
   return (
     <>
-      <Modal opened={opened} onClose={close} withCloseButton={false}>
+      <Modal
+        opened={opened}
+        onClose={close}
+        withCloseButton={false}
+        aria-label="Dismissal instructions"
+      >
         Modal without header, press escape or click on overlay to close
       </Modal>
 
@@ -29,7 +34,12 @@ function Demo() {
 
   return (
     <>
-      <Modal opened={opened} onClose={close} withCloseButton={false}>
+      <Modal
+        opened={opened}
+        onClose={close}
+        withCloseButton={false}
+        aria-label="Dismissal instructions"
+      >
         Modal without header, press escape or click on overlay to close
       </Modal>
 

@@ -10,10 +10,8 @@ export default Layout(MDX_DATA.Drawer);
 
 ## useDrawer hook
 
-Use `useDrawer` to open a drawer without rendering `Drawer` in JSX.
-If drawer content needs context from your app providers, render `Drawer.Outlet` inside them (see the [outlet example](/core/modal/#usemodal-hook)).
-
-Pass `Drawer` props to `useDrawer`. Override them for a single opening with `drawer.open({ position: 'left' })`:
+Use `useDrawer` to open a drawer without rendering it in JSX. If it needs application context, place a [Drawer.Outlet](/core/modal/#access-application-context) inside the provider.
+Pass drawer props to `useDrawer` and override them when opening:
 
 <Demo data={DrawerDemos.useDrawerHook} />
 
@@ -47,7 +45,7 @@ import { Drawer } from '@mantine/core';
 
 function Demo() {
   return (
-    <Drawer position="right" size="xl" opened onClose={() => {}}>
+    <Drawer title="Search filters" position="right" size="xl" opened onClose={() => {}}>
       {/* Drawer content */}
     </Drawer>
   );
@@ -73,7 +71,7 @@ Use `fullScreenBelow="sm"` to fill the viewport only below the `sm` breakpoint:
 
 ## Remove header
 
-To remove the header, set `withCloseButton={false}`
+Omit `title` and set `withCloseButton={false}` to remove the header. Give the drawer an accessible name with `aria-label`:
 
 <Demo data={DrawerDemos.header} />
 
@@ -118,7 +116,7 @@ import { Drawer } from '@mantine/core';
 
 function Demo() {
   return (
-    <Drawer withSwipe={false} opened onClose={() => {}}>
+    <Drawer title="Search filters" withSwipe={false} opened onClose={() => {}}>
       {/* Drawer content */}
     </Drawer>
   );
@@ -134,7 +132,7 @@ import { Drawer } from '@mantine/core';
 
 function Demo() {
   return (
-    <Drawer swipeThreshold={0.5} opened onClose={() => {}}>
+    <Drawer title="Search filters" swipeThreshold={0.5} opened onClose={() => {}}>
       {/* Drawer content */}
     </Drawer>
   );
@@ -184,6 +182,7 @@ function Demo() {
 
   return (
     <Drawer
+      title="Search filters"
       position="bottom"
       snapPoints={[0.4, 0.75, 1]}
       activeSnapPoint={activeSnapPoint}
@@ -258,6 +257,7 @@ import { Drawer } from '@mantine/core';
 function Demo() {
   return (
     <Drawer
+      title="Search filters"
       removeScrollProps={{ allowPinchZoom: true }}
       opened
       onClose={() => {}}
@@ -295,6 +295,8 @@ Use `Drawer.Stack` component to render multiple drawers at the same time.
 `Drawer.Stack` keeps track of opened drawers, manages z-index values, focus trapping
 and `closeOnEscape` behavior. `Drawer.Stack` is designed to be used with `useDrawersStack` hook.
 
+If you set `withinPortal={false}`, render stacked drawers as siblings. Nesting one inside another makes the top dialog inherit the covered dialog's `inert` state.
+
 Differences from using multiple `Drawer` components:
 
 - `Drawer.Stack` manages z-index values – drawers that are opened later will always have higher z-index value disregarding their order in the DOM
@@ -320,9 +322,9 @@ function Demo() {
 
   return (
     <Drawer.Stack maxDepth={3}>
-      <Drawer {...stack.register('first')}>First</Drawer>
-      <Drawer {...stack.register('second')}>Second</Drawer>
-      <Drawer {...stack.register('third')}>Third</Drawer>
+      <Drawer {...stack.register('first')} aria-label="First drawer">First</Drawer>
+      <Drawer {...stack.register('second')} aria-label="Second drawer">Second</Drawer>
+      <Drawer {...stack.register('third')} aria-label="Third drawer">Third</Drawer>
     </Drawer.Stack>
   );
 }
@@ -376,8 +378,8 @@ function Demo() {
 
   return (
     <>
-      <Drawer {...stack.register('first')}>First</Drawer>
-      <Drawer {...stack.register('second')}>Second</Drawer>
+      <Drawer {...stack.register('first')} aria-label="First drawer">First</Drawer>
+      <Drawer {...stack.register('second')} aria-label="Second drawer">Second</Drawer>
       <Button onClick={() => stack.open('first')}>Open first</Button>
     </>
   );

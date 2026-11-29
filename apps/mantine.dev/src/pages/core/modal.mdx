@@ -10,10 +10,7 @@ export default Layout(MDX_DATA.Modal);
 
 ## useModal hook
 
-`useModal` hook opens a modal from any component without rendering `Modal` in JSX.
-It accepts `Modal` props and returns an object with `open`, `close`, `toggle`
-and `isOpened` functions. The modal is rendered by `MantineProvider`, and all props,
-including `children`, are updated every time the component that called the hook renders:
+Pass modal props to `useModal`, then call `modal.open()` to show the modal without rendering it in JSX:
 
 <Demo data={ModalDemos.useModalHook} />
 
@@ -44,11 +41,10 @@ function App() {
 }
 ```
 
-### Override props when opening
+## Override props when opening
 
-`modal.open` accepts props that are applied on top of the hook options until the next `modal.open` call.
-Use it to open the same modal with different content. The content is remounted on every `modal.open` call
-unless `keepMounted` is set, so a form inside it always starts from its initial values:
+`modal.open(props)` replaces the previous overrides without remounting an open modal. Reopening a closed modal remounts its content unless `keepMounted` is set.
+To reset an editor when switching records in an open modal, give it a key like `<Editor key={record.id} />`:
 
 <Demo data={ModalDemos.useModalOverrides} />
 
@@ -87,10 +83,9 @@ Place `Modal.Outlet` inside the providers the modal content needs, including the
 
 <Demo data={ModalDemos.useModalShared} />
 
-### Examle: confirm modal
+## Example: confirm modal
 
-You can also wrap `useModal` in a reusable confirmation hook.
-Here, `useConfirmModal` returns a function that resolves to `true` on confirmation and `false` on dismissal:
+`useConfirmModal` returns a function you can await. It resolves to `true` on confirmation or `false` on dismissal:
 
 <Demo data={ModalDemos.useModalConfirm} />
 
@@ -100,7 +95,7 @@ Here, `useConfirmModal` returns a function that resolves to `true` on confirmati
 
 ## Remove header
 
-To remove the header, set `withCloseButton={false}`:
+Omit `title` and set `withCloseButton={false}` to remove the header. Give the modal an accessible name with `aria-label`:
 
 <Demo data={ModalDemos.header} />
 
@@ -216,6 +211,7 @@ import { Modal } from '@mantine/core';
 function Demo() {
   return (
     <Modal
+      title="Profile details"
       removeScrollProps={{ allowPinchZoom: true }}
       opened
       onClose={() => {}}
@@ -251,6 +247,8 @@ Use the `Modal.Stack` component to render multiple modals at the same time.
 `Modal.Stack` keeps track of opened modals, manages z-index values, focus trapping,
 and `closeOnEscape` behavior. `Modal.Stack` is designed to be used with the `useModalsStack` hook.
 
+If you set `withinPortal={false}`, render stacked modals as siblings. Nesting one inside another makes the top dialog inherit the covered dialog's `inert` state.
+
 Differences from using multiple `Modal` components:
 
 - `Modal.Stack` manages z-index values – modals that are opened later will always have a higher z-index value regardless of their order in the DOM
@@ -276,9 +274,9 @@ function Demo() {
 
   return (
     <Modal.Stack maxDepth={3}>
-      <Modal {...stack.register('first')}>First</Modal>
-      <Modal {...stack.register('second')}>Second</Modal>
-      <Modal {...stack.register('third')}>Third</Modal>
+      <Modal {...stack.register('first')} aria-label="First modal">First</Modal>
+      <Modal {...stack.register('second')} aria-label="Second modal">Second</Modal>
+      <Modal {...stack.register('third')} aria-label="Third modal">Third</Modal>
     </Modal.Stack>
   );
 }
@@ -332,8 +330,8 @@ function Demo() {
 
   return (
     <>
-      <Modal {...stack.register('first')}>First</Modal>
-      <Modal {...stack.register('second')}>Second</Modal>
+      <Modal {...stack.register('first')} aria-label="First modal">First</Modal>
+      <Modal {...stack.register('second')} aria-label="Second modal">Second</Modal>
       <Button onClick={() => stack.open('first')}>Open first</Button>
     </>
   );
