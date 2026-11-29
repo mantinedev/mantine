@@ -50,6 +50,19 @@
   width: 100%;
   height: 100%;
   overflow-y: auto;
+
+  &:where([data-snap]) {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+
+    @media (prefers-reduced-motion: no-preference) {
+      &:where(:not([data-dragging])) {
+        transition: inset 200ms ease;
+      }
+    }
+  }
 }
 
 .inner {

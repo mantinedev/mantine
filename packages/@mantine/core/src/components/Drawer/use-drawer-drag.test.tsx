@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { render, screen } from '@mantine-tests/core';
 import { ColorPicker } from '../ColorPicker';
 import { RangeSlider, Slider } from '../Slider';
@@ -236,11 +237,24 @@ describe('@mantine/core/use-drawer-drag', () => {
 
     pointerDown('root', 0);
     pointerMoveXY(100, 2);
-    pointerUp(2);
+    pointerMoveXY(100, 200);
+    pointerUp(200);
 
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId('dragging')).toHaveTextContent('no');
     expect(screen.getByTestId('offset')).toHaveTextContent('0');
+  });
+
+  it('commits a predominantly axial drag even when it also crosses the cross-axis threshold', () => {
+    const onClose = jest.fn();
+    render(<Probe onClose={onClose} />);
+
+    pointerDown('root', 0);
+    pointerMoveXY(8, 20);
+    pointerMoveXY(8, 160);
+    pointerUp(160);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('suppresses text selection while dragging and restores it on release', () => {
@@ -502,6 +516,72 @@ describe('@mantine/core/use-drawer-drag gesture ownership', () => {
     fireOnWindow('pointermove', { x: 150, t: 20 });
     fireOnWindow('pointerup', { x: 150, t: 30 });
   }
+
+  it('ignores gestures that bubble from a React portal outside the drawer', () => {
+    const { onClose, content } = renderLeftDrawer(
+      createPortal(<p>Portaled body</p>, document.body)
+    );
+    const target = screen.getByText('Portaled body');
+    expect(content).not.toContainElement(target);
+
+    swipeLeft(target);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('only drags the inner drawer when drawers are physically nested', () => {
+    const outerClose = jest.fn();
+    const innerClose = jest.fn();
+    const userSelect = document.body.style.userSelect;
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: DRAWER_SIZE,
+      height: DRAWER_SIZE,
+    } as DOMRect);
+
+    render(
+      <Drawer opened onClose={outerClose} withinPortal={false}>
+        <Drawer
+          opened
+          onClose={innerClose}
+          withinPortal={false}
+          withHandle
+          attributes={{ handle: { 'data-testid': 'inner-handle' } }}
+        >
+          <p>Inner body</p>
+        </Drawer>
+      </Drawer>
+    );
+
+    swipeLeft(screen.getByText('Inner body'));
+    swipeLeft(screen.getByTestId('inner-handle'));
+    expect(innerClose).toHaveBeenCalledTimes(2);
+    expect(outerClose).not.toHaveBeenCalled();
+    expect(document.body.style.userSelect).toBe(userSelect);
+  });
+
+  it.each(['left', 'right'] as const)(
+    'only starts a physical %s swipe at the matching edge of an RTL scroller',
+    (position) => {
+      const onClose = jest.fn();
+      render(<Probe onClose={onClose} position={position} />);
+      const scroll = screen.getByTestId('scroll');
+      scroll.style.overflowX = 'auto';
+      scroll.style.direction = 'rtl';
+      Object.defineProperties(scroll, {
+        clientWidth: { value: 200 },
+        scrollWidth: { value: 600 },
+      });
+      const x = position === 'left' ? -160 : 160;
+      const edge = position === 'left' ? 0 : -400;
+
+      for (const scrollLeft of [-100, position === 'left' ? -400 : 0, edge]) {
+        scroll.scrollLeft = scrollLeft;
+        fireOn(screen.getByTestId('inner'), 'pointerdown');
+        fireOnWindow('pointermove', { x });
+        fireOnWindow('pointerup', { x });
+        expect(onClose).toHaveBeenCalledTimes(scrollLeft === edge ? 1 : 0);
+      }
+    }
+  );
 
   it('does not move or close a left drawer when a Slider thumb is dragged', () => {
     const { onClose } = renderLeftDrawer(<Slider defaultValue={80} />);

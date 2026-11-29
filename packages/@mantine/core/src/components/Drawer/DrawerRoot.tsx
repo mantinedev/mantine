@@ -317,6 +317,7 @@ export const DrawerRoot = factory<DrawerRootFactory>((_props) => {
           >
             <Box
               {...getStyles('root')}
+              data-drawer-no-swipe
               data-full-screen={resolvedFullScreen || undefined}
               data-auto-size={props.size === 'auto' || undefined}
               data-offset-scrollbars={scrollAreaComponent === ScrollArea.Autosize || undefined}

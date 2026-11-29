@@ -3,7 +3,7 @@ import { DrawerAxis, DrawerPosition } from './use-drawer-transform';
 const INTERACTIVE_TAGS = ['input', 'textarea', 'select', 'button', 'a'];
 
 const GESTURE_OWNER_SELECTOR =
-  '[role="slider"], [role="scrollbar"], [role="separator"], [draggable="true"], [data-drawer-no-swipe]';
+  'dialog, [role="dialog"], [role="alertdialog"], [role="slider"], [role="scrollbar"], [role="separator"], [draggable="true"], [data-drawer-no-swipe]';
 
 function claimsAxisGesture(element: HTMLElement, axis: DrawerAxis): boolean {
   const touchAction = window.getComputedStyle(element).touchAction;
@@ -52,10 +52,15 @@ export function isScrollAtEdge(element: HTMLElement | null, position: DrawerPosi
     case 'top':
       return element.scrollTop + element.clientHeight >= element.scrollHeight;
     case 'left':
-      return element.scrollLeft + element.clientWidth >= element.scrollWidth;
-    case 'right':
-    default:
-      return element.scrollLeft <= 0;
+    case 'right': {
+      const maxScroll = element.scrollWidth - element.clientWidth;
+      const fromLeft =
+        window.getComputedStyle(element).direction === 'rtl'
+          ? maxScroll + element.scrollLeft
+          : element.scrollLeft;
+
+      return position === 'left' ? fromLeft >= maxScroll : fromLeft <= 0;
+    }
   }
 }
 

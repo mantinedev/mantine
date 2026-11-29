@@ -68,6 +68,7 @@ export const DrawerContent = factory<DrawerContentFactory>((_props) => {
   const active = __stackActive !== undefined ? __stackActive : baseCtx.opened;
   const withStackTransform = __depth !== undefined;
   const behind = withStackTransform && __depth > 0;
+  const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
 
   const drag = useDrawerDrag({
     position,
@@ -76,6 +77,7 @@ export const DrawerContent = factory<DrawerContentFactory>((_props) => {
     opened: baseCtx.opened,
     onClose: baseCtx.requestClose,
     scrollRef,
+    snapElement: panelElement,
     threshold: ctx.swipeThreshold,
     onProgress: __onDragProgress,
     snapPoints: ctx.snapPoints,
@@ -84,7 +86,6 @@ export const DrawerContent = factory<DrawerContentFactory>((_props) => {
     onSnapPointChange: ctx.onSnapPointChange,
   });
 
-  const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
   const [panelSize, setPanelSize] = useState<{ width: number; height: number } | null>(null);
 
   useEffect(() => {
@@ -140,13 +141,21 @@ export const DrawerContent = factory<DrawerContentFactory>((_props) => {
   const handleStyles = ctx.getStyles('handle', { classNames, styles });
   const contentProps = baseCtx.getContentProps();
   const showHandle = !!(ctx.withHandle && active);
+  const hasSnapPoints = drag.activeSnapPoint !== undefined;
 
   const gestureActive = drag.dragging || (__dragProgress ?? 0) > 0;
 
-  const stackContentStyle: React.CSSProperties = {
+  const contentStyle: React.CSSProperties = {
+    ...(hasSnapPoints && { [resolvedPosition]: drag.offset }),
     ...(__stackActive === false && { pointerEvents: 'none' }),
     ...(behind && { overflow: 'hidden' }),
   };
+
+  const scrollStyle: React.CSSProperties = hasSnapPoints
+    ? { height: '100%' }
+    : ctx.autoSize
+      ? { maxHeight: 'calc(100dvh - var(--drawer-offset) * 2)' }
+      : { height: 'calc(100vh - var(--drawer-offset) * 2)' };
 
   return (
     <Transition
@@ -216,6 +225,8 @@ export const DrawerContent = factory<DrawerContentFactory>((_props) => {
                 <Paper
                   {...contentStyles}
                   data-stacked={withStackTransform || undefined}
+                  data-snap={hasSnapPoints || undefined}
+                  data-dragging={(hasSnapPoints && drag.dragging) || undefined}
                   {...others}
                   component="section"
                   {...contentProps}
@@ -223,7 +234,7 @@ export const DrawerContent = factory<DrawerContentFactory>((_props) => {
                   aria-describedby={others['aria-describedby'] ?? contentProps['aria-describedby']}
                   inert={__stackActive === false || undefined}
                   radius={radius || ctx.radius || 0}
-                  style={[contentStyles.style, stackContentStyle]}
+                  style={[contentStyles.style, contentStyle]}
                   className={cx(
                     { [baseClasses.content]: !baseCtx.unstyled },
                     contentStyles.className
@@ -231,15 +242,7 @@ export const DrawerContent = factory<DrawerContentFactory>((_props) => {
                   unstyled={baseCtx.unstyled}
                   onPointerDown={handlePointerDown}
                 >
-                  <Scroll
-                    style={
-                      ctx.autoSize
-                        ? { maxHeight: 'calc(100dvh - var(--drawer-offset) * 2)' }
-                        : { height: 'calc(100vh - var(--drawer-offset) * 2)' }
-                    }
-                  >
-                    {children}
-                  </Scroll>
+                  <Scroll style={scrollStyle}>{children}</Scroll>
                 </Paper>
               </FocusTrap>
             </div>

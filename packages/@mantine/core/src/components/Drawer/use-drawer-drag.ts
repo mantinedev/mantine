@@ -13,6 +13,8 @@ export interface UseDrawerDragInput {
   onClose: () => void | Promise<boolean>;
   /** ref to the content root; used as the upper boundary when resolving the scrollable container under the pointer */
   scrollRef: React.RefObject<HTMLElement | null>;
+  /** Full-size panel used to resolve snap points independently of the visible scroll area */
+  snapElement?: HTMLElement | null;
   /** fraction of drawer size past which release dismisses @default 0.25 */
   threshold?: number;
   /** velocity (px/ms) past which a flick dismisses regardless of distance @default 0.5 */
@@ -68,6 +70,7 @@ export function useDrawerDrag({
   opened,
   onClose,
   scrollRef,
+  snapElement,
   threshold = 0.25,
   velocityThreshold = 0.5,
   onProgress,
@@ -194,14 +197,19 @@ export function useDrawerDrag({
 
   const resolvedPosition = resolvePosition(position, dir);
 
+  const getSize = useCallback(() => {
+    const element = (hasSnapPoints && snapElement) || scrollRef.current;
+    const rect = element?.getBoundingClientRect();
+    return (getAxis(position) === 'y' ? rect?.height : rect?.width) || 0;
+  }, [hasSnapPoints, snapElement, scrollRef, position]);
+
   const measure = useCallback(() => {
-    const rect = scrollRef.current?.getBoundingClientRect();
-    const size = (getAxis(position) === 'y' ? rect?.height : rect?.width) || 0;
+    const size = getSize();
 
     if (size > 0) {
       setMeasuredSize(size);
     }
-  }, [position, scrollRef]);
+  }, [getSize]);
 
   useLayoutEffect(() => {
     if (hasSnapPoints) {
@@ -263,7 +271,7 @@ export function useDrawerDrag({
         const smallestRest = Math.max(...restOffsets);
 
         const fastFlick = current.velocity >= velocityThreshold;
-        const pastSmallest = size > 0 && projected > smallestRest + threshold * size;
+        const pastSmallest = projected > smallestRest + threshold * (size - smallestRest);
 
         if (size > 0 && (pastSmallest || (fastFlick && projected > smallestRest))) {
           onProgress?.(1);
@@ -320,8 +328,7 @@ export function useDrawerDrag({
   const begin = useCallback(
     (event: React.PointerEvent, immediate: boolean) => {
       const axis = getAxis(position);
-      const rect = scrollRef.current?.getBoundingClientRect();
-      const size = (axis === 'y' ? rect?.height : rect?.width) || 0;
+      const size = getSize();
       const baseOffset = snapRef.current.hasSnapPoints ? snapRef.current.restOffset : 0;
 
       state.current = {
@@ -362,10 +369,10 @@ export function useDrawerDrag({
         const dismissDelta = getDismissDelta(resolvedPosition, deltaX, deltaY);
 
         if (!state.current.committed) {
-          const dismissAxisMovement = axis === 'y' ? deltaY : deltaX;
-          const crossDelta = axis === 'y' ? deltaX : deltaY;
+          const axisDistance = Math.abs(dismissDelta);
+          const crossDistance = Math.abs(axis === 'y' ? deltaX : deltaY);
 
-          if (Math.abs(crossDelta) > COMMIT_THRESHOLD) {
+          if (crossDistance > COMMIT_THRESHOLD && crossDistance > axisDistance) {
             detach();
             return;
           }
@@ -373,8 +380,8 @@ export function useDrawerDrag({
           const allowBothDirections = snapRef.current.hasSnapPoints;
 
           if (
-            Math.abs(dismissAxisMovement) > COMMIT_THRESHOLD &&
-            Math.abs(dismissAxisMovement) > Math.abs(crossDelta) &&
+            axisDistance > COMMIT_THRESHOLD &&
+            axisDistance > crossDistance &&
             (allowBothDirections || dismissDelta > 0)
           ) {
             commit(now);
@@ -433,7 +440,7 @@ export function useDrawerDrag({
       cancel,
       detach,
       onProgress,
-      scrollRef,
+      getSize,
       suppressSelection,
       restoreSelection,
     ]
@@ -449,6 +456,7 @@ export function useDrawerDrag({
           state.current.active ||
           !isPrimaryPointer(event) ||
           event.defaultPrevented ||
+          !event.currentTarget.contains(event.target as Node) ||
           ownsGesture(event.target as HTMLElement, scrollRef.current, axis)
         ) {
           return;

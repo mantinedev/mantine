@@ -218,6 +218,55 @@ export function AutosizeScrollarea() {
 
 type StackPosition = 'left' | 'right' | 'top' | 'bottom';
 
+export function SnapScrollExtent() {
+  const [opened, { open, close }] = useDisclosure(false);
+  const [position, setPosition] = useState<StackPosition>('bottom');
+  const [customScroll, setCustomScroll] = useState(false);
+
+  return (
+    <>
+      <label>
+        <input
+          type="checkbox"
+          checked={customScroll}
+          onChange={(event) => setCustomScroll(event.currentTarget.checked)}
+        />
+        Use ScrollArea.Autosize
+      </label>
+      <Group>
+        {(['left', 'right', 'top', 'bottom'] as const).map((edge) => (
+          <Button
+            key={edge}
+            onClick={() => {
+              setPosition(edge);
+              open();
+            }}
+          >
+            Open {edge}
+          </Button>
+        ))}
+      </Group>
+      <Drawer
+        opened={opened}
+        onClose={close}
+        position={position}
+        title="Partial snap"
+        size="auto"
+        offset={16}
+        snapPoints={[0.2, 0.5]}
+        scrollAreaComponent={customScroll ? ScrollArea.Autosize : undefined}
+        withHandle
+        dragHandlePosition="inside"
+      >
+        <MantineStack w="110vw" h="110vh" justify="space-between" align="flex-end">
+          <span style={{ alignSelf: 'flex-start' }}>Beginning of content</span>
+          <Button onClick={close}>End of content</Button>
+        </MantineStack>
+      </Drawer>
+    </>
+  );
+}
+
 interface StackDemoProps {
   position?: StackPosition;
   sizes?: [string, string, string];
