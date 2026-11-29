@@ -2,26 +2,30 @@ import { Layout } from '@/layout';
 
 export const meta = {
   title: 'Can I use an array of strings as a list in use-form?',
-  description: 'Learn about use-form lists limitations',
+  description: 'Use string arrays with form list handlers and choose stable keys for editable rows',
   slug: 'list-of-strings-in-use-form',
   category: 'forms',
   tags: ['@mantine/form', 'useForm', 'lists'],
   created_at: 'July 25, 2024',
-  last_updated_at: 'July 25, 2024',
+  last_updated_at: 'November 29, 2026',
 };
 
 export default Layout(meta);
 
 ## What is use-form list?
 
-[use-form](https://mantine.dev/form/use-form) supports nested values in array format.
-There are handlers available to add, remove, and reorder items in the list:
+Yes. [Form list handlers](https://mantine.dev/form/nested/#list-handlers) support string arrays. Use the item index in its field path:
 
-- `form.removeListItem` – removes a list item at the given index
-- `form.insertListItem` – inserts a list item at the given index (appends the item to the end of the list if index is not specified)
-- `form.reorderListItem` – reorders a list item with the given position at the specified field
+```tsx
+import { useForm } from '@mantine/form';
 
-Example of using form lists:
+const form = useForm({ initialValues: { tags: ['Mantine'] } });
+
+form.getInputProps('tags.0');
+form.insertListItem('tags', 'React');
+```
+
+For editable rows that can move, store a stable key with each item:
 
 ```tsx
 import { TrashIcon } from '@phosphor-icons/react';
@@ -106,6 +110,5 @@ function Demo() {
 
 ## Form lists limitation
 
-`use-form` lists are designed to work with objects; any other values are not supported.
-This limitation is implemented on purpose to avoid confusing form lists with arrays of
-other types of values.
+An editable string is a poor React key: changing it remounts the input and loses focus.
+An index key keeps focus at the same position after reordering. A stable item key keeps focus with the item.
