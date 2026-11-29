@@ -28,6 +28,7 @@ export interface UseStylesInput<Payload extends FactoryPayload> {
   name: string | (string | undefined)[];
   classes: Payload['stylesNames'] extends string ? Record<string, string> : never;
   props: Payload['props'];
+  themeProps?: Record<string, Record<string, any>>;
   stylesCtx?: Payload['ctx'];
   className?: string | undefined;
   style?: MantineStyleProp;
@@ -74,7 +75,6 @@ export function useStylesWithThemeProps<
   attributes,
   stable,
 }: UseStylesInput<Payload> & {
-  themeProps?: Record<string, Record<string, any>>;
   inherited?: Pick<UseStylesInput<Parent>, 'props' | 'classNames' | 'styles' | 'vars'>;
 }): GetStylesApi<Payload> {
   const theme = useMantineTheme();

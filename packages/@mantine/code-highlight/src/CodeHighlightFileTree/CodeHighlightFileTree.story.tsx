@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Group, Stack } from '@mantine/core';
+import { Button, Group, MantineProvider, Stack } from '@mantine/core';
 import { getCodeFileIcon } from '@mantinex/dev-icons';
 import { CodeHighlightFileTree } from './CodeHighlightFileTree';
 
@@ -172,5 +172,45 @@ export function StickyTree() {
       </div>
       <CodeHighlightFileTree code={longCode} getFileIcon={getCodeFileIcon} radius="md" withBorder />
     </div>
+  );
+}
+
+export function DynamicPinning() {
+  const [pinned, setPinned] = useState(false);
+  const [active, setActive] = useState('README.md');
+
+  return (
+    <MantineProvider
+      theme={{
+        components: {
+          CodeHighlightFileTree: CodeHighlightFileTree.extend({
+            styles: (_, props) => ({
+              code: { fontWeight: props.code.some((file) => file.pinned) ? 600 : 400 },
+            }),
+          }),
+        },
+      }}
+    >
+      <Stack p={40}>
+        <Group>
+          <Button onClick={() => setActive('src/App.ts')}>Select App.ts</Button>
+          <Button onClick={() => setPinned((current) => !current)}>
+            {pinned ? 'Unpin' : 'Pin'} App.ts
+          </Button>
+        </Group>
+        <CodeHighlightFileTree
+          code={[
+            { fileName: 'README.md', code: 'Example application' },
+            { fileName: 'src/App.ts', code: 'export const app = createApp();', pinned },
+            { fileName: 'src/util.ts', code: 'export const id = (value) => value;' },
+          ]}
+          activeFile={active}
+          onActiveFileChange={setActive}
+          defaultExpandedFolders={[]}
+          codeColorScheme="dark"
+          withLineNumbers
+        />
+      </Stack>
+    </MantineProvider>
   );
 }

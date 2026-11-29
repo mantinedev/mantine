@@ -229,6 +229,7 @@ export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
         aria-labelledby={getTabId(value)}
         __withOffset
         __staticSelector="CodeHighlightTabs"
+        __themeProps={{ CodeHighlightTabs: props }}
         classNames={resolvedClassNames}
         styles={resolvedStyles}
         attributes={attributes}

@@ -1,4 +1,8 @@
-import { act } from '@testing-library/react';
+import { Activity } from 'react';
+import { act, within } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { MantineProvider } from '@mantine/core';
 import { mockMatchMedia, render, screen, tests, userEvent } from '@mantine-tests/core';
 import {
   CodeHighlightFileTree,
@@ -52,6 +56,54 @@ describe('@mantine/code-highlight/CodeHighlightFileTree', () => {
       'scrollarea',
       'showCodeButton',
     ],
+  });
+
+  it('uses file tree props for nested theme selectors on the server and after hydration', async () => {
+    const ui = (
+      <MantineProvider
+        env="test"
+        theme={{
+          components: {
+            CodeHighlightFileTree: CodeHighlightFileTree.extend({
+              classNames: (_, props) => ({
+                code: props.code.some((file) => file.pinned) ? 'has-pinned' : 'ordinary',
+              }),
+              styles: (_, props) => ({ code: { opacity: props.code.length === 1 ? 0.5 : 1 } }),
+              vars: (_, props) => ({ root: { '--ch-tree-width': `${props.code.length}px` } }),
+            }),
+          },
+        }}
+      >
+        <CodeHighlightFileTree
+          code={[{ fileName: 'README.md', code: 'Hello', pinned: true }]}
+          maxCollapsedHeight="12rem"
+          classNames={{ code: 'direct-code' }}
+          styles={{ code: { fontWeight: 600 } }}
+          attributes={{ code: { 'data-testid': 'nested-code' } }}
+        />
+      </MantineProvider>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(ui);
+    const code = container.querySelector('[data-testid="nested-code"]');
+    expect(code).toHaveClass('has-pinned', 'direct-code');
+    expect(code).toHaveStyle({ opacity: '0.5', fontWeight: '600' });
+    expect(container.querySelector('.mantine-CodeHighlightFileTree-root')).toHaveStyle({
+      '--ch-tree-width': '1px',
+    });
+    expect(container.querySelector('.mantine-CodeHighlightFileTree-codeHighlight')).toHaveStyle({
+      '--ch-max-height': '12rem',
+    });
+    let root: ReturnType<typeof hydrateRoot>;
+    await act(async () => {
+      root = hydrateRoot(container, ui);
+    });
+    try {
+      expect(container.querySelector('[data-testid="nested-code"]')).toBe(code);
+      expect(code).toHaveTextContent('Hello');
+    } finally {
+      act(() => root.unmount());
+    }
   });
 
   it('renders folders and files as a tree with the first file active', () => {
@@ -153,6 +205,46 @@ describe('@mantine/code-highlight/CodeHighlightFileTree', () => {
     expect(getTreeItem('steps')).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it.each([false, true])(
+    'reveals the active file when its pinned state changes from %s',
+    async (pinned) => {
+      const view = (activeFile: string, isPinned: boolean, contents = 'App', hidden = false) => (
+        <Activity mode={hidden ? 'hidden' : 'visible'}>
+          <CodeHighlightFileTree
+            code={[
+              { fileName: 'README.md', code: 'Readme' },
+              { fileName: 'src/App.ts', code: contents, pinned: isPinned },
+              { fileName: 'src/util.ts', code: 'Utils', pinned: !pinned },
+            ]}
+            defaultExpandedFolders={[]}
+            activeFile={activeFile}
+          />
+        </Activity>
+      );
+      const { rerender, container } = render(view('README.md', pinned));
+      rerender(view('src/App.ts', pinned));
+      expect(getTreeItem('App.ts')).toHaveAttribute('aria-selected', 'true');
+
+      const source = screen.getByRole('tree', { name: pinned ? 'Pinned files' : 'Files' });
+      await userEvent.click(within(source).getByText('src'));
+      rerender(view('src/App.ts', pinned, 'Updated'));
+      expect(queryTreeItem('App.ts')).toBeNull();
+      expect(getDisplayedCode(container)).toBe('Updated');
+
+      rerender(view('src/App.ts', !pinned));
+      expect(
+        screen.getByRole('tree', { name: pinned ? 'Files' : 'Pinned files' })
+      ).toContainElement(getTreeItem('App.ts'));
+      expect(getTreeItem('App.ts')).toHaveAttribute('aria-selected', 'true');
+
+      rerender(view('src/App.ts', pinned, 'Updated', true));
+      rerender(view('src/App.ts', pinned, 'Updated'));
+      expect(
+        screen.getByRole('tree', { name: pinned ? 'Pinned files' : 'Files' })
+      ).toContainElement(getTreeItem('App.ts'));
+    }
+  );
+
   it('expands parents of the default active file on mount', () => {
     render(
       <CodeHighlightFileTree
@@ -237,6 +329,36 @@ describe('@mantine/code-highlight/CodeHighlightFileTree', () => {
       await userEvent.click(screen.getByRole('option', { name: 'Address.tsx' }));
       expect(select).toHaveValue('Address.tsx');
       expect(getDisplayedCode(container)).toBe('const address = 3');
+    });
+
+    it('keeps one selectable directory group when files in it change pinned state', async () => {
+      const view = (pinApp: boolean) => (
+        <CodeHighlightFileTree
+          code={[
+            { fileName: 'src/App.ts', code: 'App', pinned: pinApp },
+            { fileName: 'src/util.ts', code: 'Utils', pinned: !pinApp },
+          ]}
+        />
+      );
+      const { container, rerender } = render(view(true));
+      const select = screen.getByRole('combobox');
+      await userEvent.click(select);
+      const group = screen.getByRole('group', { name: 'src' });
+      expect(screen.getAllByRole('option').map((item) => item.textContent)).toEqual([
+        'App.ts',
+        'util.ts',
+      ]);
+      rerender(view(false));
+      expect(screen.getByRole('group', { name: 'src' })).toBe(group);
+      expect(screen.getAllByRole('option').map((item) => item.textContent)).toEqual([
+        'util.ts',
+        'App.ts',
+      ]);
+      await userEvent.click(screen.getByRole('option', { name: 'util.ts' }));
+      expect(getDisplayedCode(container)).toBe('Utils');
+      await userEvent.click(select);
+      await userEvent.click(screen.getByRole('option', { name: 'App.ts' }));
+      expect(getDisplayedCode(container)).toBe('App');
     });
 
     it('uses hideTreeBelow value in the media query', () => {

@@ -18,6 +18,7 @@ import {
   useComputedColorScheme,
   useProps,
   useStyles,
+  UseStylesInput,
 } from '@mantine/core';
 import { useId, useUncontrolled } from '@mantine/hooks';
 import type {
@@ -134,6 +135,7 @@ export interface CodeHighlightProps
     ElementProps<'div'> {
   __withOffset?: boolean;
   __staticSelector?: string;
+  __themeProps?: UseStylesInput<CodeHighlightFactory>['themeProps'];
 
   /** If set, the code will be rendered as inline element without `<pre>` @default false */
   __inline?: boolean;
@@ -202,12 +204,14 @@ export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
     __withOffset,
     __inline,
     __staticSelector,
+    __themeProps,
     attributes,
     ...others
   } = props;
 
   const getStyles = useStyles<CodeHighlightFactory>({
     name: __staticSelector || 'CodeHighlight',
+    themeProps: __themeProps,
     classes,
     props,
     className,

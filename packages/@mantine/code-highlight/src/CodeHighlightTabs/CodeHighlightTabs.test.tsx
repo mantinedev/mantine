@@ -40,6 +40,19 @@ describe('@mantine/code-highlight/CodeHighlightTabs', () => {
     ],
   });
 
+  it('uses tab props for nested theme selectors', () => {
+    const { container } = render(<CodeHighlightTabs code={files} />, {
+      components: {
+        CodeHighlightTabs: CodeHighlightTabs.extend({
+          classNames: (_, props) => ({
+            code: props.code.some((file) => file.fileName === 'b.tsx') ? 'has-b' : 'no-b',
+          }),
+        }),
+      },
+    });
+    expect(container.querySelector('code')).toHaveClass('has-b');
+  });
+
   it('forwards withFirstLineIndentation to the code block', () => {
     const code = [{ fileName: 'Demo.tsx', code: '    first\nsecond\n', language: 'tsx' }];
 

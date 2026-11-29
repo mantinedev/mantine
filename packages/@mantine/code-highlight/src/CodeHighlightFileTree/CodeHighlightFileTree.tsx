@@ -273,16 +273,18 @@ export const CodeHighlightFileTree = factory<CodeHighlightFileTreeFactory>((_pro
     pinnedStore.initialize(pinnedData);
   }, [pinnedData]);
 
+  const activeCode = code.find((file) => file.fileName === value);
+  const expandParents = activeCode && (activeCode.pinned ? pinnedStore : store).expandParents;
+
   useEffect(() => {
-    store.expandParents(value);
-    pinnedStore.expandParents(value);
-  }, [value]);
+    expandParents?.(value);
+  }, [value, expandParents]);
 
   if (code.length === 0) {
     return null;
   }
 
-  const currentCode = code.find((file) => file.fileName === value) || code[0];
+  const currentCode = activeCode || code[0];
 
   const renderNode = ({
     node,
@@ -383,7 +385,7 @@ export const CodeHighlightFileTree = factory<CodeHighlightFileTreeFactory>((_pro
           size="xs"
           value={currentCode.fileName}
           onChange={(next) => next !== null && setValue(next)}
-          data={[...getSelectData(pinnedData), ...getSelectData(treeData)]}
+          data={getSelectData([...pinnedData, ...treeData])}
           allowDeselect={false}
           aria-label={selectLabel}
           unstyled={unstyled}
@@ -411,6 +413,7 @@ export const CodeHighlightFileTree = factory<CodeHighlightFileTreeFactory>((_pro
         unstyled={unstyled}
         __withOffset={belowBreakpoint}
         __staticSelector="CodeHighlightFileTree"
+        __themeProps={{ CodeHighlightFileTree: props }}
         classNames={codeClassNames}
         styles={resolvedStyles}
         attributes={attributes}
@@ -433,19 +436,22 @@ function getInitialExpandedState(
 
 function getSelectData(treeData: ReturnType<typeof buildFileTree>) {
   const result: (ComboboxItem | ComboboxItemGroup<ComboboxItem>)[] = [];
+  const groups = new Map<string, ComboboxItem[]>();
 
   const visit = (nodes: ReturnType<typeof buildFileTree>) => {
     for (const node of nodes) {
       if (node.children) {
         const files = node.children.filter((child) => !child.children);
         if (files.length > 0) {
-          result.push({
-            group: node.value,
-            items: files.map((file) => ({
-              value: file.value,
-              label: getFileTreeFileName(file.value),
-            })),
-          });
+          let items = groups.get(node.value);
+          if (!items) {
+            items = [];
+            groups.set(node.value, items);
+            result.push({ group: node.value, items });
+          }
+          for (const file of files) {
+            items.push({ value: file.value, label: getFileTreeFileName(file.value) });
+          }
         }
         visit(node.children.filter((child) => child.children));
       } else {
