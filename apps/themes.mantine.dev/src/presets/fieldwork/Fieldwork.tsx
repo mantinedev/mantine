@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Button, Text, Title } from '@mantine/core';
+import { useLocalStorage } from '@mantine/hooks';
 import { Notifications } from '@mantine/notifications';
 import { PresetFrame } from '@/components/PresetFrame';
 import { PresetProvider } from '@/components/PresetProvider';
@@ -21,6 +22,17 @@ import classes from './Fieldwork.module.css';
 
 const FONTS_URL =
   'https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@400;500;600;700&display=swap';
+
+const DEFAULT_STARRED = ['thu-1', 'fri-3'];
+
+function deserializeStarred(value: string | undefined): string[] {
+  try {
+    const ids: unknown = JSON.parse(value ?? 'null');
+    return Array.isArray(ids) && ids.every((id) => typeof id === 'string') ? ids : DEFAULT_STARRED;
+  } catch {
+    return DEFAULT_STARRED;
+  }
+}
 
 const preventDefault = (event: React.MouseEvent) => event.preventDefault();
 
@@ -130,7 +142,11 @@ function Footer() {
 }
 
 function Site() {
-  const [starred, setStarred] = useState(['thu-1', 'fri-3']);
+  const [starred, setStarred] = useLocalStorage<string[]>({
+    key: 'fieldwork-starred-talks',
+    defaultValue: DEFAULT_STARRED,
+    deserialize: deserializeStarred,
+  });
   const [speaker, setSpeaker] = useState<Speaker | null>(null);
   const [modalOpened, setModalOpened] = useState(false);
   const { store: snackbarStore, show: showToast } = usePresetNotifications();

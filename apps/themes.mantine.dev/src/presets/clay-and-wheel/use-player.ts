@@ -34,7 +34,30 @@ export function usePlayer(): PlayerState {
     return () => window.clearInterval(interval);
   }, [playing, speed]);
 
-  return { time, playing, speed, captions, setTime, setPlaying, setSpeed, setCaptions };
+  const changePlaying = (value: boolean) => {
+    if (value) {
+      setTime((current) => (current >= VIDEO_DURATION ? 0 : current));
+    }
+    setPlaying(value);
+  };
+
+  const seek = (value: number) => {
+    setTime(value);
+    if (value >= VIDEO_DURATION) {
+      setPlaying(false);
+    }
+  };
+
+  return {
+    time,
+    playing,
+    speed,
+    captions,
+    setTime: seek,
+    setPlaying: changePlaying,
+    setSpeed,
+    setCaptions,
+  };
 }
 
 export function formatTime(seconds: number) {

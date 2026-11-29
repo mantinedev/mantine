@@ -100,21 +100,25 @@ function Overview({
               <li className={classes.small}>Nothing to do on this one.</li>
             )}
             {deal.tasks.map((task, index) => {
-              const late = task.late && !task.done;
+              const late = task.late && !task.completedOn;
               return (
                 <li key={task.text}>
                   <Checkbox.Card
                     className={classes.task}
                     withBorder={false}
-                    mod={{ done: task.done }}
-                    checked={task.done}
+                    mod={{ done: !!task.completedOn }}
+                    checked={!!task.completedOn}
                     onChange={(checked) => onToggleTask(index, checked)}
                   >
                     <Checkbox.Indicator className={classes.taskIndicator} />
                     <span className={classes.taskContent}>
                       <span className={classes.taskLabel}>{task.text}</span>
                       <span data-late={late || undefined} className={classes.taskDue}>
-                        {late ? `Overdue, ${task.due}` : task.due}
+                        {task.completedOn
+                          ? `Done ${task.completedOn}`
+                          : late
+                            ? `Overdue, ${task.due}`
+                            : task.due}
                       </span>
                     </span>
                   </Checkbox.Card>

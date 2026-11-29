@@ -18,13 +18,42 @@ import {
   Tabs,
   Text,
   Title,
-  Tooltip,
 } from '@mantine/core';
-import { STATUS_COLORS, tasks } from './data';
+import { CURRENT_USER, STATUS_COLORS, type Task } from './data';
 
-export function TasksCard() {
+const FILTERS = [
+  { value: 'all', label: 'All tasks' },
+  { value: 'mine', label: 'Assigned to me' },
+  { value: 'blocked', label: 'Blocked' },
+];
+const PAGE_SIZE = 5;
+
+export function TasksCard({ tasks, query }: { tasks: Task[]; query: string }) {
   const [selected, setSelected] = useState<string[]>(['PRJ-142']);
-  const allSelected = selected.length === tasks.length;
+  const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const search = query.trim().toLowerCase();
+  const filtered = tasks.filter(
+    (task) =>
+      (filter !== 'mine' || task.assignee === CURRENT_USER) &&
+      (filter !== 'blocked' || task.status === 'Blocked') &&
+      [task.title, task.id, task.project, task.assignee].some((field) =>
+        field.toLowerCase().includes(search)
+      )
+  );
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const activePage = Math.min(page, pages);
+  const start = (activePage - 1) * PAGE_SIZE;
+  const visible = filtered.slice(start, start + PAGE_SIZE);
+  const checkedCount = visible.filter((task) => selected.includes(task.id)).length;
+  const allSelected = visible.length > 0 && checkedCount === visible.length;
+
+  const changeFilter = (value: string | null) => {
+    if (value) {
+      setFilter(value);
+      setPage(1);
+    }
+  };
 
   return (
     <Paper withBorder>
@@ -36,22 +65,38 @@ export function TasksCard() {
           <Text size="sm">{selected.length} selected</Text>
         </div>
         <Group gap="xs">
-          <Tooltip label="Filter tasks">
-            <ActionIcon variant="default" size="input-sm" aria-label="Filter tasks">
-              <IconFilter size={18} />
-            </ActionIcon>
-          </Tooltip>
+          <Menu position="bottom-end">
+            <Menu.Target>
+              <ActionIcon variant="default" size="input-sm" aria-label="Filter tasks">
+                <IconFilter size={18} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {FILTERS.map(({ value, label }) => (
+                <Menu.Item
+                  key={value}
+                  role="menuitemradio"
+                  aria-checked={filter === value}
+                  onClick={() => changeFilter(value)}
+                >
+                  {label}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
           <Button variant="default" disabled={selected.length === 0}>
             Assign
           </Button>
         </Group>
       </Group>
 
-      <Tabs defaultValue="all" px="md">
+      <Tabs value={filter} onChange={changeFilter} px="md">
         <Tabs.List>
-          <Tabs.Tab value="all">All tasks</Tabs.Tab>
-          <Tabs.Tab value="mine">Assigned to me</Tabs.Tab>
-          <Tabs.Tab value="blocked">Blocked</Tabs.Tab>
+          {FILTERS.map(({ value, label }) => (
+            <Tabs.Tab key={value} value={value}>
+              {label}
+            </Tabs.Tab>
+          ))}
         </Tabs.List>
       </Tabs>
 
@@ -63,8 +108,16 @@ export function TasksCard() {
                 <Checkbox
                   aria-label="Select all tasks"
                   checked={allSelected}
-                  indeterminate={selected.length > 0 && !allSelected}
-                  onChange={() => setSelected(allSelected ? [] : tasks.map((task) => task.id))}
+                  disabled={visible.length === 0}
+                  indeterminate={checkedCount > 0 && !allSelected}
+                  onChange={() => {
+                    const ids = visible.map((task) => task.id);
+                    setSelected((current) =>
+                      allSelected
+                        ? current.filter((id) => !ids.includes(id))
+                        : [...new Set([...current, ...ids])]
+                    );
+                  }}
                 />
               </Table.Th>
               <Table.Th>Task</Table.Th>
@@ -75,7 +128,7 @@ export function TasksCard() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {tasks.map((task) => (
+            {visible.map((task) => (
               <Table.Tr key={task.id}>
                 <Table.Td pl="md">
                   <Checkbox
@@ -94,7 +147,8 @@ export function TasksCard() {
                     {task.title}
                   </Anchor>
                   <Text size="xs">
-                    {task.id} · {task.project} · Due {task.due}
+                    {task.id} · {task.project}
+                    {task.due && ` · Due ${task.due}`}
                   </Text>
                 </Table.Td>
                 <Table.Td>
@@ -137,13 +191,22 @@ export function TasksCard() {
                 </Table.Td>
               </Table.Tr>
             ))}
+            {visible.length === 0 && (
+              <Table.Tr>
+                <Table.Td colSpan={6}>No matching tasks</Table.Td>
+              </Table.Tr>
+            )}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
 
       <Group justify="space-between" p="md">
-        <Text size="sm">Showing 1–5 of 48</Text>
-        <Pagination total={10} size="sm" />
+        <Text size="sm">
+          {filtered.length
+            ? `Showing ${start + 1}–${start + visible.length} of ${filtered.length}`
+            : 'Showing 0 tasks'}
+        </Text>
+        <Pagination total={pages} value={activePage} onChange={setPage} size="sm" />
       </Group>
     </Paper>
   );

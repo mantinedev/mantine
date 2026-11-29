@@ -19,6 +19,7 @@ import { PresetProvider } from '@/components/PresetProvider';
 import { ActivityCard } from './ActivityCard';
 import { AppHeader } from './AppHeader';
 import { AppNavbar } from './AppNavbar';
+import { tasks as initialTasks } from './data';
 import { GettingStartedCard } from './GettingStartedCard';
 import { NewTaskModal } from './NewTaskModal';
 import { SettingsCard } from './SettingsCard';
@@ -32,6 +33,8 @@ import { WorkspaceFaqCard } from './WorkspaceFaqCard';
 function Workspace() {
   const [navbarOpened, navbar] = useDisclosure();
   const [modalOpened, setModalOpened] = useState(false);
+  const [tasks, setTasks] = useState(initialTasks);
+  const [query, setQuery] = useState('');
 
   return (
     <AppShell
@@ -42,7 +45,12 @@ function Workspace() {
       padding="lg"
     >
       <AppShell.Header>
-        <AppHeader navbarOpened={navbarOpened} onNavbarToggle={navbar.toggle} />
+        <AppHeader
+          navbarOpened={navbarOpened}
+          onNavbarToggle={navbar.toggle}
+          query={query}
+          onQueryChange={setQuery}
+        />
       </AppShell.Header>
 
       <AppShell.Navbar style={{ height: 'calc(100dvh - var(--app-shell-header-offset))' }}>
@@ -85,7 +93,7 @@ function Workspace() {
             </Grid.Col>
           </Grid>
 
-          <TasksCard />
+          <TasksCard tasks={tasks} query={query} />
 
           <Grid>
             <Grid.Col span={{ base: 12, md: 7 }}>
@@ -104,7 +112,21 @@ function Workspace() {
         </Stack>
       </AppShell.Main>
 
-      <NewTaskModal opened={modalOpened} onClose={() => setModalOpened(false)} />
+      <NewTaskModal
+        opened={modalOpened}
+        onClose={() => setModalOpened(false)}
+        onCreate={(task) => {
+          setTasks((current) => [
+            {
+              ...task,
+              id: `PRJ-${Number(current[0].id.slice(4)) + 1}`,
+              status: 'To do',
+              progress: 0,
+            },
+            ...current,
+          ]);
+        }}
+      />
     </AppShell>
   );
 }

@@ -1,5 +1,12 @@
 import { Button, Paper, Title } from '@mantine/core';
-import { formatDate, formatPrice, getTimeZoneName, type LessonType, shiftTime } from './data';
+import {
+  formatDate,
+  formatPrice,
+  getTimeZoneName,
+  type LessonType,
+  shiftTime,
+  STUDIO_TIME_ZONE,
+} from './data';
 import { DETAILS_FORM_ID } from './Details';
 import classes from './Booking.module.css';
 
@@ -7,7 +14,7 @@ interface SummaryProps {
   type: LessonType;
   day: number | null;
   slot: string | null;
-  tz: number;
+  tz: string;
   booked: boolean;
 }
 
@@ -31,7 +38,10 @@ export function Summary({ type, day, slot, tz, booked }: SummaryProps) {
     },
     {
       label: 'Time',
-      value: slot ? `${shiftTime(slot, tz)}${tz ? ` ${getTimeZoneName(tz)} time` : ''}` : '',
+      value:
+        day !== null && slot
+          ? `${shiftTime(day, slot, tz)}${tz !== STUDIO_TIME_ZONE ? ` ${getTimeZoneName(tz)} time` : ''}`
+          : '',
       empty: 'Choose a time',
     },
     { label: 'Where', value: type.where },

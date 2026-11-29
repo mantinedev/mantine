@@ -11,6 +11,7 @@ import {
   getDayInfo,
   INITIAL_DAY,
   LESSON_TYPES,
+  STUDIO_TIME_ZONE,
 } from './data';
 import { Details, type DetailsValues } from './Details';
 import { Keyboard } from './Keyboard';
@@ -57,7 +58,7 @@ export function Booking({ onToast }: BookingProps) {
   const [slot, setSlot] = useState<string | null>(() =>
     getFirstAvailableSlot(getInitialDay(), 'single')
   );
-  const [tz, setTz] = useState(0);
+  const [tz, setTz] = useState(STUDIO_TIME_ZONE);
   const [sound, setSound] = useState(true);
   const [details, setDetails] = useState(INITIAL_DETAILS);
   const [booked, setBooked] = useState<{ name: string; email: string } | null>(null);
@@ -143,7 +144,7 @@ export function Booking({ onToast }: BookingProps) {
     setWeekStart(FIRST_MONDAY);
     setDay(getInitialDay());
     setSlot(getFirstAvailableSlot(getInitialDay(), 'single'));
-    setTz(0);
+    setTz(STUDIO_TIME_ZONE);
     setSound(true);
     setDetails(INITIAL_DETAILS);
     setBooked(null);

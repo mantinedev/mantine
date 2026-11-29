@@ -253,15 +253,10 @@ export function generateDay(date: Date): Appointment[] {
         break;
       }
       const start = t;
-      let room: RoomId | undefined = type.gym ? 'Gym' : type.video ? 'Video' : undefined;
+      const room = freeRoomFor(type.name, start, type.dur, list);
       if (!room) {
-        room =
-          TREATMENT_ROOMS.find(
-            (rm) =>
-              !list.some(
-                (a) => a.room === rm && a.start < start + type.dur && start < a.start + a.dur
-              )
-          ) ?? 'Gym';
+        t += 15;
+        continue;
       }
       const status: StatusId = past
         ? random() < 0.06
@@ -403,18 +398,7 @@ export function freeRoomFor(
   if (type.video) {
     return 'Video';
   }
-  return (
-    TREATMENT_ROOMS.find(
-      (room) =>
-        !list.some(
-          (a) =>
-            a.id !== ignoreId &&
-            a.room === room &&
-            a.status !== 'cancelled' &&
-            overlaps(a, start, dur)
-        )
-    ) ?? null
-  );
+  return TREATMENT_ROOMS.find((room) => !roomTakenBy(room, start, dur, list, ignoreId)) ?? null;
 }
 
 export function pracFree(
@@ -441,15 +425,36 @@ export function roomTakenBy(
   list: Appointment[],
   ignoreId?: string
 ) {
+  if (!TREATMENT_ROOMS.includes(room)) {
+    return undefined;
+  }
   return list.find(
     (a) =>
-      a.id !== ignoreId && a.room === room && a.status !== 'cancelled' && overlaps(a, start, dur)
+      a.id !== ignoreId &&
+      a.room === room &&
+      a.status !== 'cancelled' &&
+      a.status !== 'noshow' &&
+      overlaps(a, start, dur)
   );
 }
 
 export function roomFits(typeName: string, room: RoomId) {
   const type = typeOf(typeName);
   return (room === 'Gym') === !!type.gym && (room === 'Video') === !!type.video;
+}
+
+export function appointmentConflict(appointment: Appointment, list: Appointment[]) {
+  const { id, type, room, prac, start, dur } = appointment;
+  if (!pracFree(prac, start, dur, list, id)) {
+    return `${PRACS[prac].name} is busy then`;
+  }
+  if (!roomFits(type, room)) {
+    return `${type} can’t go in ${room}`;
+  }
+  if (roomTakenBy(room, start, dur, list, id)) {
+    return `${room} is busy then. Try the other room.`;
+  }
+  return null;
 }
 
 export const timeOptions = (last: number) => {

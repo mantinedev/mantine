@@ -28,6 +28,7 @@
 }
 
 .rowCustomer {
+  font-size: inherit;
   font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-color-bright);
 }

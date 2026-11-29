@@ -29,21 +29,34 @@ const FONTS_URL =
 const CLOSED_COUNTER: CounterState = { opened: false, value: 165, error: '' };
 
 function useTimeouts() {
-  const timeouts = useRef(new Set<number>());
+  const timeouts = useRef(new Map<number, string>());
 
   useEffect(() => {
     const active = timeouts.current;
-    return () => active.forEach((id) => window.clearTimeout(id));
+    return () => {
+      active.forEach((_, id) => window.clearTimeout(id));
+      active.clear();
+    };
   }, []);
 
-  return (callback: () => void, delay: number) => {
+  const schedule = (conversationId: string, callback: () => void, delay: number) => {
     const id = window.setTimeout(() => {
       timeouts.current.delete(id);
       callback();
     }, delay);
-    timeouts.current.add(id);
-    return id;
+    timeouts.current.set(id, conversationId);
   };
+
+  const cancel = (conversationId: string) => {
+    timeouts.current.forEach((owner, id) => {
+      if (owner === conversationId) {
+        window.clearTimeout(id);
+        timeouts.current.delete(id);
+      }
+    });
+  };
+
+  return { schedule, cancel };
 }
 
 function agree(conversation: Conversation, amount: number) {
@@ -78,7 +91,7 @@ function Inbox() {
   const [pickup, setPickup] = useState<PickupState>({ day: PICKUP_DAYS[0], slot: PICKUP_SLOTS[1] });
   const [soldOpened, setSoldOpened] = useState(false);
   const { store: snackbarStore, show: showToast } = usePresetNotifications();
-  const schedule = useTimeouts();
+  const { schedule, cancel } = useTimeouts();
 
   const conversation = conversations.find((item) => item.id === activeId) ?? conversations[0];
   const unread = conversations.reduce(
@@ -100,17 +113,29 @@ function Inbox() {
   };
 
   const theyType = (id: string, delay: number, reply: (draft: Conversation) => void) => {
-    schedule(() => {
-      update(id, (draft) => {
-        draft.messages.push({ kind: 'typing' });
-      });
-      schedule(() => {
+    schedule(
+      id,
+      () => {
         update(id, (draft) => {
-          draft.messages = draft.messages.filter((message) => message.kind !== 'typing');
-          reply(draft);
+          if (!draft.sold) {
+            draft.messages.push({ kind: 'typing' });
+          }
         });
-      }, 1500);
-    }, delay);
+        schedule(
+          id,
+          () => {
+            update(id, (draft) => {
+              draft.messages = draft.messages.filter((message) => message.kind !== 'typing');
+              if (!draft.sold) {
+                reply(draft);
+              }
+            });
+          },
+          1500
+        );
+      },
+      delay
+    );
   };
 
   const sendText = (text: string) => {
@@ -118,15 +143,19 @@ function Inbox() {
     update(id, (draft) => {
       draft.messages.push({ kind: 'text', from: 'me', text, time: currentTime(), seen: false });
     });
-    schedule(() => {
-      update(id, (draft) => {
-        draft.messages.forEach((message) => {
-          if (message.kind === 'text' && message.from === 'me') {
-            message.seen = true;
-          }
+    schedule(
+      id,
+      () => {
+        update(id, (draft) => {
+          draft.messages.forEach((message) => {
+            if (message.kind === 'text' && message.from === 'me') {
+              message.seen = true;
+            }
+          });
         });
-      });
-    }, 1400);
+      },
+      1400
+    );
   };
 
   const sendCounter = () => {
@@ -205,7 +234,9 @@ function Inbox() {
           offer.state = 'superseded';
         }
       });
-      draft.messages = draft.messages.filter((message) => message.kind !== 'pickup');
+      draft.messages = draft.messages.filter(
+        (message) => message.kind !== 'pickup' && message.kind !== 'typing'
+      );
       draft.messages.push({
         kind: 'system',
         text: buyer === 'them' ? `Marked as sold to ${draft.name}` : 'Marked as sold',
@@ -262,6 +293,9 @@ function Inbox() {
     onCounterSend: sendCounter,
     onPickupChange: setPickup,
     onSendPickup: () => {
+      if (conversation.blocked || conversation.sold) {
+        return;
+      }
       const id = conversation.id;
       update(id, (draft) => {
         draft.messages = draft.messages.filter((message) => message.kind !== 'pickup');
@@ -293,8 +327,14 @@ function Inbox() {
     onReport: () => showToast('Reported. Our team will look at it within 24 hours.'),
     onBlock: () => {
       const blocked = !conversation.blocked;
+      if (blocked) {
+        cancel(conversation.id);
+      }
       update(conversation.id, (draft) => {
         draft.blocked = blocked;
+        if (blocked) {
+          draft.messages = draft.messages.filter((message) => message.kind !== 'typing');
+        }
       });
       showToast(blocked ? `${conversation.name} is blocked` : `${conversation.name} is unblocked`);
     },

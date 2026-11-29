@@ -33,6 +33,15 @@ export function DealList({
   query,
   onQueryChange,
 }: DealListProps) {
+  const groups: Record<DealFilter, Deal[]> = {
+    open: deals.filter((deal) => !deal.closed),
+    mine: deals.filter((deal) => deal.mine && !deal.closed),
+    late: deals.filter((deal) => deal.late),
+  };
+  const search = query.trim().toLowerCase();
+  const visible = groups[filter].filter((deal) =>
+    `${deal.client} ${deal.project}`.toLowerCase().includes(search)
+  );
   return (
     <section className={classes.listPane} aria-label="Commissions">
       <div className={classes.listHead}>
@@ -58,7 +67,7 @@ export function DealList({
         <Group gap="2xs" className={classes.chips} role="group" aria-label="Show">
           {dealFilters.map((item) => (
             <Chip key={item.value} value={item.value}>
-              {item.label} <span className={classes.chipCount}>{item.count}</span>
+              {item.label} <span className={classes.chipCount}>{groups[item.value].length}</span>
             </Chip>
           ))}
         </Group>
@@ -66,12 +75,12 @@ export function DealList({
 
       <ScrollArea className={classes.dealsScroll} scrollbars="y" scrollbarSize={8}>
         <ul className={classes.deals}>
-          {deals.length === 0 && (
+          {visible.length === 0 && (
             <li className={classes.emptyList}>
               No commissions match. Try another name or clear the search.
             </li>
           )}
-          {deals.map((deal) => (
+          {visible.map((deal) => (
             <li key={deal.id}>
               <UnstyledButton
                 className={classes.deal}
@@ -82,7 +91,9 @@ export function DealList({
                 <span className={classes.dealValue}>{formatMoney(deal.value)}</span>
                 <span className={classes.dealProject}>{deal.project}</span>
                 <span className={classes.dealDue} data-late={deal.late || undefined}>
-                  {deal.due}
+                  {!deal.late && deal.tasks.some((task) => task.late)
+                    ? 'Follow-up complete'
+                    : deal.due}
                 </span>
                 <span className={classes.meterRow}>
                   <CommissionMeter stage={deal.stage} />

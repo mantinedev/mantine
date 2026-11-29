@@ -61,6 +61,8 @@ const FORMATS = [
 ];
 
 interface ComposerProps {
+  value: string;
+  setValue: (value: string) => void;
   placeholder: string;
   nowScene: string | undefined;
   top?: React.ReactNode;
@@ -70,6 +72,8 @@ interface ComposerProps {
 }
 
 export function Composer({
+  value,
+  setValue,
   placeholder,
   nowScene,
   top,
@@ -77,7 +81,6 @@ export function Composer({
   onSchedule,
   onToast,
 }: ComposerProps) {
-  const [value, setValue] = useState('');
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingSelection = useRef<[number, number] | null>(null);

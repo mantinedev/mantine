@@ -9,7 +9,7 @@ export interface Task {
   text: string;
   due: string;
   late?: boolean;
-  done: boolean;
+  completedOn?: string;
 }
 
 export interface ActivityEntry {
@@ -64,17 +64,15 @@ export const initialDeals: Deal[] = [
         text: 'Call Hannah about the quote',
         due: 'Today',
         late: true,
-        done: false,
       },
       {
         text: 'Post two walnut offcut samples',
-        due: 'Done 23 Oct',
-        done: true,
+        due: 'No due date',
+        completedOn: '23 Oct',
       },
       {
         text: 'Confirm hob cut-out with their kitchen fitter',
         due: '30 Oct',
-        done: false,
       },
     ],
     activity: [
@@ -131,7 +129,6 @@ export const initialDeals: Deal[] = [
       {
         text: 'Bring laminate and oak samples to the visit',
         due: '29 Oct',
-        done: false,
       },
     ],
     activity: [
@@ -166,8 +163,8 @@ export const initialDeals: Deal[] = [
       ['Fitting', 'Week of 7 Dec', 'Two days on site'],
     ],
     tasks: [
-      { text: 'Order Railings paint, 5 litres', due: '30 Oct', done: false },
-      { text: 'Send deposit receipt', due: 'Done 19 Oct', done: true },
+      { text: 'Order Railings paint, 5 litres', due: '30 Oct' },
+      { text: 'Send deposit receipt', due: 'No due date', completedOn: '19 Oct' },
     ],
     activity: [
       {
@@ -200,7 +197,7 @@ export const initialDeals: Deal[] = [
       ['Size', '1200 × 750 mm', 'Steel hairpin legs'],
       ['Delivery', '18 November', 'Before 9:00'],
     ],
-    tasks: [{ text: 'Oil tables 8 to 12', due: '4 Nov', done: false }],
+    tasks: [{ text: 'Oil tables 8 to 12', due: '4 Nov' }],
     activity: [
       { id: 'f1', title: 'Seven tables finished', meta: '26 Oct, Isla Hollis' },
       { id: 'f2', title: 'Legs delivered', meta: '14 Oct' },
@@ -232,7 +229,6 @@ export const initialDeals: Deal[] = [
         text: 'Reply with a rough price and sketch',
         due: '25 Oct',
         late: true,
-        done: false,
       },
     ],
     activity: [
@@ -265,7 +261,7 @@ export const initialDeals: Deal[] = [
       ['Size', '14 treads', 'Wall-fixed'],
       ['Wants it by', 'January', ''],
     ],
-    tasks: [{ text: 'Book a site visit', due: '31 Oct', done: false }],
+    tasks: [{ text: 'Book a site visit', due: '31 Oct' }],
     activity: [{ id: 'r1', title: 'Enquiry by email', meta: 'Today, 09:12' }],
     files: [],
     emails: [['Handrail for our stairs', 'Priya Raman, today']],
@@ -302,11 +298,10 @@ export type DealFilter = 'open' | 'mine' | 'late';
 export const dealFilters: {
   value: DealFilter;
   label: string;
-  count: number;
 }[] = [
-  { value: 'open', label: 'Open', count: 6 },
-  { value: 'mine', label: 'Mine', count: 4 },
-  { value: 'late', label: 'Needs reply', count: 2 },
+  { value: 'open', label: 'Open' },
+  { value: 'mine', label: 'Mine' },
+  { value: 'late', label: 'Needs reply' },
 ];
 
 export function formatMoney(value: number) {

@@ -1,4 +1,4 @@
-import { Paper, ScrollArea, Table, VisuallyHidden } from '@mantine/core';
+import { Paper, ScrollArea, Table, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { DueChip, InkList, PersonAvatar, StageTag } from './Chips';
 import { type Order, STAGES, stageName } from './data';
 import classes from './Views.module.css';
@@ -39,7 +39,16 @@ export function ListView({ orders, onOpen }: ListViewProps) {
                 rows.map((order) => (
                   <Table.Tr key={order.id} className={classes.row} onClick={() => onOpen(order.id)}>
                     <Table.Td>
-                      <div className={classes.rowCustomer}>{order.customer}</div>
+                      <UnstyledButton
+                        className={classes.rowCustomer}
+                        aria-label={`Open order for ${order.customer}: ${order.job}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onOpen(order.id);
+                        }}
+                      >
+                        {order.customer}
+                      </UnstyledButton>
                       <div className={classes.rowJob}>{order.job}</div>
                     </Table.Td>
                     <Table.Td>

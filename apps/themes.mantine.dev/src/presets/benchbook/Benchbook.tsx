@@ -18,22 +18,6 @@ const FONTS_URL =
   'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap';
 const snackbarStore = createNotificationsStore();
 
-function filterDeals(deals: Deal[], filter: DealFilter, query: string) {
-  const search = query.trim().toLowerCase();
-  return deals.filter((deal) => {
-    if (filter === 'open' && deal.closed) {
-      return false;
-    }
-    if (filter === 'mine' && (!deal.mine || deal.closed)) {
-      return false;
-    }
-    if (filter === 'late' && !deal.late) {
-      return false;
-    }
-    return !search || `${deal.client} ${deal.project}`.toLowerCase().includes(search);
-  });
-}
-
 function App() {
   const [deals, setDeals] = useState(initialDeals);
   const [selected, setSelected] = useState('lindqvist');
@@ -91,12 +75,12 @@ function App() {
   const toggleTask = (index: number, done: boolean) => {
     updateDeal((current) => {
       const tasks = current.tasks.map((task, taskIndex) =>
-        taskIndex === index ? { ...task, done, due: done ? 'Done today' : task.due } : task
+        taskIndex === index ? { ...task, completedOn: done ? 'today' : undefined } : task
       );
       return {
         ...current,
         tasks,
-        late: done ? tasks.some((task) => task.late && !task.done) : current.late,
+        late: tasks.some((task) => task.late && !task.completedOn),
       };
     });
   };
@@ -117,7 +101,7 @@ function App() {
       <Rail />
 
       <DealList
-        deals={filterDeals(deals, filter, query)}
+        deals={deals}
         selected={selected}
         onSelect={(id) => {
           setSelected(id);

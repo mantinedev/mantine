@@ -1,4 +1,4 @@
-export type TaskStatus = 'Done' | 'In progress' | 'In review' | 'Blocked';
+export type TaskStatus = 'To do' | 'Done' | 'In progress' | 'In review' | 'Blocked';
 
 export interface Task {
   id: string;
@@ -7,15 +7,19 @@ export interface Task {
   assignee: string;
   status: TaskStatus;
   progress: number;
-  due: string;
+  due?: string;
+  description?: string;
 }
 
 export const STATUS_COLORS: Record<TaskStatus, string> = {
+  'To do': 'gray',
   Done: 'green',
   'In progress': 'blue',
   'In review': 'violet',
   Blocked: 'red',
 };
+
+export const CURRENT_USER = 'Ines Duarte';
 
 export const tasks: Task[] = [
   {
@@ -58,7 +62,7 @@ export const tasks: Task[] = [
     id: 'PRJ-128',
     title: 'Onboarding checklist for new teams',
     project: 'Growth',
-    assignee: 'Ines Duarte',
+    assignee: CURRENT_USER,
     status: 'In progress',
     progress: 41,
     due: 'Nov 12',

@@ -44,16 +44,6 @@ function mapMessages(
   );
 }
 
-function findMessage(feeds: Record<string, FeedItem[]>, id: string) {
-  for (const items of Object.values(feeds)) {
-    const found = items.find((item) => item.kind === 'message' && item.id === id);
-    if (found?.kind === 'message') {
-      return found;
-    }
-  }
-  return null;
-}
-
 function formatClock(total: number) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
@@ -69,7 +59,11 @@ function Workspace() {
   const [threadOpened, setThreadOpened] = useState(false);
   const [navOpened, setNavOpened] = useState(false);
   const [typing, setTyping] = useState(true);
-  const [scheduled, setScheduled] = useState<{ when: string; text: string } | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [schedules, setSchedules] = useState<
+    Record<string, { when: string; text: string } | undefined>
+  >({});
+  const scheduled = schedules[current];
   const { store: snackbarStore, show: showToast } = usePresetNotifications();
 
   const minutes = useRef(10 * 60 + 24);
@@ -201,6 +195,10 @@ function Workspace() {
     }
 
     if (/^\/hold\s*(.*)$/.test(text)) {
+      if (current !== 'callsheet') {
+        showToast('Use /hold in #day-14-callsheet');
+        return false;
+      }
       setHoldClosed(false);
       showToast('Hold pinned to the channel');
       return true;
@@ -212,6 +210,9 @@ function Workspace() {
   };
 
   const selectChannel = (id: string) => {
+    if (id !== current) {
+      setThreadOpened(false);
+    }
     setCurrent(id);
     setChannels((items) => items.map((item) => (item.id === id ? { ...item, unread: 0 } : item)));
     setDms((items) => items.map((item) => (item.id === id ? { ...item, unread: 0 } : item)));
@@ -277,12 +278,6 @@ function Workspace() {
     onOpenFile: () => showToast('Opening Shot list day 14 v4.pdf'),
   };
 
-  const reply = (text: string) =>
-    updateMessage(threadId, (message) => ({
-      ...message,
-      replies: [...(message.replies ?? []), { who: ME, time: clock(), text }],
-    }));
-
   const isDm = current.startsWith('dm-');
   const dm = dms.find((item) => item.id === current);
   const channel = channels.find((item) => item.id === current);
@@ -293,7 +288,9 @@ function Workspace() {
       ? `Message ${PEOPLE[dm.who].name}`
       : `Message #${channel?.name}${current === 'callsheet' ? ', or /wrap 41' : ''}`;
   const items = feeds[current];
-  const threadMessage = findMessage(feeds, threadId);
+  const threadMessage =
+    items.find((item): item is Message => item.kind === 'message' && item.id === threadId) ??
+    items.find((item) => item.kind === 'message');
   const nowScene = scenes.find((scene) => scene.status === 'now')?.number;
 
   return (
@@ -444,12 +441,15 @@ function Workspace() {
         </div>
 
         <Composer
+          key={current}
+          value={drafts[current] ?? ''}
+          setValue={(value) => setDrafts((previous) => ({ ...previous, [current]: value }))}
           placeholder={placeholder}
           nowScene={nowScene}
           onSend={handleSend}
           onToast={showToast}
           onSchedule={(when, text) => {
-            setScheduled({ when, text });
+            setSchedules((previous) => ({ ...previous, [current]: { when, text } }));
             showToast('Message scheduled');
           }}
           top={
@@ -461,7 +461,7 @@ function Workspace() {
                 <Button
                   variant="default"
                   onClick={() => {
-                    setScheduled(null);
+                    setSchedules((previous) => ({ ...previous, [current]: undefined }));
                     showToast('Scheduled message cancelled');
                   }}
                 >
@@ -475,11 +475,18 @@ function Workspace() {
 
       {threadOpened && threadMessage && (
         <ThreadPanel
+          key={threadMessage.id}
           message={threadMessage}
-          channelLabel="# day-14-callsheet"
+          channelLabel={title}
           scenes={scenes}
           onClose={() => setThreadOpened(false)}
-          onReply={reply}
+          onReply={(text) => {
+            const reply = { who: ME, time: clock(), text };
+            updateMessage(threadMessage.id, (message) => ({
+              ...message,
+              replies: [...(message.replies ?? []), reply],
+            }));
+          }}
           {...handlers}
         />
       )}

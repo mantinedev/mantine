@@ -1,3 +1,10 @@
+import dayjs from 'dayjs';
+import timezone from 'dayjs/plugin/timezone';
+import utc from 'dayjs/plugin/utc';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
 export interface LessonType {
   id: string;
   name: string;
@@ -68,10 +75,12 @@ export const FIRST_MONDAY = Date.UTC(2026, 9, 26);
 export const LAST_DAY = Date.UTC(2026, 11, 20);
 export const INITIAL_DAY = Date.UTC(2026, 9, 29);
 
+export const STUDIO_TIME_ZONE = 'Europe/Amsterdam';
+
 export const TIME_ZONES = [
-  { value: '0', label: 'Amsterdam' },
-  { value: '-1', label: 'London' },
-  { value: '-6', label: 'New York' },
+  { value: STUDIO_TIME_ZONE, label: 'Amsterdam' },
+  { value: 'Europe/London', label: 'London' },
+  { value: 'America/New_York', label: 'New York' },
 ];
 
 export const AGE_GROUPS = ['Child, 6 to 11', 'Teenager, 12 to 17', 'Adult', 'Adult, 65 and over'];
@@ -166,18 +175,17 @@ export function getDayLabel(info: DayInfo) {
   return info.status === 'off' ? 'No lessons' : 'Not open';
 }
 
-export function shiftTime(time: string, tz: number) {
-  const [h, m] = time.split(':').map(Number);
-  let hours = h + tz;
-  const previousDay = hours < 0;
-  if (previousDay) {
-    hours += 24;
+export function shiftTime(day: number, time: string, tz: string) {
+  if (tz === STUDIO_TIME_ZONE) {
+    return time;
   }
-  return `${String(hours).padStart(2, '0')}:${String(m).padStart(2, '0')}${previousDay ? ' (day before)' : ''}`;
+  const date = toDateString(day);
+  const local = dayjs.tz(`${date} ${time}`, STUDIO_TIME_ZONE).tz(tz);
+  return `${local.format('HH:mm')}${local.format('YYYY-MM-DD') < date ? ' (day before)' : ''}`;
 }
 
-export function getTimeZoneName(tz: number) {
-  return TIME_ZONES.find((zone) => Number(zone.value) === tz)?.label ?? 'Amsterdam';
+export function getTimeZoneName(tz: string) {
+  return TIME_ZONES.find((zone) => zone.value === tz)?.label ?? 'Amsterdam';
 }
 
 export function formatPrice(price: number) {

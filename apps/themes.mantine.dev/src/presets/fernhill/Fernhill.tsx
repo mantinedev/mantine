@@ -11,6 +11,7 @@ import { type BookingRequest, BookModal } from './BookModal';
 import {
   addDays,
   type Appointment,
+  appointmentConflict,
   DAY_END,
   DAY_START,
   dayKey,
@@ -28,6 +29,7 @@ import {
   pracFree,
   type RoomId,
   roomFits,
+  roomTakenBy,
   sameDay,
   slotY,
   STATUS,
@@ -151,7 +153,13 @@ function ClinicDay() {
     };
   };
 
-  const placeWaiting = (item: WaitingPatient, prac: number, start: number, date: Date) => {
+  const placeWaiting = (
+    item: WaitingPatient,
+    prac: number,
+    start: number,
+    date: Date,
+    requestedRoom?: RoomId
+  ) => {
     const type = typeOf(item.type);
     const items = getDay(date);
     if (date.getDay() === 0) {
@@ -169,9 +177,15 @@ function ClinicDay() {
     if (!pracFree(prac, start, type.dur, items)) {
       return { error: `${PRACS[prac].name} is busy at ${hm(start)}` };
     }
-    const room = freeRoomFor(item.type, start, type.dur, items);
+    const room = requestedRoom ?? freeRoomFor(item.type, start, type.dur, items);
     if (!room) {
       return { error: `Both treatment rooms are busy at ${hm(start)}` };
+    }
+    if (!roomFits(item.type, room)) {
+      return { error: `${item.type} can’t go in ${room}` };
+    }
+    if (roomTakenBy(room, start, type.dur, items)) {
+      return { error: `${room} is busy at ${hm(start)}` };
     }
     const appointment: Appointment = {
       id: `${dayKey(date)}-w-${item.id}`,
@@ -194,14 +208,11 @@ function ClinicDay() {
     }
     const type = typeOf(dragging.type);
     let prac: number | undefined;
+    let room: RoomId | undefined;
     if (view === 'prac') {
       prac = Number(column);
     } else {
-      const room = column as RoomId;
-      if (!roomFits(dragging.type, room)) {
-        showToast(`${dragging.type} can’t go in ${room}`, 'alert');
-        return;
-      }
+      room = column as RoomId;
       prac =
         dragging.prac === null
           ? [0, 1, 2, 3].find((p) => pracFree(p, start, type.dur, list))
@@ -211,7 +222,7 @@ function ClinicDay() {
         return;
       }
     }
-    const result = placeWaiting(dragging, prac, start, current);
+    const result = placeWaiting(dragging, prac, start, current, room);
     if (result.error) {
       showToast(result.error, 'alert');
       return;
@@ -269,6 +280,14 @@ function ClinicDay() {
   };
 
   const changeStatus = (appointment: Appointment, status: StatusId) => {
+    if (status === 'booked') {
+      const conflict = appointmentConflict(appointment, list);
+      if (conflict) {
+        showToast(conflict, 'alert');
+        return;
+      }
+    }
+
     setStore((s) => ({
       ...s,
       [currentKey]: list.map((a) => (a.id === appointment.id ? { ...a, status } : a)),
@@ -300,22 +319,9 @@ function ClinicDay() {
       showToast('That would run past closing at 19:00', 'alert');
       return;
     }
-    if (!pracFree(appointment.prac, start, appointment.dur, target, appointment.id)) {
-      showToast(`${PRACS[appointment.prac].name} is busy then`, 'alert');
-      return;
-    }
-    if (
-      (room === 'Room 1' || room === 'Room 2') &&
-      target.some(
-        (x) =>
-          x.id !== appointment.id &&
-          x.room === room &&
-          x.status !== 'cancelled' &&
-          x.start < start + appointment.dur &&
-          start < x.start + x.dur
-      )
-    ) {
-      showToast(`${room} is busy then. Try the other room.`, 'alert');
+    const conflict = appointmentConflict({ ...appointment, start, room }, target);
+    if (conflict) {
+      showToast(conflict, 'alert');
       return;
     }
     const draft = draftStore();
@@ -343,15 +349,7 @@ function ClinicDay() {
     for (let i = 0; i < request.sessions; i++) {
       const day = addDays(date, i * 7);
       const items = draft.read(day);
-      const roomBusy =
-        (request.room === 'Room 1' || request.room === 'Room 2') &&
-        items.some(
-          (a) =>
-            a.room === request.room &&
-            a.status !== 'cancelled' &&
-            a.start < request.start + type.dur &&
-            request.start < a.start + a.dur
-        );
+      const roomBusy = roomTakenBy(request.room, request.start, type.dur, items);
       if (i > 0 && (!pracFree(request.prac, request.start, type.dur, items) || roomBusy)) {
         skipped++;
         continue;

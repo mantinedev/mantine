@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Overlay } from '@mantine/core';
 import { useWindowEvent } from '@mantine/hooks';
 import { Notifications } from '@mantine/notifications';
@@ -34,12 +34,15 @@ function Editor() {
   const [saving, setSaving] = useState(false);
   const [saveText, setSaveText] = useState(savedLabel('quince'));
   const saveTimeout = useRef<number>(undefined);
+  const editedArticles = useRef(new Set<string>());
   const { store: snackbarStore, show } = usePresetNotifications();
 
   const article = useMemo(
     () => articles.find((item) => item.id === selectedId) ?? articles[0],
     [articles, selectedId]
   );
+
+  useEffect(() => () => window.clearTimeout(saveTimeout.current), []);
 
   useWindowEvent('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -48,6 +51,7 @@ function Editor() {
   });
 
   const markEdited = () => {
+    editedArticles.current.add(article.id);
     setSaving(true);
     setSaveText('Saving');
     window.clearTimeout(saveTimeout.current);
@@ -72,7 +76,7 @@ function Editor() {
     window.clearTimeout(saveTimeout.current);
     setSelectedId(id);
     setSaving(false);
-    setSaveText(savedLabel(id));
+    setSaveText(editedArticles.current.has(id) ? 'Saved' : savedLabel(id));
     setPanel(null);
   };
 
@@ -101,7 +105,6 @@ function Editor() {
         />
 
         <Manuscript
-          key={article.id}
           article={article}
           recipe={recipe}
           onRecipeChange={(value) => {

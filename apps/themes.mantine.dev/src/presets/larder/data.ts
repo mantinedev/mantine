@@ -12,6 +12,11 @@ export interface Article {
   body: string;
   recipe: boolean;
   tags: string[];
+  publishDate?: string | null;
+  publishTime?: string;
+  altText?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export interface Ingredient {
@@ -55,6 +60,10 @@ export const initialArticles: Article[] = [
     author: 'Nell Achterberg',
     when: 'Edited 2 minutes ago',
     crumb: 'Slow quinces',
+    seoTitle: 'Slow-roasted quinces with bay and honey | Larder',
+    seoDescription:
+      "Three hours in a low oven turns hard, sour quinces into soft, garnet-red fruit. Nell Achterberg's recipe needs only honey, bay and a lemon.",
+    altText: 'Four roasted quinces in a dark dish with bay leaves',
     body: quinceBody,
     recipe: true,
     tags: ['quince', 'autumn', 'baking', 'preserves'],
@@ -94,6 +103,7 @@ export const initialArticles: Article[] = [
     section: 'Producers',
     author: 'Kwame Mensah',
     when: 'Out 30 Oct, 07:00',
+    publishDate: '2026-10-30',
     crumb: 'Perry',
     body: '<p>Tom Oliver has been making perry from the same orchard of hundred-year-old pear trees since 1999.</p>',
     recipe: false,
@@ -107,6 +117,7 @@ export const initialArticles: Article[] = [
     section: 'Recipes',
     author: 'Nell Achterberg',
     when: 'Out 1 Nov, 07:00',
+    publishDate: '2026-11-01',
     crumb: 'Soda bread',
     body: '<p>Buttermilk and bicarbonate do all the lifting. The only rule is to work fast and handle the dough as little as possible.</p>',
     recipe: false,
@@ -167,10 +178,6 @@ export const initialRecipe: Recipe = {
     { id: 6, qty: '1', name: 'vanilla pod, split' },
   ],
 };
-
-export const SEO_TITLE = 'Slow-roasted quinces with bay and honey | Larder';
-export const SEO_DESCRIPTION =
-  "Three hours in a low oven turns hard, sour quinces into soft, garnet-red fruit. Nell Achterberg's recipe needs only honey, bay and a lemon.";
 
 export function countWords(text: string) {
   return (text.match(/[A-Za-z0-9’'°-]+/g) || []).length;

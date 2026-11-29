@@ -1,12 +1,12 @@
 import { Chip, Select } from '@mantine/core';
-import { getDayInfo, getTimeZoneName, type Slot, shiftTime, TIME_ZONES } from './data';
+import { getDayInfo, getTimeZoneName, shiftTime, STUDIO_TIME_ZONE, TIME_ZONES } from './data';
 import { StepHead } from './StepHead';
 import classes from './Booking.module.css';
 
 const GROUPS = ['Morning', 'Afternoon', 'Evening'] as const;
 
-function getGroup(slot: Slot) {
-  const hour = Number(slot.time.slice(0, 2));
+function getGroup(time: string) {
+  const hour = Number(time.slice(0, 2));
   return hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
 }
 
@@ -15,14 +15,20 @@ interface SlotsProps {
   day: number | null;
   slot: string | null;
   onSlotChange: (slot: string) => void;
-  tz: number;
-  onTzChange: (tz: number) => void;
+  tz: string;
+  onTzChange: (tz: string) => void;
 }
 
 export function Slots({ typeId, day, slot, onSlotChange, tz, onTzChange }: SlotsProps) {
-  const slots = day !== null ? getDayInfo(day, typeId).slots : [];
+  const slots =
+    day !== null
+      ? getDayInfo(day, typeId).slots.map((item) => ({
+          ...item,
+          localTime: shiftTime(day, item.time, tz),
+        }))
+      : [];
   const note =
-    tz === 0
+    tz === STUDIO_TIME_ZONE
       ? 'Times are in Utrecht, Amsterdam time.'
       : `Shown in ${getTimeZoneName(tz)} time. The lesson itself is in Amsterdam time${
           typeId === 'online' ? '.' : ', so studio lessons mean being in Utrecht.'
@@ -44,8 +50,9 @@ export function Slots({ typeId, day, slot, onSlotChange, tz, onTzChange }: Slots
               size="xs"
               className={classes.tzSelect}
               data={TIME_ZONES}
-              value={String(tz)}
-              onChange={(value) => onTzChange(Number(value))}
+              value={tz}
+              allowDeselect={false}
+              onChange={(value) => value && onTzChange(value)}
             />
           </div>
         }
@@ -57,7 +64,7 @@ export function Slots({ typeId, day, slot, onSlotChange, tz, onTzChange }: Slots
           <Chip.Group value={slot} onChange={onSlotChange}>
             <div className={classes.slotGroups} role="radiogroup" aria-labelledby="pl-slot-title">
               {GROUPS.map((group) => {
-                const items = slots.filter((item) => getGroup(item) === group);
+                const items = slots.filter((item) => getGroup(item.localTime) === group);
                 if (items.length === 0) {
                   return null;
                 }
@@ -71,9 +78,9 @@ export function Slots({ typeId, day, slot, onSlotChange, tz, onTzChange }: Slots
                           value={item.time}
                           variant="filled"
                           disabled={item.taken}
-                          aria-label={item.taken ? `${shiftTime(item.time, tz)}, taken` : undefined}
+                          aria-label={item.taken ? `${item.localTime}, taken` : undefined}
                         >
-                          {shiftTime(item.time, tz)}
+                          {item.localTime}
                         </Chip>
                       ))}
                     </div>

@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { IconCalendar, IconClock, IconEye, IconX } from '@tabler/icons-react';
 import {
   ActionIcon,
@@ -13,15 +12,7 @@ import {
   Title,
 } from '@mantine/core';
 import { DatePickerInput, TimeInput } from '@mantine/dates';
-import {
-  type Article,
-  AUTHORS,
-  MAX_TAGS,
-  SECTIONS,
-  SEO_DESCRIPTION,
-  SEO_TITLE,
-  statusText,
-} from './data';
+import { type Article, AUTHORS, MAX_TAGS, SECTIONS, statusText } from './data';
 import { StatusMark } from './StatusMark';
 import layout from './Larder.module.css';
 import classes from './PublishPanel.module.css';
@@ -50,11 +41,13 @@ interface PublishPanelProps {
 }
 
 export function PublishPanel({ article, onArticleChange, onClose, onToast }: PublishPanelProps) {
-  const [date, setDate] = useState<string | null>('2026-11-03');
-  const [time, setTime] = useState('07:00');
-  const [altText, setAltText] = useState('Four roasted quinces in a dark dish with bay leaves');
-  const [seoTitle, setSeoTitle] = useState(SEO_TITLE);
-  const [seoDescription, setSeoDescription] = useState(SEO_DESCRIPTION);
+  const {
+    publishDate: date = '2026-11-03',
+    publishTime: time = '07:00',
+    altText = '',
+    seoTitle = `${article.title} | Larder`,
+    seoDescription = article.standfirst,
+  } = article;
 
   const schedule = () => {
     if (article.status === 'published') {
@@ -62,9 +55,11 @@ export function PublishPanel({ article, onArticleChange, onClose, onToast }: Pub
       return;
     }
     const parsed = new Date(`${date}T${time}`);
-    const when = Number.isNaN(parsed.getTime())
-      ? 'the chosen time'
-      : `${parsed.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${time}`;
+    if (!date || !time || Number.isNaN(parsed.getTime())) {
+      onToast('Choose a date and time before scheduling');
+      return;
+    }
+    const when = `${parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${time}`;
     onArticleChange({ status: 'scheduled', when: `Out ${when}` }, false);
     onToast(`Scheduled for ${when}`);
   };
@@ -102,7 +97,7 @@ export function PublishPanel({ article, onArticleChange, onClose, onToast }: Pub
             <DatePickerInput
               label="Date"
               value={date}
-              onChange={setDate}
+              onChange={(publishDate) => onArticleChange({ publishDate })}
               valueFormat="DD.MM.YYYY"
               rightSection={<IconCalendar size={16} stroke={1.75} />}
               rightSectionPointerEvents="none"
@@ -111,7 +106,7 @@ export function PublishPanel({ article, onArticleChange, onClose, onToast }: Pub
             <TimeInput
               label="Time"
               value={time}
-              onChange={(event) => setTime(event.currentTarget.value)}
+              onChange={(event) => onArticleChange({ publishTime: event.currentTarget.value })}
               rightSection={<IconClock size={16} stroke={1.75} />}
               rightSectionPointerEvents="none"
             />
@@ -165,28 +160,36 @@ export function PublishPanel({ article, onArticleChange, onClose, onToast }: Pub
 
         <div className={classes.group}>
           <p className={classes.groupTitle}>Lead image</p>
-          <div className={classes.hero} aria-hidden="true">
-            <svg viewBox="0 0 120 80">
-              <ellipse cx="46" cy="44" rx="22" ry="20" fill="var(--mantine-color-default-border)" />
-              <ellipse cx="78" cy="48" rx="19" ry="17" fill="var(--mantine-color-border)" />
-              <path
-                d="M46 24c0-6 3-10 8-12M78 31c1-5 4-8 9-9"
-                stroke="var(--mantine-color-bright)"
-                strokeWidth="2"
-                fill="none"
-                strokeLinecap="round"
-              />
-              <path d="M54 12c6-1 10 2 12 6-5 1-9-1-12-6z" fill="var(--mantine-color-bright)" />
-            </svg>
-            <div className={classes.file}>
-              <b>quinces-on-slate.jpg</b>
-              <span>2400 × 1600</span>
+          {article.id === 'quince' && (
+            <div className={classes.hero} aria-hidden="true">
+              <svg viewBox="0 0 120 80">
+                <ellipse
+                  cx="46"
+                  cy="44"
+                  rx="22"
+                  ry="20"
+                  fill="var(--mantine-color-default-border)"
+                />
+                <ellipse cx="78" cy="48" rx="19" ry="17" fill="var(--mantine-color-border)" />
+                <path
+                  d="M46 24c0-6 3-10 8-12M78 31c1-5 4-8 9-9"
+                  stroke="var(--mantine-color-bright)"
+                  strokeWidth="2"
+                  fill="none"
+                  strokeLinecap="round"
+                />
+                <path d="M54 12c6-1 10 2 12 6-5 1-9-1-12-6z" fill="var(--mantine-color-bright)" />
+              </svg>
+              <div className={classes.file}>
+                <b>quinces-on-slate.jpg</b>
+                <span>2400 × 1600</span>
+              </div>
             </div>
-          </div>
+          )}
           <TextInput
             label="Alt text"
             value={altText}
-            onChange={(event) => setAltText(event.currentTarget.value)}
+            onChange={(event) => onArticleChange({ altText: event.currentTarget.value })}
           />
         </div>
 
@@ -199,7 +202,7 @@ export function PublishPanel({ article, onArticleChange, onClose, onToast }: Pub
               </>
             }
             value={seoTitle}
-            onChange={(event) => setSeoTitle(event.currentTarget.value)}
+            onChange={(event) => onArticleChange({ seoTitle: event.currentTarget.value })}
             classNames={{ label: classes.groupLabel }}
           />
           <Textarea
@@ -212,11 +215,14 @@ export function PublishPanel({ article, onArticleChange, onClose, onToast }: Pub
             rows={3}
             resize="vertical"
             value={seoDescription}
-            onChange={(event) => setSeoDescription(event.currentTarget.value)}
+            onChange={(event) => onArticleChange({ seoDescription: event.currentTarget.value })}
             classNames={{ label: classes.groupLabel }}
           />
           <div className={classes.serp} aria-label="Search result preview">
-            <div className={classes.serpUrl}>larder.co.uk/recipes/slow-quinces</div>
+            <div className={classes.serpUrl}>
+              larder.co.uk/{article.section.toLowerCase().replaceAll(' ', '-')}/
+              {article.crumb.toLowerCase().replaceAll(' ', '-')}
+            </div>
             <div className={classes.serpTitle}>{truncate(seoTitle, SEO_TITLE_MAX)}</div>
             <div className={classes.serpDescription}>
               {truncate(seoDescription, SEO_DESCRIPTION_MAX)}

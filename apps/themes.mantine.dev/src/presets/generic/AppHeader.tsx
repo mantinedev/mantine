@@ -12,13 +12,16 @@ import {
   ThemeIcon,
   UnstyledButton,
 } from '@mantine/core';
+import { CURRENT_USER } from './data';
 
 interface AppHeaderProps {
   navbarOpened: boolean;
   onNavbarToggle: () => void;
+  query: string;
+  onQueryChange: (query: string) => void;
 }
 
-export function AppHeader({ navbarOpened, onNavbarToggle }: AppHeaderProps) {
+export function AppHeader({ navbarOpened, onNavbarToggle, query, onQueryChange }: AppHeaderProps) {
   return (
     <Group h="100%" px="md" justify="space-between" wrap="nowrap">
       <Group gap="sm" wrap="nowrap">
@@ -41,6 +44,8 @@ export function AppHeader({ navbarOpened, onNavbarToggle }: AppHeaderProps) {
         <TextInput
           placeholder="Search tasks"
           aria-label="Search tasks"
+          value={query}
+          onChange={(event) => onQueryChange(event.currentTarget.value)}
           leftSection={<IconSearch size={16} />}
           rightSection={<Kbd size="xs">/</Kbd>}
           w={260}
@@ -54,11 +59,11 @@ export function AppHeader({ navbarOpened, onNavbarToggle }: AppHeaderProps) {
         <Menu position="bottom-end" width={200}>
           <Menu.Target>
             <UnstyledButton aria-label="Account menu">
-              <Avatar name="Ines Duarte" color="initials" />
+              <Avatar name={CURRENT_USER} color="initials" />
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Label>Ines Duarte</Menu.Label>
+            <Menu.Label>{CURRENT_USER}</Menu.Label>
             <Menu.Item leftSection={<IconUser size={16} />}>Profile</Menu.Item>
             <Menu.Item leftSection={<IconSettings size={16} />}>Settings</Menu.Item>
             <Menu.Divider />

@@ -107,6 +107,13 @@ export function conflictMessage(
       </>
     );
   }
+  if (!roomFits(type.name, room)) {
+    return (
+      <b>
+        {type.name} can’t go in {room}.
+      </b>
+    );
+  }
   if (room === 'Room 1' || room === 'Room 2') {
     const clash = roomTakenBy(room, start, type.dur, list);
     if (clash) {
@@ -119,14 +126,6 @@ export function conflictMessage(
         </>
       );
     }
-    return null;
-  }
-  if (!roomFits(type.name, room)) {
-    return (
-      <b>
-        {type.name} can’t go in {room}.
-      </b>
-    );
   }
   return null;
 }

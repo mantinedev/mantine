@@ -65,8 +65,18 @@ function Episode() {
     return () => observer.disconnect();
   }, []);
 
-  const seek = (value: number) => setTime(clampTime(value));
-  const togglePlay = () => setPlaying((current) => !current);
+  const seek = (value: number) => {
+    setTime(clampTime(value));
+    if (value >= DURATION) {
+      setPlaying(false);
+    }
+  };
+  const togglePlay = () => {
+    if (!playing && time >= DURATION) {
+      setTime(0);
+    }
+    setPlaying(!playing);
+  };
 
   const changeVolume = (value: number) => {
     setVolume(value);

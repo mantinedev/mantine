@@ -228,7 +228,9 @@ function MessageItem({ message, conversation, counter, pickup, actions }: Messag
         />
       );
     case 'pickup':
-      return <PickupCard conversation={conversation} pickup={pickup} actions={actions} />;
+      return conversation.blocked ? null : (
+        <PickupCard conversation={conversation} pickup={pickup} actions={actions} />
+      );
     case 'typing':
       return (
         <span className={classes.typing} aria-label={`${conversation.name} is typing`}>

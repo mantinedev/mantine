@@ -54,9 +54,9 @@ function Festival() {
     }
   }, [live]);
 
-  const changeDay = (value: DayId) => {
+  const changeDay = (value: DayId, setId: string | null = null) => {
     setDay(value);
-    setOpenSet(null);
+    setOpenSet(setId);
     if (live && value !== NOW.day) {
       setLive(false);
     }
@@ -70,7 +70,7 @@ function Festival() {
   const changeLive = (value: boolean) => {
     setLive(value);
     if (value) {
-      setDay(NOW.day);
+      changeDay(NOW.day);
       setView('all');
     }
   };
@@ -102,9 +102,8 @@ function Festival() {
 
   const openSetById = (id: string) => {
     const set = SET_BY_ID[id];
-    setDay(set.day);
+    changeDay(set.day, id);
     setView('all');
-    setOpenSet(id);
   };
 
   const liveNames = live

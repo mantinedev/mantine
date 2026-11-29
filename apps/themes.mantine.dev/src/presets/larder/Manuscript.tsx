@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconLink, IconList, IconPhoto, IconQuote } from '@tabler/icons-react';
 import { ActionIcon, ScrollArea, Textarea } from '@mantine/core';
-import { type Article, countWords, formatWordCount, htmlToText, type Recipe } from './data';
+import {
+  type Article,
+  countWords,
+  formatWordCount,
+  htmlToText,
+  initialArticles,
+  type Recipe,
+} from './data';
 import { RecipeBlock } from './RecipeBlock';
 import layout from './Larder.module.css';
 import classes from './Manuscript.module.css';
@@ -12,6 +19,8 @@ type ToolCommand = 'bold' | 'italic' | 'h2' | 'link' | 'quote' | 'list' | 'image
 type PressedState = Partial<Record<ToolCommand, boolean>>;
 
 const ICON_PROPS = { size: 18, stroke: 1.75 };
+
+const bodies = initialArticles.map(({ id, body }) => ({ id, markup: { __html: body } }));
 
 const IMAGE_HTML =
   '<figure contenteditable="false"><div>Drop an image here</div><figcaption>Add a caption</figcaption></figure><p><br></p>';
@@ -53,7 +62,7 @@ const TOOLS: (Tool | 'separator')[] = [
   },
 ];
 
-function currentBlock() {
+function getBlockFormat() {
   return String(document.queryCommandValue('formatBlock') || '').toLowerCase();
 }
 
@@ -75,18 +84,17 @@ export function Manuscript({
   onToast,
 }: ManuscriptProps) {
   const proseRef = useRef<HTMLDivElement>(null);
-  const [body] = useState(article.body);
-  const [pressed, setPressed] = useState<PressedState>({});
-  const [words, setWords] = useState(() =>
-    countWords([article.title, article.standfirst, htmlToText(article.body)].join(' '))
-  );
-
-  const recount = (title = article.title, standfirst = article.standfirst) =>
-    setWords(countWords([title, standfirst, proseRef.current?.innerText ?? ''].join(' ')));
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [pressed, setPressed] = useState<PressedState & { articleId?: string }>({});
+  const [bodyCounts, setBodyCounts] = useState<Record<string, number>>({});
+  const words =
+    countWords(`${article.title} ${article.standfirst}`) +
+    (bodyCounts[article.id] ?? countWords(htmlToText(article.body)));
 
   const syncTools = () => {
-    const block = currentBlock();
+    const block = getBlockFormat();
     setPressed({
+      articleId: article.id,
       bold: document.queryCommandState('bold'),
       italic: document.queryCommandState('italic'),
       list: document.queryCommandState('insertUnorderedList'),
@@ -96,6 +104,9 @@ export function Manuscript({
   };
 
   useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
     const handleSelectionChange = () => {
       const anchor = document.getSelection()?.anchorNode;
       if (anchor && proseRef.current?.contains(anchor)) {
@@ -104,10 +115,11 @@ export function Manuscript({
     };
     document.addEventListener('selectionchange', handleSelectionChange);
     return () => document.removeEventListener('selectionchange', handleSelectionChange);
-  }, []);
+  }, [article.id]);
 
   const proseEdited = () => {
-    recount();
+    const count = countWords(proseRef.current?.innerText ?? '');
+    setBodyCounts((current) => ({ ...current, [article.id]: count }));
     onEdited();
   };
 
@@ -127,7 +139,7 @@ export function Manuscript({
       selection.addRange(range);
     }
 
-    const block = currentBlock();
+    const block = getBlockFormat();
     if (command === 'bold' || command === 'italic') {
       document.execCommand(command);
     } else if (command === 'h2') {
@@ -152,7 +164,12 @@ export function Manuscript({
 
   return (
     <main className={layout.manuscript}>
-      <ScrollArea className={layout.manuscriptScroll} scrollbars="y" scrollbarSize={8}>
+      <ScrollArea
+        className={layout.manuscriptScroll}
+        viewportRef={scrollRef}
+        scrollbars="y"
+        scrollbarSize={8}
+      >
         <div className={classes.toolbar} role="toolbar" aria-label="Formatting">
           <ScrollArea scrollbars="x" type="never">
             <div className={classes.toolbarRow}>
@@ -166,7 +183,11 @@ export function Manuscript({
                     size={32}
                     className={classes.tool}
                     aria-label={tool.label}
-                    aria-pressed={tool.toggle ? !!pressed[tool.command] : undefined}
+                    aria-pressed={
+                      tool.toggle
+                        ? pressed.articleId === article.id && !!pressed[tool.command]
+                        : undefined
+                    }
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => runTool(tool.command)}
                   >
@@ -187,11 +208,7 @@ export function Manuscript({
             minRows={1}
             aria-label="Title"
             value={article.title}
-            onChange={(event) => {
-              const title = event.currentTarget.value;
-              onArticleChange({ title });
-              recount(title);
-            }}
+            onChange={(event) => onArticleChange({ title: event.currentTarget.value })}
             classNames={{ root: classes.titleRoot, input: classes.titleField }}
           />
           <Textarea
@@ -200,11 +217,7 @@ export function Manuscript({
             minRows={1}
             aria-label="Standfirst"
             value={article.standfirst}
-            onChange={(event) => {
-              const standfirst = event.currentTarget.value;
-              onArticleChange({ standfirst });
-              recount(undefined, standfirst);
-            }}
+            onChange={(event) => onArticleChange({ standfirst: event.currentTarget.value })}
             classNames={{
               root: classes.standfirstRoot,
               input: classes.standfirst,
@@ -214,17 +227,34 @@ export function Manuscript({
             By <b>{article.author}</b>
             <span>Photographs by Ruth Osei</span>
           </div>
-          <div
-            ref={proseRef}
-            className={classes.prose}
-            contentEditable
-            role="textbox"
-            aria-multiline="true"
-            aria-label="Article text"
-            tabIndex={0}
-            onInput={proseEdited}
-            dangerouslySetInnerHTML={{ __html: body }}
-          />
+          {bodies.map(({ id, markup }) => (
+            <div
+              key={id}
+              ref={id === article.id ? proseRef : undefined}
+              hidden={id !== article.id}
+              className={classes.prose}
+              contentEditable
+              role="textbox"
+              aria-multiline="true"
+              aria-label={id === article.id ? 'Article text' : undefined}
+              tabIndex={0}
+              onInput={proseEdited}
+              onPaste={(event) => {
+                event.preventDefault();
+                document.execCommand(
+                  'insertText',
+                  false,
+                  event.clipboardData.getData('text/plain')
+                );
+              }}
+              onDrop={(event) => {
+                if (event.dataTransfer.types.includes('text/html')) {
+                  event.preventDefault();
+                }
+              }}
+              dangerouslySetInnerHTML={markup}
+            />
+          ))}
 
           {article.recipe && (
             <RecipeBlock
