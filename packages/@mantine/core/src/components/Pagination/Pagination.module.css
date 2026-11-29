@@ -42,8 +42,14 @@
     opacity: var(--mantine-disabled-opacity);
   }
 
-  border-color: light-dark(var(--mantine-color-default-border), var(--mantine-color-border-input));
   background-color: var(--mantine-color-default);
+
+  &:where(:not([data-active])) {
+    border-color: light-dark(
+      var(--mantine-color-default-border),
+      var(--mantine-color-border-input)
+    );
+  }
 
   @mixin hover {
     &:where(:not(:disabled, [data-disabled])) {
