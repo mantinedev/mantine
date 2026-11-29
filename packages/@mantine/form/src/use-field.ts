@@ -58,7 +58,7 @@ interface GetInputPropsOptions {
 interface GetInputPropsSharedReturn {
   error?: React.ReactNode;
   onFocus?: () => void;
-  onBlur: () => void;
+  onBlur?: () => void;
   onChange: (value: any) => void;
 }
 
@@ -210,7 +210,10 @@ export function useField<
   }, []);
 
   const getInputProps = ({ withError = true, withFocus = true, ...otherOptions }: any = {}) => {
-    const handleChange = getInputOnChange<T>((val) => setValue(val as any, { fromInput: true }));
+    const handleChange = getInputOnChange<T>(
+      (val) => setValue(val as any, { fromInput: true }),
+      type === 'radio' ? otherOptions.value : undefined
+    );
     const onChange = type === 'radio' ? handleChange : setFormField(handleChange, binding.field);
 
     const payload: any = { onChange };

@@ -1,4 +1,4 @@
-import { getPath } from '../paths';
+import { getPath, isChildPath, isSameOrChildPath } from '../paths';
 import {
   FormErrors,
   FormRule,
@@ -20,107 +20,70 @@ function validateRulesRecord<T>(
   values: T,
   resolveValidationError: (error: unknown) => React.ReactNode,
   signal: AbortSignal,
-  path = '',
-  errors: FormErrors = {}
+  fieldPath?: string
 ): FormErrors | Promise<FormErrors> {
-  if (typeof rules !== 'object' || rules === null) {
-    return errors;
+  const errors: FormErrors = {};
+  const tasks: Promise<void>[] = [];
+
+  function setResult(path: string, result: React.ReactNode | Promise<React.ReactNode>) {
+    if (result instanceof Promise) {
+      errors[path] = null;
+      tasks.push(
+        result.then(
+          (error) => {
+            errors[path] = error;
+          },
+          (reason) => {
+            errors[path] = resolveValidationError(reason);
+          }
+        )
+      );
+    } else {
+      errors[path] = result;
+    }
   }
 
-  const asyncTasks: Array<{ rulePath: string; promise: Promise<React.ReactNode> }> = [];
-  const pendingRecursions: Array<Promise<FormErrors>> = [];
-
-  for (const ruleKey of Object.keys(rules)) {
-    const rule: FormRule<any, any> = (rules as any)[ruleKey];
-    const rulePath = `${path === '' ? '' : `${path}.`}${ruleKey}`;
-    const value = getPath(rulePath, values);
-    let arrayValidation = false;
-
-    if (typeof rule === 'function') {
-      const result = rule(value, values, rulePath, signal);
-      if (result instanceof Promise) {
-        errors[rulePath] = null;
-        asyncTasks.push({ rulePath, promise: result });
-      } else {
-        errors[rulePath] = result;
-      }
+  function visit(record: FormRulesRecord<any, T> | undefined, path: string) {
+    if (!record || typeof record !== 'object') {
+      return;
     }
 
-    if (typeof rule === 'object' && Array.isArray(value)) {
-      arrayValidation = true;
-      for (let index = 0; index < value.length; index++) {
-        const recursionResult = validateRulesRecord(
-          rule,
-          values,
-          resolveValidationError,
-          signal,
-          `${rulePath}.${index}`,
-          errors
-        );
-        if (recursionResult instanceof Promise) {
-          pendingRecursions.push(recursionResult);
-        }
+    for (const [ruleKey, rule] of Object.entries(record) as [string, FormRule<any, T>][]) {
+      const rulePath = path ? `${path}.${ruleKey}` : ruleKey;
+      const inScope = fieldPath === undefined || isSameOrChildPath(rulePath, fieldPath);
+      if (!inScope && !isChildPath(fieldPath, rulePath)) {
+        continue;
       }
 
-      if (formRootRule in rule) {
-        const rootResult = (rule as any)[formRootRule](value, values, rulePath, signal);
-        if (rootResult instanceof Promise) {
-          errors[rulePath] = null;
-          asyncTasks.push({ rulePath, promise: rootResult });
-        } else {
-          errors[rulePath] = rootResult;
-        }
-      }
-    }
+      const value = getPath(rulePath, values);
 
-    if (typeof rule === 'object' && typeof value === 'object' && value !== null) {
-      if (!arrayValidation) {
-        const recursionResult = validateRulesRecord(
-          rule,
-          values,
-          resolveValidationError,
-          signal,
-          rulePath,
-          errors
-        );
-        if (recursionResult instanceof Promise) {
-          pendingRecursions.push(recursionResult);
+      if (inScope && typeof rule === 'function') {
+        setResult(rulePath, rule(value, values, rulePath, signal));
+      } else if (rule && typeof rule === 'object') {
+        if (Array.isArray(value)) {
+          if (inScope) {
+            for (let index = 0; index < value.length; index++) {
+              visit(rule, `${rulePath}.${index}`);
+            }
+          } else {
+            const [index] = fieldPath.slice(rulePath.length + 1).split('.', 1);
+            if (/^(0|[1-9]\d*)$/.test(index) && Number(index) < value.length) {
+              visit(rule, `${rulePath}.${index}`);
+            }
+          }
+        } else if (value !== null && typeof value === 'object') {
+          visit(rule, rulePath);
         }
-      }
 
-      if (!arrayValidation && formRootRule in rule) {
-        const rootResult = (rule as any)[formRootRule](value, values, rulePath, signal);
-        if (rootResult instanceof Promise) {
-          errors[rulePath] = null;
-          asyncTasks.push({ rulePath, promise: rootResult });
-        } else {
-          errors[rulePath] = rootResult;
+        if (inScope && typeof rule[formRootRule] === 'function') {
+          setResult(rulePath, rule[formRootRule](value, values, rulePath, signal));
         }
       }
     }
   }
 
-  if (asyncTasks.length === 0 && pendingRecursions.length === 0) {
-    return errors;
-  }
-
-  return (async () => {
-    await Promise.all(pendingRecursions);
-
-    if (asyncTasks.length > 0) {
-      const settled = await Promise.allSettled(asyncTasks.map((t) => t.promise));
-      settled.forEach((result, index) => {
-        const { rulePath } = asyncTasks[index];
-        if (result.status === 'fulfilled') {
-          errors[rulePath] = result.value;
-        } else {
-          errors[rulePath] = resolveValidationError(result.reason);
-        }
-      });
-    }
-
-    return errors;
-  })();
+  visit(rules, '');
+  return tasks.length ? Promise.all(tasks).then(() => errors) : errors;
 }
 
 export const defaultResolveValidationError = (err: unknown): React.ReactNode =>
@@ -130,7 +93,8 @@ export function validateValues<T>(
   validate: FormValidateInput<T> | undefined,
   values: T,
   resolveValidationError: (error: unknown) => React.ReactNode = defaultResolveValidationError,
-  signal: AbortSignal = new AbortController().signal
+  signal: AbortSignal = new AbortController().signal,
+  fieldPath?: string
 ): FormValidationResult | Promise<FormValidationResult> {
   if (typeof validate === 'function') {
     const result = validate(values);
@@ -140,7 +104,13 @@ export function validateValues<T>(
     return getValidationResults(result);
   }
 
-  const errorsResult = validateRulesRecord(validate, values, resolveValidationError, signal);
+  const errorsResult = validateRulesRecord(
+    validate,
+    values,
+    resolveValidationError,
+    signal,
+    fieldPath
+  );
   if (errorsResult instanceof Promise) {
     return errorsResult.then(getValidationResults);
   }

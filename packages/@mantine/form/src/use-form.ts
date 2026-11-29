@@ -97,6 +97,12 @@ export function useForm<
   input: UseFormInput<Values, TransformedValues> & { validate: (values: Values) => R }
 ): UseFormReturnType<Values, TransformedValues, (values: Values) => R>;
 
+export function useForm<Values extends Record<string, any>, TransformedValues = Values>(
+  input: UseFormInput<Values, TransformedValues> & {
+    validate: (values: Values) => Promise<FormErrors>;
+  }
+): UseFormReturnType<Values, TransformedValues, (values: Values) => Promise<FormErrors>>;
+
 export function useForm<
   Values extends Record<string, any>,
   TransformedValues = Values,
@@ -109,8 +115,12 @@ export function useForm<
   Values extends Record<string, any> = Record<string, any>,
   TransformedValues = Values,
 >(
-  input?: UseFormInput<Values, TransformedValues>
+  input?: UseFormInput<Values, TransformedValues> & { validate?: undefined }
 ): UseFormReturnType<Values, TransformedValues, undefined>;
+
+export function useForm<Values extends Record<string, any>, TransformedValues = Values>(
+  input?: UseFormInput<Values, TransformedValues>
+): UseFormReturnType<Values, TransformedValues>;
 
 export function useForm<
   Values extends Record<PropertyKey, any> = Record<string, any>,

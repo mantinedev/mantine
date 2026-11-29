@@ -22,7 +22,7 @@ export function StepperWizard() {
   const [active, setActive] = useState(0);
   const mobile = useMatches({ base: true, xs: false });
 
-  const form = useForm<WizardValues>({
+  const form = useForm({
     initialValues: {
       username: '',
       password: '',

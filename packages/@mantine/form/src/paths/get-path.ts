@@ -1,5 +1,17 @@
 import { getSplittedPath } from './get-splitted-path';
 
+export function hasPath(path: unknown, values: unknown): boolean {
+  const segments = getSplittedPath(path);
+  let value = values;
+  for (const segment of segments) {
+    if (value === null || typeof value !== 'object' || !Object.hasOwn(value, segment)) {
+      return false;
+    }
+    value = (value as Record<string, unknown>)[segment];
+  }
+  return segments.length > 0;
+}
+
 export function getPath(path: unknown, values: unknown): unknown {
   const splittedPath = getSplittedPath(path);
 

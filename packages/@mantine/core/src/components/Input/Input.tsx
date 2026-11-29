@@ -308,7 +308,13 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
   } = props as typeof props & Pick<React.HTMLAttributes<HTMLDivElement>, 'dir'>;
 
   const { styleProps, rest } = extractStyleProps(others);
-  const formField = useFormField((rest as any).onChange);
+  const input = rest as React.ComponentPropsWithoutRef<'input'>;
+  const formField = useFormField(input.onChange);
+  const fieldProps = !formField.subscribed
+    ? undefined
+    : input.type === 'checkbox' || input.type === 'radio'
+      ? { checked: formField.value ?? false }
+      : { value: formField.value ?? '' };
   const ctx = use(InputWrapperContext);
   const stylesCtx: InputStylesCtx = { offsetBottom: ctx?.offsetBottom, offsetTop: ctx?.offsetTop };
 
@@ -399,7 +405,7 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
         <Box
           component="input"
           {...rest}
-          {...(formField.subscribed ? { value: formField.value ?? '' } : null)}
+          {...fieldProps}
           {...ariaAttributes}
           required={required}
           mod={{

@@ -122,49 +122,80 @@ export type ClearFieldError<Values = unknown> = <Field extends LooseKeys<Values>
 export type ClearErrors = () => void;
 export type Reset = () => void;
 
-type IsAsyncFn<R> = R extends (...args: any[]) => infer Ret
-  ? [Extract<Ret, Promise<any>>] extends [never]
-    ? false
-    : true
-  : false;
+type AsyncFlag<R> = R extends Promise<unknown> ? true : false;
 
-type HasAsyncInRecord<V> = V extends object
-  ? true extends {
-      [K in keyof V]: V[K] extends (...args: any[]) => any
-        ? IsAsyncFn<V[K]>
-        : V[K] extends object
-          ? true extends { [J in keyof V[K]]: IsAsyncFn<V[K][J]> }[keyof V[K]]
-            ? true
-            : false
-          : false;
-    }[keyof V]
-    ? true
-    : false
-  : false;
+type RuleDepth = [never, 0, 1, 2, 3, 4, 5, 6];
 
-export type HasAsyncRules<V> = V extends undefined
-  ? false
-  : V extends (...args: any[]) => infer R
-    ? [Extract<R, Promise<any>>] extends [never]
-      ? false
-      : true
-    : V extends object
-      ? HasAsyncInRecord<V>
+type RuleReturns<Rules, Depth extends number = 7> = 0 extends 1 & Rules
+  ? any
+  : Rules extends (...args: any[]) => infer R
+    ? R
+    : Rules extends object
+      ? Depth extends 0
+        ? any
+        : RuleReturns<Rules[keyof Rules], RuleDepth[Depth]>
+      : never;
+
+type AsyncRuleKeys<Rules> = string extends keyof Rules
+  ? never
+  : {
+      [K in keyof Rules]-?: Rules[K] extends (...args: any[]) => Promise<unknown> ? K : never;
+    }[Extract<keyof Rules, string>];
+
+export type HasAsyncRules<Rules> = unknown extends Rules
+  ? boolean
+  : Rules extends (...args: any[]) => infer R
+    ? AsyncFlag<R>
+    : Rules extends object
+      ? [AsyncRuleKeys<Rules>] extends [never]
+        ? true extends AsyncFlag<RuleReturns<Rules>>
+          ? boolean
+          : false
+        : true
       : false;
 
-export type Validate<Rules = any> = () => [HasAsyncRules<Rules>] extends [true]
-  ? Promise<FormValidationResult>
-  : [HasAsyncRules<Rules>] extends [false]
-    ? FormValidationResult
-    : FormValidationResult | Promise<FormValidationResult>;
+type ValidationReturn<Result, Async> = Async extends true ? Promise<Result> : Result;
+
+type RuleAtPath<Rules, Field> = Field extends `${infer Head}.${infer Tail}`
+  ? Head extends `${number}`
+    ? RuleAtPath<Rules, Tail>
+    : Head extends keyof Rules
+      ? RuleAtPath<Rules[Head], Tail>
+      : undefined
+  : Field extends keyof Rules
+    ? Rules[Field] extends { [formRootRule]: infer Root }
+      ? Root
+      : Rules[Field]
+    : Field extends `${number}`
+      ? Rules extends (...args: any[]) => any
+        ? undefined
+        : Omit<Rules, typeof formRootRule>
+      : undefined;
+
+type AsyncAtPath<Rule> = Rule extends (...args: any[]) => infer R
+  ? AsyncFlag<R>
+  : true extends AsyncFlag<RuleReturns<Rule>>
+    ? boolean
+    : false;
+
+type FieldAsync<Rules, Field> = unknown extends Rules
+  ? boolean
+  : Rules extends (...args: any[]) => infer R
+    ? AsyncFlag<R>
+    : string extends Field
+      ? true extends HasAsyncRules<Rules>
+        ? boolean
+        : false
+      : AsyncAtPath<RuleAtPath<Rules, Field>>;
+
+export type Validate<Rules = any> = () => ValidationReturn<
+  FormValidationResult,
+  HasAsyncRules<Rules>
+>;
 
 export type ValidateField<Values, Rules = any> = <Field extends LooseKeys<Values>>(
   path: Field
-) => [HasAsyncRules<Rules>] extends [true]
-  ? Promise<FormFieldValidationResult>
-  : [HasAsyncRules<Rules>] extends [false]
-    ? FormFieldValidationResult
-    : FormFieldValidationResult | Promise<FormFieldValidationResult>;
+) => ValidationReturn<FormFieldValidationResult, FieldAsync<Rules, Field>>;
 
 export type SetFieldError<Values> = <Field extends LooseKeys<Values>>(
   path: Field,
@@ -204,13 +235,15 @@ export type ResetStatus = () => void;
 export type GetStatus = () => FormStatus;
 
 export type ResetDirty<out Values> = <TValues extends Values>(values?: TValues) => void;
-export type IsValid<Values, Rules = any> = <Field extends LooseKeys<Values>>(
-  path?: Field
-) => [HasAsyncRules<Rules>] extends [true]
-  ? Promise<boolean>
-  : [HasAsyncRules<Rules>] extends [false]
-    ? boolean
-    : boolean | Promise<boolean>;
+export type IsValid<Values, Rules = any> = {
+  (): ValidationReturn<boolean, HasAsyncRules<Rules>>;
+  <Field extends LooseKeys<Values> | undefined>(
+    path: Field
+  ): ValidationReturn<
+    boolean,
+    Field extends undefined | '' ? HasAsyncRules<Rules> : FieldAsync<Rules, Field>
+  >;
+};
 export type IsValidating<Values> = <Field extends LooseKeys<Values>>(path?: Field) => boolean;
 export type Initialize<out Values> = <TValues extends Values>(values: TValues) => void;
 

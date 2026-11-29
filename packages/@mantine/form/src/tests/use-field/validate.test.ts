@@ -111,11 +111,11 @@ describe('@mantine/form/use-field/validate', () => {
       })
     );
 
-    await act(() => hook.result.current.getInputProps().onBlur());
+    await act(() => hook.result.current.getInputProps().onBlur?.());
     expect(hook.result.current.error).toBe('error');
 
     act(() => hook.result.current.getInputProps().onChange('new value'));
-    await act(() => hook.result.current.getInputProps().onBlur());
+    await act(() => hook.result.current.getInputProps().onBlur?.());
     expect(hook.result.current.error).toBe(null);
   });
 });

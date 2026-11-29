@@ -24,7 +24,7 @@ export function JobApplicationForm() {
   const [furthest, setFurthest] = useState(0);
   const addPositionRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<string | null>(null);
-  const form = useForm<JobApplicationValues>({
+  const form = useForm<JobApplicationValues, JobApplicationValues, typeof rules>({
     name: 'job-application',
     initialValues: {
       firstName: '',

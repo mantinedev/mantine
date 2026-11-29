@@ -23,22 +23,14 @@ export function AccordionSections() {
 
   const pendingFocusPath = useRef<string | null>(null);
 
-  const form = useForm<OnboardingValues>({
-    initialValues: {
-      personal: {
-        firstName: '',
-        lastName: '',
-        email: '',
-      },
-      company: {
-        name: '',
-        website: '',
-      },
-      preferences: {
-        language: null,
-        newsletter: false,
-      },
-    },
+  const initialValues: OnboardingValues = {
+    personal: { firstName: '', lastName: '', email: '' },
+    company: { name: '', website: '' },
+    preferences: { language: null, newsletter: false },
+  };
+
+  const form = useForm({
+    initialValues,
     validate: {
       personal: {
         firstName: isNotEmpty('First name is required'),

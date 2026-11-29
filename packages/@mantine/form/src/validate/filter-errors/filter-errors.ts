@@ -1,5 +1,9 @@
 import type { FormErrors } from '../../types';
 
+export function hasError(error: React.ReactNode) {
+  return error != null && error !== false;
+}
+
 export function filterErrors(errors: FormErrors): FormErrors {
   if (errors === null || typeof errors !== 'object') {
     return {};
@@ -8,7 +12,7 @@ export function filterErrors(errors: FormErrors): FormErrors {
   return Object.keys(errors).reduce<FormErrors>((acc, key) => {
     const errorValue = errors[key];
 
-    if (errorValue !== undefined && errorValue !== null && errorValue !== false) {
+    if (hasError(errorValue)) {
       acc[key] = errorValue;
     }
 

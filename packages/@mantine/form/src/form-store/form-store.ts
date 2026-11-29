@@ -2,11 +2,19 @@ import isEqual from 'fast-deep-equal';
 import { getInputOnChange } from '../get-input-on-change';
 import { getInputValueProps } from '../get-input-value-props';
 import { getStatus } from '../get-status';
+import { getRebasedDirty } from '../get-status/get-rebased-dirty';
 import { getUpdatedDirty } from '../get-status/get-updated-dirty';
-import { changeErrorIndices, reorderErrors } from '../lists';
+import {
+  getListPathMapper,
+  remapListState,
+  reorderListIndices,
+  shiftListIndices,
+  type MapListIndex,
+} from '../lists';
 import {
   getDataPath,
   getPath,
+  hasPath,
   insertPath,
   isChildPath,
   isSameOrChildPath,
@@ -85,11 +93,15 @@ export function createFormStore(input: UseFormInput<any, any>) {
   let errors: FormErrors = filterErrors(input.initialErrors || {});
   let touched: FormStatus = input.initialTouched || {};
   let dirty: FormStatus = input.initialDirty || {};
+  let manualDirty = new Set(Object.keys(dirty));
   let validatingFields: Record<string, boolean> = {};
   let formValidating = false;
   let submitting = false;
   let abortControllers: Record<string, AbortController> = {};
   let validateGeneration = 0;
+  let fieldMetadataVersion = 0;
+  let submitGeneration = 0;
+  let validatingSubmit = false;
   let version = 0;
 
   const timers: Record<string, ReturnType<typeof setTimeout>> = {};
@@ -208,19 +220,34 @@ export function createFormStore(input: UseFormInput<any, any>) {
     changed && notifyStatus();
   };
 
-  const setDirty = (payload: FormStatus | ((current: FormStatus) => FormStatus)) => {
-    const resolved = typeof payload === 'function' ? payload(dirty) : payload;
+  const commitDirty = (resolved: FormStatus) => {
     const changed = resolved !== dirty;
     dirty = resolved;
     changed && isControlled() && render();
     changed && notifyStatus();
   };
 
+  const setDirty = (payload: FormStatus | ((current: FormStatus) => FormStatus)) => {
+    const resolved = typeof payload === 'function' ? payload(dirty) : payload;
+    manualDirty = new Set(
+      Object.keys(resolved).filter(
+        (key) =>
+          typeof payload !== 'function' || manualDirty.has(key) || dirty[key] !== resolved[key]
+      )
+    );
+    commitDirty(resolved);
+  };
+
+  const rebaseDirty = (snapshot: any) => {
+    valuesSnapshot = snapshot;
+    commitDirty(getRebasedDirty(values, snapshot, dirty, manualDirty));
+  };
+
   const resetTouched = () => setTouched({});
 
   const resetDirty = (payload?: any) => {
-    valuesSnapshot = payload ? { ...values, ...payload } : values;
-    setDirty({});
+    manualDirty.clear();
+    rebaseDirty(payload ? { ...values, ...payload } : values);
   };
 
   const setFieldTouched = (path: unknown, value: boolean) => {
@@ -230,14 +257,19 @@ export function createFormStore(input: UseFormInput<any, any>) {
   };
 
   const updateFieldDirty = (key: string, clear = false) => {
-    setDirty(getUpdatedDirty(dirty, key, values, valuesSnapshot, clear));
+    for (const field of manualDirty) {
+      if (isRelatedPath(key, field)) {
+        manualDirty.delete(field);
+      }
+    }
+    commitDirty(getUpdatedDirty(dirty, key, values, valuesSnapshot, clear));
   };
 
   const isTouched = (path?: unknown) => getStatus(touched, path);
 
   const isDirty = (path?: unknown) => {
     if (path) {
-      const overriddenValue = getPath(path, dirty);
+      const overriddenValue = dirty[path as string];
       if (typeof overriddenValue === 'boolean') {
         return overriddenValue;
       }
@@ -281,6 +313,8 @@ export function createFormStore(input: UseFormInput<any, any>) {
   };
 
   const clearValidating = () => {
+    validateGeneration += 1;
+    cancelSubmitValidation();
     Object.values(timers).forEach(clearTimeout);
     validatingFields = {};
     formValidating = false;
@@ -370,6 +404,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
         });
     }
 
+    setFieldValidating(key, false);
     return applyFieldValidationResult(key, signal, result);
   };
 
@@ -378,8 +413,6 @@ export function createFormStore(input: UseFormInput<any, any>) {
 
     if (result instanceof Promise) {
       clearFieldError(path);
-    } else {
-      setFieldValidating(path, false);
     }
   };
 
@@ -396,32 +429,45 @@ export function createFormStore(input: UseFormInput<any, any>) {
     }
   };
 
-  const validate = () => {
-    validateGeneration += 1;
-    const generation = validateGeneration;
+  const validateForm = (formValues: unknown) => {
+    const generation = ++validateGeneration;
+    const metadataVersion = fieldMetadataVersion;
     const signal = getAbortSignal('__form__');
 
     const handleResult = (results: FormValidationResult) => {
-      if (generation !== validateGeneration) {
-        return { hasErrors: false, errors: {} };
+      if (generation === validateGeneration && metadataVersion === fieldMetadataVersion) {
+        setErrors(results.errors);
       }
-
-      setErrors(results.errors);
       return results;
     };
 
-    const result = validateValues(options.rules, values, options.resolveValidationError, signal);
+    try {
+      const result = validateValues(
+        options.rules,
+        formValues,
+        options.resolveValidationError,
+        signal
+      );
+      if (result instanceof Promise) {
+        setFormValidating(true);
+        return result.then(handleResult).finally(() => {
+          if (generation === validateGeneration) {
+            setFormValidating(false);
+          }
+        });
+      }
 
-    if (result instanceof Promise) {
-      setFormValidating(true);
-      return result.then(handleResult).finally(() => {
-        if (generation === validateGeneration) {
-          setFormValidating(false);
-        }
-      });
+      setFormValidating(false);
+      return handleResult(result);
+    } catch (error) {
+      setFormValidating(false);
+      throw error;
     }
+  };
 
-    return handleResult(result);
+  const validate = () => {
+    cancelSubmitValidation();
+    return validateForm(values);
   };
 
   const isValid = (path?: unknown) => {
@@ -510,8 +556,8 @@ export function createFormStore(input: UseFormInput<any, any>) {
     if (shouldInitialize) {
       initialized = true;
       values = { ...previousValues, ...payload };
+      rebaseDirty(payload);
       options.onValuesChange?.(values, previousValues);
-      valuesSnapshot = payload;
     }
 
     handleValuesChange(previousValues);
@@ -531,11 +577,31 @@ export function createFormStore(input: UseFormInput<any, any>) {
     notifyFields(null, 'form');
   };
 
+  const invalidateValidationResults = (matches: (field: string) => boolean) => {
+    fieldMetadataVersion += 1;
+    const pending = { ...validatingFields };
+    let changed = false;
+    for (const field of new Set([...Object.keys(timers), ...Object.keys(validatingFields)])) {
+      if (matches(field)) {
+        abortControllers[field]?.abort();
+        delete abortControllers[field];
+        clearTimeout(timers[field]);
+        delete timers[field];
+        changed ||= !!pending[field];
+        delete pending[field];
+      }
+    }
+    validatingFields = pending;
+    return changed;
+  };
+
   const resetField = (path: unknown) => {
     const key = String(path);
     const snapshotValue = getPath(path, valuesSnapshot);
     const previousValues = values;
-    const changed = snapshotValue !== undefined && getPath(path, values) !== snapshotValue;
+    const exists = hasPath(path, valuesSnapshot);
+    const changed = exists && (getPath(path, values) !== snapshotValue || !hasPath(path, values));
+    const canceled = invalidateValidationResults((field) => isRelatedPath(field, key));
     if (changed) {
       values = setPath(path, snapshotValue, values);
     }
@@ -543,12 +609,14 @@ export function createFormStore(input: UseFormInput<any, any>) {
     updateFieldDirty(key, true);
     clearFieldErrorTree(key);
 
-    if (typeof snapshotValue === 'undefined') {
-      return;
+    if (changed || canceled) {
+      render();
     }
 
+    if (!exists) {
+      return;
+    }
     if (changed) {
-      render();
       options.onValuesChange?.(values, previousValues);
       notifyFieldWatchers(key, previousValues);
     }
@@ -557,12 +625,11 @@ export function createFormStore(input: UseFormInput<any, any>) {
     notifyStatus();
   };
 
-  const setInitialValues = (payload: any) => {
-    valuesSnapshot = payload;
-    notifyStatus();
-  };
+  const writeList = (path: unknown, nextValues: unknown, mapIndex: MapListIndex) => {
+    if (values === nextValues) {
+      return;
+    }
 
-  const writeList = (path: unknown, nextValues: unknown) => {
     const key = String(path);
     const hasRootRule =
       typeof options.rules === 'object' && getRuleForPath(key, options.rules) !== null;
@@ -570,6 +637,12 @@ export function createFormStore(input: UseFormInput<any, any>) {
       hasRootRule && shouldValidateOnChange(path, options.validateInputOnChange);
     const previousValues = values;
     values = nextValues;
+    const mapPath = getListPathMapper(key, mapIndex);
+    errors = remapListState(errors, mapPath);
+    touched = remapListState(touched, mapPath);
+    invalidateValidationResults(
+      (field) => isSameOrChildPath(key, field) || mapPath(field) !== field
+    );
     updateFieldDirty(key);
     !shouldValidate && options.clearInputErrorOnChange && clearFieldError(key);
     render();
@@ -581,22 +654,27 @@ export function createFormStore(input: UseFormInput<any, any>) {
   };
 
   const reorderListItem = (path: unknown, payload: ReorderPayload) => {
-    setErrors((current) => reorderErrors(path, payload, current));
-    writeList(path, reorderPath(path, payload, values));
+    writeList(path, reorderPath(path, payload, values), reorderListIndices(payload));
   };
 
   const removeListItem = (path: unknown, index: number) => {
-    setErrors((current) => changeErrorIndices(path as PropertyKey, index, current, -1));
-    writeList(path, removePath(path, index, values));
+    writeList(path, removePath(path, index, values), shiftListIndices(index, -1));
   };
 
   const insertListItem = (path: unknown, item: unknown, index?: number) => {
-    setErrors((current) => changeErrorIndices(path as PropertyKey, index, current, 1));
-    writeList(path, insertPath(path, item, index, values));
+    const list = getPath(path, values);
+    if (!Array.isArray(list)) {
+      return;
+    }
+    const start = index === undefined ? list.length : Math.trunc(index) || 0;
+    const position = start < 0 ? Math.max(0, list.length + start) : Math.min(start, list.length);
+    writeList(path, insertPath(path, item, position, values), shiftListIndices(position, 1));
   };
 
   const replaceListItem = (path: unknown, index: number, item: unknown) => {
-    writeList(path, replacePath(path, item, index, values));
+    writeList(path, replacePath(path, item, index, values), (current) =>
+      current === index ? null : current
+    );
   };
 
   const setSubmitting = (payload: boolean | ((current: boolean) => boolean)) => {
@@ -611,6 +689,14 @@ export function createFormStore(input: UseFormInput<any, any>) {
   const getTransformedValues = (payload?: unknown) =>
     (options.transformValues as any)(payload || values);
 
+  const cancelSubmitValidation = () => {
+    if (validatingSubmit) {
+      submitGeneration += 1;
+      validatingSubmit = false;
+      setSubmitting(false);
+    }
+  };
+
   const onSubmit =
     (
       handleSubmit?: (transformedValues: any, event: any) => unknown,
@@ -621,33 +707,52 @@ export function createFormStore(input: UseFormInput<any, any>) {
         event?.preventDefault();
       }
 
+      const generation = ++submitGeneration;
+      const submittedValues = values;
+      validatingSubmit = true;
       setSubmitting(true);
 
-      const handleValidation = (results: FormValidationResult) => {
-        if (results.hasErrors) {
-          if (options.onSubmitPreventDefault === 'validation-failed') {
-            event?.preventDefault();
-          }
-
-          handleValidationFailure?.(results.errors, values, event);
+      const finish = () => {
+        if (generation === submitGeneration) {
+          validatingSubmit = false;
           setSubmitting(false);
-        } else {
-          const submitResult = handleSubmit?.(getTransformedValues(), event);
-
-          if (submitResult instanceof Promise) {
-            submitResult.finally(() => setSubmitting(false));
-          } else {
-            setSubmitting(false);
-          }
         }
       };
 
-      const result = validate();
+      const handleValidation = (results: FormValidationResult) => {
+        if (generation !== submitGeneration) {
+          return undefined;
+        }
 
-      if (result instanceof Promise) {
-        result.then(handleValidation).catch(() => setSubmitting(false));
-      } else {
-        handleValidation(result);
+        validatingSubmit = false;
+        if (results.hasErrors) {
+          handleValidationFailure?.(results.errors, submittedValues, event);
+          return undefined;
+        }
+
+        return handleSubmit?.(getTransformedValues(submittedValues), event);
+      };
+
+      try {
+        const result = validateForm(submittedValues);
+
+        if (
+          options.onSubmitPreventDefault === 'validation-failed' &&
+          (result instanceof Promise || result.hasErrors)
+        ) {
+          event?.preventDefault();
+        }
+
+        const submission =
+          result instanceof Promise ? result.then(handleValidation) : handleValidation(result);
+        if (submission instanceof Promise) {
+          submission.then(finish, finish);
+        } else {
+          finish();
+        }
+      } catch (error) {
+        finish();
+        throw error;
       }
     };
 
@@ -656,14 +761,18 @@ export function createFormStore(input: UseFormInput<any, any>) {
     reset();
   };
 
-  const createFieldBinding = (path: unknown, getSnapshot: () => unknown): FieldBinding => {
+  const createFieldBinding = (
+    path: unknown,
+    getSnapshot: () => unknown,
+    radioValue?: unknown
+  ): FieldBinding => {
     const { field, ...listeners } = createFormField(String(path), getSnapshot);
 
     return {
       ...listeners,
       rendered: false,
       onChange: setFormField(
-        getInputOnChange((value) => writeFieldValue(path, value, 'input')),
+        getInputOnChange((value) => writeFieldValue(path, value, 'input'), radioValue),
         field
       ),
     };
@@ -694,7 +803,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
     if (!entry.radios.has(optionValue)) {
       entry.radios.set(
         optionValue,
-        createFieldBinding(path, () => getPath(path, values) === optionValue)
+        createFieldBinding(path, () => getPath(path, values) === optionValue, optionValue)
       );
     }
 
@@ -739,8 +848,10 @@ export function createFormStore(input: UseFormInput<any, any>) {
     );
   };
 
-  const getInputNode = (path: unknown) =>
-    document.querySelector(`[data-path="${getDataPath(options.name, path as PropertyKey)}"]`);
+  const getInputSelector = (path: unknown) =>
+    `[data-path="${getDataPath(options.name, path as PropertyKey)}"]`;
+
+  const getInputNode = (path: unknown) => document.querySelector(getInputSelector(path));
 
   const focusInput = (path: unknown, options?: FocusOptions) => {
     const node = getInputNode(path);
@@ -752,6 +863,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
       'input:not([type="hidden"]), textarea, select, button, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
     const canFocus = (element: HTMLElement) => {
       if (
+        !(element instanceof HTMLElement) ||
         !(element.matches(focusable) || element.hasAttribute('tabindex')) ||
         element.matches('input[type="hidden"], :disabled') ||
         element.closest('[hidden], [inert], [aria-hidden="true"]')
@@ -773,15 +885,20 @@ export function createFormStore(input: UseFormInput<any, any>) {
       node,
       ...node.querySelectorAll<HTMLElement>(`[data-form-focus], ${focusable}`),
     ];
-    const preferred = targets.find(
-      (element) =>
-        element instanceof HTMLElement &&
-        element.hasAttribute('data-form-focus') &&
-        canFocus(element)
-    );
-    (
-      preferred ?? targets.find((element) => element instanceof HTMLElement && canFocus(element))
-    )?.focus(options);
+    const target =
+      targets.find((element) => element.hasAttribute('data-form-focus') && canFocus(element)) ??
+      targets.find(canFocus);
+
+    if (target) {
+      target.focus(options);
+    } else if (node instanceof HTMLInputElement && node.type === 'radio') {
+      const radios = document.querySelectorAll<HTMLInputElement>(
+        `input[type="radio"]${getInputSelector(path)}`
+      );
+      Array.from(radios)
+        .find((radio) => radio.form === node.form && radio.name === node.name && canFocus(radio))
+        ?.focus(options);
+    }
   };
 
   return {
@@ -802,7 +919,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
     isSubmitting: () => submitting,
     isInitialized: () => initialized,
 
-    setInitialValues,
+    setInitialValues: rebaseDirty,
     initialize,
     setValues,
     setFieldValue,

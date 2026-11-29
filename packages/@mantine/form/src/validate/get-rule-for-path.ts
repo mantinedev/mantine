@@ -10,6 +10,10 @@ export function getRuleForPath<T>(
   }
 
   const segments = path.split('.');
+  if (/^\d+$/.test(segments[segments.length - 1])) {
+    return null;
+  }
+
   let current: any = rules;
 
   for (let i = 0; i < segments.length; i++) {
@@ -30,14 +34,7 @@ export function getRuleForPath<T>(
     return current;
   }
 
-  const isListItemPath = /^\d+$/.test(segments[segments.length - 1]);
-
-  if (
-    !isListItemPath &&
-    current != null &&
-    typeof current === 'object' &&
-    formRootRule in current
-  ) {
+  if (current != null && typeof current === 'object' && formRootRule in current) {
     return current[formRootRule];
   }
 
