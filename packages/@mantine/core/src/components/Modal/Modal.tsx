@@ -1,4 +1,5 @@
 import { factory, Factory, getDefaultZIndex, useProps } from '../../core';
+import { ManagedOverlayOutlet, ManagedOverlayOutletConfig } from '../../core/ManagedOverlay';
 import { ModalStackContext, useOverlayStackEntry } from '../../core/OverlayStack';
 import { ModalBody, ModalBodyProps } from './ModalBody';
 import { ModalCloseButton, ModalCloseButtonProps } from './ModalCloseButton';
@@ -14,7 +15,6 @@ import {
 } from './ModalRoot';
 import { ModalStack, ModalStackProps } from './ModalStack';
 import { ModalTitle, ModalTitleProps } from './ModalTitle';
-import { ModalOutlet } from './use-modal/ModalOutlet';
 import classes from './Modal.module.css';
 export type ModalStylesNames = ModalRootStylesNames;
 export type ModalCssVariables = ModalRootCssVariables;
@@ -82,6 +82,21 @@ const defaultProps = {
   withOverlay: true,
   withCloseButton: true,
 } satisfies Partial<ModalProps>;
+
+export const modalOutletConfig: ManagedOverlayOutletConfig = {
+  storeKey: 'modal',
+  name: 'Modal',
+  get component() {
+    return Modal;
+  },
+  stackContext: ModalStackContext,
+};
+
+export function ModalOutlet() {
+  return <ManagedOverlayOutlet config={modalOutletConfig} />;
+}
+
+ModalOutlet.displayName = '@mantine/core/ModalOutlet';
 
 export const Modal = factory<ModalFactory>((_props) => {
   const {

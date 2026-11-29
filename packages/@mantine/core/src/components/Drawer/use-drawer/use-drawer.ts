@@ -3,7 +3,9 @@ import {
   ManagedOverlayHandle,
   useManagedOverlay,
 } from '../../../core/ManagedOverlay';
-import { ManagedDrawerProps, drawerOutletConfig } from './DrawerOutlet';
+import { drawerOutletConfig, DrawerProps } from '../Drawer';
+
+type ManagedDrawerProps = Partial<Omit<DrawerProps, 'opened' | 'onClose' | 'stackId' | 'id'>>;
 
 export interface UseDrawerOptions extends ManagedOverlayBaseOptions, ManagedDrawerProps {}
 

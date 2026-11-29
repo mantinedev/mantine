@@ -3,7 +3,9 @@ import {
   ManagedOverlayHandle,
   useManagedOverlay,
 } from '../../../core/ManagedOverlay';
-import { ManagedModalProps, modalOutletConfig } from './ModalOutlet';
+import { modalOutletConfig, ModalProps } from '../Modal';
+
+type ManagedModalProps = Partial<Omit<ModalProps, 'opened' | 'onClose' | 'stackId' | 'id'>>;
 
 export interface UseModalOptions extends ManagedOverlayBaseOptions, ManagedModalProps {}
 

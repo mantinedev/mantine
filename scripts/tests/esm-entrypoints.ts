@@ -34,10 +34,17 @@ getPackagesBuildOrder().then(async (packages) => {
           return `Missing esm entry for package ${name}, run "npm run build all" first`;
         }
 
-        const code = `await import(${JSON.stringify(pathToFileURL(entry).href)})`;
+        const args =
+          name === '@mantine/core'
+            ? [path.join(__dirname, 'core-outlet-entrypoints.mjs')]
+            : [
+                '--input-type=module',
+                '-e',
+                `await import(${JSON.stringify(pathToFileURL(entry).href)})`,
+              ];
 
         try {
-          await execFileAsync(process.execPath, ['--input-type=module', '-e', code], {
+          await execFileAsync(process.execPath, args, {
             cwd,
             timeout: 60_000,
           });

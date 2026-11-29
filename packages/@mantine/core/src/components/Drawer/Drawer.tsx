@@ -1,4 +1,5 @@
 import { factory, Factory, getDefaultZIndex, useProps } from '../../core';
+import { ManagedOverlayOutlet, ManagedOverlayOutletConfig } from '../../core/ManagedOverlay';
 import { DrawerStackContext, useOverlayStackEntry } from '../../core/OverlayStack';
 import { DrawerBody } from './DrawerBody';
 import { DrawerCloseButton, DrawerCloseButtonProps } from './DrawerCloseButton';
@@ -14,7 +15,6 @@ import {
 } from './DrawerRoot';
 import { DrawerStack } from './DrawerStack';
 import { DrawerTitle } from './DrawerTitle';
-import { DrawerOutlet } from './use-drawer/DrawerOutlet';
 import classes from './Drawer.module.css';
 
 export type DrawerStylesNames = DrawerRootStylesNames;
@@ -74,6 +74,21 @@ const defaultProps = {
   withOverlay: true,
   withCloseButton: true,
 } satisfies Partial<DrawerProps>;
+
+export const drawerOutletConfig: ManagedOverlayOutletConfig = {
+  storeKey: 'drawer',
+  name: 'Drawer',
+  get component() {
+    return Drawer;
+  },
+  stackContext: DrawerStackContext,
+};
+
+export function DrawerOutlet() {
+  return <ManagedOverlayOutlet config={drawerOutletConfig} />;
+}
+
+DrawerOutlet.displayName = '@mantine/core/DrawerOutlet';
 
 export const Drawer = factory<DrawerFactory>((_props) => {
   const {
