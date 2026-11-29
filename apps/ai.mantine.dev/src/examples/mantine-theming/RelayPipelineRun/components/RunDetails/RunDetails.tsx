@@ -1,5 +1,5 @@
 import { IconCircleCheck, IconCircleDashed } from '@tabler/icons-react';
-import { Anchor, DataList, Surface, Text, Title } from '@mantine/core';
+import { Anchor, DataList, Paper, Text, Title } from '@mantine/core';
 import type { Run } from '../../data/types';
 import { formatBytes } from '../../lib/format';
 import classes from './RunDetails.module.css';
@@ -11,7 +11,7 @@ export function RunDetails({ run }: { run: Run }) {
   const hits = used.filter((cache) => cache.hit).length;
 
   return (
-    <Surface withBorder p="md" className={classes.root}>
+    <Paper withBorder p="md" className={classes.root}>
       <Title order={3}>Run details</Title>
       <DataList mt="sm" labelWidth={96} withDivider>
         <DataList.Item>
@@ -73,6 +73,6 @@ export function RunDetails({ run }: { run: Run }) {
           </DataList.ItemValue>
         </DataList.Item>
       </DataList>
-    </Surface>
+    </Paper>
   );
 }

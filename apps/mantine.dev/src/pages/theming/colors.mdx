@@ -245,11 +245,8 @@ without touching filled buttons.
 
 ## Neutral color ladder
 
-A `--mantine-color-neutral-0..9` scale backs the role and surface tokens above. The ladder is
-scheme-agnostic by role – index `N` means the same thing in both color schemes – while the
-underlying shade differs so contrast holds in both. Use `var(--mantine-color-neutral-N)` in custom
-CSS when you need a neutral shade that adapts to the color scheme without hardcoding separate
-`gray-N`/`dark-N` pairs:
+Use `--mantine-color-neutral-0` through `--mantine-color-neutral-9` when you need a neutral shade that adapts to the color scheme.
+For an input or panel background, use its [surface color](#surface-colors) instead.
 
 <DataTable
   head={['Variable', 'Role', 'Light', 'Dark']}
@@ -267,13 +264,8 @@ CSS when you need a neutral shade that adapts to the color scheme without hardco
   ]}
 />
 
-Mantine components consume this ladder directly for neutral surfaces that have no dedicated role
-token – striped table rows, filled fieldsets and accordions, chart empty cells, checkerboard
-overlays, drag handles and similar – so overriding `--mantine-color-neutral-N` re-themes them
-together with the role tokens. A few component styles intentionally keep scheme-specific values
-and are not affected by ladder overrides: code blocks rendered with a forced `codeColorScheme`
-(`CodeHighlight`), the inverted `Tooltip` and `Slider` label bubbles, and the accent-tinted
-drag-and-drop targets in `@mantine/schedule`.
+Overriding a neutral shade changes components that use it directly.
+It does not change every neutral background: tooltips and code blocks with a fixed color scheme keep their own colors.
 
 ## Dark neutral flavors
 
@@ -403,59 +395,43 @@ const theme = createTheme({
 });
 ```
 
-## Surface component
+## Surface colors
 
-[Surface](/core/surface) is the depth-aware background primitive introduced in v10. It replaces
-`Paper` (deprecated in v10, removed in v11) and supports automatic elevation stepping in dark mode –
-each nested `Surface` renders one level above its parent by default:
+Use `theme.surfaces` to change component backgrounds. Each surface controls a different part of the UI:
 
-```tsx
-import { Surface } from '@mantine/core';
+- `page`: the page background, [Paper](/core/paper), and [Popover](/core/popover) dropdowns.
+- `panel`: [Pagination](/core/pagination) controls and the `default` variant of [Button](/core/button).
+- `panel2`: the [SegmentedControl](/core/segmented-control) indicator and the active tab in `contained` [Tabs](/core/tabs).
+- `sunken`: the track behind the [SegmentedControl](/core/segmented-control) indicator and the tab list in `contained` [Tabs](/core/tabs).
+- `muted`: [Code](/core/code) backgrounds and striped [Table](/core/table) rows.
+- `input`: default [TextInput](/core/text-input) fields and unchecked [Checkbox](/core/checkbox) controls.
 
-function Demo() {
-  return (
-    <Surface shadow="sm" radius="md" p="md">
-      <Surface p="md">
-        Inner surface – one level deeper in dark mode
-      </Surface>
-    </Surface>
-  );
-}
-```
-
-Depth can also be set explicitly with the `level` prop, either as an absolute `0`–`2` value or as a
-relative string like `level="+1"`/`level="-1"` that steps from the parent surface's level. Either
-form overrides `autoDepth` and clamps to the `0`–`2` range. See the
-[Surface documentation](/core/surface) for all details.
-
-Surface backgrounds can be overridden per color scheme with the `surfaces` theme key, without
-touching CSS variables directly:
+These are the default colors. Override only the surfaces you want to change:
 
 ```tsx
 import { createTheme } from '@mantine/core';
 
 const theme = createTheme({
   surfaces: {
+    light: {
+      page: 'var(--mantine-color-white)',
+      panel: 'var(--mantine-color-white)',
+      panel2: 'var(--mantine-color-white)',
+      sunken: 'var(--mantine-color-gray-1)',
+      muted: 'var(--mantine-color-gray-0)',
+      input: 'var(--mantine-color-white)',
+    },
     dark: {
-      panel: '#101113',
+      page: 'var(--mantine-color-dark-8)',
+      panel: 'var(--mantine-color-dark-7)',
+      panel2: 'var(--mantine-color-dark-5)',
+      sunken: 'var(--mantine-color-dark-9)',
+      muted: 'var(--mantine-color-dark-7)',
+      input: 'var(--mantine-color-dark-7)',
     },
   },
 });
 ```
-
-Each scheme (`light`/`dark`) accepts `page`, `panel`, `panel2`, `sunken`, `muted` and `input` keys,
-matching the six surface tokens documented above.
-
-`--mantine-color-surface-input` is the background of inputs, checkboxes, radios, `Dropzone` and
-`RichTextEditor`. It is white in light mode and `dark-7` in dark mode, one shade above the page, so
-fields stand out from the page background.
-
-`--mantine-color-surface-muted` is the background of code and inset content – `Code`, `Kbd`,
-`CodeHighlight`, `JsonViewer`, `Typography` `pre`/`code`/`kbd`, striped table rows and filled
-`Fieldset` and `Accordion`. It is one step off the page in both color schemes (`gray-0` / `dark-7`).
-`--mantine-color-surface-sunken` stays on the well value (`gray-1` / `dark-9`) used by the
-`SegmentedControl` root, the `Tabs` `contained` list, and `ScrollArea` scrollbars, where a raised
-indicator sits inside the well. `Kbd` also uses it in dark mode, so keys stay visible inside inputs.
 
 ## Color prop
 

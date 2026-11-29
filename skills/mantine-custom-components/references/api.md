@@ -560,11 +560,9 @@ Disabled elements keep their colors and get `opacity: var(--mantine-disabled-opa
 (`theme.disabledOpacity`). 9.x: `--mantine-color-disabled` background and
 `--mantine-color-disabled-color` text, both removed in 10.x.
 
-A container with a panel background renders `Surface` as the root instead of `Box`:
-`<Surface {...getStyles('root')} {...others} />`. Each nested `Surface` is one shade lighter in dark
-scheme, `radius`, `shadow` and `withBorder` come with it. `Paper` is deprecated in 10.x (9.x: `Paper`).
-A component that must match the surface it is rendered in without being one calls
-`useSurfaceDepth()`: it returns the level of the closest parent `Surface` (`0` outside any).
+Use `Paper` as the root of a container that supports `radius`, `shadow` and `withBorder`:
+`<Paper {...getStyles('root')} {...others} />`. It uses the page background; set
+`background-color: var(--mantine-color-surface-panel)` on the root for a raised panel in 10.x.
 
 The `vars` prop and `vars` in the theme are functions: `vars={(theme, props) => ({ root: { '--my-ring': 'hotpink' } })}`.
 A variable that is declared in the `Factory` `vars` type but never set by the resolver is fine: give

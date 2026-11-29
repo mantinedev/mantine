@@ -1,4 +1,4 @@
-import { Stack, Surface } from '@mantine/core';
+import { Stack, Paper } from '@mantine/core';
 import { LeaderRow } from '../../components/LeaderboardCard/LeaderRow';
 import { getLeaderboard, useApp } from '../../state/app-state';
 import { PageHeader } from '../PageHeader/PageHeader';
@@ -14,13 +14,13 @@ export function LeaderboardPage() {
         title="Leaderboard"
         description="XP you and your friends earned this week. A new week starts on Monday."
       />
-      <Surface withBorder p="sm">
+      <Paper withBorder p="sm">
         <Stack gap={4}>
           {board.map((entry) => (
             <LeaderRow key={entry.id} entry={entry} />
           ))}
         </Stack>
-      </Surface>
+      </Paper>
     </div>
   );
 }

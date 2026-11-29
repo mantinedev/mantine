@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
-import { Button, Group, Stack, Surface, Text, Title, useMatches } from '@mantine/core';
+import { Button, Group, Stack, Paper, Text, Title, useMatches } from '@mantine/core';
 import { Calendar } from '@mantine/dates';
 import { useElementSize } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
@@ -199,7 +199,7 @@ export function RentalBooking() {
           )}
         </section>
 
-        <Surface withBorder p="lg" className={classes.summary}>
+        <Paper withBorder p="lg" className={classes.summary}>
           <Stack gap="md">
             <Title order={3}>Your stay</Title>
             <div className={classes.summaryRow}>
@@ -236,7 +236,7 @@ export function RentalBooking() {
               </div>
             )}
           </Stack>
-        </Surface>
+        </Paper>
       </div>
     </div>
   );

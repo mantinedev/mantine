@@ -48,7 +48,7 @@ as every other field, nothing tells the user that `Repeat every` is part of `Rep
   form: `Stack gap="xs"` inside the form's `Stack` (default `md` gap).
 - Dependent fields appear directly under their controlling field, never after unrelated fields.
 - A group with a name of its own (`Recurrence`, `Shipping address`) gets a `Fieldset` legend or
-  a `Surface` title row, see [fieldset](fieldset.md).
+  a `Paper` title row, see [fieldset](fieldset.md).
 - Keep the selector and all of its related configuration in that same group. For recurrence,
   put `Repeat`, interval, weekday/monthly rules and `Ends` in one `Fieldset legend="Recurrence"`;
   show only the fields applicable to the selected repeat mode.

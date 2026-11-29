@@ -953,8 +953,7 @@ function OptionsList({ form, questionIndex }: { form: QuestionnaireForm; questio
 ```
 
 Indent the nested list by twice the parent gap (`pl="xl"`) so it reads as a different level.
-Cards that contain inputs use `<Surface level={0} withBorder p="md">` (the default level has the
-same background as inputs in dark mode).
+Cards that contain inputs use `<Paper withBorder p="md">` for the page background.
 
 ---
 

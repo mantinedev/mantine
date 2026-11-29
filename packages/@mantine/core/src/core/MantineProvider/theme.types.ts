@@ -254,10 +254,10 @@ export interface MantineThemeSurfaceValues {
   /** Background of the app/page and floating dropdowns (Popover, Menu, Select, HoverCard), `--mantine-color-surface-page` */
   page?: string;
 
-  /** Background of raised containers (cards, notifications) and default buttons via `--mantine-color-default`, `--mantine-color-surface-panel`. More components will migrate to this token incrementally. */
+  /** Background of raised panels and default buttons, `--mantine-color-surface-panel` */
   panel?: string;
 
-  /** Background of the second raised step used by nested surfaces, `--mantine-color-surface-panel-2` */
+  /** Raised background used by the SegmentedControl indicator, `--mantine-color-surface-panel-2` */
   panel2?: string;
 
   /** Background of wells that hold a raised child (SegmentedControl root, Tabs `contained` list, ScrollArea scrollbars), `--mantine-color-surface-sunken` */
@@ -266,7 +266,7 @@ export interface MantineThemeSurfaceValues {
   /** Background of code and inset content surfaces (Code, Kbd, CodeHighlight, Typography `pre`), `--mantine-color-surface-muted` */
   muted?: string;
 
-  /** Background of inputs and other editable fields (Input, Checkbox, Radio, Dropzone, RichTextEditor), `--mantine-color-surface-input`. Same as the page in dark mode, so fields are sunken on every Surface level. */
+  /** Background of inputs and other editable fields (Input, Checkbox, Radio, Dropzone, RichTextEditor), `--mantine-color-surface-input` */
   input?: string;
 }
 

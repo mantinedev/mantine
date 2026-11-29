@@ -507,7 +507,7 @@ const getStyles = useStyles<PanelFactory>({
   the caller win over them.
 - Theme `classNames`, `styles` and `vars` for `Tile` selectors apply to the same selectors of
   `Panel`, and the root gets both static classes (`mantine-Tile-root mantine-Panel-root`).
-- The base name must not be a Mantine component name (`Surface`, `Card`): the theme entry of that
+- The base name must not be a Mantine component name (`Paper`, `Card`): the theme entry of that
   component would apply to the family.
 - Each component keeps its own `extend` and `withProps`.
 - Share the look by putting the base rules in one CSS module and adding its class to each

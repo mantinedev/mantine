@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { IconCircleCheckFilled } from '@tabler/icons-react';
 import { BarChart } from '@mantine/charts';
-import { Avatar, Group, Progress, Surface, Text, Title } from '@mantine/core';
+import { Avatar, Group, Progress, Paper, Text, Title } from '@mantine/core';
 import { coffeeById } from '../../../data/catalog';
 import type { RoastBatch, RoastedDay } from '../../../data/types';
 import { formatNumber } from '../../../lib/format';
@@ -65,7 +65,7 @@ export function RoastPlan({ batches, roastedThisWeek }: RoastPlanProps) {
   const weekTotal = roastedThisWeek.reduce((sum, day) => sum + day.kg, 0);
 
   return (
-    <Surface
+    <Paper
       withBorder
       component="section"
       className={classes.panel}
@@ -113,6 +113,6 @@ export function RoastPlan({ batches, roastedThisWeek }: RoastPlanProps) {
           />
         </div>
       </div>
-    </Surface>
+    </Paper>
   );
 }

@@ -1,5 +1,5 @@
 import { IconFlameFilled, IconStarFilled } from '@tabler/icons-react';
-import { Button, SimpleGrid, Stat, Surface, Text, Title } from '@mantine/core';
+import { Button, SimpleGrid, Stat, Paper, Text, Title } from '@mantine/core';
 import { PipMark } from '../../components/PipLogo/PipLogo';
 import { Confetti } from './Confetti';
 import classes from './LessonComplete.module.css';
@@ -56,18 +56,18 @@ export function LessonComplete({
         </Text>
 
         <SimpleGrid cols={{ base: 2, xs: 4 }} spacing="sm" className={classes.stats}>
-          <Surface withBorder p="sm">
+          <Paper withBorder p="sm">
             <Stat label="XP earned" value={summary.xp} prefix="+" />
-          </Surface>
-          <Surface withBorder p="sm">
+          </Paper>
+          <Paper withBorder p="sm">
             <Stat label="Minutes" value={summary.minutes} />
-          </Surface>
-          <Surface withBorder p="sm">
+          </Paper>
+          <Paper withBorder p="sm">
             <Stat label="Gems" value={summary.gems} prefix="+" />
-          </Surface>
-          <Surface withBorder p="sm">
+          </Paper>
+          <Paper withBorder p="sm">
             <Stat label="Day streak" value={summary.streakAfter} />
-          </Surface>
+          </Paper>
         </SimpleGrid>
 
         {streakUp && (

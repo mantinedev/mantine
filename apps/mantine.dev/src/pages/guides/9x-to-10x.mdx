@@ -7,7 +7,6 @@ import {
   DateTimePickerDemos,
   DrawerDemos,
   SliderDemos,
-  SurfaceDemos,
   ThemingDemos,
   TooltipDemos,
 } from '@docs/demos';
@@ -96,14 +95,6 @@ once, override the semantic variables, see the [colors guide](/theming/colors):
   --mantine-color-border-subtle: #333;
 }
 ```
-
-### Paper is deprecated, use Surface
-
-Replace `Paper` with [Surface](/core/surface), it supports the same props. `Paper` will be
-removed in 11.0. In dark color scheme nested surfaces step up one level per nesting, set
-`autoDepth={false}` on the nested `Surface` to keep the `Paper` look:
-
-<Demo data={SurfaceDemos.autoDepth} />
 
 ### Disabled state
 

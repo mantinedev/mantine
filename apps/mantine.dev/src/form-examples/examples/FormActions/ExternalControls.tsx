@@ -1,9 +1,9 @@
-import { Button, Group, Surface } from '@mantine/core';
+import { Button, Group, Paper } from '@mantine/core';
 import { demoFormActions } from './form-actions';
 
 export function ExternalControls() {
   return (
-    <Surface level={0} withBorder p="md">
+    <Paper withBorder p="md">
       <Group gap="xs">
         <Button
           variant="default"
@@ -33,6 +33,6 @@ export function ExternalControls() {
           Clear
         </Button>
       </Group>
-    </Surface>
+    </Paper>
   );
 }

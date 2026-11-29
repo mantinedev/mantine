@@ -12,7 +12,7 @@ import {
   Select,
   SimpleGrid,
   Stack,
-  Surface,
+  Paper,
   Text,
   useMatches,
 } from '@mantine/core';
@@ -405,7 +405,7 @@ export function TimeOffRequestForm({ data: suppliedData }: TimeOffRequestFormPro
       </form>
 
       <aside className={classes.aside} aria-label="Leave overview">
-        <Surface withBorder p="lg">
+        <Paper withBorder p="lg">
           <Text size="sm" className={classes.sectionLabel}>
             Vacation balance
           </Text>
@@ -440,7 +440,7 @@ export function TimeOffRequestForm({ data: suppliedData }: TimeOffRequestFormPro
               </div>
             ))}
           </Stack>
-        </Surface>
+        </Paper>
       </aside>
 
       {result && (

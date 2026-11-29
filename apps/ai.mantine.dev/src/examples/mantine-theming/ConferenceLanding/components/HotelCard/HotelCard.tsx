@@ -1,5 +1,5 @@
 import { IconCheck, IconCopy } from '@tabler/icons-react';
-import { Button, CopyButton, Surface, Text, Tooltip } from '@mantine/core';
+import { Button, CopyButton, Paper, Text, Tooltip } from '@mantine/core';
 import type { HOTELS } from '../../data/content';
 import classes from './HotelCard.module.css';
 
@@ -9,7 +9,7 @@ interface HotelCardProps {
 
 export function HotelCard({ hotel }: HotelCardProps) {
   return (
-    <Surface withBorder className={classes.root}>
+    <Paper withBorder className={classes.root}>
       <div>
         <Text className={classes.name}>{hotel.name}</Text>
         <Text className={classes.walk}>{hotel.walk}</Text>
@@ -40,6 +40,6 @@ export function HotelCard({ hotel }: HotelCardProps) {
           </Tooltip>
         )}
       </CopyButton>
-    </Surface>
+    </Paper>
   );
 }

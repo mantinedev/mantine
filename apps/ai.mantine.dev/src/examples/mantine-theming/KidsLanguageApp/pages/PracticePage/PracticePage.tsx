@@ -1,4 +1,4 @@
-import { Button, Stack, Surface, Text } from '@mantine/core';
+import { Button, Stack, Paper, Text } from '@mantine/core';
 import { Stars } from '../../components/Stars/Stars';
 import { ALL_LESSONS } from '../../data/course';
 import { useApp } from '../../state/app-state';
@@ -17,7 +17,7 @@ export function PracticePage() {
       <PageHeader title="Practice" description="Play a lesson again to win more stars." />
       <Stack gap="sm">
         {review.map(({ lesson, unit }) => (
-          <Surface key={lesson.id} withBorder p="md" className={classes.row}>
+          <Paper key={lesson.id} withBorder p="md" className={classes.row}>
             <div className={classes.texts}>
               <Text className={classes.title}>{lesson.title}</Text>
               <Text size="sm">
@@ -33,7 +33,7 @@ export function PracticePage() {
             >
               Practice
             </Button>
-          </Surface>
+          </Paper>
         ))}
       </Stack>
     </div>

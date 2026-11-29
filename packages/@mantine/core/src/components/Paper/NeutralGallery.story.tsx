@@ -14,7 +14,7 @@ import {
   TextInput,
 } from '../../index';
 
-export default { title: 'Surface/NeutralGallery' };
+export default { title: 'Paper/NeutralGallery' };
 
 export function Gallery() {
   return (

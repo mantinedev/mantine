@@ -14,12 +14,11 @@ border; the `legend` sits on the border line.
   reaches them. A legend never says `(optional)`. A trigger that may
   reveal optional dependent fields still starts as one input: keep it in the main form and
   place the revealed fields directly below it, without a one-field fieldset.
-- Nested groups inside a fieldset (a group of conditions inside the conditions, a sub-list) are
-  boxes with the default border and the sunken background (`var(--mantine-color-sunken)`), the
-  one container background that keeps inputs readable inside a form, see [surface](surface.md).
+- Separate nested groups with spacing or a divider. If a group needs a box, use the page background
+  and the default border, see [surface](surface.md).
 - Never `variant="unstyled"`: without the border the legend is a line of text floating between
-  inputs and nothing shows which fields it covers. Inside a card, panel or any `Surface`, where the
-  default variant's background would differ from the container, use a bordered `Surface` with a
+  inputs and nothing shows which fields it covers. On a panel where the
+  default variant's background would differ from the container, use a bordered `Paper` with a
   title row instead, see [surface](surface.md).
 - A group of repeated rows is never a stack of fieldsets. Rows with the same fields (line items,
   conditions) are a grid under one caption row, see [inputs](inputs.md#rows-of-unlabeled-inputs);
@@ -31,9 +30,9 @@ border; the `legend` sits on the border line.
 // On the page background
 <Fieldset legend="Address">…</Fieldset>
 
-// Inside a Surface
-<Surface withBorder p="md">
+// Inside a Paper
+<Paper withBorder p="md">
   <Text size="sm" className={classes.title}>Address</Text>
   …
-</Surface>
+</Paper>
 ```

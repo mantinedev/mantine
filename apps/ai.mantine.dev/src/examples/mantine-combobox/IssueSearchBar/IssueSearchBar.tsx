@@ -9,7 +9,7 @@ import {
   Pill,
   PillsInput,
   Stack,
-  Surface,
+  Paper,
   Text,
   Title,
   useCombobox,
@@ -308,7 +308,7 @@ export function IssueSearchBar() {
           <Stack gap="xs">
             {issues.length ? (
               issues.slice(0, 10).map((issue) => (
-                <Surface key={issue.number} withBorder p="sm">
+                <Paper key={issue.number} withBorder p="sm">
                   <Group justify="space-between" align="flex-start" gap="sm" wrap="nowrap">
                     <div className={classes.issueContent}>
                       <Text size="sm" className={classes.issueTitle}>
@@ -352,7 +352,7 @@ export function IssueSearchBar() {
                       <Text size="xs">{issue.priority} priority</Text>
                     </Stack>
                   </Group>
-                </Surface>
+                </Paper>
               ))
             ) : (
               <Text size="sm">No issues match this search.</Text>

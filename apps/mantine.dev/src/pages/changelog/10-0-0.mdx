@@ -23,7 +23,6 @@ import {
   SelectDemos,
   SliderDemos,
   StepperDemos,
-  SurfaceDemos,
   ThemingDemos,
   TimerDemos,
 } from '@docs/demos';
@@ -149,11 +148,8 @@ const theme = createTheme({
 }
 ```
 
-**Surfaces.** [Surface](/core/surface) replaces `Paper`, which will be removed in 11.0. In dark mode, nested surfaces get progressively lighter:
-
-<Demo data={SurfaceDemos.autoDepth} />
-
-The dark page background moves from `dark-7` to `dark-8`. Popover dropdowns match the page, while default inputs move from `dark-6` to `dark-7`. To keep the previous input shade, set the `input` surface in your theme:
+**Surface colors.** The dark page background moves from `dark-7` to `dark-8`, and default inputs move from `dark-6` to `dark-7`.
+To keep the previous input shade, override the [surface color](/theming/colors/#surface-colors) in your theme:
 
 ```tsx
 import { createTheme } from '@mantine/core';

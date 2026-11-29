@@ -1,4 +1,4 @@
-import { Surface, Text, Title, Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
+import { Paper, Text, Title, Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { getHistory, PROJECT_BY_ID } from '../../data/runs';
 import type { HistoryRun, Run, RunStatus } from '../../data/types';
 import { formatDuration, formatRelative } from '../../lib/format';
@@ -22,7 +22,7 @@ export function RunHistoryChart({ run, now }: { run: Run; now: number }) {
   const shown = new Set(history.map((entry) => entry.status));
 
   return (
-    <Surface withBorder p="md" className={classes.root}>
+    <Paper withBorder p="md" className={classes.root}>
       <Title order={3}>Last 20 runs of {project.defaultBranch}</Title>
       <Text size="xs" mt={2}>
         Duration of each run, oldest first
@@ -109,6 +109,6 @@ export function RunHistoryChart({ run, now }: { run: Run; now: number }) {
           </tbody>
         </table>
       </VisuallyHidden>
-    </Surface>
+    </Paper>
   );
 }

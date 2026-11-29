@@ -186,7 +186,7 @@ attendees) shows what was collected inside the input, as compactly as the input 
   determine the field height, including when pills wrap. Do not add a custom `min-height`.
   For a clear action in `rightSection`, use `Input.ClearButton` instead of `ActionIcon`;
   stop click propagation if the field itself opens a picker or dropdown on click.
-- Never a stack of bordered `Surface` rows with a trash `ActionIcon` for values that have no
+- Never a stack of bordered `Paper` rows with a trash `ActionIcon` for values that have no
   fields of their own: such rows are taller than the input above them, and five skipped dates
   become a card taller than the rest of the form. Bordered rows are for items with several fields
   each (positions, line items, invitees with a role), see [surface](surface.md).

@@ -1,4 +1,4 @@
-import { Badge, Surface, Table, Title } from '@mantine/core';
+import { Badge, Paper, Table, Title } from '@mantine/core';
 import { orders } from './data';
 
 export function OrdersTable() {
@@ -15,7 +15,7 @@ export function OrdersTable() {
   ));
 
   return (
-    <Surface level={0} withBorder>
+    <Paper withBorder>
       <Title order={3} fz="md" p="md" c="var(--mantine-color-bright)">
         All orders
       </Title>
@@ -33,6 +33,6 @@ export function OrdersTable() {
           <Table.Tbody>{rows}</Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-    </Surface>
+    </Paper>
   );
 }

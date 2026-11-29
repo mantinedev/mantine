@@ -1,5 +1,5 @@
 import { IconArrowUpRight, IconPlane, IconTrain } from '@tabler/icons-react';
-import { Anchor, Group, Stack, Surface, Text, ThemeIcon, Title } from '@mantine/core';
+import { Anchor, Group, Stack, Paper, Text, ThemeIcon, Title } from '@mantine/core';
 import { HOTELS, VENUE } from '../../data/content';
 import { HotelCard } from '../HotelCard/HotelCard';
 import { SectionHead } from '../SectionHead/SectionHead';
@@ -20,7 +20,7 @@ export function Venue() {
         />
 
         <div className={classes.grid}>
-          <Surface withBorder className={classes.card}>
+          <Paper withBorder className={classes.card}>
             <Stack gap="md">
               <Title order={3}>Address</Title>
               <address className={classes.address}>
@@ -46,13 +46,13 @@ export function Venue() {
                 </Group>
               </Anchor>
             </Stack>
-          </Surface>
+          </Paper>
 
           <Stack gap="lg">
             {VENUE.directions.map((direction, index) => {
               const Icon = DIRECTION_ICONS[index];
               return (
-                <Surface key={direction.from} withBorder className={classes.card}>
+                <Paper key={direction.from} withBorder className={classes.card}>
                   <Group gap="sm" wrap="nowrap" mb="sm">
                     <ThemeIcon variant="default" size="lg" aria-hidden>
                       <Icon size={18} stroke={1.8} color="var(--mantine-color-anchor)" />
@@ -69,7 +69,7 @@ export function Venue() {
                       <li key={step}>{step}</li>
                     ))}
                   </ol>
-                </Surface>
+                </Paper>
               );
             })}
           </Stack>

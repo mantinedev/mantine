@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Container, Surface, Table } from '@mantine/core';
+import { Badge, Container, Paper, Table } from '@mantine/core';
 import { formatDate } from '../../lib/format';
 import { useAppState } from '../AppState/AppStateProvider';
 import { PageHeader } from '../PageHeader/PageHeader';
@@ -12,7 +12,7 @@ export function EpisodesPage() {
   return (
     <Container size="lg" px={0}>
       <PageHeader title="Episodes" description={`The latest episodes of ${currentShow.title}`} />
-      <Surface withBorder>
+      <Paper withBorder>
         <Table.ScrollContainer minWidth={560}>
           <Table verticalSpacing="sm" highlightOnHover>
             <Table.Thead>
@@ -41,7 +41,7 @@ export function EpisodesPage() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-      </Surface>
+      </Paper>
     </Container>
   );
 }

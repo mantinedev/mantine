@@ -9,7 +9,7 @@ import {
   Checkbox,
   Group,
   Stack,
-  Surface,
+  Paper,
   Text,
   UnstyledButton,
   useModal,
@@ -149,7 +149,7 @@ export function ConferenceProgram() {
         />
       </div>
 
-      <Surface withBorder p="md" component="aside" className={classes.panel}>
+      <Paper withBorder p="md" component="aside" className={classes.panel}>
         <Stack gap="lg">
           <Checkbox.Group
             label="Tracks"
@@ -171,7 +171,7 @@ export function ConferenceProgram() {
 
           <MyAgenda talks={talks} days={days} onTalkClick={openTalk} />
         </Stack>
-      </Surface>
+      </Paper>
     </div>
   );
 }

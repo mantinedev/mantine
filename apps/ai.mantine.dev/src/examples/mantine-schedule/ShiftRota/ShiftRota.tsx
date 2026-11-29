@@ -4,7 +4,7 @@ import '@mantine/schedule/styles.css';
 import dayjs from 'dayjs';
 import { useMemo, useRef, useState } from 'react';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { Box, Button, Code, Stack, Surface, Text, UnstyledButton, useModal } from '@mantine/core';
+import { Box, Button, Code, Stack, Paper, Text, UnstyledButton, useModal } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
   ResourcesMonthView,
@@ -418,7 +418,7 @@ export function ShiftRota({ initialDate }: ShiftRotaProps) {
   return (
     <Stack>
       <div className={classes.layout}>
-        <Surface
+        <Paper
           withBorder
           component="aside"
           className={classes.panel}
@@ -428,9 +428,10 @@ export function ShiftRota({ initialDate }: ShiftRotaProps) {
             Drag onto the rota
           </Text>
           {panelItems.map(({ key, item, title, hint, color }) => (
-            <Surface
+            <Paper
               key={key}
               withBorder
+              bg="var(--mantine-color-surface-panel)"
               className={classes.panelItem}
               draggable
               onDragStart={startDragging(item)}
@@ -446,12 +447,12 @@ export function ShiftRota({ initialDate }: ShiftRotaProps) {
                 </Text>
               </div>
               <Text size="xs">{hint}</Text>
-            </Surface>
+            </Paper>
           ))}
           <Text size="xs" mt="xs">
             Hours on each row: week of {weekLabel}
           </Text>
-        </Surface>
+        </Paper>
 
         <div className={classes.rota}>
           <ScheduleHeader>

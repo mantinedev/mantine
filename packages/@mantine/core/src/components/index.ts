@@ -120,7 +120,6 @@ export * from './Spoiler';
 export * from './Stack';
 export * from './Stat';
 export * from './Stepper';
-export * from './Surface';
 export * from './Switch';
 export * from './Table';
 export * from './TableOfContents';

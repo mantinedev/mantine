@@ -21,7 +21,7 @@ import js from 'highlight.js/lib/languages/javascript';
 import ts from 'highlight.js/lib/languages/typescript';
 import html from 'highlight.js/lib/languages/xml';
 import { createLowlight } from 'lowlight';
-import { AppShell, Stack, Surface, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
+import { AppShell, Stack, Paper, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
 import { Link } from './extensions/Link';
 import { getTaskListExtension } from './extensions/TaskList';
 import { getUploadImageExtension } from './extensions/UploadImage';
@@ -297,9 +297,9 @@ export function WithInputs() {
   return (
     <div style={{ padding: 40, maxWidth: 700 }}>
       <FormFields />
-      <Surface withBorder p="md" mt="xl">
+      <Paper withBorder p="md" mt="xl">
         <FormFields />
-      </Surface>
+      </Paper>
     </div>
   );
 }

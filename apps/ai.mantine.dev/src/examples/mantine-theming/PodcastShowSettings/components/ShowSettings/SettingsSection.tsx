@@ -1,4 +1,4 @@
-import { Surface, Text, Title } from '@mantine/core';
+import { Paper, Text, Title } from '@mantine/core';
 import { sectionId, type SectionKey } from './types';
 
 interface SettingsSectionProps {
@@ -17,9 +17,9 @@ export function SettingsSection({ id, title, description, children }: SettingsSe
       <Text size="sm" mt={4}>
         {description}
       </Text>
-      <Surface withBorder p={{ base: 'md', sm: 'lg' }} mt="md">
+      <Paper withBorder p={{ base: 'md', sm: 'lg' }} mt="md">
         {children}
-      </Surface>
+      </Paper>
     </section>
   );
 }

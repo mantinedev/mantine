@@ -82,7 +82,6 @@
   "apps/mantine.dev/src/pages/core/phone-input.mdx#cfe2f44a659e5ec6": "JSX or API fragment assumes the surrounding imports and state.",
   "apps/mantine.dev/src/pages/core/phone-input.mdx#de76741c03df46ef": "JSX or API fragment assumes the surrounding imports and state.",
   "apps/mantine.dev/src/pages/core/spoiler.mdx#29de5d2eb4cd953b": "JSX or API fragment assumes the surrounding imports and state.",
-  "apps/mantine.dev/src/pages/core/surface.mdx#abee37553c91bcc7": "Contrasts alternative implementations in one fence.",
   "apps/mantine.dev/src/pages/core/tabs.mdx#270a025aaa08cae7": "Requires the optional integration or toolchain shown on this page.",
   "apps/mantine.dev/src/pages/core/tabs.mdx#7b673134acf5c54e": "Uses project files or setup introduced elsewhere in the guide.",
   "apps/mantine.dev/src/pages/core/tabs.mdx#b849ff15e39826fc": "Requires the optional integration or toolchain shown on this page.",

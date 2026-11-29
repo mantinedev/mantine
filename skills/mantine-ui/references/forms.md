@@ -220,7 +220,7 @@ heading above them, or just the fields where the form reaches them. See
 
 ### `Fieldset` always has its border
 
-`variant="unstyled"` is not used; inside a `Surface` use a titled `Surface` instead. See
+`variant="unstyled"` is not used; on a tinted panel use a titled `Paper` instead. See
 [fieldset](components/fieldset.md).
 
 ### Progress components show progress
@@ -229,12 +229,12 @@ heading above them, or just the fields where the form reaches them. See
 that are all editable at once are sections, with a `Fieldset` legend when their body is a list
 of rows. See [fieldset](components/fieldset.md).
 
-### `Surface` inside forms is a layout choice
+### `Paper` inside forms is a layout choice
 
-A form sits on the page by default; a `Surface withBorder` card around a group of fields is used
+A form sits on the page by default; a `Paper withBorder` card around a group of fields is used
 when the page shows other content next to the form or the user asks for cards. Blocks inside the
-form (a nested group, a totals or summary block) are never raised `Surface`s: plain text, or the
-default border with the sunken background when the block needs an edge. See
+form (a nested group, a totals or summary block) are never raised panels: plain text, or the
+default border with the page background when the block needs an edge. See
 [surface](components/surface.md).
 
 ### Growing fields go last

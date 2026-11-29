@@ -1,4 +1,4 @@
-import { SimpleGrid, Stat, Surface, Text, Title } from '@mantine/core';
+import { SimpleGrid, Stat, Paper, Text, Title } from '@mantine/core';
 import type { Run, TestCase } from '../../data/types';
 import { formatDuration } from '../../lib/format';
 import { FailedTestCard } from '../FailedTestCard/FailedTestCard';
@@ -37,10 +37,10 @@ export function TestsPanel({ run, tests }: { run: Run; tests: TestCase[] }) {
     <div className={classes.root}>
       <SimpleGrid cols={{ base: 2, xs: 3, md: 5 }} spacing="sm">
         {totals.map((total) => (
-          <Surface key={total.label} withBorder p="sm">
+          <Paper key={total.label} withBorder p="sm">
             <Stat label={total.label} value={total.value} color={total.color} size="sm" />
             {total.hint && <Text size="xs">{total.hint}</Text>}
-          </Surface>
+          </Paper>
         ))}
       </SimpleGrid>
 

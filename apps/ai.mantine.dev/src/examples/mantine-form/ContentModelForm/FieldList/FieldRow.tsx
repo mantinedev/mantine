@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { DotsSixVerticalIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
-import { ActionIcon, Group, Surface, Text, ThemeIcon } from '@mantine/core';
+import { ActionIcon, Group, Paper, Text, ThemeIcon } from '@mantine/core';
 import { FIELD_TYPES } from '../fieldTypes';
 import type { ModelField } from '../types';
 import classes from './FieldRow.module.css';
@@ -31,7 +31,7 @@ export function FieldRow({
         zIndex: isDragging ? 1 : undefined,
       }}
     >
-      <Surface withBorder p="sm">
+      <Paper withBorder p="sm">
         <Group gap="sm" wrap="nowrap">
           <ActionIcon
             type="button"
@@ -76,7 +76,7 @@ export function FieldRow({
             </ActionIcon>
           </Group>
         </Group>
-      </Surface>
+      </Paper>
     </div>
   );
 }

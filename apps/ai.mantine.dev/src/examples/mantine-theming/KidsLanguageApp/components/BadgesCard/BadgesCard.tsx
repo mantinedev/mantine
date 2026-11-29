@@ -1,5 +1,5 @@
 import { IconChevronRight } from '@tabler/icons-react';
-import { Anchor, Group, Stack, Surface, Title } from '@mantine/core';
+import { Anchor, Group, Stack, Paper, Title } from '@mantine/core';
 import { badges } from '../../data/profile';
 import { useApp } from '../../state/app-state';
 import { BadgeRow } from './BadgeRow';
@@ -12,7 +12,7 @@ export function BadgesCard() {
   const shown = [...all.filter((b) => b.earnedOn), ...all.filter((b) => b.progress)].slice(0, 4);
 
   return (
-    <Surface withBorder p="lg" component="section" aria-labelledby="badges-title">
+    <Paper withBorder p="lg" component="section" aria-labelledby="badges-title">
       <Group justify="space-between" wrap="nowrap" mb="sm">
         <Title order={3} id="badges-title" className={classes.title}>
           Badges
@@ -27,6 +27,6 @@ export function BadgesCard() {
           <BadgeRow key={badge.id} badge={badge} />
         ))}
       </Stack>
-    </Surface>
+    </Paper>
   );
 }

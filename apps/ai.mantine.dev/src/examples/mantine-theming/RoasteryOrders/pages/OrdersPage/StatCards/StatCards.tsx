@@ -3,7 +3,7 @@ import { Sparkline } from '@mantine/charts';
 import {
   SimpleGrid,
   Stat,
-  Surface,
+  Paper,
   useMatches,
   type MantineSize,
   type StatProps,
@@ -51,7 +51,7 @@ export function StatCards({ orders }: { orders: Order[] }) {
   return (
     <SimpleGrid cols={{ base: 2, lg: 4 }} spacing={{ base: 'xs', sm: 'md' }}>
       {stats.map((stat) => (
-        <Surface key={stat.key} withBorder className={classes.card}>
+        <Paper key={stat.key} withBorder className={classes.card}>
           <Stat
             label={stat.label}
             size={size}
@@ -80,7 +80,7 @@ export function StatCards({ orders }: { orders: Order[] }) {
             strokeWidth={2}
             aria-hidden
           />
-        </Surface>
+        </Paper>
       ))}
     </SimpleGrid>
   );

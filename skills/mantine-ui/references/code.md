@@ -36,7 +36,7 @@ dropped and the layout collapses silently. Write the value (`36px` for an `sm` i
 
 ### No props that repeat the default
 
-`radius="md"` on `ThemeIcon`, `Button`, `Surface` and inputs, `size="sm"` on inputs,
+`radius="md"` on `ThemeIcon`, `Button`, `Paper` and inputs, `size="sm"` on inputs,
 `variant="filled"` on `Button` and `Badge`, `wrap="wrap"` on `Group` are defaults since 9.0:
 leave them out.
 

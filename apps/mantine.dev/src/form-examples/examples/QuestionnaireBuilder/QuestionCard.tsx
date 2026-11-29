@@ -1,5 +1,5 @@
 import { TrashIcon } from '@phosphor-icons/react';
-import { ActionIcon, Group, Surface, Stack, TextInput } from '@mantine/core';
+import { ActionIcon, Group, Paper, Stack, TextInput } from '@mantine/core';
 import { OptionsList } from './OptionsList';
 import { QuestionnaireForm } from './types';
 
@@ -11,7 +11,7 @@ interface QuestionCardProps {
 
 export function QuestionCard({ form, index, addOptionRef }: QuestionCardProps) {
   return (
-    <Surface level={0} withBorder p="md">
+    <Paper withBorder p="md">
       <Stack gap="sm">
         <Group gap="xs" wrap="nowrap" align="flex-start">
           <TextInput
@@ -36,6 +36,6 @@ export function QuestionCard({ form, index, addOptionRef }: QuestionCardProps) {
 
         <OptionsList form={form} questionIndex={index} addOptionRef={addOptionRef} />
       </Stack>
-    </Surface>
+    </Paper>
   );
 }

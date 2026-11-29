@@ -5,7 +5,7 @@ import {
   IconFileCode,
   IconPlayerPlay,
 } from '@tabler/icons-react';
-import { Button, Surface, Text, ThemeIcon, Tooltip } from '@mantine/core';
+import { Button, Paper, Text, ThemeIcon, Tooltip } from '@mantine/core';
 import type { Artifact, Run } from '../../data/types';
 import { formatBytes, formatExactTime, formatRelative } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
@@ -40,7 +40,7 @@ export function ArtifactsPanel({ run, artifacts }: { run: Run; artifacts: Artifa
             const kind = KINDS[artifact.id] ?? KINDS['build-output'];
             return (
               <li key={artifact.id}>
-                <Surface withBorder p="sm" className={classes.row}>
+                <Paper withBorder p="sm" className={classes.row}>
                   <ThemeIcon variant="default" size="lg" aria-hidden>
                     <kind.icon size={18} color={`var(--mantine-color-${kind.color}-text)`} />
                   </ThemeIcon>
@@ -75,7 +75,7 @@ export function ArtifactsPanel({ run, artifacts }: { run: Run; artifacts: Artifa
                   >
                     Download
                   </Button>
-                </Surface>
+                </Paper>
               </li>
             );
           })}

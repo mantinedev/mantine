@@ -54,9 +54,9 @@ of the UI. Two steps at the end are not optional: the checker and the review pas
 - **Little color, and only with meaning.** The primary color plus color where it tells the user
   something (a status, an error, a category). Warnings are yellow, errors red. See
   [visual](references/visual.md#color).
-- **A white light page, surfaces one step apart, one border color.** In the light scheme the page
-  and every region of it are white; cards are bordered `Surface`s; nested containers step one
-  shade; hand-built boxes use `--mantine-color-border`. Anything highlighted in the light scheme
+- **A white light page and one border color.** In the light scheme the page
+  and every region of it are white; cards are bordered `Paper` containers;
+  hand-built boxes use `--mantine-color-border`. Anything highlighted in the light scheme
   stays visible in the dark one. See [visual](references/visual.md#surfaces-borders-and-separators).
 - **Things in one row line up.** Controls in a row share one size. Inputs in a row share their
   anatomy: all with a `description` or none, including descriptions that appear only for some
@@ -111,7 +111,7 @@ One file per component, read before using that component:
 - [badge](references/components/badge.md): when a badge is right, variants, case
 - [action-bar](references/components/action-bar.md): one unsaved-changes bar for a page, selection actions
 - [alert](references/components/alert.md): error summary for long forms, server errors
-- [surface](references/components/surface.md): levels, borders, cards, list rows, no surfaces inside forms
+- [Paper](references/components/surface.md): panel backgrounds, borders, cards and list rows
 - [skeleton](references/components/skeleton.md): loading states that keep the layout
 - [ring-progress](references/components/ring-progress.md): value-only labels, segments for small totals
 - [fieldset](references/components/fieldset.md): when a legend works and when it does not

@@ -197,7 +197,6 @@ In `theme.components`, sub-components are registered without the dot: `MyCardSec
   `light-dark()` pairs of `gray-N` / `dark-N`. The dark scheme is darker, so retest `dark-N` choices.
 - A disabled look is `opacity: var(--mantine-disabled-opacity)`. `--mantine-color-disabled`,
   `--mantine-color-disabled-color` and `--mantine-color-disabled-border` are removed.
-- `Paper` is deprecated: render `Surface` instead, it accepts the same props.
 - Focus rings use `--mantine-color-focus-ring`; override it, not the primary filled color.
 
 ## References
@@ -213,4 +212,3 @@ If the references do not cover what you need, do not guess:
 
 - If the Mantine MCP server (`@mantine/mcp-server`) is connected, use `search_docs`, `get_item_doc` and `get_api`
 - Otherwise fetch `https://mantine.dev/llms.txt` and open the Styles API, variants and sizes, and custom components pages
-

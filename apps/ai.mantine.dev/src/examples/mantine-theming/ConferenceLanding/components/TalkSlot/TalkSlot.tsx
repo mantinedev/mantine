@@ -1,5 +1,5 @@
 import { IconStar, IconStarFilled } from '@tabler/icons-react';
-import { ActionIcon, Avatar, Badge, Surface, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Avatar, Badge, Paper, Tooltip, UnstyledButton } from '@mantine/core';
 import { formatTime } from '../../data/event';
 import { ROOM_LABELS, type ScheduledTalk } from '../../data/schedule';
 import { SPEAKERS_BY_ID } from '../../data/speakers';
@@ -29,7 +29,7 @@ export function TalkSlot({
     : `Save ${speaker.talk.title} to My schedule`;
 
   return (
-    <Surface
+    <Paper
       withBorder
       className={classes.root}
       id={`talk-${slot.id}`}
@@ -80,6 +80,6 @@ export function TalkSlot({
       <div className={classes.badges}>
         <TalkBadges talk={speaker.talk} />
       </div>
-    </Surface>
+    </Paper>
   );
 }

@@ -1,15 +1,5 @@
 import { ArrowDownRightIcon, ArrowUpRightIcon, PlusIcon } from '@phosphor-icons/react';
-import {
-  Badge,
-  Button,
-  Group,
-  SimpleGrid,
-  Stack,
-  Surface,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Badge, Button, Group, SimpleGrid, Stack, Paper, Table, Text, Title } from '@mantine/core';
 import { orders, stats } from './data';
 import classes from './Dashboard.module.css';
 
@@ -18,7 +8,7 @@ export function Dashboard() {
     const DiffIcon = stat.diff > 0 ? ArrowUpRightIcon : ArrowDownRightIcon;
 
     return (
-      <Surface key={stat.label} level={0} withBorder p="md">
+      <Paper key={stat.label} withBorder p="md">
         <Text className={classes.statLabel}>{stat.label}</Text>
         <Group justify="space-between" align="flex-end" wrap="nowrap" mt="xs">
           <Text className={classes.statValue}>{stat.value}</Text>
@@ -30,7 +20,7 @@ export function Dashboard() {
             <DiffIcon size={16} />
           </Group>
         </Group>
-      </Surface>
+      </Paper>
     );
   });
 
@@ -62,7 +52,7 @@ export function Dashboard() {
         {statCards}
       </SimpleGrid>
 
-      <Surface level={0} withBorder>
+      <Paper withBorder>
         <Title order={3} fz="md" p="md" c="var(--mantine-color-bright)">
           Recent orders
         </Title>
@@ -80,7 +70,7 @@ export function Dashboard() {
             <Table.Tbody>{rows}</Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-      </Surface>
+      </Paper>
     </Stack>
   );
 }

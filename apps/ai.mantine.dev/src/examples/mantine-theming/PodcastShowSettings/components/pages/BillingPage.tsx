@@ -1,7 +1,7 @@
 'use client';
 
 import dayjs from 'dayjs';
-import { Badge, Button, Container, Group, Stack, Text, Title, Surface } from '@mantine/core';
+import { Badge, Button, Container, Group, Stack, Text, Title, Paper } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { formatDate } from '../../lib/format';
 import { useAppState } from '../AppState/AppStateProvider';
@@ -14,7 +14,7 @@ export function BillingPage() {
   return (
     <Container size="sm" px={0}>
       <PageHeader title="Billing" description="Your plan and payment details" />
-      <Surface withBorder p="lg">
+      <Paper withBorder p="lg">
         <Group justify="space-between" align="flex-start" wrap="nowrap">
           <Stack gap={4}>
             <Group gap="xs">
@@ -41,7 +41,7 @@ export function BillingPage() {
             Change plan
           </Button>
         </Group>
-      </Surface>
+      </Paper>
     </Container>
   );
 }

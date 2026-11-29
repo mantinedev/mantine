@@ -1,5 +1,5 @@
 import { IconChevronRight } from '@tabler/icons-react';
-import { Anchor, Divider, Group, Stack, Surface, Text, Title } from '@mantine/core';
+import { Anchor, Divider, Group, Stack, Paper, Text, Title } from '@mantine/core';
 import { getLeaderboard, useApp } from '../../state/app-state';
 import { LeaderRow } from './LeaderRow';
 import classes from './LeaderboardCard.module.css';
@@ -11,7 +11,7 @@ export function LeaderboardCard() {
   const top = board.slice(0, 3);
 
   return (
-    <Surface withBorder p="lg" component="section" aria-labelledby="leaders-title">
+    <Paper withBorder p="lg" component="section" aria-labelledby="leaders-title">
       <Group justify="space-between" wrap="nowrap">
         <Title order={3} id="leaders-title" className={classes.title}>
           This week
@@ -37,6 +37,6 @@ export function LeaderboardCard() {
           </>
         )}
       </Stack>
-    </Surface>
+    </Paper>
   );
 }

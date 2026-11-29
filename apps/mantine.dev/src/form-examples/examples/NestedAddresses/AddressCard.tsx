@@ -4,7 +4,7 @@ import {
   Badge,
   Button,
   Group,
-  Surface,
+  Paper,
   SimpleGrid,
   Stack,
   Text,
@@ -47,7 +47,7 @@ export function AddressCard({ form, index, setPrimaryRef }: AddressCardProps) {
   };
 
   return (
-    <Surface level={0} withBorder p="md">
+    <Paper withBorder p="md">
       <Stack gap="sm">
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs">
@@ -98,6 +98,6 @@ export function AddressCard({ form, index, setPrimaryRef }: AddressCardProps) {
           />
         </SimpleGrid>
       </Stack>
-    </Surface>
+    </Paper>
   );
 }

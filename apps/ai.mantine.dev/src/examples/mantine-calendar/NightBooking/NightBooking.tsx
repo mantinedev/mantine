@@ -9,7 +9,7 @@ import {
   Input,
   Radio,
   Stack,
-  Surface,
+  Paper,
   Text,
 } from '@mantine/core';
 import { Calendar } from '@mantine/dates';
@@ -419,7 +419,7 @@ export function NightBooking({ data: suppliedData }: NightBookingProps) {
           </Text>
           <Stack component="ul" gap="xs" className={classes.requestList}>
             {requests.map((request) => (
-              <Surface component="li" withBorder p="xs" key={request.id}>
+              <Paper component="li" withBorder p="xs" key={request.id}>
                 <Group justify="space-between" wrap="nowrap" gap="sm">
                   <div>
                     <Text size="sm" fw="var(--mantine-font-weight-medium)">
@@ -434,7 +434,7 @@ export function NightBooking({ data: suppliedData }: NightBookingProps) {
                     {request.status}
                   </Badge>
                 </Group>
-              </Surface>
+              </Paper>
             ))}
           </Stack>
         </div>

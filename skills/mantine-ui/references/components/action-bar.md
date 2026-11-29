@@ -1,7 +1,7 @@
 # ActionBar and the unsaved changes bar
 
 `ActionBar` is a floating bar at the bottom of the viewport for actions on the current state of
-the page: selected rows, unsaved changes. It replaces per-section save bars and sticky `Surface`
+the page: selected rows, unsaved changes. It replaces per-section save bars and sticky `Paper`
 footers.
 
 ## Unsaved changes

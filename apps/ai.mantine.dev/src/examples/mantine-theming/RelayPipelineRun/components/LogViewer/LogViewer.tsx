@@ -13,7 +13,7 @@ import {
   Input,
   ScrollArea,
   SegmentedControl,
-  Surface,
+  Paper,
   Text,
   TextInput,
   Title,
@@ -53,7 +53,7 @@ export function LogViewer({ run, job, now }: LogViewerProps) {
     routeLine ?? (attempt && attempt.status === 'failed' ? failureLine(attempt) : null);
 
   return (
-    <Surface withBorder className={classes.root}>
+    <Paper withBorder className={classes.root}>
       <div className={classes.header}>
         <div className={classes.heading}>
           <StatusIcon status={attempt?.status ?? status} size="md" />
@@ -128,7 +128,7 @@ export function LogViewer({ run, job, now }: LogViewerProps) {
               : 'This job did not run.')}
         </Text>
       )}
-    </Surface>
+    </Paper>
   );
 }
 

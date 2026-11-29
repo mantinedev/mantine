@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-import { Button, Group, Surface, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
+import { Button, Group, Paper, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
 import { isEmail, useForm } from '@mantine/form';
 import classes from './Newsletter.module.css';
 
@@ -19,7 +19,7 @@ export function Newsletter() {
 
   return (
     <section className={classes.root} aria-labelledby="newsletter-title">
-      <Surface withBorder className={classes.card}>
+      <Paper withBorder className={classes.card}>
         <div>
           <Title order={2} id="newsletter-title" className={classes.title}>
             Get the programme first
@@ -63,7 +63,7 @@ export function Newsletter() {
             />
           </form>
         )}
-      </Surface>
+      </Paper>
     </section>
   );
 }

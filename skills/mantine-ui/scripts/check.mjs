@@ -84,7 +84,7 @@ const INTERNAL_LAYOUT = new Set([
 const COUNT_LABEL =
   /\b(tickets?|guests?|seats?|quantity|people|persons?|rooms?|nights?|adults?|child(ren)?|kids?|teams?|players?|passengers?|travell?ers?|attendees?|bags?|copies)\b/i;
 const DEFAULT_PROPS = [
-  { tags: ['ThemeIcon', 'Button', 'Surface', ...INPUTS], prop: 'radius', value: 'md' },
+  { tags: ['ThemeIcon', 'Button', 'Paper', ...INPUTS], prop: 'radius', value: 'md' },
   { tags: [...INPUTS], prop: 'size', value: 'sm' },
   { tags: ['Button', 'Badge'], prop: 'variant', value: 'filled' },
   { tags: ['Group'], prop: 'wrap', value: 'wrap' },

@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Surface, SimpleGrid, Stack, TextInput } from '@mantine/core';
+import { Badge, Button, Group, Paper, SimpleGrid, Stack, TextInput } from '@mantine/core';
 import { FormErrors, FormMode, isEmail, isNotEmpty, useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { CurrentName } from './CurrentName';
@@ -40,7 +40,7 @@ export function ProfileForm({ mode }: ProfileFormProps) {
   };
 
   return (
-    <Surface level={0} withBorder p="md">
+    <Paper withBorder p="md">
       <form onSubmit={form.onSubmit(handleSubmit, handleErrors)}>
         <Stack>
           <Group>
@@ -76,6 +76,6 @@ export function ProfileForm({ mode }: ProfileFormProps) {
           </Group>
         </Stack>
       </form>
-    </Surface>
+    </Paper>
   );
 }

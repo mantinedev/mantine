@@ -1,5 +1,5 @@
 import { IconTerminal2 } from '@tabler/icons-react';
-import { Button, Code, Surface, Text } from '@mantine/core';
+import { Button, Code, Paper, Text } from '@mantine/core';
 import type { Run, TestCase } from '../../data/types';
 import { formatTestDuration } from '../../lib/format';
 import { navigate } from '../../state/route';
@@ -31,7 +31,7 @@ export function FailedTestCard({ run, test }: { run: Run; test: TestCase }) {
   const file = test.file.replace(/ \[.*\]$/, '');
 
   return (
-    <Surface withBorder p="md" className={classes.root}>
+    <Paper withBorder p="md" className={classes.root}>
       <div className={classes.header}>
         <StatusIcon status="failed" size="sm" />
         <div className={classes.texts}>
@@ -82,6 +82,6 @@ export function FailedTestCard({ run, test }: { run: Run; test: TestCase }) {
           </Code>
         </>
       )}
-    </Surface>
+    </Paper>
   );
 }

@@ -105,4 +105,4 @@ amounts it sums, about 320px, never stretched across the full width with the lab
 and the value at the other. It sits either aligned to the end of the form above the submit row
 (`ml="auto"`), or on the submit row itself, at the start, with the buttons at the end
 (`Group justify="space-between" align="flex-end"`: totals | ──── | Save as draft, Issue). It is plain text, no
-`Surface`; when it must be boxed it is the sunken block from [surface](surface.md).
+`Paper`; when it must be boxed use a bordered [Paper](surface.md).

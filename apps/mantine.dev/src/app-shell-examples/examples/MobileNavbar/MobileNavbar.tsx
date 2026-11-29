@@ -7,7 +7,7 @@ import {
   Group,
   SimpleGrid,
   Stack,
-  Surface,
+  Paper,
   Text,
   Title,
   UnstyledButton,
@@ -47,7 +47,7 @@ export function MobileNavbar() {
   ));
 
   const featureCards = features.map((feature) => (
-    <Surface key={feature.title} level={0} withBorder p="md">
+    <Paper key={feature.title} withBorder p="md">
       <feature.icon size={24} />
       <Text className={classes.featureTitle} mt="sm">
         {feature.title}
@@ -55,7 +55,7 @@ export function MobileNavbar() {
       <Text size="sm" mt={4}>
         {feature.description}
       </Text>
-    </Surface>
+    </Paper>
   ));
 
   return (

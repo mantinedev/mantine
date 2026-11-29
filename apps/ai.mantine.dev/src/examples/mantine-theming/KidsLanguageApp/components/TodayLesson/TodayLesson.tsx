@@ -1,5 +1,5 @@
 import { IconPlayerPlayFilled } from '@tabler/icons-react';
-import { Badge, Button, Group, Progress, Surface, Text, ThemeIcon, Title } from '@mantine/core';
+import { Badge, Button, Group, Progress, Paper, Text, ThemeIcon, Title } from '@mantine/core';
 import { findLesson, LESSON_KIND_LABELS } from '../../data/course';
 import { EXERCISE_COUNT } from '../../data/exercises';
 import { currentLessonId, useApp } from '../../state/app-state';
@@ -12,11 +12,11 @@ export function TodayLesson() {
 
   if (!lessonId) {
     return (
-      <Surface withBorder p="lg" className={classes.card}>
+      <Paper withBorder p="lg" className={classes.card}>
         <Title order={2} className={classes.title}>
           You finished the whole course! 🎉
         </Title>
-      </Surface>
+      </Paper>
     );
   }
 
@@ -26,7 +26,7 @@ export function TodayLesson() {
   const KindIcon = KIND_ICONS[lesson.kind];
 
   return (
-    <Surface
+    <Paper
       withBorder
       p="lg"
       className={classes.card}
@@ -79,6 +79,6 @@ export function TodayLesson() {
           Start
         </Button>
       </div>
-    </Surface>
+    </Paper>
   );
 }

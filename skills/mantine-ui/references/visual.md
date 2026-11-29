@@ -61,25 +61,23 @@ details in a separate reserved area. Check the narrow layout. See
 In the light scheme the body, `AppShell.Main`, the navbar and the header use the page color,
 `--mantine-color-body`, which is white. Gray is never the background of a page or a region of it
 (`gray-0`, `gray-1` or `--mantine-color-surface-sunken` on the main area, a sidebar, a section):
-cards on the page are white `Surface`s with a border. Dropdowns (`Popover`, `Menu`, `Combobox`)
+cards on the page are white `Paper` containers with a border. Dropdowns (`Popover`, `Menu`, `Combobox`)
 have the page color, and default buttons and action icons are white with a border, never a gray
 fill. A theme that sets `surfaces.light.page` or the light `--mantine-color-default` to a gray
 turns the whole app gray; set them back to white in the theme.
 
-### Backgrounds step by one shade
+### Panel backgrounds
 
-A card on a page is a `Surface` at level 0, the page color with a border; nested containers go
-one level up each, never two. Never place a bordered or filled element so that its label or
-legend sits on two different backgrounds. Inputs keep their own background
-(`--mantine-color-surface-input`, the page color in dark mode) and stay visible on every
-`Surface` level, see [surface](components/surface.md).
+A card on a page is a bordered `Paper`. For a raised panel, choose `--mantine-color-surface-panel`
+explicitly. Default inputs keep their own background and border, independent of the panel.
+Never place a field so that its label or legend sits on two different backgrounds.
 
 ### Neighboring boxes share one border color
 
 Cards, panels, list rows, clickable cards and group outlines drawn by hand use
-`--mantine-color-border`, the color of `Surface`, `Paper withBorder`, `Card` and `Table`.
+`--mantine-color-border`, the color of `Paper withBorder`, `Card` and `Table`.
 `--mantine-color-default-border` belongs to default-variant buttons, action icons and inputs,
-and many themes make it darker: a hand-built card with it inside a `Surface` puts two grays side
+and many themes make it darker: a hand-built card with it inside a `Paper` puts two grays side
 by side. Only a state (selected, failed) changes a border's color.
 
 ### Separators are Dividers

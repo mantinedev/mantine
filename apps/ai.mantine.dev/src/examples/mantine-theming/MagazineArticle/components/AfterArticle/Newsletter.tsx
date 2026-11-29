@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-import { Button, Surface, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
+import { Button, Paper, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
 import { isEmail, useForm } from '@mantine/form';
 import classes from './AfterArticle.module.css';
 
@@ -18,7 +18,7 @@ export function Newsletter() {
   });
 
   return (
-    <Surface
+    <Paper
       withBorder
       radius={0}
       className={classes.newsletter}
@@ -65,6 +65,6 @@ export function Newsletter() {
       <Text size="xs" mt="sm">
         Free. Unsubscribe from any letter.
       </Text>
-    </Surface>
+    </Paper>
   );
 }

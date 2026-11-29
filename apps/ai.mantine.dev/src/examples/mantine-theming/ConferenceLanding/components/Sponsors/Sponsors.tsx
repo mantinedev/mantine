@@ -1,5 +1,5 @@
 import { IconArrowUpRight } from '@tabler/icons-react';
-import { Button, Stack, Surface, Text, Title } from '@mantine/core';
+import { Button, Stack, Paper, Text, Title } from '@mantine/core';
 import { SPONSOR_EMAIL, SPONSOR_TIERS, SPONSORS } from '../../data/content';
 import { SectionHead } from '../SectionHead/SectionHead';
 import classes from './Sponsors.module.css';
@@ -34,7 +34,7 @@ export function Sponsors() {
               </div>
               <div className={classes.grid} data-tier={tier.value}>
                 {SPONSORS.filter((sponsor) => sponsor.tier === tier.value).map((sponsor) => (
-                  <Surface
+                  <Paper
                     key={sponsor.name}
                     component="a"
                     href={sponsor.url}
@@ -45,7 +45,7 @@ export function Sponsors() {
                   >
                     <span className={classes.wordmark}>{sponsor.name}</span>
                     <span className={classes.tagline}>{sponsor.tagline}</span>
-                  </Surface>
+                  </Paper>
                 ))}
               </div>
             </div>

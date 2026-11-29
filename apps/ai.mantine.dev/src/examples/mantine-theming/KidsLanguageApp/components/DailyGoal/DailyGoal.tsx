@@ -1,4 +1,4 @@
-import { RingProgress, Surface, Text, Title } from '@mantine/core';
+import { RingProgress, Paper, Text, Title } from '@mantine/core';
 import { useApp } from '../../state/app-state';
 import { WeekBars } from './WeekBars';
 import classes from './DailyGoal.module.css';
@@ -11,7 +11,7 @@ export function DailyGoal() {
   const reached = left === 0;
 
   return (
-    <Surface withBorder p="lg" component="section" aria-labelledby="goal-title">
+    <Paper withBorder p="lg" component="section" aria-labelledby="goal-title">
       <Title order={3} id="goal-title" className={classes.title}>
         Daily goal
       </Title>
@@ -43,6 +43,6 @@ export function DailyGoal() {
         This week
       </Text>
       <WeekBars days={state.minutes} goal={goal} />
-    </Surface>
+    </Paper>
   );
 }

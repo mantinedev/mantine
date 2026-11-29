@@ -115,7 +115,7 @@ export const MDX_GUIDES_DATA: Record<string, Frontmatter> = {
     slug: '/guides/9x-to-10x',
     search: 'Migration guide from 9.x to 10.x',
     hideHeader: true,
-    searchTags: '9x, 10x, 9to10, 910, oklch, colors, autoContrast, Surface',
+    searchTags: '9x, 10x, 9to10, 910, oklch, colors, autoContrast',
   },
 
   Tiptap3Migration: {

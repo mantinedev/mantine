@@ -1,5 +1,5 @@
 import { IconLock } from '@tabler/icons-react';
-import { Avatar, Button, Progress, SimpleGrid, Stat, Surface, Text, Title } from '@mantine/core';
+import { Avatar, Button, Progress, SimpleGrid, Stat, Paper, Text, Title } from '@mantine/core';
 import { CHILD, LEVEL_SIZE, levelOf } from '../../data/profile';
 import { useApp } from '../../state/app-state';
 import classes from './ProfilePage.module.css';
@@ -39,18 +39,18 @@ export function ProfilePage() {
       </div>
 
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" mt="xl">
-        <Surface withBorder p="md">
+        <Paper withBorder p="md">
           <Stat label="Total XP" value={state.xp} thousandSeparator="," />
-        </Surface>
-        <Surface withBorder p="md">
+        </Paper>
+        <Paper withBorder p="md">
           <Stat label="Streak" value={state.streak} suffix=" days" />
-        </Surface>
-        <Surface withBorder p="md">
+        </Paper>
+        <Paper withBorder p="md">
           <Stat label="Lessons done" value={lessonsDone} />
-        </Surface>
-        <Surface withBorder p="md">
+        </Paper>
+        <Paper withBorder p="md">
           <Stat label="Gems" value={state.gems} />
-        </Surface>
+        </Paper>
       </SimpleGrid>
 
       <Button

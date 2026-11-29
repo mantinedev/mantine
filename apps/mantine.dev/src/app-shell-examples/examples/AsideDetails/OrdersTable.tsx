@@ -1,5 +1,5 @@
 import { RefObject } from 'react';
-import { Badge, Surface, Table, Title, UnstyledButton } from '@mantine/core';
+import { Badge, Paper, Table, Title, UnstyledButton } from '@mantine/core';
 import { Order, orders } from './data';
 import classes from './OrdersTable.module.css';
 
@@ -37,7 +37,7 @@ export function OrdersTable({ selected, onSelect, orderControlsRef }: OrdersTabl
   ));
 
   return (
-    <Surface level={0} withBorder>
+    <Paper withBorder>
       <Title order={3} fz="md" p="md" c="var(--mantine-color-bright)">
         Recent orders
       </Title>
@@ -55,6 +55,6 @@ export function OrdersTable({ selected, onSelect, orderControlsRef }: OrdersTabl
           <Table.Tbody>{rows}</Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-    </Surface>
+    </Paper>
   );
 }
