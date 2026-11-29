@@ -238,7 +238,7 @@ interface ScaleControlProps {
 export function ScaleControl({ group, label, base, percent, values, onChange }: ScaleControlProps) {
   const config = SCALE_GROUPS[group];
   const individual = values !== null;
-  const precision = config.step < 1 ? 2 : 0;
+  const precision = group === 'headingSizes' ? 1 : config.step < 1 ? 2 : 0;
 
   const startIndividual = () =>
     onChange({

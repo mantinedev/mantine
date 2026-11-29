@@ -158,7 +158,7 @@ const theme = createTheme({
   primaryShade: ${light.baseColorIndex},
 });
 
-function Demo() {
+export function Demo() {
   return (
     <MantineProvider theme={theme}>
       {/* Your app here */}
@@ -189,7 +189,7 @@ const theme = createTheme({
   primaryShade: ${formatShade(light.baseColorIndex, dark.baseColorIndex)},
 });
 
-function Demo() {
+export function Demo() {
   return (
     <MantineProvider theme={theme}>
       {/* Your app here */}

@@ -32,6 +32,8 @@ export function Shell({ sidebar, children, current = 'editor' }: ShellProps) {
             <Burger
               opened={navbarOpened}
               onClick={toggleNavbar}
+              aria-expanded={navbarOpened}
+              aria-controls="editor-controls"
               hiddenFrom="md"
               size="sm"
               aria-label={`${navbarOpened ? 'Close' : 'Open'} ${current === 'editor' ? 'theme' : 'layout'} controls`}
@@ -40,7 +42,13 @@ export function Shell({ sidebar, children, current = 'editor' }: ShellProps) {
         />
       </AppShell.Header>
       <RemoveScroll enabled={navbarOpened && isMobile}>
-        <AppShell.Navbar className={classes.navbar}>{sidebar}</AppShell.Navbar>
+        <AppShell.Navbar
+          id="editor-controls"
+          className={classes.navbar}
+          inert={isMobile && !navbarOpened}
+        >
+          {sidebar}
+        </AppShell.Navbar>
       </RemoveScroll>
       <AppShell.Main>{children}</AppShell.Main>
     </AppShell>

@@ -57,13 +57,19 @@ export function resolveFontStack(family: string | null, fonts: Map<string, Googl
  * `text` limits the font files to its characters. Subsets always request the same weights as the full font:
  * a subset with other weights is selected over the full font and characters missing from it fall back to another font.
  */
-export function getGoogleFontsUrl(fonts: GoogleFont[], text?: string) {
+export function getGoogleFontsUrl(fonts: (GoogleFont | { request: string })[], text?: string) {
   if (fonts.length === 0) {
     return null;
   }
 
   const query = fonts
-    .map((font) => `family=${encodeURIComponent(font.family)}:wght@${font.weights}`)
+    .map((font) => {
+      if ('request' in font) {
+        const [family, axes] = font.request.split(':');
+        return `family=${encodeURIComponent(family)}${axes ? `:${axes}` : ''}`;
+      }
+      return `family=${encodeURIComponent(font.family)}:wght@${font.weights}`;
+    })
     .join('&');
   const subset = text ? `&text=${encodeURIComponent(text)}` : '';
 

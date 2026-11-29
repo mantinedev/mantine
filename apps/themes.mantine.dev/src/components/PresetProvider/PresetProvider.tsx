@@ -9,7 +9,7 @@ import {
   useMantineColorScheme,
 } from '@mantine/core';
 import { useHotkeys } from '@mantine/hooks';
-import { useGoogleFonts } from '@/hooks/use-google-fonts';
+import { useGoogleFontsState } from '@/hooks/use-google-fonts';
 import {
   applyThemeOverrides,
   getGoogleFontsUrl,
@@ -106,7 +106,11 @@ export function PresetProvider({
   ...others
 }: MantineProviderProps) {
   const overrides = useThemeOverrides();
-  const fonts = useGoogleFonts([overrides?.font, overrides?.headingsFont, overrides?.monoFont]);
+  const { fonts, status } = useGoogleFontsState([
+    overrides?.font,
+    overrides?.headingsFont,
+    overrides?.monoFont,
+  ]);
   const [embeddedManager] = useState(() => (isEmbedded() ? embeddedColorSchemeManager() : null));
   const resolver = useOverridesResolver(cssVariablesResolver, overrides);
 
@@ -122,9 +126,9 @@ export function PresetProvider({
   useEffect(() => {
     postToEditor({
       type: 'theme-editor:ready',
-      info: getPresetThemeInfo(theme, measure),
+      info: getPresetThemeInfo(theme, measure, cssVariablesResolver),
     });
-  }, [theme, connected]);
+  }, [theme, connected, cssVariablesResolver]);
 
   useEffect(() => {
     if (overrides) {
@@ -133,13 +137,14 @@ export function PresetProvider({
   }, [overrides]);
 
   useEffect(() => {
-    if (connected) {
+    if (connected && overrides && status !== 'loading') {
       postToEditor({
         type: 'theme-editor:export',
-        export: getThemeExport(resolvedTheme, resolver),
+        overridesKey: JSON.stringify(overrides),
+        export: status === 'ready' ? getThemeExport(resolvedTheme, resolver) : null,
       });
     }
-  }, [resolvedTheme, resolver, connected]);
+  }, [resolvedTheme, resolver, connected, overrides, status]);
 
   return (
     <>

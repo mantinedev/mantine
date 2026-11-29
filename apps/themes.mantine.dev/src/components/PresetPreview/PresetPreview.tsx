@@ -11,7 +11,7 @@ import {
 } from '@mantine/core';
 import { useEditorParams } from '@/hooks/use-editor-params';
 import {
-  getPresetCustomColor,
+  getCustomPalettes,
   type EditorMessage,
   getPresetUrl,
   isPreviewMessage,
@@ -82,8 +82,9 @@ export function PresetPreview({ onReady, onExport }: PresetPreviewProps) {
         if (
           overrides.primaryColor &&
           !message.info.swatches.some((swatch) => swatch.name === overrides.primaryColor) &&
-          !overrides.customColors?.some((color) => color.name === overrides.primaryColor) &&
-          !getPresetCustomColor(overrides.primaryColor)
+          !getCustomPalettes(overrides, message.info.colorNames).some(
+            (palette) => palette.name === overrides.primaryColor
+          )
         ) {
           setParams({ primaryColor: null });
         }
@@ -91,7 +92,7 @@ export function PresetPreview({ onReady, onExport }: PresetPreviewProps) {
       } else if (message.type === 'theme-editor:applied') {
         setApplied(true);
       } else if (message.type === 'theme-editor:export') {
-        onExport({ presetId, value: message.export });
+        onExport({ presetId, overridesKey: message.overridesKey, value: message.export });
       } else if (message.type === 'theme-editor:resize') {
         setHeight(message.height);
       } else if (message.type === 'theme-editor:toggle-color-scheme') {

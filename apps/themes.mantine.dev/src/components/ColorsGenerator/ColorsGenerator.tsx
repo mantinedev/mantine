@@ -14,10 +14,11 @@ import {
   useMantineColorScheme,
 } from '@mantine/core';
 import { useClipboard, useHotkeys, useLocalStorage } from '@mantine/hooks';
+import { readSharedValues } from '@/hooks/preset-storage';
 import {
   type ColorPreset,
+  type CustomColor,
   DEFAULT_COLOR_OPTIONS,
-  serializeThemeParams,
   suggestColorName,
   toGenerateColorsOptions,
 } from '@/preview';
@@ -31,9 +32,28 @@ import { buildGeneratorPalette } from './palette';
 import { DEFAULT_NAME, type GeneratorState, toGeneratorResult, useGeneratorParams } from './params';
 import { Presets } from './Presets';
 import { ShadesList } from './ShadesList';
+import { getThemeEditorUrl } from './theme-editor-url';
 import classes from './ColorsGenerator.module.css';
 
 const EMPTY_NAMES = new Set<string>();
+
+function ThemeEditorLink({ color }: { color: CustomColor }) {
+  const [saved, setSaved] = useState<CustomColor[]>([]);
+  useEffect(() => {
+    setSaved(readSharedValues().customColors ?? []);
+  }, []);
+
+  return (
+    <Button
+      variant="default"
+      component={Link}
+      href={getThemeEditorUrl(color, saved)}
+      leftSection={<IconPalette size={18} stroke={1.5} />}
+    >
+      Use in theme editor
+    </Button>
+  );
+}
 
 export function useSuggestedName(color: string, takenNames: Set<string> = EMPTY_NAMES) {
   const [suggestion, setSuggestion] = useState<{ color: string; name: string } | null>(null);
@@ -96,10 +116,6 @@ export function GeneratorContent({
   );
 
   const result = toGeneratorResult(state);
-  const themeEditorUrl =
-    mode === 'page' && result
-      ? serializeThemeParams('/', { customColors: [{ name, ...result }], primaryColor: name })
-      : null;
 
   const applyPreset = (preset: ColorPreset) =>
     onChange({
@@ -183,16 +199,7 @@ export function GeneratorContent({
             >
               {clipboard.copied ? 'Copied' : 'Copy URL'}
             </Button>
-            {themeEditorUrl && (
-              <Button
-                variant="default"
-                component={Link}
-                href={themeEditorUrl}
-                leftSection={<IconPalette size={18} stroke={1.5} />}
-              >
-                Use in theme editor
-              </Button>
-            )}
+            {result && <ThemeEditorLink color={{ name, ...result }} />}
           </Stack>
         </>
       )}

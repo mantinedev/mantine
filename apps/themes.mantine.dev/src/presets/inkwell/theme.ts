@@ -273,6 +273,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
     variables: defaults.variables,
     light: {
       ...defaults.light,
+      '--inkwell-column': 'var(--mantine-color-gray-2)',
+      '--inkwell-card': 'var(--mantine-color-white)',
       '--mantine-color-error': 'var(--mantine-color-vermilion-6)',
       '--mantine-color-text': 'var(--mantine-color-gray-8)',
       '--mantine-color-dimmed': 'var(--mantine-color-gray-6)',
@@ -283,6 +285,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => {
     },
     dark: {
       ...defaults.dark,
+      '--inkwell-column': 'var(--mantine-color-dark-7)',
+      '--inkwell-card': 'var(--mantine-color-dark-5)',
       '--mantine-color-error': 'var(--mantine-color-vermilion-5)',
       '--mantine-color-bright': '#f6f7fb',
       '--mantine-color-surface-page': 'var(--mantine-color-dark-7)',

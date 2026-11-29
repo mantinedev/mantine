@@ -20,7 +20,7 @@ export interface ColorsAgentPromptInput {
   /** Names of the light and dark palettes when the color has different shades in light and dark color schemes */
   virtualNames: { light: string; dark: string } | null;
 
-  /** Generated `theme.ts` with the color, the same as in the code tab */
+  /** Generated example with the color, the same as in the code tab */
   file: AgentPromptFile;
 }
 
@@ -39,9 +39,9 @@ export function generateColorsAgentPrompt({
   const steps = formatSteps([
     'Find the component that renders `MantineProvider` and the current theme object, usually created with `createTheme` in a separate file. If the application has no theme, create one in `theme.ts` next to that component and pass it to `MantineProvider`.',
     virtualNames
-      ? `Add \`${virtualNames.light}\` and \`${virtualNames.dark}\` palettes and the \`${name}\` virtual color to \`colors\` of the theme, as shown in \`theme.ts\`. If the theme already has colors with these names, replace them. Keep all other theme values unchanged.`
-      : `Add the \`${name}\` palette to \`colors\` of the theme, as shown in \`theme.ts\`. If the theme already has a color with this name, replace it. Keep all other theme values unchanged.`,
-    `\`theme.ts\` also sets \`primaryColor\` and \`primaryShade\` (${shade}). Ask the user whether \`${name}\` should become the primary color and apply these two values only if they confirm.`,
+      ? `Add \`${virtualNames.light}\` and \`${virtualNames.dark}\` palettes and the \`${name}\` virtual color to \`colors\` of the theme, as shown in \`${file.fileName}\`. If the theme already has colors with these names, replace them. Keep all other theme values unchanged.`
+      : `Add the \`${name}\` palette to \`colors\` of the theme, as shown in \`${file.fileName}\`. If the theme already has a color with this name, replace it. Keep all other theme values unchanged.`,
+    `\`${file.fileName}\` also sets \`primaryColor\` and \`primaryShade\` (${shade}). Ask the user whether \`${name}\` should become the primary color and apply these two values only if they confirm.`,
     getHardcodedValuesStep(
       `colors (hex values, \`color="blue"\` and other palette names) where the \`${name}\` color is meant`
     ),

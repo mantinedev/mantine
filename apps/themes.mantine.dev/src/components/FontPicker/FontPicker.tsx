@@ -73,11 +73,14 @@ function getOptionFamily(option: FontOption | undefined) {
 }
 
 function useFontCatalog() {
-  const [fonts, setFonts] = useState<GoogleFont[]>([]);
+  const [fonts, setFonts] = useState<GoogleFont[] | null>([]);
 
   useEffect(() => {
     let active = true;
-    loadGoogleFonts().then((catalog) => active && setFonts(catalog));
+    loadGoogleFonts().then(
+      (catalog) => active && setFonts(catalog),
+      () => active && setFonts(null)
+    );
     return () => {
       active = false;
     };
@@ -115,10 +118,10 @@ export function FontPicker({
       {
         value: PRESET_OPTION,
         label: defaultFamily,
-        font: fonts.find((font) => font.family === defaultFamily),
+        font: fonts?.find((font) => font.family === defaultFamily),
       },
       ...(defaultFamily === SYSTEM_FONT ? [] : [{ value: SYSTEM_FONT, label: SYSTEM_FONT }]),
-      ...fonts
+      ...(fonts ?? [])
         .filter((font) => font.family !== defaultFamily)
         .map((font) => ({ value: font.family, label: font.family, font })),
     ],
@@ -202,6 +205,11 @@ export function FontPicker({
         <Combobox.Target targetType="button">
           <InputBase
             label={label}
+            error={
+              fonts === null
+                ? 'Could not load fonts. Check your connection and reload the page.'
+                : undefined
+            }
             component="button"
             type="button"
             pointer

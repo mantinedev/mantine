@@ -24,6 +24,7 @@ export interface AgentPromptInput {
 
   /** Components styled in theme.module.css, empty when preset styles are not included */
   styledComponents: string[];
+  packageInstructions?: string | null;
 }
 
 function isRecord(value: ThemeExportValue | undefined): value is Record<string, ThemeExportValue> {
@@ -141,6 +142,7 @@ export function generateAgentPrompt(input: AgentPromptInput) {
 
   const requirements = [
     ...getVersionRequirements(),
+    input.packageInstructions ? `- ${input.packageInstructions}` : null,
     has('theme.module.css')
       ? `- \`theme.module.css\` uses mixins and functions of \`postcss-preset-mantine\`. Install and configure it if the project does not have it, see ${POSTCSS_PRESET_DOCS}.`
       : null,

@@ -6,9 +6,7 @@ import {
   ActionIcon,
   Button,
   ColorSwatch,
-  DEFAULT_THEME,
   Divider,
-  getPrimaryShade,
   type MantineColorShade,
   SimpleGrid,
   Stack,
@@ -21,6 +19,7 @@ import {
   getCustomNeutralKey,
   getCustomPalettes,
   getCustomPaletteShade,
+  getPrimaryShades,
   toHexColor,
   type CustomColor,
   type Neutral,
@@ -39,15 +38,6 @@ import classes from './EditorSidebar.module.css';
 const RESERVED_NAMES = ['gray', 'dark', 'white', 'black'];
 const EMPTY_RAMP: string[] = [];
 const DRAFT_COLOR = '__draft';
-const LIBRARY_SWATCHES: PresetColorSwatch[] = Object.entries(DEFAULT_THEME.colors)
-  .filter(([name]) => !RESERVED_NAMES.includes(name))
-  .map(([name, shades]) => ({
-    name,
-    value: shades[getPrimaryShade(DEFAULT_THEME, 'light')],
-    shades: [...shades],
-    custom: false,
-  }));
-
 type ModalState = { type: 'add' } | { type: 'edit'; color: CustomColor } | null;
 
 interface ShadesProps {
@@ -78,7 +68,7 @@ function Shades({ shades, light, dark }: ShadesProps) {
 }
 
 interface ColorsPanelProps {
-  info: PresetThemeInfo | null;
+  info: PresetThemeInfo;
   overrides: ThemeOverrides;
   setParams: (values: Partial<ThemeOverrides>) => void;
 }
@@ -149,11 +139,11 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
 
   const customPalettes = useMemo(
     () =>
-      getCustomPalettes({
-        customColors: overrides.customColors,
-        primaryColor: overrides.primaryColor,
-      }),
-    [overrides.customColors, overrides.primaryColor]
+      getCustomPalettes(
+        { customColors: overrides.customColors, primaryColor: overrides.primaryColor },
+        info.colorNames
+      ),
+    [overrides.customColors, overrides.primaryColor, info.colorNames]
   );
 
   const customSwatches: PresetColorSwatch[] = customPalettes
@@ -165,10 +155,8 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
       custom: true,
     }));
 
-  const presetSwatches =
-    info?.swatches.filter(
-      (swatch) => swatch.custom && !customColors.some((color) => color.name === swatch.name)
-    ) ?? [];
+  const presetSwatches = info.swatches.filter((swatch) => swatch.custom);
+  const librarySwatches = info.swatches.filter((swatch) => !swatch.custom);
   const customPrimary = customPalettes.find((palette) => palette.name === overrides.primaryColor);
   const primaryColor = customPrimary
     ? customPrimary.name
@@ -178,20 +166,13 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
     overrides.primaryShadeLight ?? customPrimaryShade?.light ?? info?.primaryShade.light ?? 6;
   const shadeDark =
     overrides.primaryShadeDark ?? customPrimaryShade?.dark ?? info?.primaryShade.dark ?? 8;
-  const presetPrimary = info?.swatches.find((swatch) => swatch.name === primaryColor);
-  const primaryShades =
-    (colorScheme === 'dark' ? customPrimary?.darkPalette?.shades : undefined) ??
-    customPrimary?.shades ??
-    (colorScheme === 'dark' ? presetPrimary?.darkShades : undefined) ??
-    presetPrimary?.shades ??
-    LIBRARY_SWATCHES.find((swatch) => swatch.name === primaryColor)?.shades ??
-    [];
+  const primaryShades = getPrimaryShades(info, overrides.primaryColor, customPalettes, colorScheme);
 
   const takenNames = useMemo(() => {
     const editing = modal?.type === 'edit' ? modal.color.name : null;
     return new Set([
       ...RESERVED_NAMES,
-      ...(info?.swatches.map((swatch) => swatch.name) ?? []),
+      ...info.colorNames,
       ...customColors.map((color) => color.name).filter((name) => name !== editing),
     ]);
   }, [customColors, info, modal]);
@@ -201,8 +182,8 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
 
   const themeColorNames = new Set([
     ...RESERVED_NAMES,
-    ...LIBRARY_SWATCHES.map((swatch) => swatch.name),
-    ...(info?.swatches.map((swatch) => swatch.name) ?? []),
+    ...info.colorNames,
+    ...customColors.map((color) => color.name),
   ]);
   const generatorSwatches: PresetColorSwatch[] = COLOR_PRESETS.filter(
     (preset) => !themeColorNames.has(preset.name)
@@ -285,7 +266,7 @@ export function ColorsPanel({ info, overrides, setParams }: ColorsPanelProps) {
 
         <Divider />
         <Control label="Mantine colors">
-          <Swatches swatches={LIBRARY_SWATCHES} value={primaryColor} onChange={selectPrimary} />
+          <Swatches swatches={librarySwatches} value={primaryColor} onChange={selectPrimary} />
         </Control>
 
         <Control label="Preset colors">

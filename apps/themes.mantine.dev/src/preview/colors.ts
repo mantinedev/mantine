@@ -11,7 +11,8 @@ function round(value: number | undefined, digits: number) {
 }
 
 function formatOklch(color: { l: number; c?: number; h?: number }) {
-  return `oklch(${round(color.l, 4)} ${round(color.c, 4)} ${round(color.h, 2)})`;
+  const hue = (((color.h ?? 0) % 360) + 360) % 360;
+  return `oklch(${round(color.l, 4)} ${round(color.c, 4)} ${round(hue, 2)})`;
 }
 
 function parseOklch(value: string) {

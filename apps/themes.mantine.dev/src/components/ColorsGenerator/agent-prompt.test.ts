@@ -6,7 +6,7 @@ const input = {
   name: 'ocean',
   baseShade: { light: 6, dark: 6 },
   virtualNames: null,
-  file: { fileName: 'theme.ts', language: 'tsx', code: 'const ocean = [];\n' },
+  file: { fileName: 'Demo.tsx', language: 'tsx', code: 'const ocean = [];\n' },
 };
 
 describe('generateColorsAgentPrompt', () => {
@@ -19,7 +19,8 @@ describe('generateColorsAgentPrompt', () => {
     expect(prompt).toContain('`primaryShade` (shade 6)');
     expect(prompt).toContain('Ask the user whether `ocean` should become the primary color');
     expect(prompt).toContain('where the `ocean` color is meant');
-    expect(prompt).toContain('### theme.ts\n\n```tsx\nconst ocean = [];\n```');
+    expect(prompt).toContain('as shown in `Demo.tsx`');
+    expect(prompt).toContain('### Demo.tsx\n\n```tsx\nconst ocean = [];\n```');
   });
 
   it('describes virtual colors with different shades in light and dark color schemes', () => {

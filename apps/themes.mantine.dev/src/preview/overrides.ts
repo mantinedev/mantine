@@ -1,4 +1,5 @@
 import {
+  type CSSVariablesResolver,
   DEFAULT_THEME,
   isVirtualColor,
   type MantineColorShade,
@@ -32,6 +33,7 @@ import {
   createShadows,
   normalizeShadowSettings,
   SHADOW_DEFAULTS,
+  SHADOW_SIZES,
   type ShadowSettings,
 } from './shadows';
 
@@ -52,6 +54,7 @@ export interface PresetColorSwatch {
 export interface PresetThemeInfo {
   primaryColor: string;
   primaryShade: PrimaryShade;
+  colorNames: string[];
   swatches: PresetColorSwatch[];
   gray: string[];
   dark: string[];
@@ -63,7 +66,7 @@ export interface PresetThemeInfo {
   headingsWrap: (typeof HEADING_WRAPS)[number];
   defaultRadius: string;
   fonts: { body: string; headings: string; mono: string };
-  shadows: MantineTheme['shadows'];
+  shadows: Record<'light' | 'dark', MantineTheme['shadows']>;
   disabledOpacity: number;
 }
 
@@ -242,18 +245,22 @@ function resolveScale(
     ])
   );
 }
-export function getPresetThemeInfo(
-  themeOverride: MantineThemeOverride,
-  measure: (value: string) => number
-): PresetThemeInfo {
-  const theme = mergeMantineTheme(DEFAULT_THEME, themeOverride);
-  const primaryShade = normalizePrimaryShade(theme);
-
-  const virtualParts = new Set(
+function getVirtualParts(theme: MantineTheme) {
+  return new Set(
     Object.values(theme.colors).flatMap((tuple) =>
       isVirtualColor(tuple) ? [tuple.light, tuple.dark] : []
     )
   );
+}
+
+export function getPresetThemeInfo(
+  themeOverride: MantineThemeOverride,
+  measure: (value: string) => number,
+  resolver?: CSSVariablesResolver
+): PresetThemeInfo {
+  const theme = mergeMantineTheme(DEFAULT_THEME, themeOverride);
+  const primaryShade = normalizePrimaryShade(theme);
+  const virtualParts = getVirtualParts(theme);
   const swatches = Object.keys(theme.colors)
     .filter((name) => !NEUTRAL_COLORS.includes(name) && !virtualParts.has(name))
     .map((name) => {
@@ -287,9 +294,19 @@ export function getPresetThemeInfo(
     ])
   ) as PresetScales;
 
+  const variables = resolver?.(theme);
+  const getShadows = (scheme: 'light' | 'dark') =>
+    Object.fromEntries(
+      SHADOW_SIZES.map((size) => {
+        const key = `--mantine-shadow-${size}` as const;
+        return [size, variables?.[scheme][key] ?? variables?.variables[key] ?? theme.shadows[size]];
+      })
+    ) as MantineTheme['shadows'];
+
   return {
     primaryColor: theme.primaryColor,
     primaryShade,
+    colorNames: Object.keys(theme.colors),
     swatches,
     gray: [...theme.colors.gray],
     dark: [...theme.colors.dark],
@@ -309,7 +326,7 @@ export function getPresetThemeInfo(
       headings: getFirstFamily(theme.headings.fontFamily ?? theme.fontFamily),
       mono: getFirstFamily(theme.fontFamilyMonospace),
     },
-    shadows: theme.shadows,
+    shadows: { light: getShadows('light'), dark: getShadows('dark') },
     disabledOpacity: theme.disabledOpacity,
   };
 }
@@ -325,7 +342,8 @@ export interface CustomPalette extends CustomColor, GeneratedPalette {
 }
 
 export function getCustomPalettes(
-  overrides: Pick<ThemeOverrides, 'customColors' | 'primaryColor'>
+  overrides: Pick<ThemeOverrides, 'customColors' | 'primaryColor'>,
+  colorNames: string[]
 ): CustomPalette[] {
   const customColors = overrides.customColors ?? [];
   const preset = customColors.some((color) => color.name === overrides.primaryColor)
@@ -333,8 +351,7 @@ export function getCustomPalettes(
     : getPresetCustomColor(overrides.primaryColor);
 
   return [...customColors, ...(preset ? [preset] : [])].flatMap((color) => {
-    const reserved =
-      NEUTRAL_COLORS.includes(color.name) || Object.hasOwn(DEFAULT_THEME.colors, color.name);
+    const reserved = colorNames.includes(color.name) || ['white', 'black'].includes(color.name);
     const palette = reserved ? null : generatePalette(color.value, color.light);
     if (!palette) {
       return [];
@@ -353,6 +370,27 @@ export function getCustomPaletteShade(palette: CustomPalette): PrimaryShade {
   };
 }
 
+export function getPrimaryShades(
+  info: PresetThemeInfo,
+  primaryColor: string | null,
+  palettes: CustomPalette[],
+  scheme: 'light' | 'dark'
+) {
+  const name = primaryColor ?? info.primaryColor;
+  const custom = palettes.find((palette) => palette.name === name);
+  const swatch =
+    info.swatches.find((item) => item.name === name) ??
+    info.swatches.find((item) => item.name === info.primaryColor);
+
+  return (
+    (scheme === 'dark' ? custom?.darkPalette?.shades : undefined) ??
+    custom?.shades ??
+    (scheme === 'dark' ? swatch?.darkShades : undefined) ??
+    swatch?.shades ??
+    []
+  );
+}
+
 export function applyThemeOverrides(
   themeOverride: MantineThemeOverride,
   overrides: ThemeOverrides,
@@ -363,7 +401,7 @@ export function applyThemeOverrides(
   const headings: Partial<MantineTheme['headings']> = {};
   const colors: Record<string, MantineColorsTuple> = {};
 
-  const customPalettes = getCustomPalettes(overrides);
+  const customPalettes = getCustomPalettes(overrides, Object.keys(theme.colors));
   customPalettes.forEach((palette) => {
     if (palette.darkPalette) {
       const names = getVirtualColorNames(palette.name);
@@ -392,7 +430,12 @@ export function applyThemeOverrides(
     patch.colors = colors;
   }
 
-  if (customPrimary || hasKey(theme.colors, overrides.primaryColor)) {
+  if (
+    customPrimary ||
+    (hasKey(theme.colors, overrides.primaryColor) &&
+      !NEUTRAL_COLORS.includes(overrides.primaryColor) &&
+      !getVirtualParts(theme).has(overrides.primaryColor))
+  ) {
     patch.primaryColor = overrides.primaryColor!;
   }
 

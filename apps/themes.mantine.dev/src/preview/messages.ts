@@ -13,7 +13,7 @@ export type EditorMessage = {
 export type PreviewMessage =
   | { type: 'theme-editor:ready'; info: PresetThemeInfo }
   | { type: 'theme-editor:applied' }
-  | { type: 'theme-editor:export'; export: ThemeExport }
+  | { type: 'theme-editor:export'; overridesKey: string; export: ThemeExport | null }
   | { type: 'theme-editor:color-scheme'; colorScheme: PreviewColorScheme }
   | { type: 'theme-editor:resize'; height: number }
   | { type: 'theme-editor:toggle-color-scheme' };

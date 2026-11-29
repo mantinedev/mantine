@@ -126,6 +126,22 @@ function extract(source, fileName) {
   };
 }
 
+async function getFontRequests(directory) {
+  const files = (await fs.readdir(directory)).filter((name) => name.endsWith('.tsx'));
+  const sources = await Promise.all(
+    files.map((name) => fs.readFile(path.join(directory, name), 'utf8'))
+  );
+  return [
+    ...new Set(
+      sources.flatMap((source) =>
+        Array.from(
+          source.matchAll(/['"](https:\/\/fonts\.googleapis\.com\/css2\?[^'"]+)['"]/g)
+        ).flatMap(([, url]) => new URL(url).searchParams.getAll('family'))
+      )
+    ),
+  ];
+}
+
 await fs.mkdir(OUTPUT_DIR, { recursive: true });
 const entries = await fs.readdir(PRESETS_DIR, { withFileTypes: true });
 let count = 0;
@@ -146,7 +162,11 @@ for (const entry of entries) {
     continue;
   }
 
-  const data = { ...extract(theme, themePath), css };
+  const data = {
+    ...extract(theme, themePath),
+    css,
+    fontRequests: await getFontRequests(path.dirname(themePath)),
+  };
   await fs.writeFile(path.join(OUTPUT_DIR, `${entry.name}.json`), `${JSON.stringify(data)}\n`);
   count += 1;
 }

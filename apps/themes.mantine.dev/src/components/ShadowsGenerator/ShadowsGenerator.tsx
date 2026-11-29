@@ -3,8 +3,8 @@
 import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconCheck, IconCopy, IconPalette } from '@tabler/icons-react';
-import { Button, Divider, Group, ScrollArea, Text, useMantineColorScheme } from '@mantine/core';
-import { useClipboard, useIsomorphicEffect } from '@mantine/hooks';
+import { Button, Divider, Group, ScrollArea, Text } from '@mantine/core';
+import { useClipboard } from '@mantine/hooks';
 import {
   createShadows,
   getShadowColorValue,
@@ -138,12 +138,6 @@ function ShadowsPage() {
 }
 
 export function ShadowsGenerator() {
-  const { setColorScheme } = useMantineColorScheme();
-
-  useIsomorphicEffect(() => {
-    setColorScheme('light');
-  }, []);
-
   return (
     <>
       <AppHeader current="shadows" withColorSchemeControl={false} />

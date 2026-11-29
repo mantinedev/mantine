@@ -2,15 +2,17 @@
 
 import { useCallback, useState } from 'react';
 import { IconShadow } from '@tabler/icons-react';
-import { Button, Input, Text } from '@mantine/core';
+import { Button, Input, Text, useComputedColorScheme } from '@mantine/core';
 import {
   createShadows,
   EMPTY_SHADOW_OVERRIDES,
   getCustomPalettes,
+  getPrimaryShades,
   getShadowColorValue,
   getShadowSettings,
   hasShadowOverrides,
   type PresetThemeInfo,
+  resolveNeutral,
   SHADOW_SIZES,
   type ShadowColor,
   type ThemeOverrides,
@@ -19,24 +21,26 @@ import {
 import { ShadowsGeneratorModal } from '../ShadowsGenerator';
 import classes from './EditorSidebar.module.css';
 
-function resolveShadowColor(color: ShadowColor, info: PresetThemeInfo, overrides: ThemeOverrides) {
+function resolveShadowColor(
+  color: ShadowColor,
+  info: PresetThemeInfo,
+  overrides: ThemeOverrides,
+  scheme: 'light' | 'dark'
+) {
   if (color === 'gray') {
-    return info.gray[9];
+    return (resolveNeutral('gray', overrides.grayNeutral, overrides.grayCustom) ?? info.gray)[9];
   }
 
   if (color === 'primary') {
-    const name = overrides.primaryColor ?? info.primaryColor;
-    const shades =
-      getCustomPalettes(overrides).find((palette) => palette.name === name)?.shades ??
-      info.swatches.find((swatch) => swatch.name === name)?.shades;
-    return shades?.[9] ?? '#000';
+    const palettes = getCustomPalettes(overrides, info.colorNames);
+    return getPrimaryShades(info, overrides.primaryColor, palettes, scheme)[9] ?? '#000';
   }
 
   return getShadowColorValue(color);
 }
 
 interface ShadowsControlProps {
-  info: PresetThemeInfo | null;
+  info: PresetThemeInfo;
   overrides: ThemeOverrides;
   setParams: (values: Partial<ThemeOverrides>) => void;
 }
@@ -45,17 +49,16 @@ export function ShadowsControl({ info, overrides, setParams }: ShadowsControlPro
   const [opened, setOpened] = useState(false);
   const custom = hasShadowOverrides(overrides);
   const settings = getShadowSettings(overrides);
+  const scheme = useComputedColorScheme('light');
 
   const getColorValue = useCallback(
-    (color: ShadowColor) => (info ? resolveShadowColor(color, info, overrides) : '#000'),
-    [info, overrides]
+    (color: ShadowColor) => resolveShadowColor(color, info, overrides, scheme),
+    [info, overrides, scheme]
   );
 
-  const shadows = info
-    ? custom
-      ? createShadows(settings, getColorValue(settings.color))
-      : info.shadows
-    : null;
+  const shadows = custom
+    ? createShadows(settings, getColorValue(settings.color))
+    : info.shadows[scheme];
 
   return (
     <div className={classes.shadows}>
@@ -85,7 +88,6 @@ export function ShadowsControl({ info, overrides, setParams }: ShadowsControlPro
         fullWidth
         leftSection={<IconShadow size={18} stroke={1.5} />}
         onClick={() => setOpened(true)}
-        disabled={!info}
       >
         Open shadows editor
       </Button>
@@ -93,7 +95,7 @@ export function ShadowsControl({ info, overrides, setParams }: ShadowsControlPro
       <ShadowsGeneratorModal
         opened={opened}
         initial={settings}
-        themeShadows={info?.shadows ?? null}
+        themeShadows={info.shadows[scheme]}
         getColorValue={getColorValue}
         onSubmit={(next) => {
           setParams(toShadowOverrides(next));

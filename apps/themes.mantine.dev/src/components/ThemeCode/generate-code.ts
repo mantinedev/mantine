@@ -261,7 +261,21 @@ export function generateThemeCode(themeExport: ThemeExport, source: PresetSource
   return `${lines.join('\n')}\n`;
 }
 
-export function generateAppCode(themeExport: ThemeExport) {
+export function getStylePackages(source: PresetSource | null) {
+  return Object.keys(source?.imports ?? {}).filter((name) =>
+    ['@mantine/code-highlight', '@mantine/dates'].includes(name)
+  );
+}
+
+export function getPackageInstructions(packages: string[]) {
+  if (packages.length === 0) {
+    return null;
+  }
+  const peers = packages.includes('@mantine/dates') ? ' Install dayjs for @mantine/dates.' : '';
+  return `Install ${packages.join(' and ')} at the same version as @mantine/core.${peers} Import the package stylesheets after core styles as shown in App.tsx.`;
+}
+
+export function generateAppCode(themeExport: ThemeExport, source: PresetSource | null) {
   const withResolver = hasVariables(themeExport);
   const named = withResolver ? 'cssVariablesResolver, theme' : 'theme';
   const props = withResolver
@@ -270,6 +284,7 @@ export function generateAppCode(themeExport: ThemeExport) {
 
   return [
     "import '@mantine/core/styles.css';",
+    ...getStylePackages(source).map((name) => `import '${name}/styles.css';`),
     '',
     "import { MantineProvider } from '@mantine/core';",
     `import { ${named} } from './theme';`,
@@ -285,38 +300,76 @@ export function generateAppCode(themeExport: ThemeExport) {
   ].join('\n');
 }
 
-function getFirstFamily(stack: string | undefined) {
+function getFirstFamily(stack: unknown) {
   if (typeof stack !== 'string') {
     return null;
   }
   return (stack.split(',')[0] ?? '').trim().replace(/^['"]|['"]$/g, '');
 }
 
-export function getExportFonts(themeExport: ThemeExport, catalog: GoogleFont[]) {
-  const headings = themeExport.theme.headings;
-  const families = [
-    getFirstFamily(themeExport.theme.fontFamily as string | undefined),
-    getFirstFamily(themeExport.theme.fontFamilyMonospace as string | undefined),
-    getFirstFamily(
-      typeof headings === 'object' && headings !== null && !Array.isArray(headings)
-        ? (headings.fontFamily as string | undefined)
-        : undefined
-    ),
-  ];
-
-  return catalog.filter((font) => families.includes(font.family));
+interface ExportFont {
+  family: string;
+  request: string;
+  editorRequest?: string;
 }
 
-export function generateFontsCode(fonts: GoogleFont[]) {
+export function getExportFonts(
+  themeExport: ThemeExport,
+  catalog: GoogleFont[],
+  presetRequests: string[],
+  editorFamilies: (string | null)[]
+): ExportFont[] {
+  const headings = themeExport.theme.headings;
+  const families = new Set([
+    getFirstFamily(themeExport.theme.fontFamily),
+    getFirstFamily(themeExport.theme.fontFamilyMonospace),
+    getFirstFamily(
+      typeof headings === 'object' && headings !== null && !Array.isArray(headings)
+        ? headings.fontFamily
+        : undefined
+    ),
+    ...Object.values(themeExport.variables).flatMap((section) =>
+      Object.values(section).map(getFirstFamily)
+    ),
+  ]);
+
+  const fonts = new Map<string, ExportFont>();
+  presetRequests.forEach((request) => {
+    const family = request.split(':')[0];
+    if (families.has(family)) {
+      fonts.set(family, { family, request });
+    }
+  });
+  catalog.forEach(({ family, weights }) => {
+    if (families.has(family)) {
+      const request = `${family}:wght@${weights}`;
+      const preset = fonts.get(family);
+      if (!preset) {
+        fonts.set(family, { family, request });
+      } else if (editorFamilies.includes(family) && request !== preset.request) {
+        fonts.set(family, { ...preset, editorRequest: request });
+      }
+    }
+  });
+  return Array.from(fonts.values());
+}
+
+export function generateFontsCode(fonts: (GoogleFont | ExportFont)[]) {
   const url = getGoogleFontsUrl(fonts);
   if (!url) {
     return null;
   }
+  const editorUrl = getGoogleFontsUrl(
+    fonts.flatMap((font) =>
+      'editorRequest' in font && font.editorRequest ? [{ request: font.editorRequest }] : []
+    )
+  );
 
   return [
     '<link rel="preconnect" href="https://fonts.googleapis.com" />',
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
     `<link href="${url}" rel="stylesheet" />`,
+    ...(editorUrl ? [`<link href="${editorUrl}" rel="stylesheet" />`] : []),
     '',
   ].join('\n');
 }

@@ -18,10 +18,13 @@ interface CodeOutputProps {
 }
 
 export function CodeOutput({ name, light, dark }: CodeOutputProps) {
-  const themeCode = useMemo(() => getThemeCode({ name, light, dark }), [name, light, dark]);
+  const example = useMemo(
+    () => ({ fileName: 'Demo.tsx', language: 'tsx', code: getThemeCode({ name, light, dark }) }),
+    [name, light, dark]
+  );
   const files = useMemo<CodeHighlightTabsCode[]>(
     () => [
-      { fileName: 'theme.ts', language: 'tsx', code: themeCode },
+      example,
       {
         fileName: 'colors.json',
         language: 'json',
@@ -29,7 +32,7 @@ export function CodeOutput({ name, light, dark }: CodeOutputProps) {
         code: getColorsJson({ light, dark }),
       },
     ],
-    [themeCode, light, dark]
+    [example, light, dark]
   );
 
   const getPrompt = () =>
@@ -41,7 +44,7 @@ export function CodeOutput({ name, light, dark }: CodeOutputProps) {
         dark: (dark ?? light).baseColorIndex,
       },
       virtualNames: dark ? getVirtualColorNames(name) : null,
-      file: { fileName: 'theme.ts', language: 'tsx', code: themeCode },
+      file: example,
     });
 
   return (
@@ -56,8 +59,8 @@ export function CodeOutput({ name, light, dark }: CodeOutputProps) {
         </Text>
         <Text size="sm">
           {dark
-            ? 'Add the light and dark shades as a virtual color to theme.colors and pass the theme to MantineProvider, as shown in theme.ts. colors.json contains only the arrays of shades.'
-            : 'Add the shades to theme.colors and pass the theme to MantineProvider, as shown in theme.ts. colors.json contains only the array of shades.'}
+            ? 'Add the light and dark shades as a virtual color to theme.colors and pass the theme to MantineProvider, as shown in Demo.tsx. colors.json contains only the arrays of shades.'
+            : 'Add the shades to theme.colors and pass the theme to MantineProvider, as shown in Demo.tsx. colors.json contains only the array of shades.'}
         </Text>
         <Text size="sm">
           All settings are stored in the URL of this page. Copy the URL to share them or to continue

@@ -18,7 +18,7 @@ import { SidebarSection } from './SidebarSection';
 import classes from './EditorSidebar.module.css';
 
 interface EditorSidebarProps {
-  info: PresetThemeInfo | null;
+  info: PresetThemeInfo;
 }
 
 export function EditorSidebar({ info }: EditorSidebarProps) {
