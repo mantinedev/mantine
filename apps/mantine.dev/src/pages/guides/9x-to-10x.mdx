@@ -84,16 +84,20 @@ Components use semantic variables such as `--mantine-color-border` instead of `g
 once, override the semantic variables, see the [colors guide](/theming/colors):
 
 ```css
-[data-mantine-color-scheme='light'] {
+:root[data-mantine-color-scheme='light'] {
   --mantine-color-border: #d0d0d0;
   --mantine-color-border-subtle: #e8e8e8;
 }
 
-[data-mantine-color-scheme='dark'] {
+:root[data-mantine-color-scheme='dark'] {
   --mantine-color-border: #404040;
   --mantine-color-border-subtle: #333;
 }
 ```
+
+If you defined `theme.colors.neutral`, update CSS references to its numbered shades.
+For example, replace `--mantine-color-neutral-6` with `--mantine-color-neutral-palette-6`. The old name now selects a built-in neutral shade.
+Keep `color="neutral.6"` on components; it still uses your palette.
 
 ### Disabled state
 

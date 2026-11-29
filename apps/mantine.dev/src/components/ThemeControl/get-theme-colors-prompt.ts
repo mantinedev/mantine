@@ -1,24 +1,28 @@
-import { MantineTheme } from '@mantine/core';
+import { MantineTheme, monochromeColors } from '@mantine/core';
 
 export function getThemeColorsPrompt(theme: MantineTheme, colorScheme: 'light' | 'dark') {
-  const colors = {
+  const colors = Object.entries({
     [theme.primaryColor]: theme.colors[theme.primaryColor],
     gray: theme.colors.gray,
     dark: theme.colors.dark,
-  };
+  });
+  const usesMonochrome = colors.some(([, shades]) => shades === monochromeColors);
 
   return `Apply these colors from the Mantine documentation theme settings to my application.
 
 Find the existing Mantine theme and root MantineProvider. Merge the following color configuration into the existing theme with createTheme from @mantine/core, preserving unrelated theme settings and component overrides:
 
 \`\`\`tsx
-import { createTheme } from '@mantine/core';
+import { createTheme${usesMonochrome ? ', monochromeColors' : ''} } from '@mantine/core';
 
 const theme = createTheme({
   primaryColor: '${theme.primaryColor}',
   colors: {
-${Object.entries(colors)
-  .map(([name, shades]) => `    ${name}: ${JSON.stringify(shades)},`)
+${colors
+  .map(
+    ([name, shades]) =>
+      `    ${name}: ${shades === monochromeColors ? 'monochromeColors' : JSON.stringify(shades)},`
+  )
   .join('\n')}
   },
 });

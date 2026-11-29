@@ -9,7 +9,7 @@ export default Layout(MDX_DATA.Colors);
 # Colors
 
 Mantine includes 14 color palettes with 10 shades each, plus the scheme-aware [monochrome color](#monochrome-color).
-The palettes use [OKLCH](https://oklch.com/) with shared lightness values, so colored controls have consistent brightness across hues.
+The palettes use [OKLCH](https://oklch.com/). At the same shade index, bright hues like yellow stay lighter than blue.
 
 <ExamplesButton link="/colors/" label="Explore Mantine colors" />
 
@@ -47,7 +47,7 @@ Colors are also exposed as [CSS variables](/styles/css-variables):
 
 > **OKLCH CSS variables**
 >
-> In v10, `--mantine-color-*` variables emit `oklch(L C H)` strings instead of hex/RGB.
+> The default v10 palette uses OKLCH. CSS tools and browsers may serialize these colors in another format.
 > Code that reads these values and parses them as hex or RGB must be updated.
 > See the [9.x → 10.x migration guide](/guides/9x-to-10x) for details and the one-line v9 opt-out.
 
@@ -196,14 +196,14 @@ semantic role tokens that components use internally. You can override these to t
 surfaces, and text uniformly:
 
 ```css
-[data-mantine-color-scheme='light'] {
+:root[data-mantine-color-scheme='light'] {
   --mantine-color-border: #d0d5dd;
-  --mantine-color-text-muted: #6b7280;
+  --mantine-color-dimmed: #6b7280;
 }
 
-[data-mantine-color-scheme='dark'] {
+:root[data-mantine-color-scheme='dark'] {
   --mantine-color-border: #374151;
-  --mantine-color-text-muted: #9ca3af;
+  --mantine-color-dimmed: #9ca3af;
 }
 ```
 
@@ -451,20 +451,8 @@ You can reference colors by index in the `color` prop and [style props](/styles/
 
 ## Difference between color and c props
 
-The `color` prop is used to control multiple CSS properties of the component. These properties can vary across different components,
-but usually the `color` prop controls `background`, `color`, and `border-color` CSS properties. For example,
-when you set `color="#C3FF36"` on the [Button](/core/button) component (with `variant="filled"`), it will set the following CSS properties:
-
-- `background-color` to `#C3FF36`
-- `background-color` when the button is hovered to `#B0E631` (`#C3FF36` darkened by 10%)
-- `color` to `var(--mantine-color-white)`
-- `border-color` to `transparent`
-
-`c` is a [style prop](/styles/style-props) – it is responsible for setting a single CSS property `color` (color of the text).
-You can combine both props to achieve better contrast between text and background. In the following example:
-
-- The `color` prop sets `background: #C3FF36` and `color: var(--mantine-color-white)`
-- The `c` prop overrides color styles to `color: var(--mantine-color-black)`
+On a filled button, `color` sets the background and Mantine chooses a contrasting text color.
+Use the `c` [style prop](/styles/style-props) to change just the text. Both buttons have the same lime background, but the second has purple text:
 
 <Demo data={ThemingDemos.colorAndCProps} />
 
@@ -514,8 +502,8 @@ To generate colors at runtime, install the `@mantine/colors-generator` package:
 
 <InstallScript packages="@mantine/colors-generator" />
 
-`generateColors` accepts any CSS color and returns a `MantineColorsTuple` of 10 OKLCH shades.
-The input color is kept as is at the shade that matches its lightness, the other shades are built around it:
+Pass `generateColors` a concrete color such as a hex value, rather than a CSS variable.
+It returns a `MantineColorsTuple` of 10 OKLCH shades, with your input color converted to OKLCH at the base shade:
 
 ```tsx
 import { generateColors } from '@mantine/colors-generator';
