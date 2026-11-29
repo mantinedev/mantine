@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   closestCenter,
   DndContext,
@@ -21,6 +22,7 @@ interface TasksListProps {
 }
 
 export function TasksList({ form }: TasksListProps) {
+  const contextId = useId();
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -39,7 +41,12 @@ export function TasksList({ form }: TasksListProps) {
 
   return (
     <div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext
+        id={contextId}
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <Stack gap="xs">
             {ids.map((id, index) => (

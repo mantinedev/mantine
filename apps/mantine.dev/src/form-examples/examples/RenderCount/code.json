@@ -22,6 +22,6 @@
   {
     "fileName": "RenderCountBadge.tsx",
     "language": "tsx",
-    "code": "import { useRef } from 'react';\nimport { Badge } from '@mantine/core';\n\ninterface RenderCountBadgeProps {\n  label: string;\n}\n\nexport function RenderCountBadge({ label }: RenderCountBadgeProps) {\n  const renders = useRef(0);\n  renders.current += 1;\n\n  return (\n    <Badge>\n      {label}: {renders.current}\n    </Badge>\n  );\n}\n"
+    "code": "import { Component } from 'react';\nimport { Badge } from '@mantine/core';\n\ninterface RenderCountBadgeProps {\n  label: string;\n}\n\nexport class RenderCountBadge extends Component<RenderCountBadgeProps> {\n  state = { renders: 0 };\n\n  static getDerivedStateFromProps(_: RenderCountBadgeProps, state: { renders: number }) {\n    return { renders: state.renders + 1 };\n  }\n\n  render() {\n    return (\n      <Badge>\n        {this.props.label}: {this.state.renders}\n      </Badge>\n    );\n  }\n}\n"
   }
 ]

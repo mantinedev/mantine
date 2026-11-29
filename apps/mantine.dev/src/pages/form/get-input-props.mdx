@@ -27,9 +27,6 @@ import { useForm } from '@mantine/form';
 function Demo() {
   const form = useForm({
     initialValues: { name: '', accepted: false },
-    validate: {
-      name: (value) => value.trim().length > 2,
-    },
   });
 
   return (

@@ -159,15 +159,13 @@ const form = useForm({
 });
 
 form.validate(); // -> { hasErrors: true, errors: { name: 'Too short', age: 'Too young' } }
-form.errors; // -> { name: 'Too short', age: 'Too young' }
 
 form.validateField('name'); // -> { hasError: true, error: 'Too short' }
 ```
 
 ## isValid handler
 
-`form.isValid` performs form validation with the given validation functions, rules object, or schema, but unlike
-`form.validate`, it does not set `form.errors` and just returns a boolean value indicating whether the form is valid:
+`form.isValid()` checks whether the form is valid without updating `form.errors`. Pass a field path to check a single field:
 
 ```tsx
 import { useForm } from '@mantine/form';
@@ -204,14 +202,13 @@ Another example is to validate an object's field combination:
 
 ## Async validation
 
-Validation rules can be async – return a `Promise` that resolves to an error message or `null`.
-When all rules are synchronous, `form.validate()`, `form.validateField()` and `form.isValid()` return
-their results directly (not wrapped in a `Promise`). When any rule is async, these methods return promises instead.
-TypeScript infers the correct return type based on your validation rules, so you get precise types without manual annotations.
+An async rule returns a promise that resolves to an error message or `null`.
+`form.validate()` and `form.isValid()` return promises if any rule they run returns a promise.
+With a rules object, `form.validateField(path)` and `form.isValid(path)` return synchronously for a synchronous field rule, even if another field is async.
+Use `await` to handle either result.
 
-Each rule receives an `AbortSignal` as the fourth argument. The signal is aborted when a newer validation
-supersedes the current one, which you can use to cancel in-flight HTTP requests and avoid race conditions.
-If an async rule throws, the error is converted to an error message with the `resolveValidationError` option.
+If an async rule throws, `resolveValidationError` converts the error to a message.
+Use the `AbortSignal` passed as the fourth argument to cancel requests when a newer validation supersedes the current one:
 
 <Demo data={FormDemos.asyncValidation} />
 

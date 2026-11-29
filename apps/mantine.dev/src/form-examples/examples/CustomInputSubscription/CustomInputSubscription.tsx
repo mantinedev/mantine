@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Component } from 'react';
 import { Badge, Button, Group, Stack } from '@mantine/core';
 import { FormErrors, useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
@@ -10,10 +10,16 @@ interface ReviewValues {
   comment: string;
 }
 
-function RenderCount() {
-  const renders = useRef(0);
-  renders.current += 1;
-  return <Badge>Form renders: {renders.current}</Badge>;
+class RenderCount extends Component {
+  state = { renders: 0 };
+
+  static getDerivedStateFromProps(_: unknown, state: { renders: number }) {
+    return { renders: state.renders + 1 };
+  }
+
+  render() {
+    return <Badge>Form renders: {this.state.renders}</Badge>;
+  }
 }
 
 export function CustomInputSubscription() {

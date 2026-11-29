@@ -121,11 +121,8 @@ component does not rerender when it changes. To render dirty or touched state, u
 
 ## form.getInputProps
 
-[form.getInputProps](/form/get-input-props/) returns the same props in both modes:
-`value` (or `checked`), `onChange`, `onFocus`, `onBlur` and `error`. In uncontrolled mode,
-all Mantine inputs are subscribed to their field and receive values written with
-`form.setFieldValue`, `form.setValues`, `form.reset` and list handlers without rerendering
-the form component. No `key` prop is required:
+[form.getInputProps](/form/get-input-props/) returns the same props in both modes.
+Mantine inputs receive values written by the form without remounting. No `key` prop is required:
 
 ```tsx
 import { Button, TextInput } from '@mantine/core';

@@ -681,7 +681,7 @@ import { useForm } from '@mantine/form';
 function Demo() {
   const form = useForm({
     initialValues: {
-      framewrok: 'react',
+      framework: 'React',
     },
   });
 
@@ -690,7 +690,7 @@ function Demo() {
       <NativeSelect
         label="Select framework"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        {...form.getInputProps('framewrok')}
+        {...form.getInputProps('framework')}
       />
 
       <Group mt="md">
@@ -704,7 +704,7 @@ function Demo() {
 function DemoNativeSelect() {
   const form = useForm({
     initialValues: {
-      framewrok: 'react',
+      framework: 'React',
     },
   });
 
@@ -713,7 +713,7 @@ function DemoNativeSelect() {
       <NativeSelect
         label="Select framework"
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        {...form.getInputProps('framewrok')}
+        {...form.getInputProps('framework')}
       />
 
       <Group mt="md">
@@ -1076,7 +1076,7 @@ import { useForm } from '@mantine/form';
 function Demo() {
   const form = useForm({
     initialValues: {
-      framewrok: 'react',
+      framework: 'React',
     },
   });
 
@@ -1085,7 +1085,7 @@ function Demo() {
       <Text size="sm" fw={500} mb={3}>Select framework</Text>
       <SegmentedControl
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        {...form.getInputProps('framewrok')}
+        {...form.getInputProps('framework')}
       />
 
       <Group mt="md">
@@ -1099,7 +1099,7 @@ function Demo() {
 function DemoSegmentedControl() {
   const form = useForm({
     initialValues: {
-      framewrok: 'react',
+      framework: 'React',
     },
   });
 
@@ -1110,7 +1110,7 @@ function DemoSegmentedControl() {
       </Text>
       <SegmentedControl
         data={['React', 'Angular', 'Svelte', 'Vue']}
-        {...form.getInputProps('framewrok')}
+        {...form.getInputProps('framework')}
       />
 
       <Group mt="md">

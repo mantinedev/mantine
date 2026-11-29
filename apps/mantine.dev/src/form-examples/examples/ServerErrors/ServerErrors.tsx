@@ -49,7 +49,8 @@ export function ServerErrors() {
   });
 
   const handleErrors = (errors: FormErrors) => {
-    form.focusInput(Object.keys(errors)[0]);
+    const path = Object.keys(errors)[0];
+    form.focusInput(path === 'root' ? 'email' : path);
   };
 
   const handleSubmit = async (values: SignUpValues) => {
@@ -74,6 +75,7 @@ export function ServerErrors() {
           label="Username"
           placeholder="your_username"
           withAsterisk
+          readOnly={form.submitting}
           {...form.getInputProps('username')}
         />
 
@@ -82,6 +84,7 @@ export function ServerErrors() {
           label="Email"
           placeholder="you@mantine.dev"
           withAsterisk
+          readOnly={form.submitting}
           {...form.getInputProps('email')}
         />
 
@@ -90,6 +93,7 @@ export function ServerErrors() {
           label="Password"
           placeholder="At least 8 characters"
           withAsterisk
+          readOnly={form.submitting}
           {...form.getInputProps('password')}
         />
 

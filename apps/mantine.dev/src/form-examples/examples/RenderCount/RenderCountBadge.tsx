@@ -1,17 +1,22 @@
-import { useRef } from 'react';
+import { Component } from 'react';
 import { Badge } from '@mantine/core';
 
 interface RenderCountBadgeProps {
   label: string;
 }
 
-export function RenderCountBadge({ label }: RenderCountBadgeProps) {
-  const renders = useRef(0);
-  renders.current += 1;
+export class RenderCountBadge extends Component<RenderCountBadgeProps> {
+  state = { renders: 0 };
 
-  return (
-    <Badge>
-      {label}: {renders.current}
-    </Badge>
-  );
+  static getDerivedStateFromProps(_: RenderCountBadgeProps, state: { renders: number }) {
+    return { renders: state.renders + 1 };
+  }
+
+  render() {
+    return (
+      <Badge>
+        {this.props.label}: {this.state.renders}
+      </Badge>
+    );
+  }
 }

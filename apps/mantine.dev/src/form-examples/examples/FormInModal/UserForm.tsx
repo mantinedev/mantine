@@ -43,6 +43,7 @@ export function UserForm({ user, isNew, onSave }: UserFormProps) {
           placeholder="John Doe"
           withAsterisk
           data-autofocus
+          readOnly={form.submitting}
           {...form.getInputProps('name')}
         />
 
@@ -50,6 +51,7 @@ export function UserForm({ user, isNew, onSave }: UserFormProps) {
           label="Email"
           placeholder="john@mantine.dev"
           withAsterisk
+          readOnly={form.submitting}
           {...form.getInputProps('email')}
         />
 
@@ -58,6 +60,7 @@ export function UserForm({ user, isNew, onSave }: UserFormProps) {
           placeholder="Pick role"
           withAsterisk
           data={['Admin', 'Editor', 'Viewer']}
+          disabled={form.submitting}
           {...form.getInputProps('role')}
         />
 

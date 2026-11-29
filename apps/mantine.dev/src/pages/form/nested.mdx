@@ -94,8 +94,8 @@ const form = useForm({
   },
 });
 
-await form.validate();
-form.errors; // -> { 'user.name': 'Name is too short', 'user.occupation': 'Occupation is too short' }
+const { errors } = await form.validate();
+// errors: { 'user.name': 'Name is too short', 'user.occupation': 'Occupation is too short' }
 ```
 
 ## Nested arrays
@@ -153,8 +153,8 @@ const form = useForm({
 await form.validateField('users.1.name');
 
 // Or validate with all other fields
-await form.validate();
-console.log(form.errors);
+const { errors } = await form.validate();
+console.log(errors);
 // {
 //  'users.0.age': 'User must be 18 or older',
 //  'users.1.name': 'Name should have at least 2 letters'

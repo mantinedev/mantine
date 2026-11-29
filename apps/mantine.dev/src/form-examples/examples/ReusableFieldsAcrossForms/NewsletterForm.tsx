@@ -1,9 +1,11 @@
+import { useRef } from 'react';
 import { Button, Group, Stack } from '@mantine/core';
 import { useField } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { EmailField, emailRule } from './EmailField';
 
 export function NewsletterForm() {
+  const emailRef = useRef<HTMLInputElement>(null);
   const email = useField({
     initialValue: '',
     validate: emailRule,
@@ -13,7 +15,9 @@ export function NewsletterForm() {
     event.preventDefault();
     const error = await email.validate();
 
-    if (!error) {
+    if (error) {
+      emailRef.current?.focus();
+    } else {
       notifications.show({
         title: 'Subscribed',
         message: `Weekly updates will be sent to ${email.getValue()}`,
@@ -25,7 +29,11 @@ export function NewsletterForm() {
   return (
     <form onSubmit={handleSubmit}>
       <Stack>
-        <EmailField field={email} description="One email per week, unsubscribe at any time" />
+        <EmailField
+          ref={emailRef}
+          field={email}
+          description="One email per week, unsubscribe at any time"
+        />
 
         <Group justify="flex-end">
           <Button size="md" type="submit">

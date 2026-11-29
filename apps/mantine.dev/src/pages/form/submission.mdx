@@ -9,8 +9,8 @@ export default Layout(MDX_DATA.formSubmission);
 `form.onSubmit` creates the `onSubmit` handler for the form element. It calls `event.preventDefault()`,
 validates the form and then calls one of two callbacks:
 
-- `handleSubmit` – called with form values when validation passes
-- `handleValidationFailure` – optional, called with validation errors when validation fails
+- `handleSubmit` – called with the values from the time of submission when validation passes
+- `handleValidationFailure` – optional, receives the validation errors from this submission
 
 ```tsx
 import { useForm } from '@mantine/form';
@@ -25,7 +25,7 @@ function Demo() {
           console.log(values); // form.getValues() at the moment of submit
         },
         (validationErrors, values, event) => {
-          console.log(validationErrors); // form.errors at the moment of submit
+          console.log(validationErrors);
         }
       )}
     />
@@ -49,19 +49,30 @@ Call `form.focusInput` with the first invalid field’s path. For a custom group
 
 <Demo data={FormDemos.submitting} />
 
-You can also set `form.submitting` manually with `form.setSubmitting`:
+For a manual save, call `form.setSubmitting` in the handler and read `form.submitting` during render:
 
 ```tsx
+import { Button } from '@mantine/core';
 import { useForm } from '@mantine/form';
 
-const form = useForm();
-form.submitting; // -> false
+function Demo({ saveDraft }: { saveDraft: (values: { title: string }) => Promise<void> }) {
+  const form = useForm({ initialValues: { title: '' } });
 
-form.setSubmitting(true);
-form.submitting; // -> true
+  async function handleSave() {
+    form.setSubmitting(true);
+    try {
+      await saveDraft(form.getValues());
+    } finally {
+      form.setSubmitting(false);
+    }
+  }
 
-form.setSubmitting(false);
-form.submitting; // -> false
+  return (
+    <Button loading={form.submitting} onClick={handleSave}>
+      Save draft
+    </Button>
+  );
+}
 ```
 
 ## Server errors
@@ -138,7 +149,10 @@ To type a submit handler declared outside of `form.onSubmit`, use the
 
 - `always` (default) - always call `event.preventDefault()`
 - `never` - never call `event.preventDefault()`
-- `validation-failed` - call `event.preventDefault()` only if validation failed
+- `validation-failed` - allow native submission only when validation passes synchronously
+
+If validation returns a promise, `validation-failed` prevents native submission before the browser navigates.
+Use `handleSubmit` to send the validated values.
 
 ```tsx
 import { useForm } from '@mantine/form';

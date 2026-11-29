@@ -192,7 +192,7 @@ see [Form errors](/form/errors/#formerrors-type).
 
 ## Validation return types
 
-`form.validate`, `form.validateField` and `form.isValid` return results directly with sync rules.
-With any async rule, they return a `Promise`.
+Validation returns a `Promise` when a rule that runs returns a promise. Checking one field can return a synchronous result even when another field has an async rule.
+Use `await` when either result is possible, for example with a conditional async rule.
 With [schemaResolver](/form/schema-validation/#sync-and-async-schemas), pass `{ sync: true }` to get
 sync return types.

@@ -98,6 +98,7 @@ export function FileUpload() {
           label="Album title"
           placeholder="Summer trip"
           withAsterisk
+          readOnly={form.submitting}
           {...form.getInputProps('title')}
         />
 

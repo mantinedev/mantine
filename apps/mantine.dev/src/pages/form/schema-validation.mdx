@@ -69,9 +69,8 @@ const form = useForm({
   validate: schemaResolver(schema, { sync: true }),
 });
 
-form.validate();
-form.errors;
-// -> {
+const { errors } = form.validate();
+// errors: {
 //  name: 'Name should have at least 2 letters',
 //  email: 'Invalid email',
 //  age: 'You must be at least 18 to create an account'
@@ -99,9 +98,8 @@ const form = useForm({
   validate: schemaResolver(nestedSchema, { sync: true }),
 });
 
-form.validate();
-form.errors;
-// -> {
+const { errors } = form.validate();
+// errors: {
 //  'nested.field': 'Field should have at least 2 letters',
 // }
 ```
@@ -127,9 +125,8 @@ const form = useForm({
   validate: schemaResolver(listSchema, { sync: true }),
 });
 
-form.validate();
-form.errors;
-// -> {
+const { errors } = form.validate();
+// errors: {
 //  'list.0.name': 'Name should have at least 2 letters',
 // }
 ```

@@ -6,7 +6,7 @@ export default Layout(MDX_DATA.formErrors);
 
 ## Errors object
 
-`form.errors` is an object of React nodes that contains validation errors:
+`form.errors` contains the errors for the current render. To read new errors in the handler that runs validation, use the result of `form.validate()`:
 
 ```tsx
 import { useForm } from '@mantine/form';
@@ -24,11 +24,8 @@ const form = useForm({
 // The errors object is empty by default
 form.errors; // -> {}
 
-// Errors will be filled when you call form.validate manually
-// or automatically with the form.onSubmit handler
-await form.validate();
-
-form.errors; // ->
+const { errors } = await form.validate();
+// errors:
 // {
 //   firstName: 'First name is too short',
 //   lastName: 'Last name is too short'
@@ -61,9 +58,6 @@ import { useForm } from '@mantine/form';
 
 const form = useForm();
 form.setErrors({ firstName: 'Too short', email: 'Invalid email' });
-
-form.errors;
-// -> { firstName: 'Too short', email: 'Invalid email' }
 ```
 
 ## setFieldError handler
@@ -78,8 +72,6 @@ const form = useForm({
 });
 
 form.setFieldError('email', 'Invalid email');
-
-form.errors; // -> { email: 'Invalid email' }
 ```
 
 ## clearErrors handler
@@ -94,8 +86,6 @@ const form = useForm({
 });
 
 form.clearErrors();
-
-form.errors; // -> {}
 ```
 
 ## clearFieldError handler
@@ -109,8 +99,6 @@ const form = useForm({
   initialErrors: { name: 'Too short', email: 'Invalid email' },
 });
 form.clearFieldError('name');
-
-form.errors; // -> { email: 'Invalid email' }
 ```
 
 ## Errors as React node
