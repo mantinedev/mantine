@@ -1,6 +1,7 @@
-import { getBreakpointValue, keys, MantineTheme, rem } from '../../../../core';
+import { keys, MantineTheme, rem } from '../../../../core';
 import type { AppShellProps } from '../../AppShell';
 import { getBaseSize } from '../get-base-size/get-base-size';
+import { getMobileMaxBreakpoint } from '../get-mobile-max-breakpoint/get-mobile-max-breakpoint';
 import { getResizedValue } from '../get-resized-value/get-resized-value';
 import type { CSSVariables, MediaQueryVariables } from '../get-variables/get-variables';
 import { isPrimitiveSize } from '../is-primitive-size/is-primitive-size';
@@ -32,16 +33,17 @@ export function assignAsideVariables({
   const collapsedAsideTransformRtl = 'translateX(calc(var(--app-shell-aside-width) * -1))';
 
   if (aside?.breakpoint !== undefined && !aside?.collapsed?.mobile) {
-    maxMediaStyles[aside?.breakpoint] = maxMediaStyles[aside?.breakpoint] || {};
+    const breakpointValue = getMobileMaxBreakpoint(aside.breakpoint, theme.breakpoints);
+    maxMediaStyles[breakpointValue] = maxMediaStyles[breakpointValue] || {};
     if (mode === 'fixed') {
-      maxMediaStyles[aside?.breakpoint]['--app-shell-aside-width'] = '100%';
-      maxMediaStyles[aside?.breakpoint]['--app-shell-aside-offset'] = '0px';
+      maxMediaStyles[breakpointValue]['--app-shell-aside-width'] = '100%';
+      maxMediaStyles[breakpointValue]['--app-shell-aside-offset'] = '0px';
     } else {
-      maxMediaStyles[aside?.breakpoint]['--app-shell-aside-width'] = '0px';
-      maxMediaStyles[aside?.breakpoint]['--app-shell-aside-offset'] = '0px';
+      maxMediaStyles[breakpointValue]['--app-shell-aside-width'] = '0px';
+      maxMediaStyles[breakpointValue]['--app-shell-aside-offset'] = '0px';
     }
     if (resizable) {
-      maxMediaStyles[aside.breakpoint]['--app-shell-aside-resize-handle-display'] = 'none';
+      maxMediaStyles[breakpointValue]['--app-shell-aside-resize-handle-display'] = 'none';
     }
   }
 
@@ -100,7 +102,7 @@ export function assignAsideVariables({
   }
 
   if (aside?.collapsed?.mobile) {
-    const breakpointValue = getBreakpointValue(aside!.breakpoint, theme.breakpoints) - 0.1;
+    const breakpointValue = getMobileMaxBreakpoint(aside.breakpoint, theme.breakpoints);
     maxMediaStyles[breakpointValue] = maxMediaStyles[breakpointValue] || {};
     if (mode === 'fixed') {
       maxMediaStyles[breakpointValue]['--app-shell-aside-width'] = '100%';

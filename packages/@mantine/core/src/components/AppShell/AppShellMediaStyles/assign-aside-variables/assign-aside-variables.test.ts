@@ -4,6 +4,8 @@ import { getResizedValue } from '../get-resized-value/get-resized-value';
 import type { CSSVariables, MediaQueryVariables } from '../get-variables/get-variables';
 import { assignAsideVariables } from './assign-aside-variables';
 
+const mobileMax = (px(DEFAULT_THEME.breakpoints.sm) as number) - 0.1;
+
 function getTestObject(aside: AppShellProps['aside'], mode: 'fixed' | 'static' = 'fixed') {
   const baseStyles = {};
   const minMediaStyles = {};
@@ -66,9 +68,9 @@ describe('@mantine/core/AppShell/assign-aside-variables', () => {
   });
 
   describe('assigns correct max media styles', () => {
-    it('sets correct breakpoint variables', () => {
+    it('applies mobile width only below the desktop breakpoint', () => {
       expect(getTestObject({ width: 100, breakpoint: 'sm' }).maxMediaStyles).toStrictEqual({
-        sm: {
+        [mobileMax]: {
           '--app-shell-aside-offset': '0px',
           '--app-shell-aside-width': '100%',
         },
@@ -79,7 +81,7 @@ describe('@mantine/core/AppShell/assign-aside-variables', () => {
       expect(
         getTestObject({ width: 100, breakpoint: 'sm', collapsed: { mobile: true } }).maxMediaStyles
       ).toStrictEqual({
-        [(px(DEFAULT_THEME.breakpoints.sm) as number) - 0.1]: {
+        [mobileMax]: {
           '--app-shell-aside-offset': '0px',
           '--app-shell-aside-width': '100%',
           '--app-shell-aside-transform-rtl': 'translateX(calc(var(--app-shell-aside-width) * -1))',
@@ -160,7 +162,7 @@ describe('@mantine/core/AppShell/assign-aside-variables resize', () => {
   it('keeps the mobile full width rule and hides the handle below the breakpoint', () => {
     const { maxMediaStyles } = getResizedTestObject({ width: 300, breakpoint: 'sm' }, 420);
 
-    expect(maxMediaStyles.sm).toMatchObject({
+    expect(maxMediaStyles[mobileMax]).toMatchObject({
       '--app-shell-aside-width': '100%',
       '--app-shell-aside-resize-handle-display': 'none',
     });
@@ -184,7 +186,7 @@ describe('@mantine/core/AppShell/assign-aside-variables resize', () => {
       false
     );
 
-    expect(maxMediaStyles.sm?.['--app-shell-aside-resize-handle-display']).toBeUndefined();
+    expect(maxMediaStyles[mobileMax]).not.toHaveProperty('--app-shell-aside-resize-handle-display');
   });
 
   it('applies the resized size in static mode', () => {

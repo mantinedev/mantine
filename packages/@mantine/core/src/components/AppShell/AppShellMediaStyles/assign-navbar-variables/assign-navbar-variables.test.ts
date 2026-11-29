@@ -4,6 +4,8 @@ import { getResizedValue } from '../get-resized-value/get-resized-value';
 import type { CSSVariables, MediaQueryVariables } from '../get-variables/get-variables';
 import { assignNavbarVariables } from './assign-navbar-variables';
 
+const mobileMax = (px(DEFAULT_THEME.breakpoints.sm) as number) - 0.1;
+
 function getTestObject(navbar: AppShellProps['navbar'], mode: 'fixed' | 'static' = 'fixed') {
   const baseStyles = {};
   const minMediaStyles = {};
@@ -66,9 +68,9 @@ describe('@mantine/core/AppShell/assign-navbar-variables', () => {
   });
 
   describe('assigns correct max media styles', () => {
-    it('sets correct breakpoint variables', () => {
+    it('applies mobile width only below the desktop breakpoint', () => {
       expect(getTestObject({ width: 100, breakpoint: 'sm' }).maxMediaStyles).toStrictEqual({
-        sm: {
+        [mobileMax]: {
           '--app-shell-navbar-offset': '0px',
           '--app-shell-navbar-width': '100%',
         },
@@ -79,7 +81,7 @@ describe('@mantine/core/AppShell/assign-navbar-variables', () => {
       expect(
         getTestObject({ width: 100, breakpoint: 'sm', collapsed: { mobile: true } }).maxMediaStyles
       ).toStrictEqual({
-        [(px(DEFAULT_THEME.breakpoints.sm) as number) - 0.1]: {
+        [mobileMax]: {
           '--app-shell-navbar-offset': '0px',
           '--app-shell-navbar-width': '100%',
           '--app-shell-navbar-transform': 'translateX(calc(var(--app-shell-navbar-width) * -1))',
@@ -158,7 +160,7 @@ describe('@mantine/core/AppShell/assign-navbar-variables resize', () => {
   it('keeps the mobile full width rule and hides the handle below the breakpoint', () => {
     const { maxMediaStyles } = getResizedTestObject({ width: 300, breakpoint: 'sm' }, 420);
 
-    expect(maxMediaStyles.sm).toMatchObject({
+    expect(maxMediaStyles[mobileMax]).toMatchObject({
       '--app-shell-navbar-width': '100%',
       '--app-shell-navbar-resize-handle-display': 'none',
     });
@@ -182,7 +184,9 @@ describe('@mantine/core/AppShell/assign-navbar-variables resize', () => {
       false
     );
 
-    expect(maxMediaStyles.sm?.['--app-shell-navbar-resize-handle-display']).toBeUndefined();
+    expect(maxMediaStyles[mobileMax]).not.toHaveProperty(
+      '--app-shell-navbar-resize-handle-display'
+    );
   });
 
   it('applies the resized size in static mode', () => {
