@@ -8,7 +8,7 @@ export default Layout(MDX_DATA.PillsInput);
 
 `PillsInput` is a utility component that can be used to create custom tag inputs, multi-selects, and
 other similar components. By itself it does not include any logic; it only renders given children.
-Usually, `PillsInput` is used in combination with the [Pill](/core/pill) component.
+Use [Pill.Group](/core/pill) to lay out pills alongside `PillsInput.Field`. Set `wrap={false}` on the group to keep them on one line:
 
 <Demo data={PillsInputDemos.usage} />
 

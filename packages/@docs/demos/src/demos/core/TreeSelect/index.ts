@@ -10,6 +10,7 @@ export { checkedStrategy } from './TreeSelect.demo.checkedStrategy';
 export { withLines } from './TreeSelect.demo.withLines';
 export { nothingFound } from './TreeSelect.demo.nothingFound';
 export { maxValues } from './TreeSelect.demo.maxValues';
+export { wrapPills } from './TreeSelect.demo.wrapPills';
 export { renderNode } from './TreeSelect.demo.renderNode';
 export { renderNodeExpand } from './TreeSelect.demo.renderNodeExpand';
 export { renderPill } from './TreeSelect.demo.renderPill';

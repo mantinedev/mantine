@@ -10,7 +10,7 @@ function Demo() {
       label="Press Enter to submit a tag"
       placeholder="Enter tag"
       defaultValue={['React', 'Angular', 'Vue', 'Svelte']}
-      maxDisplayedValues={2}
+      maxDisplayedValues={3}
       wrapPills={false}
     />
   );
@@ -23,7 +23,7 @@ function Demo() {
       label="Press Enter to submit a tag"
       placeholder="Enter tag"
       defaultValue={['React', 'Angular', 'Vue', 'Svelte']}
-      maxDisplayedValues={2}
+      maxDisplayedValues={3}
       wrapPills={false}
     />
   );
@@ -33,6 +33,6 @@ export const wrapPills: MantineDemo = {
   type: 'code',
   component: Demo,
   code,
-  maxWidth: 240,
+  maxWidth: 340,
   centered: true,
 };

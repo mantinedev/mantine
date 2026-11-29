@@ -124,9 +124,15 @@ Set `checkStrictly` to disable parent-child cascade in checkbox mode, each node 
 
 ## Max values
 
-Set `maxValues` prop to limit the number of selected values in multiple and checkbox modes:
+Set `maxValues` to limit the selection in multiple and checkbox modes. Options that would exceed the limit are disabled:
 
 <Demo data={TreeSelectDemos.maxValues} />
+
+## Pills on one line
+
+Set `wrapPills={false}` to keep selected values on one line. Use `maxDisplayedValues` to group the remaining values into a `+N more` pill:
+
+<Demo data={TreeSelectDemos.wrapPills} />
 
 ## renderNode
 

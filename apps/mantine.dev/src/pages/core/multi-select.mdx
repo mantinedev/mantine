@@ -71,8 +71,7 @@ To remove the check icon, set `withCheckIcon={false}`. To align unchecked labels
 
 ## Max selected values
 
-You can limit the number of selected values with the `maxValues` prop. This will not allow adding more values
-once the limit is reached.
+Set `maxValues` to limit the number of selected values. At the limit, unselected options are disabled until you deselect a value:
 
 <Demo data={MultiSelectDemos.maxValues} />
 
@@ -417,7 +416,3 @@ function Demo() {
   );
 }
 ```
-
-## Backspace key
-
-When the search input is empty and the user presses the `Backspace` key, the last selected item is removed. This behavior is built-in and cannot be disabled.

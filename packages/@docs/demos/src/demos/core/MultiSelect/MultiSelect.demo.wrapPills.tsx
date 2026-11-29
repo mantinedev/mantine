@@ -11,7 +11,7 @@ function Demo() {
       placeholder="Pick values"
       data={['React', 'Angular', 'Vue', 'Svelte', 'Solid', 'Preact']}
       defaultValue={['React', 'Angular', 'Vue', 'Svelte']}
-      maxDisplayedValues={2}
+      maxDisplayedValues={3}
       wrapPills={false}
     />
   );
@@ -25,7 +25,7 @@ function Demo() {
       placeholder="Pick values"
       data={['React', 'Angular', 'Vue', 'Svelte', 'Solid', 'Preact']}
       defaultValue={['React', 'Angular', 'Vue', 'Svelte']}
-      maxDisplayedValues={2}
+      maxDisplayedValues={3}
       wrapPills={false}
     />
   );
@@ -35,6 +35,6 @@ export const wrapPills: MantineDemo = {
   type: 'code',
   component: Demo,
   code,
-  maxWidth: 240,
+  maxWidth: 340,
   centered: true,
 };

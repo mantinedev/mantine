@@ -68,6 +68,11 @@ export const Demo_renderNode = {
   render: renderDemo(demos.renderNode),
 };
 
+export const Demo_wrapPills = {
+  name: '⭐ Demo: wrapPills',
+  render: renderDemo(demos.wrapPills),
+};
+
 export const Demo_renderNodeExpand = {
   name: '⭐ Demo: renderNodeExpand',
   render: renderDemo(demos.renderNodeExpand),

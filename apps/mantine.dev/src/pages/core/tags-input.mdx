@@ -50,8 +50,7 @@ function Demo() {
 
 ## Max selected values
 
-You can limit the number of selected values with the `maxTags` prop. This will not allow adding more values
-once the limit is reached.
+Set `maxTags` to limit the number of tags. At the limit, suggestions are disabled and you must remove a tag before adding another:
 
 <Demo data={TagsInputDemos.maxTags} />
 
@@ -107,26 +106,11 @@ Example of splitting by `,`, `|` and space:
 
 ## Building on TagsInput with useTagsInput
 
-`TagsInput` component supports the [store pattern](/guides/controllers#stores). Use the `useTagsInput` hook to build your own component on top of `TagsInput`.
+Use `useTagsInput` to build on `TagsInput` with a [store](/guides/controllers#stores).
 
-`useTagsInput` also accepts `isValidTag` and `onInvalidTag` options. `isValidTag` is called for every
-tag the user submits – with Enter, a split character, paste, blur or an option from the dropdown.
-A rejected tag is not added and `onInvalidTag` is called with it. Typed text that was rejected stays in
-the input so the user can correct it. The example below builds an `EmailsInput` that accepts only valid emails:
+Use `store.addTag()` to add a tag with the same validation as user input. Set `isValidTag` to reject invalid tags and `onInvalidTag` to show an error:
 
 <Demo data={TagsInputDemos.validation} />
-
-The store exposes the following actions and queries:
-
-- `getValue()` / `setValue(value)` – current tags and their setter. `setValue` does not check
-  `maxTags`, duplicates or `isValidTag`
-- `getSearch()` / `setSearch(search)` – current search text and its setter
-- `addTag(tag)` – add a tag with the same checks as user input, returns `true` when the tag was added
-
-The TagsInput store is also a [Combobox store](/core/combobox#usecombobox-hook): `TagsInput` passes it
-to the underlying `Combobox`, so it includes every `useCombobox` action and query as well – for example,
-`openDropdown()`, `closeDropdown()`, `isDropdownOpened()` and `selectFirstOption()`.
-A `store` passed in `comboboxProps` is always ignored, pass the store to the `store` prop instead.
 
 ## With suggestions
 
