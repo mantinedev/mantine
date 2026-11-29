@@ -1,4 +1,3 @@
-import { Code } from '@mantine/core';
 import {
   BlockquoteDemos,
   ColorPickerDemos,
@@ -35,9 +34,7 @@ Review these changes whether you migrate by hand or with a coding agent. For eac
 
 ### New OKLCH default palettes
 
-Default colors were regenerated in the OKLCH color space. Color names and the number of shades
-are the same, color values are different. Review custom colors that were picked to match the
-old defaults. If you cannot migrate now, use the [v9 opt-out](#v9-opt-out).
+Existing palettes keep their names and ten shades, but the color values have changed. Review custom colors that were picked to match the old defaults. To keep the previous palettes, use the [v9 opt-out](#v9-opt-out).
 
 The default dark `primaryShade` is now `7` instead of `8`. To keep the 9.x shade, set
 `primaryShade: { light: 6, dark: 8 }` in the theme.
@@ -45,6 +42,8 @@ The default dark `primaryShade` is now `7` instead of `8`. To keep the 9.x shade
 If your code reads a default palette shade such as `--mantine-color-blue-6`, do not assume it is hex. Convert the color before passing it to an API that requires hex.
 
 ### autoContrast is enabled by default
+
+If you already enabled `autoContrast`, set `luminanceThreshold: 0.3` to keep the 9.x cutoff for choosing black text. The new default is `0.2`.
 
 Check filled components with light backgrounds: their text may now be black instead of white.
 To restore the 9.x behavior, disable [autoContrast](/theming/theme-object/#autocontrast) in your theme:
@@ -182,6 +181,10 @@ or in `DatesProvider` settings to change the label, and `submitButtonProps` to c
 
 ### Other layout changes
 
+- Set `theme.cursorType` to `'default'` if controls such as checkboxes should keep the arrow cursor. They now use a pointer.
+- Set `withStackTransform={false}` on `Modal.Stack` or `Drawer.Stack` to keep only the top dialog visible.
+- To keep the previous active highlight and font size in `TableOfContents`, set `variant="filled"` and `size="md"`.
+- If a `Badge` needs a `leftSection`, choose a variant other than `dot`. The dot now takes its place.
 - `Grid.Col` without `span` spans all `columns` of the grid instead of 12. Set `span={12}` to keep the old width in grids with a custom `columns` value.
 - `DataList` `labelWidth` sets a fixed width of the label column instead of its minimum width, so long labels wrap. If your labels now wrap, increase `labelWidth`.
 
@@ -263,6 +266,8 @@ demo. To restore the previous behavior, set `events={{ hover: true, focus: false
 To keep the 9.x default instead, set `mode: 'controlled'` on the form or standalone field:
 
 ```tsx
+import { useField, useForm } from '@mantine/form';
+
 const form = useForm({ mode: 'controlled', initialValues: { name: '' } });
 const field = useField({ mode: 'controlled', initialValue: '' });
 ```
@@ -287,8 +292,7 @@ import { MaskInput } from '@mantine/core';
 
 ### v9 opt-out
 
-If your application cannot be migrated now, restore 9.x colors with `v9Theme` and
-`v9CssVariablesResolver`. Both will be removed in 11.0:
+To keep the 9.x palettes and primary shades, use `v9Theme` with `v9CssVariablesResolver`. This preset disables automatic contrast; component redesigns and behavior changes still apply. Both exports are scheduled for removal in 11.0:
 
 ```tsx
 import {
@@ -315,10 +319,7 @@ Apply each matching change, then run the type checker and tests. Report any beha
 
 ### Stepper.Step step, state, allowStepClick and onClick props
 
-Remove `step`, `state`, `allowStepClick` and `onClick` props from `Stepper.Step` elements.
-`Stepper` ignored them in 9.x and applies them in 10.x, so a step with `step={5}` displays 6
-as its icon and ignores the `active` prop. Keep them only on steps that intentionally do not
-follow the `active` prop of `Stepper`.
+Remove explicit step numbers and states if the steps should follow their position and the parent’s `active` prop. In 9.x the parent overwrote these props. Also check step-level click handlers and `allowStepClick`: they now take effect.
 
 ```tsx
 // 9.x
@@ -364,8 +365,7 @@ useEffect(() => {
 
 ### Tree store prop
 
-Rename the `tree` prop of `Tree` to `store`, the `tree` field of the `renderNode` payload to
-`store`, and the `TreeController` type to `TreeStore`:
+Rename the `tree` prop on `Tree` and `FlatTreeNode` to `store`. Make the same change in `renderNode` callbacks. The public `UseTreeReturnType` still works:
 
 ```tsx
 // 9.x
@@ -494,22 +494,9 @@ Set `reuseTargetNode={false}` on a `Portal` that needs its own `className`, `sty
 
 ### ModalBase components removed
 
-Replace `ModalBase*` components with [Modal](/core/modal#compound-components) or `Drawer`
-compound components:
+Replace `ModalBase` and its parts with [Modal](/core/modal#compound-components) or `Drawer` compound components. Remove `scrollAreaComponent={NativeScrollArea}`; content renders without a scroll wrapper by default.
 
-<DataTable
-  head={['9.x', '10.x']}
-  data={[
-    [<Code>ModalBase</Code>, <><Code>Modal.Root</Code> or <Code>Drawer.Root</Code></>],
-    [<Code>ModalBaseOverlay</Code>, <><Code>Modal.Overlay</Code> or <Code>Drawer.Overlay</Code></>],
-    [<Code>ModalBaseContent</Code>, <><Code>Modal.Content</Code> or <Code>Drawer.Content</Code></>],
-    [<Code>ModalBaseHeader</Code>, <><Code>Modal.Header</Code> or <Code>Drawer.Header</Code></>],
-    [<Code>ModalBaseTitle</Code>, <><Code>Modal.Title</Code> or <Code>Drawer.Title</Code></>],
-    [<Code>ModalBaseCloseButton</Code>, <><Code>Modal.CloseButton</Code> or <Code>Drawer.CloseButton</Code></>],
-    [<Code>ModalBaseBody</Code>, <><Code>Modal.Body</Code> or <Code>Drawer.Body</Code></>],
-    [<Code>{'scrollAreaComponent={NativeScrollArea}'}</Code>, 'Remove the prop, content is rendered without a scroll wrapper by default'],
-  ]}
-/>
+For body, header, title and close button props, import the type from the component you use. For example, replace `ModalBaseHeaderProps` with `ModalHeaderProps` or `DrawerHeaderProps`:
 
 ```tsx
 // 9.x
@@ -607,7 +594,7 @@ and `onChange` receives a string instead of an event. Replace `event.currentTarg
 in `onChange` handlers with the string argument. Masked strings are no longer parsed: `value`,
 `defaultValue` and use-form values (`initialValues`, `form.setFieldValue`, `form.reset`) must be
 raw. Convert stored masked values with `unformatMask`. `useMask` `setValue` accepts a raw value
-as well. Use `onChangeRaw` to read the masked value.
+as well. The second argument of `onChangeRaw` contains the masked value.
 
 ```tsx
 // 9.x
@@ -709,6 +696,30 @@ const theme = createTheme({
 });
 ```
 
+### Calendar level and list exports
+
+Use `QuarterPicker` for `QuarterLevel` and `QuarterLevelGroup`. Use `Calendar` for month, year and decade levels. Set `numberOfColumns` for a group. For selectable lists of months, quarters or years, use the corresponding picker.
+
+For example, replace `MonthLevel` with a calendar limited to the month view:
+
+```tsx
+import { Calendar } from '@mantine/dates';
+
+// 9.x: <MonthLevel month="2026-05-01" />
+export const month = <Calendar date="2026-05-01" maxLevel="month" />;
+```
+
+Replace props, factory and Styles API types imported for the removed components with types from the replacement.
+
+### DateTimePicker type
+
+Narrow `type` in wrappers around `DateTimePicker` or `InlineDateTimePicker`. The 9.x declarations accepted `multiple`, but the components only implement single values and ranges:
+
+```tsx
+// 9.x: type PickerMode = DatePickerType;
+type PickerMode = 'default' | 'range';
+```
+
 ### Picker inputs popoverProps.opened
 
 `popoverProps.opened` on picker inputs and `DateTimePicker` requires `popoverProps.onChange`.
@@ -763,6 +774,38 @@ const value = useMatches({ base: 'a', sm: 'b' }, { getInitialValueInEffect: fals
 
 // 10.x
 const value = useMatches({ base: 'a', sm: 'b' });
+```
+
+### Generated color formats
+
+Use `generateColorFormats` from `@mantine/colors-generator` if you need hex strings. `generateColors` now returns OKLCH strings, and `generateColorsMap` returns shades as strings instead of `chroma-js` objects:
+
+```tsx
+import { generateColorFormats } from '@mantine/colors-generator';
+
+const brand = '#228be6';
+// 9.x: const hex = generateColorsMap(brand).colors.map((shade) => shade.hex());
+const hex = generateColorFormats(brand).formats.hex;
+```
+
+### Clipboard values
+
+Convert arbitrary values to text before copying them. Strings, numbers and booleans still work directly:
+
+```tsx
+import { useClipboard } from '@mantine/hooks';
+
+function CopySettingsLink() {
+  const clipboard = useClipboard();
+
+  function copyLink() {
+    const url = new URL('/settings', location.origin);
+    // 9.x: clipboard.copy(url)
+    clipboard.copy(url.href);
+  }
+
+  return <button onClick={copyLink}>Copy link</button>;
+}
 ```
 
 ### useScroller dragHandlers
@@ -849,17 +892,11 @@ for example a `randomId()`, not the field path. `useField` no longer returns `ke
 
 ### Form values read during render
 
-In uncontrolled mode, typing in a subscribed input does not rerender the form. To display live values, dirty state or touched state, use the matching hook during render. In event handlers, read current values with `form.getValues()`:
+In uncontrolled mode, typing in a subscribed input does not rerender the form. In event handlers, read current values with `form.getValues()`. During render, subscribe to the state you display:
 
-<DataTable
-  head={['9.x', '10.x']}
-  data={[
-    [<Code>form.values.path</Code>, <Code>form.useWatchValue('path')</Code>],
-    [<Code>form.getValues().path</Code>, <Code>form.useWatchValue('path')</Code>],
-    [<Code>form.isDirty()</Code>, <Code>form.useDirty()</Code>],
-    [<Code>form.isTouched()</Code>, <Code>form.useTouched()</Code>],
-  ]}
-/>
+- Replace `form.values.name` or `form.getValues().name` with `form.useWatchValue('name')`.
+- Replace `form.isDirty()` with `form.useDirty()`.
+- Replace `form.isTouched()` with `form.useTouched()`.
 
 ```tsx
 // 9.x

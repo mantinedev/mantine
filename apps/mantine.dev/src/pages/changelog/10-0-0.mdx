@@ -90,7 +90,7 @@ Adjust colors, fonts, spacing and shadows, then copy the theme code or a prompt 
 
 ## Colors changes
 
-The default palettes now use `oklch()`, with similar brightness at the same shade index across hues. The default dark `primaryShade` changes from `8` to `7`. If you parse color variables, see the [migration guide](/guides/9x-to-10x#new-oklch-default-palettes).
+The default palettes now use `oklch()`. Bright hues like yellow stay lighter than blue at the same shade index. The default dark `primaryShade` changes from `8` to `7`. If you parse color variables, see the [migration guide](/guides/9x-to-10x#new-oklch-default-palettes).
 
 Try a warm or cold neutral palette, then mix in your primary color. These controls also update the docs theme, just like the palette button in the header:
 
@@ -338,7 +338,7 @@ New `size` prop controls font size and spacing:
 
 ## TableOfContents rail variant
 
-[TableOfContents](/core/table-of-contents) now marks the active heading with a bar instead of a filled background. The default size changes from `md` to `sm`. Set `variant="filled"` and `size="md"` if you prefer the previous defaults:
+[TableOfContents](/core/table-of-contents) now marks the active heading with a bar over a neutral background. Set `variant="filled"` and `size="md"` to keep the previous highlight and font size:
 
 <Demo data={TableOfContentsDemos.usage} />
 
@@ -453,10 +453,11 @@ Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-prese
 - Override `--mantine-color-track` to change the track color of sliders, switches and progress bars together.
 - Set `max` on [Avatar.Group](/core/avatar) to limit how many avatars it displays. A `+N` counter shows how many are hidden.
 - [Badge](/core/badge) with `variant="dot"` no longer renders `leftSection`.
+- Controls such as checkboxes now use a pointer cursor. Set `theme.cursorType` to `'default'` to keep the arrow cursor.
 
 **Inputs and dates**
 
-- Pass an upload percentage to `Dropzone` with `progress` to show [upload progress](/x/dropzone#upload-progress) and stop accepting files until the upload finishes.
+- Pass `progress` to `Dropzone` to show [upload progress](/x/dropzone#upload-progress). Clear the prop when the upload finishes to accept files again.
 - [Textarea](/core/textarea#bottom-section) `bottomSection` no longer blocks clicks: a click on it focuses the textarea. Set `bottomSectionPointerEvents="all"` for interactive content.
 - [NumberInput](/core/number-input#controls-position) now supports `controlsPosition="sides"` to display the decrement button on the left and the increment button on the right.
 - [MultiSelect](/core/multi-select#max-displayed-values) and [TagsInput](/core/tags-input#max-displayed-values) now support `maxDisplayedValues` prop, and `wrapPills={false}` keeps their pills on one line.
