@@ -63,6 +63,11 @@ export const Demo_keyboardStepping = {
   render: renderDemo(demos.keyboardStepping),
 };
 
+export const Demo_selectAllOnFocus = {
+  name: '⭐ Demo: selectAllOnFocus',
+  render: renderDemo(demos.selectAllOnFocus),
+};
+
 export const Demo_strictClamp = {
   name: '⭐ Demo: strictClamp',
   render: renderDemo(demos.strictClamp),

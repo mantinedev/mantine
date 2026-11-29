@@ -129,16 +129,9 @@ function Demo() {
 
 ## Select all on focus
 
-Set `selectAllOnFocus` to automatically select the entire input value when the field receives focus.
-This is useful when you expect users to replace the value rather than edit it:
+Set `selectAllOnFocus` to select the entire value when the input receives focus:
 
-```tsx
-import { NumberInput } from '@mantine/core';
-
-function Demo() {
-  return <NumberInput selectAllOnFocus defaultValue={100} />;
-}
-```
+<Demo data={NumberInputDemos.selectAllOnFocus} />
 
 ## Prefix and suffix
 

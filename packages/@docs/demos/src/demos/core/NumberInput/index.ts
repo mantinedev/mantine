@@ -9,6 +9,7 @@ export { fixedDecimalScale } from './NumberInput.demo.fixedDecimalScale';
 export { prefixSuffix } from './NumberInput.demo.prefixSuffix';
 export { minMax } from './NumberInput.demo.minMax';
 export { keyboardStepping } from './NumberInput.demo.keyboardStepping';
+export { selectAllOnFocus } from './NumberInput.demo.selectAllOnFocus';
 export { strictClamp } from './NumberInput.demo.strictClamp';
 export { usage } from './NumberInput.demo.usage';
 export { error } from './NumberInput.demo.error';
