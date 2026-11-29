@@ -18,10 +18,10 @@ import {
   useInputProps,
   useStyles,
 } from '@mantine/core';
-import { useDidUpdate } from '@mantine/hooks';
+import { useDidUpdate, useFormField } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
 import { CalendarLevel, DateStringValue, DateValue } from '../../types';
-import { toDateString } from '../../utils';
+import { toDateString, toDateTimeString } from '../../utils';
 import {
   Calendar,
   CalendarBaseProps,
@@ -216,7 +216,7 @@ export const DateInput = factory<DateInputFactory>((_props) => {
   const _dateParser = dateParser || defaultDateParser;
   const _allowDeselect = allowDeselect !== undefined ? allowDeselect : clearable;
 
-  const formatValue = (val: DateStringValue) => {
+  const formatValue = (val: DateStringValue | null | undefined) => {
     if (!val) {
       return '';
     }
@@ -267,7 +267,15 @@ export const DateInput = factory<DateInputFactory>((_props) => {
 
   const [inputValue, setInputValue] = useState(formatValue(_value));
 
-  useEffect(() => {
+  useFormField<DateValue | undefined>(onChange, {
+    subscribe: false,
+    onExternalWrite: (external) => {
+      const dateValue = external === undefined ? defaultValue : external;
+      setInputValue(formatValue(withTime ? toDateTimeString(dateValue) : toDateString(dateValue)));
+    },
+  });
+
+  useDidUpdate(() => {
     setInputValue(formatValue(_value));
   }, [ctx.getLocale(locale)]);
 

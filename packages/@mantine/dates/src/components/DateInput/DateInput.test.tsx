@@ -514,6 +514,26 @@ describe('@mantine/dates/DateInput', () => {
     expect(getInput(container)).toHaveFocus();
   });
 
+  it.each(['set', 'reset'])('replaces focused partial text on a form %s', async (operation) => {
+    let form!: UseFormReturnType<{ date: string | null }>;
+    function Wrapper() {
+      form = useForm({ initialValues: { date: null as string | null } });
+      return <DateInput {...defaultProps} {...form.getInputProps('date')} fixOnBlur={false} />;
+    }
+    const { container } = render(<Wrapper />);
+    await userEvent.type(getInput(container), 'partial');
+    expectValue(container, 'partial');
+    expect(form.getValues().date).toBeNull();
+    if (operation === 'set') {
+      act(() => form.setFieldValue('date', '2024-03-10'));
+      expectValue(container, 'March 10, 2024');
+    } else {
+      act(() => form.reset());
+      expectValue(container, '');
+    }
+    expect(getInput(container)).toHaveFocus();
+  });
+
   describe('calendar month follows the resolved value', () => {
     const getLevelControl = () => screen.getByRole('button', { name: 'level-control' });
 

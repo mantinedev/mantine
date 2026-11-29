@@ -1,5 +1,6 @@
 import { createRef, useState } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react';
+import { useForm, UseFormReturnType } from '@mantine/form';
 import {
   inputDefaultProps,
   inputStylesApiSelectors,
@@ -726,6 +727,25 @@ describe('@mantine/core/NumberInput', () => {
       }),
       expect.anything()
     );
+  });
+
+  it('uses the numeric type written by the form without a host update', () => {
+    let form!: UseFormReturnType<{ amount: string | number | bigint }>;
+    function Wrapper() {
+      form = useForm({ initialValues: { amount: '' as string | number | bigint } });
+      return <NumberInput {...form.getInputProps('amount')} />;
+    }
+    render(<Wrapper />);
+    act(() => form.setFieldValue('amount', BigInt(42), { forceUpdate: false }));
+    expectValue('42');
+    fireEvent.change(getInput(), { target: { value: '43' } });
+    expect(form.getValues().amount).toBe(BigInt(43));
+    fireEvent.change(getInput(), { target: { value: '' } });
+    fireEvent.keyDown(getInput(), { key: 'ArrowUp' });
+    expect(form.getValues().amount).toBe(BigInt(0));
+    act(() => form.setFieldValue('amount', 42, { forceUpdate: false }));
+    fireEvent.change(getInput(), { target: { value: '43' } });
+    expect(form.getValues().amount).toBe(43);
   });
 
   it('renders bigint values and preserves formatting options', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useInsertionEffect, useRef, useSyncExternalStore } from 'react';
 
 const FORM_FIELD = Symbol.for('mantine-form-field');
 
@@ -75,23 +75,28 @@ export function useFormField<Value = any>(
   const boundFieldRef = useRef(field);
   const hasExternalWrite = typeof onExternalWrite === 'function';
 
-  useEffect(() => {
+  useInsertionEffect(() => {
     onExternalWriteRef.current = onExternalWrite;
   });
+
+  useInsertionEffect(() => {
+    if (!field || !hasExternalWrite) {
+      return undefined;
+    }
+
+    return field.subscribeExternalWrite((external) => {
+      boundFieldRef.current = field;
+      onExternalWriteRef.current?.(external);
+    });
+  }, [field, hasExternalWrite]);
 
   useEffect(() => {
     const previousField = boundFieldRef.current;
     boundFieldRef.current = field;
 
-    if (!field || !hasExternalWrite) {
-      return undefined;
-    }
-
-    if (previousField !== field) {
+    if (field && hasExternalWrite && previousField !== field) {
       onExternalWriteRef.current?.(field.getSnapshot());
     }
-
-    return field.subscribeExternalWrite((external) => onExternalWriteRef.current?.(external));
   }, [field, hasExternalWrite]);
 
   return result;

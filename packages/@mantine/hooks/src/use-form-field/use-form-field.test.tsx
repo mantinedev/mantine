@@ -1,4 +1,6 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { Activity, useEffect, useLayoutEffect, useState } from 'react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { useForm } from '@mantine/form';
 import { useUncontrolled } from '../use-uncontrolled/use-uncontrolled';
 import { FormField, useFormField } from './use-form-field';
 
@@ -84,6 +86,99 @@ describe('@mantine/hooks/use-form-field', () => {
       path: 'test.path',
       value: undefined,
     });
+  });
+
+  it.each(['sibling effect', 'parent layout effect'])(
+    'receives initialization from a %s',
+    (source) => {
+      const onWrite = jest.fn();
+
+      function Loader({ initialize }: { initialize: () => void }) {
+        useEffect(initialize, []);
+        return null;
+      }
+
+      function Draft({
+        value = '',
+        onChange,
+      }: {
+        value?: string;
+        onChange: (next: string) => void;
+      }) {
+        const [draft, setDraft] = useState(value);
+        useFormField<string>(onChange, {
+          subscribe: false,
+          onExternalWrite: (next) => {
+            onWrite(next);
+            setDraft(next);
+          },
+        });
+        return (
+          <input
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.currentTarget.value);
+              onChange(event.currentTarget.value.trim());
+            }}
+          />
+        );
+      }
+
+      function Form() {
+        const form = useForm({ initialValues: { text: '' } });
+        const initialize = () => form.initialize({ text: 'loaded' });
+        useLayoutEffect(() => {
+          if (source === 'parent layout effect') {
+            initialize();
+          }
+        }, []);
+        return (
+          <>
+            {source === 'sibling effect' && <Loader initialize={initialize} />}
+            <Draft {...form.getInputProps('text')} />
+          </>
+        );
+      }
+
+      render(<Form />);
+      const input = screen.getByRole('textbox');
+      expect(input).toHaveValue('loaded');
+      fireEvent.change(input, { target: { value: 'partial ' } });
+      expect(input).toHaveValue('partial ');
+      expect(onWrite.mock.calls).toEqual([['loaded']]);
+    }
+  );
+
+  it('preserves a draft across Activity reveal unless the form writes while hidden', () => {
+    const field = createField('');
+    const onWrite = jest.fn();
+    function Draft() {
+      const [draft, setDraft] = useState('partial');
+      useFormField<string>(field.onChange, {
+        subscribe: false,
+        onExternalWrite: (next) => {
+          onWrite(next);
+          setDraft(next);
+        },
+      });
+      return <output>{draft}</output>;
+    }
+    const view = (mode: 'hidden' | 'visible') => (
+      <Activity mode={mode}>
+        <Draft />
+      </Activity>
+    );
+    const { rerender, unmount } = render(view('visible'));
+    rerender(view('hidden'));
+    rerender(view('visible'));
+    expect(screen.getByRole('status')).toHaveTextContent('partial');
+    rerender(view('hidden'));
+    act(() => field.write(''));
+    rerender(view('visible'));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(onWrite.mock.calls).toEqual([['']]);
+    unmount();
+    expect(field.writeListeners.size).toBe(0);
   });
 
   it('calls the latest onExternalWrite when the form writes the value', () => {

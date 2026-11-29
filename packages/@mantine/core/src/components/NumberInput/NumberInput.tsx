@@ -456,18 +456,6 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       props: props as NumberInputProps,
     });
 
-    const valueModeRef = useRef<NumberInputMode>(
-      isBigIntValue(value) || isBigIntValue(defaultValue) ? 'bigint' : 'number'
-    );
-
-    if (isBigIntValue(value)) {
-      valueModeRef.current = 'bigint';
-    } else if (typeof value === 'number') {
-      valueModeRef.current = 'number';
-    }
-
-    const isBigIntMode = valueModeRef.current === 'bigint';
-
     const [_value, setValue] = useUncontrolled<InternalNumberInputValue>({
       value: value as InternalNumberInputValue | undefined,
       defaultValue: defaultValue as InternalNumberInputValue | undefined,
@@ -475,6 +463,14 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       onChange: onChange as ((value: InternalNumberInputValue) => void) | undefined,
     });
 
+    const valueModeRef = useRef<NumberInputMode>(isBigIntValue(defaultValue) ? 'bigint' : 'number');
+    if (isBigIntValue(_value)) {
+      valueModeRef.current = 'bigint';
+    } else if (typeof _value === 'number') {
+      valueModeRef.current = 'number';
+    }
+
+    const isBigIntMode = valueModeRef.current === 'bigint';
     const inputRef = useRef<HTMLInputElement>(null);
 
     const minNumber = typeof min === 'number' ? min : undefined;
