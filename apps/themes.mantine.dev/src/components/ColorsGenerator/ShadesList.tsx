@@ -1,7 +1,7 @@
 'use client';
 
 import cx from 'clsx';
-import { Tooltip, UnstyledButton } from '@mantine/core';
+import { Badge, Tooltip, UnstyledButton } from '@mantine/core';
 import { useClipboard } from '@mantine/hooks';
 import type { Palette } from './palette';
 import classes from './ColorsGenerator.module.css';
@@ -33,11 +33,21 @@ export function ShadesList({ palette, displayInfo }: ShadesListProps) {
           >
             {displayInfo && (
               <>
-                <span className={cx(classes.swatchIndex, classes.info)}>{shade.index}</span>
-                <span className={cx(classes.swatchContrast, classes.info)}>
-                  <span className={classes.swatchSample}>Aa</span>
-                  <span>{shade.contrast.toFixed(1)}</span>
+                <span className={cx(classes.swatchIndex, classes.info)}>
+                  {shade.contrast === null ? (
+                    <Badge component="span" size="xs" color="monochrome">
+                      {shade.index}
+                    </Badge>
+                  ) : (
+                    shade.index
+                  )}
                 </span>
+                {shade.contrast !== null && (
+                  <span className={cx(classes.swatchContrast, classes.info)}>
+                    <span className={classes.swatchSample}>Aa</span>
+                    <span>{shade.contrast.toFixed(1)}</span>
+                  </span>
+                )}
               </>
             )}
           </UnstyledButton>

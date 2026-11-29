@@ -9,7 +9,7 @@ export interface ShadeInfo {
   value: string;
   hex: string;
   textColor: 'black' | 'white';
-  contrast: number;
+  contrast: number | null;
 }
 
 export interface Palette {
@@ -40,7 +40,10 @@ export function buildGeneratorPalette(
           value: values[index],
           hex,
           textColor,
-          contrast: Math.round(wcagContrast(hex, textColor) * 10) / 10,
+          contrast:
+            hex.length === 9 && !hex.endsWith('ff')
+              ? null
+              : Math.round(wcagContrast(hex, textColor) * 10) / 10,
         };
       }),
     };

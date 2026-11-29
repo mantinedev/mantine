@@ -1,4 +1,4 @@
-import { converter, differenceEuclidean, formatHex, parse } from 'culori';
+import { converter, differenceEuclidean, formatCss, formatHex, parse } from 'culori';
 import { generateColorFormats } from '@mantine/colors-generator';
 import type { MantineColorShade } from '@mantine/core';
 import { type ColorOptions, toGenerateColorsOptions } from './color-options';
@@ -15,18 +15,26 @@ function formatOklch(color: { l: number; c?: number; h?: number }) {
   return `oklch(${round(color.l, 4)} ${round(color.c, 4)} ${round(hue, 2)})`;
 }
 
-function parseOklch(value: string) {
-  const color = toOklch(parse(value));
-  return color ? formatOklch(color) : null;
-}
-
-function toOklchString(value: string) {
-  return parseOklch(value) ?? value;
-}
-
 export function toBaseColor(value: string) {
   const trimmed = value.trim();
-  return isBaseColor(trimmed) ? trimmed : parseOklch(trimmed);
+  if (isBaseColor(trimmed)) {
+    return trimmed;
+  }
+
+  const parsed = parse(trimmed);
+  if (!parsed) {
+    return null;
+  }
+
+  const alpha = parsed.alpha ?? (/\/\s*none\s*\)$/i.test(trimmed) ? 0 : 1);
+  if (alpha < 1 && (parsed.mode === 'rgb' || parsed.mode === 'hsl')) {
+    return formatCss({ ...parsed, alpha });
+  }
+
+  const color = toOklch(parsed);
+  return alpha < 1
+    ? formatCss({ ...color, l: color.l ?? 0, c: color.c ?? 0, h: color.h ?? 0, alpha })
+    : formatOklch(color);
 }
 
 const distance = differenceEuclidean('oklab');
@@ -50,7 +58,7 @@ export function generatePalette(
       toGenerateColorsOptions(options)
     );
     return {
-      shades: colors.map(toOklchString),
+      shades: colors,
       baseColorIndex: baseColorIndex as MantineColorShade,
     };
   } catch {

@@ -1,3 +1,4 @@
+import { parse } from 'culori';
 import {
   createLoader,
   createParser,
@@ -31,11 +32,14 @@ export function isHexColor(value: string) {
 }
 
 const OKLCH_PATTERN = /^oklch\(\s*(?:0|1|0?\.\d+|1\.0+)\s+(?:0|0?\.\d+)\s+\d{1,3}(?:\.\d+)?\s*\)$/i;
-
-const OPAQUE_HEX_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const ALPHA_COLOR_PATTERN = /^(?:oklch\(|color\(srgb |hsl\()[\de.%+\s-]+\/[\de.%+\s-]+\)$/i;
 
 export function isBaseColor(value: string) {
-  return OPAQUE_HEX_PATTERN.test(value) || OKLCH_PATTERN.test(value);
+  return (
+    isHexColor(value) ||
+    OKLCH_PATTERN.test(value) ||
+    (ALPHA_COLOR_PATTERN.test(value) && parse(value) !== undefined)
+  );
 }
 
 type NumberRecord<K extends string> = string extends K
