@@ -1,6 +1,7 @@
 import {
   clampChroma,
   formatHex,
+  formatHex8,
   inGamut,
   formatHsl,
   formatRgb,
@@ -8,12 +9,13 @@ import {
   modeOklch,
   modeRgb,
   type Oklch,
+  type Rgb,
   useMode,
 } from 'culori/fn';
 import { lightnessRampForHue, STANDARD_LIGHTNESS_RAMP } from './ramp';
 
 const oklch = useMode(modeOklch);
-useMode(modeRgb);
+const rgb = useMode(modeRgb);
 useMode(modeHsl);
 
 export type MantineColorsTuple = readonly [
@@ -115,6 +117,10 @@ function interpolate(from: number, to: number, t: number) {
 
 const inSrgb = inGamut('rgb');
 
+function resolveMissingChannels(color: string) {
+  return /^\s*oklch\(/i.test(color) ? color.replace(/(?<=[(\s/])none(?=[\s/)])/gi, '0') : color;
+}
+
 function toSrgbOklch(color: Oklch): Oklch {
   const clamped = clampChroma(color, 'oklch', 'rgb');
   const rounded: Oklch = {
@@ -131,8 +137,33 @@ function toSrgbOklch(color: Oklch): Oklch {
   return rounded;
 }
 
-function formatOklch(color: Oklch) {
-  return `oklch(${color.l} ${color.c} ${color.h})`;
+/** Keeps sRGB edge colors in gamut when compact OKLCH coordinates cannot represent their RGB bytes. */
+function getBaseColor(input: string, seed: Oklch) {
+  const mapped = toSrgbOklch(seed);
+  const baseHex = formatHex(input)!;
+  if (!inSrgb(input) || formatHex(mapped) === baseHex) {
+    return mapped;
+  }
+
+  const { r, g, b } = rgb(baseHex)!;
+  const inset = (channel: number) => clamp(channel, 0.00001, 0.99999);
+  const precise = oklch({ mode: 'rgb', r: inset(r), g: inset(g), b: inset(b) })!;
+  return {
+    ...precise,
+    l: round(precise.l, 9),
+    c: round(precise.c, 9),
+    h: round(precise.h ?? 0, 7),
+  };
+}
+
+function formatOklch(color: Oklch, alpha: number) {
+  return `oklch(${color.l} ${color.c} ${color.h ?? 0}${alpha < 1 ? ` / ${alpha}` : ''})`;
+}
+
+function formatWithAlpha(color: Oklch | Rgb, format: (color: Oklch | Rgb) => string) {
+  const { alpha = 1, ...opaque } = color;
+  const value = format(opaque);
+  return alpha < 1 ? value.replace('(', 'a(').replace(')', `, ${alpha})`) : value;
 }
 
 interface LightnessRange {
@@ -220,11 +251,15 @@ function resolveBaseShade(
 }
 
 /**
- * Generates 10 oklch shades from the given color value. The input color is
+ * Generates 10 oklch shades from the given color value. An sRGB input color is
  * preserved at the base shade, other shades are interpolated in OKLCH from it to
- * the lightest and darkest ends and gamut-mapped to sRGB.
+ * the lightest and darkest ends and gamut-mapped to sRGB. Every shade keeps the input opacity.
  */
 export function generateColorsMap(input: string, options?: GenerateColorsOptions) {
+  return generatePalette(resolveMissingChannels(input), options);
+}
+
+function generatePalette(input: string, options?: GenerateColorsOptions) {
   const seed = oklch(input);
 
   if (!seed) {
@@ -238,6 +273,7 @@ export function generateColorsMap(input: string, options?: GenerateColorsOptions
 
   const seedChroma = seed.c ?? 0;
   const seedHue = seed.h ?? 0;
+  const alpha = seed.alpha ?? 1;
   const neutral = seedChroma < NEUTRAL_CHROMA_THRESHOLD;
   const range = { lightest, darkest };
   const baseColorIndex = resolveBaseShade(seed, baseShade, neutral, range);
@@ -245,7 +281,7 @@ export function generateColorsMap(input: string, options?: GenerateColorsOptions
 
   const colors = Array.from({ length: 10 }, (_, index) => {
     if (index === baseColorIndex) {
-      return formatOklch(toSrgbOklch(seed));
+      return formatOklch(getBaseColor(input, seed), alpha);
     }
 
     const lighter = index < baseColorIndex;
@@ -259,7 +295,7 @@ export function generateColorsMap(input: string, options?: GenerateColorsOptions
       : interpolate(seedChroma, seedChroma * (lighter ? lightestChroma : darkestChroma), t);
     const h = seedHue + (hueShift * (index - baseColorIndex)) / 9;
 
-    return formatOklch(toSrgbOklch({ mode: 'oklch', l, c: chroma, h }));
+    return formatOklch(toSrgbOklch({ mode: 'oklch', l, c: chroma, h }), alpha);
   });
 
   return { baseColorIndex, colors };
@@ -279,18 +315,21 @@ export function generateColors(color: string, options?: GenerateColorsOptions) {
  * color formats (`oklch`, `hex`, `rgb`, `hsl`) along with the index of the
  * shade that matches the input color (`baseColorIndex`).
  */
-export function generateColorFormats(color: string, options?: GenerateColorsOptions) {
-  const { baseColorIndex, colors } = generateColorsMap(color, options);
-  const parsed = colors.map((value) => oklch(value)!);
+export function generateColorFormats(input: string, options?: GenerateColorsOptions) {
+  const color = resolveMissingChannels(input);
+  const { baseColorIndex, colors } = generatePalette(color, options);
+  const parsed = colors.map((value, index) =>
+    index === baseColorIndex && inSrgb(color) ? rgb(color)! : oklch(value)!
+  );
 
   return {
     baseColorIndex,
     colors,
     formats: {
       oklch: colors,
-      hex: parsed.map((value) => formatHex(value)),
-      rgb: parsed.map((value) => formatRgb(value)),
-      hsl: parsed.map((value) => formatHsl(value)),
+      hex: parsed.map((value) => ((value.alpha ?? 1) < 1 ? formatHex8(value) : formatHex(value))),
+      rgb: parsed.map((value) => formatWithAlpha(value, formatRgb)),
+      hsl: parsed.map((value) => formatWithAlpha(value, formatHsl)),
     },
   };
 }

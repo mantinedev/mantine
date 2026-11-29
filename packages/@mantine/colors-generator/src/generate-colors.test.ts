@@ -1,4 +1,4 @@
-import { formatHex, inGamut, oklch } from 'culori';
+import { formatHex, formatHex8, inGamut, oklch } from 'culori';
 import {
   DEFAULT_GENERATE_COLORS_OPTIONS,
   generateColorFormats,
@@ -41,6 +41,30 @@ describe('@mantine/colors-generator/generate-colors', () => {
     expect(generateColorFormats('#1971c2').formats.hex[baseColorIndex]).toBe('#1971c2');
   });
 
+  it.each(['#0000ff', '#000080', '#00ff00', '#ffff00', '#10ff00', 'hsl(10, 50%, 25%)'])(
+    'preserves the in-gamut base shade %s in every output format',
+    (seed) => {
+      const { baseColorIndex, formats } = generateColorFormats(seed);
+      expect(srgb(formats.oklch[baseColorIndex])).toBe(true);
+      Object.values(formats).forEach((shades) => {
+        expect(formatHex(shades[baseColorIndex])).toBe(formatHex(seed));
+      });
+    }
+  );
+
+  it.each(['rgba(255, 0, 0, 0.5)', '#0000ff01', 'transparent'])(
+    'preserves the opacity of %s throughout the palette',
+    (seed) => {
+      const { baseColorIndex, formats } = generateColorFormats(seed);
+      Object.values(formats).forEach((shades) => {
+        expect(formatHex8(shades[baseColorIndex])).toBe(formatHex8(seed));
+        expect(shades.map((shade) => formatHex8(shade)!.slice(-2))).toEqual(
+          Array(10).fill(formatHex8(seed)!.slice(-2))
+        );
+      });
+    }
+  );
+
   it('uses the default lightness ends', () => {
     const l = lightness(generateColors('#1971c2'));
     expect(l[0]).toBeCloseTo(DEFAULT_GENERATE_COLORS_OPTIONS.lightest, 4);
@@ -60,6 +84,15 @@ describe('@mantine/colors-generator/generate-colors', () => {
 
   it('throws for an invalid color input', () => {
     expect(() => generateColors('not-a-color')).toThrow('Invalid color: not-a-color');
+  });
+
+  it.each([
+    ['oklch(50% none none)', 'oklch(50% 0 0)'],
+    ['oklch(50% 0 none / none)', 'oklch(50% 0 0 / 0)'],
+    ['oklch(none none none / none)', 'oklch(0 0 0 / 0)'],
+  ])('resolves missing channels in %s across all formats', (input, expected) => {
+    expect(generateColorFormats(input)).toEqual(generateColorFormats(expected));
+    expect(generateColors(input)).toEqual(generateColors(expected));
   });
 
   it('places bright hues on lighter shades than cool hues in auto mode', () => {
