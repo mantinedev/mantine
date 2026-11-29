@@ -1,4 +1,4 @@
-import { NotificationDemos } from '@docs/demos';
+import { NotificationDemos, NotificationsDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -13,15 +13,12 @@ Build your own or use the [@mantine/notifications](/x/notifications/) package.
 
 ## Notifications system features
 
-When you use [@mantine/notifications](/x/notifications/), notifications can be dismissed by:
+With [@mantine/notifications](/x/notifications/#dismiss-interactions), drag a notification left or right to dismiss it.
+You can also swipe horizontally while hovering over it.
 
-- dragging them left or right
-- horizontal scroll swipe while hovered
+Set `allowDragDismiss={false}` or `allowScrollDismiss={false}` on `Notifications` to disable either gesture:
 
-You can disable these interactions on the `Notifications` component with
-`allowDragDismiss={false}` and `allowScrollDismiss={false}`.
-
-See the [notifications package documentation](/x/notifications/) for configuration details.
+<Demo data={NotificationsDemos.base} />
 
 ## With icon
 
@@ -29,18 +26,7 @@ See the [notifications package documentation](/x/notifications/) for configurati
 
 ## Variants
 
-Use the `variant` prop to control how the icon is rendered. `filled` (default) renders the icon
-in a solid circle with a contrast color, `light` renders it in a tinted circle with a colored icon,
-`transparent` renders the icon without background in the text shade of the given color, the same
-as [Alert](/core/alert) icon. Colors are resolved with `theme.variantColorResolver`, so custom
-variants work as well:
-
 <Demo data={NotificationDemos.variants} />
-
-The `variant` prop affects only the icon. The accent line displayed when `icon` is not set and
-the loader always use the `color` prop color. To customize icon colors, set
-`--notification-icon-bg` and `--notification-icon-color` with the `vars` prop or
-[Styles API](/styles/styles-api).
 
 <StylesApiSelectors component="Notification" />
 

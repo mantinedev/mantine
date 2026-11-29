@@ -311,29 +311,27 @@ when:
 
 ## Building on MultiSelect with useMultiSelect
 
-`MultiSelect` component supports the [store pattern](/guides/controllers#stores). Use the `useMultiSelect` hook to build your own component on top of `MultiSelect`.
+Use `useMultiSelect` to create a [store](/guides/controllers#stores) for `MultiSelect`.
+Call `store.setValue` to select all options from a button:
 
-The store exposes the following actions and queries:
+```tsx
+import { Button, MultiSelect, useMultiSelect } from '@mantine/core';
 
-- `getValue()` – current value, an empty array when nothing is selected
-- `setValue(value, options?)` – set the value; pass `options` to show their labels before `data` contains them
-- `getSearch()` / `setSearch(search)` – current search text and its setter
-- `getValueOptions()` – options of the current values in value order, kept even after they are removed from `data`
+const years = [2024, 2025, 2026];
 
-`getValueOptions()` reads the options of the `data` that `MultiSelect` was last rendered with, so until
-`MultiSelect` is rendered with the store, each value is returned as `{ value, label: String(value) }`.
+function Demo() {
+  const store = useMultiSelect<number>();
 
-The MultiSelect store is also a [Combobox store](/core/combobox#usecombobox-hook): `MultiSelect` passes it
-to the underlying `Combobox`, so it includes every `useCombobox` action and query as well – for example,
-`openDropdown()`, `closeDropdown()`, `isDropdownOpened()`, `selectFirstOption()` and
-`clickSelectedOption()`. A `store` passed in `comboboxProps` is always ignored, pass the store to the `store` prop instead.
+  return (
+    <>
+      <MultiSelect label="Years" data={years} store={store} />
+      <Button onClick={() => store.setValue(years)}>Select all years</Button>
+    </>
+  );
+}
+```
 
-`maxValues`, `hidePickedOptions`, `clearSearchOnChange`, `onRemove` and removing the last value with
-Backspace stay `MultiSelect` props and behavior – `setValue` sets the value you pass as is.
-
-To use a value type other than `string`, pass it explicitly: `useMultiSelect<number>()`.
-
-The example below builds a `CreatableMultiSelect` that offers to create an option from the search text:
+Use `store.getSearch()` to offer a “Create” option when the search text does not match an existing option:
 
 <Demo data={MultiSelectDemos.creatable} />
 
