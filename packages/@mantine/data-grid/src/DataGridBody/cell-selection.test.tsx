@@ -237,6 +237,70 @@ describe('@mantine/data-grid/cell-selection', () => {
     expect(b1).toHaveAttribute('data-edge-bottom');
   });
 
+  it('skips cells rejected by the selection predicate in either axis', () => {
+    const { container } = render(
+      <Grid
+        storeOptions={{
+          columns: [columns[0], { accessorKey: 'id' }, columns[1]],
+          tableOptions: {
+            enableCellSelection: (cell) => cell.row.id !== 'b' && cell.column.id !== 'id',
+          },
+        }}
+      />
+    );
+    const cell = (row: string, column: string) =>
+      container.querySelector<HTMLElement>(`[data-row-id="${row}"] [data-column-id="${column}"]`)!;
+    const start = cell('a', 'name');
+    act(() => start.focus());
+    fireEvent.keyDown(start, { key: 'ArrowDown', shiftKey: true });
+    expect(lastStore!.getCellSelection()[0]).toMatchObject({ anchorRowId: 'a', focusRowId: 'c' });
+    expect(start).toHaveFocus();
+    fireEvent.keyDown(start, { key: 'ArrowDown' });
+    expect(cell('c', 'name')).toHaveFocus();
+    fireEvent.keyDown(cell('c', 'name'), { key: 'ArrowRight' });
+    expect(cell('c', 'age')).toHaveFocus();
+    fireEvent.keyDown(cell('c', 'age'), { key: 'ArrowUp' });
+    expect(cell('a', 'age')).toHaveFocus();
+    fireEvent.keyDown(cell('a', 'age'), { key: 'ArrowLeft' });
+    expect(start).toHaveFocus();
+  });
+
+  it('keeps a rejected controlled anchor out of the tab order', () => {
+    const { container } = render(
+      <Grid
+        storeOptions={{
+          cellSelection: [
+            { anchorRowId: 'b', anchorColumnId: 'age', focusRowId: 'b', focusColumnId: 'age' },
+          ],
+          tableOptions: { enableCellSelection: (cell) => cell.row.id !== 'b' },
+        }}
+      />
+    );
+    const cells = Array.from(container.querySelectorAll<HTMLElement>('tbody td'));
+    expect(cells.filter((cell) => cell.tabIndex === 0)).toEqual([cells[0]]);
+    expect(cells[3]).not.toHaveAttribute('data-focused');
+  });
+
+  it('moves horizontally in a pinned row retained from another page', () => {
+    const { container } = render(
+      <Grid storeOptions={{ pageSize: 1, rowPinning: { top: ['a'], bottom: [] } }} />
+    );
+    act(() => lastStore!.table.nextPage());
+    expect(lastStore!.table.getRowModel().rows.map((row) => row.id)).toEqual(['b']);
+    const [name, age] = container.querySelectorAll<HTMLElement>('[data-row-id="a"] td');
+    act(() => name.focus());
+    fireEvent.keyDown(name, { key: 'ArrowRight', shiftKey: true });
+    expect(lastStore!.getCellSelection()[0]).toMatchObject({
+      anchorColumnId: 'name',
+      focusRowId: 'a',
+      focusColumnId: 'age',
+    });
+    fireEvent.keyDown(name, { key: 'ArrowRight' });
+    expect(age).toHaveFocus();
+    fireEvent.keyDown(age, { key: 'ArrowLeft' });
+    expect(name).toHaveFocus();
+  });
+
   it('moves through top, center and bottom in visual order and stops at the boundary', () => {
     const { container } = render(
       <Grid storeOptions={{ rowPinning: { top: ['c'], bottom: ['a'] } }} />

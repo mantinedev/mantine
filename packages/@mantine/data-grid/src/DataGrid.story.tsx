@@ -208,6 +208,12 @@ const employees: Employee[] = [
   },
 ];
 
+const firstThreeEmployees = employees.slice(0, 3);
+const firstFourEmployees = employees.slice(0, 4);
+const firstFiveEmployees = employees.slice(0, 5);
+const firstSixEmployees = employees.slice(0, 6);
+const firstEightEmployees = employees.slice(0, 8);
+
 const columns: DataGridColumnDef<Employee>[] = [
   { accessorKey: 'firstName', header: 'Name', enableSorting: true },
   { accessorKey: 'department', header: 'Department', enableSorting: true },
@@ -583,7 +589,7 @@ export function RowExpansion() {
 
 export function StripedHover() {
   const store = useDataGrid({
-    data: employees.slice(0, 8),
+    data: firstEightEmployees,
     columns,
     getRowId: (row) => row.id,
     withRowSelection: true,
@@ -608,7 +614,7 @@ export function StripedHover() {
 
 export function Frame() {
   const store = useDataGrid({
-    data: employees.slice(0, 5),
+    data: firstFiveEmployees,
     columns,
     getRowId: (row) => row.id,
     withGlobalFilter: true,
@@ -651,7 +657,7 @@ export function Frame() {
 
 export function Separators() {
   const store = useDataGrid({
-    data: employees.slice(0, 6),
+    data: firstSixEmployees,
     columns,
     getRowId: (row) => row.id,
     withRowSelection: true,
@@ -688,7 +694,7 @@ export function Sizes() {
 
 function SizedGrid({ size }: { size: 'xs' | 'sm' | 'md' | 'lg' | 'xl' }) {
   const store = useDataGrid({
-    data: employees.slice(0, 4),
+    data: firstFourEmployees,
     columns,
     getRowId: (row) => row.id,
     size,
@@ -998,7 +1004,7 @@ export function ToolbarSizes() {
 
 function SizedToolbarGrid({ size }: { size: 'xs' | 'sm' | 'md' | 'lg' | 'xl' }) {
   const store = useDataGrid({
-    data: employees.slice(0, 3),
+    data: firstThreeEmployees,
     columns,
     getRowId: (row) => row.id,
     withGlobalFilter: true,
@@ -1378,7 +1384,7 @@ export function RowEditing() {
 
 export function CellSelection() {
   const store = useDataGrid({
-    data: employees.slice(0, 8),
+    data: firstEightEmployees,
     columns,
     getRowId: (row) => row.id,
     withCellSelection: true,
@@ -1397,7 +1403,7 @@ export function CellSelection() {
 
 export function ListView() {
   const store = useDataGrid({
-    data: employees.slice(0, 5),
+    data: firstFiveEmployees,
     columns,
     getRowId: (row) => row.id,
     withRowSelection: true,
@@ -1449,11 +1455,9 @@ export function ListView() {
   );
 }
 
-const listViewEmployees = employees.slice(0, 6);
-
 export function ListViewExpansionPinning() {
   const store = useDataGrid({
-    data: listViewEmployees,
+    data: firstSixEmployees,
     columns,
     getRowId: (row) => row.id,
     withRowExpansion: true,
@@ -1658,7 +1662,7 @@ export function TreeData() {
 
 export function ExpandedRows() {
   const store = useDataGrid({
-    data: employees.slice(0, 6),
+    data: firstSixEmployees,
     columns,
     getRowId: (row) => row.id,
     withRowExpansion: true,

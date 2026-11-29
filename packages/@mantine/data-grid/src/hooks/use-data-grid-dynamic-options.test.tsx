@@ -108,6 +108,25 @@ describe('@mantine/data-grid/use-data-grid features enabled after mount', () => 
     expect(options.onGlobalFilterChange).not.toHaveBeenCalled();
   });
 
+  it.each([{ withGlobalFilter: false }, { manualFiltering: true }])(
+    'derives facets from all supplied rows when client filtering is bypassed with %j',
+    (override) => {
+      const options = { withFaceting: true, withGlobalFilter: true, globalFilter: 'Bob' };
+      const hook = renderGrid(options);
+      const teams = () => hook.result.current.getFacetedUniqueValues('team').map((v) => v.value);
+      expect(teams()).toEqual(['b']);
+
+      hook.rerender({ ...options, ...override });
+      expect(names(hook)).toEqual(['Alice', 'Bob', 'Carol']);
+      expect(hook.result.current.getGlobalFilter()).toBe('Bob');
+      expect(teams()).toEqual(['a', 'b']);
+      expect(hook.result.current.getFacetedMinMaxValues('age')).toEqual([25, 35]);
+
+      hook.rerender(options);
+      expect(teams()).toEqual(['b']);
+    }
+  );
+
   it('retains uncontrolled filters and leaves server-side rows unfiltered', () => {
     const options = { withFiltering: true, withGlobalFilter: true };
     const hook = renderGrid(options);

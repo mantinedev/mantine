@@ -46,6 +46,11 @@ function getFilteredRowModel(table: Table<TableFeatures, any>) {
   return createFilteredRowModel<TableFeatures>()(modelTable);
 }
 
+function getFacetedRowModel(table: Table<TableFeatures, any>, columnId: string) {
+  const getModel = createFacetedRowModel<TableFeatures>()(table, columnId);
+  return () => (table.options.manualFiltering ? table.getPreFilteredRowModel() : getModel());
+}
+
 /**
  * The complete feature set registered on every DataGrid table.
  *
@@ -62,7 +67,7 @@ export const dataGridFeatures = tableFeatures({
   paginatedRowModel: createPaginatedRowModel(),
   expandedRowModel: createExpandedRowModel(),
   groupedRowModel: createGroupedRowModel(),
-  facetedRowModel: createFacetedRowModel(),
+  facetedRowModel: getFacetedRowModel,
   facetedUniqueValues: createFacetedUniqueValues(),
   facetedMinMaxValues: createFacetedMinMaxValues(),
 });

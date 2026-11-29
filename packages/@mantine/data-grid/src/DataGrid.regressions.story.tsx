@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Box, Portal, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Box, Button, Portal, Select, Stack, Text, TextInput } from '@mantine/core';
+import { useClipboard } from '@mantine/hooks';
 import {
   DataGrid,
   type DataGridColumnDef,
@@ -190,6 +191,88 @@ export function PinnedCellKeyboard() {
 
   return (
     <Box maw={640} p="md">
+      <DataGrid store={store} />
+    </Box>
+  );
+}
+
+const batches = [
+  { id: '1', batch: 'A', name: 'First item' },
+  { id: '2', batch: 'A', name: 'Second item' },
+  { id: '3', batch: 'B', name: 'Third item' },
+];
+
+export function PanelSplitCellSelection() {
+  const clipboard = useClipboard();
+  const store = useDataGrid({
+    data: batches,
+    columns: [
+      { accessorKey: 'batch', header: 'Batch', spanRows: true },
+      { accessorKey: 'name', header: 'Item' },
+    ],
+    getRowId: (row) => row.id,
+    withRowExpansion: true,
+    withCellSelection: true,
+  });
+
+  const copy = () => {
+    const ranges = store.table.getSelectedCellRangesData();
+    clipboard.copy(
+      ranges.map((range) => range.map((row) => row.join('\t')).join('\n')).join('\n\n')
+    );
+  };
+
+  return (
+    <Box maw={640} p="md">
+      <DataGrid
+        store={store}
+        renderExpandedRow={({ row }) => <Text>Details: {row.original.name}</Text>}
+      >
+        <DataGrid.Toolbar>
+          <Text>Selected: {store.table.getSelectedCellCount()}</Text>
+          <Button onClick={copy} size="grid-toolbar">
+            Copy cells
+          </Button>
+        </DataGrid.Toolbar>
+      </DataGrid>
+    </Box>
+  );
+}
+
+export function RetainedPinnedCellNavigation() {
+  const store = useDataGrid({
+    data: people,
+    columns,
+    getRowId: (row) => row.id,
+    withCellSelection: true,
+    keepPinnedRows: true,
+    rowPinning: { top: ['a'], bottom: [] },
+    pageSize: 2,
+  });
+
+  return (
+    <Box maw={640} p="md">
+      <DataGrid store={store}>
+        <DataGrid.Footer withPageSize={false} />
+      </DataGrid>
+    </Box>
+  );
+}
+
+export function CellSelectionPredicate() {
+  const store = useDataGrid({
+    data: people,
+    columns: [{ accessorKey: 'id', header: 'ID' }, ...columns],
+    getRowId: (row) => row.id,
+    withCellSelection: true,
+    tableOptions: {
+      enableCellSelection: (cell) => !(cell.row.id === 'b' && cell.column.id === 'name'),
+    },
+  });
+
+  return (
+    <Box maw={640} p="md">
+      <Text mb="xs">Bob’s name is excluded from selection.</Text>
       <DataGrid store={store} />
     </Box>
   );

@@ -23,6 +23,7 @@ import type {
   UseDataGridOptions,
 } from './use-data-grid.types';
 import { useDeepCompareMemo } from './use-deep-compare-memo';
+import { registerPanelSpanView, usePanelSpanColumns } from './use-panel-span-columns';
 import { useUtilityColumnState } from './use-utility-column-state';
 
 function getCurrentGrouping<TData extends RowData>(
@@ -95,9 +96,15 @@ export function useDataGrid<TData extends RowData>(
   const controlledState = useDeepCompareMemo(getControlledState(options, utility));
 
   const defaultTableOptionsRef = useRef<Record<string, unknown> | null>(null);
+  const tableConfig = buildTableOptions({ options, flags, columns, controlledState, utility, dir });
+  const panelSpans = usePanelSpanColumns(
+    tableConfig,
+    withRowExpansion && !withTreeData,
+    tableRef.current
+  );
   const table = useTable(
     resetRemovedOptions(
-      buildTableOptions({ options, flags, columns, controlledState, utility, dir }),
+      { ...tableConfig, columns: panelSpans.columns },
       tableRef.current?.options,
       () => (defaultTableOptionsRef.current ??= getDefaultTableOptions(tableRef.current!))
     )
@@ -283,6 +290,7 @@ export function useDataGrid<TData extends RowData>(
   }, []);
 
   return {
+    [registerPanelSpanView]: panelSpans.register,
     table,
     withSorting,
     withFiltering,

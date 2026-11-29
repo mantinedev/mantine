@@ -32,6 +32,7 @@ import type {
   DataGridEditStartPayload,
 } from '../editing-feature';
 import type { DataGridFeatures } from '../table-features';
+import type { registerPanelSpanView, RegisterPanelSpanView } from './use-panel-span-columns';
 
 /** One faceted value returned by `store.getFacetedUniqueValues`, shaped for `Select` and `MultiSelect` `data` */
 export interface DataGridFacetedValue {
@@ -43,6 +44,9 @@ export interface DataGridFacetedValue {
 }
 
 export interface DataGridStore<TData extends RowData = any> {
+  /** @internal Registers whether a mounted grid renders detail panels in the span model. */
+  [registerPanelSpanView]?: RegisterPanelSpanView;
+
   /** The underlying TanStack Table instance */
   table: DataGridTable<TData>;
 

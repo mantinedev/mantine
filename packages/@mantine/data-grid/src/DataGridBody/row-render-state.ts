@@ -1,7 +1,6 @@
 import { Row } from '@tanstack/react-table';
 import type { DataGridContextValue } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
-import { getRenderedRowSpan, type PanelRowSpans } from './panel-row-spans';
 import { hasExpandedPanel } from './row-interactions';
 import { getTreeGuides } from './tree-cell';
 
@@ -32,8 +31,6 @@ interface RowRenderStateInput {
   selectionEntryId: string | undefined;
   /** Whether a visible column spans cells, so the row's covered cells depend on its neighbours */
   withCellSpanning: boolean;
-  /** Row spans split by expanded detail panels */
-  panelRowSpans?: PanelRowSpans;
 }
 
 /**
@@ -43,7 +40,7 @@ interface RowRenderStateInput {
 export function getRowRenderState(
   ctx: DataGridContextValue,
   row: GridRow,
-  { rowIndex, tabStop, selectionEntryId, withCellSpanning, panelRowSpans }: RowRenderStateInput
+  { rowIndex, tabStop, selectionEntryId, withCellSpanning }: RowRenderStateInput
 ): unknown[] {
   const cells = row.getVisibleCells();
   const grouped = row.getIsGrouped();
@@ -72,9 +69,7 @@ export function getRowRenderState(
     withCellSelectionRanges && isRowInCellSelection(ctx, row) ? cellSelection : null,
     selectionEntryId,
     ctx.withTreeData && ctx.withTreeLines ? getTreeGuides(row, ctx.table.getRowModel()).join() : '',
-    ...(withCellSpanning
-      ? cells.map((cell) => `${getRenderedRowSpan(cell, panelRowSpans)}:${cell.getColSpan()}`)
-      : []),
+    ...(withCellSpanning ? cells.map((cell) => `${cell.getRowSpan()}:${cell.getColSpan()}`) : []),
     ...(grouped ? cells.map((cell) => (cell.getIsAggregated() ? cell.getValue() : null)) : []),
   ];
 }

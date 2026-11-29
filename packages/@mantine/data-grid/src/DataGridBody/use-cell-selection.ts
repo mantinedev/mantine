@@ -75,8 +75,9 @@ export function useCellSelection<T extends HTMLElement>(
   const { dir } = useDirection();
   const enabled = ctx.withCellSelection;
   const ref = useRef<T>(null);
+  const selectable = enabled && cell.getCanSelect();
   const isSelected = enabled && cell.getIsSelected();
-  const isFocused = enabled && cell.getIsFocused();
+  const isFocused = selectable && cell.getIsFocused();
   const edges = enabled ? cell.getSelectionEdges() : undefined;
 
   useEffect(() => {
@@ -125,7 +126,6 @@ export function useCellSelection<T extends HTMLElement>(
     ctx.table.setFocusedCell(cell.row.id, cell.column.id);
   };
 
-  const selectable = enabled && cell.getCanSelect();
   const props: CellSelectionProps = {
     'data-selected': isSelected || undefined,
     'data-focused': isFocused || undefined,
@@ -133,7 +133,7 @@ export function useCellSelection<T extends HTMLElement>(
     'data-edge-bottom': edges?.bottom || undefined,
     'data-edge-left': edges?.left || undefined,
     'data-edge-right': edges?.right || undefined,
-    tabIndex: enabled ? (isEntry ? 0 : cell.getTabIndex()) : undefined,
+    tabIndex: enabled ? (selectable && (isEntry || isFocused) ? 0 : -1) : undefined,
     onMouseDown: selectable
       ? (event) => {
           const control =

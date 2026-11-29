@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 import { render } from '@mantine-tests/core';
 import { DataGrid } from '../DataGrid';
 import { DataGridStore, useDataGrid } from '../hooks';
@@ -56,6 +56,33 @@ describe('@mantine/data-grid/cell-spanning', () => {
 
     act(() => store!.table.setSorting([]));
     expect(getTeamCells(container)).toEqual(['a:1', 'b:1', 'c:1', 'd:1']);
+  });
+
+  it('moves between the visible span anchors on either side of a detail panel', () => {
+    const sameTeam = data.map((person) => ({ ...person, team: 'Red' }));
+    function DetailGrid() {
+      store = useDataGrid<Person>({
+        columns,
+        data: sameTeam,
+        getRowId: (row) => row.id,
+        withRowExpansion: true,
+        withCellSelection: true,
+      });
+      return <DataGrid store={store} renderExpandedRow={({ row }) => row.original.name} />;
+    }
+
+    const { container } = render(<DetailGrid />);
+    act(() => store!.table.setExpanded({ a: true }));
+    const [first, second] = container.querySelectorAll<HTMLElement>(
+      'tbody td[data-column-id="team"]'
+    );
+    expect(second).toHaveAttribute('rowspan', '3');
+    fireEvent.mouseDown(first);
+    fireEvent.mouseUp(first);
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second, { key: 'ArrowUp' });
+    expect(first).toHaveFocus();
   });
 
   it('ends a physical span at each detail panel and restores it when the panels close', () => {

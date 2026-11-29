@@ -23,7 +23,7 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
-import { useMergedRef } from '@mantine/hooks';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from './column-cell-props';
 import { DataGridProvider } from './DataGrid.context';
 import { DataGridColumnDef, DataGridEmptyStatePayload } from './DataGrid.types';
@@ -73,6 +73,7 @@ import {
 import { getSelectedCount } from './get-selected-count';
 import { DataGridStore, useDataGrid, UseDataGridOptions } from './hooks';
 import { useOverflowState } from './hooks/use-overflow-state';
+import { registerPanelSpanView } from './hooks/use-panel-span-columns';
 import { useRowEditOutsideClick } from './hooks/use-row-edit-outside-click';
 import { useRowNumbers } from './hooks/use-row-numbers';
 import { getRowWideState, useRowsRenderKey } from './hooks/use-rows-render-key';
@@ -533,6 +534,9 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     storeProp,
     storeProp ? EMPTY_STORE_OPTIONS : { data: data ?? [], columns: columns ?? [] }
   );
+  const registerSpanView = store[registerPanelSpanView];
+  const rendersPanels = !!renderExpandedRow;
+  useIsomorphicEffect(() => registerSpanView?.(rendersPanels), [registerSpanView, rendersPanels]);
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
   const theme = useMantineTheme();
   const rowsRenderKey = useRowsRenderKey([
