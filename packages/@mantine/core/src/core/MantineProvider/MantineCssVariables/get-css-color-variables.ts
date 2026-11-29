@@ -1,8 +1,8 @@
 import { alpha, getContrastColor, getPrimaryShade } from '../color-functions';
 import { getColorShadeName } from '../get-color-shade-name';
-import { neutralColors } from '../neutral-colors';
+import { monochromeColors } from '../monochrome-colors';
 import { MantineColor, MantineTheme } from '../theme.types';
-import { getNeutralColorVariables } from './get-neutral-color-variables';
+import { getMonochromeColorVariables } from './get-monochrome-color-variables';
 
 interface GetColorVariablesInput {
   theme: MantineTheme;
@@ -25,13 +25,13 @@ export function getCSSColorVariables({
     return {};
   }
 
-  if (theme.colors[color] === neutralColors) {
+  if (theme.colors[color] === monochromeColors) {
     return {
       ...(withColorValues &&
         Object.fromEntries(
-          neutralColors.map((shade, index) => [`--mantine-color-${shadeName}-${index}`, shade])
+          monochromeColors.map((shade, index) => [`--mantine-color-${shadeName}-${index}`, shade])
         )),
-      ...getNeutralColorVariables(name, colorScheme),
+      ...getMonochromeColorVariables(name, colorScheme),
     };
   }
 

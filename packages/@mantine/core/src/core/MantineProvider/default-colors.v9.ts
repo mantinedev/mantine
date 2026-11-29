@@ -1,8 +1,8 @@
-import { neutralColors } from './neutral-colors';
+import { monochromeColors } from './monochrome-colors';
 import type { MantineThemeColors } from './theme.types';
 
 export const V9_DEFAULT_COLORS: MantineThemeColors = {
-  neutral: neutralColors,
+  monochrome: monochromeColors,
   dark: [
     '#C9C9C9',
     '#b8b8b8',

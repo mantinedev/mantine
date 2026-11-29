@@ -7,7 +7,7 @@ import {
   Factory,
   getContrastColor,
   MantineColor,
-  neutralColors,
+  monochromeColors,
   parseThemeColor,
   StylesApiProps,
   useProps,
@@ -42,7 +42,7 @@ const varsResolver = createVarsResolver<MarkFactory>((theme, { color }) => ({
     '--mark-bg-dark': getMarkColor({ color, theme, defaultShade: 5 }),
     '--mark-bg-light': getMarkColor({ color, theme, defaultShade: 2 }),
     '--mark-color':
-      theme.colors[parseThemeColor({ color, theme }).color] === neutralColors
+      theme.colors[parseThemeColor({ color, theme }).color] === monochromeColors
         ? getContrastColor({ color, theme, autoContrast: true })
         : undefined,
   },

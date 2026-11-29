@@ -1,4 +1,4 @@
-export function getNeutralColorVariables(name: string, colorScheme: 'light' | 'dark') {
+export function getMonochromeColorVariables(name: string, colorScheme: 'light' | 'dark') {
   const color = 'var(--mantine-color-bright)';
   const light = colorScheme === 'light';
 

@@ -1,6 +1,6 @@
 import type { CssVariable } from '../../../Box';
 import { getColorShadeName } from '../../get-color-shade-name';
-import { neutralColors } from '../../neutral-colors';
+import { monochromeColors } from '../../monochrome-colors';
 import type { MantineColorScheme, MantineColorShade, MantineTheme } from '../../theme.types';
 import { getPrimaryShade } from '../get-primary-shade/get-primary-shade';
 import { isLightColor } from '../luminance/luminance';
@@ -89,7 +89,7 @@ export function parseThemeColor({
       shade: colorShade,
       isThemeColor,
       isLight: isLightColor(
-        theme.colors[_color] === neutralColors
+        theme.colors[_color] === monochromeColors
           ? colorScheme === 'dark'
             ? theme.white
             : theme.black

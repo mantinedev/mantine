@@ -207,7 +207,7 @@ export function ThemeCode({ exportState }: ThemeCodeProps) {
         >
           {({ download }) => (
             <Button
-              color="neutral"
+              color="monochrome"
               className={classes.download}
               leftSection={<IconDownload size={18} />}
               onClick={download}

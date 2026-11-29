@@ -41,7 +41,7 @@ describe('@mantine/core/StepperStep', () => {
 
   it('uses completed step text color for its loading indicator', () => {
     const { container } = render(
-      <Stepper active={1} color="neutral">
+      <Stepper active={1} color="monochrome">
         <Stepper.Step loading label="Completed" />
         <Stepper.Step label="Current" />
       </Stepper>

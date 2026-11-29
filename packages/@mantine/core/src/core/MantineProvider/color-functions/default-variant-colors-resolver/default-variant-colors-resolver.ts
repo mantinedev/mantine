@@ -1,6 +1,6 @@
 import { rem } from '../../../utils';
 import { getColorShadeName } from '../../get-color-shade-name';
-import { neutralColors } from '../../neutral-colors';
+import { monochromeColors } from '../../monochrome-colors';
 import { MantineColor, MantineGradient, MantineTheme } from '../../theme.types';
 import { darken } from '../darken/darken';
 import { getContrastColor } from '../get-contrast-color/get-contrast-color';
@@ -36,7 +36,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   autoContrast,
 }) => {
   const parsed = parseThemeColor({ color, theme });
-  const neutral = theme.colors[parsed.color] === neutralColors;
+  const monochrome = theme.colors[parsed.color] === monochromeColors;
   const shadeColor = getColorShadeName(parsed.color);
 
   const _autoContrast = typeof autoContrast === 'boolean' ? autoContrast : theme.autoContrast;
@@ -53,7 +53,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   if (variant === 'filled') {
     const textColor = getContrastColor({ color, theme, autoContrast: _autoContrast });
     if (parsed.isThemeColor) {
-      if (parsed.shade === undefined || neutral) {
+      if (parsed.shade === undefined || monochrome) {
         return {
           background: `var(--mantine-color-${parsed.color}-filled)`,
           hover: `var(--mantine-color-${parsed.color}-filled-hover)`,
@@ -80,7 +80,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
 
   if (variant === 'light') {
     if (parsed.isThemeColor) {
-      if (parsed.shade === undefined || neutral) {
+      if (parsed.shade === undefined || monochrome) {
         return {
           background: `var(--mantine-color-${parsed.color}-light)`,
           hover: `var(--mantine-color-${parsed.color}-light-hover)`,
@@ -191,7 +191,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   }
 
   if (variant === 'white') {
-    if (neutral) {
+    if (monochrome) {
       return {
         background: 'var(--mantine-color-white)',
         hover: darken(theme.white, 0.1),

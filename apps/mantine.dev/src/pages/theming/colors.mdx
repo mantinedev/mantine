@@ -8,7 +8,7 @@ export default Layout(MDX_DATA.Colors);
 
 # Colors
 
-Mantine includes 14 color palettes with 10 shades each, plus the scheme-aware [neutral color](#neutral-color).
+Mantine includes 14 color palettes with 10 shades each, plus the scheme-aware [monochrome color](#monochrome-color).
 The palettes use [OKLCH](https://oklch.com/) with shared lightness values, so colored controls have consistent brightness across hues.
 
 <ExamplesButton link="/colors/" label="Explore Mantine colors" />
@@ -68,21 +68,21 @@ This will allow you to use them in all components that support the `color` prop,
 > You can add more than 10 shades per color: these values will not be used by Mantine components with the default colors resolver,
 > but you can still reference them by index, for example, `color="blue.11"`.
 
-## Neutral color
+## Monochrome color
 
-Use `color="neutral"` for black in light mode and white in dark mode.
+Use `color="monochrome"` for black in light mode and white in dark mode.
 Hover styles and light backgrounds adjust automatically, while the `white` variant keeps black text on its white background:
 
-<Demo data={ThemingDemos.neutral} />
+<Demo data={ThemingDemos.monochrome} />
 
-Unlike regular palettes, neutral shades share one scheme-aware value.
-Set `neutral` as the primary color to use it throughout your app:
+Unlike regular palettes, monochrome shades share one scheme-aware value.
+Set `monochrome` as the primary color to use it throughout your app:
 
 ```tsx
 import { createTheme, MantineProvider } from '@mantine/core';
 
 const theme = createTheme({
-  primaryColor: 'neutral',
+  primaryColor: 'monochrome',
 });
 
 function Demo() {
@@ -90,8 +90,7 @@ function Demo() {
 }
 ```
 
-Use `--mantine-color-neutral-filled` for this color in CSS.
-Numbered `--mantine-color-neutral-0..9` variables belong to the [neutral scale](#neutral-color-ladder) instead.
+Use `--mantine-color-monochrome-filled` for this color in CSS.
 
 ## Virtual colors
 

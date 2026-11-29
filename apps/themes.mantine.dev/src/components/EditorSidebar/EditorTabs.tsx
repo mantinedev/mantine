@@ -11,7 +11,7 @@ export function EditorTabs({
 }) {
   return (
     <Tabs
-      color="neutral"
+      color="monochrome"
       defaultValue="editor"
       keepMounted={false}
       classNames={{

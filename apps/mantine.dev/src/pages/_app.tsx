@@ -85,7 +85,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
         <MantineEmotionProvider cache={emotionCache}>
           <ThemeSettingsProvider
             theme={theme}
-            neutral={router.pathname.startsWith('/app-shell/')}
+            monochrome={router.pathname.startsWith('/app-shell/')}
             useDefaultTheme={router.pathname === '/colors'}
           >
             <CodeHighlightAdapterProvider adapter={shikiAdapter}>

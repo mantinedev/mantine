@@ -241,7 +241,7 @@ export function GeneratorContent({
     <main className={classes.main} data-mode="page">
       <aside className={classes.editor} aria-label="Colors settings">
         <Tabs
-          color="neutral"
+          color="monochrome"
           defaultValue="editor"
           keepMounted={false}
           classNames={{

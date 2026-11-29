@@ -24,7 +24,7 @@ describe('@mantine/core/MenuItem', () => {
   });
 
   it.each([
-    ['neutral', 'var(--mantine-color-neutral-palette-6)'],
+    ['monochrome', 'var(--mantine-color-monochrome-6)'],
     ['blue', 'var(--mantine-color-blue-6)'],
   ])('resolves %s item colors through the palette namespace', (color, expected) => {
     render(<TestContainer color={color} />);

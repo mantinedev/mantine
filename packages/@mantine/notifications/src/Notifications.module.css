@@ -65,8 +65,8 @@
     padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
     border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
     border-radius: var(--mantine-radius-xl);
-    background: var(--mantine-color-neutral-filled);
-    color: var(--mantine-color-neutral-contrast);
+    background: var(--mantine-color-monochrome-filled);
+    color: var(--mantine-color-monochrome-contrast);
     box-shadow:
       var(--mantine-shadow-md),
       0 2px 6px rgb(0 0 0 / 12%);

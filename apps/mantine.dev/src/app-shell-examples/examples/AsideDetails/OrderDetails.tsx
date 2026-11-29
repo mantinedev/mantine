@@ -48,7 +48,7 @@ export function OrderDetails({ order, onClose }: OrderDetailsProps) {
         </ActionIcon>
       </Group>
 
-      <Badge color="neutral">{order.status}</Badge>
+      <Badge color="monochrome">{order.status}</Badge>
 
       <Stack gap="xs">{fields}</Stack>
 

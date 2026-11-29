@@ -3,7 +3,7 @@ import { ColorsGroup } from './ColorsGroup/ColorsGroup';
 
 export function ThemeColors() {
   const groups = Object.keys(DEFAULT_THEME.colors)
-    .filter((color) => color !== 'neutral')
+    .filter((color) => color !== 'monochrome')
     .map((group) => <ColorsGroup group={group} key={group} />);
 
   return (

@@ -30,7 +30,7 @@ export function OrdersTable({ selected, onSelect, orderControlsRef }: OrdersTabl
       <Table.Td>{order.customer}</Table.Td>
       <Table.Td>{order.date}</Table.Td>
       <Table.Td>
-        <Badge color="neutral">{order.status}</Badge>
+        <Badge color="monochrome">{order.status}</Badge>
       </Table.Td>
       <Table.Td ta="right">{order.amount}</Table.Td>
     </Table.Tr>

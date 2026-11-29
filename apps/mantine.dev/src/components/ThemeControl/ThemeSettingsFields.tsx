@@ -69,7 +69,7 @@ function PrimaryColorMixControl() {
   const [preview, setPreview] = useState<number | null>(null);
   const strength = preview ?? settings.mixStrength;
   const colors =
-    preview !== null && settings.mixWithPrimary && theme.primaryColor !== 'neutral'
+    preview !== null && settings.mixWithPrimary && theme.primaryColor !== 'monochrome'
       ? getNeutralColors({ ...settings, mixStrength: preview })
       : null;
 
@@ -195,7 +195,7 @@ export function ThemeSettingsFields() {
           <div className={classes.swatches}>{swatches}</div>
         </SettingRow>
 
-        <Collapse expanded={settings.primaryColor !== 'neutral'}>
+        <Collapse expanded={settings.primaryColor !== 'monochrome'}>
           <PrimaryColorMixControl />
         </Collapse>
       </Stack>

@@ -1,6 +1,6 @@
 import { alpha, darken, getContrastColor, getPrimaryShade } from '../color-functions';
 import { getColorShadeName } from '../get-color-shade-name';
-import { neutralColors } from '../neutral-colors';
+import { monochromeColors } from '../monochrome-colors';
 import { MantineColor, MantineTheme } from '../theme.types';
 import { getCSSColorVariables } from './get-css-color-variables';
 
@@ -25,7 +25,7 @@ export function getV9CSSColorVariables({
     return {};
   }
 
-  if (theme.colors[color] === neutralColors) {
+  if (theme.colors[color] === monochromeColors) {
     return getCSSColorVariables({ theme, color, colorScheme, name, withColorValues });
   }
 

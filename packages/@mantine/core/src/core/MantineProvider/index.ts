@@ -46,7 +46,7 @@ export { V9_DEFAULT_COLORS } from './default-colors.v9';
 export { V10_DEFAULT_COLORS } from './default-colors.v10';
 export { darkColors, darkColdColors, darkWarmColors, darkTintedColors } from './dark-colors';
 export { grayColdColors, grayWarmColors } from './gray-colors';
-export { neutralColors } from './neutral-colors';
+export { monochromeColors } from './monochrome-colors';
 export { v9Theme } from './v9-theme';
 export { useMatches } from './use-matches/use-matches';
 export type { UseMatchesInput } from './use-matches/use-matches';

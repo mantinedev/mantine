@@ -8,7 +8,7 @@ import {
 } from '../color-functions';
 import { ConvertCSSVariablesInput } from '../convert-css-variables';
 import { getColorShadeName } from '../get-color-shade-name';
-import { neutralColors } from '../neutral-colors';
+import { monochromeColors } from '../monochrome-colors';
 import { MantineTheme } from '../theme.types';
 import { CSSVariablesResolver } from './default-css-variables-resolver';
 import { getCSSColorVariables } from './get-css-color-variables';
@@ -35,7 +35,7 @@ function getV8CSSColorVariables({
     return {};
   }
 
-  if (theme.colors[color] === neutralColors) {
+  if (theme.colors[color] === monochromeColors) {
     return getCSSColorVariables({ theme, color, colorScheme, name, withColorValues });
   }
 

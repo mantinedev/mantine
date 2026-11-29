@@ -26,7 +26,7 @@ function Demo() {
       classNames={classes}
       series={[
         { name: 'you', color: 'var(--you-bar-color)' },
-        { name: 'average', color: 'neutral' },
+        { name: 'average', color: 'monochrome' },
       ]}
     />
   );
@@ -64,7 +64,7 @@ function Demo() {
       classNames={classes}
       series={[
         { name: 'you', color: 'var(--you-bar-color)' },
-        { name: 'average', color: 'neutral' },
+        { name: 'average', color: 'monochrome' },
       ]}
     />
   );

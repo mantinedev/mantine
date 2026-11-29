@@ -9,8 +9,9 @@ import {
 } from '@mantine/core';
 
 const resolved = defaultCssVariablesResolver(DEFAULT_THEME);
+const paletteNames = Object.keys(DEFAULT_THEME.colors);
 const shadeVariable = new RegExp(
-  `^--mantine-color-(?:${[...Object.keys(DEFAULT_THEME.colors), 'neutral-palette'].join('|')})-\\d+$`
+  `^--mantine-color-(?:${[...paletteNames, 'neutral'].join('|')})-\\d+$`
 );
 
 function colorVariables(overrides: typeof resolved.light) {
@@ -34,8 +35,6 @@ const presets: Record<string, Record<string, readonly string[]>> = {
   gray: { grayColdColors, grayWarmColors },
   dark: { darkColdColors, darkWarmColors, darkTintedColors },
 };
-
-const paletteNames = Object.keys(DEFAULT_THEME.colors);
 
 function getPaletteName(variable: string) {
   const palette = paletteNames.find((name) => variable.startsWith(`--mantine-color-${name}-`));
@@ -75,9 +74,12 @@ function getGroups(palette: string) {
   return groupNames.flatMap((name) => (groups[name] ? [{ name, variables: groups[name] }] : []));
 }
 
-export const palettes = paletteNames.map((name) => ({
+export const palettes = ['neutral', ...paletteNames].map((name) => ({
   name,
-  shades: DEFAULT_THEME.colors[name],
+  shades:
+    name === 'neutral'
+      ? Array.from({ length: 10 }, (_, index) => `var(--mantine-color-neutral-${index})`)
+      : DEFAULT_THEME.colors[name],
   presets: Object.entries(presets[name] ?? {}),
   groups: getGroups(name),
 }));

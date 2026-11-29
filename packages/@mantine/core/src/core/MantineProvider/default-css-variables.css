@@ -106,16 +106,16 @@
   --mantine-primary-color-7: var(--mantine-color-blue-7);
   --mantine-primary-color-8: var(--mantine-color-blue-8);
   --mantine-primary-color-9: var(--mantine-color-blue-9);
-  --mantine-color-neutral-palette-0: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-1: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-2: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-3: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-4: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-5: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-6: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-7: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-8: var(--mantine-color-bright);
-  --mantine-color-neutral-palette-9: var(--mantine-color-bright);
+  --mantine-color-monochrome-0: var(--mantine-color-bright);
+  --mantine-color-monochrome-1: var(--mantine-color-bright);
+  --mantine-color-monochrome-2: var(--mantine-color-bright);
+  --mantine-color-monochrome-3: var(--mantine-color-bright);
+  --mantine-color-monochrome-4: var(--mantine-color-bright);
+  --mantine-color-monochrome-5: var(--mantine-color-bright);
+  --mantine-color-monochrome-6: var(--mantine-color-bright);
+  --mantine-color-monochrome-7: var(--mantine-color-bright);
+  --mantine-color-monochrome-8: var(--mantine-color-bright);
+  --mantine-color-monochrome-9: var(--mantine-color-bright);
   --mantine-color-dark-0: oklch(0.83 0 0);
   --mantine-color-dark-1: oklch(0.74 0 0);
   --mantine-color-dark-2: oklch(0.65 0 0);
@@ -319,29 +319,33 @@
   --mantine-color-neutral-7: var(--mantine-color-dark-1);
   --mantine-color-neutral-8: var(--mantine-color-dark-0);
   --mantine-color-neutral-9: var(--mantine-color-white);
-  --mantine-color-neutral-contrast: var(--mantine-color-black);
-  --mantine-color-neutral-text: var(--mantine-color-bright);
-  --mantine-color-neutral-filled: var(--mantine-color-bright);
-  --mantine-color-neutral-filled-hover: color-mix(
+  --mantine-color-monochrome-contrast: var(--mantine-color-black);
+  --mantine-color-monochrome-text: var(--mantine-color-bright);
+  --mantine-color-monochrome-filled: var(--mantine-color-bright);
+  --mantine-color-monochrome-filled-hover: color-mix(
     in srgb,
     var(--mantine-color-bright),
     var(--mantine-color-body) 15%
   );
-  --mantine-color-neutral-light: color-mix(in srgb, var(--mantine-color-bright) 12%, transparent);
-  --mantine-color-neutral-light-hover: color-mix(
+  --mantine-color-monochrome-light: color-mix(
+    in srgb,
+    var(--mantine-color-bright) 12%,
+    transparent
+  );
+  --mantine-color-monochrome-light-hover: color-mix(
     in srgb,
     var(--mantine-color-bright) 18%,
     transparent
   );
-  --mantine-color-neutral-light-color: var(--mantine-color-bright);
-  --mantine-color-neutral-subtle-hover: color-mix(
+  --mantine-color-monochrome-light-color: var(--mantine-color-bright);
+  --mantine-color-monochrome-subtle-hover: color-mix(
     in srgb,
-    var(--mantine-color-neutral-light-hover) 50%,
+    var(--mantine-color-monochrome-light-hover) 50%,
     transparent
   );
-  --mantine-color-neutral-subtle-color: var(--mantine-color-bright);
-  --mantine-color-neutral-outline: var(--mantine-color-bright);
-  --mantine-color-neutral-outline-hover: color-mix(
+  --mantine-color-monochrome-subtle-color: var(--mantine-color-bright);
+  --mantine-color-monochrome-outline: var(--mantine-color-bright);
+  --mantine-color-monochrome-outline-hover: color-mix(
     in srgb,
     var(--mantine-color-bright) 12%,
     transparent
@@ -713,29 +717,29 @@
   --mantine-color-neutral-7: var(--mantine-color-gray-7);
   --mantine-color-neutral-8: var(--mantine-color-black);
   --mantine-color-neutral-9: var(--mantine-color-black);
-  --mantine-color-neutral-contrast: var(--mantine-color-white);
-  --mantine-color-neutral-text: var(--mantine-color-bright);
-  --mantine-color-neutral-filled: var(--mantine-color-bright);
-  --mantine-color-neutral-filled-hover: color-mix(
+  --mantine-color-monochrome-contrast: var(--mantine-color-white);
+  --mantine-color-monochrome-text: var(--mantine-color-bright);
+  --mantine-color-monochrome-filled: var(--mantine-color-bright);
+  --mantine-color-monochrome-filled-hover: color-mix(
     in srgb,
     var(--mantine-color-bright),
     var(--mantine-color-body) 15%
   );
-  --mantine-color-neutral-light: color-mix(in srgb, var(--mantine-color-bright) 8%, transparent);
-  --mantine-color-neutral-light-hover: color-mix(
+  --mantine-color-monochrome-light: color-mix(in srgb, var(--mantine-color-bright) 8%, transparent);
+  --mantine-color-monochrome-light-hover: color-mix(
     in srgb,
     var(--mantine-color-bright) 12%,
     transparent
   );
-  --mantine-color-neutral-light-color: var(--mantine-color-bright);
-  --mantine-color-neutral-subtle-hover: color-mix(
+  --mantine-color-monochrome-light-color: var(--mantine-color-bright);
+  --mantine-color-monochrome-subtle-hover: color-mix(
     in srgb,
-    var(--mantine-color-neutral-light-hover) 50%,
+    var(--mantine-color-monochrome-light-hover) 50%,
     transparent
   );
-  --mantine-color-neutral-subtle-color: var(--mantine-color-bright);
-  --mantine-color-neutral-outline: var(--mantine-color-bright);
-  --mantine-color-neutral-outline-hover: color-mix(
+  --mantine-color-monochrome-subtle-color: var(--mantine-color-bright);
+  --mantine-color-monochrome-outline: var(--mantine-color-bright);
+  --mantine-color-monochrome-outline-hover: color-mix(
     in srgb,
     var(--mantine-color-bright) 8%,
     transparent

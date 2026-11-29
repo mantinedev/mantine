@@ -3,9 +3,9 @@ import * as demos from './index';
 
 export default { title: 'Theming' };
 
-export const Demo_neutral = {
-  name: '⭐ Demo: neutral',
-  render: renderDemo(demos.neutral),
+export const Demo_monochrome = {
+  name: '⭐ Demo: monochrome',
+  render: renderDemo(demos.monochrome),
 };
 
 export const Demo_focusRing = {

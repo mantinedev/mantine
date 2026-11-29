@@ -100,7 +100,7 @@ export function PreviewCanvas({ config, revision }: { config: Configuration; rev
                 key={name}
                 size="sm"
                 px="sm"
-                color="neutral"
+                color="monochrome"
                 variant={device === name && !customWidth ? 'filled' : 'default'}
                 aria-pressed={device === name && !customWidth}
                 onClick={() => setViewport({ device: name, width: null })}
