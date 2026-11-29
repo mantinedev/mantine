@@ -22,6 +22,7 @@ export interface TreeSelectChevronAriaLabels {
 export interface TreeSelectOptionProps {
   virtualProps?: VirtualRowProps;
   node: TreeNodeData;
+  limited: boolean;
   level: number;
   expanded: boolean;
   hasChildren: boolean;
@@ -55,6 +56,7 @@ export interface TreeSelectRenderNodePayload {
 export function TreeSelectOption({
   virtualProps,
   node,
+  limited,
   level,
   expanded,
   hasChildren,
@@ -88,7 +90,7 @@ export function TreeSelectOption({
 
   const customContent = renderNode
     ? renderNode({
-        node,
+        node: limited ? { ...node, nodeProps: { ...node.nodeProps, disabled: true } } : node,
         level,
         expanded,
         hasChildren,
@@ -137,7 +139,9 @@ export function TreeSelectOption({
     <Combobox.Option
       {...virtualProps}
       value={node.value}
-      disabled={node.nodeProps?.disabled}
+      disabled={node.nodeProps?.disabled || (limited && !hasChildren)}
+      aria-disabled={node.nodeProps?.disabled || limited || undefined}
+      data-limit-disabled={(limited && hasChildren) || undefined}
       active={isActive}
       className={classes.option}
       style={{
@@ -180,6 +184,7 @@ export function TreeSelectOption({
           {showCheckbox && (
             <CheckboxIndicator
               checked={checked || indeterminate}
+              disabled={limited}
               indeterminate={!checked && indeterminate}
               size="18px"
             />

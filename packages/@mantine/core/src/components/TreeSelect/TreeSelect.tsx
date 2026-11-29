@@ -36,7 +36,7 @@ import { ScrollArea, ScrollAreaProps } from '../ScrollArea';
 import { TreeNodeData } from '../Tree';
 import { isNodeChecked, isNodeIndeterminate } from '../Tree/checked-state/checked-state';
 import { filterTreeData } from '../Tree/filter-tree-data/filter-tree-data';
-import { findTreeNode, getLeafValues } from '../Tree/tree-walk/tree-walk';
+import { findTreeNode, getLeafValues, hasLoadedChildren } from '../Tree/tree-walk/tree-walk';
 import { getTreeExpandedState, TreeExpandedState } from '../Tree/use-tree';
 import { flattenTreeSelectData } from './flatten-tree-select-data';
 import {
@@ -44,6 +44,7 @@ import {
   checkedToValue,
   expandToLeafChecked,
 } from './get-checked-values-by-strategy';
+import { getLimitedCheckboxValues } from './get-limited-checkbox-values';
 import {
   TreeSelectChevronAriaLabels,
   TreeSelectOption,
@@ -570,7 +571,22 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   const isNodeDisabled = (nodeValue: string) => !!nodeLookup[nodeValue]?.nodeProps?.disabled;
 
   const getEnabledChildrenValues = (nodeValue: string) =>
-    getLeafValues(nodeValue, data).filter((v) => !isNodeDisabled(v));
+    getLeafValues(nodeValue, data).filter((value) => !isNodeDisabled(value));
+
+  const getNextCheckboxValue = (val: string) => {
+    const targets = checkStrictly ? [val] : getEnabledChildrenValues(val);
+    if (targets.length === 0) {
+      return null;
+    }
+
+    const unchecking = targets.every((value) => internalChecked.includes(value));
+    const targetSet = new Set(targets);
+    const next = unchecking
+      ? internalChecked.filter((value) => !targetSet.has(value))
+      : [...new Set([...internalChecked, ...targets])];
+    const nextValue = checkedToValue(next, data, checkedStrategy!);
+    return !unchecking && nextValue.length > (maxValues ?? Infinity) ? null : nextValue;
+  };
 
   const handleOptionSubmit = (val: string) => {
     if (mode === 'single') {
@@ -617,31 +633,8 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         }
       }
 
-      const nodeChecked = checkStrictly
-        ? internalChecked.includes(val)
-        : isNodeChecked(val, data, internalChecked);
-
-      let newInternalChecked: string[];
-      let unchecking = nodeChecked;
-      if (checkStrictly) {
-        newInternalChecked = nodeChecked
-          ? internalChecked.filter((v) => v !== val)
-          : [...internalChecked, val];
-      } else {
-        const childLeaves = getEnabledChildrenValues(val);
-        if (childLeaves.length === 0) {
-          return;
-        }
-        unchecking = nodeChecked || childLeaves.every((v) => internalChecked.includes(v));
-        if (unchecking) {
-          newInternalChecked = internalChecked.filter((v) => !childLeaves.includes(v));
-        } else {
-          newInternalChecked = [...new Set([...internalChecked, ...childLeaves])];
-        }
-      }
-
-      const newValue = checkedToValue(newInternalChecked, data, checkedStrategy!);
-      if (!unchecking && newValue.length > (maxValues ?? Infinity)) {
+      const newValue = getNextCheckboxValue(val);
+      if (!newValue) {
         return;
       }
       setValue(newValue);
@@ -865,6 +858,46 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         : isNodeChecked(value, data, internalChecked)
       : false;
 
+  const limitedValues = useMemo(() => {
+    const limited = new Set<string>();
+    if (!isMulti || maxValues == null || !Number.isFinite(maxValues)) {
+      return limited;
+    }
+
+    if (mode === 'checkbox') {
+      return getLimitedCheckboxValues(
+        data,
+        internalChecked,
+        checkedStrategy!,
+        !!checkStrictly,
+        maxValues
+      );
+    }
+
+    if (displayValues.length >= maxValues) {
+      const selected = new Set(displayValues);
+      for (const { node } of flatNodes) {
+        if (
+          !selected.has(node.value) &&
+          !(expandOnClick && hasLoadedChildren(nodeLookup[node.value]))
+        ) {
+          limited.add(node.value);
+        }
+      }
+    }
+    return limited;
+  }, [
+    flatNodes,
+    displayValues,
+    internalChecked,
+    data,
+    mode,
+    maxValues,
+    checkedStrategy,
+    checkStrictly,
+    expandOnClick,
+  ]);
+
   const renderRow = (index: number, virtualProps?: VirtualRowProps) => {
     const flatNode = flatNodes[index];
     const nodeIndeterminate =
@@ -880,6 +913,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         level={flatNode.level}
         expanded={flatNode.expanded}
         hasChildren={flatNode.hasChildren}
+        limited={limitedValues.has(flatNode.node.value)}
         selected={isSelectedNode(flatNode.node.value)}
         checked={isCheckedNode(flatNode.node.value)}
         indeterminate={nodeIndeterminate}
@@ -909,10 +943,10 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   const dropdown = virtualizer ? (
     <VirtualDropdown
       virtualizer={virtualizer}
-      rows={flatNodes.map(({ node }) => ({
+      rows={flatNodes.map(({ node, hasChildren }) => ({
         value: node.value,
         label: getNodeLabel(node.value),
-        disabled: node.nodeProps?.disabled,
+        disabled: node.nodeProps?.disabled || (!hasChildren && limitedValues.has(node.value)),
         active: isSelectedNode(node.value) || isCheckedNode(node.value),
       }))}
       renderRow={renderRow}

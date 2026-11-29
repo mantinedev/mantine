@@ -169,6 +169,32 @@ describe('@mantine/core/TagsInput/store', () => {
     expect(getPills(container)).toEqual(['React']);
   });
 
+  it('disables suggestions at the store limit until a tag is removed', async () => {
+    const onMaxTags = jest.fn();
+    const onOptionSubmit = jest.fn();
+    render(
+      <StoreTest
+        onStore={() => {}}
+        storeOptions={{ maxTags: 1, onMaxTags }}
+        data={['React', 'Vue', { value: 'Svelte', label: 'Svelte', disabled: true }]}
+        maxTags={3}
+        onOptionSubmit={onOptionSubmit}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.click(screen.getByRole('option', { name: 'React' }));
+    const vue = screen.getByRole('option', { name: 'Vue' });
+    expect(vue).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(vue);
+    await userEvent.click(screen.getByRole('option', { name: 'Svelte' }));
+    expect(onMaxTags.mock.calls).toEqual([['Vue']]);
+    expect(onOptionSubmit.mock.calls).toEqual([['React']]);
+    await userEvent.type(input, '{backspace}');
+    expect(vue).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('option', { name: 'Svelte' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('opens and closes the dropdown with store actions', () => {
     let store: TagsInputStore = null as any;
     render(<StoreTest onStore={(s) => (store = s)} data={['React', 'Vue']} />);

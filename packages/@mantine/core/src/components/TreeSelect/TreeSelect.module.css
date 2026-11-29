@@ -13,6 +13,11 @@
   position: relative;
   padding: var(--ts-option-padding-y) var(--ts-option-padding-x);
   padding-inline-start: var(--ts-option-padding-x);
+
+  &:where([data-limit-disabled]) {
+    cursor: not-allowed;
+    opacity: var(--mantine-disabled-opacity);
+  }
 }
 
 .expandIcon {

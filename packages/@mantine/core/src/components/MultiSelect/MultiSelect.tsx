@@ -646,6 +646,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
 
         <OptionsDropdown
           data={filteredData}
+          disableUnchecked={_value.length >= maxValues}
+          onMaxValues={onMaxValues && (() => onMaxValues())}
           hidden={readOnly || disabled}
           filter={filter as OptionsFilter<Primitive> | undefined}
           search={_searchValue}

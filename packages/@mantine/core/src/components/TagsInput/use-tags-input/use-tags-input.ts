@@ -67,6 +67,9 @@ export interface TagsInputStoreOptions {
 }
 
 export interface TagsInputStore extends ComboboxStore {
+  /** Whether the current value has reached `maxTags` */
+  maxTagsReached: boolean;
+
   /** Current value */
   value: string[];
 
@@ -224,6 +227,7 @@ export function useTagsInput(options: TagsInputStoreOptions = {}): TagsInputStor
   return useMemo(
     () => ({
       ...combobox,
+      maxTagsReached: value.length >= maxTags,
       value,
       getValue,
       setValue,
@@ -235,6 +239,6 @@ export function useTagsInput(options: TagsInputStoreOptions = {}): TagsInputStor
       isSplitChar,
       registerDropdownCallbacks,
     }),
-    [combobox, value, search]
+    [combobox, value, search, maxTags]
   );
 }

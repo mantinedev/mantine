@@ -604,6 +604,8 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         </Combobox.DropdownTarget>
 
         <OptionsDropdown
+          disableUnchecked={store.maxTagsReached}
+          onMaxValues={(value) => store.addTag(String(value))}
           data={filteredData}
           hidden={readOnly || disabled}
           filter={filter as OptionsFilter<Primitive> | undefined}

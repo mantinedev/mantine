@@ -900,6 +900,10 @@ describe('@mantine/core/TreeSelect', () => {
         />
       );
       await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
       await userEvent.click(screen.getByRole('option', { name: 'Banana' }));
       expect(document.querySelector('input[name="test"]')).toHaveValue('apple');
     });
@@ -909,6 +913,10 @@ describe('@mantine/core/TreeSelect', () => {
         <TreeSelect {...defaultProps} mode="checkbox" maxValues={1} defaultExpandAll name="test" />
       );
       await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('option', { name: 'Fruits' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
       await userEvent.click(screen.getByRole('option', { name: 'Fruits' }));
       expect(document.querySelector('input[name="test"]')).toHaveValue('');
     });
@@ -951,6 +959,23 @@ describe('@mantine/core/TreeSelect', () => {
   });
 
   describe('maxValues in multiple mode', () => {
+    it('allows expanding a limited branch and deselecting its child with the keyboard', async () => {
+      render(
+        <TreeSelect
+          {...defaultProps}
+          mode="multiple"
+          maxValues={1}
+          defaultValue={['apple']}
+          name="test"
+        />
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('option', { name: 'Milk' })).toHaveAttribute('aria-disabled', 'true');
+      await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}{Enter}');
+      expect(document.querySelector('input[name="test"]')).toHaveValue('');
+      expect(screen.getByRole('option', { name: 'Milk' })).not.toHaveAttribute('aria-disabled');
+    });
+
     it('preserves search query when click is rejected by maxValues', async () => {
       render(
         <TreeSelect

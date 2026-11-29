@@ -32,6 +32,8 @@ export interface OptionsGroup {
 export type OptionsData = (ComboboxItem<Primitive> | OptionsGroup)[];
 
 interface OptionProps {
+  disableUnchecked?: boolean;
+  onMaxValues?: (value: Primitive) => void;
   virtualProps?: VirtualRowProps;
   data: ComboboxItem<Primitive> | OptionsGroup;
   withCheckIcon?: boolean;
@@ -47,6 +49,8 @@ function isValueChecked(value: Primitive | Primitive[] | undefined | null, optio
 }
 
 function Option({
+  disableUnchecked,
+  onMaxValues,
   virtualProps,
   data,
   withCheckIcon,
@@ -58,6 +62,7 @@ function Option({
 }: OptionProps) {
   if (!isOptionsGroup(data)) {
     const checked = isValueChecked(value, data.value);
+    const disabledByLimit = disableUnchecked && !checked && !data.disabled;
     const check =
       withCheckIcon &&
       (checked ? (
@@ -78,7 +83,8 @@ function Option({
       <Combobox.Option
         {...virtualProps}
         value={data.value}
-        disabled={data.disabled}
+        disabled={data.disabled || disabledByLimit}
+        onClickCapture={disabledByLimit && onMaxValues ? () => onMaxValues(data.value) : undefined}
         className={cx({ [classes.optionsDropdownOption]: !unstyled })}
         data-reverse={checkIconPosition === 'right' || undefined}
         data-checked={checked || undefined}
@@ -86,7 +92,7 @@ function Option({
         active={checked}
       >
         {typeof renderOption === 'function'
-          ? renderOption({ option: data, checked })
+          ? renderOption({ option: disabledByLimit ? { ...data, disabled: true } : data, checked })
           : defaultContent}
       </Combobox.Option>
     );
@@ -95,6 +101,8 @@ function Option({
   const options = data.items.map((item) => (
     <Option
       data={item}
+      disableUnchecked={disableUnchecked}
+      onMaxValues={onMaxValues}
       value={value}
       key={`${item.value}`}
       unstyled={unstyled}
@@ -109,6 +117,8 @@ function Option({
 }
 
 export interface OptionsDropdownProps {
+  disableUnchecked?: boolean;
+  onMaxValues?: (value: Primitive) => void;
   virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
   beforeOptions?: React.ReactNode;
   data: OptionsData;
@@ -136,6 +146,8 @@ export interface OptionsDropdownProps {
 }
 
 export function OptionsDropdown({
+  disableUnchecked,
+  onMaxValues,
   virtualizer,
   beforeOptions,
   data,
@@ -174,6 +186,8 @@ export function OptionsDropdown({
   const isEmpty = isEmptyComboboxData(filteredData);
 
   const optionProps = {
+    disableUnchecked,
+    onMaxValues,
     withCheckIcon,
     withAlignedLabels,
     value,
@@ -218,11 +232,12 @@ export function OptionsDropdown({
       | { group: React.ReactNode }
     )[] = [];
     const addOption = (item: ComboboxItem<Primitive>, groupLabel?: React.ReactNode) => {
+      const active = checkedValues ? checkedValues.has(item.value) : value === item.value;
       rows.push({
         value: item.value,
         label: item.label,
-        disabled: item.disabled,
-        active: checkedValues ? checkedValues.has(item.value) : value === item.value,
+        disabled: item.disabled || (disableUnchecked && !active),
+        active,
         data: item,
         groupLabel,
       });

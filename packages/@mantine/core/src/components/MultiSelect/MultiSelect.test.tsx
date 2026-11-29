@@ -204,24 +204,36 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('maxValues prevents additional selections', async () => {
+  it('disables unselected options at maxValues until a value is deselected', async () => {
     const onMaxValues = jest.fn();
     render(
       <MultiSelect
         {...defaultProps}
         maxValues={1}
-        data={['test-1', 'test-2']}
+        data={[
+          {
+            group: 'Options',
+            items: ['test-1', 'test-2', { value: 'test-3', label: 'test-3', disabled: true }],
+          },
+        ]}
         onMaxValues={onMaxValues}
-        defaultValue={['test-1']}
       />
     );
     await userEvent.click(screen.getByRole('combobox'));
 
-    await userEvent.click(screen.getByRole('option', { name: 'test-2' }));
-    expect(
-      screen.queryByText('test-2', { selector: '.mantine-Pill-label' })
-    ).not.toBeInTheDocument();
-    expect(onMaxValues).toHaveBeenCalled();
+    const [first, second, disabled] = screen.getAllByRole('option');
+    await userEvent.click(second);
+    expect(first).toHaveAttribute('aria-disabled', 'true');
+    expect(second).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(first);
+    await userEvent.click(disabled);
+    expect(onMaxValues).toHaveBeenCalledTimes(1);
+    expect(first).toHaveAttribute('aria-selected', 'false');
+
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(second).toHaveAttribute('aria-selected', 'false');
+    expect(first).not.toHaveAttribute('aria-disabled');
+    expect(disabled).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('clears search on change when clearSearchOnChange is true', async () => {
