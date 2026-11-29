@@ -72,11 +72,11 @@
   }
 
   &:where([data-drag-over='before'])::before {
-    inset-inline-start: rem(-4px);
+    inset-inline-start: calc(var(--pg-gap, 0px) / -2 - rem(1px));
   }
 
   &:where([data-drag-over='after'])::after {
-    inset-inline-end: rem(-4px);
+    inset-inline-end: calc(var(--pg-gap, 0px) / -2 - rem(1px));
   }
 }
 
