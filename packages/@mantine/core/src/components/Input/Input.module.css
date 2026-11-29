@@ -237,6 +237,10 @@
 
   /* Used as data attribute in PillsInput component, does not have associated prop on the Input component */
   &[data-pills] {
+    .wrapper:where([data-with-left-section]) > & {
+      --pills-input-leading-padding: 0px;
+    }
+
     .wrapper:where(:not([data-variant='unstyled'])) > & {
       --input-padding-y: rem(3px);
     }
@@ -250,7 +254,7 @@
     }
 
     & .placeholder {
-      padding-inline-start: 0.8em;
+      padding-inline-start: var(--pills-input-leading-padding, 0.8em);
     }
   }
 
