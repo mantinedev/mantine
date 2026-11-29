@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { act } from '@testing-library/react';
 import { FormMode, useForm, UseFormReturnType } from '@mantine/form';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { DEFAULT_THEME } from '../../core';
 import { ColorPicker, ColorPickerProps, ColorPickerStylesNames } from './ColorPicker';
 
 const defaultProps: ColorPickerProps = {
@@ -114,6 +115,34 @@ describe('@mantine/core/ColorPicker', () => {
   });
 
   const labels = { saturationLabel: 'Saturation', hueLabel: 'Hue', alphaLabel: 'Alpha' };
+
+  it('converts a default palette swatch to the requested format and updates the picker', async () => {
+    const blue = DEFAULT_THEME.colors.blue[6];
+    const onChangeEnd = jest.fn();
+    const onColorSwatchClick = jest.fn();
+    render(
+      <ColorPicker
+        {...labels}
+        swatches={[blue]}
+        onChangeEnd={onChangeEnd}
+        onColorSwatchClick={onColorSwatchClick}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: blue }));
+    expect(onChangeEnd).toHaveBeenLastCalledWith('#0074e0');
+    expect(onColorSwatchClick).toHaveBeenLastCalledWith('#0074e0');
+    expect(screen.getByRole('slider', { name: 'Hue' })).toHaveAttribute('aria-valuetext', '209°');
+  });
+
+  it('follows controlled OKLCH values including alpha', () => {
+    const { rerender } = render(<ColorPicker {...labels} value="#fff" format="rgba" />);
+    rerender(<ColorPicker {...labels} value="oklch(40% 0 none / 25%)" format="rgba" />);
+    expect(screen.getByRole('slider', { name: 'Saturation' })).toHaveAttribute(
+      'aria-valuetext',
+      'rgba(72, 72, 72, 0.25)'
+    );
+  });
 
   it('changes hue with arrow, Home and End keys', async () => {
     const onChange = jest.fn();

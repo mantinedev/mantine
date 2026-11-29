@@ -15,9 +15,10 @@ function clamp(value: number): number {
  */
 export function oklchToLinearSrgb({ l, c, h }: { l: number; c: number; h: number }): LinearSrgb {
   const hueRadians = (h * Math.PI) / 180;
-  const a = c * Math.cos(hueRadians);
-  const bb = c * Math.sin(hueRadians);
+  return oklabToLinearSrgb(l, c * Math.cos(hueRadians), c * Math.sin(hueRadians));
+}
 
+export function oklabToLinearSrgb(l: number, a: number, bb: number): LinearSrgb {
   const l_ = l + 0.3963377774 * a + 0.2158037573 * bb;
   const m_ = l - 0.1055613458 * a - 0.0638541728 * bb;
   const s_ = l - 0.0894841775 * a - 1.291485548 * bb;

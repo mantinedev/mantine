@@ -1,9 +1,31 @@
 import { useState } from 'react';
+import { useMantineTheme } from '../../core';
+import { ColorInput } from '../ColorInput';
 import { AlphaSlider } from './AlphaSlider/AlphaSlider';
 import { ColorPicker } from './ColorPicker';
 import { HueSlider } from './HueSlider/HueSlider';
 
 export default { title: 'ColorPicker' };
+
+export function ThemeSwatches() {
+  const { colors } = useMantineTheme();
+  const [value, setValue] = useState(colors.gray[3]);
+  const [endValue, setEndValue] = useState('');
+  const props = {
+    swatches: [colors.blue[6], colors.yellow[6], colors.gray[3]],
+    value,
+    onChange: setValue,
+    onChangeEnd: setEndValue,
+  };
+
+  return (
+    <div style={{ padding: 40, maxWidth: 320 }}>
+      <ColorPicker {...props} saturationLabel="Saturation" hueLabel="Hue" />
+      <ColorInput {...props} label="Color" />
+      <div>onChangeEnd: {endValue}</div>
+    </div>
+  );
+}
 
 export function SeparateAlphaSlider() {
   const [value, onChange] = useState(1);

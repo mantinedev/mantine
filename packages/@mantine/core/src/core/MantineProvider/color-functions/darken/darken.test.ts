@@ -38,9 +38,12 @@ describe('@mantine/core/darken', () => {
     );
   });
 
-  it('supports oklch colors via color-mix (avoids black hover on oklch theme shades)', () => {
-    expect(darken('oklch(0.55 0.21 256)', 0.1)).toBe(
-      'color-mix(in srgb, oklch(0.55 0.21 256), black 10%)'
-    );
-  });
+  it.each(['oklch(0.55 0.21 256)', 'oklch(0.55 0.21 256 / 0)'])(
+    'darkens %s preserving alpha',
+    (shade) => {
+      expect(darken(shade, 0.1)).toBe(
+        `color(from ${shade} srgb calc(r * 0.9) calc(g * 0.9) calc(b * 0.9))`
+      );
+    }
+  );
 });

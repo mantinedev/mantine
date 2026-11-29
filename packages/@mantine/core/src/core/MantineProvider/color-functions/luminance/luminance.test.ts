@@ -24,6 +24,12 @@ describe('@mantine/core/luminance', () => {
     expect(luminance('oklch(0 0 0)').toFixed(2)).toBe('0.00');
   });
 
+  it('uses unrounded OKLCH luminance regardless of function casing or whitespace', () => {
+    const color = 'oklch(.5848 0 0)';
+    expect(luminance(` ${color.toUpperCase()}`)).toBe(luminance(color));
+    expect(isLightColor(color.toUpperCase(), 0.2)).toBe(false);
+  });
+
   it('returns a non-zero, sensible luminance for the decimal oklch syntax (guards the decimal bug)', () => {
     const value = luminance('oklch(0.55 0.15 130)');
     expect(value).toBeGreaterThan(0);

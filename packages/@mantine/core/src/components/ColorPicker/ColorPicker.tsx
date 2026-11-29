@@ -206,7 +206,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
     onChange,
   });
 
-  const [parsed, setParsed] = useState<HsvaColor>(parseColor(_value));
+  const [parsed, setParsed] = useState<HsvaColor>(() => parseColor(_value));
 
   const startScrubbing = () => {
     window.clearTimeout(scrubTimeoutRef.current);
@@ -325,11 +325,12 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
             setValue={setValue}
             value={_value}
             onChangeEnd={(color) => {
-              const convertedColor = convertHsvaTo(format, parseColor(color));
+              const parsedColor = parseColor(color);
+              const convertedColor = convertHsvaTo(format, parsedColor);
               onColorSwatchClick?.(convertedColor);
               onChangeEnd?.(convertedColor);
               if (!controlled) {
-                setParsed(parseColor(color));
+                setParsed(parsedColor);
               }
             }}
           />

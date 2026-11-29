@@ -1,13 +1,19 @@
+import { isColorExpression } from '../color-expression';
 import { oklchToLinearSrgb } from '../parse-oklch/oklch-to-linear-srgb';
 import { parseOklch } from '../parse-oklch/parse-oklch';
 import { toRgba } from '../to-rgba/to-rgba';
+import { getTintLuminance } from './tint-luminance';
 
 function gammaCorrect(c: number) {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
 export function luminance(color: string): number {
-  if (color.startsWith('oklch(')) {
+  if (isColorExpression(color)) {
+    return getTintLuminance(color) ?? 0;
+  }
+
+  if (/^\s*oklch\(/i.test(color)) {
     const parsed = parseOklch(color);
 
     if (!parsed) {

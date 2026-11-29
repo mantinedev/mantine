@@ -1,8 +1,27 @@
 import { DEFAULT_THEME } from '../../default-theme';
 import { mergeMantineTheme } from '../../merge-mantine-theme/merge-mantine-theme';
+import { colorsTuple } from '../colors-tuple/colors-tuple';
 import { getContrastColor } from './get-contrast-color';
 
 describe('@mantine/core/get-contrast-color', () => {
+  it.each(['bright', 'dimmed'])('resolves %s contrast in both schemes', (color) => {
+    const theme = mergeMantineTheme(DEFAULT_THEME, {
+      autoContrast: false,
+      colors: { gray: colorsTuple('#000'), dark: colorsTuple('#fff') },
+    });
+    const options = { color, theme, autoContrast: true };
+    const white = 'var(--mantine-color-white)';
+    const black = 'var(--mantine-color-black)';
+
+    expect(getContrastColor(options)).toBe(`light-dark(${white}, ${black})`);
+    expect(getContrastColor({ ...options, colorScheme: 'auto' })).toBe(
+      `light-dark(${white}, ${black})`
+    );
+    expect(getContrastColor({ ...options, colorScheme: 'light' })).toBe(white);
+    expect(getContrastColor({ ...options, colorScheme: 'dark' })).toBe(black);
+    expect(getContrastColor({ color, theme })).toBe(white);
+  });
+
   it('returns correct contrast color', () => {
     expect(getContrastColor({ color: 'blue', theme: DEFAULT_THEME, autoContrast: true })).toBe(
       'var(--mantine-color-blue-contrast)'

@@ -7,7 +7,7 @@ import {
   tests,
   userEvent,
 } from '@mantine-tests/core';
-import { MantineProvider } from '../../core';
+import { DEFAULT_THEME, MantineProvider } from '../../core';
 import { __InputStylesNames } from '../Input';
 import { ColorInput, ColorInputProps } from './ColorInput';
 
@@ -128,5 +128,21 @@ describe('@mantine/core/ColorInput', () => {
     renderWithProvider(<ColorInput label="Color" format="rgb" onChangeEnd={spy} />);
     await userEvent.type(screen.getByLabelText('Color'), '#ff0000');
     expect(spy).toHaveBeenLastCalledWith('rgb(255, 0, 0)');
+  });
+
+  it('converts a theme swatch on selection and keeps it as the last valid input', async () => {
+    const blue = DEFAULT_THEME.colors.blue[6];
+    const onChangeEnd = jest.fn();
+    renderWithProvider(
+      <ColorInput label="Color" swatches={[blue]} format="rgb" onChangeEnd={onChangeEnd} />
+    );
+
+    const input = screen.getByLabelText('Color');
+    await userEvent.click(input);
+    await userEvent.click(screen.getByRole('button', { name: blue }));
+    expect(onChangeEnd).toHaveBeenLastCalledWith('rgb(0, 116, 224)');
+    fireEvent.change(input, { target: { value: 'oklch(50x 0.2 20)' } });
+    fireEvent.blur(input);
+    expect(input).toHaveValue(blue);
   });
 });

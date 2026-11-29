@@ -47,6 +47,48 @@ describe('@mantine/core/parse-oklch', () => {
     });
   });
 
+  it.each(['180deg', '200GRAD', `${Math.PI}rad`, '.5turn'])(
+    'converts hue %s to degrees and resolves chroma percentages',
+    (hue) => {
+      expect(parseOklch(`oklch(5e-1 50% ${hue})`)).toStrictEqual({
+        l: 0.5,
+        c: 0.2,
+        h: 180,
+        alpha: 1,
+      });
+    }
+  );
+
+  it('clamps lightness, negative chroma and alpha without capping positive chroma', () => {
+    expect(parseOklch('oklch(-10% 125% none / -1)')).toStrictEqual({
+      l: 0,
+      c: 0.5,
+      h: 0,
+      alpha: 0,
+    });
+    expect(parseOklch('oklch(110%, -0.2, 0, 120%)')).toStrictEqual({ l: 1, c: 0, h: 0, alpha: 1 });
+  });
+
+  it('treats explicit missing components as zero', () => {
+    expect(parseOklch('oklch(none none none / none)')).toStrictEqual({
+      l: 0,
+      c: 0,
+      h: 0,
+      alpha: 0,
+    });
+  });
+
+  it.each([
+    '50x 0.2 20',
+    '50% 1.2.3 20',
+    '50% 0.2 20degfoo',
+    '50% 0.2 20%',
+    '50% 0.2 20 / 1px',
+    '1e999 0 0',
+  ])('rejects malformed or non-finite channel values: %s', (channels) => {
+    expect(parseOklch(`oklch(${channels})`)).toBeNull();
+  });
+
   it('parses the comma syntax', () => {
     expect(parseOklch('oklch(0.55, 0.15, 130)')).toStrictEqual({
       l: 0.55,

@@ -1,6 +1,6 @@
 import { colorsTuple } from '../../color-functions';
 import { getColorShadeName } from '../../get-color-shade-name';
-import { MantineColor, MantineColorsTuple } from '../../theme.types';
+import { MantineColor, MantineColorsTuple, MantineTheme } from '../../theme.types';
 
 interface VirtualColorInput {
   dark: MantineColor;
@@ -55,4 +55,30 @@ export function virtualColor(input: VirtualColorInput): MantineColorsTuple {
 
 export function isVirtualColor(value: unknown): value is VirtualColor {
   return !!value && typeof value === 'object' && 'mantine-virtual-color' in value;
+}
+
+export function resolveVirtualColor(
+  theme: MantineTheme,
+  color: string,
+  colorScheme: 'light' | 'dark'
+) {
+  const seen = new Set<string>();
+  let name = color;
+  let palette = theme.colors[name];
+
+  while (isVirtualColor(palette)) {
+    if (seen.has(name)) {
+      return undefined;
+    }
+
+    seen.add(name);
+    name = palette[colorScheme];
+    palette = theme.colors[name];
+  }
+
+  return Array.isArray(palette) && !name.includes('.') ? name : undefined;
+}
+
+export function getLightDarkColor(light: string, dark: string) {
+  return light === dark ? light : `light-dark(${light}, ${dark})`;
 }

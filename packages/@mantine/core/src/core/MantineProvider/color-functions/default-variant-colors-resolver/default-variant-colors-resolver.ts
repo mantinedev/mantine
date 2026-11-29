@@ -1,5 +1,10 @@
 import { rem } from '../../../utils';
 import { getColorShadeName } from '../../get-color-shade-name';
+import {
+  getLightDarkColor,
+  isVirtualColor,
+  resolveVirtualColor,
+} from '../../MantineCssVariables/virtual-color/virtual-color';
 import { monochromeColors } from '../../monochrome-colors';
 import { MantineColor, MantineGradient, MantineTheme } from '../../theme.types';
 import { darken } from '../darken/darken';
@@ -36,7 +41,8 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   autoContrast,
 }) => {
   const parsed = parseThemeColor({ color, theme });
-  const monochrome = theme.colors[parsed.color] === monochromeColors;
+  const palette = theme.colors[parsed.color];
+  const monochrome = parsed.isThemeColor && palette === monochromeColors;
   const shadeColor = getColorShadeName(parsed.color);
 
   const _autoContrast = typeof autoContrast === 'boolean' ? autoContrast : theme.autoContrast;
@@ -201,19 +207,21 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
     }
 
     if (parsed.isThemeColor) {
-      if (parsed.shade === undefined) {
-        return {
-          background: 'var(--mantine-color-white)',
-          hover: darken(theme.white, 0.01),
-          color: `var(--mantine-color-${color}-filled)`,
-          border: `${rem(1)} solid transparent`,
+      let textColor = `var(${parsed.variable})`;
+      if (isVirtualColor(palette)) {
+        const getTextColor = (scheme: 'light' | 'dark') => {
+          const name = resolveVirtualColor(theme, palette[scheme], scheme);
+          return name !== undefined && theme.colors[name] === monochromeColors
+            ? 'var(--mantine-color-black)'
+            : textColor;
         };
+        textColor = getLightDarkColor(getTextColor('light'), getTextColor('dark'));
       }
 
       return {
         background: 'var(--mantine-color-white)',
         hover: darken(theme.white, 0.01),
-        color: `var(--mantine-color-${shadeColor}-${parsed.shade})`,
+        color: textColor,
         border: `${rem(1)} solid transparent`,
       };
     }

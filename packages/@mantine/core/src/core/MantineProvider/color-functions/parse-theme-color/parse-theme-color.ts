@@ -46,15 +46,13 @@ export function parseThemeColor({
   }
 
   if (color === 'dimmed') {
+    const value = colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[6];
     return {
       color,
-      value: colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[7],
+      value,
       shade: undefined,
       isThemeColor: false,
-      isLight: isLightColor(
-        colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[6],
-        theme.luminanceThreshold
-      ),
+      isLight: isLightColor(value, theme.luminanceThreshold),
       variable: '--mantine-color-dimmed',
     };
   }
