@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { fireEvent } from '@testing-library/react';
+import { DirectionProvider } from '@mantine/core';
 import { render } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { useDataGrid, UseDataGridOptions } from '../hooks';
@@ -234,6 +235,120 @@ describe('@mantine/data-grid/cell-selection', () => {
     expect(a1).not.toHaveAttribute('data-edge-bottom');
     expect(a2).toHaveAttribute('data-edge-right');
     expect(b1).toHaveAttribute('data-edge-bottom');
+  });
+
+  it('moves through top, center and bottom in visual order and stops at the boundary', () => {
+    const { container } = render(
+      <Grid storeOptions={{ rowPinning: { top: ['c'], bottom: ['a'] } }} />
+    );
+    const cells = container.querySelectorAll<HTMLElement>('tbody td[data-column-id="name"]');
+    expect(Array.from(cells, (cell) => cell.textContent)).toEqual(['Charlie', 'Bob', 'Alice']);
+    act(() => cells[0].focus());
+    fireEvent.keyDown(cells[0], { key: 'ArrowDown' });
+    expect(cells[1]).toHaveFocus();
+    fireEvent.keyDown(cells[1], { key: 'ArrowDown' });
+    expect(cells[2]).toHaveFocus();
+    fireEvent.keyDown(cells[2], { key: 'ArrowDown' });
+    expect(cells[2]).toHaveFocus();
+    fireEvent.keyDown(cells[2], { key: 'ArrowUp' });
+    expect(cells[1]).toHaveFocus();
+  });
+
+  it('navigates and extends across group headings without focusing one', () => {
+    const { container } = render(<Grid storeOptions={{ grouping: ['age'], expanded: true }} />);
+    const cell = (id: string) =>
+      container.querySelector<HTMLElement>(`[data-row-id="${id}"] [data-column-id="name"]`)!;
+    fireEvent.mouseDown(cell('b'));
+    fireEvent.mouseUp(cell('b'));
+    fireEvent.keyDown(cell('b'), { key: 'ArrowDown', shiftKey: true });
+    expect(lastStore!.table.getSelectedCellIds()).toEqual(['b_name', 'c_name']);
+    fireEvent.keyDown(cell('b'), { key: 'ArrowDown' });
+    expect(cell('c')).toHaveFocus();
+    fireEvent.keyDown(cell('c'), { key: 'ArrowUp' });
+    expect(cell('b')).toHaveFocus();
+  });
+
+  it('lands on the rendered span anchor when moving up from the bottom pinned section', () => {
+    const { container } = render(
+      <Grid
+        storeOptions={{
+          columns: [columns[0], { ...columns[1], spanRows: true }],
+          rowPinning: { top: [], bottom: ['c'] },
+        }}
+      />
+    );
+    const [merged, pinned] = container.querySelectorAll<HTMLElement>(
+      'tbody td[data-column-id="age"]'
+    );
+    expect(merged).toHaveAttribute('rowspan', '2');
+    fireEvent.mouseDown(pinned);
+    fireEvent.mouseUp(pinned);
+    fireEvent.keyDown(pinned, { key: 'ArrowUp' });
+    expect(merged).toHaveFocus();
+    fireEvent.keyDown(merged, { key: 'ArrowDown' });
+    expect(pinned).toHaveFocus();
+  });
+
+  it.each([true, false])(
+    'leaves nested input focus and arrow keys alone with column selection %s',
+    (enableCellSelection) => {
+      const { container } = render(
+        <Grid
+          storeOptions={{
+            columns: [
+              { ...columns[0], enableCellSelection, cell: () => <input aria-label="Name" /> },
+              columns[1],
+            ],
+          }}
+        />
+      );
+      const input = container.querySelector<HTMLInputElement>('tbody input')!;
+      act(() => input.focus());
+      fireEvent.mouseDown(input);
+      fireEvent.mouseUp(input);
+      expect(fireEvent.keyDown(input, { key: 'ArrowRight' })).toBe(true);
+      expect(input).toHaveFocus();
+      expect(lastStore!.table.getFocusedCell()).toBeUndefined();
+    }
+  );
+
+  it('moves and extends in the physical arrow direction in RTL', () => {
+    const { container } = render(
+      <DirectionProvider initialDirection="rtl" detectDirection={false}>
+        <Grid />
+      </DirectionProvider>
+    );
+    const [name, age] = container.querySelectorAll<HTMLElement>('tbody td');
+    act(() => name.focus());
+    fireEvent.keyDown(name, { key: 'ArrowLeft', shiftKey: true });
+    expect(lastStore!.table.getSelectedCellIds()).toEqual(['a_name', 'a_age']);
+    fireEvent.keyDown(name, { key: 'ArrowLeft' });
+    expect(age).toHaveFocus();
+    fireEvent.keyDown(age, { key: 'ArrowRight' });
+    expect(name).toHaveFocus();
+  });
+
+  it('exposes selectable, selected and excluded virtual grid cells to assistive technology', () => {
+    const { container } = render(
+      <Grid
+        virtualize="rows"
+        height={300}
+        storeOptions={{
+          columns: [...columns, { accessorKey: 'id', enableCellSelection: false }],
+        }}
+      />
+    );
+    expect(container.querySelector('[role="grid"]')).toHaveAttribute(
+      'aria-multiselectable',
+      'true'
+    );
+    const [name, age, id] = container.querySelectorAll<HTMLElement>('[role="gridcell"]');
+    act(() => name.focus());
+    expect(name).toHaveAttribute('aria-selected', 'true');
+    expect(age).toHaveAttribute('aria-selected', 'false');
+    expect(id).not.toHaveAttribute('aria-selected');
+    fireEvent.keyDown(name, { key: 'ArrowRight', shiftKey: true });
+    expect(age).toHaveAttribute('aria-selected', 'true');
   });
 
   it('emits the same attributes and handlers in the virtual body', () => {

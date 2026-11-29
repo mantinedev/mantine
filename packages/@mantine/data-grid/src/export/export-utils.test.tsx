@@ -74,6 +74,29 @@ describe('@mantine/data-grid/export-utils', () => {
     expect(writeText).toHaveBeenCalledWith('Age\tCity\tName\n30\tParis\tAlice');
   });
 
+  it('restores removed grouping columns in pinned and user order only for the all scope', () => {
+    const { result } = renderHook(() =>
+      useDataGrid({
+        data,
+        columns,
+        grouping: ['age', 'city'],
+        groupedColumnMode: 'remove',
+        columnOrder: ['age', 'name', 'city'],
+        columnPinning: { start: ['city'], end: [] },
+      })
+    );
+    const { table } = result.current;
+    expect(getExportMatrix(table, { columns: 'visible' }).headers).toEqual(['Name']);
+    expect(getExportMatrix(table, { columns: 'all' })).toEqual({
+      headers: ['City', 'Age', 'Name'],
+      rows: [
+        ['Paris', '30', 'Alice'],
+        ['Berlin', '25', 'Bob'],
+        ['Rome', '41', 'Carol'],
+      ],
+    });
+  });
+
   it('keeps raw cell values in raw mode and strings them otherwise', () => {
     const hook = renderHook(() => useDataGrid({ data: data.slice(0, 1), columns }));
     const table = hook.result.current.table;
@@ -89,7 +112,7 @@ describe('@mantine/data-grid/export-utils row order', () => {
     { accessorKey: 'city', header: 'City' },
   ];
   const sorting = [{ id: 'age', desc: true }];
-  const exportNames = (table: any, rows: 'all' | 'filtered' | 'selected') =>
+  const exportNames = (table: any, rows: 'all' | 'filtered' | 'selected' | 'page') =>
     getExportMatrix(table, { rows, columns: ['name'] }).rows.map((row) => row[0]);
 
   it('exports all rows in the current sort order', () => {
@@ -137,6 +160,43 @@ describe('@mantine/data-grid/export-utils row order', () => {
     expect(exportNames(hook.result.current.table, 'filtered')).toEqual(['Alice', 'Bob', 'Carol']);
   });
 
+  it('sorts tree siblings within their parent and includes descendants according to row scope', () => {
+    interface Item {
+      name: string;
+      children?: Item[];
+    }
+    const items: Item[] = [
+      { name: 'Z', children: [{ name: 'D-match' }, { name: 'B-other' }] },
+      { name: 'A', children: [{ name: 'Y-match' }, { name: 'X-match' }] },
+    ];
+    const { result } = renderHook(() =>
+      useDataGrid({
+        data: items,
+        columns: [{ accessorKey: 'name', enableSorting: true, enableColumnFilter: true }],
+        getSubRows: (item) => item.children,
+        getRowId: (item) => item.name,
+        filterFromLeafRows: true,
+        columnFilters: [{ id: 'name', value: 'match' }],
+        sorting: [{ id: 'name', desc: false }],
+        rowSelection: { 'D-match': true, 'B-other': true, 'Y-match': true },
+        expanded: { A: true },
+        pageSize: 2,
+      })
+    );
+    const { table } = result.current;
+    expect(exportNames(table, 'all')).toEqual([
+      'A',
+      'X-match',
+      'Y-match',
+      'Z',
+      'B-other',
+      'D-match',
+    ]);
+    expect(exportNames(table, 'filtered')).toEqual(['A', 'X-match', 'Y-match', 'Z', 'D-match']);
+    expect(exportNames(table, 'selected')).toEqual(['Y-match', 'B-other', 'D-match']);
+    expect(exportNames(table, 'page')).toEqual(['A', 'X-match']);
+  });
+
   it('exports sorted data rows without group rows when grouping', () => {
     const grouped = [...data, { name: 'Dave', age: 35, city: 'Paris' }];
     const hook = renderHook(() =>
@@ -180,5 +240,36 @@ describe('@mantine/data-grid/copyToClipboard', () => {
     );
     await copyToClipboard(hook.result.current.table, { rows: 'selected' });
     expect(writeText).toHaveBeenCalledWith('Alice\t30\tParis\nBob\t25\tBerlin');
+  });
+
+  it('copies only the selected child of an unselected parent', async () => {
+    const { result } = renderHook(() =>
+      useDataGrid({
+        data: [{ name: 'src', children: [{ name: 'index.ts', children: [] }] }],
+        columns: [{ accessorKey: 'name' }],
+        getSubRows: (item) => item.children,
+        getRowId: (item) => item.name,
+        expanded: true,
+        rowSelection: { 'index.ts': true },
+      })
+    );
+    await copyToClipboard(result.current.table, { rows: 'selected' });
+    expect(writeText).toHaveBeenCalledWith('index.ts');
+  });
+
+  it('does not substitute the current server page for a selection on another page', async () => {
+    const { result } = renderHook(() =>
+      useDataGrid({
+        data: [data[2]],
+        columns,
+        getRowId: (row) => row.name,
+        manualPagination: true,
+        pagination: { pageIndex: 1, pageSize: 2 },
+        rowCount: 3,
+        rowSelection: { Alice: true },
+      })
+    );
+    await copyToClipboard(result.current.table, { rows: 'selected' });
+    expect(writeText).toHaveBeenCalledWith('');
   });
 });

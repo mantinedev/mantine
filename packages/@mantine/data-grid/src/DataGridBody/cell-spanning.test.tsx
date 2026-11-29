@@ -57,4 +57,38 @@ describe('@mantine/data-grid/cell-spanning', () => {
     act(() => store!.table.setSorting([]));
     expect(getTeamCells(container)).toEqual(['a:1', 'b:1', 'c:1', 'd:1']);
   });
+
+  it('ends a physical span at each detail panel and restores it when the panels close', () => {
+    const sameTeam = data.map((person) => ({ ...person, team: 'Red' }));
+
+    function DetailGrid() {
+      store = useDataGrid<Person>({
+        columns,
+        data: sameTeam,
+        getRowId: (row) => row.id,
+        withRowExpansion: true,
+        withRowPinning: true,
+      });
+      return <DataGrid store={store} renderExpandedRow={({ row }) => row.original.name} />;
+    }
+
+    const { container } = render(<DetailGrid />);
+    expect(getTeamCells(container)).toEqual(['a:4', null, null, null]);
+
+    act(() => store!.table.setExpanded({ a: true, c: true }));
+    expect(getTeamCells(container)).toEqual(['a:1', 'b:2', null, 'd:1']);
+    const panel = container.querySelector('[data-expanded-row]')!;
+    expect(panel).toHaveTextContent('Alice');
+    expect(panel.nextElementSibling?.querySelector('[data-column-id="team"]')).toHaveTextContent(
+      'Red'
+    );
+
+    act(() => store!.table.setRowPinning({ top: ['d'], bottom: ['b'] }));
+    expect(getTeamCells(container)).toEqual(['d:1', 'a:1', 'c:1', 'b:1']);
+
+    act(() => store!.table.setExpanded({}));
+    expect(getTeamCells(container)).toEqual(['d:1', 'a:2', null, 'b:1']);
+    act(() => store!.table.setRowPinning({ top: [], bottom: [] }));
+    expect(getTeamCells(container)).toEqual(['a:4', null, null, null]);
+  });
 });

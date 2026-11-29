@@ -135,6 +135,7 @@ export function buildTableOptions<TData extends RowData>({
   dir,
 }: BuildTableOptionsInput<TData>): TableOptions<DataGridFeatures, TData> {
   const { tableOptions } = options;
+  const manualFiltering = tableOptions?.manualFiltering ?? options.manualFiltering;
 
   const tableConfig: TableOptions<DataGridFeatures, TData> = {
     data: options.data,
@@ -150,6 +151,11 @@ export function buildTableOptions<TData extends RowData>({
       options.manualExpanding,
     manualPagination: !flags.withPagination || options.manualPagination,
 
+    ...(!manualFiltering &&
+      (flags.withFiltering || flags.withGlobalFilter) && {
+        enableColumnFilters: flags.withFiltering,
+        enableGlobalFilter: flags.withGlobalFilter,
+      }),
     ...(flags.withSorting && {
       enableSortingRemoval: options.enableSortingRemoval,
       sortDescFirst: options.sortDescFirst,

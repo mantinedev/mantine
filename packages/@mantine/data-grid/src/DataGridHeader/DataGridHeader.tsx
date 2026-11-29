@@ -1,3 +1,4 @@
+import { getOrderedVisibleColumns } from '../column-cell-props';
 import { useDataGridContext } from '../DataGrid.context';
 import { getLeafHeaders } from '../get-leaf-headers';
 import type { DataGridStore } from '../hooks';
@@ -5,7 +6,7 @@ import { getHeaderCellAttributes, HeaderCellContent } from './header-cell';
 import { useHeaderGroups } from './use-header-groups';
 
 function getFillColumnId(table: DataGridStore['table']) {
-  const columns = table.getVisibleLeafColumns();
+  const columns = getOrderedVisibleColumns(table);
   for (let index = columns.length - 1; index >= 0; index -= 1) {
     if (!columns[index].columnDef.meta?.utility) {
       return columns[index].id;

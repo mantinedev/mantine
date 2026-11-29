@@ -200,6 +200,49 @@ describe('@mantine/data-grid/tree-rows', () => {
     expect(lastStore!.rowSelection).toEqual({});
   });
 
+  it('replaces the selection with the clicked subtree, including collapsed descendants', () => {
+    const { container } = render(
+      <Grid selectOnRowClick storeOptions={{ withRowSelection: true, expanded: {} }} />
+    );
+    fireEvent.click(rowById(container, 'b'));
+    fireEvent.click(rowById(container, 'a'));
+    expect(lastStore!.rowSelection).toEqual({ a: true, a1: true, a2: true, a2a: true, a2b: true });
+    fireEvent.click(rowById(container, 'b'));
+    expect(lastStore!.rowSelection).toEqual({ b: true });
+  });
+
+  it('keeps a single selected parent when multi-selection is disabled', () => {
+    const { container } = render(
+      <Grid
+        selectOnRowClick
+        storeOptions={{ withRowSelection: true, enableMultiRowSelection: false }}
+      />
+    );
+    fireEvent.click(rowById(container, 'b'));
+    fireEvent.click(rowById(container, 'a'));
+    expect(lastStore!.rowSelection).toEqual({ a: true });
+  });
+
+  it('uses the same subtree eligibility for a plain click and a checkbox', () => {
+    const { container } = render(
+      <Grid
+        selectOnRowClick
+        storeOptions={{
+          withRowSelection: true,
+          enableSubRowSelection: (row) => row.id !== 'a2',
+          enableRowSelection: (row) => row.id !== 'a1',
+        }}
+      />
+    );
+    const parent = rowById(container, 'a');
+    fireEvent.click(parent.querySelector('input')!);
+    const expected = lastStore!.rowSelection;
+    expect(expected).toEqual({ a: true, a2: true });
+    fireEvent.click(rowById(container, 'b'));
+    fireEvent.click(parent);
+    expect(lastStore!.rowSelection).toEqual(expected);
+  });
+
   it('respects enableSubRowSelection in Shift+click ranges', () => {
     const { container } = render(
       <Grid

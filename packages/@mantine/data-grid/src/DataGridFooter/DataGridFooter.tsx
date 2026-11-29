@@ -166,7 +166,8 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
                 ...selectProps?.comboboxProps,
               }}
               value={String(pageSize)}
-              onChange={(value) => {
+              onChange={(value, option) => {
+                selectProps?.onChange?.(value, option);
                 if (value) {
                   table.setPageSize(Number(value));
                 }
@@ -198,7 +199,10 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
                 })}
                 total={pageCount}
                 value={page}
-                onChange={(value) => table.setPageIndex(value - 1)}
+                onChange={(value) => {
+                  paginationProps?.onChange?.(value);
+                  table.setPageIndex(value - 1);
+                }}
               />
             </div>
           )}

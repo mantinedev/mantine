@@ -1,4 +1,4 @@
-import { Menu } from '@mantine/core';
+import { DirectionProvider, Menu } from '@mantine/core';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { createDataGridColumnHelper, DataGridColumnDef } from '../DataGrid.types';
@@ -84,6 +84,22 @@ describe('@mantine/data-grid/DataGridHeader column menu', () => {
       />
     );
     expect(getMenuButtons()).toHaveLength(0);
+  });
+
+  it('pins to the physical edge named in the RTL menu', async () => {
+    const { container } = render(
+      <DirectionProvider initialDirection="rtl" detectDirection={false}>
+        <Grid storeOptions={{ withColumnPinning: true }} />
+      </DirectionProvider>
+    );
+    const header = () => container.querySelector('th[data-column-id="name"]')!;
+    await userEvent.click(header().querySelector('.mantine-DataGrid-columnMenu button')!);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Pin to left' }));
+    expect(header()).toHaveAttribute('data-pinned', 'end');
+    await userEvent.click(header().querySelector('.mantine-DataGrid-columnMenu button')!);
+    expect(screen.queryByRole('menuitem', { name: 'Pin to left' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Pin to right' }));
+    expect(header()).toHaveAttribute('data-pinned', 'start');
   });
 
   it('opens the menu without toggling sort and lists items per store flags', async () => {

@@ -98,6 +98,17 @@ describe('@mantine/data-grid/DataGridHeader column resize', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the configured width of a column pinned ahead of the fill column', () => {
+    const { container } = render(
+      <Grid storeOptions={{ columnPinning: { start: ['country'], end: [] } }} />
+    );
+    const headers = container.querySelectorAll<HTMLTableCellElement>('thead th');
+    expect(headers[0]).toHaveAttribute('data-column-id', 'country');
+    expect(headers[0].style.width).toBe('150px');
+    expect(headers[3]).toHaveAttribute('data-column-id', 'city');
+    expect(headers[3].style.width).toBe('');
+  });
+
   it('resizes the last column with the opt-in handle', () => {
     const { container } = render(<Grid withLastColumnResizing />);
     const handle = container.querySelectorAll('thead th')[3].querySelector(HANDLE)!;
@@ -307,6 +318,53 @@ describe('@mantine/data-grid/DataGridHeader column resize', () => {
     fireEvent.doubleClick(container.querySelector('th[data-header-group]')!.querySelector(HANDLE)!);
     expect(Object.keys(lastStore!.columnSizing).sort()).toEqual(['city', 'country']);
   });
+
+  it.each(['onEnd', 'onChange'] as const)(
+    'resizes only enabled nested leaves in RTL (%s)',
+    (columnResizeMode) => {
+      const { container } = render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <Grid
+            storeOptions={{
+              columnResizeMode,
+              columns: [
+                {
+                  header: 'Person',
+                  columns: [
+                    {
+                      header: 'Identity',
+                      columns: [{ accessorKey: 'name', size: 100, enableResizing: false }],
+                    },
+                    { accessorKey: 'city', size: 100, maxSize: 115 },
+                    { accessorKey: 'country', size: 200 },
+                  ],
+                },
+                { accessorKey: 'age' },
+              ],
+            }}
+          />
+        </DirectionProvider>
+      );
+      const [person, identity] = container.querySelectorAll('th[data-header-group]');
+      expect(identity.querySelector(HANDLE)).not.toBeInTheDocument();
+      const handle = person.querySelector(HANDLE)!;
+      fireEvent.pointerDown(handle, { clientX: 100, button: 0 });
+      fireEvent.mouseMove(document, { clientX: 40 });
+      const { table } = lastStore!;
+      const previewedGrowth =
+        columnResizeMode === 'onEnd'
+          ? -parseFloat((container.querySelector(GUIDE) as HTMLElement).style.left)
+          : table.getColumn('city')!.getSize() + table.getColumn('country')!.getSize() - 300;
+      expect(previewedGrowth).toBe(55);
+      expect(table.getColumn('country')!.getSize()).toBe(columnResizeMode === 'onEnd' ? 200 : 240);
+      fireEvent.mouseUp(document, { clientX: 40 });
+      expect(lastStore!.table.getColumn('city')!.getSize()).toBe(115);
+      expect(lastStore!.table.getColumn('country')!.getSize()).toBe(240);
+      expect(lastStore!.columnSizing).not.toHaveProperty('name');
+      fireEvent.doubleClick(handle);
+      expect(lastStore!.columnSizing).not.toHaveProperty('name');
+    }
+  );
 
   it('autosizes from the grid of the handle when the toolbar contains a table', () => {
     const { container } = render(

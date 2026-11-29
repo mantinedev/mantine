@@ -12,6 +12,8 @@ import {
   metaHelper,
   sortFns,
   stockFeatures,
+  Table,
+  TableFeatures,
   tableFeatures,
 } from '@tanstack/react-table';
 import type { DataGridColumnMeta } from './DataGrid.types';
@@ -23,6 +25,26 @@ const metaSlots = {
   sortFns,
   aggregationFns,
 };
+
+/** Exposes only enabled filter inputs to TanStack's shared row model, without changing table state. */
+function getFilteredRowModel(table: Table<TableFeatures, any>) {
+  const modelTable: typeof table = Object.create(table, {
+    atoms: {
+      value: {
+        ...table.atoms,
+        get columnFilters() {
+          return table.options.enableColumnFilters === false
+            ? undefined
+            : table.atoms.columnFilters;
+        },
+        get globalFilter() {
+          return table.options.enableGlobalFilter === false ? undefined : table.atoms.globalFilter;
+        },
+      },
+    },
+  });
+  return createFilteredRowModel<TableFeatures>()(modelTable);
+}
 
 /**
  * The complete feature set registered on every DataGrid table.
@@ -36,7 +58,7 @@ export const dataGridFeatures = tableFeatures({
   ...metaSlots,
   editingFeature,
   sortedRowModel: createSortedRowModel(),
-  filteredRowModel: createFilteredRowModel(),
+  filteredRowModel: getFilteredRowModel,
   paginatedRowModel: createPaginatedRowModel(),
   expandedRowModel: createExpandedRowModel(),
   groupedRowModel: createGroupedRowModel(),

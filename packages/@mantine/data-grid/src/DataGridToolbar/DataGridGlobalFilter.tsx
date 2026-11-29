@@ -45,7 +45,10 @@ export const DataGridGlobalFilter = factory<DataGridGlobalFilterFactory>((props)
         size="grid-toolbar"
         {...textInputProps}
         value={(ctx.store.globalFilter as string) ?? ''}
-        onChange={(event) => ctx.table.setGlobalFilter(event.currentTarget.value)}
+        onChange={(event) => {
+          textInputProps?.onChange?.(event);
+          ctx.table.setGlobalFilter(event.currentTarget.value);
+        }}
         placeholder={placeholder ?? ctx.labels.globalFilterPlaceholder}
         aria-label={
           textInputProps?.['aria-label'] ?? placeholder ?? ctx.labels.globalFilterPlaceholder

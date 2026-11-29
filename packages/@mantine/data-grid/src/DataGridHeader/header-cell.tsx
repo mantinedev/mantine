@@ -4,6 +4,7 @@ import { UnstyledButton } from '@mantine/core';
 import { getPinnedHeaderProps } from '../column-cell-props';
 import { DataGridContextValue, useDataGridContext } from '../DataGrid.context';
 import { DataGridColumnMenu } from '../DataGridColumnMenu/DataGridColumnMenu';
+import { getResizableLeafHeaders } from '../get-leaf-headers';
 import { DefaultUnsortedIcon, SortIcon } from '../icons';
 import type { DataGridHeaderInstance } from './use-header-interactions';
 
@@ -82,7 +83,8 @@ export function HeaderCellContent({ header, isLast }: HeaderCellContentProps) {
     ctx.withColumnResizing &&
     (!isLast || ctx.withLastColumnResizing) &&
     !header.isPlaceholder &&
-    column.getCanResize();
+    column.getCanResize() &&
+    (!group || getResizableLeafHeaders(header).length > 0);
 
   return (
     <>

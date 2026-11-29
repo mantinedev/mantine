@@ -6,6 +6,8 @@ import {
   DataGridColumnDef,
   DataGridProps,
   DataGridStore,
+  fuzzyFilter,
+  fuzzySort,
   numberOperators,
   stringOperators,
   useDataGrid,
@@ -52,6 +54,38 @@ function bodyNames(container: HTMLElement) {
 }
 
 describe('@mantine/data-grid/filters', () => {
+  it('sorts ranked global matches before matches found in an earlier column', () => {
+    const rows = ['B', 'Zfind', 'A', 'find10', 'find', 'find2'].map((name) => ({
+      name,
+      age: 0,
+      tags: [name.length === 1 ? 'find' : 'other'],
+    }));
+    render(
+      <Grid
+        columns={[
+          { accessorFn: (row) => row.tags?.[0], id: 'tag', header: 'Tag' },
+          { accessorKey: 'name', header: 'Name', sortFn: fuzzySort, enableSorting: true },
+        ]}
+        storeOptions={{
+          data: rows,
+          withGlobalFilter: true,
+          globalFilterFn: fuzzyFilter,
+          tableOptions: {
+            initialState: { globalFilter: 'find', sorting: [{ id: 'name', desc: false }] },
+          },
+        }}
+      />
+    );
+
+    const sorted = () => lastStore!.table.getRowModel().rows.map((row) => row.original.name);
+    const expected = ['find', 'find2', 'find10', 'Zfind', 'A', 'B'];
+    expect(sorted()).toEqual(expected);
+    act(() => lastStore!.table.setSorting([{ id: 'name', desc: true }]));
+    expect(sorted()).toEqual([...expected].reverse());
+    act(() => lastStore!.setGlobalFilter(''));
+    expect(sorted()).toEqual(['Zfind', 'find10', 'find2', 'find', 'B', 'A']);
+  });
+
   it('setColumnFilter writes, replaces and removes entries', () => {
     const { container } = render(<Grid />);
 
@@ -98,6 +132,20 @@ describe('@mantine/data-grid/filters', () => {
     expect(lastStore!.getColumnFilterValue('name')).toBe('Al');
   });
 
+  it('clears column filters even when the table has initial filters', () => {
+    const { container } = render(
+      <Grid
+        storeOptions={{
+          tableOptions: { initialState: { columnFilters: [{ id: 'name', value: 'Bo' }] } },
+        }}
+      />
+    );
+    expect(bodyNames(container)).toEqual(['Bob']);
+    act(() => lastStore!.resetColumnFilters());
+    expect(lastStore!.columnFilters).toEqual([]);
+    expect(bodyNames(container)).toEqual(['Alice', 'Bob', 'Anna']);
+  });
+
   it('calls onColumnFiltersChange when controlled', () => {
     const spy = jest.fn();
     render(<Grid storeOptions={{ columnFilters: [], onColumnFiltersChange: spy }} />);
@@ -133,6 +181,23 @@ describe('@mantine/data-grid/filters', () => {
       render(<Grid storeOptions={{ withFaceting: true }} />);
       expect(lastStore!.getFacetedMinMaxValues('age')).toEqual([25, 41]);
       expect(lastStore!.getFacetedMinMaxValues('missing')).toBeUndefined();
+    });
+
+    it('omits empty facet options without dropping a literal space or numeric zero', () => {
+      render(
+        <Grid
+          storeOptions={{
+            withFaceting: true,
+            data: [
+              { name: '', age: 0, tags: ['', 'x'] },
+              { name: ' ', age: 10, tags: null },
+            ],
+          }}
+        />
+      );
+      expect(lastStore!.getFacetedUniqueValues('name')).toEqual([{ value: ' ', label: ' ' }]);
+      expect(lastStore!.getFacetedUniqueValues('tags')).toEqual([{ value: 'x', label: 'x' }]);
+      expect(lastStore!.getFacetedUniqueValues('age')).toContainEqual({ value: '0', label: '0' });
     });
   });
 

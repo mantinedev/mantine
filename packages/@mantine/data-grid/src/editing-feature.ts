@@ -404,7 +404,12 @@ function commitEditing(table: AnyTable): CommitResult {
     discardEditing(table);
     return { closed: true };
   }
-  if (getEditorCells(row).some((cell) => cell.getEditingError() !== undefined)) {
+  if (
+    getEditorCells(row).some(
+      (cell) =>
+        !Object.hasOwn(editing.values, cell.column.id) && cell.getEditingError() !== undefined
+    )
+  ) {
     return { closed: false };
   }
 
@@ -413,11 +418,18 @@ function commitEditing(table: AnyTable): CommitResult {
   const changedColumnIds: string[] = [];
   for (const columnId of Object.keys(editing.values)) {
     const column = table.getColumn(columnId);
-    if (!column || Object.is(editing.values[columnId], row.getValue(columnId))) {
+    if (!column) {
+      continue;
+    }
+    const value = editing.values[columnId];
+    if (!isEmptyError(readMeta(column)?.validate?.(value, row))) {
+      return { closed: false };
+    }
+    if (Object.is(value, row.getValue(columnId))) {
       continue;
     }
     changedColumnIds.push(columnId);
-    setAtPath(newRow, getAccessorPath(column), editing.values[columnId]);
+    setAtPath(newRow, getAccessorPath(column), value);
   }
 
   const options = readOptions(table);

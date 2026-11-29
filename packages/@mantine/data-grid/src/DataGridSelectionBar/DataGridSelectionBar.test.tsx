@@ -56,7 +56,7 @@ function Grid({
 }
 
 const q = (container: HTMLElement, selector: string) =>
-  container.querySelector(`.mantine-DataGrid-${selector}`);
+  container.querySelector<HTMLElement>(`.mantine-DataGrid-${selector}`);
 
 const select = (ids: string[]) =>
   act(() => lastStore!.table.setRowSelection(Object.fromEntries(ids.map((id) => [id, true]))));

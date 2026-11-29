@@ -81,6 +81,52 @@ describe('@mantine/data-grid/use-data-grid features enabled after mount', () => 
     });
     expect(names(hook)).toHaveLength(25);
   });
+
+  it('applies only enabled filter modes and retains their controlled values without callbacks', () => {
+    const columnFilters = [{ id: 'team', value: 'a' }];
+    const options = {
+      columnFilters,
+      globalFilter: 'Bob',
+      onColumnFiltersChange: jest.fn(),
+      onGlobalFilterChange: jest.fn(),
+      withFaceting: true,
+    };
+    const hook = renderGrid({ ...options, withFiltering: true, withGlobalFilter: true });
+    expect(names(hook)).toEqual([]);
+    hook.rerender({ ...options, withFiltering: false, withGlobalFilter: true });
+    expect(names(hook)).toEqual(['Bob']);
+    expect(hook.result.current.getFacetedUniqueValues('name')).toEqual([
+      { value: 'Bob', label: 'Bob' },
+    ]);
+    expect(hook.result.current.getColumnFilters()).toEqual(columnFilters);
+    hook.rerender({ ...options, withFiltering: true, withGlobalFilter: false });
+    expect(names(hook)).toEqual(['Alice', 'Carol']);
+    expect(hook.result.current.getGlobalFilter()).toBe('Bob');
+    hook.rerender({ ...options, withFiltering: true, withGlobalFilter: true });
+    expect(names(hook)).toEqual([]);
+    expect(options.onColumnFiltersChange).not.toHaveBeenCalled();
+    expect(options.onGlobalFilterChange).not.toHaveBeenCalled();
+  });
+
+  it('retains uncontrolled filters and leaves server-side rows unfiltered', () => {
+    const options = { withFiltering: true, withGlobalFilter: true };
+    const hook = renderGrid(options);
+    act(() => {
+      hook.result.current.setColumnFilter('team', 'a');
+      hook.result.current.setGlobalFilter('Bob');
+    });
+    expect(names(hook)).toEqual([]);
+    hook.rerender({ ...options, withGlobalFilter: false });
+    expect(names(hook)).toEqual(['Alice', 'Carol']);
+    hook.rerender({ ...options, withFiltering: false, manualFiltering: true });
+    expect(names(hook)).toEqual(['Alice', 'Bob', 'Carol']);
+    expect(hook.result.current.getColumnFilters()).toEqual([{ id: 'team', value: 'a' }]);
+    expect(hook.result.current.getGlobalFilter()).toBe('Bob');
+    hook.rerender({ ...options, withFiltering: false });
+    expect(names(hook)).toEqual(['Bob']);
+    hook.rerender(options);
+    expect(names(hook)).toEqual([]);
+  });
 });
 
 describe('@mantine/data-grid/use-data-grid removed options', () => {

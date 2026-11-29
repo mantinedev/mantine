@@ -27,7 +27,8 @@ function isInsideEditing(
   root: HTMLElement | null,
   scrollContainer: HTMLElement | null
 ) {
-  if (target.closest('[data-portal]') || isOwnScrollbar(target, scrollContainer)) {
+  const portal = target.closest('[data-portal]');
+  if ((portal && !portal.contains(root)) || isOwnScrollbar(target, scrollContainer)) {
     return true;
   }
 

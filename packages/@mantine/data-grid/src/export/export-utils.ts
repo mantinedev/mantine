@@ -9,17 +9,33 @@ export type ExportRowScope = 'all' | 'filtered' | 'selected' | 'page';
 /** Columns included in an export: the visible columns, every column or an explicit list of column ids; utility columns and `meta.disableExport` columns are always excluded */
 export type ExportColumnScope = 'visible' | 'all' | string[];
 
+function getAllExportColumns<TData extends RowData>(table: Table<DataGridFeatures, TData>) {
+  const { columnOrder, columnPinning, grouping } = table.store.state;
+  const restoreGrouped = table.options.groupedColumnMode === 'remove' && grouping.length > 0;
+  const leaves = restoreGrouped
+    ? table.getAllFlatColumns().filter((column) => column.columns.length === 0)
+    : table.getAllLeafColumns();
+  const remaining = new Map(leaves.map((column) => [column.id, column]));
+  const take = (ids: string[]) =>
+    ids.flatMap((id) => {
+      const column = remaining.get(id);
+      remaining.delete(id);
+      return column ? [column] : [];
+    });
+
+  const start = take(columnPinning.start);
+  const end = take(columnPinning.end);
+  const ordered = restoreGrouped ? take(columnOrder) : [];
+  return [...start, ...ordered, ...remaining.values(), ...end];
+}
+
 export function getExportColumns<TData extends RowData>(
   table: Table<DataGridFeatures, TData>,
   columns: ExportColumnScope | undefined
 ): Column<DataGridFeatures, TData, unknown>[] {
   const allColumns =
     columns === 'all'
-      ? [
-          ...table.getPinnedLeafColumns('start'),
-          ...table.getPinnedLeafColumns('center'),
-          ...table.getPinnedLeafColumns('end'),
-        ]
+      ? getAllExportColumns(table)
       : Array.isArray(columns)
         ? (columns.map((id) => table.getColumn(id)).filter(Boolean) as Column<
             DataGridFeatures,
@@ -35,28 +51,17 @@ export function getExportColumns<TData extends RowData>(
 
 type ExportRow<TData extends RowData> = Row<DataGridFeatures, TData>;
 
-function inSortedOrder<TData extends RowData>(
-  table: Table<DataGridFeatures, TData>,
-  rows: ExportRow<TData>[]
-): ExportRow<TData>[] {
-  const ids = new Set(rows.map((row) => row.id));
-  return table.getSortedRowModel().flatRows.filter((row) => ids.has(row.id));
-}
-
-function sortRows<TData extends RowData>(
-  table: Table<DataGridFeatures, TData>,
-  rows: ExportRow<TData>[]
-): ExportRow<TData>[] {
+function getRowComparator<TData extends RowData>(table: Table<DataGridFeatures, TData>) {
   const sorting = table.options.manualSorting ? [] : (table.store.state.sorting ?? []);
   const entries = sorting.flatMap((sort) => {
     const column = table.getColumn(sort.id);
     return column && column.getCanSort() ? [{ sort, column, sortFn: column.getSortFn() }] : [];
   });
   if (entries.length === 0) {
-    return rows;
+    return undefined;
   }
 
-  return rows.slice().sort((rowA, rowB) => {
+  return (rowA: ExportRow<TData>, rowB: ExportRow<TData>) => {
     for (const { sort, column, sortFn } of entries) {
       const { sortUndefined, invertSorting } = column.columnDef;
       let result = 0;
@@ -84,7 +89,33 @@ function sortRows<TData extends RowData>(
       }
     }
     return rowA.index - rowB.index;
-  });
+  };
+}
+
+function getSortedDataRows<TData extends RowData>(
+  table: Table<DataGridFeatures, TData>,
+  selectedOnly: boolean
+) {
+  const core = table.getCoreRowModel();
+  const compare = getRowComparator(table);
+  if (!compare || !table.options.getSubRows) {
+    const rows = selectedOnly ? table.getSelectedRowModel().flatRows : core.flatRows;
+    return compare ? rows.slice().sort(compare) : rows;
+  }
+
+  const result: ExportRow<TData>[] = [];
+  const visit = (siblings: ExportRow<TData>[]) => {
+    for (const row of siblings.slice().sort(compare)) {
+      if (!selectedOnly || row.getIsSelected()) {
+        result.push(row);
+      }
+      if (row.subRows.length > 0) {
+        visit(row.subRows);
+      }
+    }
+  };
+  visit(core.rows);
+  return result;
 }
 
 function getExportRows<TData extends RowData>(
@@ -93,13 +124,13 @@ function getExportRows<TData extends RowData>(
 ) {
   switch (rows) {
     case 'filtered':
-      return inSortedOrder(table, table.getFilteredRowModel().rows);
+      return table.getSortedRowModel().flatRows.filter((row) => !row.getIsGrouped());
     case 'selected':
-      return sortRows(table, table.getSelectedRowModel().rows);
+      return getSortedDataRows(table, true);
     case 'page':
       return table.getRowModel().rows;
     default:
-      return sortRows(table, table.getCoreRowModel().rows);
+      return getSortedDataRows(table, false);
   }
 }
 

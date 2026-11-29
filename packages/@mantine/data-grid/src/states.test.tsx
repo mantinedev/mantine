@@ -91,6 +91,24 @@ describe('@mantine/data-grid/states/empty-state', () => {
     expect(container.querySelectorAll('tbody tr[data-skeleton-row]').length).toBeGreaterThan(0);
   });
 
+  it.each([
+    { columnFilters: [{ id: 'name', value: 'zzz' }], withFiltering: false, withGlobalFilter: true },
+    { globalFilter: 'zzz', withFiltering: true, withGlobalFilter: false },
+  ])('ignores retained values of disabled filters in the empty state', (options) => {
+    const emptyState = ({ isFiltered }: DataGridEmptyStatePayload) =>
+      isFiltered ? 'No matches' : 'No rows';
+    const { rerender } = render(<Grid rows={[]} emptyState={emptyState} storeOptions={options} />);
+    expect(screen.getByText('No rows')).toBeInTheDocument();
+    rerender(
+      <Grid
+        rows={[]}
+        emptyState={emptyState}
+        storeOptions={{ ...options, withFiltering: true, withGlobalFilter: true }}
+      />
+    );
+    expect(screen.getByText('No matches')).toBeInTheDocument();
+  });
+
   it('counts pinned rows as rows', () => {
     const { container } = render(
       <Grid

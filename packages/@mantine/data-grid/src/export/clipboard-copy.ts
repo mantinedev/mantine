@@ -1,4 +1,5 @@
 import { Table, RowData } from '@tanstack/react-table';
+import { getSelectedCount } from '../get-selected-count';
 import type { DataGridFeatures } from '../table-features';
 import { formatCsv } from './export-csv';
 import type { ExportColumnScope, ExportRowScope } from './export-utils';
@@ -29,7 +30,7 @@ export function getClipboardText<TData extends RowData>(
   } = options ?? {};
 
   const effectiveRows =
-    rowsOption === 'selected' && table.getSelectedRowModel().rows.length === 0
+    rowsOption === 'selected' && getSelectedCount(table.store.state.rowSelection) === 0
       ? 'page'
       : rowsOption;
 

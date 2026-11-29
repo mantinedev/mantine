@@ -9,6 +9,7 @@ import {
   SkeletonRows,
 } from './body-states';
 import { GroupRow } from './group-row';
+import { getPanelRowSpans, getRenderedRowSpan } from './panel-row-spans';
 import { hasExpandedPanel } from './row-interactions';
 import { getRowRenderState } from './row-render-state';
 import { flattenRowSections, getRowSectionsCount } from './row-sections';
@@ -31,11 +32,12 @@ export function DataGridBody() {
         column.columnDef.enableCellSpanning !== false &&
         (!!column.columnDef.spanRows || !!column.columnDef.spanColumns)
     );
+  const panelRowSpans = withCellSpanning ? getPanelRowSpans(ctx) : undefined;
   const selectionEntryId = getCellSelectionEntryId(
     ctx,
     flattenRowSections(sections),
     0,
-    (cell) => !cell.getIsCovered()
+    (cell) => cell.getColSpan() > 0 && getRenderedRowSpan(cell, panelRowSpans) > 0
   );
 
   const rowsRef = useRef<HTMLTableSectionElement[]>([]);
@@ -75,6 +77,7 @@ export function DataGridBody() {
         tabStop: globalIndex === 0,
         selectionEntryId: rowSelectionEntryId,
         withCellSpanning,
+        panelRowSpans,
       });
       return (
         <React.Fragment key={row.id}>
@@ -85,6 +88,7 @@ export function DataGridBody() {
               row={row}
               rowIndex={globalIndex}
               selectionEntryId={rowSelectionEntryId}
+              panelRowSpans={panelRowSpans}
               renderState={renderState}
             />
           )}

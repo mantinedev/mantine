@@ -201,10 +201,18 @@ export function handleRowKeyDown(
         return;
       }
 
-      if (!ctx.listView && ctx.withEditing && row.getCanEdit()) {
-        event.preventDefault();
-        row.startEditing();
-        return;
+      if (!ctx.listView && ctx.withEditing) {
+        const renderedIds = new Set(
+          Array.from(target.children, (cell) => cell.getAttribute('data-column-id'))
+        );
+        const first = row
+          .getVisibleCells()
+          .find((cell) => renderedIds.has(cell.column.id) && cell.getCanEdit());
+        if (first) {
+          event.preventDefault();
+          row.startEditing(ctx.editingMode === 'row' ? undefined : first.column.id);
+          return;
+        }
       }
 
       if (event.key === 'F2') {

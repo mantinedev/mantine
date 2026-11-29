@@ -3,7 +3,7 @@ import { columnResizingState } from '@tanstack/react-table';
 import { useDirection } from '@mantine/core';
 import { useIsomorphicEffect, useLatestRef } from '@mantine/hooks';
 import { autosizeColumns } from '../column-autosize/autosize-columns';
-import { getLeafHeaders } from '../get-leaf-headers';
+import { getLeafHeaders, getResizableLeafHeaders } from '../get-leaf-headers';
 import type { DataGridStore } from '../hooks';
 import { GRID_ELEMENT_SELECTOR } from '../hooks/grid-dom';
 import { getBoundsRect } from './get-bounds-rect';
@@ -76,6 +76,21 @@ export function useResizeGuide({ store, rootRef }: UseResizeGuideOptions) {
         event.stopPropagation();
         resizingRef.current = { header, element: event.currentTarget.parentElement };
         header.getResizeHandler()(event);
+        if (header.subHeaders.length > 0) {
+          const leaves = getResizableLeafHeaders(header);
+          if (leaves.length < header.colSpan) {
+            const columnSizingStart = leaves.map(({ column }): [string, number] => [
+              column.id,
+              column.getSize(),
+            ]);
+            const startSize = columnSizingStart.reduce((sum, [, size]) => sum + size, 0);
+            tableRef.current.setColumnResizing((current) =>
+              current.isResizingColumn === header.column.id
+                ? { ...current, columnSizingStart, startSize }
+                : current
+            );
+          }
+        }
       };
 
       return {
@@ -96,7 +111,7 @@ export function useResizeGuide({ store, rootRef }: UseResizeGuideOptions) {
             return;
           }
           autosizeColumns(tableRef.current, container, {
-            columnIds: getLeafHeaders(header).map((leaf) => leaf.column.id),
+            columnIds: getResizableLeafHeaders(header).map((leaf) => leaf.column.id),
           });
         },
       };

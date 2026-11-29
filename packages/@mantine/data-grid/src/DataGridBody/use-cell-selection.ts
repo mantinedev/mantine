@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { Cell, Row } from '@tanstack/react-table';
+import { useDirection } from '@mantine/core';
 import { useDataGridContext, DataGridContextValue } from '../DataGrid.context';
 import { GRID_ELEMENT_SELECTOR } from '../hooks/grid-dom';
 import type { DataGridFeatures } from '../table-features';
+import { moveCellSelection } from './move-cell-selection';
 
 const DIRECTIONS = {
   ArrowUp: 'up',
@@ -19,7 +21,7 @@ interface CellSelectionProps {
   'data-edge-left': true | undefined;
   'data-edge-right': true | undefined;
   tabIndex: number | undefined;
-  onMouseDown: ((event: unknown) => void) | undefined;
+  onMouseDown: ((event: React.MouseEvent) => void) | undefined;
   onMouseEnter: ((event: unknown) => void) | undefined;
   onKeyDown: ((event: React.KeyboardEvent) => void) | undefined;
   onFocus: ((event: React.FocusEvent) => void) | undefined;
@@ -70,6 +72,7 @@ export function useCellSelection<T extends HTMLElement>(
   isEntry: boolean
 ) {
   const ctx = useDataGridContext();
+  const { dir } = useDirection();
   const enabled = ctx.withCellSelection;
   const ref = useRef<T>(null);
   const isSelected = enabled && cell.getIsSelected();
@@ -90,16 +93,18 @@ export function useCellSelection<T extends HTMLElement>(
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const direction = DIRECTIONS[event.key as keyof typeof DIRECTIONS];
-    if (!direction) {
+    if (!direction || event.target !== event.currentTarget || event.defaultPrevented) {
       return;
     }
 
     event.preventDefault();
-    if (event.shiftKey) {
-      ctx.table.extendCellSelection(direction);
-    } else {
-      ctx.table.moveCellSelection(direction);
-    }
+    const logicalDirection =
+      dir === 'rtl' && direction === 'left'
+        ? 'right'
+        : dir === 'rtl' && direction === 'right'
+          ? 'left'
+          : direction;
+    moveCellSelection(ctx, logicalDirection, event.shiftKey);
   };
 
   const onFocus = (event: React.FocusEvent) => {
@@ -120,6 +125,7 @@ export function useCellSelection<T extends HTMLElement>(
     ctx.table.setFocusedCell(cell.row.id, cell.column.id);
   };
 
+  const selectable = enabled && cell.getCanSelect();
   const props: CellSelectionProps = {
     'data-selected': isSelected || undefined,
     'data-focused': isFocused || undefined,
@@ -128,9 +134,20 @@ export function useCellSelection<T extends HTMLElement>(
     'data-edge-left': edges?.left || undefined,
     'data-edge-right': edges?.right || undefined,
     tabIndex: enabled ? (isEntry ? 0 : cell.getTabIndex()) : undefined,
-    onMouseDown: enabled ? cell.getSelectionStartHandler() : undefined,
-    onMouseEnter: enabled ? cell.getSelectionExtendHandler() : undefined,
-    onKeyDown: enabled ? onKeyDown : undefined,
+    onMouseDown: selectable
+      ? (event) => {
+          const control =
+            event.target instanceof Element &&
+            event.target.closest(
+              'button, input, select, textarea, a[href], [contenteditable], [tabindex]'
+            );
+          if (!control || control === event.currentTarget) {
+            cell.getSelectionStartHandler(event.currentTarget.ownerDocument)(event);
+          }
+        }
+      : undefined,
+    onMouseEnter: selectable ? cell.getSelectionExtendHandler() : undefined,
+    onKeyDown: selectable ? onKeyDown : undefined,
     onFocus: enabled && isEntry ? onFocus : undefined,
   };
 

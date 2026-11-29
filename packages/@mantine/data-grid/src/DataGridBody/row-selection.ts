@@ -1,5 +1,5 @@
 import React from 'react';
-import { Row } from '@tanstack/react-table';
+import { Row, RowSelectionState } from '@tanstack/react-table';
 import type { DataGridContextValue } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { flattenRowSections } from './row-sections';
@@ -67,14 +67,24 @@ function selectRowRange(ctx: DataGridContextValue, row: GridRow, value: boolean)
   });
 }
 
-function setRowSelected(selection: Record<string, boolean>, row: GridRow, value: boolean) {
+function setRowSelected(
+  selection: RowSelectionState,
+  row: GridRow,
+  value: boolean,
+  includeChildren = true
+) {
   if (!value) {
     delete selection[row.id];
-  } else if (row.getCanSelect()) {
-    selection[row.id] = true;
+  } else {
+    if (!row.getCanMultiSelect()) {
+      Object.keys(selection).forEach((id) => delete selection[id]);
+    }
+    if (row.getCanSelect()) {
+      selection[row.id] = true;
+    }
   }
 
-  if (row.subRows.length > 0 && row.getCanSelectSubRows()) {
+  if (includeChildren && row.subRows.length > 0 && row.getCanSelectSubRows()) {
     row.subRows.forEach((subRow) => setRowSelected(selection, subRow, value));
   }
 }
@@ -147,6 +157,8 @@ export function handleRowSelectionClick(
     return;
   }
 
-  ctx.table.setRowSelection({ [row.id]: true });
+  const selection: RowSelectionState = Object.create(null);
+  setRowSelected(selection, row, true, row.getCanMultiSelect());
+  ctx.table.setRowSelection(selection);
   anchors.set(ctx.table.store, row.id);
 }

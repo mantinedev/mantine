@@ -15,12 +15,14 @@ export const fuzzyFilter: FilterFn<DataGridFeatures, any> = constructFilterFn({
 });
 
 export const fuzzySort: SortFn<DataGridFeatures, any> = (rowA, rowB, columnId) => {
-  let dir = 0;
-  if (rowA.columnFiltersMeta[columnId]) {
-    dir = compareItems(
-      (rowA.columnFiltersMeta[columnId] as FuzzyFilterMeta).itemRank,
-      (rowB.columnFiltersMeta[columnId] as FuzzyFilterMeta).itemRank
-    );
+  const rankA = (rowA.columnFiltersMeta[columnId] as FuzzyFilterMeta | undefined)?.itemRank;
+  const rankB = (rowB.columnFiltersMeta[columnId] as FuzzyFilterMeta | undefined)?.itemRank;
+  if (!rankA && rankB) {
+    return 1;
   }
+  if (rankA && !rankB) {
+    return -1;
+  }
+  const dir = rankA && rankB ? compareItems(rankA, rankB) : 0;
   return dir === 0 ? sortFn_alphanumeric(rowA, rowB, columnId) : dir;
 };

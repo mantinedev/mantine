@@ -93,6 +93,8 @@ export const DataGridColumnMenu = factory<DataGridColumnMenuFactory>((props) => 
     : {};
   const leftNeighbour = dir === 'rtl' ? neighbours.next : neighbours.previous;
   const rightNeighbour = dir === 'rtl' ? neighbours.previous : neighbours.next;
+  const leftPin = dir === 'rtl' ? 'end' : 'start';
+  const rightPin = dir === 'rtl' ? 'start' : 'end';
   const customItems = ctx.columnMenuItems?.(column);
 
   const hasSortItems = canSort;
@@ -152,13 +154,13 @@ export const DataGridColumnMenu = factory<DataGridColumnMenuFactory>((props) => 
             </Menu.Item>
           </>
         )}
-        {canPin && isPinned !== 'start' && (
-          <Menu.Item leftSection={<PinIcon />} onClick={() => column.pin('start')}>
+        {canPin && isPinned !== leftPin && (
+          <Menu.Item leftSection={<PinIcon />} onClick={() => column.pin(leftPin)}>
             {labels.columnMenuPinLeft}
           </Menu.Item>
         )}
-        {canPin && isPinned !== 'end' && (
-          <Menu.Item leftSection={<PinIcon />} onClick={() => column.pin('end')}>
+        {canPin && isPinned !== rightPin && (
+          <Menu.Item leftSection={<PinIcon />} onClick={() => column.pin(rightPin)}>
             {labels.columnMenuPinRight}
           </Menu.Item>
         )}

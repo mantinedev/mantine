@@ -142,7 +142,7 @@ export interface DataGridStore<TData extends RowData = any> {
   /** Current filter value of the given column */
   getColumnFilterValue: (columnId: string) => unknown;
 
-  /** Unique values of the given column, sorted, arrays flattened, nulls dropped; empty unless `withFaceting` is set */
+  /** Unique values of the given column, sorted, arrays flattened, nullish values and empty strings dropped; empty unless `withFaceting` is set */
   getFacetedUniqueValues: (columnId: string) => DataGridFacetedValue[];
 
   /** Numeric `[min, max]` of the given column, `undefined` unless `withFaceting` is set */

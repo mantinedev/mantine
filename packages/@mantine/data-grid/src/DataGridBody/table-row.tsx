@@ -3,6 +3,7 @@ import { Row } from '@tanstack/react-table';
 import { flushSync } from 'react-dom';
 import { useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
+import { getRenderedRowSpan, type PanelRowSpans } from './panel-row-spans';
 import { endRowDrag, getRowDragSource, getRowDragVisibleOrder } from './row-drag-source';
 import { getRowProps, getTableRowHeightStyle, handleRowKeyDown } from './row-interactions';
 import { isSameRenderState } from './row-render-state';
@@ -16,6 +17,8 @@ interface TableRowProps {
   rowIndex: number;
   /** Id of the cell that is the keyboard entry point of the cell selection grid, if any */
   selectionEntryId: string | undefined;
+  /** Row spans split by expanded detail panels */
+  panelRowSpans?: PanelRowSpans;
   /** Values the row renders, the row re-renders only when one of them changes */
   renderState: unknown[];
 }
@@ -25,7 +28,7 @@ function getDropEdge(event: React.DragEvent<HTMLElement>): RowDropEdge {
   return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
 }
 
-function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
+function TableRowComponent({ row, rowIndex, selectionEntryId, panelRowSpans }: TableRowProps) {
   const ctx = useDataGridContext();
   const rowPinned = ctx.withRowPinning ? row.getIsPinned() : false;
   const heightStyle = getTableRowHeightStyle(ctx, row);
@@ -158,12 +161,11 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
   for (let i = 0; i < visibleCells.length; i++) {
     const cell = visibleCells[i];
 
-    if (cell.getIsCovered()) {
+    const colSpan = cell.getColSpan();
+    const rowSpan = getRenderedRowSpan(cell, panelRowSpans);
+    if (colSpan === 0 || rowSpan === 0) {
       continue;
     }
-
-    const colSpan = cell.getColSpan();
-    const rowSpan = cell.getRowSpan();
 
     cells.push(
       <TableCell

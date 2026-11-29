@@ -286,6 +286,7 @@ export function DataGridVirtualBody({
   const grid = (
     <div
       role="grid"
+      aria-multiselectable={ctx.withCellSelection || undefined}
       aria-rowcount={
         headerRowCount + rows.length + totalPanels + emptyRowCount + tfootModel.rowCount
       }

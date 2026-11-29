@@ -15,8 +15,11 @@ export function resolveEmptyState(ctx: DataGridContextValue): React.ReactNode {
   }
 
   const state = table.store.state;
+  const withFiltering = table.options.enableColumnFilters ?? ctx.store.withFiltering;
+  const withGlobalFilter = table.options.enableGlobalFilter ?? ctx.withGlobalFilter;
   const isFiltered =
-    (state.columnFilters?.length ?? 0) > 0 || !isEmptyFilterValue(state.globalFilter);
+    (withFiltering && state.columnFilters.length > 0) ||
+    (withGlobalFilter && !isEmptyFilterValue(state.globalFilter));
 
   return emptyState({
     rowCount: table.options.rowCount ?? table.getCoreRowModel().rows.length,

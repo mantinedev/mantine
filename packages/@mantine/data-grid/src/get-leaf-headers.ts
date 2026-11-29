@@ -6,3 +6,7 @@ export function getLeafHeaders(
 ): Header<DataGridFeatures, any, unknown>[] {
   return header.getLeafHeaders().filter((leaf) => leaf.subHeaders.length === 0);
 }
+
+export function getResizableLeafHeaders(header: Header<DataGridFeatures, any, unknown>) {
+  return getLeafHeaders(header).filter((leaf) => leaf.column.getCanResize());
+}

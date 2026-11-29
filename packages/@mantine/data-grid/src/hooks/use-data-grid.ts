@@ -241,7 +241,7 @@ export function useDataGrid<TData extends RowData>(
     for (const key of column.getFacetedUniqueValues().keys()) {
       const values = Array.isArray(key) ? key : [key];
       for (const item of values) {
-        if (item !== null && item !== undefined) {
+        if (!isEmptyFilterValue(item)) {
           unique.add(String(item));
         }
       }
@@ -314,7 +314,7 @@ export function useDataGrid<TData extends RowData>(
     columnFilters: state.columnFilters,
     setColumnFilters: table.setColumnFilters,
     setColumnFilter,
-    resetColumnFilters: () => table.resetColumnFilters(),
+    resetColumnFilters: () => table.resetColumnFilters(true),
     getColumnFilterValue,
     getFacetedUniqueValues,
     getFacetedMinMaxValues,

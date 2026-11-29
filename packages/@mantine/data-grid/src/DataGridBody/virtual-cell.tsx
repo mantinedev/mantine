@@ -24,6 +24,9 @@ export function VirtualCell({
   return (
     <div
       role="gridcell"
+      aria-selected={
+        ctx.withCellSelection && cell.getCanSelect() ? !!bodyCell.props['data-selected'] : undefined
+      }
       aria-colindex={cellIndex + 1}
       {...columnProps}
       ref={bodyCell.ref}

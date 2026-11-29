@@ -293,6 +293,41 @@ describe('@mantine/data-grid/editing-feature', () => {
     );
   });
 
+  it('validates hidden drafts and still allows valid hidden changes to be saved', () => {
+    const onEditSave = jest.fn();
+    render(
+      <Grid
+        storeOptions={{
+          editingMode: 'row',
+          onEditSave,
+          withColumnVisibility: true,
+          columns: [
+            { accessorKey: 'name' },
+            {
+              accessorKey: 'age',
+              meta: { validate: (value) => (Number(value) < 0 ? 'Invalid age' : null) },
+            },
+          ],
+        }}
+      />
+    );
+    const table = lastStore!.table;
+    act(() => table.startEditing('a'));
+    const age = table.getRow('a').getAllCells()[1];
+    act(() => age.setEditingValue(-1));
+    act(() => table.getColumn('age')!.toggleVisibility(false));
+    act(() => table.saveEditing());
+    expect(onEditSave).not.toHaveBeenCalled();
+    expect(lastStore!.editing?.values).toEqual({ age: -1 });
+    act(() => table.getColumn('age')!.toggleVisibility(true));
+    act(() => age.setEditingValue(0));
+    act(() => table.getColumn('age')!.toggleVisibility(false));
+    act(() => table.saveEditing());
+    expect(onEditSave).toHaveBeenCalledWith(
+      expect.objectContaining({ newRow: { ...data[0], age: 0 } })
+    );
+  });
+
   it('writes nested accessorKey paths back into newRow', () => {
     const onEditSave = jest.fn();
     const nested = [{ id: 'n', address: { city: 'Rome' } }];

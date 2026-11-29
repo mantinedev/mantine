@@ -61,22 +61,27 @@ export function useCellEditing<T extends HTMLElement>(
       ? undefined
       : ctx.table.options.getCellStatus?.({ row, columnId: column.id, value: cell.getValue() });
 
-  const isFocusTarget =
+  const focusFirstEditor =
     isEditing &&
-    (ctx.editingMode === 'cell' ||
-      (editing?.columnId && ctx.table.getColumn(editing.columnId)?.getCanEdit()
-        ? editing.columnId === column.id
-        : row.getVisibleCells().find((c) => c.getCanEdit())?.id === cell.id));
+    ctx.editingMode === 'row' &&
+    (!editing?.columnId || !ctx.table.getColumn(editing.columnId)?.getCanEdit());
+  const isFocusTarget = isEditing && !focusFirstEditor && editing?.columnId === column.id;
 
   const editCellRef = useRef<HTMLDivElement>(null);
   const wasEditingRef = useRef(false);
   const focusMovedRef = useRef(false);
 
   useEffect(() => {
-    if (isEditing && isFocusTarget) {
+    const element = elementRef.current;
+    if (
+      isFocusTarget ||
+      (focusFirstEditor &&
+        element &&
+        element.parentElement?.querySelector(':scope > [data-editing][data-column-id]') === element)
+    ) {
       focusElement(editCellRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR));
     }
-  }, [isEditing, isFocusTarget]);
+  }, [isFocusTarget, focusFirstEditor]);
 
   useEffect(() => {
     if (wasEditingRef.current && !isEditing && !focusMovedRef.current) {
@@ -156,21 +161,33 @@ export function useCellEditing<T extends HTMLElement>(
     ctx.editingMode === 'cell'
       ? (event: React.FocusEvent<HTMLDivElement>) => {
           const next = event.relatedTarget;
+          const editor = event.currentTarget;
+          const portal = next instanceof Element ? next.closest('[data-portal]') : null;
           if (
-            next instanceof Node &&
-            (event.currentTarget.contains(next) ||
-              (next instanceof Element && next.closest('[data-portal]')))
+            (next instanceof Node && editor.contains(next)) ||
+            (portal && !portal.contains(editor))
           ) {
             return;
           }
           focusMovedRef.current = next instanceof Element;
-          if (row.getIsSaving()) {
-            return;
-          }
-          if (ctx.table.options.cellEditOnBlur === 'cancel') {
-            row.cancelEditing();
+          const finishBlur = () => {
+            if (row.getIsSaving()) {
+              return;
+            }
+            if (ctx.table.options.cellEditOnBlur === 'cancel') {
+              row.cancelEditing();
+            } else {
+              onSave();
+            }
+          };
+          if (portal && meta?.editComponent) {
+            queueMicrotask(() => {
+              if (editCellRef.current === editor && focusMovedRef.current && cell.getIsEditing()) {
+                finishBlur();
+              }
+            });
           } else {
-            onSave();
+            finishBlur();
           }
         }
       : undefined;

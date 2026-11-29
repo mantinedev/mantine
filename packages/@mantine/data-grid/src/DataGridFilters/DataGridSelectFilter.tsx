@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Column } from '@tanstack/react-table';
 import { factory, Factory, TextInput, useProps } from '@mantine/core';
+import { useUncontrolled } from '@mantine/hooks';
 import { useDataGridContext } from '../DataGrid.context';
 import { isEmptyFilterValue } from '../filters/is-empty-filter-value';
 import { formatLabel } from '../format-label';
@@ -91,7 +92,12 @@ export const DataGridSelectFilter = factory<DataGridSelectFilterFactory>((props)
 
   const ctx = useDataGridContext();
   const filter = useDataGridColumnFilter<string | string[]>(column);
-  const [opened, setOpened] = useState(false);
+  const [opened, setOpened] = useUncontrolled({
+    value: popoverProps?.opened,
+    defaultValue: popoverProps?.defaultOpened,
+    finalValue: false,
+    onChange: popoverProps?.onChange,
+  });
   const [search, setSearch] = useState('');
 
   const counts = withCounts && ctx.store.withFaceting ? getFacetCounts(filter.column) : null;
@@ -142,10 +148,10 @@ export const DataGridSelectFilter = factory<DataGridSelectFilterFactory>((props)
         ...controlProps,
         onClick: (event) => {
           controlProps?.onClick?.(event);
-          setOpened((current) => !current);
+          setOpened(!opened);
         },
       }}
-      popoverProps={{ opened, onChange: setOpened, ...popoverProps }}
+      popoverProps={{ returnFocus: !multiple, ...popoverProps, opened, onChange: setOpened }}
       {...others}
     >
       {searchable && (

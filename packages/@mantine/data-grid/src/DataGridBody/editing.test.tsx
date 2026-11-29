@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { fireEvent } from '@testing-library/react';
+import { Portal } from '@mantine/core';
 import { render, screen } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { DataGridColumnDef } from '../DataGrid.types';
@@ -83,6 +84,86 @@ describe('@mantine/data-grid/editing', () => {
   });
 
   describe('cell editing in the table body', () => {
+    it.each(['cell', 'row'] as const)(
+      'keeps a custom portal editor open and saves on leaving the row in a shared portal (%s)',
+      async (editingMode) => {
+        const onEditSave = jest.fn();
+        render(
+          <Portal>
+            <Grid
+              storeOptions={{
+                editingMode,
+                onEditSave,
+                columns: [
+                  {
+                    accessorKey: 'name',
+                    meta: {
+                      editComponent: ({ value, onChange }) => (
+                        <>
+                          <input
+                            aria-label="Draft"
+                            value={String(value)}
+                            onChange={(event) => onChange(event.currentTarget.value)}
+                          />
+                          <Portal>
+                            <button type="button">Editor option</button>
+                          </Portal>
+                        </>
+                      ),
+                    },
+                  },
+                ],
+              }}
+            />
+            <button type="button">Outside editor</button>
+          </Portal>
+        );
+        act(() => lastStore!.table.startEditing('a', 'name'));
+        fireEvent.change(screen.getByRole('textbox', { name: 'Draft' }), {
+          target: { value: 'Alicia' },
+        });
+        const option = screen.getByRole('button', { name: 'Editor option' });
+        fireEvent.mouseDown(option);
+        await act(async () => option.focus());
+        expect(onEditSave).not.toHaveBeenCalled();
+        expect(option).toHaveFocus();
+        const outside = screen.getByRole('button', { name: 'Outside editor' });
+        fireEvent.mouseDown(outside);
+        await act(async () => outside.focus());
+        expect(onEditSave).toHaveBeenCalledTimes(1);
+        expect(onEditSave).toHaveBeenCalledWith(
+          expect.objectContaining({ newRow: { ...data[0], name: 'Alicia' } })
+        );
+        expect(outside).toHaveFocus();
+      }
+    );
+
+    it('does not save an unmounted custom editor after focus leaves a shared portal', async () => {
+      const onEditSave = jest.fn();
+      const view = render(
+        <Portal>
+          <Grid
+            storeOptions={{
+              onEditSave,
+              columns: [
+                {
+                  accessorKey: 'name',
+                  meta: { editComponent: () => <input aria-label="Editor" /> },
+                },
+              ],
+            }}
+          />
+          <button type="button">Leave</button>
+        </Portal>
+      );
+      act(() => lastStore!.table.startEditing('a', 'name'));
+      expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveFocus();
+      act(() => screen.getByRole('button', { name: 'Leave' }).focus());
+      view.unmount();
+      await flush();
+      expect(onEditSave).not.toHaveBeenCalled();
+    });
+
     it('starts on double click, renders the default editor and focuses it', () => {
       const { container } = render(<Grid />);
       const cell = cellsOf(container, 0)[0];
@@ -726,6 +807,53 @@ describe('@mantine/data-grid/editing', () => {
   });
 
   describe('keyboard', () => {
+    it.each(['row', 'cell'] as const)(
+      'focuses the first rendered editor after a covered cell (%s)',
+      (editingMode) => {
+        const { container } = render(
+          <Grid
+            storeOptions={{
+              editingMode,
+              data: [data[0], { ...data[1], name: data[0].name }],
+              columns: [{ accessorKey: 'name', spanRows: true }, { accessorKey: 'age' }],
+            }}
+          />
+        );
+        const row = rowsOf(container)[1];
+        expect(row.querySelector('[data-column-id="name"]')).toBeNull();
+        fireEvent.keyDown(row, { key: 'F2' });
+        expect(row.querySelector('[data-column-id="age"] input')).toHaveFocus();
+        expect(lastStore!.editing?.columnId).toBe(editingMode === 'row' ? null : 'age');
+      }
+    );
+
+    it('starts at a mounted cell after scrolling horizontally in a virtual grid', async () => {
+      const { container } = render(
+        <Grid
+          virtualize="columns"
+          height={300}
+          storeOptions={{
+            columns: Array.from({ length: 30 }, (_, index) => ({
+              id: `c${index}`,
+              accessorFn: (person) => person.name,
+              size: 150,
+            })),
+          }}
+        />
+      );
+      const scroller = container.querySelector<HTMLElement>('[data-dg-scroll]')!;
+      await act(async () => {
+        scroller.scrollLeft = 1500;
+        fireEvent.scroll(scroller);
+      });
+      const row = virtualRowsOf(container)[0];
+      expect(row.querySelector('[data-column-id="c0"]')).toBeNull();
+      const first = row.querySelector<HTMLElement>('[data-column-id]')!;
+      fireEvent.keyDown(row, { key: 'F2' });
+      expect(first.querySelector('input')).toHaveFocus();
+      expect(lastStore!.editing?.columnId).toBe(first.dataset.columnId);
+    });
+
     it('starts editing with Enter and F2 on a focused row instead of the row click behaviour', () => {
       const onRowClick = jest.fn();
       const { container } = render(<Grid onRowClick={onRowClick} />);
