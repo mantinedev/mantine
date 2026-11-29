@@ -308,7 +308,8 @@
     opacity: var(--mantine-disabled-opacity);
   }
 
-  &[readonly] {
+  &[readonly],
+  & :where(input, textarea)[readonly] {
     caret-color: transparent;
   }
 
