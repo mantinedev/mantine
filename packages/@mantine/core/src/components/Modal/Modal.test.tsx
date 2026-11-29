@@ -51,6 +51,28 @@ describe('@mantine/core/Modal', () => {
     sizeSelector: '.mantine-Modal-root',
   });
 
+  it('keeps the document locked through the delay and duration of the exit animation', () => {
+    jest.useFakeTimers();
+    const props = {
+      ...defaultProps,
+      transitionProps: { duration: 20, exitDelay: 200, exitDuration: 400 },
+    };
+    try {
+      const { rerender } = render(<Modal {...props} />, undefined, { env: 'default' });
+      expect(document.body).toHaveAttribute('data-scroll-locked');
+      rerender(<Modal {...props} opened={false} />);
+
+      act(() => jest.advanceTimersByTime(150));
+      expect(document.body).toHaveAttribute('data-scroll-locked');
+      act(() => jest.advanceTimersByTime(400));
+      expect(document.body).toHaveAttribute('data-scroll-locked');
+      act(() => jest.advanceTimersByTime(200));
+      expect(document.body).not.toHaveAttribute('data-scroll-locked');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('sets data-centered attribute when centered prop is passed', () => {
     const { container, rerender } = render(<Modal {...defaultProps} centered />);
     expect(container.querySelector('.mantine-Modal-root')).toHaveAttribute('data-centered');
@@ -621,7 +643,11 @@ describe('@mantine/core/ModalStack', () => {
           <Modal {...stack.register('a')} withinPortal={false}>
             modal-a
           </Modal>
-          <Modal {...stack.register('b')} withinPortal={false}>
+          <Modal
+            {...stack.register('b')}
+            withinPortal={false}
+            styles={{ content: { flexBasis: 620 } }}
+          >
             modal-b
           </Modal>
           <button type="button" onClick={() => stack.open('a')}>
@@ -1167,21 +1193,50 @@ describe('@mantine/core/Modal theme.overlayStack', () => {
 });
 
 describe('@mantine/core/Modal focus return', () => {
-  function ExplicitStackDemo() {
+  function ExplicitStackDemo({
+    keepMounted = false,
+    returnFocus = true,
+    withinPortal = false,
+  } = {}) {
     const stack = useModalsStack(['a', 'b', 'c']);
     return (
       <Modal.Stack>
-        <Modal {...stack.register('a')} withinPortal={false} title="modal-a">
+        <Modal
+          {...stack.register('a')}
+          withinPortal={withinPortal}
+          keepMounted={keepMounted}
+          keepMountedMode="display-none"
+          returnFocus={returnFocus}
+          title="modal-a"
+        >
           <button type="button" onClick={() => stack.open('b')}>
             open-b
           </button>
         </Modal>
-        <Modal {...stack.register('b')} withinPortal={false} title="modal-b">
+        <Modal
+          {...stack.register('b')}
+          withinPortal={withinPortal}
+          keepMounted={keepMounted}
+          keepMountedMode="display-none"
+          title="modal-b"
+        >
+          <button type="button" onClick={() => stack.close('a')}>
+            close-covered
+          </button>
           <button type="button" onClick={() => stack.open('c')}>
             open-c
           </button>
         </Modal>
-        <Modal {...stack.register('c')} withinPortal={false} title="modal-c">
+        <Modal {...stack.register('c')} withinPortal={withinPortal} title="modal-c">
+          <button
+            type="button"
+            onClick={() => {
+              stack.close('a');
+              stack.close('b');
+            }}
+          >
+            close-both-covered
+          </button>
           <button type="button" onClick={stack.closeAll}>
             close-all
           </button>
@@ -1245,6 +1300,63 @@ describe('@mantine/core/Modal focus return', () => {
 
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.getByRole('button', { name: 'open-a' })).toHaveFocus());
+  });
+
+  it.each([false, true])(
+    'returns focus after closing the covered modal first (keepMounted: %s)',
+    async (keepMounted) => {
+      render(<ExplicitStackDemo keepMounted={keepMounted} withinPortal={keepMounted} />);
+      await openAndFocus('open-a', 'modal-a');
+      const innerTrigger = screen.getByRole('button', { name: 'open-b' });
+      await openAndFocus('open-b', 'modal-b');
+
+      const closeCovered = screen.getByRole('button', { name: 'close-covered' });
+      await userEvent.click(closeCovered);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(closeCovered).toHaveFocus();
+      expect(innerTrigger.isConnected).toBe(keepMounted);
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'open-a' })).toHaveFocus());
+    }
+  );
+
+  it.each([true, false])(
+    'honors the original returnFocus setting across two closed ancestors (%s)',
+    async (returnFocus) => {
+      render(<ExplicitStackDemo returnFocus={returnFocus} withinPortal />);
+      await openAndFocus('open-a', 'modal-a');
+      await openAndFocus('open-b', 'modal-b');
+      await openAndFocus('open-c', 'modal-c');
+      const closeCovered = screen.getByRole('button', { name: 'close-both-covered' });
+      await userEvent.click(closeCovered);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(closeCovered).toHaveFocus();
+
+      await userEvent.keyboard('{Escape}');
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(document.activeElement).toBe(
+        returnFocus ? screen.getByRole('button', { name: 'open-a' }) : document.body
+      );
+    }
+  );
+
+  it('preserves focus moved outside the stack before the last modal closes', async () => {
+    render(
+      <>
+        <ExplicitStackDemo />
+        <button type="button">External action</button>
+      </>
+    );
+    await openAndFocus('open-a', 'modal-a');
+    await openAndFocus('open-b', 'modal-b');
+    await userEvent.click(screen.getByRole('button', { name: 'close-covered' }));
+    const external = screen.getByRole('button', { name: 'External action' });
+    external.focus();
+    await userEvent.keyboard('{Escape}');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(external).toHaveFocus();
   });
 
   it('returns focus to the original trigger when the whole explicit stack closes at once', async () => {

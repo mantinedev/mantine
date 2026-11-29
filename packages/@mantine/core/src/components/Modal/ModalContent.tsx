@@ -90,13 +90,8 @@ export const ModalContent = factory<ModalContentFactory>((_props) => {
     }
 
     const measure = () => {
-      const rect = node.getBoundingClientRect();
-      const flexBasis = getComputedStyle(node).flexBasis;
-      const naturalWidth = flexBasis.endsWith('px') ? parseFloat(flexBasis) : NaN;
-      __reportTopRect({
-        width: Number.isFinite(naturalWidth) && naturalWidth > 0 ? naturalWidth : rect.width,
-        height: rect.height,
-      });
+      const { width, height } = node.getBoundingClientRect();
+      __reportTopRect({ width, height });
 
       if (!frozen) {
         const width = node.clientWidth;

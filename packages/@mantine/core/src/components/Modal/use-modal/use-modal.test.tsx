@@ -75,6 +75,17 @@ describe('@mantine/core/useModal', () => {
     expect(screen.getByTestId('content')).toHaveTextContent('1');
   });
 
+  it('unmounts a closed modal when keepMounted is disabled', () => {
+    const options = {
+      keepMountedMode: 'display-none' as const,
+      children: <input aria-label="Draft" />,
+    };
+    const { rerender } = render(<Caller options={{ ...options, keepMounted: true }} />);
+    expect(screen.getByLabelText('Draft')).toBeInTheDocument();
+    rerender(<Caller options={{ ...options, keepMounted: false }} />);
+    expect(screen.queryByLabelText('Draft')).not.toBeInTheDocument();
+  });
+
   it('applies open() overrides on top of hook options and replaces them on the next open() call', () => {
     function Demo() {
       const modal = useModal({ title: 'Base', children: 'base-content' });

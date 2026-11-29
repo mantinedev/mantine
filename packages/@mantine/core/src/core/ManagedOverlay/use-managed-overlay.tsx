@@ -57,7 +57,7 @@ export function useManagedOverlay<Props extends Record<string, any>>(
   const openedRef = useRef(opened);
   const openCountRef = useRef(0);
   const optionsRef = useLatestRef(options);
-  const syncedRef = useRef<{ id: string; opened: boolean } | null>(null);
+  const syncedRef = useRef<{ id: string; opened: boolean; keepMounted: boolean } | null>(null);
   openedRef.current = opened;
 
   const open = useCallback((openOverrides?: Partial<Props>) => {
@@ -92,12 +92,9 @@ export function useManagedOverlay<Props extends Record<string, any>>(
   useIsomorphicEffect(() => {
     const { id: _id, defaultOpened, onOpen, onClose, ...props } = optionsRef.current;
     const synced = syncedRef.current;
+    const keepMounted = !!(overrides?.keepMounted ?? props.keepMounted);
     const shouldSync =
-      opened ||
-      !!(props.keepMounted || overrides?.keepMounted) ||
-      !synced ||
-      synced.id !== id ||
-      synced.opened;
+      opened || keepMounted || synced?.keepMounted || !synced || synced.id !== id || synced.opened;
 
     if (shouldSync) {
       store.setEntry({
@@ -108,7 +105,7 @@ export function useManagedOverlay<Props extends Record<string, any>>(
         overrides,
         onClose: close,
       });
-      syncedRef.current = { id, opened };
+      syncedRef.current = { id, opened, keepMounted };
     }
   });
 

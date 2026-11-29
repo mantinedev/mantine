@@ -78,7 +78,7 @@ export interface ModalBaseProps extends BoxProps, ElementProps<'div', 'title'> {
   /** If set, the modal/drawer is closed when user clicks on the overlay @default true @category behavior */
   closeOnClickOutside?: boolean;
 
-  /** Props added to the `Transition` component that used to animate overlay and body, use to configure duration and animation type, `{ duration: 200, transition: 'fade-down' }` by default @category appearance */
+  /** Props passed to `Transition` to customize the content animation and overlay timing @category appearance */
   transitionProps?: TransitionOverride;
 
   /** Called when exit transition ends @category behavior */

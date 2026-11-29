@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useFocusReturn, useId, useWindowEvent } from '@mantine/hooks';
+import { useId, useWindowEvent } from '@mantine/hooks';
 import { TransitionOverride } from '../Transition';
 import { useLockScroll } from './use-lock-scroll';
+import { useOverlayFocusReturn } from './use-overlay-focus-return';
 import { useStackFocusRestore } from './use-stack-focus-restore';
 
 export interface UseOverlayInput {
@@ -30,6 +31,7 @@ export interface UseOverlayReturn {
     role: 'dialog';
     tabIndex: -1;
     'aria-modal': true;
+    'data-mantine-overlay-opened'?: string;
     'aria-describedby'?: string;
     'aria-labelledby'?: string;
   };
@@ -50,10 +52,7 @@ export function useOverlay({
   const [titleMounted, setTitleMounted] = useState(false);
   const [bodyMounted, setBodyMounted] = useState(false);
 
-  const transitionDuration =
-    typeof transitionProps?.duration === 'number' ? transitionProps?.duration : 200;
-
-  const shouldLockScroll = useLockScroll({ opened, transitionDuration });
+  const shouldLockScroll = useLockScroll(opened, transitionProps);
 
   useWindowEvent(
     'keydown',
@@ -80,7 +79,7 @@ export function useOverlay({
 
   const shouldReturnFocus = !!returnFocus;
   const focusTrapActive = !!(opened && trapFocus && stackActive);
-  useFocusReturn({ opened, shouldReturnFocus });
+  useOverlayFocusReturn(_id, opened, shouldReturnFocus);
   useStackFocusRestore({ id: _id, opened, stackActive, focusTrapActive, shouldReturnFocus });
 
   const getTitleId = () => `${_id}-title`;
@@ -90,6 +89,7 @@ export function useOverlay({
     role: 'dialog',
     tabIndex: -1,
     'aria-modal': true,
+    'data-mantine-overlay-opened': opened ? _id : undefined,
     'aria-describedby': bodyMounted ? getBodyId() : undefined,
     'aria-labelledby': titleMounted ? getTitleId() : undefined,
   });

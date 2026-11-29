@@ -65,11 +65,12 @@ export function useOverlayRegistry(): OverlayRegistry {
     setEntries((current) => {
       const existing = current.find((entry) => matches(entry, kind, id));
 
-      if (!existing) {
-        return [...current, { id, kind, zIndex, closing: false }];
+      if (!existing || existing.closing) {
+        const remaining = existing ? current.filter((entry) => entry !== existing) : current;
+        return [...remaining, { id, kind, zIndex, closing: false }];
       }
 
-      if (!existing.closing && existing.zIndex === zIndex) {
+      if (existing.zIndex === zIndex) {
         return current;
       }
 

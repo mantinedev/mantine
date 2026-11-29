@@ -29,6 +29,26 @@ it('retains the top modal size while the whole stack exits', () => {
   expect(result.current.topRect).toBeNull();
 });
 
+it('moves a reopened overlay above layers opened during its exit', () => {
+  const { result } = renderHook(() =>
+    useOverlayStackValue(useOverlayRegistry(), 'modal', {
+      maxDepth: 5,
+      withStackTransform: true,
+      shared: true,
+    })
+  );
+  act(() => result.current.addOverlay('editor', 200));
+  act(() => {
+    result.current.markClosing('editor');
+    result.current.addOverlay('review', 200);
+  });
+  act(() => result.current.addOverlay('editor', 200));
+  expect(result.current.openStack).toEqual(['review', 'editor']);
+  expect(result.current.isActive('editor')).toBe(true);
+  act(() => result.current.addOverlay('review', 300));
+  expect(result.current.openStack).toEqual(['review', 'editor']);
+});
+
 describe('@mantine/core/OverlayStack/get-base-z-index', () => {
   it('returns the default modal z-index when there are no entries', () => {
     expect(getBaseZIndex([])).toBe(200);
