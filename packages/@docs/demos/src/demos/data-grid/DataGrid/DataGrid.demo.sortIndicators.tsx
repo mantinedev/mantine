@@ -14,10 +14,17 @@ function Wrapper(props: DataGridProps) {
       {
         accessorKey: 'status',
         header: 'Status',
+        size: 100,
         enableSorting: true,
         meta: { align: 'center' },
       },
-      { accessorKey: 'salary', header: 'Salary', enableSorting: true, meta: { align: 'end' } },
+      {
+        accessorKey: 'salary',
+        header: 'Salary',
+        size: 120,
+        enableSorting: true,
+        meta: { align: 'end' },
+      },
     ],
     sorting,
     onSortingChange: setSorting,
@@ -35,12 +42,12 @@ import { employees } from './data';
 function Demo() {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'salary', desc: true }]);
   const store = useDataGrid({
-    data: employees,
+    data: employees.slice(0, 6),
     columns: [
       { accessorKey: 'firstName', header: 'First Name', enableSorting: true },
       { accessorKey: 'lastName', header: 'Last Name', enableSorting: true },
-      { accessorKey: 'status', header: 'Status', enableSorting: true, meta: { align: 'center' } },
-      { accessorKey: 'salary', header: 'Salary', enableSorting: true, meta: { align: 'end' } },
+      { accessorKey: 'status', header: 'Status', size: 100, enableSorting: true, meta: { align: 'center' } },
+      { accessorKey: 'salary', header: 'Salary', size: 120, enableSorting: true, meta: { align: 'end' } },
     ],
     sorting,
     onSortingChange: setSorting,

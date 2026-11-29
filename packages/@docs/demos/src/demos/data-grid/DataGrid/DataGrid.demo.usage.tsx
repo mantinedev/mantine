@@ -191,7 +191,7 @@ export const statusColors: Record<Order['status'], string> = {
   cancelled: 'red',
 };
 
-export const orders: Order[] = ${JSON.stringify(orders.slice(0, 10), null, 2)};
+export const orders: Order[] = ${JSON.stringify(orders.slice(0, 25), null, 2)};
 `;
 
 const code = `
@@ -286,8 +286,9 @@ function FiltersPopover({ store }: { store: DataGridStore<Order> }) {
 }
 
 function Demo() {
+  const [data, setData] = useState(orders);
   const store = useDataGrid({
-    data: orders,
+    data,
     columns: [
       { accessorKey: 'id', header: 'Order', size: 110, enableSorting: true },
       { accessorKey: 'customer', header: 'Customer', size: 160, enableSorting: true },
@@ -330,6 +331,7 @@ function Demo() {
         enableSorting: true,
         cell: ({ getValue }) =>
           new Date(getValue() as string).toLocaleDateString('en-US', {
+            timeZone: 'UTC',
             month: 'short',
             day: 'numeric',
             year: 'numeric',
@@ -344,6 +346,12 @@ function Demo() {
     withFaceting: true,
     pageSize: 20,
   });
+
+  const updateSelectedStatus = (status: Order['status']) => {
+    const selected = store.getRowSelection();
+    setData((current) => current.map((order) => (selected[order.id] ? { ...order, status } : order)));
+    store.table.resetRowSelection(true);
+  };
 
   return (
     <DataGrid
@@ -360,10 +368,10 @@ function Demo() {
         <DataGrid.ExportButton fileName="orders" />
       </DataGrid.Toolbar>
       <DataGrid.SelectionBar>
-        <Button size="grid-toolbar" variant="default">
+        <Button size="grid-toolbar" variant="default" onClick={() => updateSelectedStatus('shipped')}>
           Mark as shipped
         </Button>
-        <Button size="grid-toolbar" variant="default">
+        <Button size="grid-toolbar" variant="default" onClick={() => updateSelectedStatus('cancelled')}>
           Cancel orders
         </Button>
       </DataGrid.SelectionBar>
@@ -457,8 +465,9 @@ function FiltersPopover({ store }: { store: DataGridStore<Order> }) {
 }
 
 function Demo() {
+  const [data, setData] = useState(orders);
   const store = useDataGrid<Order>({
-    data: orders,
+    data,
     columns: [
       { accessorKey: 'id', header: 'Order', size: 110, enableSorting: true },
       { accessorKey: 'customer', header: 'Customer', size: 160, enableSorting: true },
@@ -501,6 +510,7 @@ function Demo() {
         enableSorting: true,
         cell: ({ getValue }) =>
           new Date(getValue() as string).toLocaleDateString('en-US', {
+            timeZone: 'UTC',
             month: 'short',
             day: 'numeric',
             year: 'numeric',
@@ -515,6 +525,14 @@ function Demo() {
     withFaceting: true,
     pageSize: 20,
   });
+
+  const updateSelectedStatus = (status: Order['status']) => {
+    const selected = store.getRowSelection();
+    setData((current) =>
+      current.map((order) => (selected[order.id] ? { ...order, status } : order))
+    );
+    store.table.resetRowSelection(true);
+  };
 
   return (
     <DataGrid
@@ -531,10 +549,18 @@ function Demo() {
         <DataGrid.ExportButton fileName="orders" />
       </DataGrid.Toolbar>
       <DataGrid.SelectionBar>
-        <Button size="grid-toolbar" variant="default">
+        <Button
+          size="grid-toolbar"
+          variant="default"
+          onClick={() => updateSelectedStatus('shipped')}
+        >
           Mark as shipped
         </Button>
-        <Button size="grid-toolbar" variant="default">
+        <Button
+          size="grid-toolbar"
+          variant="default"
+          onClick={() => updateSelectedStatus('cancelled')}
+        >
           Cancel orders
         </Button>
       </DataGrid.SelectionBar>

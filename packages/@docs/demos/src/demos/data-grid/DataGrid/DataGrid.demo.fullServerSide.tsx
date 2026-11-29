@@ -47,15 +47,16 @@ function fetchServerData(params: {
       });
 
       if (params.sorting.length > 0) {
-        const { id, desc } = params.sorting[0];
         filtered.sort((a, b) => {
-          const aVal = a[id as keyof ServerRow];
-          const bVal = b[id as keyof ServerRow];
-          if (aVal < bVal) {
-            return desc ? 1 : -1;
-          }
-          if (aVal > bVal) {
-            return desc ? -1 : 1;
+          for (const { id, desc } of params.sorting) {
+            const aVal = a[id as keyof ServerRow];
+            const bVal = b[id as keyof ServerRow];
+            if (aVal < bVal) {
+              return desc ? 1 : -1;
+            }
+            if (aVal > bVal) {
+              return desc ? -1 : 1;
+            }
           }
           return 0;
         });
@@ -192,15 +193,16 @@ function fetchServerData(params: {
       });
 
       if (params.sorting.length > 0) {
-        const { id, desc } = params.sorting[0];
         filtered.sort((a, b) => {
-          const aVal = a[id as keyof ServerRow];
-          const bVal = b[id as keyof ServerRow];
-          if (aVal < bVal) {
-            return desc ? 1 : -1;
-          }
-          if (aVal > bVal) {
-            return desc ? -1 : 1;
+          for (const { id, desc } of params.sorting) {
+            const aVal = a[id as keyof ServerRow];
+            const bVal = b[id as keyof ServerRow];
+            if (aVal < bVal) {
+              return desc ? 1 : -1;
+            }
+            if (aVal > bVal) {
+              return desc ? -1 : 1;
+            }
           }
           return 0;
         });

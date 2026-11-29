@@ -23,7 +23,15 @@ function Demo() {
       { accessorKey: 'firstName', header: 'First Name' },
       { accessorKey: 'lastName', header: 'Last Name' },
       { accessorKey: 'department', header: 'Department' },
-      { accessorKey: 'salary', header: 'Salary', meta: { align: 'end' } },
+      {
+        accessorKey: 'salary',
+        header: 'Salary',
+        meta: {
+          align: 'end',
+          validate: (value) =>
+            String(value).trim() && Number.isFinite(Number(value)) ? null : 'Enter a valid salary',
+        },
+      },
       {
         id: 'actions',
         header: 'Actions',
@@ -82,7 +90,8 @@ function Demo() {
     getRowId: (row) => row.id,
     editingMode: 'row',
     onEditSave: ({ newRow }) => {
-      setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
+      const updated = { ...newRow, salary: Number(newRow.salary) };
+      setData((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
     },
     pageSize: 6,
     autoResetPageIndex: false,
@@ -105,7 +114,15 @@ function Demo() {
       { accessorKey: 'firstName', header: 'First Name' },
       { accessorKey: 'lastName', header: 'Last Name' },
       { accessorKey: 'department', header: 'Department' },
-      { accessorKey: 'salary', header: 'Salary', meta: { align: 'end' } },
+      {
+        accessorKey: 'salary',
+        header: 'Salary',
+        meta: {
+          align: 'end',
+          validate: (value) =>
+            String(value).trim() && Number.isFinite(Number(value)) ? null : 'Enter a valid salary',
+        },
+      },
       {
         id: 'actions',
         header: 'Actions',
@@ -165,7 +182,8 @@ function Demo() {
     getRowId: (row) => row.id,
     editingMode: 'row',
     onEditSave: ({ newRow }) => {
-      setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
+      const updated = { ...newRow, salary: Number(newRow.salary) };
+      setData((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
     },
     pageSize: 6,
     autoResetPageIndex: false,

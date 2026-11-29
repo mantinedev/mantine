@@ -38,7 +38,9 @@ function Demo() {
         meta: {
           align: 'end',
           validate: (value) =>
-            Number(value) >= 30000 ? null : 'Salary must be at least $30,000',
+            Number.isFinite(Number(value)) && Number(value) >= 30000
+              ? null
+              : 'Salary must be at least $30,000',
         },
       },
     ],
@@ -46,7 +48,8 @@ function Demo() {
     editingMode: 'cell',
     cellEditOnBlur: 'cancel',
     onEditSave: ({ row, newRow, changedColumnIds }) => {
-      setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
+      const updated = { ...newRow, salary: Number(newRow.salary) };
+      setData((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       setDirtyCells((prev) => {
         const next = new Set(prev);
         changedColumnIds.forEach((columnId) => next.add(\`\${row.id}:\${columnId}\`));
@@ -90,7 +93,10 @@ function Demo() {
         header: 'Salary',
         meta: {
           align: 'end',
-          validate: (value) => (Number(value) >= 30000 ? null : 'Salary must be at least $30,000'),
+          validate: (value) =>
+            Number.isFinite(Number(value)) && Number(value) >= 30000
+              ? null
+              : 'Salary must be at least $30,000',
         },
       },
     ],
@@ -98,7 +104,8 @@ function Demo() {
     editingMode: 'cell',
     cellEditOnBlur: 'cancel',
     onEditSave: ({ row, newRow, changedColumnIds }) => {
-      setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
+      const updated = { ...newRow, salary: Number(newRow.salary) };
+      setData((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       setDirtyCells((prev) => {
         const next = new Set(prev);
         changedColumnIds.forEach((columnId) => next.add(`${row.id}:${columnId}`));
