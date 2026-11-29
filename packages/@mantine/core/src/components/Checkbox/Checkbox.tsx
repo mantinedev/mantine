@@ -136,11 +136,6 @@ const defaultProps = {
 const varsResolver = createVarsResolver<CheckboxFactory>(
   (theme, { radius, color, size, iconColor, variant, autoContrast }) => {
     const parsedColor = parseThemeColor({ color: color || theme.primaryColor, theme });
-    const outlineColor =
-      parsedColor.isThemeColor && parsedColor.shade === undefined
-        ? `var(--mantine-color-${parsedColor.color}-outline)`
-        : parsedColor.color;
-
     const lightColors =
       variant === 'light'
         ? theme.variantColorResolver({
@@ -152,8 +147,8 @@ const varsResolver = createVarsResolver<CheckboxFactory>(
         : undefined;
 
     const resolvedColor =
-      variant === 'outline'
-        ? outlineColor
+      variant === 'outline' && parsedColor.isThemeColor && parsedColor.shade === undefined
+        ? `var(--mantine-color-${parsedColor.color}-outline)`
         : lightColors
           ? lightColors.color
           : getThemeColor(color, theme);

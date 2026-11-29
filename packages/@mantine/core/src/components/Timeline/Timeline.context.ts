@@ -2,6 +2,7 @@ import { createSafeContext, GetStylesApi } from '../../core';
 import type { TimelineFactory } from './Timeline';
 
 export interface TimelineContextValue {
+  autoContrast?: boolean;
   getStyles: GetStylesApi<TimelineFactory>;
   active: number;
   itemsCount: number;

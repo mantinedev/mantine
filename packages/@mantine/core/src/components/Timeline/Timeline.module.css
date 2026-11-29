@@ -143,11 +143,11 @@
 
   &:where([data-active]) {
     border-color: var(--tli-color, var(--tl-color));
-    color: var(--tl-icon-color, var(--mantine-color-white));
+    color: var(--tl-icon-color, var(--tl-contrast-color, var(--mantine-color-white)));
 
     &:where([data-with-child]) {
       background-color: var(--tli-color, var(--tl-color));
-      color: var(--tl-icon-color, var(--mantine-color-white));
+      color: var(--tl-icon-color, var(--tl-contrast-color, var(--mantine-color-white)));
     }
   }
 }

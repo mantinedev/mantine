@@ -6,7 +6,6 @@ import {
   ElementProps,
   factory,
   Factory,
-  getAutoContrastValue,
   getContrastColor,
   getRadius,
   getThemeColor,
@@ -82,9 +81,8 @@ const varsResolver = createVarsResolver<TimelineFactory>(
       '--tl-line-width': rem(lineWidth),
       '--tl-radius': radius === undefined ? undefined : getRadius(radius),
       '--tl-color': color ? getThemeColor(color, theme) : undefined,
-      '--tl-icon-color': getAutoContrastValue(autoContrast, theme)
-        ? getContrastColor({ color, theme, autoContrast })
-        : undefined,
+      '--tl-icon-color': undefined,
+      '--tl-contrast-color': getContrastColor({ color, theme, autoContrast }),
     },
   })
 );
@@ -136,7 +134,14 @@ export const Timeline = factory<TimelineFactory>((_props) => {
 
   return (
     <TimelineProvider
-      value={{ getStyles, active: activeIndex, itemsCount: _children.length, reverseActive, align }}
+      value={{
+        getStyles,
+        active: activeIndex,
+        itemsCount: _children.length,
+        reverseActive,
+        align,
+        autoContrast,
+      }}
     >
       <Box {...getStyles('root')} mod={[{ align }, mod]} role="list" {...others}>
         {items}

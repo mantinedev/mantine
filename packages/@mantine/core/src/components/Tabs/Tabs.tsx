@@ -7,7 +7,6 @@ import {
   ElementProps,
   factory,
   Factory,
-  getAutoContrastValue,
   getContrastColor,
   getRadius,
   getSafeId,
@@ -38,7 +37,7 @@ export type TabsVariant =
   | 'contained'
   | 'enclosed';
 export type TabsCssVariables = {
-  root: '--tabs-color' | '--tabs-radius';
+  root: '--tabs-color' | '--tabs-radius' | '--tabs-text-color';
 };
 
 export interface TabsProps
@@ -126,9 +125,8 @@ const varsResolver = createVarsResolver<TabsFactory>(
     root: {
       '--tabs-radius': getRadius(radius ?? (variant === 'pill-compact' ? 'xl' : undefined)),
       '--tabs-color': getThemeColor(color, theme),
-      '--tabs-text-color': getAutoContrastValue(autoContrast, theme)
-        ? getContrastColor({ color, theme, autoContrast })
-        : undefined,
+      '--tabs-text-color': undefined,
+      '--tabs-contrast-color': getContrastColor({ color, theme, autoContrast }),
     },
   })
 );
@@ -215,6 +213,7 @@ export const Tabs = factory<TabsFactory>((_props) => {
         allowTabDeactivation,
         variant,
         color,
+        autoContrast,
         radius,
         inverted,
         keepMounted,

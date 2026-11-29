@@ -45,7 +45,7 @@ describe('@mantine/core/virtual color contrast in components', () => {
       theme
     );
     expect(container.querySelector('.mantine-Timeline-root')).toHaveStyle({
-      '--tl-icon-color': 'var(--mantine-color-contrast-contrast)',
+      '--tl-contrast-color': 'var(--mantine-color-contrast-contrast)',
     });
   });
 });

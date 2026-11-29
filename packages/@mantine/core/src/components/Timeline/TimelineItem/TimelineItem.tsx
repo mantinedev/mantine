@@ -6,6 +6,7 @@ import {
   factory,
   Factory,
   getRadius,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   MantineRadius,
@@ -124,6 +125,9 @@ export const TimelineItem = factory<TimelineItemFactory>((_props) => {
       __vars={{
         '--tli-radius': radius !== undefined ? getRadius(radius) : undefined,
         '--tli-color': color ? getThemeColor(color, theme) : undefined,
+        '--tl-contrast-color': color
+          ? getContrastColor({ color, theme, autoContrast: ctx.autoContrast })
+          : undefined,
         '--tli-border-style': lineVariant || undefined,
       }}
       role="listitem"

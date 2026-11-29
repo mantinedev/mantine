@@ -125,11 +125,6 @@ const defaultProps = {
 const varsResolver = createVarsResolver<RadioFactory>(
   (theme, { size, radius, color, iconColor, variant, autoContrast }) => {
     const parsedColor = parseThemeColor({ color: color || theme.primaryColor, theme });
-    const outlineColor =
-      parsedColor.isThemeColor && parsedColor.shade === undefined
-        ? `var(--mantine-color-${parsedColor.color}-outline)`
-        : parsedColor.color;
-
     const lightColors =
       variant === 'light'
         ? theme.variantColorResolver({
@@ -141,8 +136,8 @@ const varsResolver = createVarsResolver<RadioFactory>(
         : undefined;
 
     const resolvedColor =
-      variant === 'outline'
-        ? outlineColor
+      variant === 'outline' && parsedColor.isThemeColor && parsedColor.shade === undefined
+        ? `var(--mantine-color-${parsedColor.color}-outline)`
         : lightColors
           ? lightColors.color
           : getThemeColor(color, theme);

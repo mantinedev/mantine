@@ -116,6 +116,15 @@ export function OutlineVariant() {
 export function PillsVariant() {
   return (
     <div>
+      <Wrapper variant="pills" color="black" defaultValue="white">
+        <Tabs.List>
+          <Tabs.Tab value="inherited">Parent color</Tabs.Tab>
+          <Tabs.Tab value="white" color="white">
+            White tab
+          </Tabs.Tab>
+        </Tabs.List>
+      </Wrapper>
+
       <Wrapper variant="pills" color="lime.4" defaultValue="react" autoContrast>
         {base}
       </Wrapper>

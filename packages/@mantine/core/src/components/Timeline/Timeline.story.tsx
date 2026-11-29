@@ -87,7 +87,7 @@ export function AutoContrast() {
           </Text>
         </Timeline.Item>
 
-        <Timeline.Item bullet={<GitCommitIcon size={12} />} title="Commits">
+        <Timeline.Item color="blue.9" bullet={<GitCommitIcon size={12} />} title="Commits">
           <Text c="dimmed" size="sm">
             You&apos;ve pushed 23 commits to
             <Text variant="link" component="span" inherit>

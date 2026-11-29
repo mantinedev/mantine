@@ -6,6 +6,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   useMantineTheme,
@@ -200,6 +201,9 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
       }}
       __vars={{
         '--step-color': resolved.color ? getThemeColor(resolved.color, theme) : undefined,
+        '--stepper-contrast-color': color
+          ? getContrastColor({ color, theme, autoContrast: ctx.autoContrast })
+          : undefined,
         '--step-color-text': resolved.color ? getStepColorText(resolved.color, theme) : undefined,
       }}
       tabIndex={resolved.allowStepClick ? 0 : -1}

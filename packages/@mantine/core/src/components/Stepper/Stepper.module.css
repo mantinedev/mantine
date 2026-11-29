@@ -189,7 +189,7 @@
   }
 
   &:where([data-completed]) {
-    color: var(--stepper-icon-color, var(--mantine-color-white));
+    color: var(--stepper-icon-color, var(--stepper-contrast-color, var(--mantine-color-white)));
     background-color: var(--step-color);
     border-color: var(--step-color);
   }
@@ -205,7 +205,7 @@
 }
 
 .stepCompletedIcon {
-  color: var(--stepper-icon-color, var(--mantine-color-white));
+  color: var(--stepper-icon-color, var(--stepper-contrast-color, var(--mantine-color-white)));
 }
 
 .stepBody {

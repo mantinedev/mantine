@@ -4,6 +4,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   useDirection,
@@ -102,7 +103,12 @@ export const TabsTab = factory<TabsTabFactory>((_props) => {
       tabIndex={tabIndex !== undefined ? tabIndex : active || ctx.value === null ? 0 : -1}
       aria-controls={ctx.mountedPanels.current.has(value) ? ctx.getPanelId(value) : undefined}
       onClick={activateTab}
-      __vars={{ '--tabs-color': color ? getThemeColor(color, theme) : undefined }}
+      __vars={{
+        '--tabs-color': color ? getThemeColor(color, theme) : undefined,
+        '--tabs-contrast-color': color
+          ? getContrastColor({ color, theme, autoContrast: ctx.autoContrast })
+          : undefined,
+      }}
       onKeyDown={createScopedKeydownHandler({
         siblingSelector: '[role="tab"]',
         parentSelector: '[role="tablist"]',

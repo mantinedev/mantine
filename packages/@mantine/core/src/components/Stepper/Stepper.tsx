@@ -6,7 +6,6 @@ import {
   ElementProps,
   factory,
   Factory,
-  getAutoContrastValue,
   getContrastColor,
   getFontSize,
   getRadius,
@@ -149,9 +148,8 @@ const varsResolver = createVarsResolver<StepperFactory>(
     root: {
       '--stepper-color': color ? getThemeColor(color, theme) : undefined,
       '--stepper-color-text': getStepColorText(color || theme.primaryColor, theme),
-      '--stepper-icon-color': getAutoContrastValue(autoContrast, theme)
-        ? getContrastColor({ color, theme, autoContrast })
-        : undefined,
+      '--stepper-icon-color': undefined,
+      '--stepper-contrast-color': getContrastColor({ color, theme, autoContrast }),
       '--stepper-icon-size':
         iconSize === undefined ? getSize(size, 'stepper-icon-size') : rem(iconSize),
       '--stepper-content-padding': getSpacing(contentPadding),
@@ -297,6 +295,7 @@ export const Stepper = factory<StepperFactory>((_props) => {
         completedIcon,
         progressIcon,
         color,
+        autoContrast,
         allowNextStepsSelect,
         stepsSelectable,
         onStepSelect: (step: number) => {

@@ -466,7 +466,7 @@
 
   &[data-active][data-active] {
     --tab-bg: var(--tabs-color);
-    --tab-color: var(--tabs-text-color, var(--mantine-color-white));
+    --tab-color: var(--tabs-text-color, var(--tabs-contrast-color, var(--mantine-color-white)));
 
     @mixin hover {
       --tab-bg: var(--tabs-color);
@@ -496,11 +496,11 @@
 
   &[data-active][data-active] {
     --tab-bg: var(--tabs-color);
-    --tab-color: var(--tabs-text-color, var(--mantine-color-white));
+    --tab-color: var(--tabs-text-color, var(--tabs-contrast-color, var(--mantine-color-white)));
 
     @mixin hover {
       --tab-bg: var(--tabs-color);
-      --tab-color: var(--tabs-text-color, var(--mantine-color-white));
+      --tab-color: var(--tabs-text-color, var(--tabs-contrast-color, var(--mantine-color-white)));
     }
   }
 }
