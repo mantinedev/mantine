@@ -1,4 +1,4 @@
-import { PaginationDemos } from '@docs/demos';
+import { PaginationDemos, UsePaginationDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -186,5 +186,6 @@ function Demo() {
 
 ## use-pagination hook
 
-If you need more flexibility, the `@mantine/hooks` package exports the [use-pagination](/hooks/use-pagination/) hook.
-You can use it to create custom pagination components.
+Use [usePagination](/hooks/use-pagination/) to render your own controls. The hook tracks the active page and provides the page numbers and gaps to display:
+
+<Demo data={UsePaginationDemos.startValue} />
