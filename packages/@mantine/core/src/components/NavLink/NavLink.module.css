@@ -175,13 +175,20 @@
   &:where([data-with-guideline]) {
     --nl-guideline-offset: calc(var(--nl-offset) - rem(3px));
 
-    background-image: linear-gradient(var(--mantine-color-divider), var(--mantine-color-divider));
-    background-size: rem(1px) 100%;
-    background-repeat: no-repeat;
-    background-position: var(--nl-guideline-offset) 0;
+    position: relative;
 
-    @mixin where-rtl {
-      background-position: right var(--nl-guideline-offset) top 0;
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: var(--nl-guideline-offset);
+      width: rem(1px);
+      background-color: var(--mantine-color-divider);
+      pointer-events: none;
+    }
+
+    & > .root:where([data-active], [aria-current='page']) {
+      position: relative;
     }
 
     &:where([data-variant='rail']) {
