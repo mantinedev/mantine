@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { fireEvent, waitFor } from '@testing-library/react';
 import {
   externalInputFill,
   inputDefaultProps,
@@ -669,5 +670,19 @@ describe('@mantine/core/Select', () => {
     );
     expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-labelledby');
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Test aria-label');
+  });
+
+  it('clears stale aria-activedescendant after closing and reopening dropdown', async () => {
+    render(<Select label="Pick" defaultValue="Two" data={['One', 'Two', 'Three']} />);
+    const input = screen.getByRole('combobox', { name: 'Pick' });
+    fireEvent.click(input);
+    await waitFor(() => expect(input).toHaveAttribute('aria-controls'));
+    fireEvent.keyDown(input, { key: 'ArrowDown', code: 'ArrowDown' });
+    await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant'));
+    fireEvent.keyDown(input, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(input).not.toHaveAttribute('aria-controls'));
+    fireEvent.click(input);
+    await waitFor(() => expect(input).toHaveAttribute('aria-controls'));
+    await waitFor(() => expect(input).not.toHaveAttribute('aria-activedescendant'));
   });
 });

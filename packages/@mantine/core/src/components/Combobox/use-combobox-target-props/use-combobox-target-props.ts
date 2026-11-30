@@ -95,6 +95,9 @@ export function useComboboxTargetProps({
     }
   };
 
+  const resolvedSelectedOptionId =
+    ctx.store.selectedOptionId !== undefined ? ctx.store.selectedOptionId : selectedOptionId;
+
   const ariaAttributes = withAriaAttributes
     ? {
         ...(withExpandedAttribute ? { role: 'combobox' as const } : {}),
@@ -105,7 +108,7 @@ export function useComboboxTargetProps({
         'aria-controls':
           ctx.store.dropdownOpened && ctx.store.listId ? ctx.store.listId : undefined,
         'aria-activedescendant': ctx.store.dropdownOpened
-          ? selectedOptionId || undefined
+          ? resolvedSelectedOptionId || undefined
           : undefined,
         autoComplete,
         'data-expanded': ctx.store.dropdownOpened || undefined,
