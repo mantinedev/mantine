@@ -32,9 +32,11 @@ function AxeTest() {
 describe('@mantine/core/Combobox', () => {
   tests.axe([<AxeTest key="1" />]);
 
-  it('clears aria-activedescendant when dropdown closes and reopens', async () => {
+  it('clears aria-activedescendant when reopening after resetSelectedOption()', async () => {
     function Demo() {
-      const store = useCombobox();
+      const store = useCombobox({
+        onDropdownClose: () => store.resetSelectedOption(),
+      });
 
       return (
         <Combobox store={store} withinPortal={false}>
@@ -72,5 +74,41 @@ describe('@mantine/core/Combobox', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(input).toHaveAttribute('aria-controls');
     expect(input).toHaveAttribute('aria-activedescendant');
+  });
+
+  it('preserves aria-activedescendant when reopening a keepMounted Combobox without resetting selection', async () => {
+    function Demo() {
+      const store = useCombobox();
+
+      return (
+        <Combobox store={store} withinPortal={false} keepMounted>
+          <Combobox.Target>
+            <TextInput label="Test input" onClick={() => store.openDropdown()} />
+          </Combobox.Target>
+          <Combobox.Dropdown>
+            <Combobox.Options aria-label="test">
+              <Combobox.Option value="react">React</Combobox.Option>
+              <Combobox.Option value="vue">Vue</Combobox.Option>
+            </Combobox.Options>
+          </Combobox.Dropdown>
+        </Combobox>
+      );
+    }
+
+    render(<Demo />);
+    const input = screen.getByRole('textbox');
+
+    await userEvent.click(input);
+    const secondOption = screen.getByRole('option', { name: 'Vue' });
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant', secondOption.id);
+
+    await userEvent.keyboard('{Escape}');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+
+    await userEvent.click(input);
+    expect(input).toHaveAttribute('aria-controls');
+    expect(input).toHaveAttribute('aria-activedescendant', secondOption.id);
   });
 });
