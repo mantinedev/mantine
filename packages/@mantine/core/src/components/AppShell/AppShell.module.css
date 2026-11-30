@@ -43,16 +43,17 @@
   display: flex;
   flex-direction: column;
   top: var(--app-shell-header-offset, 0rem);
-  height: calc(
-    100dvh - var(--app-shell-header-offset, 0rem) - var(--app-shell-footer-offset, 0rem) -
+  bottom: calc(
+    var(--app-shell-footer-offset, 0rem) +
       min(env(safe-area-inset-bottom), var(--app-shell-footer-offset, 0rem))
   );
   background-color: var(--mantine-color-body);
-  transition-property: transform, top, height;
+  transition-property: transform, top, bottom;
 
   :where([data-mode='static']) & {
     position: var(--app-shell-navbar-position, fixed);
     grid-row: var(--app-shell-navbar-grid-row, auto);
+    bottom: auto;
     height: 100%;
   }
 
@@ -70,7 +71,7 @@
 .navbar {
   inset-inline-start: 0;
   width: var(--app-shell-navbar-width);
-  transition-property: transform, top, height;
+  transition-property: transform, top, bottom;
   transform: var(--app-shell-navbar-transform);
   z-index: var(--app-shell-navbar-z-index);
 
