@@ -202,6 +202,13 @@ export function useVirtualizedCombobox(
 
   const getSelectedOptionIndex = useCallback(() => selectedOptionIndex, [selectedOptionIndex]);
 
+  const selectedOptionId =
+    selectedOptionIndex >= 0 &&
+    selectedOptionIndex < totalOptionsCount &&
+    !isOptionDisabled(selectedOptionIndex)
+      ? getOptionId(selectedOptionIndex)
+      : null;
+
   const updateSelectedOptionIndex: ComboboxStore['updateSelectedOptionIndex'] = useCallback(
     (index?: 'active' | 'selected' | number) => {
       if (typeof index === 'number') {
@@ -222,6 +229,7 @@ export function useVirtualizedCombobox(
     toggleDropdown,
 
     selectedOptionIndex,
+    selectedOptionId,
     getSelectedOptionIndex,
     selectOption,
     selectFirstOption,

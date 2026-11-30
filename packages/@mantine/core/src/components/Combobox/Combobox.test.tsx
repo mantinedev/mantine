@@ -111,4 +111,35 @@ describe('@mantine/core/Combobox', () => {
     expect(input).toHaveAttribute('aria-controls');
     expect(input).toHaveAttribute('aria-activedescendant', secondOption.id);
   });
+
+  it('clears aria-activedescendant when resetSelectedOption is called while open', async () => {
+    function Demo() {
+      const store = useCombobox();
+
+      return (
+        <Combobox store={store} withinPortal={false} resetSelectionOnOptionHover>
+          <Combobox.Target>
+            <TextInput label="Test input" onClick={() => store.openDropdown()} />
+          </Combobox.Target>
+          <Combobox.Dropdown>
+            <Combobox.Options aria-label="test">
+              <Combobox.Option value="react">React</Combobox.Option>
+              <Combobox.Option value="vue">Vue</Combobox.Option>
+            </Combobox.Options>
+          </Combobox.Dropdown>
+        </Combobox>
+      );
+    }
+
+    render(<Demo />);
+    const input = screen.getByRole('textbox');
+
+    await userEvent.click(input);
+    const secondOption = screen.getByRole('option', { name: 'Vue' });
+    await userEvent.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant');
+
+    await userEvent.hover(secondOption);
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+  });
 });

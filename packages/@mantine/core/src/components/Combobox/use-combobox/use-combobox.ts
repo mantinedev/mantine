@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUncontrolled } from '@mantine/hooks';
 import { findElementBySelector, findElementsBySelector, getRootElement } from '../../../core/utils';
 import { getFirstIndex, getNextIndex, getPreviousIndex } from './get-index/get-index';
@@ -20,6 +20,9 @@ export interface ComboboxStore {
 
   /** Selected option index ref */
   selectedOptionIndex: number;
+
+  /** Currently selected option id, used for `aria-activedescendant` */
+  selectedOptionId?: string | null;
 
   /** Returns currently selected option index or `-1` if none of the options is selected */
   getSelectedOptionIndex: () => number;
@@ -125,6 +128,7 @@ export function useCombobox({
   const listId = useRef<string | null>(null);
   const selectedOptionIndex = useRef<number>(-1);
   const selectionVersion = useRef(0);
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
   const focusSearchTimeout = useRef<number>(-1);
@@ -177,6 +181,7 @@ export function useCombobox({
         : null;
 
       if (!items) {
+        setSelectedOptionId(null);
         return null;
       }
 
@@ -188,9 +193,12 @@ export function useCombobox({
         selectionVersion.current += 1;
         items[nextIndex].setAttribute('data-combobox-selected', 'true');
         items[nextIndex].scrollIntoView({ block: 'nearest', behavior: scrollBehavior });
-        return items[nextIndex].id;
+        const id = items[nextIndex].id || null;
+        setSelectedOptionId(id);
+        return id;
       }
 
+      setSelectedOptionId(null);
       return null;
     },
     [scrollBehavior, clearSelectedItem]
@@ -288,6 +296,7 @@ export function useCombobox({
   const resetSelectedOption = useCallback(() => {
     selectedOptionIndex.current = -1;
     clearSelectedItem();
+    setSelectedOptionId(null);
   }, [clearSelectedItem]);
 
   const clickSelectedOption = useCallback(() => {
@@ -330,6 +339,7 @@ export function useCombobox({
     toggleDropdown,
 
     selectedOptionIndex: selectedOptionIndex.current,
+    selectedOptionId,
     getSelectedOptionIndex,
     selectOption,
     selectFirstOption,
