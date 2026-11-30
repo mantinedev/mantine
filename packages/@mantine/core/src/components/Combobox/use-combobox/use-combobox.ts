@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useUncontrolled } from '@mantine/hooks';
 import { findElementBySelector, findElementsBySelector, getRootElement } from '../../../core/utils';
 import { getFirstIndex, getNextIndex, getPreviousIndex } from './get-index/get-index';
@@ -21,8 +21,11 @@ export interface ComboboxStore {
   /** Selected option index ref */
   selectedOptionIndex: number;
 
-  /** Currently selected option id, used for `aria-activedescendant` */
-  selectedOptionId?: string | null;
+  /** Returns currently selected option id or `null` if none of the options is selected */
+  getSelectedOptionId?: () => string | null;
+
+  /** Subscribes to selected option id changes */
+  subscribeSelectedOptionId?: (listener: () => void) => () => void;
 
   /** Returns currently selected option index or `-1` if none of the options is selected */
   getSelectedOptionIndex: () => number;
@@ -128,7 +131,24 @@ export function useCombobox({
   const listId = useRef<string | null>(null);
   const selectedOptionIndex = useRef<number>(-1);
   const selectionVersion = useRef(0);
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const selectedOptionId = useRef<string | null>(null);
+  const selectedOptionListeners = useRef(new Set<() => void>());
+
+  const setSelectedOptionId = useCallback((id: string | null) => {
+    if (selectedOptionId.current !== id) {
+      selectedOptionId.current = id;
+      selectedOptionListeners.current.forEach((listener) => listener());
+    }
+  }, []);
+
+  const getSelectedOptionId = useCallback(() => selectedOptionId.current, []);
+
+  const subscribeSelectedOptionId = useCallback((listener: () => void) => {
+    selectedOptionListeners.current.add(listener);
+    return () => {
+      selectedOptionListeners.current.delete(listener);
+    };
+  }, []);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
   const focusSearchTimeout = useRef<number>(-1);
@@ -201,7 +221,7 @@ export function useCombobox({
       setSelectedOptionId(null);
       return null;
     },
-    [scrollBehavior, clearSelectedItem]
+    [scrollBehavior, clearSelectedItem, setSelectedOptionId]
   );
 
   const selectActiveOption = useCallback(() => {
@@ -284,20 +304,23 @@ export function useCombobox({
             : highlightedIndex;
 
         selectedOptionIndex.current = index;
+        if (target === 'selected') {
+          setSelectedOptionId(items[index]?.id || null);
+        }
 
         if (options?.scrollIntoView) {
           items[index]?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior });
         }
       }, 0);
     },
-    []
+    [scrollBehavior, setSelectedOptionId]
   );
 
   const resetSelectedOption = useCallback(() => {
     selectedOptionIndex.current = -1;
     clearSelectedItem();
     setSelectedOptionId(null);
-  }, [clearSelectedItem]);
+  }, [clearSelectedItem, setSelectedOptionId]);
 
   const clickSelectedOption = useCallback(() => {
     const root = getRootElement(targetRef.current);
@@ -339,7 +362,8 @@ export function useCombobox({
     toggleDropdown,
 
     selectedOptionIndex: selectedOptionIndex.current,
-    selectedOptionId,
+    getSelectedOptionId,
+    subscribeSelectedOptionId,
     getSelectedOptionIndex,
     selectOption,
     selectFirstOption,

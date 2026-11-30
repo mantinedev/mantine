@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useComboboxContext } from '../Combobox.context';
+
+const noopSubscribe = () => () => {};
+const getNullSnapshot = () => null;
 
 interface UseComboboxTargetPropsInput {
   targetType: 'input' | 'button' | undefined;
@@ -21,10 +24,11 @@ export function useComboboxTargetProps({
   autoComplete,
 }: UseComboboxTargetPropsInput) {
   const ctx = useComboboxContext();
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  if (ctx.store.getSelectedOptionIndex() === -1 && selectedOptionId !== null) {
-    setSelectedOptionId(null);
-  }
+  const selectedOptionId = useSyncExternalStore(
+    ctx.store.subscribeSelectedOptionId ?? noopSubscribe,
+    ctx.store.getSelectedOptionId ?? getNullSnapshot,
+    getNullSnapshot
+  );
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
@@ -44,10 +48,10 @@ export function useComboboxTargetProps({
 
         if (!ctx.store.dropdownOpened) {
           ctx.store.openDropdown('keyboard');
-          setSelectedOptionId(ctx.store.selectActiveOption());
+          ctx.store.selectActiveOption();
           ctx.store.updateSelectedOptionIndex('selected', { scrollIntoView: true });
         } else {
-          setSelectedOptionId(ctx.store.selectNextOption());
+          ctx.store.selectNextOption();
         }
       }
 
@@ -56,10 +60,10 @@ export function useComboboxTargetProps({
 
         if (!ctx.store.dropdownOpened) {
           ctx.store.openDropdown('keyboard');
-          setSelectedOptionId(ctx.store.selectActiveOption());
+          ctx.store.selectActiveOption();
           ctx.store.updateSelectedOptionIndex('selected', { scrollIntoView: true });
         } else {
-          setSelectedOptionId(ctx.store.selectPreviousOption());
+          ctx.store.selectPreviousOption();
         }
       }
 
@@ -95,9 +99,6 @@ export function useComboboxTargetProps({
     }
   };
 
-  const resolvedSelectedOptionId =
-    ctx.store.selectedOptionId !== undefined ? ctx.store.selectedOptionId : selectedOptionId;
-
   const ariaAttributes = withAriaAttributes
     ? {
         ...(withExpandedAttribute ? { role: 'combobox' as const } : {}),
@@ -108,7 +109,7 @@ export function useComboboxTargetProps({
         'aria-controls':
           ctx.store.dropdownOpened && ctx.store.listId ? ctx.store.listId : undefined,
         'aria-activedescendant': ctx.store.dropdownOpened
-          ? resolvedSelectedOptionId || undefined
+          ? selectedOptionId || undefined
           : undefined,
         autoComplete,
         'data-expanded': ctx.store.dropdownOpened || undefined,
