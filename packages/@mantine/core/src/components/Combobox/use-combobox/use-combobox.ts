@@ -175,11 +175,13 @@ export function useCombobox({
         ? findElementsBySelector<HTMLDivElement>('[data-combobox-option]', list)
         : null;
 
-      if (!items || items.length === 0) {
+      if (!items) {
         return null;
       }
 
-      window.clearTimeout(selectedIndexUpdateTimeout.current);
+      if (items.length > 0) {
+        window.clearTimeout(selectedIndexUpdateTimeout.current);
+      }
 
       const nextIndex = index >= items!.length ? 0 : index < 0 ? items!.length - 1 : index;
       selectedOptionIndex.current = nextIndex;
