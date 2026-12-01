@@ -218,6 +218,9 @@ export interface MaskedDateInputProps
   /** Called once when focus leaves all inputs */
   onBlur?: (event: React.FocusEvent<HTMLDivElement>) => void;
 
+  /** Error message displayed and announced when the pasted value cannot be used, takes precedence over the `error` prop @default 'Pasted value cannot be used' */
+  pasteError?: React.ReactNode;
+
   /** A function to transform pasted values */
   pasteSplit?: (value: string) => {
     day: number | null;
@@ -259,6 +262,7 @@ const defaultProps = {
   minutesInputLabel: 'Minutes',
   secondsInputLabel: 'Seconds',
   amPmInputLabel: 'AM/PM',
+  pasteError: 'Pasted value cannot be used',
 } satisfies Partial<MaskedDateInputProps>;
 
 export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
@@ -332,6 +336,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     label,
     labelProps,
     pasteSplit,
+    pasteError,
     locale,
     attributes,
     getDayProps,
@@ -395,6 +400,11 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
 
   const dayInputId = useId();
   const labelId = `${dayInputId}-label`;
+  const pasteErrorId = `${dayInputId}-paste-error`;
+  const pasteProps = {
+    onPaste: controller.onPaste,
+    ...(controller.refusedPastes > 0 && { 'aria-describedby': pasteErrorId }),
+  };
   const hasFocusRef = useRef(false);
   const [dropdownOpened, setDropdownOpened] = useState(false);
 
@@ -404,9 +414,14 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
 
   useClickOutside(() => setDropdownOpened(false), undefined, [wrapperNode, dropdownNode]);
 
+  useDidUpdate(() => {
+    popoverProps?.opened && controller.clearRefusedPastes();
+  }, [popoverProps?.opened]);
+
   const handleFocus = (event: React.FocusEvent<any>) => {
     if (!hasFocusRef.current) {
       hasFocusRef.current = true;
+      controller.clearRefusedPastes();
       onFocus?.(event);
     }
   };
@@ -524,7 +539,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         tabIndex={fieldsOrder![0] === 'day' ? undefined : -1}
         readOnly={readOnly}
         disabled={disabled}
-        onPaste={controller.onPaste}
+        {...pasteProps}
         placeholder={dayPlaceholder}
         allowTemporaryZero
         onNextInput={() => focusNext('day')}
@@ -555,7 +570,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         tabIndex={fieldsOrder![0] === 'month' ? undefined : -1}
         readOnly={readOnly}
         disabled={disabled}
-        onPaste={controller.onPaste}
+        {...pasteProps}
         placeholder={monthPlaceholder}
         allowTemporaryZero
         onNextInput={() => focusNext('month')}
@@ -586,7 +601,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         tabIndex={fieldsOrder![0] === 'year' ? undefined : -1}
         readOnly={readOnly}
         disabled={disabled}
-        onPaste={controller.onPaste}
+        {...pasteProps}
         placeholder={yearPlaceholder}
         disableAutoAdvance
         maxDigits={4}
@@ -659,6 +674,15 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           attributes={attributes}
           __staticSelector="MaskedDateInput"
           {...restProps}
+          error={
+            controller.refusedPastes > 0 ? (
+              <span key={controller.refusedPastes} id={pasteErrorId} role="alert">
+                {pasteError}
+              </span>
+            ) : (
+              restProps.error
+            )
+          }
         >
           <div {...getStyles('fieldsRoot')} dir="ltr">
             <TimePickerProvider
@@ -674,7 +698,10 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                 aria-labelledby={label ? labelProps?.id || labelId : undefined}
                 onBlur={handleBlur}
                 onKeyDown={handleKeyDown}
-                onClickCapture={() => setDropdownOpened(true)}
+                onClickCapture={() => {
+                  controller.clearRefusedPastes();
+                  setDropdownOpened(true);
+                }}
               >
                 {fieldsOrder!.map((field, index) => (
                   <Fragment key={field}>
@@ -704,7 +731,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       tabIndex={-1}
                       readOnly={readOnly}
                       disabled={disabled}
-                      onPaste={controller.onPaste}
+                      {...pasteProps}
                       placeholder={hoursPlaceholder}
                       onNextInput={() => focusNext('hours')}
                       onPreviousInput={() => focusPrev('hours')}
@@ -731,7 +758,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       tabIndex={-1}
                       readOnly={readOnly}
                       disabled={disabled}
-                      onPaste={controller.onPaste}
+                      {...pasteProps}
                       placeholder={minutesPlaceholder}
                       onNextInput={() => focusNext('minutes')}
                       onPreviousInput={() => focusPrev('minutes')}
@@ -761,7 +788,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                           tabIndex={-1}
                           readOnly={readOnly}
                           disabled={disabled}
-                          onPaste={controller.onPaste}
+                          {...pasteProps}
                           placeholder={secondsPlaceholder}
                           onNextInput={() => focusNext('seconds')}
                           onPreviousInput={() => focusPrev('seconds')}
@@ -786,7 +813,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                         readOnly={readOnly}
                         disabled={disabled}
                         tabIndex={-1}
-                        onPaste={controller.onPaste}
+                        {...pasteProps}
                         onFocus={(event) => {
                           handleFocus(event);
                           amPmSelectProps?.onFocus?.(event);
@@ -809,7 +836,9 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         </InputBase>
       </Popover.Target>
       <Popover.Dropdown
-        {...getStyles('dropdown')}
+        {...getStyles('dropdown', {
+          style: controller.refusedPastes > 0 ? { display: 'none' } : undefined,
+        })}
         onMouseDown={(event) => event.preventDefault()}
         ref={setDropdownNode}
       >

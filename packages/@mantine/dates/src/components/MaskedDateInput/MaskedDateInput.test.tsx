@@ -533,11 +533,146 @@ describe('@mantine/dates/MaskedDateInput', () => {
 
     expect(paste(text)).toBe(false);
     expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Pasted value cannot be used');
   });
 
   it('leaves a single pasted number to the focused field', () => {
     render(<MaskedDateInput {...defaultProps} />);
     expect(paste(' 12\n')).toBe(true);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('announces every refused paste and links the message to all fields', () => {
+    render(
+      <MaskedDateInput
+        {...defaultProps}
+        {...time12h}
+        withSeconds
+        defaultValue="2024-06-15 10:20:00"
+        error="App error"
+        pasteError="Not a date"
+      />
+    );
+    act(() => screen.getByLabelText('test-day').focus());
+
+    paste('next Tuesday');
+    const alert = screen.getByRole('alert');
+    const fields = [...screen.getAllByRole('spinbutton'), screen.getByRole('combobox')];
+    expect(fields).toHaveLength(7);
+    fields.forEach((field) => {
+      expect(field).toHaveAccessibleDescription('Not a date');
+      expect(field).not.toHaveAttribute('aria-invalid');
+    });
+    expect(screen.queryByText('App error')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('test-day')).toHaveFocus();
+    expect(screen.getByLabelText('test-day')).toHaveValue('15');
+
+    paste('next Tuesday');
+    expect(screen.getByRole('alert')).not.toBe(alert);
+
+    paste('15/06/2024 10:20:00 AM');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('App error')).toBeInTheDocument();
+    expect(screen.getByLabelText('test-day')).not.toHaveAccessibleDescription();
+  });
+
+  it('clears the refused paste message when the same number is pasted into a field', async () => {
+    render(<MaskedDateInput {...defaultProps} defaultValue="2024-06-15" />);
+
+    await userEvent.click(screen.getByLabelText('test-day'));
+    await userEvent.paste('next Tuesday');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    await userEvent.paste('15');
+    expect(screen.getByLabelText('test-day')).toHaveValue('15');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each(['disabled', 'readOnly'])(
+    'clears the refused paste message when the input becomes %s',
+    async (prop) => {
+      const Test = () => {
+        const [locked, setLocked] = useState<boolean>();
+        return (
+          <>
+            <MaskedDateInput {...defaultProps} {...{ [prop]: locked }} />
+            <button type="button" onClick={() => setLocked((value) => value === false)}>
+              toggle
+            </button>
+          </>
+        );
+      };
+      render(<Test />);
+
+      paste('next Tuesday');
+      await userEvent.click(screen.getByText('toggle'));
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByText('toggle'));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByText('toggle'));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
+  );
+
+  it('clears the refused paste message when the controlled dropdown is opened', async () => {
+    const Test = () => {
+      const [opened, setOpened] = useState(false);
+      return (
+        <>
+          <MaskedDateInput {...defaultProps} popoverProps={{ opened }} />
+          <button type="button" onClick={() => setOpened((value) => !value)}>
+            toggle
+          </button>
+        </>
+      );
+    };
+    render(<Test />);
+
+    paste('next Tuesday');
+    await userEvent.click(screen.getByText('toggle'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    paste('next Tuesday');
+    await userEvent.click(screen.getByText('toggle'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('hides the dropdown while the refused paste message is shown', async () => {
+    render(
+      <>
+        <MaskedDateInput
+          {...defaultProps}
+          defaultValue="2024-06-15"
+          styles={{ dropdown: { display: 'flex' } }}
+        />
+        <button type="button">after</button>
+      </>
+    );
+    const day = screen.getByLabelText('test-day');
+
+    await userEvent.click(day);
+    paste('next Tuesday');
+    expect(document.querySelector('.mantine-MaskedDateInput-dropdown')).toHaveStyle({
+      display: 'none',
+    });
+
+    await userEvent.click(day);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('June 2024')).toBeVisible();
+
+    paste('next Tuesday');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    paste('next Tuesday');
+    await userEvent.tab();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await userEvent.tab({ shift: true });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('ignores paste when readOnly is set', () => {
@@ -550,6 +685,7 @@ describe('@mantine/dates/MaskedDateInput', () => {
 
     expect(screen.getByLabelText('test-day')).toHaveValue('');
     expect(spy).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('ignores paste when disabled is set', () => {
@@ -562,6 +698,7 @@ describe('@mantine/dates/MaskedDateInput', () => {
 
     expect(screen.getByLabelText('test-day')).toHaveValue('');
     expect(spy).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('passes ref to the root element and keeps click outside handling', async () => {

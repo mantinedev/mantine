@@ -95,6 +95,11 @@ export function useMaskedDateInput({
   const [seconds, setSeconds] = useState<number | null>(initialParsed.seconds);
   const [amPm, setAmPm] = useState<string | null>(initial12h ? initial12h.amPm : null);
 
+  const [refusedPastes, setRefusedPastes] = useState(0);
+  const clearRefusedPastes = () => setRefusedPastes(0);
+  useDidUpdate(clearRefusedPastes, [day, month, year, hours, minutes, seconds, amPm]);
+  useDidUpdate(clearRefusedPastes, [!readOnly, !disabled]);
+
   const dayRef = useRef<HTMLInputElement>(null);
   const monthRef = useRef<HTMLInputElement>(null);
   const yearRef = useRef<HTMLInputElement>(null);
@@ -395,8 +400,11 @@ export function useMaskedDateInput({
     const parsed = pasteSplit(pastedValue);
 
     if (parsed.day === null || parsed.month === null || parsed.year === null) {
-      if (!/^\d{1,4}$/.test(pastedValue.trim())) {
+      if (/^\d{1,4}$/.test(pastedValue.trim())) {
+        clearRefusedPastes();
+      } else {
         event.preventDefault();
+        setRefusedPastes((count) => count + 1);
       }
       return;
     }
@@ -437,7 +445,10 @@ export function useMaskedDateInput({
         setAmPm(resolvedPasteAmPm);
       }
       wasInvalidBefore.current = false;
+      clearRefusedPastes();
       emitChange(dateString.value);
+    } else {
+      setRefusedPastes((count) => count + 1);
     }
   };
 
@@ -528,6 +539,8 @@ export function useMaskedDateInput({
     clear,
     clampToRange,
     onPaste,
+    refusedPastes,
+    clearRefusedPastes,
     setFromDateString,
     isClearable,
     hiddenInputValue,
