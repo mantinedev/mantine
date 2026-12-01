@@ -166,6 +166,102 @@ describe('@mantine/core/Select', () => {
     expect(screen.queryByRole('option', { name: 'test-2' })).toBe(null);
   });
 
+  it.each([
+    { initialSearch: 'a', initial: 'Apple', replacementSearch: 'b', replacement: 'Banana' },
+    { initialSearch: 'b', initial: 'Banana', replacementSearch: 'a', replacement: 'Apple' },
+  ])(
+    'selects the highlighted replacement on Enter ($initial to $replacement) without submitting the form',
+    async ({ initialSearch, initial, replacementSearch, replacement }) => {
+      const onSubmit = jest.fn((event: React.FormEvent) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <Select
+            data={['Apple', 'Banana']}
+            label="Fruit"
+            name="fruit"
+            searchable
+            selectFirstOptionOnChange
+          />
+          <button type="submit">Save</button>
+        </form>
+      );
+
+      const input = screen.getByRole<HTMLInputElement>('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard(`${initialSearch}{Enter}`);
+      expect(input).toHaveValue(initial);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+
+      input.setSelectionRange(0, input.value.length);
+      await userEvent.keyboard(replacementSearch);
+      expect(screen.getByRole('option', { name: replacement })).toHaveAttribute(
+        'data-combobox-selected',
+        'true'
+      );
+      await userEvent.keyboard('{Enter}');
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(input).toHaveValue(replacement);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+    }
+  );
+
+  it('preserves Enter selection when an input change does not change controlled search', async () => {
+    const onSubmit = jest.fn((event: React.FormEvent) => event.preventDefault());
+    const onOptionSubmit = jest.fn();
+    render(
+      <form onSubmit={onSubmit}>
+        <Select
+          data={['Apple', 'Banana']}
+          label="Fruit"
+          defaultValue="Banana"
+          searchValue="Banana"
+          searchable
+          selectFirstOptionOnChange
+          comboboxProps={{ keepMounted: false }}
+          openOnFocus={false}
+          onOptionSubmit={onOptionSubmit}
+        />
+        <button type="submit">Save</button>
+      </form>
+    );
+
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    await userEvent.tab();
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.keyboard(' ');
+    expect(input).toHaveValue('Banana');
+    expect(await screen.findByRole('option', { name: 'Banana' })).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    expect(onOptionSubmit).toHaveBeenCalledWith('Banana');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('does not intercept Enter when all search results are disabled', async () => {
+    const onSubmit = jest.fn((event: React.FormEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Select
+          data={['Apple', { value: 'Banana', label: 'Banana', disabled: true }]}
+          label="Fruit"
+          searchable
+          selectFirstOptionOnChange
+        />
+        <button type="submit">Save</button>
+      </form>
+    );
+
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('a{Enter}');
+    expect(input).toHaveValue('Apple');
+
+    input.setSelectionRange(0, input.value.length);
+    await userEvent.keyboard('b{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it('displays nothing found message if no options matched search query', async () => {
     render(<Select {...defaultProps} searchable nothingFoundMessage="Nothing found" />);
     await userEvent.click(screen.getByRole('combobox'));
