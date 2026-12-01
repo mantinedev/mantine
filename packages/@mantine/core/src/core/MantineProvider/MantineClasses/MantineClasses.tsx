@@ -16,10 +16,8 @@ export function MantineClasses() {
   }, '');
 
   return (
-    <style
-      data-mantine-styles="classes"
-      nonce={nonce?.()}
-      dangerouslySetInnerHTML={{ __html: classes }}
-    />
+    <style data-mantine-styles="classes" nonce={nonce?.()}>
+      {classes}
+    </style>
   );
 }
