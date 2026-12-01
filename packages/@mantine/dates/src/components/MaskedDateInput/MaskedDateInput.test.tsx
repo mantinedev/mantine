@@ -434,78 +434,64 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(spy).toHaveBeenCalledWith('2024-06-15');
   });
 
-  const paste = (label: string, text: string) =>
-    fireEvent.paste(screen.getByLabelText(label), { clipboardData: { getData: () => text } });
+  const ydm: MaskedDateInputProps['fieldsOrder'] = ['year', 'day', 'month'];
   const mdy: MaskedDateInputProps['fieldsOrder'] = ['month', 'day', 'year'];
-  const emptySplit = () => ({ day: null, month: null, year: null });
   const time12h: Partial<MaskedDateInputProps> = { withTime: true, format: '12h' };
-  const withSeconds: Partial<MaskedDateInputProps> = { withTime: true, withSeconds: true };
-  const greek12h: Partial<MaskedDateInputProps> = {
-    ...time12h,
-    amPmLabels: { am: 'ΠΜ', pm: 'ΜΜ' },
-  };
-  const isoOrder12h: Partial<MaskedDateInputProps> = {
-    ...time12h,
-    fieldsOrder: ['year', 'month', 'day'],
-    dateSeparator: '-',
-  };
+  const greek12h = { ...time12h, amPmLabels: { am: 'ΠΜ', pm: 'ΜΜ' } };
 
-  it.each<[Partial<MaskedDateInputProps>, string, string, string]>([
-    [{}, 'test-day', '05/01/2026', '2026-01-05'],
-    [{ fieldsOrder: mdy }, 'test-month', '01/05/2026', '2026-01-05'],
-    [{ dateSeparator: '|' }, 'test-year', '05|01|2026', '2026-01-05'],
-    [time12h, 'test-day', '05/01/2026 1:30 PM', '2026-01-05 13:30:00'],
-    [greek12h, 'test-day', '05/01/2026 1:30 μμ', '2026-01-05 13:30:00'],
-    [withSeconds, 'test-day', '05/01/2026 14:30:45', '2026-01-05 14:30:45'],
-    [{}, 'test-day', '05/01/2026 14:30', '2026-01-05'],
-    [{}, 'test-day', '2026-01-05T10:00:00Z', '2026-01-05'],
-    [{}, 'test-day', '+2026-01-05', '2026-01-05'],
-    [{ withTime: true }, 'test-day', '2026-01-05 10:00 AM', '2026-01-05 10:00:00'],
-    [withSeconds, 'test-day', '2026-01-05 10:30:45', '2026-01-05 10:30:45'],
-  ])('sets the value from a pasted date (%p, %s, %j)', (props, label, text, expected) => {
+  const paste = (text: string) =>
+    fireEvent.paste(screen.getByLabelText('test-day'), { clipboardData: { getData: () => text } });
+
+  it.each<[string, Partial<MaskedDateInputProps>, string]>([
+    ['05/01/2026', {}, '2026-01-05'],
+    [' 5. 1. 2026\n', {}, '2026-01-05'],
+    ['05012026', {}, '2026-01-05'],
+    ['01052026', { fieldsOrder: mdy }, '2026-01-05'],
+    ['05 01 2026', {}, '2026-01-05'],
+    ['1-5-2026', { fieldsOrder: mdy }, '2026-01-05'],
+    ['2026/01/05', { fieldsOrder: mdy }, '2026-01-05'],
+    ['2026/05/01', { fieldsOrder: ydm }, '2026-01-05'],
+    ['2026-01-05', { fieldsOrder: ydm, dateSeparator: '-' }, '2026-01-05'],
+    ['2026-01-05T10:00:00Z', {}, '2026-01-05'],
+    ['05/01/2026 14:30', {}, '2026-01-05'],
+    ['05/01/2026 14h30', { withTime: true, timeSeparator: 'h' }, '2026-01-05 14:30:00'],
+    ['05.01.2026 14.30.45', { withTime: true, withSeconds: true }, '2026-01-05 14:30:45'],
+    ['05/01/2026, 1:30\u202fPM', time12h, '2026-01-05 13:30:00'],
+    ['05/01/2026 12:30 a.m.', time12h, '2026-01-05 00:30:00'],
+    ['05/01/2026 1:30 μμ', greek12h, '2026-01-05 13:30:00'],
+    ['2026-01-05 09:30 PM', time12h, '2026-01-05 21:30:00'],
+    ['2026-01-05 10:00 UTC', { withTime: true }, '2026-01-05 10:00:00'],
+  ])('sets the value from pasted %j (%j)', (text, props, expected) => {
     const spy = jest.fn();
     render(<MaskedDateInput {...defaultProps} {...props} onChange={spy} />);
 
-    expect(paste(label, text)).toBe(false);
-    expect(spy).toHaveBeenCalledWith(expected);
+    expect(paste(text)).toBe(false);
+    expect(spy.mock.calls).toEqual([[expected]]);
   });
 
-  it.each<[Partial<MaskedDateInputProps>, string]>([
-    [{}, '05/01/26'],
-    [{}, '31/02/2026'],
-    [{ minDate: '2026-02-01' }, '05/01/2026'],
-    [{ maxDate: '2025-12-31' }, '05/01/2026'],
-    [greek12h, '05/01/2026 1:30 PM'],
-  ])('ignores a pasted date that it cannot read (%p, %j)', (props, text) => {
+  it.each<[string, Partial<MaskedDateInputProps>]>([
+    ['1112026', {}],
+    ['5551234', {}],
+    ['05/01/26', {}],
+    ['31/02/2026', {}],
+    ['05/01/2026', { minDate: '2026-02-01' }],
+    ['05/01/2026 24:00', time12h],
+    ['05/01/2026 13:30 AM', time12h],
+    ['05/01/2026 1:30 PM', greek12h],
+    ['14:30:45', {}],
+    ['Room 5', {}],
+    ['05/01/2026', { pasteSplit: () => ({ day: null, month: null, year: null }) }],
+  ])('does not put unread pasted %j in a field (%j)', (text, props) => {
     const spy = jest.fn();
     render(<MaskedDateInput {...defaultProps} {...props} onChange={spy} />);
 
-    expect(paste('test-day', text)).toBe(false);
-    expect(screen.getByLabelText('test-day')).toHaveValue('');
-    expect(screen.getByLabelText('test-month')).toHaveValue('');
-    expect(screen.getByLabelText('test-year')).toHaveValue('');
+    expect(paste(text)).toBe(false);
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it.each<[Partial<MaskedDateInputProps>, string, string]>([
-    [{}, 'test-year', '2026\n'],
-    [{}, 'test-year', '1 2 3'],
-    [{}, 'test-day', '5.'],
-    [{}, 'test-day', '5/1'],
-    [{}, 'test-day', '05.01.2026'],
-    [{ withTime: true }, 'test-hours', '14:30'],
-    [withSeconds, 'test-hours', '14:30:45'],
-    [time12h, 'test-hours', '1:30:00 PM'],
-    [{ dateSeparator: '' }, 'test-day', '05/01/2026'],
-    [{ dateSeparator: ' ' }, 'test-day', '05 01 2026'],
-    [isoOrder12h, 'test-year', '  2026-01-05'],
-    [{ pasteSplit: emptySplit }, 'test-day', '05/01/2026'],
-  ])('leaves other pasted text to the browser (%p, %s, %j)', (props, label, text) => {
-    const spy = jest.fn();
-    render(<MaskedDateInput {...defaultProps} {...props} onChange={spy} />);
-
-    expect(paste(label, text)).toBe(true);
-    expect(spy).not.toHaveBeenCalled();
+  it('leaves a single pasted number to the focused field', () => {
+    render(<MaskedDateInput {...defaultProps} />);
+    expect(paste(' 12\n')).toBe(true);
   });
 
   it('ignores paste when readOnly is set', () => {

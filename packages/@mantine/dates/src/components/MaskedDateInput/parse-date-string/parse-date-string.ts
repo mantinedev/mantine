@@ -1,4 +1,4 @@
-export interface ParsedDate {
+interface ParsedDate {
   day: number | null;
   month: number | null;
   year: number | null;
