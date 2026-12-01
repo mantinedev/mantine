@@ -438,6 +438,7 @@ describe('@mantine/dates/MaskedDateInput', () => {
   const mdy: MaskedDateInputProps['fieldsOrder'] = ['month', 'day', 'year'];
   const time12h: Partial<MaskedDateInputProps> = { withTime: true, format: '12h' };
   const greek12h = { ...time12h, amPmLabels: { am: 'ΠΜ', pm: 'ΜΜ' } };
+  const sinhala12h = { ...time12h, amPmLabels: { am: 'පෙ.ව.', pm: 'ප.ව.' } };
 
   const paste = (text: string) =>
     fireEvent.paste(screen.getByLabelText('test-day'), { clipboardData: { getData: () => text } });
@@ -459,6 +460,7 @@ describe('@mantine/dates/MaskedDateInput', () => {
     ['05/01/2026, 1:30\u202fPM', time12h, '2026-01-05 13:30:00'],
     ['05/01/2026 12:30 a.m.', time12h, '2026-01-05 00:30:00'],
     ['05/01/2026 1:30 μμ', greek12h, '2026-01-05 13:30:00'],
+    ['05/01/2026 1:30 ප.ව.', sinhala12h, '2026-01-05 13:30:00'],
     ['2026-01-05 09:30 PM', time12h, '2026-01-05 21:30:00'],
     ['2026-01-05 10:00 UTC', { withTime: true }, '2026-01-05 10:00:00'],
   ])('sets the value from pasted %j (%j)', (text, props, expected) => {
@@ -482,6 +484,8 @@ describe('@mantine/dates/MaskedDateInput', () => {
     ['05/01/2026 1:30 PM GMT-05', time12h],
     ['05/01/2026 11 AM - 12 PM', time12h],
     ['05/01/2026 10-12', { withTime: true }],
+    ['05/01/2026 10/12', { withTime: true }],
+    ['05/01/2026 10:30.45', { withTime: true }],
     ['10-12 January 2026', {}],
     ['20101225', {}],
     ['212-5678', {}],

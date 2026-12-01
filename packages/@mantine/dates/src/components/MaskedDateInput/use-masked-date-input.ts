@@ -405,7 +405,7 @@ export function useMaskedDateInput({
     if (pasteSplit) {
       parsed = pasteSplit(pastedValue);
     } else {
-      parsed = parsePastedDate(pastedValue, fieldsOrder, amPmLabels);
+      parsed = parsePastedDate(pastedValue, fieldsOrder, [amPmLabels.am, amPmLabels.pm]);
     }
 
     if (parsed.day === null || parsed.month === null || parsed.year === null) {
