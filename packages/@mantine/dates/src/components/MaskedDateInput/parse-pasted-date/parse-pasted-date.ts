@@ -10,22 +10,21 @@ export function parsePastedDate(
 ) {
   const text = value.trim();
   const isIso = /^\d{4}\D/.test(text) && (text[4] === '-' || fieldsOrder[0] !== 'year');
-  const date = (isIso ? ['year', 'month', 'day'] : fieldsOrder)
-    .map((field) => `(?<${field}>${field === 'year' ? '\\d{4}' : '\\d\\d|\\d(?!\\d)'})`)
-    .join('\\D*');
-  const time = '(?<h>[01]?\\d|2[0-3])(?<rest>(?:\\D+[0-5]\\d){1,2})\\s*(?<label>\\p{L}\\D*)?';
-  const match = new RegExp(`^${date}(?:,?\\s+${time})?$`, 'u').exec(text)?.groups;
-  const label = getLetters(match?.label);
-  const isPm = label !== '' && label === getLetters(amPmLabels.pm);
-  const isAm = label !== '' && label === getLetters(amPmLabels.am);
+  const [a, b, c] = (isIso ? ['year', 'month', 'day'] : fieldsOrder).map(
+    (field) => `(?<${field}>${field === 'year' ? '(?!1[0-2])\\d{4}' : '\\d\\d|\\d(?!\\d)'})`
+  );
+  const time =
+    '(?<h>[01]?\\d|2[0-3])(?<ts>\\s*[^\\s\\d\\p{Pd}]\\s*|\\s+)(?<m>[0-5]\\d)(?:\\k<ts>(?<s>[0-5]\\d))?\\s*(?<label>\\p{L}\\D*)?';
+  const match = new RegExp(`^${a}(?<ds>\\D*)${b}\\k<ds>${c}(?:,?\\s+${time})?$`, 'u').exec(
+    text
+  )?.groups;
+  const period = [amPmLabels.am, amPmLabels.pm].map(getLetters).indexOf(getLetters(match?.label));
 
-  if (!match || (label && !isPm && (!isAm || Number(match.h) > 12))) {
+  if (!match || (match.label && (period < 0 || (period === 0 && Number(match.h) > 12)))) {
     return parseDateString(text);
   }
 
-  const { year, month, day, h, rest = '' } = match;
-  const hours = isPm ? (Number(h) % 12) + 12 : Number(h) % (isAm ? 12 : 24);
-  return parseDateString(
-    `${year}-${month}-${day}${h ? ` ${hours}${rest.replace(/\D+/g, ':')}` : ''}`
-  );
+  const { year, month, day, h, m, s = '', label } = match;
+  const hours = label ? (Number(h) % 12) + period * 12 : h;
+  return parseDateString(`${year}-${month}-${day}${h ? ` ${hours}:${m}:${s}` : ''}`);
 }

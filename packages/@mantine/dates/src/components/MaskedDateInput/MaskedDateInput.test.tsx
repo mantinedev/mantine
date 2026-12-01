@@ -479,6 +479,12 @@ describe('@mantine/dates/MaskedDateInput', () => {
     ['05/01/2026 13:30 AM', time12h],
     ['05/01/2026 1:30 PM', greek12h],
     ['14:30:45', {}],
+    ['05/01/2026 1:30 PM GMT-05', time12h],
+    ['05/01/2026 11 AM - 12 PM', time12h],
+    ['05/01/2026 10-12', { withTime: true }],
+    ['10-12 January 2026', {}],
+    ['20101225', {}],
+    ['212-5678', {}],
     ['Room 5', {}],
     ['05/01/2026', { pasteSplit: () => ({ day: null, month: null, year: null }) }],
   ])('does not put unread pasted %j in a field (%j)', (text, props) => {
