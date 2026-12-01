@@ -19,6 +19,7 @@ interface UseMaskedDateInputInput {
   readOnly: boolean | undefined;
   disabled: boolean | undefined;
   fieldsOrder: ('day' | 'month' | 'year')[];
+  onPasteReject: ((value: string) => void) | undefined;
   pasteSplit: (value: string) => {
     day: number | null;
     month: number | null;
@@ -60,6 +61,7 @@ export function useMaskedDateInput({
   readOnly,
   disabled,
   fieldsOrder,
+  onPasteReject,
   pasteSplit,
   minDate,
   maxDate,
@@ -94,11 +96,6 @@ export function useMaskedDateInput({
   const [minutes, setMinutes] = useState<number | null>(initialParsed.minutes);
   const [seconds, setSeconds] = useState<number | null>(initialParsed.seconds);
   const [amPm, setAmPm] = useState<string | null>(initial12h ? initial12h.amPm : null);
-
-  const [refusedPastes, setRefusedPastes] = useState(0);
-  const clearRefusedPastes = () => setRefusedPastes(0);
-  useDidUpdate(clearRefusedPastes, [day, month, year, hours, minutes, seconds, amPm]);
-  useDidUpdate(clearRefusedPastes, [!readOnly, !disabled]);
 
   const dayRef = useRef<HTMLInputElement>(null);
   const monthRef = useRef<HTMLInputElement>(null);
@@ -396,16 +393,10 @@ export function useMaskedDateInput({
     }
 
     const pastedValue = event.clipboardData.getData('text');
-
     const parsed = pasteSplit(pastedValue);
+    const isNumber = /^\d{1,4}$/.test(pastedValue.trim());
 
-    if (parsed.day === null || parsed.month === null || parsed.year === null) {
-      if (/^\d{1,4}$/.test(pastedValue.trim())) {
-        clearRefusedPastes();
-      } else {
-        event.preventDefault();
-        setRefusedPastes((count) => count + 1);
-      }
+    if (isNumber && (parsed.day === null || parsed.month === null || parsed.year === null)) {
       return;
     }
 
@@ -445,10 +436,9 @@ export function useMaskedDateInput({
         setAmPm(resolvedPasteAmPm);
       }
       wasInvalidBefore.current = false;
-      clearRefusedPastes();
       emitChange(dateString.value);
     } else {
-      setRefusedPastes((count) => count + 1);
+      onPasteReject?.(pastedValue);
     }
   };
 
@@ -539,8 +529,6 @@ export function useMaskedDateInput({
     clear,
     clampToRange,
     onPaste,
-    refusedPastes,
-    clearRefusedPastes,
     setFromDateString,
     isClearable,
     hiddenInputValue,
