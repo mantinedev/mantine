@@ -4,7 +4,6 @@ import { useDidUpdate } from '@mantine/hooks';
 import { buildDateString } from './build-date-string/build-date-string';
 import { getDaysInMonth } from './get-days-in-month/get-days-in-month';
 import { parseDateString } from './parse-date-string/parse-date-string';
-import { parsePastedDate } from './parse-pasted-date/parse-pasted-date';
 
 interface UseMaskedDateInputInput {
   value: string | null | undefined;
@@ -20,7 +19,7 @@ interface UseMaskedDateInputInput {
   readOnly: boolean | undefined;
   disabled: boolean | undefined;
   fieldsOrder: ('day' | 'month' | 'year')[];
-  pasteSplit?: (value: string) => {
+  pasteSplit: (value: string) => {
     day: number | null;
     month: number | null;
     year: number | null;
@@ -393,20 +392,7 @@ export function useMaskedDateInput({
 
     const pastedValue = event.clipboardData.getData('text');
 
-    let parsed: {
-      day: number | null;
-      month: number | null;
-      year: number | null;
-      hours?: number | null;
-      minutes?: number | null;
-      seconds?: number | null;
-    };
-
-    if (pasteSplit) {
-      parsed = pasteSplit(pastedValue);
-    } else {
-      parsed = parsePastedDate(pastedValue, fieldsOrder, [amPmLabels.am, amPmLabels.pm]);
-    }
+    const parsed = pasteSplit(pastedValue);
 
     if (parsed.day === null || parsed.month === null || parsed.year === null) {
       if (!/^\d{1,4}$/.test(pastedValue.trim())) {

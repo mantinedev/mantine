@@ -35,6 +35,7 @@ import { AmPmInput } from '../TimePicker/AmPmInput/AmPmInput';
 import { TimePickerProvider } from '../TimePicker/TimePicker.context';
 import { YearLevelSettings } from '../YearLevel';
 import { getDaysInMonth } from './get-days-in-month/get-days-in-month';
+import { parsePastedDate } from './parse-pasted-date/parse-pasted-date';
 import { useMaskedDateInput } from './use-masked-date-input';
 import classes from './MaskedDateInput.module.css';
 
@@ -377,7 +378,9 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     readOnly,
     disabled,
     fieldsOrder: fieldsOrder!,
-    pasteSplit,
+    pasteSplit:
+      pasteSplit ||
+      ((pasted) => parsePastedDate(pasted, fieldsOrder!, timeSeparator!, amPmLabels!)),
     minDate: calendarProps.minDate ? dayjs(calendarProps.minDate).format('YYYY-MM-DD') : undefined,
     maxDate: calendarProps.maxDate ? dayjs(calendarProps.maxDate).format('YYYY-MM-DD') : undefined,
   });
