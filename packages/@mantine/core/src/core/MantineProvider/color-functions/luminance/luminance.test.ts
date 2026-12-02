@@ -21,6 +21,14 @@ describe('@mantine/core/luminance', () => {
     expect(luminance('oklch(0% 100 0 0)').toFixed(2)).toBe('0.00');
     expect(luminance('oklch(55.88% 100 0 0)').toFixed(2)).toBe('0.56');
   });
+
+  it('supports oklch colors with number lightness', () => {
+    expect(luminance('oklch(1 0 0)').toFixed(2)).toBe('1.00');
+    expect(luminance('oklch(0 0 0)').toFixed(2)).toBe('0.00');
+    expect(luminance('oklch(0.5588 0.1 250)').toFixed(2)).toBe('0.56');
+    expect(luminance('oklch(.9627 0.0217 238.66 / 0.5)').toFixed(2)).toBe('0.96');
+    expect(isLightColor('oklch(0.9627 0.0217 238.66)')).toBe(true);
+  });
 });
 
 describe('@mantine/core/is-light-color', () => {
