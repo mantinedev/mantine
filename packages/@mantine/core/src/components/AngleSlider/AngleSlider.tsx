@@ -90,6 +90,8 @@ const varsResolver = createVarsResolver<AngleSliderFactory>((_, { size, thumbSiz
   },
 }));
 
+const HANDLED_KEYS = ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'Home', 'End'];
+
 export const AngleSlider = factory<AngleSliderFactory>((_props) => {
   const props = useProps('AngleSlider', defaultProps, _props);
   const {
@@ -169,7 +171,7 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
   });
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) {
+    if (disabled || !HANDLED_KEYS.includes(event.key)) {
       return;
     }
 
@@ -194,10 +196,12 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
     }
 
     if (event.key === 'Home') {
+      event.preventDefault();
       newValue = 0;
     }
 
     if (event.key === 'End') {
+      event.preventDefault();
       newValue = 359;
     }
 
