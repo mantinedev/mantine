@@ -233,4 +233,34 @@ describe('@mantine/hooks/use-focus-trap/scope-tab', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(node).toHaveFocus();
   });
+
+  it('selects the value when tabbing into a filled text input', () => {
+    const { el, tab } = setup(`
+      <button id="before">before</button>
+      <input id="text" value="Hello" />
+      <input id="email" type="email" value="user@example.com" />
+      <textarea id="textarea">Notes</textarea>
+      <input id="checkbox" type="checkbox" />
+    `);
+
+    const textInput = el('text') as HTMLInputElement;
+    const emailInput = el('email') as HTMLInputElement;
+    const textarea = el('textarea') as HTMLTextAreaElement;
+    const emailSelectSpy = jest.spyOn(emailInput, 'select');
+    const textareaSelectSpy = jest.spyOn(textarea, 'select');
+
+    el('before').focus();
+    tab();
+    expect(textInput).toHaveFocus();
+    expect(textInput.selectionStart).toBe(0);
+    expect(textInput.selectionEnd).toBe(5);
+
+    tab();
+    expect(emailInput).toHaveFocus();
+    expect(emailSelectSpy).toHaveBeenCalledTimes(1);
+
+    tab();
+    expect(textarea).toHaveFocus();
+    expect(textareaSelectSpy).not.toHaveBeenCalled();
+  });
 });
