@@ -38,6 +38,7 @@
     "@mantine/core": "9.8.3",
     "@mantine/dates": "9.8.3",
     "@mantine/hooks": "9.8.3",
+    "dayjs": ">=1.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

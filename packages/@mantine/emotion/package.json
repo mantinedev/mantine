@@ -41,6 +41,7 @@
     "react-dom": "^19.2.0"
   },
   "dependencies": {
+    "clsx": "^2.1.1",
     "csstype": "^3.2.3",
     "html-react-parser": "^6.1.9"
   },
