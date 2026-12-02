@@ -40,9 +40,7 @@ export function useFetch<T>(
     if (callerSignal?.aborted) {
       abortFromCaller();
     } else {
-      callerSignal?.addEventListener('abort', abortFromCaller, {
-        signal: requestController.signal,
-      });
+      callerSignal?.addEventListener('abort', abortFromCaller);
     }
 
     setLoading(true);
