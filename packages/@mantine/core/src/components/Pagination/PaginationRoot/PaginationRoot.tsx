@@ -180,6 +180,7 @@ export const PaginationRoot = factory<PaginationRootFactory>((_props) => {
         total,
         range,
         active,
+        startValue: Math.max(Math.trunc(startValue ?? 1), 1),
         disabled,
         layout,
         getItemProps,
