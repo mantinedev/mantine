@@ -595,6 +595,77 @@ describe('useSplitter', () => {
     });
   });
 
+  describe.each(['nearest', 'equal'] as const)('redistribute: %s collapsing', (redistribute) => {
+    it('collapses the panel before the handle when dragged below its min', () => {
+      const onSizeChange = jest.fn();
+      const onCollapseChange = jest.fn();
+      render(
+        <TestComponent
+          panels={[
+            { defaultSize: 15, min: 10, collapsible: true },
+            { defaultSize: 35, min: 10 },
+            { defaultSize: 50, min: 10 },
+          ]}
+          redistribute={redistribute}
+          step={10}
+          onSizeChange={onSizeChange}
+          onCollapseChange={onCollapseChange}
+        />
+      );
+
+      fireEvent.keyDown(screen.getByTestId('handle-0'), { key: 'ArrowLeft' });
+
+      expect(onSizeChange).toHaveBeenLastCalledWith([0, 50, 50]);
+      expect(onCollapseChange).toHaveBeenLastCalledWith(0, true);
+    });
+
+    it('collapses the panel after the handle when dragged below its min', () => {
+      const onSizeChange = jest.fn();
+      const onCollapseChange = jest.fn();
+      render(
+        <TestComponent
+          panels={[
+            { defaultSize: 50, min: 10 },
+            { defaultSize: 35, min: 10 },
+            { defaultSize: 15, min: 10, collapsible: true },
+          ]}
+          redistribute={redistribute}
+          step={10}
+          onSizeChange={onSizeChange}
+          onCollapseChange={onCollapseChange}
+        />
+      );
+
+      fireEvent.keyDown(screen.getByTestId('handle-1'), { key: 'ArrowRight' });
+
+      expect(onSizeChange).toHaveBeenLastCalledWith([50, 50, 0]);
+      expect(onCollapseChange).toHaveBeenLastCalledWith(2, true);
+    });
+
+    it('does not collapse when the panel stays above its collapse threshold', () => {
+      const onSizeChange = jest.fn();
+      const onCollapseChange = jest.fn();
+      render(
+        <TestComponent
+          panels={[
+            { defaultSize: 25, min: 10, collapsible: true },
+            { defaultSize: 25, min: 10 },
+            { defaultSize: 50, min: 10 },
+          ]}
+          redistribute={redistribute}
+          step={10}
+          onSizeChange={onSizeChange}
+          onCollapseChange={onCollapseChange}
+        />
+      );
+
+      fireEvent.keyDown(screen.getByTestId('handle-0'), { key: 'ArrowLeft' });
+
+      expect(onSizeChange.mock.calls[0][0][0]).toBe(15);
+      expect(onCollapseChange).not.toHaveBeenCalled();
+    });
+  });
+
   describe('redistribute: custom function', () => {
     it('calls custom function with correct input', () => {
       const customFn = jest.fn((input: { sizes: number[]; delta: number }) => {
