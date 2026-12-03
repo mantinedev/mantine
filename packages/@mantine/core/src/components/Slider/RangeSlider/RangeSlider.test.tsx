@@ -311,6 +311,40 @@ describe('@mantine/core/RangeSlider', () => {
     expectInputValue(String(expected[1]), container, 1);
   });
 
+  it.each<[[number, number], number, number, [number, number]]>([
+    [[10, 30], 30, 5, [0, 10]],
+    [[70, 90], 70, 95, [90, 100]],
+  ])(
+    'moves the dragged thumb to the limit when pushing the other thumb to the edge (%j)',
+    async (defaultValue, startX, endX, expected) => {
+      const onChange = jest.fn();
+      const { container } = render(
+        <RangeSlider defaultValue={defaultValue} minRange={10} onChange={onChange} />
+      );
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+      jest.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 100,
+        bottom: 10,
+        width: 100,
+        height: 10,
+        toJSON: () => ({}),
+      });
+
+      fireEvent.mouseDown(track, { clientX: startX, clientY: 5 });
+      fireEvent.mouseMove(document, { clientX: endX, clientY: 5 });
+      await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      fireEvent.mouseUp(document);
+
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+      expectInputValue(String(expected[0]), container, 0);
+      expectInputValue(String(expected[1]), container, 1);
+    }
+  );
+
   it('renders marks with labels', () => {
     render(
       <RangeSlider

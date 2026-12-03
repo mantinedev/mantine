@@ -312,7 +312,11 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         }
       }
     } else {
-      const clampedVal = clamp(val, minValue, maxValue);
+      const clampedVal = clamp(
+        val,
+        pushOnOverlap && index === 1 ? minValue + minRange : minValue,
+        pushOnOverlap && index === 0 ? maxValue - minRange : maxValue
+      );
       clone[index] = clampedVal;
 
       if (index === 0) {
