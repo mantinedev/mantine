@@ -54,7 +54,7 @@ export interface SliderProps
   /** Maximum possible value @default 100 */
   max?: number;
 
-  /** Domain of the slider, defines the selectable value range independently of min/max. Useful when you want to display a wider track range (min/max) but restrict actual selection to a subset (domain). @default [min, max] */
+  /** Domain of the slider, defines the range displayed on the track independently of min/max. Useful when you want to display a wider track range (domain) but restrict actual selection to a subset (min/max). @default [min, max] */
   domain?: [number, number];
 
   /** Number by which value will be incremented/decremented with thumb drag and arrows @default 1 */
