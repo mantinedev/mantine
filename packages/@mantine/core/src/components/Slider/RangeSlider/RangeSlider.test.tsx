@@ -311,6 +311,44 @@ describe('@mantine/core/RangeSlider', () => {
     expectInputValue(String(expected[1]), container, 1);
   });
 
+  it.each<['horizontal' | 'vertical', { clientX: number; clientY: number }]>([
+    ['horizontal', { clientX: 28, clientY: 5 }],
+    ['vertical', { clientX: 5, clientY: 72 }],
+  ])(
+    'moves the thumb nearest to the click when domain is wider than min and max (%s)',
+    async (orientation, position) => {
+      const onChange = jest.fn();
+      const { container } = render(
+        <RangeSlider
+          defaultValue={[20, 40]}
+          min={10}
+          max={90}
+          domain={[0, 100]}
+          orientation={orientation}
+          onChange={onChange}
+        />
+      );
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+      jest.spyOn(track, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 100,
+        bottom: 100,
+        width: 100,
+        height: 100,
+        toJSON: () => ({}),
+      });
+
+      fireEvent.mouseDown(track, position);
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      fireEvent.mouseUp(document);
+
+      expect(onChange).toHaveBeenLastCalledWith([28, 40]);
+    }
+  );
+
   it('renders marks with labels', () => {
     render(
       <RangeSlider
