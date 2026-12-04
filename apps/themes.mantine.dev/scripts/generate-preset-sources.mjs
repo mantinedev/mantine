@@ -27,7 +27,8 @@ function getDeclaredNames(statement) {
 }
 
 function usesName(text, name) {
-  return new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`).test(text);
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\w$])${escapedName}(?![\\w$])`).test(text);
 }
 
 function getThemeCall(statement) {
