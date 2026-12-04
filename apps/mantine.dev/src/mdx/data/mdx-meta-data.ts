@@ -322,7 +322,7 @@ export const MDX_META_DATA: Record<string, Frontmatter> = {
     title: 'Version v9.9.0',
     slug: '/changelog/9-9-0',
     release: 'https://github.com/mantinedev/mantine/releases/tag/9.9.0',
-    date: 'December 15th, 2026',
+    date: 'December 4th, 2026',
     searchTags: '9-9-0, 990',
   },
 };
