@@ -53,7 +53,7 @@
     "react-dom": "^19.2.0"
   },
   "dependencies": {
-    "react-dropzone": "20.1.4"
+    "react-dropzone": "20.2.1"
   },
   "devDependencies": {
     "@mantine-tests/core": "workspace:*",
