@@ -17,7 +17,7 @@ export function useDebouncedValue<T = any>(
   options: UseDebouncedValueOptions = { leading: false }
 ): UseDebouncedValueReturnValue<T> {
   const [_value, setValue] = useState(value);
-  const mountedRef = useRef(false);
+  const initialValueRef = useRef<{ value: T } | null>({ value });
   const timeoutRef = useRef<number | null>(null);
   const cooldownRef = useRef(false);
 
@@ -43,28 +43,28 @@ export function useDebouncedValue<T = any>(
   }, []);
 
   useEffect(() => {
-    if (mountedRef.current) {
-      clearTimer();
-
-      if (!cooldownRef.current && options.leading) {
-        cooldownRef.current = true;
-        setValue(value);
-        timeoutRef.current = window.setTimeout(() => {
-          cooldownRef.current = false;
-        }, wait);
-      } else {
-        timeoutRef.current = window.setTimeout(() => {
-          cooldownRef.current = false;
-          setValue(value);
-        }, wait);
-      }
+    if (initialValueRef.current && Object.is(initialValueRef.current.value, value)) {
+      return;
     }
-  }, [value, options.leading, wait]);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return cancel;
-  }, []);
+    initialValueRef.current = null;
+    clearTimer();
+
+    if (!cooldownRef.current && options.leading) {
+      cooldownRef.current = true;
+      setValue(value);
+      timeoutRef.current = window.setTimeout(() => {
+        cooldownRef.current = false;
+      }, wait);
+    } else {
+      timeoutRef.current = window.setTimeout(() => {
+        cooldownRef.current = false;
+        setValue(value);
+      }, wait);
+    }
+  }, [value, options.leading, wait, clearTimer]);
+
+  useEffect(() => cancel, [cancel]);
 
   return [_value, cancel, { cancel, flush }];
 }
