@@ -58,6 +58,7 @@ export function useClipboard(options: UseClipboardInput = {}): UseClipboardRetur
   const [copied, setCopied] = useState(false);
   const [supported, setSupported] = useState(false);
   const timeoutRef = useRef<number | null>(null);
+  const copyId = useRef(0);
 
   useIsomorphicEffect(() => {
     setSupported(
@@ -71,54 +72,50 @@ export function useClipboard(options: UseClipboardInput = {}): UseClipboardRetur
 
   useEffect(
     () => () => {
+      copyId.current += 1;
       window.clearTimeout(timeoutRef.current!);
     },
     []
   );
 
-  const handleCopyResult = (value: boolean) => {
-    window.clearTimeout(timeoutRef.current!);
-    timeoutRef.current = window.setTimeout(() => setCopied(false), timeout);
-    setCopied(value);
-  };
-
   const copy = (value: UseClipboardCopyValue) => {
-    if (typeof navigator === 'undefined' || !navigator.clipboard) {
-      setError(new Error('useClipboard: navigator.clipboard is not supported'));
-      return;
-    }
-
-    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-      navigator.clipboard
-        .writeText(String(value))
-        .then(() => {
-          setError(null);
-          handleCopyResult(true);
-        })
-        .catch((err) => {
-          setError(err);
-          setCopied(false);
-        });
-      return;
-    }
-
-    if (typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
-      setError(new Error('useClipboard: navigator.clipboard.write is not supported'));
-      return;
-    }
+    const id = ++copyId.current;
 
     try {
-      const items = createClipboardItems(value);
-      navigator.clipboard
-        .write(items)
-        .then(() => {
+      if (typeof navigator === 'undefined' || !navigator.clipboard) {
+        throw new Error('useClipboard: navigator.clipboard is not supported');
+      }
+
+      let write: Promise<void>;
+      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        write = navigator.clipboard.writeText(String(value));
+      } else if (
+        typeof navigator.clipboard.write === 'function' &&
+        typeof ClipboardItem !== 'undefined'
+      ) {
+        write = navigator.clipboard.write(createClipboardItems(value));
+      } else {
+        throw new Error('useClipboard: navigator.clipboard.write is not supported');
+      }
+
+      write.then(
+        () => {
+          if (id !== copyId.current) {
+            return;
+          }
+          window.clearTimeout(timeoutRef.current!);
+          timeoutRef.current = window.setTimeout(() => setCopied(false), timeout);
           setError(null);
-          handleCopyResult(true);
-        })
-        .catch((err) => {
+          setCopied(true);
+        },
+        (err) => {
+          if (id !== copyId.current) {
+            return;
+          }
           setError(err);
           setCopied(false);
-        });
+        }
+      );
     } catch (err) {
       setError(err instanceof Error ? err : new Error('useClipboard: failed to copy value'));
       setCopied(false);
@@ -126,6 +123,7 @@ export function useClipboard(options: UseClipboardInput = {}): UseClipboardRetur
   };
 
   const reset = () => {
+    copyId.current += 1;
     setCopied(false);
     setError(null);
     window.clearTimeout(timeoutRef.current!);

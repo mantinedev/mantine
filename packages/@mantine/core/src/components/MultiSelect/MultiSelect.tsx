@@ -357,6 +357,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     classNames,
   });
 
+  const canInteract = !readOnly && !disabled;
+
   const handleInputKeydown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
 
@@ -366,7 +368,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
 
     if (event.key === ' ' && !searchable) {
       event.preventDefault();
-      store.toggleDropdown();
+      canInteract && store.toggleDropdown();
     }
 
     if (
@@ -554,7 +556,11 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
               multiline: true,
             }}
             pointer={!searchable}
-            onClick={() => (searchable ? store.openDropdown() : store.toggleDropdown())}
+            onClick={() => {
+              if (canInteract) {
+                searchable ? store.openDropdown() : store.toggleDropdown();
+              }
+            }}
             data-expanded={store.dropdownOpened || undefined}
             id={_id}
             required={required}
@@ -580,7 +586,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
                   unstyled={unstyled}
                   onFocus={(event) => {
                     onFocus?.(event);
-                    openOnFocus && searchable && store.openDropdown();
+                    openOnFocus && searchable && canInteract && store.openDropdown();
                   }}
                   onBlur={(event) => {
                     onBlur?.(event);

@@ -290,6 +290,8 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   const root = useRef<HTMLDivElement>(null);
   const thumbIndex = useRef<number | undefined>(undefined);
   const [domainMin, domainMax] = domain || [min!, max!];
+  const minValue = Math.max(min!, domainMin);
+  const maxValue = Math.min(max!, domainMax);
   const positions = [
     getPosition({ value: _value[0], min: domainMin, max: domainMax }),
     getPosition({ value: _value[1], min: domainMin, max: domainMax }),
@@ -363,19 +365,19 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         }
       }
     } else {
-      const clampedVal = clamp(val, min!, max!);
+      const clampedVal = clamp(val, minValue, maxValue);
       clone[index] = clampedVal;
 
       if (index === 0) {
         if (clampedVal > offsetRangeValue(clone[1], -minRange)) {
           if (pushOnOverlap) {
-            clone[1] = Math.min(offsetRangeValue(clampedVal, minRange), max);
+            clone[1] = Math.min(offsetRangeValue(clampedVal, minRange), maxValue);
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal > offsetRangeValue(max, -minRange)) {
+        if (clampedVal > offsetRangeValue(maxValue, -minRange)) {
           clone[index] = valueRef.current[index];
         }
 
@@ -391,13 +393,13 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       if (index === 1) {
         if (clampedVal < offsetRangeValue(clone[0], minRange)) {
           if (pushOnOverlap) {
-            clone[0] = Math.max(offsetRangeValue(clampedVal, -minRange), min);
+            clone[0] = Math.max(offsetRangeValue(clampedVal, -minRange), minValue);
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal < offsetRangeValue(min, minRange)) {
+        if (clampedVal < offsetRangeValue(minValue, minRange)) {
           clone[index] = valueRef.current[index];
         }
 
@@ -519,20 +521,18 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             fractionalKeyboardValues.current[index] === current ? getPrecision(current) : 0
           );
         const roundedValue = getFloatingValue(value, keyboardPrecision);
-        const lowerBound = Math.max(min, domainMin);
-        const upperBound = Math.min(max, domainMax);
         const rangePrecision =
           isLargeStep || keyboardPrecision > precision
             ? Math.max(
                 keyboardPrecision,
-                ...[lowerBound, upperBound, minRange, maxRange].map(getPrecision)
+                ...[minValue, maxValue, minRange, maxRange].map(getPrecision)
               )
             : undefined;
         let nextValue = roundedValue;
         if (!restrictToMarks && isLargeStep) {
-          const pushDistance = pushOnOverlap ? Math.min(minRange, upperBound - lowerBound) : 0;
-          const from = index === 1 ? offsetRangeValue(lowerBound, pushDistance) : lowerBound;
-          const to = index === 0 ? offsetRangeValue(upperBound, -pushDistance) : upperBound;
+          const pushDistance = pushOnOverlap ? Math.min(minRange, maxValue - minValue) : 0;
+          const from = index === 1 ? offsetRangeValue(minValue, pushDistance) : minValue;
+          const to = index === 0 ? offsetRangeValue(maxValue, -pushDistance) : maxValue;
           nextValue = value <= from ? from : value >= to ? to : clamp(roundedValue, from, to);
         }
         setRangedValue(nextValue, index, {
@@ -549,7 +549,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           const nextValue =
             restrictToMarks && marks
               ? getNextMarkValue(valueRef.current[focusedIndex], marks)
-              : Math.min(Math.max(valueRef.current[focusedIndex] + delta, domainMin), domainMax);
+              : Math.min(Math.max(valueRef.current[focusedIndex] + delta, minValue), maxValue);
           setKeyboardValue(nextValue, focusedIndex);
           break;
         }
@@ -570,9 +570,9 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                     dir === 'rtl'
                       ? valueRef.current[focusedIndex] - delta
                       : valueRef.current[focusedIndex] + delta,
-                    domainMin
+                    minValue
                   ),
-                  domainMax
+                  maxValue
                 );
 
           setKeyboardValue(nextValue, focusedIndex);
@@ -586,7 +586,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           const nextValue =
             restrictToMarks && marks
               ? getPreviousMarkValue(valueRef.current[focusedIndex], marks)
-              : Math.min(Math.max(valueRef.current[focusedIndex] - delta, domainMin), domainMax);
+              : Math.min(Math.max(valueRef.current[focusedIndex] - delta, minValue), maxValue);
           setKeyboardValue(nextValue, focusedIndex);
           break;
         }
@@ -607,9 +607,9 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
                     dir === 'rtl'
                       ? valueRef.current[focusedIndex] + delta
                       : valueRef.current[focusedIndex] - delta,
-                    domainMin
+                    minValue
                   ),
-                  domainMax
+                  maxValue
                 );
 
           setKeyboardValue(nextValue, focusedIndex);
@@ -623,8 +623,8 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             restrictToMarks && marks
               ? getNextMarkValue(valueRef.current[focusedIndex], marks)
               : Math.min(
-                  Math.max(valueRef.current[focusedIndex] + largeStepValue, domainMin),
-                  domainMax
+                  Math.max(valueRef.current[focusedIndex] + largeStepValue, minValue),
+                  maxValue
                 );
           setKeyboardValue(nextValue, focusedIndex);
           break;
@@ -637,8 +637,8 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
             restrictToMarks && marks
               ? getPreviousMarkValue(valueRef.current[focusedIndex], marks)
               : Math.min(
-                  Math.max(valueRef.current[focusedIndex] - largeStepValue, domainMin),
-                  domainMax
+                  Math.max(valueRef.current[focusedIndex] - largeStepValue, minValue),
+                  maxValue
                 );
           setKeyboardValue(nextValue, focusedIndex);
           break;

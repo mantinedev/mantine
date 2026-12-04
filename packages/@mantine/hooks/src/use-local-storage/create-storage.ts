@@ -1,5 +1,5 @@
 /* oxlint-disable no-console */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { useWindowEvent } from '../use-window-event/use-window-event';
 
 export type StorageType = 'localStorage' | 'sessionStorage';
@@ -104,6 +104,10 @@ export function createStorage<T>(type: StorageType, hookName: string) {
     deserialize = deserializeJSON,
     serialize = (value: T) => serializeJSON(value, hookName),
   }: UseStorageOptions<T>): UseStorageReturnValue<T> {
+    const serializeRef = useMemo(() => ({ current: serialize }), [key]);
+    useInsertionEffect(() => {
+      serializeRef.current = serialize;
+    }, [serialize, serializeRef]);
     const readStorageValue = useCallback(
       (skipStorage?: boolean): T => {
         if (skipStorage || isStorageBlocked(type)) {
@@ -113,10 +117,10 @@ export function createStorage<T>(type: StorageType, hookName: string) {
         const storageValue = getItem(key);
         return storageValue !== null ? deserialize(storageValue) : (defaultValue as T);
       },
-      [key, defaultValue]
+      [key, defaultValue, deserialize]
     );
 
-    const [value, setState] = useState<T>(readStorageValue(getInitialValueInEffect));
+    const [value, setState] = useState<T>(() => readStorageValue(getInitialValueInEffect));
     const valueRef = useRef(value);
 
     const setValue = useCallback((nextValue: T) => {
@@ -127,11 +131,11 @@ export function createStorage<T>(type: StorageType, hookName: string) {
     const setStorageValue = useCallback(
       (val: T | ((prevState: T) => T)) => {
         const nextValue = val instanceof Function ? val(valueRef.current) : val;
-        setItem(key, serialize(nextValue));
+        setItem(key, serializeRef.current(nextValue));
         dispatchStorageEvent(type, key, nextValue);
         setValue(nextValue);
       },
-      [key, setValue]
+      [key, setValue, serializeRef]
     );
 
     const removeStorageValue = useCallback(() => {

@@ -269,6 +269,8 @@ export const Slider = factory<SliderFactory>((_props) => {
   const root = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const [domainMin, domainMax] = domain || [min, max];
+  const minValue = Math.max(min!, domainMin);
+  const maxValue = Math.min(max!, domainMax);
   const position = getPosition({ value: _value, min: domainMin, max: domainMax });
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
@@ -359,14 +361,12 @@ export const Slider = factory<SliderFactory>((_props) => {
             isLargeStep ? getPrecision(largeStep ?? 0) : 0,
             fractionalKeyboardValue.current === _value ? getPrecision(_value) : 0
           );
-        const lower = isLargeStep ? Math.max(min, domainMin) : domainMin;
-        const upper = isLargeStep ? Math.min(max, domainMax) : domainMax;
         const nextValue =
-          value <= lower
-            ? lower
-            : value >= upper
-              ? upper
-              : clamp(getFloatingValue(value, keyboardPrecision), lower, upper);
+          value <= minValue
+            ? minValue
+            : value >= maxValue
+              ? maxValue
+              : clamp(getFloatingValue(value, keyboardPrecision), minValue, maxValue);
         fractionalKeyboardValue.current = keyboardPrecision > precision ? nextValue : null;
         setValue(nextValue);
         callOnChangeEnd(nextValue);
@@ -466,8 +466,8 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
-          setValue(min);
-          callOnChangeEnd(min);
+          setValue(minValue);
+          callOnChangeEnd(minValue);
           break;
         }
 
@@ -480,8 +480,8 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
-          setValue(max);
-          callOnChangeEnd(max);
+          setValue(maxValue);
+          callOnChangeEnd(maxValue);
           break;
         }
 

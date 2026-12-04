@@ -199,6 +199,8 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
     }
   }, [selectFirstOptionOnChange, _value]);
 
+  const canInteract = !readOnly && !disabled;
+
   const clearButton = (
     <Combobox.ClearButton
       {...clearButtonProps}
@@ -247,7 +249,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
             selectFirstOptionOnChange && store.selectFirstOption();
           }}
           onFocus={(event) => {
-            openOnFocus && store.openDropdown();
+            openOnFocus && canInteract && store.openDropdown();
             onFocus?.(event);
           }}
           onBlur={(event) => {
@@ -259,7 +261,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
             onBlur?.(event);
           }}
           onClick={(event) => {
-            store.openDropdown();
+            canInteract && store.openDropdown();
             onClick?.(event);
           }}
           classNames={resolvedClassNames}

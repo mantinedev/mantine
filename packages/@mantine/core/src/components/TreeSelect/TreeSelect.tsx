@@ -646,13 +646,14 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
   const expandKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const collapseKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  const canInteract = !readOnly && !disabled;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
 
     if (event.key === ' ' && !searchable && isMulti) {
       event.preventDefault();
-      store.toggleDropdown();
+      canInteract && store.toggleDropdown();
     }
 
     if (
@@ -1037,7 +1038,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                 multiline: true,
               }}
               pointer={!searchable}
-              onClick={() => (searchable ? store.openDropdown() : store.toggleDropdown())}
+              onClick={() => {
+                if (canInteract) {
+                  searchable ? store.openDropdown() : store.toggleDropdown();
+                }
+              }}
               data-expanded={store.dropdownOpened || undefined}
               id={_id}
               required={required}
@@ -1062,7 +1067,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                     unstyled={unstyled}
                     onFocus={(event) => {
                       onFocus?.(event);
-                      if (openOnFocus && searchable) {
+                      if (openOnFocus && searchable && canInteract) {
                         store.openDropdown();
                       }
                     }}
@@ -1151,7 +1156,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               store.openDropdown();
             }}
             onFocus={(event) => {
-              if (openOnFocus && searchable) {
+              if (openOnFocus && searchable && canInteract) {
                 store.openDropdown();
               }
               onFocus?.(event);
@@ -1162,7 +1167,9 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               onBlur?.(event);
             }}
             onClick={(event) => {
-              searchable ? store.openDropdown() : store.toggleDropdown();
+              if (canInteract) {
+                searchable ? store.openDropdown() : store.toggleDropdown();
+              }
               onClick?.(event);
             }}
             onKeyDown={handleKeyDown}

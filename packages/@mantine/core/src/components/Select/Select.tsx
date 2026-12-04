@@ -305,6 +305,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
   );
 
   const _clearable = clearable && _value != null && !disabled && !readOnly;
+  const canInteract = !readOnly && !disabled;
 
   return (
     <>
@@ -385,7 +386,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               selectFirstOptionOnChange && store.selectFirstOption();
             }}
             onFocus={(event) => {
-              openOnFocus && !!searchable && store.openDropdown();
+              openOnFocus && !!searchable && canInteract && store.openDropdown();
               onFocus?.(event);
             }}
             onBlur={(event) => {
@@ -399,7 +400,9 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               onBlur?.(event);
             }}
             onClick={(event) => {
-              searchable ? store.openDropdown() : store.toggleDropdown();
+              if (canInteract) {
+                searchable ? store.openDropdown() : store.toggleDropdown();
+              }
               onClick?.(event);
             }}
             classNames={resolvedClassNames}

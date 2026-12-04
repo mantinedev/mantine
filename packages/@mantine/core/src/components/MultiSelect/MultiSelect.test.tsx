@@ -269,6 +269,32 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('does not open the dropdown when readOnly is set', async () => {
+    const onDropdownOpen = jest.fn();
+    render(<MultiSelect {...defaultProps} searchable readOnly onDropdownOpen={onDropdownOpen} />);
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+  });
+
+  it('does not toggle the dropdown with Space when readOnly is set', () => {
+    const onDropdownOpen = jest.fn();
+    render(<MultiSelect {...defaultProps} readOnly onDropdownOpen={onDropdownOpen} />);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: ' ' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+  });
+
+  it('does not open the dropdown when disabled', async () => {
+    const onDropdownOpen = jest.fn();
+    const { container } = render(
+      <MultiSelect {...defaultProps} disabled onDropdownOpen={onDropdownOpen} />
+    );
+    await userEvent.click(container.querySelector('.mantine-MultiSelect-input')!);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+  });
+
   it('hides picked options when hidePickedOptions is true', async () => {
     render(
       <MultiSelect
@@ -298,6 +324,29 @@ describe('@mantine/core/MultiSelect', () => {
       .getByText('test-1', { selector: '.mantine-Pill-label' })
       .closest('.mantine-Pill-root');
     expect(pill1?.querySelector('button')).toBeNull();
+  });
+
+  it('does not remove values with Backspace when all selected options are disabled', async () => {
+    const onRemove = jest.fn();
+    render(
+      <MultiSelect
+        {...defaultProps}
+        data={[
+          { value: 'test-1', label: 'test-1', disabled: true },
+          { value: 'test-2', label: 'test-2', disabled: true },
+        ]}
+        defaultValue={['test-1', 'test-2']}
+        onRemove={onRemove}
+        searchable
+      />
+    );
+
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.keyboard('{Backspace}');
+
+    expect(screen.getByText('test-1', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
+    expect(screen.getByText('test-2', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
+    expect(onRemove).not.toHaveBeenCalled();
   });
 
   it('supports custom hidden input divider', () => {
