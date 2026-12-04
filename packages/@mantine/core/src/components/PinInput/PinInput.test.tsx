@@ -359,6 +359,15 @@ describe('@mantine/core/PinInput', () => {
     expect(getInputValues(container)[0]).toBe('5');
   });
 
+  it('filters non-numeric keys when type="number" without explicit inputMode', () => {
+    const { container } = render(<PinInput length={4} type="number" />);
+    const input = getInputs(container)[0];
+
+    expect(input).toHaveAttribute('inputmode', 'numeric');
+    expect(fireEvent.keyDown(input, { key: 'a' })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: '5' })).toBe(true);
+  });
+
   it('type="alphanumeric" accepts letters and numbers', () => {
     const { container } = render(<PinInput length={4} type="alphanumeric" />);
     const inputs = getInputs(container);
