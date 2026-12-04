@@ -13,6 +13,10 @@ function renderForm() {
   return user;
 }
 
+function getDayInput(name: string) {
+  return within(screen.getByRole('group', { name })).getByRole('spinbutton', { name: 'Day' });
+}
+
 afterEach(() => {
   act(() => notifications.clean());
   jest.useRealTimers();
@@ -62,16 +66,16 @@ describe('RecurringEventForm', () => {
     const user = renderForm();
     await user.click(screen.getByRole('switch', { name: 'All day' }));
     expect(screen.getByRole('switch', { name: 'All day' })).toBeChecked();
-    const start = screen.getByText('Start', { selector: 'label' }).parentElement!;
+    const start = screen.getByRole('group', { name: 'Start' });
     expect(within(start).queryByRole('spinbutton', { name: /hour/i })).not.toBeInTheDocument();
   });
 
   it('defaults the end to an hour after the start', async () => {
     const user = renderForm();
-    await user.type(screen.getByRole('spinbutton', { name: 'Start' }), '05112026');
+    await user.type(getDayInput('Start'), '05112026');
     await user.type(document.activeElement as HTMLElement, '14');
     await user.type(document.activeElement as HTMLElement, '30');
-    expect(screen.getByRole('spinbutton', { name: 'End' })).toHaveValue('05');
+    expect(getDayInput('End')).toHaveValue('05');
     expect(screen.getByRole('spinbutton', { name: 'End hours' })).toHaveValue('15');
     expect(screen.getByRole('spinbutton', { name: 'End minutes' })).toHaveValue('30');
   });
@@ -80,14 +84,14 @@ describe('RecurringEventForm', () => {
     const user = renderForm();
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Design review');
     await user.click(screen.getByRole('button', { name: 'Create event' }));
-    expect(screen.getByRole('spinbutton', { name: 'Start' })).toHaveFocus();
+    expect(getDayInput('Start')).toHaveFocus();
   });
 
   it('submits all-day dates as ISO instants and keeps form values', async () => {
     const user = renderForm();
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Planning day');
     await user.click(screen.getByRole('switch', { name: 'All day' }));
-    await user.type(screen.getByRole('spinbutton', { name: 'Start' }), '05112026');
+    await user.type(getDayInput('Start'), '05112026');
     await user.click(screen.getByRole('button', { name: 'Create event' }));
     const text = screen.getByText(/"title": "Planning day"/).textContent!;
     expect(JSON.parse(text)).toMatchObject({
@@ -103,8 +107,8 @@ describe('RecurringEventForm', () => {
   it('captures selected dates when all day is enabled before entering times', async () => {
     const user = renderForm();
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Planning day');
-    await user.type(screen.getByRole('spinbutton', { name: 'Start' }), '05112026');
-    await user.type(screen.getByRole('spinbutton', { name: 'End' }), '06112026');
+    await user.type(getDayInput('Start'), '05112026');
+    await user.type(getDayInput('End'), '06112026');
     await user.click(screen.getByRole('switch', { name: 'All day' }));
     await user.click(screen.getByRole('button', { name: 'Create event' }));
     expect(screen.getByText(/"start": "2026-11-05T00:00:00.000Z"/)).toBeInTheDocument();
@@ -114,8 +118,8 @@ describe('RecurringEventForm', () => {
   it('restores times when switching back after entering dates without times', async () => {
     const user = renderForm();
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Planning day');
-    await user.type(screen.getByRole('spinbutton', { name: 'Start' }), '05112026');
-    await user.type(screen.getByRole('spinbutton', { name: 'End' }), '06112026');
+    await user.type(getDayInput('Start'), '05112026');
+    await user.type(getDayInput('End'), '06112026');
     await user.click(screen.getByRole('switch', { name: 'All day' }));
     await user.click(screen.getByRole('switch', { name: 'All day' }));
     await user.click(screen.getByRole('button', { name: 'Create event' }));

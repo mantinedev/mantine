@@ -142,7 +142,8 @@ it('does not submit a partial sick return-to-work date', async () => {
   await user.click(screen.getByRole('combobox', { name: 'Type of leave' }));
   await user.click(screen.getByRole('option', { name: 'Sick leave' }));
   await pick(user, 'Wednesday, November 4, 2026', 'Thursday, November 5, 2026');
-  await user.type(screen.getByRole('spinbutton', { name: 'Return-to-work date' }), '06');
+  const returnDate = screen.getByRole('group', { name: 'Return-to-work date' });
+  await user.type(within(returnDate).getByRole('spinbutton', { name: 'Day' }), '06');
   await user.click(screen.getByRole('button', { name: 'Submit request' }));
   expect(screen.getByText('Complete the return-to-work date or clear it')).toBeVisible();
   expect(screen.queryByText('Request submitted')).toBeNull();
