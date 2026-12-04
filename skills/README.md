@@ -183,7 +183,11 @@ npx skills add https://github.com/mantinedev/skills --skill mantine-theming
 
 ## Maintainers
 
-This folder is the source of truth for the skills. The public repository [mantinedev/skills](https://github.com/mantinedev/skills) is a mirror that is synced on release; do not edit it by hand.
+Edit skills in `skills/<name>/` on [Mantine’s `10.0` branch](https://github.com/mantinedev/mantine/tree/10.0/skills). Users install them from [mantinedev/skills](https://github.com/mantinedev/skills); do not edit the mirror by hand.
+
+To publish, open [Actions → Sync skills](https://github.com/mantinedev/mantine/actions/workflows/sync-skills.yml), select **Run workflow**, and leave the branch set to `master`. The workflow reads the latest skills from `10.0`, including the public README and plugin files. It pushes one commit to the mirror’s `master` branch if anything changed, including skill removals.
+
+For initial setup, add a write-enabled SSH deploy key to `mantinedev/skills` and store its private key in the `SKILLS_DEPLOY_KEY` Actions secret in `mantinedev/mantine`.
 
 - Each skill is a folder with `SKILL.md` (frontmatter `name` and `description`, then the instructions) and `references/` with the API summary and the patterns the skill links to.
 - Skills describe the public API of the published packages only. They are installed by users who do not have this repository, so never reference monorepo paths, Storybook or internal tooling.
