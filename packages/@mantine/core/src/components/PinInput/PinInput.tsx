@@ -194,6 +194,7 @@ export const PinInput = factory<PinInputFactory>((props) => {
   } = useProps(['Input', 'PinInput'], defaultProps, props);
 
   const uuid = useId(id);
+  const effectiveInputMode = inputMode || (type === 'number' ? 'numeric' : 'text');
 
   const getStyles = useStyles<PinInputFactory>({
     name: 'PinInput',
@@ -313,7 +314,7 @@ export const PinInput = factory<PinInputFactory>((props) => {
     const { ctrlKey, metaKey, key, shiftKey, target } = event;
     const inputValue = (target as HTMLInputElement).value;
 
-    if (inputMode === 'numeric') {
+    if (effectiveInputMode === 'numeric') {
       const allowedKeys = ['Backspace', 'Tab', 'Control', 'Delete', 'ArrowLeft', 'ArrowRight'];
       const isModifierShortcut = ctrlKey || metaKey;
       const isAllowedKey =
@@ -441,7 +442,7 @@ export const PinInput = factory<PinInputFactory>((props) => {
             __staticSelector="PinInput"
             id={`${uuid}-${index + 1}`}
             key={`${uuid}-${index}`}
-            inputMode={inputMode || (type === 'number' ? 'numeric' : 'text')}
+            inputMode={effectiveInputMode}
             onChange={(event) => handleChange(event, index)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             onFocus={(event) => handleFocus(event, index)}
