@@ -190,16 +190,24 @@ export const Menu = factory<MenuFactory>((_props) => {
     onChange,
   });
   const [openedViaClick, setOpenedViaClick] = useState(false);
+  const openedRef = useRef(_opened);
+  openedRef.current = _opened;
 
   const close = () => {
-    setOpened(false);
-    setOpenedViaClick(false);
-    _opened && onClose?.();
+    if (openedRef.current) {
+      openedRef.current = false;
+      setOpened(false);
+      setOpenedViaClick(false);
+      onClose?.();
+    }
   };
 
   const open = () => {
-    setOpened(true);
-    !_opened && onOpen?.();
+    if (!openedRef.current) {
+      openedRef.current = true;
+      setOpened(true);
+      onOpen?.();
+    }
   };
 
   const toggleDropdown = () => {
