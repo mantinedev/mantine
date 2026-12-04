@@ -222,6 +222,7 @@ export function useVirtualizedCombobox(
     toggleDropdown,
 
     selectedOptionIndex,
+    selectedOptionId: selectedOptionIndex >= 0 ? getOptionId(selectedOptionIndex) : null,
     getSelectedOptionIndex,
     selectOption,
     selectFirstOption,

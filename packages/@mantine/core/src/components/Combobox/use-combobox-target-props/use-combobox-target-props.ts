@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useComboboxContext } from '../Combobox.context';
 
 interface UseComboboxTargetPropsInput {
@@ -21,7 +20,6 @@ export function useComboboxTargetProps({
   autoComplete,
 }: UseComboboxTargetPropsInput) {
   const ctx = useComboboxContext();
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
@@ -41,10 +39,10 @@ export function useComboboxTargetProps({
 
         if (!ctx.store.dropdownOpened) {
           ctx.store.openDropdown('keyboard');
-          setSelectedOptionId(ctx.store.selectActiveOption());
+          ctx.store.selectActiveOption();
           ctx.store.updateSelectedOptionIndex('selected', { scrollIntoView: true });
         } else {
-          setSelectedOptionId(ctx.store.selectNextOption());
+          ctx.store.selectNextOption();
         }
       }
 
@@ -53,10 +51,10 @@ export function useComboboxTargetProps({
 
         if (!ctx.store.dropdownOpened) {
           ctx.store.openDropdown('keyboard');
-          setSelectedOptionId(ctx.store.selectActiveOption());
+          ctx.store.selectActiveOption();
           ctx.store.updateSelectedOptionIndex('selected', { scrollIntoView: true });
         } else {
-          setSelectedOptionId(ctx.store.selectPreviousOption());
+          ctx.store.selectPreviousOption();
         }
       }
 
@@ -102,7 +100,7 @@ export function useComboboxTargetProps({
         'aria-controls':
           ctx.store.dropdownOpened && ctx.store.listId ? ctx.store.listId : undefined,
         'aria-activedescendant': ctx.store.dropdownOpened
-          ? selectedOptionId || undefined
+          ? ctx.store.selectedOptionId || undefined
           : undefined,
         autoComplete,
         'data-expanded': ctx.store.dropdownOpened || undefined,
