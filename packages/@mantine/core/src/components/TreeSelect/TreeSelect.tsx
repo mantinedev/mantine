@@ -950,7 +950,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                 {...getStyles('pillsList', { style: pillsListStyle })}
               >
                 {pills}
-                <Combobox.EventsTarget autoComplete={autoComplete}>
+                <Combobox.EventsTarget autoComplete={autoComplete} withExpandedAttribute>
                   <PillsInput.Field
                     {...rest}
                     id={_id}
@@ -1017,7 +1017,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         onOptionSubmit={handleOptionSubmit}
         {...comboboxProps}
       >
-        <Combobox.Target targetType={searchable ? 'input' : 'button'} autoComplete={autoComplete}>
+        <Combobox.Target
+          targetType={searchable ? 'input' : 'button'}
+          autoComplete={autoComplete}
+          withExpandedAttribute
+        >
           <InputBase
             id={_id}
             __defaultRightSection={
