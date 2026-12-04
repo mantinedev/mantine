@@ -93,20 +93,20 @@ describe('useSplitter', () => {
 
     rerender(
       <TestComponent
-        panels={[{ defaultSize: 20 }, { defaultSize: 50 }, { defaultSize: 30 }]}
+        panels={[{ defaultSize: 20 }, { defaultSize: 50 }, { defaultSize: 100 }]}
         onSizeChange={onSizeChange}
       />
     );
 
-    expect(screen.getByTestId('panel-2')).toHaveStyle({ width: '30%' });
-    expect(onSizeChange).toHaveBeenLastCalledWith([30, 70, 30]);
+    expect(screen.getByTestId('panel-2')).toHaveStyle({ width: '50%' });
+    expect(onSizeChange).toHaveBeenLastCalledWith([15, 35, 50]);
   });
 
   it('reconciles sizes when a panel is removed in uncontrolled mode', () => {
     const onSizeChange = jest.fn();
     const { rerender } = render(
       <TestComponent
-        panels={[{ defaultSize: 20 }, { defaultSize: 50 }, { defaultSize: 30 }]}
+        panels={[{ defaultSize: 20 }, { defaultSize: 30 }, { defaultSize: 50 }]}
         onSizeChange={onSizeChange}
       />
     );
@@ -118,7 +118,8 @@ describe('useSplitter', () => {
       />
     );
 
-    expect(screen.getByTestId('panel-1')).toHaveStyle({ width: '50%' });
+    expect(screen.getByTestId('panel-1')).toHaveStyle({ width: '60%' });
+    expect(onSizeChange).toHaveBeenLastCalledWith([40, 60]);
   });
 
   it('collapses a collapsible panel', () => {

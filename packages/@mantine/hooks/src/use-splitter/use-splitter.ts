@@ -682,9 +682,22 @@ export function useSplitter<T extends HTMLElement = any>(
       return;
     }
 
-    setCurrentSizes(
-      panels.map((panel, index) => currentSizesRef.current[index] ?? panel.defaultSize)
+    const reconciled = panels.map(
+      (panel, index) => currentSizesRef.current[index] ?? panel.defaultSize
     );
+    const total = reconciled.reduce((acc, size) => acc + sizeMagnitude(size), 0);
+
+    if (!reconciled.some(isFixedSize) && Number.isFinite(total) && total > 0) {
+      setCurrentSizes(
+        reconciled.map((size) => {
+          const magnitude = (sizeMagnitude(size) / total) * 100;
+          return typeof size === 'number' ? magnitude : `${magnitude}%`;
+        })
+      );
+      return;
+    }
+
+    setCurrentSizes(reconciled);
   }, [panels, isControlled]);
 
   const preCollapseSizesRef = useRef<SplitterPaneSize[]>(defaultSizes);
