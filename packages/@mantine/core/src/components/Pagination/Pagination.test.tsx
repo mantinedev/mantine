@@ -61,6 +61,27 @@ describe('@mantine/core/Pagination', () => {
     expect(screen.getByText('1/10')).toBeTruthy();
   });
 
+  it.each([undefined, 5])(
+    'disables first and previous controls on the first page (startValue: %s)',
+    (startValue) => {
+      const firstPage = startValue ?? 1;
+      render(
+        <Pagination
+          total={15}
+          startValue={startValue}
+          defaultValue={firstPage}
+          withEdges
+          getControlProps={(control) => ({ 'aria-label': control })}
+        />
+      );
+
+      expect(screen.getByRole('button', { name: 'first' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'previous' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'next' })).not.toBeDisabled();
+      expect(screen.getByRole('button', { name: 'last' })).not.toBeDisabled();
+    }
+  );
+
   it('renders items wrapper in responsive mode', () => {
     const { container } = render(<Pagination {...defaultProps} layout="responsive" />);
     expect(container.querySelector('[data-layout="responsive"]')).toBeTruthy();
