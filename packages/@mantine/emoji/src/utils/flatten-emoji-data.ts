@@ -1,9 +1,10 @@
 import type { EmojiPickerData, EmojiPickerEmoji, FlattenedRowItem } from '../types';
 
 function chunkArray<T>(array: T[], size: number): T[][] {
+  const chunkSize = Math.max(1, Math.floor(size) || 1);
   const chunks: T[][] = [];
-  for (let i = 0; i < array.length; i += size) {
-    chunks.push(array.slice(i, i + size));
+  for (let i = 0; i < array.length; i += chunkSize) {
+    chunks.push(array.slice(i, i + chunkSize));
   }
   return chunks;
 }
