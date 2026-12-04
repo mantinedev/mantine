@@ -224,13 +224,19 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     onChange: onSearchChange,
   });
 
+  const openingFromSearch = useRef(false);
+  const pendingActiveSelection = useRef(false);
   const combobox = useCombobox({
     opened: dropdownOpened,
     defaultOpened: defaultDropdownOpened,
     onDropdownOpen: () => {
+      const deferActiveSelection = selectFirstOptionOnChange && openingFromSearch.current;
       onDropdownOpen?.();
+      pendingActiveSelection.current = false;
       if (selectFirstOptionOnDropdownOpen) {
         combobox.selectFirstOption();
+      } else if (deferActiveSelection) {
+        pendingActiveSelection.current = true;
       } else {
         combobox.updateSelectedOptionIndex('active', { scrollIntoView: true });
       }
@@ -254,10 +260,17 @@ export const Select = genericFactory<SelectFactory>((_props) => {
   });
 
   useEffect(() => {
-    if (selectFirstOptionOnChange) {
-      combobox.selectFirstOption();
+    if (selectFirstOptionOnChange && combobox.selectFirstOption()) {
+      pendingActiveSelection.current = false;
     }
   }, [selectFirstOptionOnChange, search]);
+
+  useEffect(() => {
+    if (combobox.dropdownOpened && pendingActiveSelection.current) {
+      pendingActiveSelection.current = false;
+      combobox.updateSelectedOptionIndex('active', { scrollIntoView: true });
+    }
+  }, [combobox.dropdownOpened, search]);
 
   useEffect(() => {
     if (value === null) {
@@ -378,7 +391,12 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               }
 
               handleSearchChange(event.currentTarget.value);
-              combobox.openDropdown();
+              openingFromSearch.current = true;
+              try {
+                combobox.openDropdown();
+              } finally {
+                openingFromSearch.current = false;
+              }
               selectFirstOptionOnChange && combobox.selectFirstOption();
             }}
             onFocus={(event) => {
