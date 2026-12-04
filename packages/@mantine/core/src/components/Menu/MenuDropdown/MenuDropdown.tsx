@@ -57,9 +57,29 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
     }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
-      wrapperRef.current
-        ?.querySelectorAll<HTMLButtonElement>('[data-menu-item]:not(:disabled)')[0]
-        ?.focus();
+      const items = Array.from(
+        wrapperRef.current?.querySelectorAll<HTMLButtonElement>(
+          '[data-menu-item]:not([data-disabled])'
+        ) ?? []
+      );
+      if (items.length === 0) {
+        return;
+      }
+
+      const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+      if (currentIndex === -1) {
+        (event.key === 'ArrowUp' ? items[items.length - 1] : items[0])?.focus();
+        return;
+      }
+
+      const nextIndex = currentIndex + (event.key === 'ArrowUp' ? -1 : 1);
+      if (nextIndex < 0 || nextIndex >= items.length) {
+        if (ctx.loop) {
+          items[(nextIndex + items.length) % items.length]?.focus();
+        }
+        return;
+      }
+      items[nextIndex]?.focus();
     }
   });
 

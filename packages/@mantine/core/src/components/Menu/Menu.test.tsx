@@ -109,6 +109,40 @@ describe('@mantine/core/Menu', () => {
     expectOpened();
   });
 
+  it('focuses the last item on ArrowUp when no item is focused', () => {
+    render(<TestContainer defaultOpened />);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
+    expect(screen.getByRole('menuitem', { name: 'test-item-3' })).toHaveFocus();
+  });
+
+  it('skips disabled items when moving focus with arrow keys', () => {
+    render(
+      <Menu defaultOpened withinPortal={false}>
+        <Menu.Target>
+          <button type="button">target</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item>first</Menu.Item>
+          <Menu.Item disabled>disabled</Menu.Item>
+          <Menu.Item>last</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
+    expect(screen.getByRole('menuitem', { name: 'last' })).toHaveFocus();
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'first' })).toHaveFocus();
+  });
+
+  it('moves focus to the adjacent item with arrow keys', () => {
+    render(<TestContainer defaultOpened />);
+    screen.getByRole('menuitem', { name: 'test-item-1' }).focus();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'test-item-2' })).toHaveFocus();
+  });
+
   it('closes menu on click outside', async () => {
     render(<TestContainer defaultOpened />);
     await userEvent.click(document.body);
