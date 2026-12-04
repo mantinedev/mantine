@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useComboboxContext } from '../Combobox.context';
+
+const noopSubscribe = () => () => {};
+const getNullSnapshot = () => null;
 
 interface UseComboboxTargetPropsInput {
   targetType: 'input' | 'button' | undefined;
@@ -21,7 +24,11 @@ export function useComboboxTargetProps({
   autoComplete,
 }: UseComboboxTargetPropsInput) {
   const ctx = useComboboxContext();
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const selectedOptionId = useSyncExternalStore(
+    ctx.store.subscribeSelectedOptionId ?? noopSubscribe,
+    ctx.store.getSelectedOptionId ?? getNullSnapshot,
+    getNullSnapshot
+  );
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
@@ -41,10 +48,10 @@ export function useComboboxTargetProps({
 
         if (!ctx.store.dropdownOpened) {
           ctx.store.openDropdown('keyboard');
-          setSelectedOptionId(ctx.store.selectActiveOption());
+          ctx.store.selectActiveOption();
           ctx.store.updateSelectedOptionIndex('selected', { scrollIntoView: true });
         } else {
-          setSelectedOptionId(ctx.store.selectNextOption());
+          ctx.store.selectNextOption();
         }
       }
 
@@ -53,10 +60,10 @@ export function useComboboxTargetProps({
 
         if (!ctx.store.dropdownOpened) {
           ctx.store.openDropdown('keyboard');
-          setSelectedOptionId(ctx.store.selectActiveOption());
+          ctx.store.selectActiveOption();
           ctx.store.updateSelectedOptionIndex('selected', { scrollIntoView: true });
         } else {
-          setSelectedOptionId(ctx.store.selectPreviousOption());
+          ctx.store.selectPreviousOption();
         }
       }
 
