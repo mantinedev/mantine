@@ -224,6 +224,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   const inputRef = useMergedRef(ref, internalRef);
   const countryLockedRef = useRef(false);
   const nationalPrefixConsumedRef = useRef(false);
+  const nationalPrefixAmbiguousRef = useRef(false);
   const userEnteredDialCodeRef = useRef(false);
   const lastEmittedValueRef = useRef<string | undefined>(undefined);
   const lastEmittedResolverRef = useRef(resolveCountry);
@@ -327,6 +328,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     if (value !== undefined && value !== lastEmittedValueRef.current) {
       userEnteredDialCodeRef.current = false;
       nationalPrefixConsumedRef.current = false;
+      nationalPrefixAmbiguousRef.current = false;
     }
 
     const isOwnEcho =
@@ -427,6 +429,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
 
     if (!digitsOnly) {
       nationalPrefixConsumedRef.current = false;
+      nationalPrefixAmbiguousRef.current = false;
       userEnteredDialCodeRef.current = hasPlus;
       if (withCountryAutoDetect || !selectedCountry) {
         countryLockedRef.current = false;
@@ -445,9 +448,8 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
 
     const typedRaw = getDigits(inputNumber);
     const hasInternationalPrefix = typedRaw.startsWith('+');
-    const dialCodeTyped = hasInternationalPrefix || (autoDetectEnabled && international);
     const typedCountry =
-      selectedCountry && dialCodeTyped && (countryLockedRef.current || !autoDetectEnabled)
+      selectedCountry && hasInternationalPrefix && (countryLockedRef.current || !autoDetectEnabled)
         ? detectCountry(typedRaw).country
         : undefined;
     const dialCodeChanged = !!typedCountry && typedCountry.dialCode !== selectedCountry?.dialCode;
@@ -458,31 +460,15 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       countryLockedRef.current = false;
     }
 
-    const preferSelectedCountry =
-      !!selectedCountry &&
-      !hasInternationalPrefix &&
-      (nationalPrefixBehavior === 'strip' ||
-        (nationalPrefixBehavior === 'auto' &&
-          international &&
-          !!selectedCountry.nationalPrefix &&
-          typedRaw.startsWith(selectedCountry.nationalPrefix) &&
-          typedRaw.length <=
-            getMaskDigitCount(selectedCountry.format) + selectedCountry.nationalPrefix.length));
-    const detectedFromDigits =
-      detectNow && international && !hasInternationalPrefix && !preferSelectedCountry
-        ? detectCountry(typedRaw).country
-        : undefined;
-    const inputCountry =
-      detectedFromDigits && detectedFromDigits.dialCode !== selectedCountry?.dialCode
-        ? null
-        : selectedCountry;
+    const preferSelectedCountry = !!selectedCountry && !hasInternationalPrefix;
 
     const nationalDigits =
       international && typedRaw.startsWith(`+${selectedCountry?.dialCode}`)
         ? typedRaw.slice((selectedCountry?.dialCode.length ?? 0) + 1)
         : typedRaw.replace(/^\+/, '');
     const hasNationalPrefix =
-      !!inputCountry?.nationalPrefix && nationalDigits.startsWith(inputCountry.nationalPrefix);
+      !!selectedCountry?.nationalPrefix &&
+      nationalDigits.startsWith(selectedCountry.nationalPrefix);
     const previousDisplay = selectedCountry
       ? toDisplayValue(formatPhoneNumber(phoneValue, selectedCountry), selectedCountry)
       : phoneValue;
@@ -501,6 +487,17 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       userEnteredDialCodeRef.current = hasInternationalPrefix;
     }
 
+    if (!hasNationalPrefix || replacesValue || restartIndex > 0 || userEnteredDialCodeRef.current) {
+      nationalPrefixAmbiguousRef.current = false;
+    }
+    if (
+      hasNationalPrefix &&
+      phoneValue === `+${selectedCountry.dialCode}` &&
+      !userEnteredDialCodeRef.current
+    ) {
+      nationalPrefixAmbiguousRef.current = true;
+    }
+
     const forceNationalPrefix =
       (nationalPrefixBehavior === 'strip' ||
         (nationalPrefixBehavior === 'auto' && international && !hasInternationalPrefix)) &&
@@ -508,27 +505,33 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       !userEnteredDialCodeRef.current &&
       !nationalPrefixConsumedRef.current &&
       (!phoneValue ||
-        phoneValue === `+${inputCountry.dialCode}` ||
+        phoneValue === `+${selectedCountry.dialCode}` ||
         (replacesValue &&
-          (nationalDigits.length === inputCountry.nationalPrefix?.length ||
+          (nationalDigits.length === selectedCountry.nationalPrefix?.length ||
             inputNumber[0] !== previousDisplay[0]))) &&
-      (!hasInternationalPrefix || nationalDigits === inputCountry.nationalPrefix);
+      (!hasInternationalPrefix || nationalDigits === selectedCountry.nationalPrefix);
     const normalizeNationalPrefix =
       nationalPrefixBehavior !== 'preserve' &&
       (!hasNationalPrefix ||
-        inputCountry.nationalPrefix === '0' ||
+        selectedCountry.nationalPrefix === '0' ||
         forceNationalPrefix ||
-        (nationalDigits.length > getMaskDigitCount(inputCountry.format) &&
-          (!phoneValue || phoneValue === `+${inputCountry.dialCode}` || replacesValue)));
+        (nationalDigits.length > getMaskDigitCount(selectedCountry.format) &&
+          (!phoneValue ||
+            phoneValue === `+${selectedCountry.dialCode}` ||
+            replacesValue ||
+            nationalPrefixAmbiguousRef.current)));
 
     const fullRaw = buildRawValue(inputNumber, {
       canAutoDetect: detectNow,
       international,
-      selectedCountry: inputCountry,
+      selectedCountry,
       normalizeNationalPrefix,
       forceNationalPrefix,
       preferSelectedCountry,
     });
+    if (hasNationalPrefix && fullRaw !== `+${selectedCountry.dialCode}${nationalDigits}`) {
+      nationalPrefixAmbiguousRef.current = false;
+    }
     let country = selectedCountry;
 
     if (detectNow) {
@@ -546,7 +549,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       }
     }
 
-    const newRaw = detectNow ? fullRaw : clampToMask(fullRaw, country);
+    const newRaw = clampToMask(fullRaw, country);
     if (international && !hasInternationalPrefix && fullRaw === `+${typedRaw}`) {
       userEnteredDialCodeRef.current = true;
     }
@@ -567,7 +570,8 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
             inputNumber,
             Math.min(cursorPos, inputNumber.length),
             newDisplayRaw,
-            toDisplayValue(formattedNumber, country)
+            toDisplayValue(formattedNumber, country),
+            (event.nativeEvent as InputEvent).inputType?.startsWith('delete')
           );
 
     emitChange(newValue, { formattedValue: newFormatted, country });
@@ -580,7 +584,40 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
 
-    if (readOnly || !combobox.dropdownOpened || event.nativeEvent.isComposing) {
+    if (readOnly || event.defaultPrevented || event.nativeEvent.isComposing) {
+      return;
+    }
+
+    const input = event.currentTarget;
+    const cursor = input.selectionStart;
+    if (
+      cursor !== null &&
+      cursor === input.selectionEnd &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey
+    ) {
+      if (event.key === 'Backspace' && cursor > 0) {
+        let start = cursor - 1;
+        while (start > 0 && !/[\d+x]/i.test(input.value[start])) {
+          start--;
+        }
+        input.setSelectionRange(start, cursor);
+      } else if (event.key === 'Delete' && cursor < input.value.length) {
+        let start = cursor;
+        while (start < input.value.length && !/[\dx]/i.test(input.value[start])) {
+          start++;
+        }
+        if (start < input.value.length) {
+          input.setSelectionRange(start, start + 1);
+        } else if (input.value !== '+') {
+          event.preventDefault();
+        }
+      }
+    }
+
+    if (!combobox.dropdownOpened) {
       return;
     }
 
@@ -607,6 +644,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     countryLockedRef.current = true;
     countryResolvedByCallbackRef.current = false;
     nationalPrefixConsumedRef.current = false;
+    nationalPrefixAmbiguousRef.current = false;
     userEnteredDialCodeRef.current = false;
     setSelectedCountry(country);
     onCountryChange?.(country);
