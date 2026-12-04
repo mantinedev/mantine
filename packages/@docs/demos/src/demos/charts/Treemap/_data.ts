@@ -52,16 +52,10 @@ export const colorData = data.map((item, index) => ({
   color: ['blue.7', '#0c8599', 'rgb(230, 119, 0)', 'var(--mantine-color-grape-8)'][index % 4],
 }));
 
-export const contrastData = data.map((item, index) => ({
-  ...item,
-  color: index % 2 === 0 ? 'blue.2' : 'blue.8',
-}));
-
 export const lightData = data.map((item) => ({ ...item, color: 'blue.1' }));
 
 export const dataCode = `export const data = ${JSON.stringify(data, null, 2)};`;
 export const nestedDataCode = `export const data = ${JSON.stringify(nestedData, null, 2)};`;
 export const salesDataCode = `export const data = ${JSON.stringify(salesData, null, 2)};`;
 export const colorDataCode = `export const data = ${JSON.stringify(colorData, null, 2)};`;
-export const contrastDataCode = `export const data = ${JSON.stringify(contrastData, null, 2)};`;
 export const lightDataCode = `export const data = ${JSON.stringify(lightData, null, 2)};`;

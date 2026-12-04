@@ -37,17 +37,6 @@ export const ORDINAL_BASE = datetime(1970, 1, 1);
  */
 export const PY_WEEKDAYS = [6, 0, 1, 2, 3, 4, 5];
 
-/**
- * py_date.timetuple()[7]
- */
-export const getYearDay = function (date: Date) {
-  const dateNoTime = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-  return (
-    Math.ceil((dateNoTime.valueOf() - new Date(date.getUTCFullYear(), 0, 1).valueOf()) / ONE_DAY) +
-    1
-  );
-};
-
 export const isLeapYear = function (year: number) {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 };
@@ -58,13 +47,6 @@ export const isDate = function (value: unknown): value is Date {
 
 export const isValidDate = function (value: unknown): value is Date {
   return isDate(value) && !isNaN(value.getTime());
-};
-
-/**
- * @return {Number} the date's timezone offset in ms
- */
-export const tzOffset = function (date: Date) {
-  return date.getTimezoneOffset() * 60 * 1000;
 };
 
 /**

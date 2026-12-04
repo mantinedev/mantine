@@ -139,9 +139,7 @@ Value:
 The component is shown on a demo page that already has a title: do not add a page title or intro text.
 
 Write tests for the component.`,
-    component: dynamic(() =>
-      import('./ContentCalendar/ContentCalendar').then((module) => module.ContentCalendar)
-    ),
+    component: dynamic(() => import('./ContentCalendar').then((module) => module.ContentCalendar)),
     fullWidth: true,
     loadCode: () => import('./ContentCalendar/code.json'),
   },

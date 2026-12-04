@@ -461,7 +461,3 @@ export function generateTests(seed: string, plan: TestPlan, files: TestFile[]): 
 
   return tests;
 }
-
-export function failureFor(plan: TestPlan, test: TestCase) {
-  return plan.failures.find((f) => f.file === test.file && f.name === test.name);
-}

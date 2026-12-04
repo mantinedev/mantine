@@ -7,7 +7,6 @@ import { rebuildMonth, MonthInfo } from './monthinfo';
 import { YearInfo, rebuildYear } from './yearinfo';
 
 export type DaySet = [(number | null)[], number, number];
-export type GetDayset = () => DaySet;
 
 // =============================================================================
 // Iterinfo

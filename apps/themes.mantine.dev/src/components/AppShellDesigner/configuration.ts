@@ -1,7 +1,6 @@
 import type { AppShellProps } from '@mantine/core';
 
 export const sections = ['header', 'navbar', 'main', 'aside', 'footer'] as const;
-export type Section = (typeof sections)[number];
 export const labels = {
   header: 'Header',
   navbar: 'Navbar',

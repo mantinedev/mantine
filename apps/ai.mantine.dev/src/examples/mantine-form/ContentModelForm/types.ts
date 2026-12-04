@@ -38,5 +38,4 @@ export interface ContentModelValues {
   fields: ModelField[];
 }
 
-export type ModelForm = UseFormReturnType<ContentModelValues>;
 export type FieldForm = UseFormReturnType<ModelField>;

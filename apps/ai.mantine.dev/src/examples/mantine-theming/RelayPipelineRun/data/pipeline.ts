@@ -115,11 +115,6 @@ export const JOB_TEMPLATES: JobTemplate[] = [
   },
 ];
 
-export const TEMPLATE_BY_ID = Object.fromEntries(JOB_TEMPLATES.map((t) => [t.id, t])) as Record<
-  string,
-  JobTemplate
->;
-
 export const STAGE_ORDER: Record<StageId, number> = {
   install: 0,
   lint: 1,

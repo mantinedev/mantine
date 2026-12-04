@@ -1,5 +1,3 @@
-import type { UseFormReturnType } from '@mantine/form';
-
 export interface Address {
   street: string;
   city: string;
@@ -52,8 +50,3 @@ export interface Settings {
   billing: BillingValues;
   notifications: NotificationValues;
 }
-
-export type ProfileFormType = UseFormReturnType<ProfileValues>;
-export type OrganizationFormType = UseFormReturnType<OrganizationValues>;
-export type BillingFormType = UseFormReturnType<BillingValues>;
-export type NotificationFormType = UseFormReturnType<NotificationValues>;

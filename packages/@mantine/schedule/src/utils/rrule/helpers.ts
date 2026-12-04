@@ -31,10 +31,6 @@ export const range = function (first: number, last?: number): number[] {
   return rang;
 };
 
-export const clone = function <T>(array: T[]): T[] {
-  return ([] as T[]).concat(array);
-};
-
 export const repeat = function <T>(value: T, times: number): T[] {
   return Array(times).fill(value);
 };

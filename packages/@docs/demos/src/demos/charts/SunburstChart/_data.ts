@@ -89,16 +89,7 @@ export const colorData = data.map((folder) => ({
   ),
 }));
 
-export const contrastData = salesData.map((category, index) => ({
-  ...category,
-  color: ['blue.2', 'teal.8', 'orange.2'][index],
-  children: category.children.map((product) =>
-    product.name === 'T-shirts' ? { ...product, color: 'blue.8' } : product
-  ),
-}));
-
 export const dataCode = `export const data = ${JSON.stringify(data, null, 2)};`;
 export const salesDataCode = `export const data = ${JSON.stringify(salesData, null, 2)};`;
 export const nestedDataCode = `export const data = ${JSON.stringify(nestedData, null, 2)};`;
 export const colorDataCode = `export const data = ${JSON.stringify(colorData, null, 2)};`;
-export const contrastDataCode = `export const data = ${JSON.stringify(contrastData, null, 2)};`;
