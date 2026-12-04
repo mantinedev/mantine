@@ -72,7 +72,16 @@ Use `expandRecurringEvents` to expand events for a date range yourself:
 import { expandRecurringEvents } from '@mantine/schedule';
 
 const expanded = expandRecurringEvents({
-  events,
+  events: [
+    {
+      id: 'weekly-planning',
+      title: 'Weekly planning',
+      color: 'blue',
+      start: '2024-01-15 10:00:00',
+      end: '2024-01-15 11:00:00',
+      recurrence: { rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' },
+    },
+  ],
   rangeStart: '2024-01-15 00:00:00',
   rangeEnd: '2024-01-21 23:59:59',
   expansionLimit: 2000, // optional, default 2000

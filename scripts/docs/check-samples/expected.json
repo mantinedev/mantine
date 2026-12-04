@@ -350,7 +350,6 @@
   "apps/mantine.dev/src/pages/schedule/events-data.mdx#ad029865e84c11d7": "Shows individual Schedule prop signatures outside the enclosing interface.",
   "apps/mantine.dev/src/pages/schedule/events-data.mdx#d063e73e4ef093bb": "Excerpt of a type definition; referenced types are not repeated.",
   "apps/mantine.dev/src/pages/schedule/events-data.mdx#fd827e28b24abc75": "Excerpt of a type definition; referenced types are not repeated.",
-  "apps/mantine.dev/src/pages/schedule/recurring-events.mdx#cf2f932bd54efabd": "Uses example data supplied by the application or an adjacent example.",
   "apps/mantine.dev/src/pages/schedule/resources-day-view.mdx#548081fb4eeb228b": "JSX or API fragment assumes the surrounding imports and state.",
   "apps/mantine.dev/src/pages/schedule/resources-schedule.mdx#07a2b320fbdfdb2b": "JSX or API fragment assumes the surrounding imports and state.",
   "apps/mantine.dev/src/pages/schedule/resources-week-view.mdx#71447b092781eefd": "JSX or API fragment assumes the surrounding imports and state.",
