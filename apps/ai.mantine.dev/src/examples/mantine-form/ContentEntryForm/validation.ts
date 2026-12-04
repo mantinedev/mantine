@@ -17,11 +17,12 @@ function textRule(value: FieldValue, field: ModelField) {
 }
 
 function richTextRule(value: FieldValue, field: ModelField) {
-  const text = String(value ?? '')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .trim();
-  return field.required && !text ? `${field.label} is required` : null;
+  if (!field.required) {
+    return null;
+  }
+  const { body } = new DOMParser().parseFromString(String(value ?? ''), 'text/html');
+  body.querySelectorAll('script, style').forEach((element) => element.remove());
+  return body.textContent.trim() ? null : `${field.label} is required`;
 }
 
 function booleanRule(value: FieldValue, field: ModelField) {

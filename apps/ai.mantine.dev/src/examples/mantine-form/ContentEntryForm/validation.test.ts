@@ -42,6 +42,10 @@ it('requires visible rich-text content rather than empty HTML', () => {
   const values = initialValues(model);
   values.values.body = '<p><br></p>';
   expect(validateEntry(values, model)).toMatchObject({ 'values.body': 'Body is required' });
+  values.values.body = '<p title="a > b">&#160;</p>';
+  expect(validateEntry(values, model)).toMatchObject({ 'values.body': 'Body is required' });
+  values.values.body = '<p>&lt;3</p>';
+  expect(validateEntry(values, model)).not.toHaveProperty(['values.body']);
 });
 
 it('serializes files as JSON-safe metadata in model order', () => {
