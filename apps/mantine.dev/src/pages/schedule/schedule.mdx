@@ -86,6 +86,14 @@ By default, every drop and resize is committed. Use the validation props to reje
 a placement before it is committed:
 
 ```ts
+import type {
+  PreventEventOverlap,
+  ScheduleCanDropEventData,
+  ScheduleCanDropExternalEventData,
+  ScheduleCanResizeEventToData,
+  ScheduleEventPlacementRejectedData,
+} from '@mantine/schedule';
+
 interface ScheduleProps {
   /** Prevent overlaps for all events or decide per pair. */
   preventEventOverlap?: PreventEventOverlap;

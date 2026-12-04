@@ -96,9 +96,16 @@ function Demo() {
 Use labels that describe what the button shows or hides:
 
 ```tsx
-<Spoiler showLabel="Show full article" hideLabel="Collapse article">
-  {article}
-</Spoiler>
+import type { ReactNode } from 'react';
+import { Spoiler } from '@mantine/core';
+
+function ArticlePreview({ article }: { article: ReactNode }) {
+  return (
+    <Spoiler showLabel="Show full article" hideLabel="Collapse article">
+      {article}
+    </Spoiler>
+  );
+}
 ```
 
 For icon-only buttons, set `showAriaLabel` and `hideAriaLabel`:

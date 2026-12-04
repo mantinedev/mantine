@@ -98,6 +98,8 @@ function Demo() {
 If nearby text already describes all values, set `withAria={false}` to avoid announcing them twice:
 
 ```tsx
+import { RingProgress } from '@mantine/core';
+
 <div>
   <RingProgress withAria={false} sections={[{ value: 40, color: 'cyan' }]} />
   <p>Documents use 40% of your storage.</p>

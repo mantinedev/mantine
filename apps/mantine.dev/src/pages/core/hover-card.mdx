@@ -78,6 +78,8 @@ Use `role="tooltip"` when the dropdown only describes the target. For other cont
 Use a focusable target, such as a button or link. For plain text, add `tabIndex={0}` to the target element. Set `role="tooltip"` if the dropdown only describes the target:
 
 ```tsx
+import { HoverCard } from '@mantine/core';
+
 <HoverCard role="tooltip">
   <HoverCard.Target>
     <span tabIndex={0}>Estimated delivery</span>
@@ -89,6 +91,8 @@ Use a focusable target, such as a button or link. For plain text, add `tabIndex=
 For links or buttons in the dropdown, set `interactive` so users can move the pointer onto them. Set `withinPortal={false}` so keyboard users can tab to them from the target:
 
 ```tsx
+import { HoverCard } from '@mantine/core';
+
 <HoverCard interactive withinPortal={false}>
   <HoverCard.Target>
     <a href="/shipping">Shipping options</a>

@@ -117,7 +117,11 @@ const splitter = useSplitter({ panels, dir: 'rtl' });
 Pass `disabled` to `getHandleProps` to disable dragging, keyboard resizing and double-click reset for one handle:
 
 ```tsx
-<div {...splitter.getHandleProps({ index: 0, disabled: true })} />
+import type { UseSplitterReturnValue } from '@mantine/hooks';
+
+function DisabledHandle({ splitter }: { splitter: UseSplitterReturnValue }) {
+  return <div {...splitter.getHandleProps({ index: 0, disabled: true })} />;
+}
 ```
 
 Set `enabled: false` in the hook options to disable all handles.
@@ -245,9 +249,9 @@ interface UseSplitterReturnValue<T extends HTMLElement = any> {
   reset: (handleIndex: number) => void;
 }
 
-function useSplitter<T extends HTMLElement = any>(
+declare function useSplitter<T extends HTMLElement = any>(
   options: UseSplitterOptions
-): UseSplitterReturnValue<T>
+): UseSplitterReturnValue<T>;
 ```
 
 ## Exported types

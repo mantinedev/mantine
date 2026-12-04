@@ -57,10 +57,18 @@ This example sorts priorities from low to high instead of alphabetically:
 Pass the name of a built-in sort function to `sortFn`. For example, `alphanumeric` puts "Item 2" before "Item 10":
 
 ```tsx
-const store = useDataGrid({
-  data: [{ name: 'Item 10' }, { name: 'Item 2' }],
-  columns: [{ accessorKey: 'name', header: 'Item', enableSorting: true, sortFn: 'alphanumeric' }],
-});
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+const data = [{ name: 'Item 10' }, { name: 'Item 2' }];
+
+function Demo() {
+  const store = useDataGrid({
+    data,
+    columns: [{ accessorKey: 'name', header: 'Item', enableSorting: true, sortFn: 'alphanumeric' }],
+  });
+
+  return <DataGrid store={store} />;
+}
 ```
 
 <DataTable

@@ -41,7 +41,7 @@ interface UseRadialMoveReturnValue<T extends HTMLElement = any> {
   active: boolean;
 }
 
-function useRadialMove<T extends HTMLElement = HTMLDivElement>(
+declare function useRadialMove<T extends HTMLElement = HTMLDivElement>(
   onChange: (value: number) => void,
   options?: UseRadialMoveOptions,
 ): UseRadialMoveReturnValue<T>;

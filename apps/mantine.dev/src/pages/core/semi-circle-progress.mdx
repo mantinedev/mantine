@@ -44,6 +44,8 @@ function Demo() {
 If nearby text already describes the value, set `withAria={false}` to avoid announcing it twice:
 
 ```tsx
+import { SemiCircleProgress } from '@mantine/core';
+
 <div>
   <SemiCircleProgress value={40} withAria={false} />
   <p>Disk usage: 40 of 100 GB used.</p>

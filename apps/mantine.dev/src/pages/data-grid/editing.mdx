@@ -39,6 +39,18 @@ to change the button text:
 `useDataGrid` accepts the following editing options:
 
 ```ts
+import type { OnChangeFn, RowData } from '@tanstack/react-table';
+import type {
+  DataGridCellStatus,
+  DataGridCellStatusPayload,
+  DataGridEditCancelPayload,
+  DataGridEditingState,
+  DataGridEditSaveErrorPayload,
+  DataGridEditSavePayload,
+  DataGridEditStartPayload,
+  DataGridFeatures,
+} from '@mantine/data-grid';
+
 interface UseDataGridOptions<TData extends RowData> {
   /** Editing is disabled when omitted. */
   editingMode?: 'cell' | 'row';

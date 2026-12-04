@@ -11,6 +11,9 @@ Set `emptyState` to show content when no rows are visible. It occupies a full-wi
 `emptyState` can be a React node or a function that receives the following object:
 
 ```ts
+import type { RowData } from '@tanstack/react-table';
+import type { DataGridTable } from '@mantine/data-grid';
+
 interface DataGridEmptyStatePayload<TData extends RowData = any> {
   /** Total rows before filtering. Server-side grids use the rowCount option. */
   rowCount: number;

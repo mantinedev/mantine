@@ -60,7 +60,12 @@ const columns = [
 Utility columns hold built-in controls and row numbers. They stay first and are excluded from exports. Skip columns marked `meta.utility` to list only your own:
 
 ```tsx
-const userColumns = store.table.getAllColumns().filter((column) => !column.columnDef.meta?.utility);
+import type { RowData } from '@tanstack/react-table';
+import type { DataGridStore } from '@mantine/data-grid';
+
+function getUserColumns<TData extends RowData>(store: DataGridStore<TData>) {
+  return store.table.getAllColumns().filter((column) => !column.columnDef.meta?.utility);
+}
 ```
 
 ## Cell spanning

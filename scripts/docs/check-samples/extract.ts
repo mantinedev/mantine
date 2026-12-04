@@ -42,7 +42,7 @@ function demoFiles(
   }
   if (demo.type === 'styles-api') {
     return [
-      { fileName: 'Demo.tsx', code: demo.code.replace('{{props}}', '') },
+      { fileName: 'Demo.tsx', code: demo.code.replaceAll('{{props}}', '') },
       ...(demo.files ?? []),
     ];
   }

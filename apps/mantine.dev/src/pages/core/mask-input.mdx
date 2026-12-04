@@ -104,12 +104,16 @@ Place `?` where the optional part begins. For example, the phone number below is
 When the input loses focus, it hides an empty extension unless `alwaysShowMask` is set:
 
 ```tsx
+import { MaskInput } from '@mantine/core';
+
 <MaskInput mask="(999) 999-9999? x9999" />
 ```
 
 Prefix a token with `\` to insert it literally. This mask displays a fixed `A` followed by three editable digits:
 
 ```tsx
+import { MaskInput } from '@mantine/core';
+
 <MaskInput mask="\A999" />
 ```
 

@@ -68,17 +68,24 @@ Pass `columnFilters` and `onColumnFiltersChange` to keep the active filters in R
 Each entry contains a column id and its filter value:
 
 ```tsx
-const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
-  { id: 'status', value: 'active' },
-]);
+import { useState } from 'react';
+import type { ColumnFiltersState } from '@tanstack/react-table';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
 
-const store = useDataGrid({
-  data,
-  columns,
-  withFiltering: true,
-  columnFilters,
-  onColumnFiltersChange: setColumnFilters,
-});
+function StatusGrid({ data }: { data: { status: string }[] }) {
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
+    { id: 'status', value: 'active' },
+  ]);
+  const store = useDataGrid({
+    data,
+    columns: [{ accessorKey: 'status', header: 'Status', filterFn: 'equals' }],
+    withFiltering: true,
+    columnFilters,
+    onColumnFiltersChange: setColumnFilters,
+  });
+
+  return <DataGrid store={store} />;
+}
 ```
 
 For [server-side filtering](/data-grid/server-side#server-side-state), set `manualFiltering: true` and pass the rows returned by your API.

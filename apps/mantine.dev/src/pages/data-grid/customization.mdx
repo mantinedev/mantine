@@ -15,6 +15,9 @@ Use `radius` and `borderColor` to style the grid frame, or `withTableBorder={fal
 Use these `DataGrid` props to style rows and separators:
 
 ```ts
+import type { RowData } from '@tanstack/react-table';
+import type { MantineColor } from '@mantine/core';
+
 interface DataGridProps<TData extends RowData = any> {
   /** Draw borders between rows. Use 'subtle' for a lighter border. */
   withRowBorders?: boolean | 'subtle';
@@ -53,17 +56,27 @@ Set `size` in `useDataGrid` to change row height, spacing and control sizes. The
 Use `store.getControlSize()` for custom controls in cells. In the toolbar or selection bar, use `size="grid-toolbar"` to match the built-in buttons and inputs:
 
 ```tsx
-<DataGrid.Toolbar>
-  <Select
-    aria-label="Grid size"
-    size="grid-toolbar"
-    comboboxProps={{ size: store.getControlSize() }}
-    data={['xs', 'sm', 'md', 'lg', 'xl']}
-    value={store.getSize()}
-    allowDeselect={false}
-    onChange={(value) => store.setSize(value as MantineSize)}
-  />
-</DataGrid.Toolbar>
+import type { RowData } from '@tanstack/react-table';
+import { type MantineSize, Select } from '@mantine/core';
+import { DataGrid, type DataGridStore } from '@mantine/data-grid';
+
+function ResizableGrid<TData extends RowData>({ store }: { store: DataGridStore<TData> }) {
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Toolbar>
+        <Select
+          aria-label="Grid size"
+          size="grid-toolbar"
+          comboboxProps={{ size: store.getControlSize() }}
+          data={['xs', 'sm', 'md', 'lg', 'xl']}
+          value={store.getSize()}
+          allowDeselect={false}
+          onChange={(value) => store.setSize(value as MantineSize)}
+        />
+      </DataGrid.Toolbar>
+    </DataGrid>
+  );
+}
 ```
 
 ## Styles API
@@ -138,6 +151,10 @@ the `column` instance to it. `children` are added after the built-in items:
 `meta` of a column definition contains settings specific to the grid:
 
 ```ts
+import type { ReactNode } from 'react';
+import type { RowData } from '@tanstack/react-table';
+import type { DataGridEditComponentProps, DataGridRow, DataGridUtilityColumn } from '@mantine/data-grid';
+
 interface DataGridColumnMeta<TData extends RowData = any, TValue = unknown> {
   /** Label for menus, list view, group rows and exports. Falls back to a string header, then the column id. */
   label?: string;
@@ -180,47 +197,54 @@ Use the `labels` prop of `DataGrid` to change or translate text labels. All keys
 `{token}` placeholders are replaced with values:
 
 ```tsx
-<DataGrid
-  store={store}
-  labels={{
-    globalFilterPlaceholder: 'Rechercher...',
-    columnVisibilityLabel: 'Colonnes',
-    rowNumber: 'N°',
-    selectAll: 'Tout sélectionner',
-    selectRow: 'Sélectionner la ligne',
-    expandRow: 'Développer',
-    collapseRow: 'Réduire',
-    exportLabel: 'Exporter',
-    exportCsv: 'CSV',
-    exportExcel: 'Excel',
-    exportPrint: 'Imprimer',
-    exportCopy: 'Copier',
-    exportCopied: 'Copié',
-    rowCount: '{count} lignes',
-    rowCountOne: '{count} ligne',
-    rowCountFiltered: '{filtered} sur {count} lignes',
-    selectionBarSelected: '{count} sélectionnées',
-    selectionBarClear: 'Effacer la sélection',
-    pageSize: '{count} par page',
-    pageSizeLabel: 'Lignes par page',
-    footerRange: '{from}–{to} sur {total}',
-    footerRangeLong: 'Affichage de {from}–{to} sur {total}',
-    footerRows: '{count} lignes',
-    footerRowsOne: '{count} ligne',
-    footerSelected: '{count} sélectionnées',
-    footerPage: 'Page {page} sur {total}',
-    footerPageUnknownTotal: 'Page {page}',
-    paginationPrevious: 'Page précédente',
-    paginationNext: 'Page suivante',
-    aggregationSum: 'Somme',
-    aggregationMean: 'Moyenne',
-    saveRow: 'Enregistrer',
-    cancelRow: 'Annuler',
-    columnMenu: 'Menu de la colonne',
-    columnMenuSortAsc: 'Tri croissant',
-    columnMenuMoveLeft: 'Déplacer à gauche',
-  }}
-/>
+import type { RowData } from '@tanstack/react-table';
+import { DataGrid, type DataGridStore } from '@mantine/data-grid';
+
+function FrenchGrid<TData extends RowData>({ store }: { store: DataGridStore<TData> }) {
+  return (
+    <DataGrid
+      store={store}
+      labels={{
+        globalFilterPlaceholder: 'Rechercher...',
+        columnVisibilityLabel: 'Colonnes',
+        rowNumber: 'N°',
+        selectAll: 'Tout sélectionner',
+        selectRow: 'Sélectionner la ligne',
+        expandRow: 'Développer',
+        collapseRow: 'Réduire',
+        exportLabel: 'Exporter',
+        exportCsv: 'CSV',
+        exportExcel: 'Excel',
+        exportPrint: 'Imprimer',
+        exportCopy: 'Copier',
+        exportCopied: 'Copié',
+        rowCount: '{count} lignes',
+        rowCountOne: '{count} ligne',
+        rowCountFiltered: '{filtered} sur {count} lignes',
+        selectionBarSelected: '{count} sélectionnées',
+        selectionBarClear: 'Effacer la sélection',
+        pageSize: '{count} par page',
+        pageSizeLabel: 'Lignes par page',
+        footerRange: '{from}–{to} sur {total}',
+        footerRangeLong: 'Affichage de {from}–{to} sur {total}',
+        footerRows: '{count} lignes',
+        footerRowsOne: '{count} ligne',
+        footerSelected: '{count} sélectionnées',
+        footerPage: 'Page {page} sur {total}',
+        footerPageUnknownTotal: 'Page {page}',
+        paginationPrevious: 'Page précédente',
+        paginationNext: 'Page suivante',
+        aggregationSum: 'Somme',
+        aggregationMean: 'Moyenne',
+        saveRow: 'Enregistrer',
+        cancelRow: 'Annuler',
+        columnMenu: 'Menu de la colonne',
+        columnMenuSortAsc: 'Tri croissant',
+        columnMenuMoveLeft: 'Déplacer à gauche',
+      }}
+    />
+  );
+}
 ```
 
 The full list of keys is the `DataGridLabels` type, exported from the package together with
@@ -244,13 +268,19 @@ Use `scrollAreaProps` to configure it, for example to keep the vertical scrollba
 Pass `tableOptions` to configure TanStack Table behavior beyond the built-in grid options:
 
 ```tsx
-const store = useDataGrid({
-  data: employees,
-  columns: [
-    { accessorKey: 'department', header: 'Department', enableSorting: true },
-    { accessorKey: 'lastName', header: 'Last name', enableSorting: true },
-  ],
-  enableMultiSort: true,
-  tableOptions: { enableMultiRemove: false },
-});
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function EmployeeGrid({ employees }: { employees: { department: string; lastName: string }[] }) {
+  const store = useDataGrid({
+    data: employees,
+    columns: [
+      { accessorKey: 'department', header: 'Department', enableSorting: true },
+      { accessorKey: 'lastName', header: 'Last name', enableSorting: true },
+    ],
+    enableMultiSort: true,
+    tableOptions: { enableMultiRemove: false },
+  });
+
+  return <DataGrid store={store} />;
+}
 ```
