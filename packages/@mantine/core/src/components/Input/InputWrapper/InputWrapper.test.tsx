@@ -41,6 +41,67 @@ describe('@mantine/core/InputWrapper', () => {
     expect(inputWrapperQueries.getError(container)).toBe(null);
   });
 
+  it('keeps error element mounted when keepErrorMounted is set', () => {
+    const { container, rerender } = render(
+      <InputWrapper {...defaultProps} error={null} keepErrorMounted>
+        <Input />
+      </InputWrapper>
+    );
+
+    const error = inputWrapperQueries.getError(container);
+    expect(error).toBeInTheDocument();
+    expect(error).toBeEmptyDOMElement();
+    expect(container.querySelector('input')).toHaveAttribute(
+      'aria-describedby',
+      'test-id-error test-id-description'
+    );
+
+    rerender(
+      <InputWrapper {...defaultProps} error="updated error" keepErrorMounted>
+        <Input />
+      </InputWrapper>
+    );
+    expect(inputWrapperQueries.getError(container)).toBe(error);
+    expect(error).toHaveTextContent('updated error');
+
+    rerender(
+      <InputWrapper {...defaultProps} error={null} keepErrorMounted>
+        <Input />
+      </InputWrapper>
+    );
+    expect(inputWrapperQueries.getError(container)).toBe(error);
+    expect(error).toBeEmptyDOMElement();
+  });
+
+  it('does not render an empty error element by default', () => {
+    const { container } = render(<InputWrapper {...defaultProps} error={null} />);
+    expect(inputWrapperQueries.getError(container)).toBe(null);
+  });
+
+  it('renders success while keeping an empty error element mounted', () => {
+    const { container } = render(<InputWrapper {...successProps} keepErrorMounted />);
+
+    expect(inputWrapperQueries.getError(container)).toBeEmptyDOMElement();
+    expect(inputWrapperQueries.getSuccess(container)).toHaveTextContent('test-success');
+  });
+
+  it('keeps input offsets when keepErrorMounted is set', () => {
+    const { container } = render(
+      <InputWrapper
+        {...defaultProps}
+        error={null}
+        keepErrorMounted
+        inputWrapperOrder={['label', 'input', 'error']}
+      >
+        <Input />
+      </InputWrapper>
+    );
+
+    expect(container.querySelector('.mantine-Input-wrapper')).toHaveStyle({
+      '--input-margin-bottom': 'calc(var(--mantine-spacing-xs) / 2)',
+    });
+  });
+
   it('generates correct ids for description and error', () => {
     const { container } = render(<InputWrapper {...defaultProps} id="test45" />);
     expect(inputWrapperQueries.getDescription(container)).toHaveAttribute(

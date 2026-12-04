@@ -115,6 +115,30 @@ to a React node and `withErrorStyles={false}`:
 
 <Demo data={InputDemos.error} />
 
+## keepErrorMounted
+
+By default, the error element is removed when the `error` prop is falsy. Set `keepErrorMounted`
+to keep it in the DOM and update its contents when the error changes. This is useful for a stable
+live region that announces validation updates to screen readers. Set `aria-live` with `errorProps`:
+
+```tsx
+import { Select } from '@mantine/core';
+
+function Demo({ hasError }: { hasError: boolean }) {
+  return (
+    <Select
+      label="Bank"
+      data={[{ value: '1', label: 'Bank A' }]}
+      keepErrorMounted
+      errorProps={{ 'aria-live': 'polite' }}
+      error={hasError ? 'Required field' : null}
+    />
+  );
+}
+```
+
+`keepErrorMounted` is available on all inputs that use `Input.Wrapper` and defaults to `false`.
+
 ## success prop
 
 All inputs that use `Input.Wrapper` under the hood support the `success` prop.
