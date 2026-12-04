@@ -259,10 +259,10 @@ export interface NumberInputProps<T extends NumberInputNumericType = number>
   /** If set, all text is selected when the input receives focus @default false */
   selectAllOnFocus?: boolean;
 
-  /** Called when the increment button or arrow up key is pressed and the value has reached the maximum */
+  /** Called when the decrement button or arrow down key is pressed and the value has reached the minimum */
   onMinReached?: () => void;
 
-  /** Called when the decrement button or arrow down key is pressed and the value has reached the minimum */
+  /** Called when the increment button or arrow up key is pressed and the value has reached the maximum */
   onMaxReached?: () => void;
 }
 
