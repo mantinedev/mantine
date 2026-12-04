@@ -50,7 +50,7 @@ describe('@mantine/form/use-field/validate', () => {
       } else if (trigger === 'change') {
         hook.result.current.getInputProps().onChange('updated');
       } else {
-        hook.result.current.getInputProps().onBlur();
+        hook.result.current.getInputProps().onBlur?.();
       }
     });
 

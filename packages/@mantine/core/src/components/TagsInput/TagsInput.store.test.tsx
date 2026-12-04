@@ -176,7 +176,7 @@ describe('@mantine/core/TagsInput/store', () => {
       <StoreTest
         onStore={() => {}}
         storeOptions={{ maxTags: 1, onMaxTags }}
-        data={['React', 'Vue', { value: 'Svelte', label: 'Svelte', disabled: true }]}
+        data={['React', 'Vue', { value: 'Svelte', disabled: true }]}
         maxTags={3}
         onOptionSubmit={onOptionSubmit}
       />

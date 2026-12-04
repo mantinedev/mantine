@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import { searchFilter } from './search-filter';
 
 describe('docs Spotlight search', () => {

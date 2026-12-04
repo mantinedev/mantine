@@ -799,6 +799,7 @@ export function VirtualizedTanstack() {
                         expanded={flatNode.expanded}
                         hasChildren={flatNode.hasChildren}
                         selected={value === flatNode.node.value}
+                        limited={false}
                         checked={false}
                         indeterminate={false}
                         showCheckbox={false}

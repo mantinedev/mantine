@@ -37,22 +37,24 @@ export function isExcludedSlug(slug: string): boolean {
   return slug.startsWith('/changelog') || EXCLUDED_SLUGS.has(slug);
 }
 
-/**
- * Derives the document kind from its nav group and title.
- * The `form` group is mixed: `use-form` and `use-field` are hooks, while
- * `Form validation`, `Nested fields` and the rest are guides.
- */
-export function resolveKind(group: NavGroup, title: string): DocKind {
+/** Derives the document kind from its nav group and page metadata. */
+function resolveKind(group: NavGroup, page: Frontmatter): DocKind {
   if (group === 'hooks') {
     return 'hook';
   }
 
-  if (group === 'components' || group === 'extensions') {
-    return 'component';
+  if (group === 'form') {
+    return /^use-[a-z0-9-]+$/.test(page.title) ? 'hook' : 'guide';
   }
 
-  if (group === 'form') {
-    return /^use-[a-z0-9-]+$/.test(title) ? 'hook' : 'guide';
+  if (
+    group === 'core' ||
+    group === 'dates' ||
+    group === 'charts' ||
+    group === 'schedule' ||
+    group === 'extensions'
+  ) {
+    return page.source ? 'component' : 'guide';
   }
 
   return 'guide';
@@ -123,7 +125,7 @@ export function collectNavPages(): PageEntry[] {
         result.push({
           id: routeToId(page.slug),
           name: page.title,
-          kind: resolveKind(group, page.title),
+          kind: resolveKind(group, page),
           group,
           category: category.category,
           package: resolvePackage(group, page),

@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { collectNavPages, isExcludedSlug, resolveKind } from '../page-source';
+import { collectNavPages, isExcludedSlug } from '../page-source';
 
 describe('isExcludedSlug', () => {
   it('excludes every changelog page', () => {
@@ -33,30 +33,25 @@ describe('isExcludedSlug', () => {
   });
 });
 
-describe('resolveKind', () => {
-  it('maps groups to kinds', () => {
-    expect(resolveKind('hooks', 'use-disclosure')).toBe('hook');
-    expect(resolveKind('components', 'Button')).toBe('component');
-    expect(resolveKind('extensions', 'AreaChart')).toBe('component');
-    expect(resolveKind('theming', 'Colors')).toBe('guide');
-    expect(resolveKind('gettingStarted', 'Next.js')).toBe('guide');
-  });
-
-  it('splits the form group: only use-* pages are hooks', () => {
-    expect(resolveKind('form', 'use-form')).toBe('hook');
-    expect(resolveKind('form', 'use-field')).toBe('hook');
-    expect(resolveKind('form', 'Form validation')).toBe('guide');
-    expect(resolveKind('form', 'Nested fields')).toBe('guide');
-    expect(resolveKind('form', 'Get started')).toBe('guide');
-  });
-
-  it('does not treat a title that merely starts with use- as a hook', () => {
-    expect(resolveKind('form', 'use-form with all inputs')).toBe('guide');
-  });
-});
-
 describe('collectNavPages', () => {
   const pages = collectNavPages();
+
+  it.each([
+    ['/core/button', 'component'],
+    ['/dates/date-picker', 'component'],
+    ['/charts/area-chart', 'component'],
+    ['/schedule/day-view', 'component'],
+    ['/x/spotlight', 'component'],
+    ['/form/use-field', 'hook'],
+    ['/form/validation', 'guide'],
+    ['/core/package', 'guide'],
+    ['/schedule/recurring-events', 'guide'],
+    ['/data-grid/sorting', 'guide'],
+    ['/theming/colors', 'guide'],
+    ['/guides/next', 'guide'],
+  ])('classifies %s as a %s', (route, kind) => {
+    expect(pages.find((page) => page.route === route)?.kind).toBe(kind);
+  });
 
   it('returns every nav page minus exclusions', () => {
     expect(pages.length).toBeGreaterThan(300);
