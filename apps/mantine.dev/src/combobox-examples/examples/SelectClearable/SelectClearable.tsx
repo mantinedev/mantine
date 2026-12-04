@@ -11,8 +11,8 @@ const groceries = [
 ];
 
 export function SelectClearable() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -25,31 +25,36 @@ export function SelectClearable() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       withinPortal={false}
       onOptionSubmit={(val) => {
         setValue(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
       <Combobox.Target targetType="button">
         <InputBase
           component="button"
           type="button"
+          aria-label="Pick value"
           pointer
           rightSection={
             value !== null ? (
               <CloseButton
                 size="sm"
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setValue(null)}
+                onClick={() => {
+                  setValue(null);
+                  store.focusTarget();
+                }}
                 aria-label="Clear value"
               />
             ) : (
               <Combobox.Chevron />
             )
           }
-          onClick={() => combobox.toggleDropdown()}
+          onClick={() => store.toggleDropdown()}
+          onBlur={() => store.closeDropdown()}
           rightSectionPointerEvents={value === null ? 'none' : 'all'}
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}

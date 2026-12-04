@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
-import { hydrateRoot, type Root } from 'react-dom/client';
+import { hydrateRoot, Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { render, screen } from '@mantine-tests/core';
 import { DirectionProvider, MantineProvider, rem } from '../../../core';
 import { AppShell } from '../AppShell';
-import type {
+import {
   AppShellResizeController,
   AppShellResizeSection,
   AppShellResizeSizes,
@@ -274,11 +274,7 @@ describe('@mantine/core/AppShellResizeHandle', () => {
 
     expect(handle).toHaveAttribute('aria-valuemax', '400');
 
-    rerender(
-      <>
-        <CallbackShell max={800} />
-      </>
-    );
+    rerender(<CallbackShell max={800} />);
 
     expect(handle).toHaveAttribute('aria-valuemax', '800');
   });
@@ -427,11 +423,7 @@ describe('@mantine/core/AppShellResizeHandle', () => {
 
     expect(controllerRef.current?.activeSection).toBe('navbar');
 
-    rerender(
-      <>
-        <ToggleNavbarShell showNavbar={false} controllerRef={controllerRef} />
-      </>
-    );
+    rerender(<ToggleNavbarShell showNavbar={false} controllerRef={controllerRef} />);
 
     expect(controllerRef.current?.activeSection).toBeNull();
   });
@@ -450,11 +442,7 @@ describe('@mantine/core/AppShellResizeHandle', () => {
 
     expect(controllerRef.current?.activeSection).toBe('aside');
 
-    rerender(
-      <>
-        <DualSectionShell showNavbar={false} controllerRef={controllerRef} />
-      </>
-    );
+    rerender(<DualSectionShell showNavbar={false} controllerRef={controllerRef} />);
 
     expect(controllerRef.current?.activeSection).toBe('aside');
   });

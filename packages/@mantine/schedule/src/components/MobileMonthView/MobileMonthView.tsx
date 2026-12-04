@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import React, { useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccordionChevron,
   Box,
@@ -42,12 +42,12 @@ import {
   sortEvents,
   toDateString,
 } from '../../utils';
+import { groupEventsByDay } from '../../utils/group-events-by-day/group-events-by-day';
 import {
   handleMonthViewKeyDown,
   MonthViewControlsRef,
 } from '../MonthView/handle-month-view-key-down';
 import { RenderEvent } from '../ScheduleEvent/ScheduleEvent';
-import { getMobileMonthViewEvents } from './get-mobile-month-view-events';
 import { getMobileMonthViewWeeks } from './get-mobile-month-view-weeks';
 import classes from './MobileMonthView.module.css';
 
@@ -91,37 +91,37 @@ export interface MobileMonthViewProps
   extends BoxProps, StylesApiProps<MobileMonthViewFactory>, ElementProps<'div'> {
   __staticSelector?: string;
 
-  /** Date to display, Date object or date string in `YYYY-MM-DD 00:00:00` format */
+  /** Date to display, Date object or date string in `YYYY-MM-DD 00:00:00` format @category state */
   date: Date | string;
 
-  /** Called with the new date value when a date is selected */
+  /** Called with the new date value when a date is selected @category state */
   onDateChange?: (value: DateStringValue) => void;
 
-  /** Currently selected date (controlled) */
+  /** Currently selected date (controlled) @category state */
   selectedDate?: Date | string | null;
 
-  /** Default selected date (uncontrolled) */
+  /** Default selected date (uncontrolled) @category state */
   defaultSelectedDate?: Date | string | null;
 
-  /** Called when selected date changes */
+  /** Called when selected date changes @category state */
   onSelectedDateChange?: (value: DateStringValue | null) => void;
 
-  /** If set, week numbers are displayed in the first column @default false */
+  /** If set, week numbers are displayed in the first column @default false @category appearance */
   withWeekNumbers?: boolean;
 
-  /** If set, weekdays names are displayed in the first row @default true */
+  /** If set, weekdays names are displayed in the first row @default true @category appearance */
   withWeekDays?: boolean;
 
-  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` */
+  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` @category appearance */
   locale?: string;
 
-  /** Number 0-6, where 0 – Sunday and 6 – Saturday. @default 1 – Monday */
+  /** Number 0-6, where 0 – Sunday and 6 – Saturday. @default 1 – Monday @category appearance */
   firstDayOfWeek?: DayOfWeek;
 
-  /** `dayjs` format for weekdays names. By default, the first letter of the weekday. */
+  /** `dayjs` format for weekdays names. By default, the first letter of the weekday. @category appearance */
   weekdayFormat?: DateLabelFormat;
 
-  /** Indices of weekend days, 0-6, where 0 is Sunday and 6 is Saturday. The default value is defined by `DatesProvider`. */
+  /** Indices of weekend days, 0-6, where 0 is Sunday and 6 is Saturday. The default value is defined by `DatesProvider`. @category appearance */
   weekendDays?: DayOfWeek[];
 
   /** If set, weekend days are displayed. When `false`, weekend columns are hidden and the month grid shrinks. @default true */
@@ -133,49 +133,49 @@ export interface MobileMonthViewProps
   /** Props passed down to the day button */
   getDayProps?: (date: DateStringValue) => Record<string, any>;
 
-  /** Called when day is clicked */
+  /** Called when day is clicked @category behavior */
   onDayClick?: (date: DateStringValue, event: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** Called with first day of the week when week number is clicked */
+  /** Called with first day of the week when week number is clicked @category behavior */
   onWeekNumberClick?: (date: DateStringValue, event: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** If set, always renders 6 weeks in the month view @default true */
+  /** If set, always renders 6 weeks in the month view @default true @category appearance */
   consistentWeeks?: boolean;
 
-  /** If set, highlights the current day @default true */
+  /** If set, highlights the current day @default true @category appearance */
   highlightToday?: boolean;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** If set, days from the previous and next months are displayed to fill the weeks @default false */
+  /** If set, days from the previous and next months are displayed to fill the weeks @default false @category appearance */
   withOutsideDays?: boolean;
 
-  /** Events to display */
+  /** Events to display @category appearance */
   events?: ScheduleEventData[];
 
-  /** Labels override for i18n */
+  /** Labels override for i18n @category appearance */
   labels?: ScheduleLabelsOverride;
 
-  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @default 'default' */
+  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @default 'default' @category behavior */
   mode?: ScheduleMode;
 
-  /** Function to fully customize event rendering, receives all props that would be passed to the root element including children */
+  /** Function to fully customize event rendering, receives all props that would be passed to the root element including children @category appearance */
   renderEvent?: RenderEvent;
 
-  /** Format for the events list header date @default 'dddd, MMMM D' */
+  /** Format for the events list header date @default 'dddd, MMMM D' @category appearance */
   eventsHeaderFormat?: DateLabelFormat;
 
-  /** Format of event start and end time in the events list @default 'HH:mm' */
+  /** Format of event start and end time in the events list @default 'HH:mm' @category appearance */
   eventTimeFormat?: DateLabelFormat;
 
-  /** Called when the year back button in the header is clicked */
+  /** Called when the year back button in the header is clicked @category behavior */
   onYearClick?: () => void;
 
-  /** Called when event is clicked */
+  /** Called when event is clicked @category behavior */
   onEventClick?: (event: ScheduleEventData, e: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** Custom header renderer, receives object with mode, date, and default header element */
+  /** Custom header renderer, receives object with mode, date, and default header element @category appearance */
   renderHeader?: (input: MobileMonthViewRenderHeaderInput) => React.ReactNode;
 
   /** Max number of generated recurring instances per recurring series @default 2000 */
@@ -251,7 +251,6 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
   } = props;
 
   const ctx = useDatesContext();
-  const { dir } = useDirection();
   const theme = useMantineTheme();
   const today = dayjs();
 
@@ -260,6 +259,8 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     defaultValue: defaultSelectedDate ?? toDateString(today),
     onChange: (value) => onSelectedDateChange?.(value ? toDateString(dayjs(value)) : null),
   });
+
+  const { dir } = useDirection();
 
   const getStyles = useStyles<MobileMonthViewFactory>({
     name: __staticSelector,
@@ -277,6 +278,12 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
   });
 
   const daysRef: MonthViewControlsRef = useRef<HTMLButtonElement[][]>([]);
+  const [focusedDay, setFocusedDay] = useState<{ month: string; day: string | null }>({
+    month: dayjs(date).format('YYYY-MM'),
+    day: null,
+  });
+  const pendingFocusDayRef = useRef<string | null>(null);
+
   const resolvedFirstDayOfWeek = ctx.getFirstDayOfWeek(firstDayOfWeek);
   const resolvedWeekendDays = ctx.getWeekendDays(weekendDays);
   const hiddenColumns = new Set(
@@ -288,6 +295,39 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
   );
   const columnsCount = 7 - hiddenColumns.size;
 
+  const displayedMonth = dayjs(date).startOf('month').format('YYYY-MM-DD');
+  const monthDays = getMobileMonthViewWeeks({
+    month: displayedMonth,
+    firstDayOfWeek: resolvedFirstDayOfWeek,
+    consistentWeeks,
+    withOutsideDays,
+    weekendDays: resolvedWeekendDays,
+    withWeekendDays,
+  });
+  const monthWeeks = monthDays.map((week) => ({
+    week,
+    visibleDays: getVisibleWeekDays({ week, weekendDays: resolvedWeekendDays, withWeekendDays }),
+  }));
+
+  const displayedRangeStart = monthDays[0]?.[0] ?? displayedMonth;
+  const displayedRangeEnd = monthDays[monthDays.length - 1]?.[6] ?? displayedMonth;
+
+  const groupedEvents = useMemo(() => {
+    const expandedEvents = expandRecurringEvents({
+      events,
+      rangeStart: dayjs(displayedRangeStart).startOf('day').toDate(),
+      rangeEnd: dayjs(displayedRangeEnd).endOf('day').toDate(),
+      expansionLimit: recurrenceExpansionLimit,
+    });
+
+    return groupEventsByDay({
+      events: expandedEvents,
+      rangeStart: displayedRangeStart,
+      rangeEnd: displayedRangeEnd,
+      componentName: 'MobileMonthView',
+    });
+  }, [events, displayedRangeStart, displayedRangeEnd, recurrenceExpansionLimit]);
+
   const weekdays = withWeekDays
     ? getWeekdaysNames({
         locale: ctx.getLocale(locale),
@@ -297,63 +337,55 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
         .map((day, index) => ({ day, index }))
         .filter(({ index }) => !hiddenColumns.has(index))
         .map(({ day, index }) => (
-          <div {...getStyles('mobileMonthViewWeekday')} key={index}>
+          <div key={index} {...getStyles('mobileMonthViewWeekday')}>
             {day}
           </div>
         ))
     : null;
 
-  const monthWeeks = getMobileMonthViewWeeks({
-    month: date,
-    firstDayOfWeek: resolvedFirstDayOfWeek,
-    consistentWeeks,
-    withOutsideDays,
-    weekendDays: resolvedWeekendDays,
-    withWeekendDays,
-  }).map((week) => ({
-    week,
-    visibleDays: getVisibleWeekDays({
-      week,
-      weekendDays: resolvedWeekendDays,
-      withWeekendDays,
-    }),
-  }));
+  const currentMonth = dayjs(date).format('YYYY-MM');
+  if (focusedDay.month !== currentMonth) {
+    setFocusedDay({ month: currentMonth, day: null });
+  }
 
-  const visibleDays = monthWeeks.flatMap(({ visibleDays }) => visibleDays);
-  const rangeStart =
-    withOutsideDays && visibleDays.length > 0
-      ? dayjs(visibleDays[0]).startOf('day')
-      : dayjs(date).startOf('month');
-  const rangeEnd =
-    withOutsideDays && visibleDays.length > 0
-      ? dayjs(visibleDays[visibleDays.length - 1]).endOf('day')
-      : dayjs(date).endOf('month');
+  const isDayVisible = (dayDate: string) => withOutsideDays || isSameMonth(dayDate, date);
+  const daysProps = monthWeeks.map(({ visibleDays }) =>
+    visibleDays.map((dayDate) => getDayProps?.(dayjs(dayDate).format('YYYY-MM-DD')) || {})
+  );
+  const focusableDays = monthWeeks
+    .flatMap(({ visibleDays }, weekIndex) =>
+      visibleDays.filter((_dayDate, dayIndex) => !daysProps[weekIndex][dayIndex].disabled)
+    )
+    .filter(isDayVisible);
+  const findFocusableDay = (candidate: Date | string | null | undefined) =>
+    candidate
+      ? focusableDays.find((dayDate) => dayjs(dayDate).isSame(dayjs(candidate), 'day'))
+      : undefined;
 
-  const expandedEvents = expandRecurringEvents({
-    events,
-    rangeStart: rangeStart.toDate(),
-    rangeEnd: rangeEnd.toDate(),
-    expansionLimit: recurrenceExpansionLimit,
-  });
+  const tabStopDay =
+    findFocusableDay(focusedDay.month === currentMonth ? focusedDay.day : null) ??
+    findFocusableDay(_selectedDate) ??
+    findFocusableDay(today.toDate()) ??
+    findFocusableDay(dayjs(date).startOf('month').toDate()) ??
+    focusableDays.find((dayDate) => isSameMonth(dayDate, date)) ??
+    focusableDays[0];
 
-  const groupedEvents = getMobileMonthViewEvents({
-    date,
-    events: expandedEvents,
-    rangeStart: rangeStart.toDate(),
-    rangeEnd: rangeEnd.toDate(),
-  });
+  useEffect(() => {
+    const pendingDay = pendingFocusDayRef.current;
+    pendingFocusDayRef.current = null;
 
-  const firstDayPosition = (() => {
-    for (let weekIndex = 0; weekIndex < monthWeeks.length; weekIndex++) {
-      const { visibleDays } = monthWeeks[weekIndex];
-      for (let dayIndex = 0; dayIndex < visibleDays.length; dayIndex++) {
-        if (withOutsideDays || isSameMonth(visibleDays[dayIndex], date)) {
-          return { weekIndex, dayIndex };
-        }
-      }
+    if (!pendingDay || (document.activeElement && document.activeElement !== document.body)) {
+      return;
     }
-    return null;
-  })();
+
+    monthWeeks.forEach(({ visibleDays }, weekIndex) =>
+      visibleDays.forEach((dayDate, dayIndex) => {
+        if (dayDate === pendingDay && isDayVisible(dayDate)) {
+          daysRef.current[weekIndex]?.[dayIndex]?.focus();
+        }
+      })
+    );
+  });
 
   daysRef.current.length = monthWeeks.length;
 
@@ -367,29 +399,47 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
         .locale(locale || ctx.locale)
         .format('MMMM D, YYYY');
 
-      const dayProps = getDayProps?.(dayjs(dayDate).format('YYYY-MM-DD')) || {};
+      const dayProps = daysProps[weekIndex][dayIndex];
       const isToday = dayjs(dayDate).isSame(today, 'day') && highlightToday;
       const isSelected = _selectedDate && dayjs(dayDate).isSame(dayjs(_selectedDate), 'day');
       const dayEvents = groupedEvents[dayjs(dayDate).format('YYYY-MM-DD')] || [];
 
       const shouldRender = withOutsideDays || !outside;
-      const isFirstDay =
-        firstDayPosition?.weekIndex === weekIndex && firstDayPosition?.dayIndex === dayIndex;
+      const isTabStop = dayDate === tabStopDay;
 
       const indicators = dayEvents.slice(0, 3).map((event) => (
         <div
+          key={event.id}
           {...getStyles('mobileMonthViewDayIndicator', {
             style: { backgroundColor: getThemeColor(event.color, theme) },
           })}
-          key={event.id}
         />
       ));
 
       const handleDayClick = (event: React.MouseEvent<HTMLButtonElement>) => {
         const dateStr = dayjs(dayDate).format('YYYY-MM-DD');
+        if (
+          event.currentTarget === document.activeElement &&
+          dayjs(dayDate).format('YYYY-MM') !== currentMonth
+        ) {
+          pendingFocusDayRef.current = dayDate;
+          window.setTimeout(() => {
+            if (pendingFocusDayRef.current === dayDate) {
+              pendingFocusDayRef.current = null;
+            }
+          }, 0);
+        }
         _setSelectedDate(dateStr);
+        onDateChange?.(dateStr);
         onDayClick?.(dateStr, event);
         dayProps.onClick?.(event);
+      };
+
+      const handleDayFocus = (event: React.FocusEvent<HTMLButtonElement>) => {
+        if (focusedDay.month !== currentMonth || focusedDay.day !== dayDate) {
+          setFocusedDay({ month: currentMonth, day: dayDate });
+        }
+        dayProps.onFocus?.(event);
       };
 
       const handleDayKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -404,6 +454,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
 
       return (
         <UnstyledButton
+          key={dayDate}
           aria-label={ariaLabel}
           aria-selected={isSelected || undefined}
           {...dayProps}
@@ -411,7 +462,6 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
             className: dayProps.className,
             style: dayProps.style,
           })}
-          key={dayDate}
           ref={(node) => {
             if (node) {
               daysRef.current[weekIndex][dayIndex] = node;
@@ -428,8 +478,9 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
             },
             dayProps.mod,
           ]}
-          tabIndex={mode === 'static' || !shouldRender ? -1 : isFirstDay ? 0 : -1}
+          tabIndex={mode === 'static' || !shouldRender ? -1 : isTabStop ? 0 : -1}
           onClick={mode === 'static' || !shouldRender ? undefined : handleDayClick}
+          onFocus={mode === 'static' || !shouldRender ? dayProps.onFocus : handleDayFocus}
           onKeyDown={mode === 'static' || !shouldRender ? undefined : handleDayKeyDown}
         >
           {shouldRender ? dayjs(dayDate).format('D') : null}
@@ -440,13 +491,17 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
 
     const weekNumberProps = getWeekNumberProps?.(dayjs(week[0]).format('YYYY-MM-DD')) || {};
     const weekNumber = getWeekNumber(week);
+    const hasVisibleDays = visibleDays.some(isDayVisible);
 
     return (
-      <div {...getStyles('mobileMonthViewWeek')} key={weekIndex}>
-        {withWeekNumbers && (
+      <div key={weekIndex} {...getStyles('mobileMonthViewWeek')}>
+        {withWeekNumbers && !hasVisibleDays && (
+          <div {...getStyles('mobileMonthViewWeekNumber')} data-hidden aria-hidden />
+        )}
+        {withWeekNumbers && hasVisibleDays && (
           <UnstyledButton
             key={weekNumber}
-            aria-label={`Week ${weekNumber}`}
+            aria-label={getLabel('weekNumber', labels)(weekNumber)}
             {...weekNumberProps}
             onClick={
               mode === 'static'
@@ -471,9 +526,37 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     );
   });
 
-  const selectedDateEvents = _selectedDate
-    ? sortEvents(groupedEvents[dayjs(_selectedDate).format('YYYY-MM-DD')] || [])
-    : [];
+  const selectedDay = _selectedDate ? dayjs(_selectedDate).format('YYYY-MM-DD') : null;
+  const isSelectedDayDisplayed =
+    selectedDay !== null &&
+    !dayjs(selectedDay).isBefore(displayedRangeStart, 'day') &&
+    !dayjs(selectedDay).isAfter(displayedRangeEnd, 'day');
+
+  const selectedDateEvents = useMemo(() => {
+    if (selectedDay === null) {
+      return [];
+    }
+
+    if (isSelectedDayDisplayed) {
+      return sortEvents(groupedEvents[selectedDay] || []);
+    }
+
+    const expandedEvents = expandRecurringEvents({
+      events,
+      rangeStart: dayjs(selectedDay).startOf('day').toDate(),
+      rangeEnd: dayjs(selectedDay).endOf('day').toDate(),
+      expansionLimit: recurrenceExpansionLimit,
+    });
+
+    return sortEvents(
+      groupEventsByDay({
+        events: expandedEvents,
+        rangeStart: selectedDay,
+        rangeEnd: selectedDay,
+        componentName: 'MobileMonthView',
+      })[selectedDay] || []
+    );
+  }, [selectedDay, isSelectedDayDisplayed, groupedEvents, events, recurrenceExpansionLimit]);
 
   const eventsList = selectedDateEvents.map((event) => {
     const startTime = formatDate({
@@ -520,7 +603,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
       return <React.Fragment key={event.id}>{renderEvent(event, rootProps)}</React.Fragment>;
     }
 
-    return <UnstyledButton {...rootProps} key={event.id} />;
+    return <UnstyledButton key={event.id} {...rootProps} />;
   });
 
   const eventsHeader = _selectedDate

@@ -75,6 +75,15 @@ jobs:
         run: npm run setup
       - name: Build public packages
         run: npm run build all
+      - name: Restore documentation sample typecheck cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: .cache/docs-sample-types
+          key: docs-sample-types-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock', 'tsconfig.json', 'scripts/docs/check-samples/*.ts') }}-${{ github.sha }}
+          restore-keys: |
+            docs-sample-types-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock', 'tsconfig.json', 'scripts/docs/check-samples/*.ts') }}-
+      - name: Check documentation code samples
+        run: npm run docs:check-samples -- --cache
       - name: Run tests
         run: npm test
 
@@ -171,6 +180,90 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  alpha_docs:
+    needs: [prepare, publish]
+    if: >-
+      needs.publish.result == 'success' &&
+      contains(needs.prepare.outputs.version, '-alpha.') && !inputs.package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'yarn'
+          cache-dependency-path: '**/yarn.lock'
+      - name: Install dependencies
+        run: yarn --frozen-lockfile
+      - name: Build public packages
+        run: npm run build all
+      - name: Build alpha docs
+        run: |
+          npm run docs:sponsors
+          npm run docs:build:alpha
+      - name: Deploy alpha.mantine.dev
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: yarn wrangler pages deploy apps/mantine.dev/out --branch master --project-name alpha-mantine-dev
+
+  help_changes:
+    needs: prepare
+    if: >-
+      (needs.prepare.outputs.release_type == 'patch' ||
+      needs.prepare.outputs.release_type == 'minor_major') && !inputs.package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.detect.outputs.changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+      - name: Detect help.mantine.dev changes since previous release
+        id: detect
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          PREVIOUS=$(git tag --merged HEAD | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$VERSION" | sort -V | tail -1 || true)
+          if [ -z "$PREVIOUS" ]; then
+            echo "No previous release tag found, deploying help.mantine.dev"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED_FILES=$(git diff --name-only "$PREVIOUS" HEAD -- apps/help.mantine.dev)
+          if [ -n "$CHANGED_FILES" ]; then
+            echo "help.mantine.dev changed since $PREVIOUS:"
+            echo "$CHANGED_FILES"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "help.mantine.dev unchanged since $PREVIOUS, skipping deploy"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  help:
+    needs: [prepare, publish, help_changes]
+    if: >-
+      needs.publish.result == 'success' &&
+      needs.help_changes.outputs.changed == 'true' && !inputs.package
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-help-mantine-dev.yml
+    secrets: inherit
 
   announce:
     needs: [prepare, publish]

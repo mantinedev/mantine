@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ScrollArea, ScrollAreaProps } from '@mantine/core';
 import { useIsomorphicEffect } from '@mantine/hooks';
-import type { FlattenedRowItem } from '../../types';
+import { FlattenedRowItem } from '../../types';
 import { EmojiButton } from './EmojiButton';
 import { useEmojiPickerContext } from './EmojiPicker.context';
 

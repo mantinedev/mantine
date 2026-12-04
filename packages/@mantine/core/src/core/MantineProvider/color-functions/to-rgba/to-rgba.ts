@@ -1,3 +1,6 @@
+import { oklchToLinearSrgb } from '../parse-oklch/oklch-to-linear-srgb';
+import { ParsedOklch, parseOklch } from '../parse-oklch/parse-oklch';
+
 export interface RGBA {
   r: number;
   g: number;
@@ -120,6 +123,21 @@ function hslStringToRgba(hslaString: string): RGBA {
   };
 }
 
+function linearToSrgbByte(channel: number) {
+  const encoded = channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055;
+  return Math.round(encoded * 255);
+}
+
+export function oklchToRgba(color: ParsedOklch): RGBA {
+  const { r, g, b } = oklchToLinearSrgb(color);
+  return {
+    r: linearToSrgbByte(r),
+    g: linearToSrgbByte(g),
+    b: linearToSrgbByte(b),
+    a: color.alpha,
+  };
+}
+
 export function toRgba(color: string): RGBA {
   if (isHexColor(color)) {
     return hexToRgba(color);
@@ -131,6 +149,11 @@ export function toRgba(color: string): RGBA {
 
   if (color.startsWith('hsl')) {
     return hslStringToRgba(color);
+  }
+
+  const oklch = parseOklch(color);
+  if (oklch) {
+    return oklchToRgba(oklch);
   }
 
   return {

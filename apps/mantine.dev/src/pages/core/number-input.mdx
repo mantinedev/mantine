@@ -6,19 +6,9 @@ export default Layout(MDX_DATA.NumberInput);
 
 ## Usage
 
-`NumberInput` is based on [react-number-format](https://www.npmjs.com/package/react-number-format).
-It supports most of the props from the `NumericFormat` component in the original package.
-
 <InputFeatures component="NumberInput" element="input" />
 
 <Demo data={NumberInputDemos.usage} />
-
-## Loading state
-
-Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
-You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
-
-<Demo data={NumberInputDemos.loading} />
 
 ## Controlled
 
@@ -29,39 +19,6 @@ import { NumberInput } from '@mantine/core';
 function Demo() {
   const [value, setValue] = useState<string | number>('');
   return <NumberInput value={value} onChange={setValue} />;
-}
-```
-
-## Uncontrolled
-
-`NumberInput` can be used with uncontrolled forms the same way as a native `input[type="number"]`.
-Set the `name` attribute to include number input value in `FormData` object on form submission.
-To control the initial value in uncontrolled forms, use the `defaultValue` prop.
-
-Example usage of uncontrolled `NumberInput` with `FormData`:
-
-```tsx
-import { NumberInput } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Number input value:', formData.get('quantity'));
-      }}
-    >
-      <NumberInput
-        label="Enter quantity"
-        name="quantity"
-        defaultValue="1"
-        min="1"
-        max="100"
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
 }
 ```
 
@@ -94,15 +51,14 @@ it is not possible to represent the value as a number:
 
 `NumberInput` provides two callback props for handling value changes:
 
-- **`onChange`**: Receives a simplified value (`number | string` in default mode, `bigint | string` in BigInt mode). This is the recommended callback for most use cases. The value is a number/bigint when possible, and a string in edge cases (empty input, very large numbers, trailing decimals, intermediate BigInt input states).
+- **`onChange`**: Receives the [input value](#value-type). Use this callback for most forms.
 
-- **`onValueChange`**: Receives the full payload from `react-number-format`, which includes:
+- **`onValueChange`**: Receives an object with three fields:
   - `floatValue`: The numeric value (or `undefined`)
   - `formattedValue`: The formatted string value (with prefix/suffix/separators)
   - `value`: The raw unformatted string value
-  - Additional metadata about the change source
 
-Use `onValueChange` when you need access to the formatted value or metadata about the change (e.g., whether it came from user typing, increment/decrement buttons, or programmatic changes). For simple form handling, `onChange` is sufficient.
+The second argument to `onValueChange` identifies the source: `event`, `prop`, `increment`, or `decrement`.
 
 ```tsx
 import { NumberInput } from '@mantine/core';
@@ -173,16 +129,9 @@ function Demo() {
 
 ## Select all on focus
 
-Set `selectAllOnFocus` to automatically select the entire input value when the field receives focus.
-This is useful when you expect users to replace the value rather than edit it:
+Set `selectAllOnFocus` to select the entire value when the input receives focus:
 
-```tsx
-import { NumberInput } from '@mantine/core';
-
-function Demo() {
-  return <NumberInput selectAllOnFocus defaultValue={100} />;
-}
-```
+<Demo data={NumberInputDemos.selectAllOnFocus} />
 
 ## Prefix and suffix
 
@@ -246,6 +195,14 @@ in the right section to replace the default controls.
 
 <Demo data={NumberInputDemos.rightSection} />
 
+## Controls position
+
+Set `controlsPosition="sides"` to display the decrement button on the left and the increment button
+on the right. Use it for small counts, for example tickets or guests, where users click the buttons
+more often than they type:
+
+<Demo data={NumberInputDemos.controlsPosition} />
+
 ## Increment/decrement on hold
 
 Set the `stepHoldDelay` and `stepHoldInterval` props to define behavior when increment/decrement controls are clicked and held:
@@ -262,6 +219,13 @@ You can get a ref with `increment` and `decrement` functions to create custom co
 
 <Demo data={NumberInputDemos.error} />
 
+## Loading state
+
+Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
+You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
+
+<Demo data={NumberInputDemos.loading} />
+
 ## Success state
 
 <Demo data={NumberInputDemos.success} />
@@ -275,5 +239,38 @@ You can get a ref with `increment` and `decrement` functions to create custom co
 <Demo data={NumberInputDemos.stylesApi} />
 
 <GetElementRef component="NumberInput" refType="input" />
+
+## Uncontrolled
+
+`NumberInput` can be used with uncontrolled forms the same way as a native `input[type="number"]`.
+Set the `name` attribute to include number input value in `FormData` object on form submission.
+To control the initial value in uncontrolled forms, use the `defaultValue` prop.
+
+Example usage of uncontrolled `NumberInput` with `FormData`:
+
+```tsx
+import { NumberInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Number input value:', formData.get('quantity'));
+      }}
+    >
+      <NumberInput
+        label="Enter quantity"
+        name="quantity"
+        defaultValue={1}
+        min={1}
+        max={100}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="NumberInput" />

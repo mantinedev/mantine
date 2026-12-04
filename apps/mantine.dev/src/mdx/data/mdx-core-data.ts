@@ -2,9 +2,10 @@ import { Frontmatter } from '@/types';
 
 export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   CorePackage: {
-    title: 'Get started',
+    title: 'Getting started',
+    package: '@mantine/core',
     slug: '/core/package',
-    hideInSearch: true,
+    searchPrefix: 'Core',
     hideHeader: true,
   },
 
@@ -369,7 +370,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     package: '@mantine/core',
     slug: '/core/popover',
     componentPrefix: 'Popover',
-    props: ['Popover', 'PopoverTarget', 'PopoverContextMenu'],
+    props: ['Popover', 'PopoverTarget', 'PopoverContextMenu', 'PopoverScrollArea'],
     styles: ['Popover'],
     description: 'Display popover section relative to given target element',
     source: '@mantine/core/src/components/Popover/Popover.tsx',
@@ -467,7 +468,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     title: 'Table',
     package: '@mantine/core',
     slug: '/core/table',
-    props: ['Table'],
+    props: ['Table', 'TableScrollContainer'],
     styles: ['Table'],
     description: 'Render table with theme styles',
     source: '@mantine/core/src/components/Table/Table.tsx',
@@ -640,6 +641,28 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     docs: 'core/download-trigger.mdx',
     searchTags: 'download file, export, save file, blob, download button, export csv',
   },
+  Editable: {
+    title: 'Editable',
+    package: '@mantine/core',
+    slug: '/core/editable',
+    props: [
+      'Editable',
+      'EditableArea',
+      'EditablePreview',
+      'EditableInput',
+      'EditableTextarea',
+      'EditableControl',
+      'EditableEditTrigger',
+      'EditableSubmitTrigger',
+      'EditableCancelTrigger',
+    ],
+    styles: ['Editable'],
+    componentPrefix: 'Editable',
+    description: 'Edit text inline by switching a preview to an input',
+    source: '@mantine/core/src/components/Editable/Editable.tsx',
+    docs: 'core/editable.mdx',
+    searchTags: 'inline edit, edit in place, editable text, rename, useEditable, use-editable',
+  },
   AspectRatio: {
     title: 'AspectRatio',
     package: '@mantine/core',
@@ -777,7 +800,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     title: 'Accordion',
     package: '@mantine/core',
     slug: '/core/accordion',
-    props: ['Accordion', 'AccordionItem', 'AccordionControl'],
+    props: ['Accordion', 'AccordionItem', 'AccordionControl', 'AccordionPanel'],
     styles: ['Accordion'],
     componentPrefix: 'Accordion',
     description: 'Divide content into collapsible sections',
@@ -965,6 +988,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
       'MenuTarget',
       'MenuItem',
       'MenuSearch',
+      'MenuLoadMore',
       'MenuCheckboxItem',
       'MenuCheckboxGroup',
       'MenuRadioItem',
@@ -1130,6 +1154,19 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     searchTags: 'img, picture, photo, thumbnail, figure',
   },
 
+  ImageCropper: {
+    title: 'ImageCropper',
+    package: '@mantine/core',
+    slug: '/core/image-cropper',
+    componentPrefix: 'ImageCropper',
+    props: ['ImageCropper'],
+    styles: ['ImageCropper'],
+    description: 'Interactive image crop, zoom, rotate and flip with canvas export',
+    source: '@mantine/core/src/components/ImageCropper/ImageCropper.tsx',
+    docs: 'core/image-cropper.mdx',
+    searchTags: 'crop, avatar, zoom, rotate, flip, canvas, upload, thumbnail, resize image',
+  },
+
   Card: {
     title: 'Card',
     package: '@mantine/core',
@@ -1202,6 +1239,17 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     source: '@mantine/core/src/components/FileInput/FileInput.tsx',
     docs: 'core/file-input.mdx',
     searchTags: 'upload, file picker, attach file, browse file, document upload',
+  },
+
+  FileSize: {
+    title: 'FileSize',
+    package: '@mantine/core',
+    slug: '/core/file-size',
+    props: ['FileSize'],
+    description: 'Format bytes into a human-readable file size',
+    source: '@mantine/core/src/components/FileSize/FileSize.tsx',
+    docs: 'core/file-size.mdx',
+    searchTags: 'format bytes, human readable size, kb, mb, gb, kib, mib, filesize, formatBytes',
   },
 
   Splitter: {
@@ -1494,6 +1542,19 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     source: '@mantine/core/src/components/CompareSlider/CompareSlider.tsx',
     docs: 'core/compare-slider.mdx',
     searchTags: 'before after, image compare, reveal, comparison slider, diff images',
+  },
+
+  Timer: {
+    title: 'Timer',
+    package: '@mantine/core',
+    slug: '/core/timer',
+    props: ['Timer', 'TimerSegment', 'TimerSeparator', 'TimerControl'],
+    styles: ['Timer'],
+    componentPrefix: 'Timer',
+    description: 'Controllable countdown and stopwatch timer',
+    source: '@mantine/core/src/components/Timer/Timer.tsx',
+    docs: 'core/timer.mdx',
+    searchTags: 'countdown, stopwatch, useTimer, use-timer, elapsed, pomodoro, clock',
   },
 
   QRCode: {

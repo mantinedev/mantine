@@ -25,6 +25,18 @@ export const PACKAGES_DATA = [
     dependencies: ['@mantine/hooks', '@mantine/core', '@mantine/charts', 'recharts'],
   },
   {
+    package: '@mantine/data-grid',
+    description: 'Data grid with sorting, filtering and virtualization',
+    dependencies: [
+      '@mantine/hooks',
+      '@mantine/core',
+      '@mantine/data-grid',
+      '@tanstack/react-table',
+      '@tanstack/react-virtual',
+      '@tanstack/match-sorter-utils',
+    ],
+  },
+  {
     package: '@mantine/notifications',
     description: 'Notifications system',
     dependencies: ['@mantine/hooks', '@mantine/core', '@mantine/notifications'],

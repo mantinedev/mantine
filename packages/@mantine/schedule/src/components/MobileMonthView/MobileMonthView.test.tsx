@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import React from 'react';
+import { act } from '@testing-library/react';
 import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
@@ -99,10 +100,19 @@ describe('@mantine/schedule/MobileMonthView', () => {
   });
 
   it('supports changing weekendDays', () => {
-    const { container } = render(<MobileMonthView {...defaultProps} weekendDays={[1, 2]} />);
-    const days = container.querySelectorAll('.mantine-MobileMonthView-mobileMonthViewDay');
-    const mondayDays = Array.from(days).filter((day) => day.hasAttribute('data-weekend'));
-    expect(mondayDays.length).toBeGreaterThan(0);
+    render(<MobileMonthView {...defaultProps} weekendDays={[1, 2]} />);
+    expect(screen.getByRole('button', { name: 'November 3, 2025' })).toHaveAttribute(
+      'data-weekend'
+    );
+    expect(screen.getByRole('button', { name: 'November 4, 2025' })).toHaveAttribute(
+      'data-weekend'
+    );
+    expect(screen.getByRole('button', { name: 'November 2, 2025' })).not.toHaveAttribute(
+      'data-weekend'
+    );
+    expect(screen.getByRole('button', { name: 'November 8, 2025' })).not.toHaveAttribute(
+      'data-weekend'
+    );
   });
 
   it('displays week numbers when withWeekNumbers is set', () => {
@@ -611,13 +621,6 @@ describe('@mantine/schedule/MobileMonthView', () => {
     expect(screen.getByRole('button', { name: '+' })).toBeInTheDocument();
   });
 
-  it('renders default header when renderHeader is not provided', () => {
-    const { container } = render(<MobileMonthView {...defaultProps} />);
-    expect(
-      container.querySelector('.mantine-MobileMonthView-mobileMonthViewHeader')
-    ).toBeInTheDocument();
-  });
-
   it('passes mode and date to renderHeader function', () => {
     const spy = jest.fn(
       ({ defaultHeader }: { defaultHeader: React.ReactNode }) =>
@@ -758,9 +761,11 @@ describe('@mantine/schedule/MobileMonthView', () => {
       expect(screen.queryByRole('button', { name: 'November 8, 2025' })).not.toBeInTheDocument();
     });
 
-    it('puts the first visible day of the month in tab order', () => {
+    it('falls back to the first visible day of the month when the selected day is hidden', () => {
       // Nov 1, 2025 is a Saturday, so the first focusable day is Nov 3 (Monday)
-      render(<MobileMonthView {...defaultProps} withWeekendDays={false} />);
+      render(
+        <MobileMonthView {...defaultProps} withWeekendDays={false} selectedDate="2025-11-01" />
+      );
 
       expect(screen.getByRole('button', { name: 'November 3, 2025' })).toHaveAttribute(
         'tabIndex',
@@ -776,7 +781,7 @@ describe('@mantine/schedule/MobileMonthView', () => {
       render(<MobileMonthView {...defaultProps} withWeekendDays={false} />);
 
       // Nov 7 is Friday, the last visible column in a Monday-start week
-      screen.getByRole('button', { name: 'November 7, 2025' }).focus();
+      act(() => screen.getByRole('button', { name: 'November 7, 2025' }).focus());
       await userEvent.keyboard('{ArrowRight}');
       expect(screen.getByRole('button', { name: 'November 10, 2025' })).toHaveFocus();
 
@@ -795,37 +800,15 @@ describe('@mantine/schedule/MobileMonthView', () => {
         </>
       );
 
-      screen.getByRole('button', { name: 'November 7, 2025' }).focus();
+      act(() => screen.getByRole('button', { name: 'November 7, 2025' }).focus());
       await userEvent.keyboard('{ArrowRight}');
       expect(screen.getByRole('button', { name: 'November 10, 2025' })).toHaveFocus();
-    });
-
-    it('updates the tab order day when date changes', () => {
-      const { rerender } = render(<MobileMonthView {...defaultProps} />);
-      expect(screen.getByRole('button', { name: 'November 1, 2025' })).toHaveAttribute(
-        'tabIndex',
-        '0'
-      );
-
-      rerender(
-        <>
-          <MobileMonthView {...defaultProps} date="2025-12-01" selectedDate="2025-12-01" />
-        </>
-      );
-      expect(screen.getByRole('button', { name: 'December 1, 2025' })).toHaveAttribute(
-        'tabIndex',
-        '0'
-      );
-      expect(screen.getByRole('button', { name: 'December 6, 2025' })).toHaveAttribute(
-        'tabIndex',
-        '-1'
-      );
     });
   });
 
   describe('keyboard navigation', () => {
-    it('only first day should be in tab order', () => {
-      render(<MobileMonthView {...defaultProps} />);
+    it('only first day should be in tab order when no day is selected', () => {
+      render(<MobileMonthView {...defaultProps} selectedDate={null} />);
 
       expect(screen.getByRole('button', { name: 'November 1, 2025' })).toHaveAttribute(
         'tabIndex',
@@ -844,7 +827,7 @@ describe('@mantine/schedule/MobileMonthView', () => {
         </DirectionProvider>
       );
 
-      screen.getByRole('button', { name: 'November 1, 2025' }).focus();
+      act(() => screen.getByRole('button', { name: 'November 1, 2025' }).focus());
       await userEvent.keyboard('{ArrowLeft}');
       expect(screen.getByRole('button', { name: 'November 2, 2025' })).toHaveFocus();
 
@@ -855,7 +838,7 @@ describe('@mantine/schedule/MobileMonthView', () => {
     it('supports arrow keys to navigate between days', async () => {
       render(<MobileMonthView {...defaultProps} />);
 
-      screen.getByRole('button', { name: 'November 1, 2025' }).focus();
+      act(() => screen.getByRole('button', { name: 'November 1, 2025' }).focus());
       await userEvent.keyboard('{ArrowRight}');
       expect(screen.getByRole('button', { name: 'November 2, 2025' })).toHaveFocus();
 
@@ -873,7 +856,7 @@ describe('@mantine/schedule/MobileMonthView', () => {
       render(<MobileMonthView {...defaultProps} />);
 
       const firstDay = screen.getByRole('button', { name: 'November 1, 2025' });
-      firstDay.focus();
+      act(() => firstDay.focus());
       await userEvent.keyboard('{ArrowUp}');
       expect(firstDay).toHaveFocus();
 
@@ -893,5 +876,299 @@ describe('@mantine/schedule/MobileMonthView', () => {
         '-1'
       );
     });
+  });
+
+  describe('roving tab stop', () => {
+    const getTabStops = (container: HTMLElement) =>
+      Array.from(
+        container.querySelectorAll<HTMLButtonElement>(
+          '.mantine-MobileMonthView-mobileMonthViewDay[tabindex="0"]'
+        )
+      ).map((node) => node.getAttribute('aria-label'));
+
+    it('uses the selected day as the tab stop', () => {
+      const { container } = render(<MobileMonthView {...defaultProps} />);
+      expect(getTabStops(container)).toEqual(['November 5, 2025']);
+    });
+
+    it('uses the first day of the month when the selected day is in another month', () => {
+      const { container } = render(<MobileMonthView {...defaultProps} selectedDate="2025-10-20" />);
+      expect(getTabStops(container)).toEqual(['November 1, 2025']);
+    });
+
+    it('uses the first day of the month when nothing is selected', () => {
+      const { container } = render(<MobileMonthView {...defaultProps} selectedDate={null} />);
+      expect(getTabStops(container)).toEqual(['November 1, 2025']);
+    });
+
+    it('keeps exactly one visible tab stop after a controlled date change', () => {
+      const { container, rerender } = render(
+        <MobileMonthView {...defaultProps} date="2025-12-01" selectedDate={null} />
+      );
+      expect(getTabStops(container)).toEqual(['December 1, 2025']);
+
+      rerender(<MobileMonthView {...defaultProps} date="2025-11-01" selectedDate={null} />);
+      expect(getTabStops(container)).toEqual(['November 1, 2025']);
+    });
+
+    it('makes the day focused with arrow keys the new tab stop', async () => {
+      const { container } = render(<MobileMonthView {...defaultProps} />);
+      act(() => screen.getByRole('button', { name: 'November 5, 2025' }).focus());
+      await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'November 13, 2025' })).toHaveFocus();
+      expect(getTabStops(container)).toEqual(['November 13, 2025']);
+    });
+
+    it('resets the arrow-focused tab stop when the month changes', async () => {
+      const { container, rerender } = render(
+        <MobileMonthView {...defaultProps} selectedDate={null} />
+      );
+      act(() => screen.getByRole('button', { name: 'November 1, 2025' }).focus());
+      await userEvent.keyboard('{ArrowRight}');
+      expect(getTabStops(container)).toEqual(['November 2, 2025']);
+
+      rerender(<MobileMonthView {...defaultProps} date="2025-12-01" selectedDate={null} />);
+      expect(getTabStops(container)).toEqual(['December 1, 2025']);
+
+      rerender(<MobileMonthView {...defaultProps} date="2025-11-01" selectedDate={null} />);
+      expect(getTabStops(container)).toEqual(['November 1, 2025']);
+    });
+
+    it('allows an outside day to be the tab stop when outside days are shown', () => {
+      const { container } = render(
+        <MobileMonthView {...defaultProps} withOutsideDays selectedDate="2025-10-27" />
+      );
+      expect(getTabStops(container)).toEqual(['October 27, 2025']);
+    });
+  });
+
+  it('calls onDateChange with the clicked day', async () => {
+    const spy = jest.fn();
+    render(<MobileMonthView {...defaultProps} withOutsideDays onDateChange={spy} />);
+    await userEvent.click(screen.getByRole('button', { name: 'November 12, 2025' }));
+    expect(spy).toHaveBeenLastCalledWith('2025-11-12');
+
+    await userEvent.click(screen.getByRole('button', { name: 'December 3, 2025' }));
+    expect(spy).toHaveBeenLastCalledWith('2025-12-03');
+  });
+
+  it('hides the week number of a week that has no visible days', () => {
+    render(<MobileMonthView {...defaultProps} date="2026-02-01" />);
+    const weekButtons = screen.getAllByRole('button', { name: /^Week \d+$/ });
+    expect(weekButtons).toHaveLength(5);
+  });
+
+  it('supports weekNumber label override', () => {
+    render(
+      <MobileMonthView
+        {...defaultProps}
+        labels={{ weekNumber: (weekNumber) => `Semaine ${weekNumber}` }}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Semaine 44' })).toBeInTheDocument();
+  });
+
+  describe('outside days events', () => {
+    it('lists events of a selected outside day', async () => {
+      render(
+        <MobileMonthView
+          date="2026-10-01"
+          withOutsideDays
+          events={[
+            {
+              id: 'n',
+              title: 'Outside event',
+              start: '2026-11-01 10:00:00',
+              end: '2026-11-01 11:00:00',
+              color: 'blue',
+            },
+          ]}
+        />
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'November 1, 2026' }));
+      expect(screen.getByText('Outside event')).toBeInTheDocument();
+    });
+
+    it('uses firstDayOfWeek to find the displayed outside days', async () => {
+      render(
+        <MobileMonthView
+          date="2026-10-01"
+          firstDayOfWeek={0}
+          withOutsideDays
+          events={[
+            {
+              id: 's',
+              title: 'Sunday event',
+              start: '2026-09-27 10:00:00',
+              end: '2026-09-27 11:00:00',
+              color: 'blue',
+            },
+          ]}
+        />
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'September 27, 2026' }));
+      expect(screen.getByText('Sunday event')).toBeInTheDocument();
+    });
+
+    it('expands recurring events on outside days', async () => {
+      render(
+        <MobileMonthView
+          date="2026-10-01"
+          withOutsideDays
+          events={[
+            {
+              id: 'r',
+              title: 'Recurring event',
+              start: '2026-10-30 10:00:00',
+              end: '2026-10-30 11:00:00',
+              color: 'blue',
+              recurrence: { rrule: 'FREQ=DAILY;COUNT=5' },
+            },
+          ]}
+        />
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'November 2, 2026' }));
+      expect(screen.getByText('Recurring event')).toBeInTheDocument();
+    });
+  });
+});
+
+describe('@mantine/schedule/MobileMonthView disabled days and month changes', () => {
+  const getTabStops = (container: HTMLElement) =>
+    Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        '.mantine-MobileMonthView-mobileMonthViewDay[tabindex="0"]'
+      )
+    ).map((node) => node.getAttribute('aria-label'));
+
+  const disableWeekends = (date: string) => ({ disabled: [0, 6].includes(dayjs(date).day()) });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('does not use a disabled today as the tab stop', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2025-11-01T12:00:00'));
+    const { container } = render(
+      <MobileMonthView date="2025-11-01" getDayProps={disableWeekends} />
+    );
+    expect(getTabStops(container)).toEqual(['November 3, 2025']);
+  });
+
+  it('does not use a disabled selected day as the tab stop', () => {
+    const { container } = render(
+      <MobileMonthView date="2025-11-01" selectedDate="2025-11-08" getDayProps={disableWeekends} />
+    );
+    expect(getTabStops(container)).toEqual(['November 3, 2025']);
+  });
+
+  it('renders no tab stop when every visible day is disabled', () => {
+    const { container } = render(
+      <MobileMonthView date="2025-11-01" getDayProps={() => ({ disabled: true })} />
+    );
+    expect(getTabStops(container)).toEqual([]);
+  });
+
+  function ControlledMonth({ withOutsideDays = true }: { withOutsideDays?: boolean }) {
+    const [date, setDate] = React.useState('2025-10-01');
+    return (
+      <MobileMonthView
+        date={date}
+        onDateChange={(value) => setDate(dayjs(value).startOf('month').format('YYYY-MM-DD'))}
+        withOutsideDays={withOutsideDays}
+        selectedDate={null}
+      />
+    );
+  }
+
+  it('keeps focus on an outside day selected with a click after the month changes', async () => {
+    render(<ControlledMonth />);
+    await userEvent.click(screen.getByRole('button', { name: 'November 1, 2025' }));
+    expect(screen.getByText('November 2025')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'November 1, 2025' })).toHaveFocus();
+  });
+
+  it('keeps focus on an outside day selected with Enter after the month changes', async () => {
+    render(<ControlledMonth />);
+    act(() => screen.getByRole('button', { name: 'October 31, 2025' }).focus());
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    expect(screen.getByText('November 2025')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'November 1, 2025' })).toHaveFocus();
+  });
+
+  it('does not move focus back to a day selected in the current month on a later render', async () => {
+    let rerender = () => {};
+    function Wrapper() {
+      const [tick, setTick] = React.useState(0);
+      rerender = () => setTick(tick + 1);
+      return <ControlledMonth key="month" />;
+    }
+
+    render(<Wrapper />);
+    const day = screen.getByRole('button', { name: 'October 15, 2025' });
+    await userEvent.click(day);
+    await userEvent.click(day);
+    day.blur();
+    expect(document.body).toHaveFocus();
+    act(() => rerender());
+    expect(document.body).toHaveFocus();
+  });
+
+  it('lists events of a selected day that is outside the displayed weeks', () => {
+    render(
+      <MobileMonthView
+        date="2025-11-01"
+        selectedDate="2025-10-15"
+        events={[
+          {
+            id: 'o',
+            title: 'October event',
+            start: '2025-10-15 10:00:00',
+            end: '2025-10-15 11:00:00',
+            color: 'blue',
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('October event')).toBeInTheDocument();
+  });
+
+  it('lists recurring events of a selected day that is outside the displayed weeks', () => {
+    render(
+      <MobileMonthView
+        date="2025-11-01"
+        selectedDate="2025-10-15"
+        events={[
+          {
+            id: 'r',
+            title: 'Weekly event',
+            start: '2025-09-03 10:00:00',
+            end: '2025-09-03 11:00:00',
+            color: 'blue',
+            recurrence: { rrule: 'FREQ=WEEKLY;COUNT=20' },
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('Weekly event')).toBeInTheDocument();
+  });
+});
+
+describe('@mantine/schedule/MobileMonthView RTL arrow keys', () => {
+  it('mirrors ArrowLeft and ArrowRight', async () => {
+    render(
+      <DirectionProvider initialDirection="rtl">
+        <MobileMonthView {...defaultProps} />
+      </DirectionProvider>
+    );
+
+    act(() => screen.getByRole('button', { name: 'November 12, 2025' }).focus());
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'November 13, 2025' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'November 11, 2025' })).toHaveFocus();
   });
 });

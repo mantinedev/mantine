@@ -15,30 +15,29 @@ export function defaultOptionsFilter({
 }: FilterOptionsInput): ComboboxParsedItem<Primitive>[] {
   const parsedSearch = search.trim().toLowerCase();
   const result: ComboboxParsedItem<Primitive>[] = [];
+  let optionsCount = 0;
 
   for (let i = 0; i < options.length; i += 1) {
     const item = options[i];
 
-    if (result.length === limit) {
+    if (optionsCount >= limit) {
       return result;
     }
 
     if (isOptionsGroup(item)) {
-      const filteredItems = defaultOptionsFilter({
+      const items = defaultOptionsFilter({
         options: item.items,
         search,
-        limit: limit - result.length,
+        limit: limit - optionsCount,
       }) as ComboboxItem[];
 
-      if (filteredItems.length > 0) {
-        result.push({ group: item.group, items: filteredItems });
+      optionsCount += items.length;
+      if (items.length > 0) {
+        result.push({ group: item.group, items });
       }
-    }
-
-    if (!isOptionsGroup(item)) {
-      if (item.label.toLowerCase().includes(parsedSearch)) {
-        result.push(item);
-      }
+    } else if (item.label.toLowerCase().includes(parsedSearch)) {
+      optionsCount += 1;
+      result.push(item);
     }
   }
 

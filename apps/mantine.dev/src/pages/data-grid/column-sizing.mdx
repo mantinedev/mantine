@@ -1,0 +1,100 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridColumnSizing);
+
+## Basic column resizing
+
+Pass `withColumnResizing` to `useDataGrid` to let users resize columns by dragging
+column boundaries. Set the initial column width with the `size` property of a column definition:
+
+<Demo data={DataGridDemos.columnResizing} />
+
+## Resize handles
+
+Set `withLastColumnResizing` on `DataGrid` to add a resize handle to the last column.
+Double-click a handle to fit the column width to its content.
+To resize columns from your code, pass the table and grid element to `autosizeColumns`:
+
+<Demo data={DataGridDemos.resizeHandles} />
+
+## Resize mode
+
+By default, a guide follows the handle and the column resizes on release. Set `columnResizeMode="onChange"` to resize as you drag. Prefer the default for large grids:
+
+<Demo data={DataGridDemos.columnResizeMode} />
+
+## Column size constraints
+
+Use `minSize` and `maxSize` in column definitions to limit the width of a resized column:
+
+<Demo data={DataGridDemos.columnSizingMinMax} />
+
+## Controlled column sizing
+
+Pass `columnSizing` and `onColumnSizingChange` to `useDataGrid` for controlled column sizing state:
+
+<Demo data={DataGridDemos.columnSizingControlled} />
+
+## Disable resizing per column
+
+Utility columns and actions columns cannot be resized by the user. Their width depends on
+the grid `size`, use `columnSizing` to override it.
+Set `enableResizing: false` on a column definition to remove its resize handle:
+
+<Demo data={DataGridDemos.disableColumnResizing} />
+
+## Column size defaults
+
+TanStack Table uses these defaults when `size`, `minSize` or `maxSize` are not set:
+
+<DataTable
+  head={['Property', 'Default']}
+  data={[
+    [<code>size</code>, <code>150</code>],
+    [<code>minSize</code>, <code>20</code>],
+    [<code>maxSize</code>, <code>Number.MAX_SAFE_INTEGER</code>],
+  ]}
+/>
+
+Override them with `tableOptions.defaultColumn`:
+
+```tsx
+const store = useDataGrid({
+  data,
+  columns,
+  withColumnResizing: true,
+  tableOptions: {
+    defaultColumn: { size: 200, minSize: 50, maxSize: 500 },
+  },
+});
+```
+
+## Table layout
+
+By default, columns use their configured width and the last column fills the remaining space.
+Set `tableLayout="auto"` to let the browser distribute column widths based on content.
+Use `textOverflow="wrap"` to wrap text that does not fit:
+
+<Demo data={DataGridDemos.tableLayout} />
+
+## Header groups
+
+Resizing a group changes its columns proportionally. Double-click the group handle to fit each column to its content:
+
+<Demo data={DataGridDemos.resizeHeaderGroup} />
+
+## RTL support
+
+Column resizing follows the nearest [DirectionProvider](/styles/rtl).
+Set `columnResizeDirection` on `useDataGrid` only to override that direction:
+
+```tsx
+const store = useDataGrid({
+  data,
+  columns,
+  withColumnResizing: true,
+  columnResizeDirection: 'rtl',
+});
+```

@@ -6,7 +6,7 @@
   overflow: hidden;
 
   &:where([data-autosize]) .content {
-    min-width: min-content;
+    min-width: var(--scrollarea-content-min-width, min-content);
   }
 }
 
@@ -116,17 +116,15 @@
   flex-direction: row;
 
   @mixin hover {
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-0);
+    background-color: var(--mantine-color-surface-sunken);
 
+    @mixin where-light {
       & > .thumb {
         background-color: rgba(0, 0, 0, 0.5);
       }
     }
 
     @mixin where-dark {
-      background-color: var(--mantine-color-dark-8);
-
       & > .thumb {
         background-color: rgba(255, 255, 255, 0.5);
       }
@@ -228,13 +226,7 @@
     right: 0;
   }
 
-  @mixin where-light {
-    background-color: var(--mantine-color-gray-0);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-8);
-  }
+  background-color: var(--mantine-color-surface-sunken);
 
   &:where([data-hovered]) {
     opacity: 1;
@@ -247,4 +239,8 @@
 
 .content {
   min-width: 100%;
+
+  :where([data-scroll-fade='x'], [data-scroll-fade='xy']) > & {
+    min-width: min-content;
+  }
 }

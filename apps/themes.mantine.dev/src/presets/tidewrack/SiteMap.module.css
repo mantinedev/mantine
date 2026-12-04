@@ -1,0 +1,118 @@
+.section {
+  padding: var(--mantine-spacing-2xl) var(--tw-gutter) var(--mantine-spacing-3xl);
+  border-top: 1px solid var(--mantine-color-border);
+}
+
+.sub {
+  max-width: 40em;
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+  margin-top: var(--mantine-spacing-lg);
+
+  @container preset (max-width: 980px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mapBox {
+  padding: var(--mantine-spacing-xs);
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+
+  & text {
+    font-family: var(--mantine-font-family);
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--mantine-color-bright);
+  }
+
+  & .small {
+    font-size: 11px;
+    font-weight: 500;
+    fill: var(--mantine-color-text);
+  }
+
+  & .label {
+    fill: var(--mantine-color-bright);
+  }
+
+  & .number {
+    font-family: var(--tw-font-display);
+    font-size: 19px;
+    font-weight: 900;
+    fill: var(--tw-peach-ink);
+  }
+}
+
+.marker {
+  cursor: pointer;
+  outline: none;
+}
+
+.ring {
+  fill: var(--tw-peach);
+  stroke: var(--mantine-color-body);
+  stroke-width: 3;
+
+  .marker:focus-visible &,
+  .marker[data-on] & {
+    stroke: var(--tw-peach);
+    stroke-width: 4;
+  }
+}
+
+.walks {
+  padding: calc(var(--mantine-spacing-sm) * 1.5);
+}
+
+.minutes {
+  text-align: right;
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.sunset {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin: calc(var(--mantine-spacing-sm) * 1.5) 0 0;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-lg);
+  color: #fff;
+
+  & img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  & figcaption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: var(--mantine-spacing-sm);
+    font-size: var(--mantine-font-size-sm);
+    background: linear-gradient(180deg, transparent, rgba(14, 11, 42, 0.85));
+  }
+
+  & b {
+    display: block;
+    font-family: var(--tw-font-display);
+    font-size: calc(var(--mantine-h3-font-size) * 1.182);
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+}

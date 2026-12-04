@@ -5,19 +5,15 @@ import type {
   DatePickerFactory,
   DatePickerInputFactory,
   DateTimePickerFactory,
-  DecadeLevelGroupFactory,
   InlineDateTimePickerFactory,
   MonthFactory,
-  MonthLevelGroupFactory,
   MonthPickerFactory,
   MonthPickerInputFactory,
-  QuarterLevelGroupFactory,
   QuarterPickerFactory,
   QuarterPickerInputFactory,
   TimeInputFactory,
   WeekPickerFactory,
   WeekPickerInputFactory,
-  YearLevelGroupFactory,
   YearPickerFactory,
   YearPickerInputFactory,
 } from '@mantine/dates';
@@ -111,61 +107,34 @@ export const CalendarHeaderStylesApi: StylesApiData<CalendarHeaderFactory> = {
   ],
 };
 
-export const DecadeLevelGroupStylesApi: StylesApiData<DecadeLevelGroupFactory> = {
-  selectors: {
-    ...CalendarHeaderStylesApi.selectors,
-    levelsGroup: 'Group of decades levels',
-    yearsList: 'Years list table element',
-    yearsListRow: 'Years list row element',
-    yearsListCell: 'Years list cell element',
-    yearsListControl: 'Button used to pick months and years',
-  },
-
-  vars: {},
+const yearsListSelectors = {
+  yearsList: 'Years list table element',
+  yearsListRow: 'Years list row element',
+  yearsListCell: 'Years list cell element',
+  yearsListControl: 'Button used to pick months and years',
 };
 
-export const YearLevelGroupStylesApi: StylesApiData<YearLevelGroupFactory> = {
-  selectors: {
-    ...CalendarHeaderStylesApi.selectors,
-    levelsGroup: 'Group of years levels',
-    monthsList: 'Months list table element',
-    monthsListRow: 'Months list row element',
-    monthsListCell: 'Months list cell element',
-    monthsListControl: 'Button used to pick months and years',
-  },
-
-  vars: {},
+const monthsListSelectors = {
+  monthsList: 'Months list table element',
+  monthsListRow: 'Months list row element',
+  monthsListCell: 'Months list cell element',
+  monthsListControl: 'Button used to pick months and years',
 };
 
-export const QuarterLevelGroupStylesApi: StylesApiData<QuarterLevelGroupFactory> = {
-  selectors: {
-    ...CalendarHeaderStylesApi.selectors,
-    levelsGroup: 'Group of quarter levels',
-    quartersList: 'Quarters list table element',
-    quartersListRow: 'Quarters list row element',
-    quartersListCell: 'Quarters list cell element',
-    quartersListControl: 'Button used to pick quarters',
-  },
-
-  vars: {},
-};
-
-export const MonthLevelGroupStylesApi: StylesApiData<MonthLevelGroupFactory> = {
-  selectors: {
-    ...CalendarHeaderStylesApi.selectors,
-    levelsGroup: 'Group of months levels',
-    ...MonthStylesApi.selectors,
-  },
-
-  vars: {},
+const quartersListSelectors = {
+  quartersList: 'Quarters list table element',
+  quartersListRow: 'Quarters list row element',
+  quartersListCell: 'Quarters list cell element',
+  quartersListControl: 'Button used to pick quarters',
 };
 
 export const CalendarStylesApi: StylesApiData<CalendarFactory> = {
   selectors: {
     ...CalendarHeaderStylesApi.selectors,
-    ...DecadeLevelGroupStylesApi.selectors,
-    ...YearLevelGroupStylesApi.selectors,
-    ...MonthLevelGroupStylesApi.selectors,
+    levelsGroup: 'Group of levels',
+    ...yearsListSelectors,
+    ...monthsListSelectors,
+    ...MonthStylesApi.selectors,
   },
 
   vars: {},
@@ -176,7 +145,8 @@ export const CalendarStylesApi: StylesApiData<CalendarFactory> = {
 export const YearPickerStylesApi: StylesApiData<YearPickerFactory> = {
   selectors: {
     ...CalendarHeaderStylesApi.selectors,
-    ...DecadeLevelGroupStylesApi.selectors,
+    levelsGroup: 'Group of decades levels',
+    ...yearsListSelectors,
     yearPickerRoot: 'Year picker root element, contains calendar and presets',
     presetsList: 'Presets wrapper element',
     presetButton: 'Preset button',
@@ -194,8 +164,9 @@ export const YearPickerStylesApi: StylesApiData<YearPickerFactory> = {
 export const MonthPickerStylesApi: StylesApiData<MonthPickerFactory> = {
   selectors: {
     ...CalendarHeaderStylesApi.selectors,
-    ...DecadeLevelGroupStylesApi.selectors,
-    ...YearLevelGroupStylesApi.selectors,
+    levelsGroup: 'Group of levels',
+    ...yearsListSelectors,
+    ...monthsListSelectors,
     monthPickerRoot: 'Month picker root element, contains calendar and presets',
     presetsList: 'Presets wrapper element',
     presetButton: 'Preset button',
@@ -213,8 +184,9 @@ export const MonthPickerStylesApi: StylesApiData<MonthPickerFactory> = {
 export const QuarterPickerStylesApi: StylesApiData<QuarterPickerFactory> = {
   selectors: {
     ...CalendarHeaderStylesApi.selectors,
-    ...DecadeLevelGroupStylesApi.selectors,
-    ...QuarterLevelGroupStylesApi.selectors,
+    levelsGroup: 'Group of levels',
+    ...yearsListSelectors,
+    ...quartersListSelectors,
     quarterPickerRoot: 'Quarter picker root element, contains calendar and presets',
     presetsList: 'Presets wrapper element',
     presetButton: 'Preset button',
@@ -231,10 +203,7 @@ export const QuarterPickerStylesApi: StylesApiData<QuarterPickerFactory> = {
 
 export const DatePickerStylesApi: StylesApiData<DatePickerFactory> = {
   selectors: {
-    ...CalendarHeaderStylesApi.selectors,
-    ...DecadeLevelGroupStylesApi.selectors,
-    ...YearLevelGroupStylesApi.selectors,
-    ...MonthLevelGroupStylesApi.selectors,
+    ...CalendarStylesApi.selectors,
     datePickerRoot: 'Date picker root element, contains calendar and presets',
     presetsList: 'Presets wrapper element',
     presetButton: 'Preset button',
@@ -251,10 +220,7 @@ export const DatePickerStylesApi: StylesApiData<DatePickerFactory> = {
 
 export const WeekPickerStylesApi: StylesApiData<WeekPickerFactory> = {
   selectors: {
-    ...CalendarHeaderStylesApi.selectors,
-    ...DecadeLevelGroupStylesApi.selectors,
-    ...YearLevelGroupStylesApi.selectors,
-    ...MonthLevelGroupStylesApi.selectors,
+    ...CalendarStylesApi.selectors,
     weekPickerRoot: 'Week picker root element, contains calendar and presets',
     presetsList: 'Presets wrapper element',
     presetButton: 'Preset button',
@@ -288,6 +254,10 @@ export const YearPickerInputStylesApi: StylesApiData<YearPickerInputFactory> = {
     ...InputBaseStylesApi.selectors,
     ...YearPickerStylesApi.selectors,
     placeholder: 'Placeholder element',
+    submitButton: 'Submit button, displayed in modal and drawer dropdown types',
+    pillsList: 'List of pills, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    pill: 'Pill of a selected date, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    inputField: 'Focusable field inside the pills list, displayed with `valueDisplay="pills"`',
   },
 
   vars: {},
@@ -300,6 +270,10 @@ export const MonthPickerInputStylesApi: StylesApiData<MonthPickerInputFactory> =
     ...InputBaseStylesApi.selectors,
     ...MonthPickerStylesApi.selectors,
     placeholder: 'Placeholder element',
+    submitButton: 'Submit button, displayed in modal and drawer dropdown types',
+    pillsList: 'List of pills, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    pill: 'Pill of a selected date, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    inputField: 'Focusable field inside the pills list, displayed with `valueDisplay="pills"`',
   },
 
   vars: {},
@@ -312,6 +286,10 @@ export const QuarterPickerInputStylesApi: StylesApiData<QuarterPickerInputFactor
     ...InputBaseStylesApi.selectors,
     ...QuarterPickerStylesApi.selectors,
     placeholder: 'Placeholder element',
+    submitButton: 'Submit button, displayed in modal and drawer dropdown types',
+    pillsList: 'List of pills, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    pill: 'Pill of a selected date, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    inputField: 'Focusable field inside the pills list, displayed with `valueDisplay="pills"`',
   },
 
   vars: {},
@@ -324,6 +302,10 @@ export const DatePickerInputStylesApi: StylesApiData<DatePickerInputFactory> = {
     ...InputBaseStylesApi.selectors,
     ...DatePickerStylesApi.selectors,
     placeholder: 'Placeholder element',
+    submitButton: 'Submit button, displayed in modal and drawer dropdown types',
+    pillsList: 'List of pills, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    pill: 'Pill of a selected date, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    inputField: 'Focusable field inside the pills list, displayed with `valueDisplay="pills"`',
   },
 
   vars: {},
@@ -336,6 +318,10 @@ export const WeekPickerInputStylesApi: StylesApiData<WeekPickerInputFactory> = {
     ...InputBaseStylesApi.selectors,
     ...WeekPickerStylesApi.selectors,
     placeholder: 'Placeholder element',
+    submitButton: 'Submit button, displayed in modal and drawer dropdown types',
+    pillsList: 'List of pills, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    pill: 'Pill of a selected date, displayed with `type="multiple"` and `valueDisplay="pills"`',
+    inputField: 'Focusable field inside the pills list, displayed with `valueDisplay="pills"`',
   },
 
   vars: {},
@@ -346,10 +332,7 @@ export const WeekPickerInputStylesApi: StylesApiData<WeekPickerInputFactory> = {
 export const DateInputStylesApi: StylesApiData<DateInputFactory> = {
   selectors: {
     ...InputBaseStylesApi.selectors,
-    ...CalendarHeaderStylesApi.selectors,
-    ...DecadeLevelGroupStylesApi.selectors,
-    ...YearLevelGroupStylesApi.selectors,
-    ...MonthLevelGroupStylesApi.selectors,
+    ...CalendarStylesApi.selectors,
     presetsRoot: 'Root element, contains calendar and presets',
     presetsList: 'Presets wrapper element',
     presetButton: 'Preset button',
@@ -365,6 +348,7 @@ export const DateTimePickerStylesApi: StylesApiData<DateTimePickerFactory> = {
     ...InputBaseStylesApi.selectors,
     ...DatePickerStylesApi.selectors,
     placeholder: 'Placeholder element',
+    content: 'Wrapper around the calendar and time inputs, placed next to the presets list',
     timeWrapper: 'Wrapper around time input and submit button',
     timeInput: 'TimeInput',
     submitButton: 'Submit button',
@@ -382,6 +366,7 @@ export const InlineDateTimePickerStylesApi: StylesApiData<InlineDateTimePickerFa
   selectors: {
     root: 'Root element',
     ...DatePickerStylesApi.selectors,
+    content: 'Wrapper around the calendar and time inputs, placed next to the presets list',
     timeWrapper: 'Wrapper around time input and submit button',
     timeInput: 'TimeInput',
     submitButton: 'Submit button',

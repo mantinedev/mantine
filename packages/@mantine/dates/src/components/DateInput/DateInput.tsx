@@ -1,39 +1,66 @@
 import dayjs from 'dayjs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   __BaseInputProps,
   __InputStylesNames,
-  Box,
   BoxProps,
   ClearSectionMode,
   ElementProps,
   factory,
   Factory,
-  getFontSize,
   Input,
   InputVariant,
   MantineSize,
   Popover,
   PopoverProps,
   StylesApiProps,
+  useController,
   useInputProps,
   useStyles,
 } from '@mantine/core';
-import { useClickOutside, useDidUpdate } from '@mantine/hooks';
+import { useDidUpdate, useFormField } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
 import { CalendarLevel, DateStringValue, DateValue } from '../../types';
-import { Calendar, CalendarBaseProps, CalendarStylesNames, pickCalendarProps } from '../Calendar';
+import { toDateString, toDateTimeString } from '../../utils';
+import {
+  Calendar,
+  CalendarBaseProps,
+  CalendarStylesNames,
+  DecadeLevelSettings,
+  MonthLevelSettings,
+  pickCalendarProps,
+  YearLevelSettings,
+} from '../Calendar';
+import { clampLevel } from '../Calendar/clamp-level/clamp-level';
+import { getPresetsClasses, Presets } from '../Calendar/Presets/Presets';
 import { DatePickerPreset } from '../DatePicker';
 import { useDatesContext } from '../DatesProvider';
-import { DecadeLevelSettings } from '../DecadeLevel';
 import { HiddenDatesInput } from '../HiddenDatesInput';
 import { isSameMonth } from '../Month';
-import { MonthLevelSettings } from '../MonthLevel';
-import { PresetsList } from '../PresetsList';
-import { YearLevelSettings } from '../YearLevel';
+import {
+  DatesDropdownContextValue,
+  DatesDropdownProvider,
+} from '../PickerInputBase/DatesDropdown.context';
+import { getDatesPopoverMiddlewares } from '../PickerInputBase/get-dates-popover-middlewares/get-dates-popover-middlewares';
+import {
+  PickerInputController,
+  PickerInputControllerOptions,
+} from '../PickerInputBase/use-picker-input-controller/use-picker-input-controller';
 import { dateStringParser } from './date-string-parser/date-string-parser';
 import { isDateValid } from './is-date-valid/is-date-valid';
-import classes from './DateInput.module.css';
+import { useDateInput } from './use-date-input/use-date-input';
+import moduleClasses from './DateInput.module.css';
+
+const classes = {
+  ...getPresetsClasses('presetsRoot'),
+  dropdown: moduleClasses.dropdown,
+  dropdownContent: moduleClasses.dropdownContent,
+};
+const DROPDOWN_CONTEXT: DatesDropdownContextValue = {
+  preventFocus: true,
+  stopPropagation: false,
+  layout: 'default',
+};
 
 export type DateInputStylesNames =
   | __InputStylesNames
@@ -52,56 +79,59 @@ export interface DateInputProps
     MonthLevelSettings,
     StylesApiProps<DateInputFactory>,
     ElementProps<'input', 'size' | 'value' | 'defaultValue' | 'onChange'> {
-  /** A function to parse user input and convert it to date string value */
+  /** A function to parse user input and convert it to date string value @category behavior */
   dateParser?: (value: string) => DateStringValue | Date | null;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: DateValue | Date;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: DateValue | Date;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: DateStringValue | null) => void;
 
   /** Props passed down to the `Popover` component */
   popoverProps?: Partial<Omit<PopoverProps, 'children'>>;
 
-  /** If set, clear button is displayed in the `rightSection` when the component has value. Ignored if `rightSection` prop is set. @default false */
+  /** If set, clear button is displayed in the `rightSection` when the component has value. Ignored if `rightSection` prop is set. @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
   /** Props passed down to the clear button */
   clearButtonProps?: React.ComponentProps<'button'>;
 
-  /** `dayjs` format to display input value, or a function that receives the value as a `YYYY-MM-DD` string and returns the formatted value. A function cannot be used to parse user input – set `dateParser` prop to support formats other than `YYYY-MM-DD`. @default "MMMM D, YYYY" */
+  /** `dayjs` format to display input value, or a function that receives the value as a `YYYY-MM-DD` string and returns the formatted value. A function cannot be used to parse user input – set `dateParser` prop to support formats other than `YYYY-MM-DD`. @default "MMMM D, YYYY" @category appearance */
   valueFormat?: string | ((date: DateStringValue) => string);
 
-  /** If set to `true`, the time part of the value is preserved. Set this to `true` when `valueFormat` includes time (e.g. `"YYYY-MM-DD HH:mm"`). @default false */
+  /** If set to `true`, the time part of the value is preserved. Set this to `true` when `valueFormat` includes time (e.g. `"YYYY-MM-DD HH:mm"`). @default false @category state */
   withTime?: boolean;
 
-  /** If set to `false`, invalid user input is preserved and is not corrected on blur */
+  /** If set to `false`, invalid user input is preserved and is not corrected on blur @category behavior */
   fixOnBlur?: boolean;
 
-  /** If set, the value can be deselected by deleting everything from the input or by clicking the selected date in the dropdown. By default, `true` if `clearable` prop is set, `false` otherwise. */
+  /** If set, the value can be deselected by deleting everything from the input or by clicking the selected date in the dropdown. By default, `true` if `clearable` prop is set, `false` otherwise. @category behavior */
   allowDeselect?: boolean;
 
-  /** Max level that user can go up to @default 'decade' */
+  /** Max level that user can go up to @default 'decade' @category behavior */
   maxLevel?: CalendarLevel;
 
-  /** Initial displayed level (uncontrolled) */
+  /** Initial displayed level (uncontrolled) @category state */
   defaultLevel?: CalendarLevel;
 
-  /** Current displayed level (controlled) */
+  /** Current displayed level (controlled) @category state */
   level?: CalendarLevel;
 
-  /** Called when the level changes */
+  /** Called when the level changes @category state */
   onLevelChange?: (level: CalendarLevel) => void;
 
-  /** Predefined values to pick from */
+  /** Predefined values to pick from @category appearance */
   presets?: DatePickerPreset<'default'>[];
+
+  /** Controller returned by the `useDateInput` hook. When provided, the dropdown opened state and the displayed date and level are owned by the controller and `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel` and `onLevelChange` props are ignored @category state */
+  controller?: PickerInputController;
 }
 
 export type DateInputFactory = Factory<{
@@ -156,6 +186,7 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     getYearControlProps,
     disabled,
     presets,
+    controller: controllerProp,
     ...rest
   } = props;
 
@@ -169,9 +200,6 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     attributes: wrapperProps.attributes,
   });
 
-  const _wrapperRef = useRef<HTMLDivElement>(null);
-  const _dropdownRef = useRef<HTMLDivElement>(null);
-  const [dropdownOpened, setDropdownOpened] = useState(false);
   const { calendarProps, others } = pickCalendarProps(rest);
   const ctx = useDatesContext();
   const defaultDateParser = (val: string): DateStringValue | null => {
@@ -188,7 +216,7 @@ export const DateInput = factory<DateInputFactory>((_props) => {
   const _dateParser = dateParser || defaultDateParser;
   const _allowDeselect = allowDeselect !== undefined ? allowDeselect : clearable;
 
-  const formatValue = (val: DateStringValue) => {
+  const formatValue = (val: DateStringValue | null | undefined) => {
     if (!val) {
       return '';
     }
@@ -206,29 +234,55 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     withTime,
   });
 
-  const [_date, setDate] = useUncontrolledDates({
-    type: 'default',
-    value: date,
-    defaultValue: defaultValue || defaultDate,
-    onChange: onDateChange as any,
+  const controller = useController(useDateInput, controllerProp, {
+    date,
+    defaultDate: defaultValue || defaultDate,
+    onDateChange,
+    level: calendarProps.level
+      ? clampLevel(calendarProps.level, calendarProps.minLevel, calendarProps.maxLevel)
+      : undefined,
+    defaultLevel: clampLevel(
+      calendarProps.defaultLevel,
+      calendarProps.minLevel,
+      calendarProps.maxLevel
+    ),
+    onLevelChange: calendarProps.onLevelChange,
   });
 
+  const cannotOpen = !!(readOnly || disabled);
+
+  controller.registerPickerInput({
+    valueDate: (controllerProp && _value && toDateString(_value)) || null,
+    fallbackDate: null,
+    disabled: cannotOpen,
+  });
+
+  const controlledValue = controlled ? _value : undefined;
+
   useEffect(() => {
-    if (controlled && value !== null) {
-      setDate(value);
+    if (controlledValue != null && toDateString(controlledValue) !== controller.getDate()) {
+      controller.setDate(controlledValue);
     }
-  }, [controlled, value]);
+  }, [controlledValue, controller.setDate]);
 
   const [inputValue, setInputValue] = useState(formatValue(_value));
 
-  useEffect(() => {
+  useFormField<DateValue | undefined>(onChange, {
+    subscribe: false,
+    onExternalWrite: (external) => {
+      const dateValue = external === undefined ? defaultValue : external;
+      setInputValue(formatValue(withTime ? toDateTimeString(dateValue) : toDateString(dateValue)));
+    },
+  });
+
+  useDidUpdate(() => {
     setInputValue(formatValue(_value));
   }, [ctx.getLocale(locale)]);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const val = event.currentTarget.value;
     setInputValue(val);
-    setDropdownOpened(true);
+    controller.openDropdown();
 
     if (val.trim() === '' && (allowDeselect || clearable)) {
       setValue(null);
@@ -236,56 +290,63 @@ export const DateInput = factory<DateInputFactory>((_props) => {
       const dateValue = _dateParser(val);
       if (dateValue && isDateValid({ date: dateValue, minDate, maxDate })) {
         setValue(dateValue);
-        setDate(dateValue);
+        controller.setDate(dateValue);
       }
     }
   };
 
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     onBlur?.(event);
-    setDropdownOpened(false);
+    controller.closeDropdown();
     fixOnBlur && setInputValue(formatValue(_value));
   };
 
   const handleInputFocus = (event: React.FocusEvent<HTMLInputElement>) => {
     onFocus?.(event);
-    setDropdownOpened(true);
+    controller.openDropdown();
   };
 
   const handleInputClick = (event: React.MouseEvent<HTMLInputElement>) => {
     onClick?.(event);
-    setDropdownOpened(true);
+    controller.openDropdown();
   };
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      setDropdownOpened(false);
+    if (
+      event.key === 'Escape' &&
+      controller.dropdownOpened &&
+      popoverProps?.closeOnEscape !== false
+    ) {
+      controller.closeDropdown();
     }
     onKeyDown?.(event);
   };
 
-  const _getDayProps = (day: DateStringValue) => ({
-    ...getDayProps?.(day),
-    selected: dayjs(_value).isSame(day, 'day'),
-    onClick: (event: any) => {
-      getDayProps?.(day).onClick?.(event);
+  const _getDayProps = (day: DateStringValue) => {
+    const dayProps = getDayProps?.(day);
+    return {
+      ...dayProps,
+      selected: dayjs(_value).isSame(day, 'day'),
+      onClick: (event: any) => {
+        dayProps?.onClick?.(event);
 
-      const val = _allowDeselect ? (dayjs(_value).isSame(day, 'day') ? null : day) : day;
-      setValue(val);
-      !controlled && val && setInputValue(formatValue(val));
-      setDropdownOpened(false);
-    },
-  });
+        const val = _allowDeselect ? (dayjs(_value).isSame(day, 'day') ? null : day) : day;
+        setValue(val);
+        !controlled && val && setInputValue(formatValue(val));
+        controller.closeDropdown();
+      },
+    };
+  };
 
   const handlePresetSelect = (val: DateStringValue | null) => {
     setValue(val);
     if (val) {
-      setDate(val);
+      controller.setDate(val);
     }
     if (!controlled) {
       setInputValue(val ? formatValue(val) : '');
     }
-    setDropdownOpened(false);
+    controller.closeDropdown();
   };
 
   const clearButton = (
@@ -293,7 +354,7 @@ export const DateInput = factory<DateInputFactory>((_props) => {
       onClick={() => {
         setValue(null);
         !controlled && setInputValue('');
-        setDropdownOpened(false);
+        controller.closeDropdown();
       }}
       unstyled={unstyled}
       {...clearButtonProps}
@@ -303,13 +364,8 @@ export const DateInput = factory<DateInputFactory>((_props) => {
   const _clearable = clearable && !!_value && !readOnly && !disabled;
 
   useDidUpdate(() => {
-    _value !== undefined && !dropdownOpened && setInputValue(formatValue(_value));
+    _value !== undefined && !controller.dropdownOpened && setInputValue(formatValue(_value));
   }, [_value]);
-
-  useClickOutside(() => setDropdownOpened(false), undefined, [
-    _wrapperRef.current,
-    _dropdownRef.current,
-  ]);
 
   const calendar = (
     <Calendar
@@ -318,14 +374,12 @@ export const DateInput = factory<DateInputFactory>((_props) => {
       classNames={classNames}
       styles={styles}
       unstyled={unstyled}
-      __preventFocus
       minDate={minDate}
       maxDate={maxDate}
       locale={locale}
       getDayProps={_getDayProps}
       size={inputProps.size as MantineSize}
-      date={_date}
-      onDateChange={setDate}
+      controller={controller}
       getMonthControlProps={(date) => ({
         selected: typeof _value === 'string' ? isSameMonth(date, _value) : false,
         ...getMonthControlProps?.(date),
@@ -340,15 +394,22 @@ export const DateInput = factory<DateInputFactory>((_props) => {
 
   return (
     <>
-      <Input.Wrapper {...wrapperProps} __staticSelector="DateInput" ref={_wrapperRef}>
+      <Input.Wrapper {...wrapperProps} __staticSelector="DateInput">
         <Popover
-          opened={dropdownOpened}
+          opened={controller.dropdownOpened && !cannotOpen}
           trapFocus={false}
           position="bottom-start"
-          disabled={readOnly || disabled}
+          disabled={cannotOpen}
           withRoles={false}
           unstyled={unstyled}
           {...popoverProps}
+          onChange={(opened) => {
+            if (!opened) {
+              controller.closeDropdown();
+            }
+            popoverProps?.onChange?.(opened);
+          }}
+          middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
         >
           <Popover.Target>
             <Input
@@ -377,25 +438,20 @@ export const DateInput = factory<DateInputFactory>((_props) => {
             data-dates-dropdown
             data-with-presets={presets ? true : undefined}
             className={unstyled ? undefined : classes.dropdown}
-            ref={_dropdownRef}
           >
-            {presets ? (
-              <Box
-                {...getStyles('presetsRoot', {
-                  style: { '--preset-font-size': getFontSize(inputProps.size) },
-                })}
-              >
-                <PresetsList
-                  {...getStyles('presetsList')}
+            <div className={unstyled ? undefined : classes.dropdownContent}>
+              <DatesDropdownProvider value={DROPDOWN_CONTEXT}>
+                <Presets
                   presets={presets}
                   onPresetSelect={handlePresetSelect}
-                  buttonProps={getStyles('presetButton')}
-                />
-                {calendar}
-              </Box>
-            ) : (
-              calendar
-            )}
+                  getStyles={getStyles}
+                  rootSelector="presetsRoot"
+                  size={inputProps.size as MantineSize}
+                >
+                  {calendar}
+                </Presets>
+              </DatesDropdownProvider>
+            </div>
           </Popover.Dropdown>
         </Popover>
       </Input.Wrapper>
@@ -411,4 +467,6 @@ export namespace DateInput {
   export type Props = DateInputProps;
   export type StylesNames = DateInputStylesNames;
   export type Factory = DateInputFactory;
+  export type Controller = PickerInputController;
+  export type ControllerOptions = PickerInputControllerOptions;
 }

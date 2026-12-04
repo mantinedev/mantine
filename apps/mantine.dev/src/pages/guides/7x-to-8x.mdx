@@ -133,8 +133,14 @@ If you need to handle timezones in your application, you can use a dedicated dat
 to update timezone values. Example of using Mantine components with [dayjs](https://day.js.org/):
 
 ```tsx
+import { useState } from 'react';
 import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
 import { DatePicker } from '@mantine/dates';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 function Demo() {
   const [value, setValue] = useState<string | null>('2022-08-21');
@@ -174,6 +180,7 @@ function Demo() {
 8.x version:
 
 ```tsx
+import { ClockIcon } from '@phosphor-icons/react';
 import { DateTimePicker } from '@mantine/dates';
 
 function Demo() {

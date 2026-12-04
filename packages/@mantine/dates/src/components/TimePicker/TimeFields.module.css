@@ -1,0 +1,87 @@
+.fieldsRoot {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow: hidden;
+
+  @mixin where-rtl {
+    flex-direction: row-reverse;
+  }
+}
+
+.fieldsGroup {
+  display: flex;
+  align-items: center;
+  height: calc(var(--input-height) - 15px);
+}
+
+.fieldSizer {
+  display: inline-grid;
+  height: 100%;
+
+  &::before,
+  &::after {
+    grid-area: 1 / 1;
+    height: 0;
+    padding-inline: 0.15em;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &::before {
+    content: attr(data-placeholder);
+  }
+
+  &::after {
+    content: attr(data-value);
+  }
+}
+
+.field {
+  grid-area: 1 / 1;
+  width: 0;
+  min-width: 100%;
+  caret-color: transparent;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+  height: 100%;
+  line-height: 1;
+  padding-inline: 0.15em;
+  border: 0;
+  text-align: center;
+  text-align-last: center;
+  background-color: transparent;
+  color: var(--input-color);
+  border-radius: 2px;
+  appearance: none;
+
+  &:where([data-am-pm]) {
+    width: auto;
+    min-width: 0;
+  }
+
+  &:where(:disabled) {
+    cursor: not-allowed;
+  }
+
+  &::selection {
+    background-color: transparent;
+  }
+
+  &::placeholder {
+    opacity: 1;
+    color: inherit;
+  }
+
+  &:focus {
+    background-color: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-contrast);
+    outline: 0;
+
+    &::placeholder {
+      color: var(--mantine-primary-color-contrast);
+    }
+  }
+}

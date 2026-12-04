@@ -1,5 +1,4 @@
 import { Table } from '@mantine/core';
-import { DocsSection } from '@/components/DocsSection';
 
 interface DataTableProps {
   data: React.ReactNode[][];
@@ -41,17 +40,15 @@ export function MdxDataTable({ data, head }: DataTableProps) {
     : null;
 
   return (
-    <DocsSection>
-      <Table.ScrollContainer minWidth={500}>
-        <Table>
-          {ths && (
-            <Table.Thead>
-              <Table.Tr>{ths}</Table.Tr>
-            </Table.Thead>
-          )}
-          <Table.Tbody>{rows}</Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
-    </DocsSection>
+    <Table.ScrollContainer minWidth={500} my="md" scrollAreaProps={{ offsetScrollbars: 'present' }}>
+      <Table>
+        {ths && (
+          <Table.Thead>
+            <Table.Tr>{ths}</Table.Tr>
+          </Table.Thead>
+        )}
+        <Table.Tbody>{rows}</Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
   );
 }

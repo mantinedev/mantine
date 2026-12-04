@@ -1,0 +1,15 @@
+/* Cards: no border, a soft shadow in the light scheme; one step above the page in the dark one,
+   where shadows do not show. */
+.card {
+  border: 0;
+
+  @mixin dark {
+    background-color: var(--mantine-color-surface-panel);
+  }
+}
+
+.dialogTitle {
+  font-family: var(--mantine-font-family-headings);
+  font-weight: var(--mantine-font-weight-bold);
+  font-size: var(--mantine-font-size-lg);
+}

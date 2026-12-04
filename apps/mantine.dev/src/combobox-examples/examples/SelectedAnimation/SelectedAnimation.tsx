@@ -12,25 +12,30 @@ const groceries = [
 ];
 
 export function SelectedAnimation() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
 
-  const options = groceries.map((item) => (
-    <Combobox.Option value={item} key={item} className={classes.option}>
+  const options = groceries.map((item, index) => (
+    <Combobox.Option
+      value={item}
+      key={item}
+      className={classes.option}
+      onMouseOver={() => store.selectOption(index)}
+    >
       {item}
     </Combobox.Option>
   ));
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       withinPortal={false}
       onOptionSubmit={(val) => {
         setValue(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
       <Combobox.Target targetType="button">
@@ -39,8 +44,10 @@ export function SelectedAnimation() {
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
-          onClick={() => combobox.toggleDropdown()}
+          onClick={() => store.toggleDropdown()}
+          onBlur={() => store.closeDropdown()}
           rightSectionPointerEvents="none"
+          aria-label="Pick value"
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}
         </InputBase>

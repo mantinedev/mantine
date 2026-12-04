@@ -39,8 +39,8 @@ function Demo() {
       withBrush
       series={[
         { name: 'Tomatoes', color: 'rgba(18, 120, 255, 0.2)', type: 'bar' },
-        { name: 'Apples', color: 'red.8', type: 'line' },
-        { name: 'Oranges', color: 'yellow.8', type: 'area' },
+        { name: 'Apples', color: 'red.7', type: 'line' },
+        { name: 'Oranges', color: 'orange.7', type: 'area' },
       ]}
     />
   );
@@ -57,8 +57,8 @@ function Demo() {
       withBrush
       series={[
         { name: 'Tomatoes', color: 'rgba(18, 120, 255, 0.2)', type: 'bar' },
-        { name: 'Apples', color: 'red.8', type: 'line' },
-        { name: 'Oranges', color: 'yellow.8', type: 'area' },
+        { name: 'Apples', color: 'red.7', type: 'line' },
+        { name: 'Oranges', color: 'orange.7', type: 'area' },
       ]}
     />
   );

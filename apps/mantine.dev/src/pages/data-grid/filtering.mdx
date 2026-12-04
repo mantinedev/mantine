@@ -1,0 +1,91 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridFiltering);
+
+## Filter components
+
+Bind each toolbar filter to a `column` and set the matching `filterFn` on its column definition:
+
+- `DataGrid.TextFilter` writes `{ operator, value }`, use `textFilterFn`
+- `DataGrid.NumberFilter` writes `{ operator, value }`, use `numberFilterFn`
+- `DataGrid.SelectFilter` writes an array of the selected values, or a single value with `multiple={false}`, use `selectFilterFn`
+- `DataGrid.ToggleFilter` writes its `value` prop (`true` by default) while pressed, use `'equals'`
+- `DataGrid.ClearFilters` removes all column filters and is rendered only while a column filter is set
+
+<Demo data={DataGridDemos.filterComponents} />
+
+## Custom filter components
+
+For a custom filter, read and update the value with `useDataGridColumnFilter`. Put the editor inside `DataGrid.FilterChip` for a popover, or use `controlProps` for a button:
+
+<Demo data={DataGridDemos.customFilterChip} />
+
+## Column filters
+
+A row must match every active column filter. From a custom control, call `store.setColumnFilter` with the new value or `undefined` to clear it:
+
+<Demo data={DataGridDemos.columnFilters} />
+
+## Faceted filters
+
+Set `withFaceting: true` to derive choices from rows matching the other filters. Select filters show distinct values and counts; number filters show the available range. For custom controls, use `store.getFacetedUniqueValues` or `store.getFacetedMinMaxValues`:
+
+<Demo data={DataGridDemos.facetedFilters} />
+
+## Operator filters
+
+Use `createOperatorFilterFn` to choose which comparisons a column supports. The filter value is `{ operator, value }`.
+DataGrid provides operators for strings, numbers and booleans, or you can supply your own.
+Pass the same list to the `operators` prop of `DataGrid.TextFilter` or `DataGrid.NumberFilter`:
+
+<Demo data={DataGridDemos.operatorFilters} />
+
+## Custom filter functions
+
+Pass a custom `filterFn` to test each row against the filter control’s value:
+
+<Demo data={DataGridDemos.customFilterFn} />
+
+## Global search
+
+Set `withGlobalFilter: true` to search across columns with `DataGrid.GlobalFilter`.
+Set `enableGlobalFilter: false` on a column to exclude it from the search:
+
+<Demo data={DataGridDemos.globalFilterExclude} />
+
+## Fuzzy search
+
+Set `globalFilterFn: fuzzyFilter` to match letters in order even when they are not next to each other.
+For example, `engnr` matches `Engineering`:
+
+<Demo data={DataGridDemos.fuzzySearch} />
+
+## Controlled filters
+
+Pass `columnFilters` and `onColumnFiltersChange` to keep the active filters in React state.
+Each entry contains a column id and its filter value:
+
+```tsx
+import { useState } from 'react';
+import type { ColumnFiltersState } from '@tanstack/react-table';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function StatusGrid({ data }: { data: { status: string }[] }) {
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
+    { id: 'status', value: 'active' },
+  ]);
+  const store = useDataGrid({
+    data,
+    columns: [{ accessorKey: 'status', header: 'Status', filterFn: 'equals' }],
+    withFiltering: true,
+    columnFilters,
+    onColumnFiltersChange: setColumnFilters,
+  });
+
+  return <DataGrid store={store} />;
+}
+```
+
+For [server-side filtering](/data-grid/server-side#server-side-state), set `manualFiltering: true` and pass the rows returned by your API.

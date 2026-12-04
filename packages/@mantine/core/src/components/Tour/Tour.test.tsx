@@ -78,21 +78,12 @@ describe('@mantine/core/Tour', () => {
     expect(addEventListener.mock.calls.filter(([type]) => type === 'scroll')).toHaveLength(0);
   });
 
-  it('renders tooltip when active is true', async () => {
-    await renderWithAct(<DefaultTour />);
-    expect(screen.getByText('Step 1 Title')).toBeInTheDocument();
-  });
-
   it('does not trigger React warnings while positioning the tooltip', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { rerender } = await renderWithAct(<DefaultTour step={0} />);
 
     await act(async () => {
-      rerender(
-        <>
-          <DefaultTour step={1} />
-        </>
-      );
+      rerender(<DefaultTour step={1} />);
     });
 
     expect(spy).not.toHaveBeenCalled();
@@ -111,11 +102,7 @@ describe('@mantine/core/Tour', () => {
     expect(screen.getByText('Step 1 Title')).toBeInTheDocument();
 
     await act(async () => {
-      rerender(
-        <>
-          <DefaultTour step={1} />
-        </>
-      );
+      rerender(<DefaultTour step={1} />);
     });
     expect(screen.getByText('Step 2 Title')).toBeInTheDocument();
     expect(screen.getByText('Step 2 Title').parentElement).toBe(tooltip);
@@ -269,11 +256,7 @@ describe('@mantine/core/Tour', () => {
     expect(screen.getByRole('dialog').style.transition).not.toContain('top');
 
     await act(async () => {
-      rerender(
-        <>
-          <DefaultTour step={1} stepTransitionDuration={50} withOverlay />
-        </>
-      );
+      rerender(<DefaultTour step={1} stepTransitionDuration={50} withOverlay />);
     });
     expect(screen.getByRole('dialog').style.transition).toContain('top 50ms');
 
@@ -411,12 +394,10 @@ describe('@mantine/core/Tour', () => {
 
       await act(async () => {
         rerender(
-          <>
-            <Tour active step={1} withOverlay={false}>
-              <Tour.Step target="#target-1">Targeted</Tour.Step>
-              <Tour.Step>Centered</Tour.Step>
-            </Tour>
-          </>
+          <Tour active step={1} withOverlay={false}>
+            <Tour.Step target="#target-1">Targeted</Tour.Step>
+            <Tour.Step>Centered</Tour.Step>
+          </Tour>
         );
       });
       expect(screen.getByRole('dialog')).toHaveAttribute('data-centered');
@@ -431,23 +412,13 @@ describe('@mantine/core/Tour', () => {
       );
     }
 
-    it('renders centered tooltip when step has no target', async () => {
-      await renderWithAct(<CenteredTour step={0} />);
-      expect(screen.getByText('No Target Step')).toBeInTheDocument();
-      expect(screen.getByText('No target content')).toBeInTheDocument();
-    });
-
     it('centers the tooltip with CSS instead of measured inline coordinates on first open', async () => {
       const { rerender, container: renderContainer } = await renderWithAct(
         <CenteredTour active={false} />
       );
 
       await act(async () => {
-        rerender(
-          <>
-            <CenteredTour active />
-          </>
-        );
+        rerender(<CenteredTour active />);
       });
 
       const tooltip = renderContainer.querySelector<HTMLElement>('.mantine-Tour-tooltip')!;
@@ -498,6 +469,22 @@ describe('@mantine/core/Tour', () => {
 
       await userEvent.keyboard('{Escape}');
       expect(onClose).toHaveBeenCalled();
+    });
+
+    it('does not close the tour on Escape from inside a stop-propagation container', async () => {
+      const onClose = jest.fn();
+      await renderWithAct(
+        <>
+          <div data-mantine-stop-propagation="true">
+            <button type="button">Inside</button>
+          </div>
+          <DefaultTour onClose={onClose} />
+        </>
+      );
+
+      screen.getByRole('button', { name: 'Inside' }).focus();
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it('does not respond to keyboard when withKeyboardNavigation is false', async () => {
@@ -627,11 +614,7 @@ describe('@mantine/core/Tour', () => {
       onStepOpen.mockClear();
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour step={1} onStepOpen={onStepOpen} onStepClose={onStepClose} />
-          </>
-        );
+        rerender(<DefaultTour step={1} onStepOpen={onStepOpen} onStepClose={onStepClose} />);
       });
       expect(onStepClose.mock.calls).toEqual([[0]]);
       expect(onStepOpen.mock.calls).toEqual([[1]]);
@@ -652,11 +635,7 @@ describe('@mantine/core/Tour', () => {
       const { rerender } = await renderWithAct(<DefaultTour step={1} onStepClose={onStepClose} />);
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour active={false} step={1} onStepClose={onStepClose} />
-          </>
-        );
+        rerender(<DefaultTour active={false} step={1} onStepClose={onStepClose} />);
       });
       expect(onStepClose.mock.calls).toEqual([[1]]);
     });
@@ -671,11 +650,7 @@ describe('@mantine/core/Tour', () => {
       expect(onStepClose.mock.calls).toEqual([[2]]);
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour active={false} step={2} {...props} />
-          </>
-        );
+        rerender(<DefaultTour active={false} step={2} {...props} />);
       });
       expect(onStepClose.mock.calls).toEqual([[2]]);
 
@@ -683,11 +658,7 @@ describe('@mantine/core/Tour', () => {
       onStepClose.mockClear();
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour active step={0} {...props} />
-          </>
-        );
+        rerender(<DefaultTour active step={0} {...props} />);
       });
       expect(onStepOpen.mock.calls).toEqual([[0]]);
       expect(onStepClose).not.toHaveBeenCalled();
@@ -718,7 +689,7 @@ describe('@mantine/core/Tour', () => {
       const { rerender } = await renderWithAct(ui('a'));
 
       await act(async () => {
-        rerender(<>{ui('b')}</>);
+        rerender(ui('b'));
       });
 
       await userEvent.click(screen.getByText('Skip'));
@@ -738,11 +709,7 @@ describe('@mantine/core/Tour', () => {
       const { rerender } = await renderWithAct(<DefaultTour step={0} />);
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour step={1} />
-          </>
-        );
+        rerender(<DefaultTour step={1} />);
       });
       expect(screen.getByRole('dialog', { name: 'Step 2 Title' })).toBeInTheDocument();
     });
@@ -958,7 +925,7 @@ describe('@mantine/core/Tour', () => {
       expect(renderContainer.querySelector('.mantine-Tour-spotlight')).toBeInTheDocument();
 
       await act(async () => {
-        rerender(<>{ui(1)}</>);
+        rerender(ui(1));
       });
       expect(renderContainer.querySelector('.mantine-Tour-spotlight')).not.toBeInTheDocument();
     });
@@ -1071,11 +1038,7 @@ describe('@mantine/core/Tour', () => {
       );
 
       await act(async () => {
-        rerender(
-          <>
-            <DefaultTour scrollToHandler={(element) => handler(element)} />
-          </>
-        );
+        rerender(<DefaultTour scrollToHandler={(element) => handler(element)} />);
       });
       expect(handler).toHaveBeenCalledTimes(1);
     });

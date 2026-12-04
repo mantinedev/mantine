@@ -1,4 +1,4 @@
-import { ThemingDemos } from '@docs/demos';
+import { ModalDemos, ThemingDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -34,10 +34,13 @@ interface MantineTheme {
   /** Object of colors; key is color name, value is an array of at least 10 strings (colors) */
   colors: MantineThemeColors;
 
+  /** Per-scheme overrides for surface color tokens; default `{}` */
+  surfaces: MantineThemeSurfaces;
+
   /** Index of theme.colors[color].
    *  Primary shade is used in all components to determine which color from theme.colors[color] should be used.
    *  Can be either a number (0–9) or an object to specify different color shades for light and dark color schemes.
-   *  Default value `{ light: 6, dark: 8 }`
+   *  Default value `{ light: 6, dark: 7 }`
    *
    *  For example,
    *  { primaryShade: 6 } // shade 6 is used both for dark and light color schemes
@@ -59,13 +62,13 @@ interface MantineTheme {
 
   /** Determines whether text color must be changed based on the given `color` prop in filled variant
    *  For example, if you pass `color="blue.1"` to the Button component, text color will be changed to `var(--mantine-color-black)`
-   *  Default value – `false`
+   *  Default value – `true`
    * */
   autoContrast: boolean;
 
   /** Determines which luminance value is used to determine if text color should be light or dark.
    *  Used only if `theme.autoContrast` is set to `true`.
-   *  Default value is `0.3`
+   *  Default value is `0.2`
    * */
   luminanceThreshold: number;
 
@@ -119,11 +122,19 @@ interface MantineTheme {
   /** Determines whether user OS settings to reduce motion should be respected; `false` by default */
   respectReducedMotion: boolean;
 
+  /** Determines whether all Modal and Drawer components should be rendered in the shared Modal.Stack and Drawer.Stack; `false` by default */
+  overlayStack: boolean | MantineThemeOverlayStack;
+
   /** Determines the cursor used by interactive elements
    * - `default` – uses the default cursor
    * - `pointer` – uses the pointer cursor
    */
   cursorType: 'default' | 'pointer';
+
+  /** Opacity of disabled elements in all components, `0.5` by default.
+   *  Emitted as `--mantine-disabled-opacity` CSS variable.
+   */
+  disabledOpacity: number;
 
   /** Default gradient configuration for components that support `variant="gradient"` */
   defaultGradient: MantineGradient;
@@ -208,43 +219,37 @@ function Demo() {
 
 ### autoContrast
 
-`autoContrast` controls whether text color should be changed based on the given `color` prop
-in the following components:
+By default, supported components choose black or white text and icons based on their background color.
+Set `theme.autoContrast` to `false` to disable this across your app.
+To override the theme setting for one component, use its `autoContrast` prop:
 
-- [ActionIcon](/core/action-icon) with `variant="filled"` only
-- [Alert](/core/alert) with `variant="filled"` only
-- [Avatar](/core/avatar) with `variant="filled"` only
-- [Badge](/core/badge) with `variant="filled"` only
-- [Button](/core/button) with `variant="filled"` only
-- [Chip](/core/chip) with `variant="filled"` only
-- [NavLink](/core/nav-link) with `variant="filled"` only
-- [ThemeIcon](/core/theme-icon) with `variant="filled"` only
-- [Checkbox](/core/checkbox) with `variant="filled"` only
-- [Radio](/core/radio) with `variant="filled"` only
-- [Tabs](/core/tabs) with `variant="pills"` only
-- [SegmentedControl](/core/segmented-control)
-- [Stepper](/core/stepper)
-- [Pagination](/core/pagination)
-- [Progress](/core/progress)
-- [Indicator](/core/indicator)
-- [Timeline](/core/timeline)
-- [Spotlight](/x/spotlight)
-- All [@mantine/dates](/dates/getting-started) components that are based on [Calendar](/dates/calendar) component
-
-`autoContrast` checks whether the given color luminosity is above or below the `luminanceThreshold` value
-and changes text color to either `theme.white` or `theme.black` accordingly.
-
-`autoContrast` can be set globally on the theme level or individually for each component via the `autoContrast` prop,
-except for [Spotlight](/x/spotlight) and [@mantine/dates](/dates/getting-started) components which only support the global theme setting.
-
-<Demo data={ThemingDemos.autoContrast} />
+<Demo data={ThemingDemos.autoContrastDisabled} />
 
 ### luminanceThreshold
 
 `luminanceThreshold` controls which luminance value is used to determine if text color should be light or dark.
-It is used only if `theme.autoContrast` is set to `true`. The default value is `0.3`.
+It is used only if `theme.autoContrast` is set to `true`. The default value is `0.2`.
 
 <Demo data={ThemingDemos.luminanceThreshold} />
+
+### surfaces
+
+`theme.surfaces` overrides surface color tokens per color scheme. Each scheme (`light`/`dark`)
+accepts `page`, `panel`, `panel2`, `sunken`, `muted` and `input` keys, which map to `--mantine-color-surface-page`,
+`--mantine-color-surface-panel`, `--mantine-color-surface-panel-2`, `--mantine-color-surface-sunken`,
+`--mantine-color-surface-muted` and `--mantine-color-surface-input` respectively. See the [colors guide](/theming/colors) for the full token reference.
+
+```tsx
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  surfaces: {
+    dark: {
+      panel: '#101113',
+    },
+  },
+});
+```
 
 ### focusRing
 
@@ -289,12 +294,50 @@ You can learn more about rem conversion in the [rem units guide](/styles/rem).
 
 <Demo data={ThemingDemos.defaultRadiusConfigurator} />
 
+### overlayStack
+
+`overlayStack` enables the shared [Modal.Stack](/core/modal/#shared-stack) and [Drawer.Stack](/core/drawer/#shared-stack)
+for all modals and drawers in the application – modals and drawers are stacked automatically
+without `Modal.Stack`/`Drawer.Stack` wrappers and `stackId` props. Modals and drawers are stacked
+visually in separate stacks, but z-index, focus trap and `Escape` key handling always follow the
+topmost opened modal or drawer. `overlayStack` is `false` by default and accepts `true` or an object
+with `maxDepth` and `withStackTransform` options:
+
+```tsx
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  overlayStack: true,
+});
+```
+
+With `overlayStack` enabled, modals that are opened one after another are stacked without
+`Modal.Stack` wrapper:
+
+<Demo data={ModalDemos.overlayStack} />
+
 ### cursorType
 
 `theme.cursorType` controls the cursor of interactive elements such as Button and Checkbox.
-By default, they use the `default` cursor. Set it to `pointer` to use the pointer cursor instead:
+By default, they use the `pointer` cursor. Set it to `default` to use the default cursor instead:
 
 <Demo data={ThemingDemos.cursorType} />
+
+### disabledOpacity
+
+`theme.disabledOpacity` controls the opacity of disabled elements in all components,
+for example, [Button](/core/button), [TextInput](/core/text-input) or [Checkbox](/core/checkbox).
+Disabled elements keep their regular colors and are rendered with reduced opacity,
+the default value is `0.5`. The value is exposed as `--mantine-disabled-opacity` CSS variable,
+you can override it for a part of your application without changing the theme:
+
+```css
+.my-panel {
+  --mantine-disabled-opacity: 0.3;
+}
+```
+
+<Demo data={ThemingDemos.disabledOpacity} />
 
 ### defaultGradient
 

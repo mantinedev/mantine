@@ -1,0 +1,48 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xl);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.value {
+  font-weight: 700;
+  line-height: 1;
+}
+
+.segment {
+  font-weight: 700;
+}
+
+.separator {
+  display: inline-block;
+  opacity: 0.65;
+}
+
+.control {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  border-radius: var(--mantine-radius-default);
+}
+
+.control:focus-visible {
+  outline: rem(2px) solid var(--mantine-color-focus-ring);
+  outline-offset: rem(2px);
+}
+
+.control:disabled {
+  cursor: not-allowed;
+  opacity: var(--mantine-disabled-opacity);
+}

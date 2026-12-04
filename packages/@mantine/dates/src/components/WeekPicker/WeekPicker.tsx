@@ -1,56 +1,50 @@
 import dayjs from 'dayjs';
-import { useMemo, useRef, useState } from 'react';
-import cx from 'clsx';
+import { useMemo, useState } from 'react';
 import {
-  Box,
   BoxProps,
   createVarsResolver,
   ElementProps,
-  factory,
   Factory,
+  genericFactory,
   getFontSize,
-  MantineComponentStaticProperties,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
-import { useDatesState } from '../../hooks';
 import {
   CalendarLevel,
   DatePickerType,
   DateStringValue,
-  DateValue,
   PickerBaseProps,
+  PickerPreset,
 } from '../../types';
 import {
   Calendar,
   CalendarBaseProps,
+  CalendarController,
   CalendarProps,
   CalendarSettings,
   CalendarStylesNames,
+  DecadeLevelBaseSettings,
+  MonthLevelBaseSettings,
   pickCalendarProps,
+  useCalendar,
+  YearLevelBaseSettings,
 } from '../Calendar';
+import { CalendarOptionsProvider } from '../Calendar/Calendar.context';
+import { clampLevel } from '../Calendar/clamp-level/clamp-level';
+import { getPresetsClasses, Presets } from '../Calendar/Presets/Presets';
+import { usePickerSelection } from '../Calendar/use-picker-selection/use-picker-selection';
 import { useDatesContext } from '../DatesProvider';
-import { DecadeLevelBaseSettings } from '../DecadeLevel';
-import { getEndOfWeek, getStartOfWeek, isSameMonth, MonthWeekControlProps } from '../Month';
-import { MonthLevelBaseSettings } from '../MonthLevel';
-import { PresetsList } from '../PresetsList';
-import { YearLevelBaseSettings } from '../YearLevel';
+import { getEndOfWeek, getStartOfWeek, MonthWeekControlProps } from '../Month';
 import {
   getWeekPickerDayProps,
   normalizeWeekValue,
 } from './get-week-picker-day-props/get-week-picker-day-props';
-import classes from './WeekPicker.module.css';
 
-export interface WeekPickerPreset<Type extends DatePickerType> {
-  value: Type extends 'range'
-    ? [DateStringValue | null, DateStringValue | null]
-    : Type extends 'multiple'
-      ? DateStringValue[]
-      : DateStringValue | null;
-  label: React.ReactNode;
-}
+export type WeekPickerPreset<Type extends DatePickerType> = PickerPreset<Type>;
 
 export type WeekPickerCssVariables = {
   weekPickerRoot: '--preset-font-size';
@@ -67,38 +61,27 @@ export interface WeekPickerBaseProps<Type extends DatePickerType = 'default'>
     PickerBaseProps<Type>,
     DecadeLevelBaseSettings,
     YearLevelBaseSettings,
-    Omit<
-      MonthLevelBaseSettings,
-      'withWeekNumbers' | '__withWeekControls' | '__getWeekControlProps'
-    >,
+    Omit<MonthLevelBaseSettings, 'withWeekNumbers'>,
     CalendarBaseProps,
-    Omit<
-      CalendarSettings,
-      'hasNextLevel' | 'withWeekNumbers' | '__withWeekControls' | '__getWeekControlProps'
-    >,
+    Omit<CalendarSettings, 'hasNextLevel' | 'withWeekNumbers'>,
     Pick<CalendarProps, 'enableKeyboardNavigation'> {
-  /** Max level that user can go up to @default 'decade' */
+  /** Max level that user can go up to @default 'decade' @category behavior */
   maxLevel?: CalendarLevel;
 
-  /** Initial displayed level (uncontrolled) */
+  /** Initial displayed level (uncontrolled) @category state */
   defaultLevel?: CalendarLevel;
 
-  /** Current displayed level (controlled) */
+  /** Current displayed level (controlled) @category state */
   level?: CalendarLevel;
 
-  /** Called when level changes */
+  /** Called when level changes @category state */
   onLevelChange?: (level: CalendarLevel) => void;
 
-  /** Predefined values to pick from */
+  /** Predefined values to pick from @category appearance */
   presets?: WeekPickerPreset<Type>[];
 
   /** Passes props down to week controls, receives the first date of the week in `YYYY-MM-DD` format */
   getWeekControlProps?: (weekStart: DateStringValue) => Partial<MonthWeekControlProps>;
-
-  /** If defined, called with preset value, suppresses `onChange` call */
-  __onPresetSelect?: (
-    preset: DateStringValue | null | [DateStringValue | null, DateStringValue | null]
-  ) => void;
 }
 
 export interface WeekPickerProps<Type extends DatePickerType = 'default'>
@@ -106,13 +89,19 @@ export interface WeekPickerProps<Type extends DatePickerType = 'default'>
     BoxProps,
     WeekPickerBaseProps<Type>,
     StylesApiProps<WeekPickerFactory>,
-    ElementProps<'div', 'onChange' | 'value' | 'defaultValue'> {}
+    ElementProps<'div', 'onChange' | 'value' | 'defaultValue'> {
+  /** Controller returned by the `useCalendar` hook. When provided, the displayed date and level are owned by the controller and `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel` and `onLevelChange` props are ignored @category state */
+  controller?: CalendarController;
+}
 
 export type WeekPickerFactory = Factory<{
   props: WeekPickerProps;
   ref: HTMLDivElement;
   stylesNames: WeekPickerStylesNames;
   vars: WeekPickerCssVariables;
+  signature: <Type extends DatePickerType = 'default'>(
+    props: WeekPickerProps<Type> & { ref?: React.Ref<HTMLDivElement> }
+  ) => React.JSX.Element;
 }>;
 
 const varsResolver = createVarsResolver<WeekPickerFactory>((_, { size }) => ({
@@ -128,13 +117,9 @@ const defaultProps = {
   size: 'sm',
 } satisfies Partial<WeekPickerProps>;
 
-type WeekPickerComponent = (<Type extends DatePickerType = 'default'>(
-  props: WeekPickerProps<Type> & { ref?: React.Ref<HTMLDivElement> }
-) => React.JSX.Element) & {
-  displayName?: string;
-} & MantineComponentStaticProperties<WeekPickerFactory>;
+const classes = getPresetsClasses('weekPickerRoot');
 
-export const WeekPicker: WeekPickerComponent = factory<WeekPickerFactory>((_props) => {
+export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
   const props = useProps('WeekPicker', defaultProps, _props);
   const {
     allowDeselect,
@@ -146,10 +131,6 @@ export const WeekPicker: WeekPickerComponent = factory<WeekPickerFactory>((_prop
     classNames,
     styles,
     __staticSelector,
-    __onDayClick,
-    __onDayMouseEnter,
-    __onPresetSelect,
-    __stopPropagation,
     presets,
     className,
     style,
@@ -157,14 +138,13 @@ export const WeekPicker: WeekPickerComponent = factory<WeekPickerFactory>((_prop
     size,
     vars,
     attributes,
+    controller: controllerProp,
     fullWidth,
     getWeekControlProps,
     ...rest
   } = props;
 
   const { calendarProps, others } = pickCalendarProps(rest);
-  const setDateRef = useRef<((date: DateValue) => void) | null>(null);
-  const setLevelRef = useRef<((level: CalendarLevel) => void) | null>(null);
 
   const ctx = useDatesContext();
   const firstDayOfWeek = ctx.getFirstDayOfWeek(calendarProps.firstDayOfWeek);
@@ -173,18 +153,18 @@ export const WeekPicker: WeekPickerComponent = factory<WeekPickerFactory>((_prop
     !!getWeekControlProps?.(weekStart)?.disabled;
 
   const normalizedValue = useMemo(
-    () => normalizeWeekValue(value, firstDayOfWeek),
+    () => normalizeWeekValue(value as any, firstDayOfWeek),
     [value, firstDayOfWeek]
   );
   const normalizedDefaultValue = useMemo(
-    () => normalizeWeekValue(defaultValue, firstDayOfWeek),
+    () => normalizeWeekValue(defaultValue as any, firstDayOfWeek),
     [defaultValue, firstDayOfWeek]
   );
 
   const getStyles = useStyles<WeekPickerFactory>({
     name: __staticSelector || 'WeekPicker',
     classes,
-    props,
+    props: props as WeekPickerProps,
     className,
     style,
     classNames,
@@ -196,139 +176,140 @@ export const WeekPicker: WeekPickerComponent = factory<WeekPickerFactory>((_prop
     vars,
   });
 
-  const { onDateChange, onRootMouseLeave, onHoveredDateChange, getControlProps, _value, setValue } =
-    useDatesState({
-      type: others.type as any,
-      level: 'day',
-      allowDeselect,
-      allowSingleDateInRange,
-      value: normalizedValue,
-      defaultValue: normalizedDefaultValue,
-      onChange: onChange as any,
-      onMouseLeave: (event) => {
-        setHoveredWeek(null);
-        onMouseLeave?.(event);
-      },
-    });
+  const minLevel = calendarProps.minLevel || 'month';
+
+  const controller = useController(useCalendar, controllerProp, {
+    date: calendarProps.date,
+    defaultDate: calendarProps.defaultDate,
+    onDateChange: calendarProps.onDateChange,
+    level: calendarProps.level
+      ? clampLevel(calendarProps.level, minLevel, calendarProps.maxLevel)
+      : undefined,
+    defaultLevel: clampLevel(calendarProps.defaultLevel, minLevel, calendarProps.maxLevel),
+    onLevelChange: calendarProps.onLevelChange,
+  });
+
+  const selection = usePickerSelection({
+    type: others.type as any,
+    level: 'day',
+    allowDeselect,
+    allowSingleDateInRange,
+    value: normalizedValue,
+    defaultValue: normalizedDefaultValue,
+    onChange: onChange as any,
+    onMouseLeave: (event) => {
+      setHoveredWeek(null);
+      onMouseLeave?.(event);
+    },
+  });
 
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<WeekPickerFactory>({
     classNames,
     styles,
-    props,
+    props: props as WeekPickerProps,
   });
 
-  const calendarClassNames = unstyled
-    ? resolvedClassNames
-    : {
-        ...resolvedClassNames,
-        monthRow: cx(classes.weekRow, resolvedClassNames?.monthRow),
-        day: cx(classes.weekDay, resolvedClassNames?.day),
-      };
-
-  const calendar = (
-    <Calendar
-      classNames={calendarClassNames}
-      styles={resolvedStyles}
-      __staticSelector={__staticSelector || 'WeekPicker'}
-      onMouseLeave={onRootMouseLeave}
-      size={size}
-      fullWidth={fullWidth}
-      {...calendarProps}
-      {...(!presets ? others : {})}
-      __stopPropagation={__stopPropagation}
-      __setDateRef={setDateRef}
-      __setLevelRef={setLevelRef}
-      minLevel={calendarProps.minLevel || 'month'}
-      __onDayMouseEnter={(_event, date) => {
-        const weekStart = getStartOfWeek(date, firstDayOfWeek);
-        setHoveredWeek(weekStart);
-        onHoveredDateChange(weekStart);
-        __onDayMouseEnter?.(_event, date);
-      }}
-      __onDayClick={(_event, date) => {
-        const weekStart = getStartOfWeek(date, firstDayOfWeek);
-        if (isWeekDisabled(weekStart)) {
-          return;
-        }
-        onDateChange(weekStart);
-        __onDayClick?.(_event, date);
-      }}
-      getDayProps={(date) => ({
-        ...getWeekPickerDayProps({ date, firstDayOfWeek, hoveredWeek, getControlProps }),
-        ...(isWeekDisabled(getStartOfWeek(date, firstDayOfWeek)) ? { disabled: true } : {}),
-        ...calendarProps.getDayProps?.(date),
-      })}
-      getMonthControlProps={(date) => ({
-        selected: typeof _value === 'string' ? isSameMonth(date, _value) : false,
-        ...calendarProps.getMonthControlProps?.(date),
-      })}
-      getYearControlProps={(date) => ({
-        selected: typeof _value === 'string' ? dayjs(date).isSame(_value, 'year') : false,
-        ...calendarProps.getYearControlProps?.(date),
-      })}
-      hideOutsideDates={calendarProps.hideOutsideDates ?? calendarProps.numberOfColumns !== 1}
-      withWeekNumbers
-      __withWeekControls
-      __getWeekControlProps={(weekStart) => {
-        const control = getControlProps(weekStart);
-        const userProps = getWeekControlProps?.(weekStart);
-        const locale = ctx.getLocale(calendarProps.locale);
-
-        return {
-          selected: !!control.selected,
-          'aria-label': `${dayjs(weekStart).locale(locale).format('D MMMM YYYY')} – ${dayjs(
-            getEndOfWeek(weekStart, firstDayOfWeek)
-          )
-            .locale(locale)
-            .format('D MMMM YYYY')}`,
-          'data-autofocus': control.selected || undefined,
-          ...userProps,
-          onClick: (event) => {
-            userProps?.onClick?.(event);
-            onDateChange(weekStart);
-          },
-          onMouseEnter: (event) => {
-            userProps?.onMouseEnter?.(event);
-            setHoveredWeek(weekStart);
-            onHoveredDateChange(weekStart);
-          },
-        };
-      }}
-      attributes={attributes}
-      {...(!presets ? { className, style } : {})}
-    />
-  );
-
-  if (!presets) {
-    return calendar;
-  }
-
-  const handlePresetSelect = (
-    val: DateStringValue | null | [DateStringValue | null, DateStringValue | null]
-  ) => {
-    const normalized = normalizeWeekValue(val as any, firstDayOfWeek) as typeof val;
-    const _val = Array.isArray(normalized) ? normalized[0] : normalized;
-    const presetStart = Array.isArray(val) ? val[0] : val;
-    if (_val !== undefined) {
-      setDateRef.current?.(presetStart ?? _val);
-      setLevelRef.current?.('month');
-      __onPresetSelect ? __onPresetSelect(normalized) : setValue(normalized);
-    }
-  };
-
   return (
-    <Box {...getStyles('weekPickerRoot')} size={size} {...others}>
-      <PresetsList
-        {...getStyles('presetsList')}
-        presets={presets}
-        onPresetSelect={handlePresetSelect}
-        buttonProps={getStyles('presetButton')}
-        stopPropagation={__stopPropagation}
-      />
-      {calendar}
-    </Box>
+    <Presets
+      presets={presets}
+      onPresetSelect={(value) => {
+        const first = Array.isArray(value) ? value[0] : value;
+
+        if (first !== undefined) {
+          first && controller.setDate(first);
+          controller.setLevel('month');
+          selection.setValue(normalizeWeekValue(value as any, firstDayOfWeek) as any);
+        }
+      }}
+      getStyles={getStyles}
+      rootSelector="weekPickerRoot"
+      size={size}
+      rootProps={others}
+    >
+      <CalendarOptionsProvider
+        value={{
+          selection: {
+            onDayClick: (_event, date) => {
+              const weekStart = getStartOfWeek(date, firstDayOfWeek);
+              if (!isWeekDisabled(weekStart)) {
+                selection.onDateChange(weekStart);
+              }
+            },
+            onDayMouseEnter: (_event, date) => {
+              const weekStart = getStartOfWeek(date, firstDayOfWeek);
+              setHoveredWeek(weekStart);
+              selection.onHoveredDateChange(weekStart);
+            },
+          },
+          weekControls: {
+            getWeekControlProps: (weekStart) => {
+              const control = selection.getControlProps(weekStart);
+              const userProps = getWeekControlProps?.(weekStart);
+              const locale = ctx.getLocale(calendarProps.locale);
+
+              return {
+                selected: !!control.selected,
+                'aria-label': `${dayjs(weekStart).locale(locale).format('D MMMM YYYY')} – ${dayjs(
+                  getEndOfWeek(weekStart, firstDayOfWeek)
+                )
+                  .locale(locale)
+                  .format('D MMMM YYYY')}`,
+                'data-autofocus': control.selected || undefined,
+                ...userProps,
+                onClick: (event) => {
+                  userProps?.onClick?.(event);
+                  if (!userProps?.disabled) {
+                    selection.onDateChange(weekStart);
+                  }
+                },
+                onMouseEnter: (event) => {
+                  userProps?.onMouseEnter?.(event);
+                  setHoveredWeek(weekStart);
+                  selection.onHoveredDateChange(weekStart);
+                },
+              };
+            },
+          },
+        }}
+      >
+        <Calendar
+          classNames={resolvedClassNames}
+          styles={resolvedStyles}
+          __staticSelector={__staticSelector || 'WeekPicker'}
+          onMouseLeave={selection.onRootMouseLeave}
+          size={size}
+          fullWidth={fullWidth}
+          {...calendarProps}
+          {...(!presets ? others : {})}
+          controller={controller}
+          minLevel={minLevel}
+          getDayProps={(date) => ({
+            ...getWeekPickerDayProps({
+              date,
+              firstDayOfWeek,
+              hoveredWeek,
+              getControlProps: selection.getControlProps,
+            }),
+            ...(isWeekDisabled(getStartOfWeek(date, firstDayOfWeek)) ? { disabled: true } : {}),
+            ...calendarProps.getDayProps?.(date),
+          })}
+          getMonthControlProps={(date) => ({
+            ...selection.getSelectedMonthProps(date),
+            ...calendarProps.getMonthControlProps?.(date),
+          })}
+          getYearControlProps={(date) => ({
+            ...selection.getSelectedYearProps(date),
+            ...calendarProps.getYearControlProps?.(date),
+          })}
+          hideOutsideDates={calendarProps.hideOutsideDates ?? calendarProps.numberOfColumns !== 1}
+          withWeekNumbers
+          attributes={attributes}
+          {...(!presets ? { className, style } : {})}
+        />
+      </CalendarOptionsProvider>
+    </Presets>
   );
-}) as any;
+});
 
 WeekPicker.classes = { ...Calendar.classes, ...classes };
 WeekPicker.varsResolver = varsResolver;

@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useRef } from 'react';
-import { useId, useMergedRef, useUncontrolled } from '@mantine/hooks';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { useId, useMergedRef } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
@@ -8,6 +8,7 @@ import {
   Factory,
   Primitive,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -24,10 +25,10 @@ import {
   getParsedComboboxData,
   OptionsDropdown,
   OptionsFilter,
-  useCombobox,
   usePillsReorder,
 } from '../Combobox';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
+import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
 import {
   __BaseInputProps,
@@ -40,7 +41,7 @@ import { Pill } from '../Pill';
 import { PillsInput } from '../PillsInput';
 import { ScrollAreaProps } from '../ScrollArea';
 import { filterPickedTags } from './filter-picked-tags';
-import { getSplittedTags } from './get-splitted-tags';
+import { TagsInputStore, useTagsInput } from './use-tags-input/use-tags-input';
 
 export type TagsInputStylesNames =
   | __InputStylesNames
@@ -56,52 +57,52 @@ export interface TagsInputProps
     Omit<ComboboxLikeProps, 'data'>,
     StylesApiProps<TagsInputFactory>,
     ElementProps<'input', 'size' | 'value' | 'defaultValue' | 'onChange'> {
-  /** Data displayed in the dropdown. Values must be unique. */
+  /** Data displayed in the dropdown. Values must be unique. @category appearance */
   data?: ComboboxGenericData;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: string[];
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: string[];
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: string[]) => void;
 
-  /** Called when tag is removed */
+  /** Called when tag is removed @category behavior */
   onRemove?: (value: string) => void;
 
-  /** Called when the clear button is clicked */
+  /** Called when the clear button is clicked @category behavior */
   onClear?: () => void;
 
-  /** Controlled search value */
+  /** Controlled search value @category state */
   searchValue?: string;
 
-  /** Default search value */
+  /** Default search value @category state */
   defaultSearchValue?: string;
 
-  /** Called when search changes */
+  /** Called when search changes @category state */
   onSearchChange?: (value: string) => void;
 
-  /** Maximum number of tags @default Infinity */
+  /** Maximum number of tags @default Infinity @category behavior */
   maxTags?: number;
 
-  /** Called when user tries to add more tags than maxTags */
+  /** Called when user tries to add more tags than maxTags @category behavior */
   onMaxTags?: (value: string) => void;
 
-  /** If set, duplicate tags are allowed @default false */
+  /** If set, duplicate tags are allowed @default false @category behavior */
   allowDuplicates?: boolean;
 
-  /** Called when user tries to submit a duplicated tag */
+  /** Called when user tries to submit a duplicated tag @category behavior */
   onDuplicate?: (value: string) => void;
 
-  /** Characters that should trigger tags split, `[',']` by default */
+  /** Characters that should trigger tags split, `[',']` by default @category behavior */
   splitChars?: string[];
 
-  /** If set, the clear button is displayed in the right section when the component has value @default false */
+  /** If set, the clear button is displayed in the right section when the component has value @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
   /** Props passed down to the clear button */
@@ -113,26 +114,38 @@ export interface TagsInputProps
   /** Divider used to separate values in the hidden input `value` attribute @default ',' */
   hiddenInputValuesDivider?: string;
 
-  /** A function to render content of the option, replaces the default content of the option */
+  /** A function to render content of the option, replaces the default content of the option @category appearance */
   renderOption?: (input: ComboboxLikeRenderOptionInput<ComboboxGenericItem>) => React.ReactNode;
 
-  /** A function to render content of the pill, replaces the default content of the pill */
+  /** Maximum number of pills displayed, the rest of the values are collapsed into a single `+N more` pill @category appearance */
+  maxDisplayedValues?: number;
+
+  /** Content of the pill displayed when the number of values exceeds `maxDisplayedValues` @default `+N more` @category appearance */
+  maxDisplayedValuesContent?: React.ReactNode | ((overflow: number) => React.ReactNode);
+
+  /** Determines whether pills wrap to the next line when they do not fit. When `false`, the input keeps one line: pills shrink with an ellipsis, combine with `maxDisplayedValues` to collapse the rest into the `+N more` pill @default true @category appearance */
+  wrapPills?: boolean;
+
+  /** A function to render content of the pill, replaces the default content of the pill @category appearance */
   renderPill?: (props: ComboboxRenderPillInput) => React.ReactNode;
 
   /** Props passed down to the underlying `ScrollArea` component in the dropdown */
   scrollAreaProps?: ScrollAreaProps;
 
-  /** If set, the value typed in by the user but not submitted is accepted when the input is blurred @default true */
+  /** If set, the value typed in by the user but not submitted is accepted when the input is blurred @default true @category behavior */
   acceptValueOnBlur?: boolean;
 
-  /** Custom function to determine if a tag is duplicate. Accepts tag value and array of current values. By default, checks if the tag exists case-insensitively. */
+  /** Custom function to determine if a tag is duplicate. Accepts tag value and array of current values. By default, checks if the tag exists case-insensitively. @category behavior */
   isDuplicate?: (value: string, currentValues: string[]) => boolean;
 
-  /** If set, the dropdown opens when the input receives focus @default true */
+  /** If set, the dropdown opens when the input receives focus @default true @category behavior */
   openOnFocus?: boolean;
 
-  /** If set, tags can be reordered by dragging pills. Disabled when `disabled` or `readOnly` is set. @default false */
+  /** If set, tags can be reordered by dragging pills. Disabled when `disabled` or `readOnly` is set. @default false @category behavior */
   withPillsReorder?: boolean;
+
+  /** Store returned by the `useTagsInput` hook. When provided, value, search and dropdown state and tag submission rules are owned by the store and `value`, `defaultValue`, `onChange`, `searchValue`, `defaultSearchValue`, `onSearchChange`, `dropdownOpened`, `defaultDropdownOpened`, `onDropdownOpen`, `onDropdownClose`, `scrollBehavior`, `maxTags`, `onMaxTags`, `allowDuplicates`, `isDuplicate`, `onDuplicate` and `splitChars` props are ignored. The store is also passed to the underlying `Combobox`. A `store` passed in `comboboxProps` is always ignored @category state */
+  store?: TagsInputStore;
 }
 
 export type TagsInputFactory = Factory<{
@@ -180,8 +193,10 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     floatingHeight,
+    scrollBehavior,
     searchValue,
     defaultSearchValue,
     onSearchChange,
@@ -226,6 +241,9 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     mod,
     renderOption,
     renderPill,
+    maxDisplayedValues,
+    maxDisplayedValuesContent,
+    wrapPills,
     onRemove,
     onClear,
     onMaxTags,
@@ -239,6 +257,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     loadingPosition,
     loaderProps,
     withPillsReorder,
+    store: storeProp,
     ...others
   } = props;
 
@@ -249,54 +268,67 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     labelProps,
     inputWrapperOrder,
   });
-  const parsedData = getParsedComboboxData(data);
-  const optionsLockup = getOptionsLockup(parsedData);
+  const parsedData = useMemo(() => getParsedComboboxData(data), [data]);
+  const optionsLockup = useMemo(() => getOptionsLockup(parsedData), [parsedData]);
   const inputRef = useRef<HTMLInputElement>(null);
   const _ref = useMergedRef(inputRef, ref);
 
-  const combobox = useCombobox({
-    opened: dropdownOpened,
-    defaultOpened: defaultDropdownOpened,
-    onDropdownOpen: () => {
-      onDropdownOpen?.();
+  const store = useController(useTagsInput, storeProp, {
+    value,
+    defaultValue,
+    onChange,
+    searchValue,
+    defaultSearchValue,
+    onSearchChange,
+    dropdownOpened,
+    defaultDropdownOpened,
+    onDropdownOpen,
+    onDropdownClose,
+    scrollBehavior,
+    maxTags,
+    onMaxTags,
+    allowDuplicates,
+    isDuplicate,
+    onDuplicate,
+    splitChars,
+  });
+
+  store.registerDropdownCallbacks({
+    onOpen: () => {
       if (selectFirstOptionOnDropdownOpen) {
-        combobox.selectFirstOption();
+        store.selectFirstOption();
       }
     },
-    onDropdownClose: () => {
-      onDropdownClose?.();
-      combobox.resetSelectedOption();
+    onClose: () => {
+      store.resetSelectedOption();
     },
   });
+
+  const _value = store.value;
+  const filteredData = useMemo(
+    () => filterPickedTags({ data: parsedData, value: _value }),
+    [parsedData, _value]
+  );
+  const _searchValue = store.search;
+  const setValue = store.setValue;
 
   const {
     styleProps,
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
-  const [_value, setValue] = useUncontrolled({
-    value,
-    defaultValue,
-    finalValue: [],
-    onChange,
-  });
+  const displayedValues = maxDisplayedValues != null ? _value.slice(0, maxDisplayedValues) : _value;
+  const overflowCount = _value.length - displayedValues.length;
 
   const { getPillProps, getListProps, handleInputKeyDown } = usePillsReorder({
-    value: _value,
-    onChange: setValue,
+    value: displayedValues,
+    onChange: (next) => setValue([...next, ..._value.slice(displayedValues.length)]),
     enabled: withPillsReorder && !disabled && !readOnly,
   });
 
-  const [_searchValue, setSearchValue] = useUncontrolled({
-    value: searchValue,
-    defaultValue: defaultSearchValue,
-    finalValue: '',
-    onChange: onSearchChange,
-  });
-
   const handleSearchChange = (value: string) => {
-    setSearchValue(value);
-    combobox.resetSelectedOption();
+    store.setSearch(value);
+    store.resetSelectedOption();
   };
 
   const getStyles = useStyles<TagsInputFactory>({
@@ -315,27 +347,11 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
   });
 
   const handleValueSelect = (val: string) => {
-    const isDuplicated = isDuplicate
-      ? isDuplicate(val, _value)
-      : _value.some((tag) => tag.toLowerCase() === val.toLowerCase());
+    const added = store.addTag(val);
+    store.resetSelectedOption();
 
-    if (isDuplicated) {
-      onDuplicate?.(val);
-      if (!allowDuplicates) {
-        handleSearchChange('');
-        return;
-      }
-    }
-
-    if (_value.length >= maxTags) {
-      onMaxTags?.(val);
-      return;
-    }
-
-    onOptionSubmit?.(val);
-    handleSearchChange('');
-    if (val.length > 0) {
-      setValue([..._value, val]);
+    if (added) {
+      onOptionSubmit?.(val);
     }
   };
 
@@ -351,30 +367,16 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     const inputValue = _searchValue.trim();
     const { length } = inputValue;
 
-    if (splitChars.includes(event.key) && length > 0) {
-      setValue(
-        getSplittedTags({
-          splitChars,
-          allowDuplicates,
-          maxTags,
-          value: _searchValue,
-          currentTags: _value,
-          isDuplicate,
-          onDuplicate,
-        })
-      );
-      handleSearchChange('');
+    if (store.isSplitChar(event.key) && length > 0) {
+      store.addSplittedTags(_searchValue);
+      store.resetSelectedOption();
       event.preventDefault();
     }
 
     if (event.key === 'Enter' && length > 0 && !event.nativeEvent.isComposing) {
       event.preventDefault();
 
-      const hasActiveSelection = !!document.querySelector<HTMLDivElement>(
-        `#${combobox.listId} [data-combobox-option][data-combobox-selected]`
-      );
-
-      if (hasActiveSelection) {
+      if (store.isDropdownOpened() && store.getSelectedOptionId()) {
         return;
       }
 
@@ -406,22 +408,12 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
 
     if (event.clipboardData) {
       const pastedText = event.clipboardData.getData('text/plain');
-      setValue(
-        getSplittedTags({
-          splitChars,
-          allowDuplicates,
-          maxTags,
-          value: `${_searchValue}${pastedText}`,
-          currentTags: _value,
-          isDuplicate,
-          onDuplicate,
-        })
-      );
-      handleSearchChange('');
+      store.addSplittedTags(`${_searchValue}${pastedText}`);
+      store.resetSelectedOption();
     }
   };
 
-  const values = _value.map((item, index) => {
+  const values = displayedValues.map((item, index) => {
     const onRemoveItem = () => {
       const next_value = _value.slice();
       next_value.splice(index, 1);
@@ -461,9 +453,26 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     );
   });
 
+  if (overflowCount > 0) {
+    values.push(
+      <Pill
+        key="__overflow"
+        unstyled={unstyled}
+        disabled={disabled}
+        mod={{ overflow: true }}
+        attributes={attributes}
+        {...getStyles('pill')}
+      >
+        {typeof maxDisplayedValuesContent === 'function'
+          ? maxDisplayedValuesContent(overflowCount)
+          : maxDisplayedValuesContent || `+${overflowCount} more`}
+      </Pill>
+    );
+  }
+
   useEffect(() => {
     if (selectFirstOptionOnChange) {
-      combobox.selectFirstOption();
+      store.selectFirstOption();
     }
   }, [selectFirstOptionOnChange, _value, _searchValue]);
 
@@ -474,7 +483,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         setValue([]);
         handleSearchChange('');
         inputRef.current?.focus();
-        combobox.openDropdown();
+        store.openDropdown();
         onClear?.();
       }}
     />
@@ -483,7 +492,6 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
   return (
     <>
       <Combobox
-        store={combobox}
         classNames={resolvedClassNames}
         styles={resolvedStyles}
         unstyled={unstyled}
@@ -495,16 +503,11 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         onOptionSubmit={(val) => {
           onOptionSubmit?.(val);
           handleSearchChange('');
-
-          if (_value.length >= maxTags) {
-            onMaxTags?.(val);
-          } else {
-            setValue([..._value, optionsLockup[val].value]);
-          }
-
-          combobox.resetSelectedOption();
+          store.addTag(optionsLockup[val].value);
+          store.resetSelectedOption();
         }}
         {...comboboxProps}
+        store={store}
       >
         <Combobox.DropdownTarget>
           <PillsInput
@@ -554,6 +557,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
             attributes={attributes}
           >
             <Pill.Group
+              wrap={wrapPills}
               disabled={disabled}
               unstyled={unstyled}
               {...getStyles('pillsList')}
@@ -569,17 +573,23 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
                   onKeyDown={handleInputKeydown}
                   onFocus={(event) => {
                     onFocus?.(event);
-                    openOnFocus && canInteract && combobox.openDropdown();
+                    openOnFocus && canInteract && store.openDropdown();
                   }}
                   onBlur={(event) => {
                     onBlur?.(event);
                     acceptValueOnBlur && handleValueSelect(_searchValue);
-                    combobox.closeDropdown();
+                    store.closeDropdown();
                   }}
                   onPaste={handlePaste}
                   value={_searchValue}
                   onChange={(event) => {
                     if (isExternalInputChange(event)) {
+                      return;
+                    }
+
+                    if (isAutofillInputChange(event, _searchValue) && !readOnly) {
+                      store.addSplittedTags(event.currentTarget.value);
+                      store.resetSelectedOption();
                       return;
                     }
 
@@ -596,13 +606,16 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         </Combobox.DropdownTarget>
 
         <OptionsDropdown
-          data={filterPickedTags({ data: parsedData, value: _value })}
+          disableUnchecked={store.maxTagsReached}
+          onMaxValues={(value) => store.addTag(String(value))}
+          data={filteredData}
           hidden={readOnly || disabled}
           filter={filter as OptionsFilter<Primitive> | undefined}
           search={_searchValue}
           limit={limit}
           hiddenWhenEmpty
           withScrollArea={withScrollArea}
+          virtualizer={virtualizer}
           maxDropdownHeight={maxDropdownHeight}
           unstyled={unstyled}
           labelId={comboboxLabelId}

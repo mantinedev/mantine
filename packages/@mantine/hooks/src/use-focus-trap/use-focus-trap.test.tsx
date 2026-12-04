@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { useFocusTrap } from './use-focus-trap';
 
 function Trap({
@@ -51,6 +51,61 @@ const pressTab = (target: Element, init: KeyboardEventInit = {}) => {
 };
 
 describe('@mantine/hooks/use-focus-trap', () => {
+  it.each([false, true])(
+    'skips inert content on initial focus (data-autofocus: %s)',
+    async (autofocus) => {
+      const { getByRole } = render(
+        <Trap id="trap">
+          <div inert>
+            <button type="button" data-autofocus={autofocus || undefined}>
+              Covered action
+            </button>
+          </div>
+          <div role="slider" aria-label="Comparison" aria-valuenow={100} tabIndex={0} />
+        </Trap>
+      );
+
+      const slider = getByRole('slider');
+      await waitFor(() => expect(slider).toHaveFocus());
+    }
+  );
+
+  it('allows focus inside a modal dialog that escapes an inert ancestor', async () => {
+    const nativeClosest = Element.prototype.closest;
+    const selector = jest.spyOn(Element.prototype, 'closest').mockImplementation(function (
+      this: Element,
+      selectors: string
+    ) {
+      return nativeClosest.call(this, selectors.replaceAll(':modal', '[data-test-modal]'));
+    });
+
+    try {
+      const { getByLabelText } = render(
+        <div inert>
+          <dialog open data-test-modal>
+            <Trap id="trap">
+              <input aria-label="First" />
+              <div inert>
+                <input aria-label="Covered" data-autofocus />
+              </div>
+              <input aria-label="Preferred" data-autofocus />
+            </Trap>
+          </dialog>
+        </div>
+      );
+
+      const preferred = getByLabelText('Preferred');
+      const first = getByLabelText('First');
+      await waitFor(() => expect(preferred).toHaveFocus());
+      pressTab(preferred);
+      expect(first).toHaveFocus();
+      pressTab(first, { shiftKey: true });
+      expect(preferred).toHaveFocus();
+    } finally {
+      selector.mockRestore();
+    }
+  });
+
   describe('initial focus', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());

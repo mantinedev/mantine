@@ -1,4 +1,4 @@
-import type { PartialDeep } from 'type-fest';
+import { PartialDeep } from 'type-fest';
 import type { VariantColorsResolver } from './color-functions';
 
 export interface MantineTheme {
@@ -26,10 +26,13 @@ export interface MantineTheme {
   /** Object of colors, key is color name, value is an array of at least 10 strings (colors) */
   colors: MantineThemeColors;
 
+  /** Per-scheme overrides for surface color tokens @default {} */
+  surfaces: MantineThemeSurfaces;
+
   /** Index of theme.colors[color].
    *  Primary shade is used in all components to determine which color from theme.colors[color] should be used.
    *  Can be either a number (0–9) or an object to specify different color shades for light and dark color schemes.
-   *  Default value `{ light: 6, dark: 8 }`
+   *  Default value `{ light: 6, dark: 7 }`
    *
    *  For example,
    *  { primaryShade: 6 } // shade 6 is used both for dark and light color schemes
@@ -51,13 +54,13 @@ export interface MantineTheme {
 
   /** Determines whether text color must be changed based on the given `color` prop in filled variant
    *  For example, if you pass `color="blue.1"` to Button component, text color will be changed to `var(--mantine-color-black)`
-   *  Default value – `false`
+   *  Default value – `true`
    * */
   autoContrast: boolean;
 
   /** Determines which luminance value is used to determine if text color should be light or dark.
    *  Used only if `theme.autoContrast` is set to `true`.
-   *  Default value is `0.3`
+   *  Default value is `0.2`
    * */
   luminanceThreshold: number;
 
@@ -111,11 +114,21 @@ export interface MantineTheme {
   /** Determines whether user OS settings to reduce motion should be respected, `false` by default */
   respectReducedMotion: boolean;
 
+  /** Determines whether all `Modal` and `Drawer` components should be rendered in the shared `Modal.Stack` and `Drawer.Stack`
+   *  without wrapping them manually, `false` by default. Accepts an object to configure the shared stacks.
+   */
+  overlayStack: boolean | MantineThemeOverlayStack;
+
   /** Determines the cursor used by interactive elements
    * - `default` – uses the default cursor
    * - `pointer` – uses the pointer cursor
    */
   cursorType: 'default' | 'pointer';
+
+  /** Opacity of disabled elements in all components, `0.5` by default.
+   *  Emitted as `--mantine-disabled-opacity` CSS variable.
+   */
+  disabledOpacity: number;
 
   /** Default gradient configuration for components that support `variant="gradient"` */
   defaultGradient: MantineGradient;
@@ -136,6 +149,14 @@ export interface MantineTheme {
 }
 
 export type MantineColorScheme = 'light' | 'dark' | 'auto';
+
+export interface MantineThemeOverlayStack {
+  /** Maximum number of stacked items that remain visible behind the top one, others are hidden @default 5 */
+  maxDepth?: number;
+
+  /** If set, stacked items are offset and scaled to reveal the items behind the top one @default true */
+  withStackTransform?: boolean;
+}
 
 export type MantineThemeOverride = PartialDeep<MantineTheme>;
 
@@ -229,6 +250,31 @@ export interface MantineThemeOther {
   [key: string]: any;
 }
 
+export interface MantineThemeSurfaceValues {
+  /** Background of the app/page and floating dropdowns (Popover, Menu, Select, HoverCard), `--mantine-color-surface-page` */
+  page?: string;
+
+  /** Background of raised panels and default buttons, `--mantine-color-surface-panel` */
+  panel?: string;
+
+  /** Raised background used by the SegmentedControl indicator, `--mantine-color-surface-panel-2` */
+  panel2?: string;
+
+  /** Background of wells that hold a raised child (SegmentedControl root, Tabs `contained` list, ScrollArea scrollbars), `--mantine-color-surface-sunken` */
+  sunken?: string;
+
+  /** Background of code and inset content surfaces (Code, Kbd, CodeHighlight, Typography `pre`), `--mantine-color-surface-muted` */
+  muted?: string;
+
+  /** Background of inputs and other editable fields (Input, Checkbox, Radio, Dropzone, RichTextEditor), `--mantine-color-surface-input` */
+  input?: string;
+}
+
+export interface MantineThemeSurfaces {
+  light?: MantineThemeSurfaceValues;
+  dark?: MantineThemeSurfaceValues;
+}
+
 export interface MantineGradient {
   from: string;
   to: string;
@@ -257,6 +303,7 @@ export interface MantinePrimaryShade {
 }
 
 export type DefaultMantineColor =
+  | 'monochrome'
   | 'dark'
   | 'gray'
   | 'red'

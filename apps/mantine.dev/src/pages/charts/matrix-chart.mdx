@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.MatrixChart);
 
 ## Usage
 
-`MatrixChart` is a generic x/y heatmap with categorical axes. Each cell is colored based on a value.
-Data is an array of objects with `x`, `y`, and `value` properties.
+`MatrixChart` is a heatmap with categorical axes, each cell is colored based on its value:
 
 <Demo data={MatrixChartDemos.usage} />
 
@@ -25,72 +24,81 @@ interface MatrixChartCell {
 
 - `x` – column identifier
 - `y` – row identifier
-- `value` – numeric value for color interpolation, `null` for empty cells
+- `value` – numeric value that defines the cell color, `null` for empty cells
 
 ## Labels
 
-Set `withXLabels` and `withYLabels` to display axis labels. By default, labels are taken
-from `x` and `y` values of `data`. Use `xLabels` and `yLabels` props to change them and
-`xLabelsPosition="top"` to display x-axis labels above the chart.
+Enable labels on either axis. Override their text with `xLabels` or `yLabels`, and reserve more space for longer labels:
 
 <Demo data={MatrixChartDemos.labels} />
 
+Set `xLabelsPosition="top"` to display x-axis labels above the chart:
+
+<Demo data={MatrixChartDemos.xLabelsPosition} />
+
 ## X-axis labels rotation
 
-By default, x-axis labels are rotated -90 degrees. Use `xLabelsRotation` prop to change the angle.
-Set it to `0` for horizontal labels or `-45` for angled labels.
+Rotate long x-axis labels with `xLabelsRotation` to prevent overlap:
 
 <Demo data={MatrixChartDemos.xLabelsRotation} />
 
 ## Tooltip
 
-Set `withTooltip` prop and provide `getTooltipLabel` function to display a tooltip on cell hover.
+Set `withTooltip` prop and provide `getTooltipLabel` function to display a tooltip on cell hover:
 
 <Demo data={MatrixChartDemos.tooltip} />
 
 ## Colors
 
-Use `colors` prop to customize the color palette. Colors are interpolated based on the cell value
-within the domain range.
+Use `colors` prop to change the palette. Each cell is painted with the palette color nearest to its value:
 
 <Demo data={MatrixChartDemos.colors} />
 
 ## Values domain
 
-By default, domain is auto-calculated from data min/max values. Use `domain` prop to set
-a custom `[min, max]` range for color interpolation.
+By default, the palette spans from the lowest to the highest displayed value.
+Use `domain` prop to set a custom `[min, max]` range. A reversed domain (`[max, min]`) inverts the colors:
 
 <Demo data={MatrixChartDemos.domain} />
 
 ## Cell size and gap
 
-Use `cellSize` and `gap` props to control cell dimensions and spacing. `cellRadius` controls
-the border radius of cells.
+Use `cellSize`, `gap` and `cellRadius` props to change cell size, spacing and border radius:
 
 <Demo data={MatrixChartDemos.cellSize} />
 
 ## Pass props to cells
 
-Use `getCellProps` callback to add custom props to individual cells based on their data.
+Use `getCellProps` to add props to individual cells based on their data:
 
 <Demo data={MatrixChartDemos.getCellProps} />
 
 ## Legend
 
-Set `withLegend` prop to display a color legend below the chart. Use `legendLabels` prop
-to customize the legend text.
+Set `withLegend` prop to display a color legend below the chart. Use `legendLabels` prop to change its labels:
 
 <Demo data={MatrixChartDemos.legend} />
 
 ## Accessibility
 
-Cells are not announced by screen readers. Set `aria-label` or `aria-labelledby`
-to describe what the chart shows:
+Use `valueFormatter` to include units in the chart summary read by screen readers:
 
 ```tsx
 import { MatrixChart } from '@mantine/charts';
+import { data } from './data';
 
 function Demo() {
-  return <MatrixChart data={[]} aria-label="Deployments per service and weekday" />;
+  return <MatrixChart data={data} valueFormatter={(value) => `${value} visitors`} />;
+}
+```
+
+Set `aria-label` or `aria-labelledby` to replace the summary with your own description:
+
+```tsx
+import { MatrixChart } from '@mantine/charts';
+import { data } from './data';
+
+function Demo() {
+  return <MatrixChart data={data} aria-label="Website visitors by weekday and hour" />;
 }
 ```

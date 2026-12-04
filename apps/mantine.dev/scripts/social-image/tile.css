@@ -1,0 +1,11 @@
+body {
+  margin: 0;
+  background: var(--mantine-color-white);
+}
+
+.tile {
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 36px 40px;
+  background: var(--mantine-color-white);
+}

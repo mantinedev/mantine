@@ -27,9 +27,10 @@
 }
 
 .description {
-  color: var(--mantine-color-dimmed);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
   font-size: var(--mantine-font-size-lg);
   max-width: 500px;
+  text-wrap: pretty;
 
   @mixin smaller-than $mantine-breakpoint-md {
     font-size: var(--mantine-font-size-sm);

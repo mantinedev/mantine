@@ -2,23 +2,20 @@ import { Box, factory, Factory, MantineSpacing, useProps } from '../../core';
 import { Group } from '../Group/Group';
 import { usePaginationContext } from './Pagination.context';
 import { PaginationIcon } from './Pagination.icons';
-import {
-  PaginationControl,
-  type PaginationControlProps,
-} from './PaginationControl/PaginationControl';
-import { PaginationDots, type PaginationDotsProps } from './PaginationDots/PaginationDots';
+import { PaginationControl, PaginationControlProps } from './PaginationControl/PaginationControl';
+import { PaginationDots, PaginationDotsProps } from './PaginationDots/PaginationDots';
 import {
   PaginationFirst,
   PaginationLast,
   PaginationNext,
   PaginationPrevious,
-  type PaginationEdgeProps,
+  PaginationEdgeProps,
 } from './PaginationEdges/PaginationEdges';
-import { PaginationItems, type PaginationItemsProps } from './PaginationItems/PaginationItems';
+import { PaginationItems, PaginationItemsProps } from './PaginationItems/PaginationItems';
 import {
   PaginationFormatLabel,
   PaginationLabel,
-  type PaginationLabelProps,
+  PaginationLabelProps,
 } from './PaginationLabel/PaginationLabel';
 import {
   PaginationRoot,
@@ -31,46 +28,46 @@ export type PaginationStylesNames = PaginationRootStylesNames;
 export type PaginationCssVariables = PaginationRootCssVariables;
 
 export interface PaginationProps extends PaginationRootProps {
-  /** If set, first/last controls are displayed @default false */
+  /** If set, first/last controls are displayed @default false @category appearance */
   withEdges?: boolean;
 
-  /** If set, next/previous controls are displayed @default true */
+  /** If set, next/previous controls are displayed @default true @category appearance */
   withControls?: boolean;
 
   /** Props passed down to next/previous/first/last controls */
   getControlProps?: (control: 'first' | 'previous' | 'last' | 'next') => Record<string, any>;
 
-  /** Next control icon component */
+  /** Next control icon component @category appearance */
   nextIcon?: PaginationIcon;
 
-  /** Previous control icon component */
+  /** Previous control icon component @category appearance */
   previousIcon?: PaginationIcon;
 
-  /** Last control icon component */
+  /** Last control icon component @category appearance */
   lastIcon?: PaginationIcon;
 
-  /** First control icon component */
+  /** First control icon component @category appearance */
   firstIcon?: PaginationIcon;
 
-  /** Dots icon component */
+  /** Dots icon component @category appearance */
   dotsIcon?: PaginationIcon;
 
-  /** Key of `theme.spacing`, gap between controls @default 8 */
+  /** Key of `theme.spacing`, gap between controls @default 8 @category appearance */
   gap?: MantineSpacing;
 
-  /** If set, the pagination is hidden when only one page is available (`total={1}`) @default false */
+  /** If set, the pagination is hidden when only one page is available (`total={1}`) @default false @category appearance */
   hideWithOnePage?: boolean;
 
-  /** If set to `false`, page number buttons are hidden, only next/previous controls remain @default `true` */
+  /** If set to `false`, page number buttons are hidden, only next/previous controls remain @default `true` @category appearance */
   withPages?: boolean;
 
-  /** Function to format the label text displayed in responsive mode */
+  /** Function to format the label text displayed in responsive mode @category appearance */
   formatLabel?: PaginationFormatLabel;
 }
 
 export type PaginationFactory = Factory<{
   props: PaginationProps;
-  ref: HTMLDivElement;
+  ref: HTMLElement;
   stylesNames: PaginationStylesNames;
   vars: PaginationCssVariables;
   staticComponents: {
@@ -114,6 +111,7 @@ export const Pagination = factory<PaginationFactory>((_props) => {
     lastIcon,
     firstIcon,
     dotsIcon,
+    controller,
     total,
     gap,
     hideWithOnePage,
@@ -123,7 +121,9 @@ export const Pagination = factory<PaginationFactory>((_props) => {
     ...others
   } = props;
 
-  if (total <= 0 || (hideWithOnePage && total === 1)) {
+  const resolvedTotal = controller ? controller.total : (total ?? 0);
+
+  if (resolvedTotal <= 0 || (hideWithOnePage && resolvedTotal === 1)) {
     return null;
   }
 
@@ -143,7 +143,7 @@ export const Pagination = factory<PaginationFactory>((_props) => {
   ) : null;
 
   return (
-    <PaginationRoot total={total} layout={layout} {...others}>
+    <PaginationRoot controller={controller} total={total} layout={layout} {...others}>
       <Group gap={gap}>
         {withEdges && <PaginationFirst icon={firstIcon} {...getControlProps?.('first')} />}
         {withControls && (

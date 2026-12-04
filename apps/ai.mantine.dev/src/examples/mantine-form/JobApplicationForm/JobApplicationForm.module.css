@@ -1,0 +1,24 @@
+.intro {
+  max-width: 660px;
+}
+
+.form {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.panel {
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding-top: var(--mantine-spacing-xl);
+}
+
+.footer {
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding-top: var(--mantine-spacing-xl);
+}
+
+@media (max-width: 40em) {
+  .stepper :global(.mantine-Stepper-stepBody) {
+    display: none;
+  }
+}

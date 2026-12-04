@@ -1,0 +1,51 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.strong {
+  color: var(--mantine-color-bright);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.email {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+}
+
+.itemRow,
+.totalRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+.totalRow {
+  border-bottom: 0;
+}
+
+.itemText {
+  flex: 1;
+  min-width: 0;
+}
+
+.amount,
+.total {
+  flex-shrink: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

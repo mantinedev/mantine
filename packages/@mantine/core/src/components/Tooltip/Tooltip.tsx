@@ -1,4 +1,4 @@
-import { cloneElement, useEffect, useRef } from 'react';
+import { cloneElement, useRef } from 'react';
 import cx from 'clsx';
 import { useMergedRef } from '@mantine/hooks';
 import {
@@ -26,55 +26,62 @@ import {
 import { OptionalPortal } from '../Portal';
 import { getTransitionProps, Transition, TransitionOverride } from '../Transition';
 import { TooltipBaseProps, TooltipCssVariables, TooltipStylesNames } from './Tooltip.types';
-import { TooltipFloating, type TooltipFloatingProps } from './TooltipFloating/TooltipFloating';
+import { TooltipFloating, TooltipFloatingProps } from './TooltipFloating/TooltipFloating';
 import {
   TooltipGroup,
-  type TooltipGroupProps,
-  type TooltipGroupContextValue,
+  TooltipGroupProps,
+  TooltipGroupContextValue,
 } from './TooltipGroup/TooltipGroup';
 import { useTooltip } from './use-tooltip';
+import { TooltipTarget, useTooltipTarget } from './use-tooltip-target';
 import classes from './Tooltip.module.css';
 export interface TooltipProps extends TooltipBaseProps {
-  /** Called when tooltip position changes */
+  /** Called when tooltip position changes @category behavior */
   onPositionChange?: (position: FloatingPosition) => void;
 
-  /** Open delay in ms */
+  /** Open delay in ms @default 0 @category behavior */
   openDelay?: number;
 
-  /** Close delay in ms @default 0 */
+  /** Close delay in ms @default 0 @category behavior */
   closeDelay?: number;
 
-  /** Controlled opened state */
+  /** Controlled opened state @category state */
   opened?: boolean;
 
-  /** Uncontrolled tooltip initial opened state */
+  /** Uncontrolled tooltip initial opened state @category state */
   defaultOpened?: boolean;
 
-  /** Space between target element and tooltip in px @default 5 */
+  /** Space between target element and tooltip in px @default 5 @category appearance */
   offset?: number | FloatingAxesOffsets;
 
-  /** If set, the tooltip has an arrow @default false */
+  /** If set, the tooltip has an arrow @default false @category appearance */
   withArrow?: boolean;
 
-  /** Arrow size in px @default 4 */
+  /** Arrow size in px @default 4 @category appearance */
   arrowSize?: number;
 
-  /** Arrow offset in px @default 5 */
+  /** Arrow offset in px @default 5 @category appearance */
   arrowOffset?: number;
 
-  /** Arrow `border-radius` in px @default 0 */
+  /** Arrow `border-radius` in px @default 0 @category appearance */
   arrowRadius?: number;
 
-  /** Arrow position relative to the tooltip @default side */
+  /** Arrow position relative to the tooltip @default side @category appearance */
   arrowPosition?: ArrowPosition;
 
-  /** Props passed down to the `Transition` component that used to animate tooltip presence, use to configure duration and animation type @default { duration: 100, transition: 'fade' } */
+  /** Props passed down to the `Transition` component that used to animate tooltip presence, use to configure duration and animation type @default { duration: 100, transition: 'fade' } @category appearance */
   transitionProps?: TransitionOverride;
 
-  /** Determines which events will be used to show tooltip @default { hover: true, focus: false, touch: false } */
-  events?: { hover: boolean; focus: boolean; touch: boolean };
+  /** Determines which events are used to open the tooltip. Set `click: true` to toggle the tooltip on trigger click – hover and focus opening are disabled in this mode @default { hover: true, focus: true, touch: false } @category behavior */
+  events?: { hover?: boolean; focus?: boolean; touch?: boolean; click?: boolean };
 
-  /** If set, the tooltip stays open while the pointer is over it @default false */
+  /** If set, the tooltip is closed when a click is registered outside of the tooltip, applies only to click mode @default true @category behavior */
+  closeOnClickOutside?: boolean;
+
+  /** If set, the tooltip is closed when the `Escape` key is pressed, applies only to click mode @default true @category behavior */
+  closeOnEscape?: boolean;
+
+  /** If set, the tooltip stays open while the pointer is over it @default false @category behavior */
   interactive?: boolean;
 
   /** Must be set if the tooltip target is an inline element */
@@ -86,11 +93,11 @@ export interface TooltipProps extends TooltipBaseProps {
   /** Changes floating ui [position strategy](https://floating-ui.com/docs/usefloating#strategy) @default 'absolute' */
   floatingStrategy?: FloatingStrategy;
 
-  /** If set, adjusts text color based on background color for `filled` variant */
+  /** If set, adjusts text color based on background color for `filled` variant @category appearance */
   autoContrast?: boolean;
 
   /** Selector, ref of an element or element itself that should be used for positioning */
-  target?: React.RefObject<HTMLElement | null> | HTMLElement | null | string;
+  target?: TooltipTarget;
 
   /** If set, the tooltip is hidden when the target element is removed from the DOM, hidden with `display: none` or scrolled out of the visible area. Has no effect on `Tooltip.Floating` @default true */
   hideDetached?: boolean;
@@ -117,7 +124,9 @@ const defaultProps = {
   arrowPosition: 'side',
   offset: 5,
   transitionProps: { duration: 100, transition: 'fade' },
-  events: { hover: true, focus: false, touch: false },
+  events: { hover: true, focus: true, touch: false },
+  closeOnClickOutside: true,
+  closeOnEscape: true,
   zIndex: getDefaultZIndex('popover'),
   middlewares: { flip: true, shift: true, inline: false },
   hideDetached: true,
@@ -171,6 +180,8 @@ export const Tooltip = factory<TooltipFactory>((_props) => {
     transitionProps,
     multiline,
     events,
+    closeOnClickOutside,
+    closeOnEscape,
     interactive,
     zIndex,
     disabled,
@@ -205,6 +216,8 @@ export const Tooltip = factory<TooltipFactory>((_props) => {
     defaultOpened,
     disabled,
     events,
+    closeOnClickOutside,
+    closeOnEscape,
     interactive,
     arrowRef,
     arrowOffset,
@@ -215,18 +228,11 @@ export const Tooltip = factory<TooltipFactory>((_props) => {
     hideDetached,
   });
 
-  useEffect(() => {
-    const targetNode =
-      target instanceof HTMLElement
-        ? target
-        : typeof target === 'string'
-          ? document.querySelector(target)
-          : target?.current || null;
-
-    if (targetNode) {
-      tooltip.reference(targetNode);
-    }
-  }, [target, tooltip]);
+  useTooltipTarget({
+    target,
+    setReference: tooltip.reference,
+    getReferenceProps: tooltip.getReferenceProps,
+  });
 
   const getStyles = useStyles<TooltipFactory>({
     name: 'Tooltip',
@@ -250,6 +256,7 @@ export const Tooltip = factory<TooltipFactory>((_props) => {
     );
   }
 
+  const targetRef = useMergedRef(tooltip.reference, getRefProp(child), ref);
   const tooltipStyles = getStyles('tooltip');
   const interactiveMod = interactive && !disabled && !!tooltip.opened;
   const mergeStyles =
@@ -310,9 +317,7 @@ export const Tooltip = factory<TooltipFactory>((_props) => {
     );
   }
 
-  // fallback to children-based approach
   const childProps = child!.props as any;
-  const targetRef = useMergedRef(tooltip.reference, getRefProp(child), ref);
   const transition = getTransitionProps(transitionProps, { duration: 100, transition: 'fade' });
 
   return (

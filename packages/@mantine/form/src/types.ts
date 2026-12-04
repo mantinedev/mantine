@@ -1,4 +1,5 @@
-import type { FormArrayElement, FormPathValue, LooseKeys } from './paths.types';
+import { FormArrayElement, FormPathValue, LooseKeys, Path, PathValue } from './paths.types';
+import type { UseFieldReturnType } from './use-field';
 import type { formRootRule } from './validate/validate-values';
 
 export type GetInputPropsType = 'input' | 'checkbox' | 'radio';
@@ -96,9 +97,7 @@ export interface GetInputPropsOptions {
 export interface GetInputPropsReturnType {
   onChange: any;
   value?: any;
-  defaultValue?: any;
   checked?: any;
-  defaultChecked?: any;
   error?: any;
   onFocus?: any;
   onBlur?: any;
@@ -120,78 +119,87 @@ export type SetFieldValue<out Values> = <TValues extends Values, Field extends L
 export type ClearFieldError<Values = unknown> = <Field extends LooseKeys<Values>>(
   path: Field
 ) => void;
-export type ClearFieldDirty<Values = unknown> = <Field extends LooseKeys<Values>>(
-  path: Field
-) => void;
 export type ClearErrors = () => void;
 export type Reset = () => void;
 
-type IsAsyncFn<R> = R extends (...args: any[]) => infer Ret
-  ? [Extract<Ret, Promise<any>>] extends [never]
-    ? false
-    : true
-  : false;
+type AsyncFlag<R> = R extends Promise<unknown> ? true : false;
 
-type HasAsyncInRecord<V> = V extends object
-  ? true extends {
-      [K in keyof V]: V[K] extends (...args: any[]) => any
-        ? IsAsyncFn<V[K]>
-        : V[K] extends object
-          ? true extends { [J in keyof V[K]]: IsAsyncFn<V[K][J]> }[keyof V[K]]
-            ? true
-            : false
-          : false;
-    }[keyof V]
-    ? true
-    : false
-  : false;
+type RuleDepth = [never, 0, 1, 2, 3, 4, 5, 6];
 
-export type HasAsyncRules<V> = V extends undefined
-  ? false
-  : V extends (...args: any[]) => infer R
-    ? [Extract<R, Promise<any>>] extends [never]
-      ? false
-      : true
-    : V extends object
-      ? HasAsyncInRecord<V>
+type RuleReturns<Rules, Depth extends number = 7> = 0 extends 1 & Rules
+  ? any
+  : Rules extends (...args: any[]) => infer R
+    ? R
+    : Rules extends object
+      ? Depth extends 0
+        ? any
+        : RuleReturns<Rules[keyof Rules], RuleDepth[Depth]>
+      : never;
+
+type AsyncRuleKeys<Rules> = string extends keyof Rules
+  ? never
+  : {
+      [K in keyof Rules]-?: Rules[K] extends (...args: any[]) => Promise<unknown> ? K : never;
+    }[Extract<keyof Rules, string>];
+
+export type HasAsyncRules<Rules> = unknown extends Rules
+  ? boolean
+  : Rules extends (...args: any[]) => infer R
+    ? AsyncFlag<R>
+    : Rules extends object
+      ? [AsyncRuleKeys<Rules>] extends [never]
+        ? true extends AsyncFlag<RuleReturns<Rules>>
+          ? boolean
+          : false
+        : true
       : false;
 
-export type Validate<Rules = any> = () => [HasAsyncRules<Rules>] extends [true]
-  ? Promise<FormValidationResult>
-  : [HasAsyncRules<Rules>] extends [false]
-    ? FormValidationResult
-    : FormValidationResult | Promise<FormValidationResult>;
+type ValidationReturn<Result, Async> = Async extends true ? Promise<Result> : Result;
+
+type RuleAtPath<Rules, Field> = Field extends `${infer Head}.${infer Tail}`
+  ? Head extends `${number}`
+    ? RuleAtPath<Rules, Tail>
+    : Head extends keyof Rules
+      ? RuleAtPath<Rules[Head], Tail>
+      : undefined
+  : Field extends keyof Rules
+    ? Rules[Field] extends { [formRootRule]: infer Root }
+      ? Root
+      : Rules[Field]
+    : Field extends `${number}`
+      ? Rules extends (...args: any[]) => any
+        ? undefined
+        : Omit<Rules, typeof formRootRule>
+      : undefined;
+
+type AsyncAtPath<Rule> = Rule extends (...args: any[]) => infer R
+  ? AsyncFlag<R>
+  : true extends AsyncFlag<RuleReturns<Rule>>
+    ? boolean
+    : false;
+
+type FieldAsync<Rules, Field> = unknown extends Rules
+  ? boolean
+  : Rules extends (...args: any[]) => infer R
+    ? AsyncFlag<R>
+    : string extends Field
+      ? true extends HasAsyncRules<Rules>
+        ? boolean
+        : false
+      : AsyncAtPath<RuleAtPath<Rules, Field>>;
+
+export type Validate<Rules = any> = () => ValidationReturn<
+  FormValidationResult,
+  HasAsyncRules<Rules>
+>;
 
 export type ValidateField<Values, Rules = any> = <Field extends LooseKeys<Values>>(
   path: Field
-) => [HasAsyncRules<Rules>] extends [true]
-  ? Promise<FormFieldValidationResult>
-  : [HasAsyncRules<Rules>] extends [false]
-    ? FormFieldValidationResult
-    : FormFieldValidationResult | Promise<FormFieldValidationResult>;
+) => ValidationReturn<FormFieldValidationResult, FieldAsync<Rules, Field>>;
 
 export type SetFieldError<Values> = <Field extends LooseKeys<Values>>(
   path: Field,
   error: React.ReactNode
-) => void;
-
-export type SetFieldTouched<Values> = <Field extends LooseKeys<Values>>(
-  path: Field,
-  touched: boolean
-) => void;
-
-export type SetFieldDirty<Values> = <Field extends LooseKeys<Values>>(
-  path: Field,
-  dirty: boolean,
-  forceUpdate?: boolean
-) => void;
-
-export type SetCalculatedFieldDirty<out Values> = <
-  TValues extends Values,
-  Field extends LooseKeys<Values>,
->(
-  path: Field,
-  value: FormPathValue<TValues, Field>
 ) => void;
 
 export type ReorderListItem<out Values> = <Field extends LooseKeys<Values>>(
@@ -227,13 +235,15 @@ export type ResetStatus = () => void;
 export type GetStatus = () => FormStatus;
 
 export type ResetDirty<out Values> = <TValues extends Values>(values?: TValues) => void;
-export type IsValid<Values, Rules = any> = <Field extends LooseKeys<Values>>(
-  path?: Field
-) => [HasAsyncRules<Rules>] extends [true]
-  ? Promise<boolean>
-  : [HasAsyncRules<Rules>] extends [false]
-    ? boolean
-    : boolean | Promise<boolean>;
+export type IsValid<Values, Rules = any> = {
+  (): ValidationReturn<boolean, HasAsyncRules<Rules>>;
+  <Field extends LooseKeys<Values> | undefined>(
+    path: Field
+  ): ValidationReturn<
+    boolean,
+    Field extends undefined | '' ? HasAsyncRules<Rules> : FieldAsync<Rules, Field>
+  >;
+};
 export type IsValidating<Values> = <Field extends LooseKeys<Values>>(path?: Field) => boolean;
 export type Initialize<out Values> = <TValues extends Values>(values: TValues) => void;
 
@@ -261,14 +271,43 @@ export type UseWatchValue<out Values, out Field extends LooseKeys<Values> = Loos
   path: TField
 ) => FormPathValue<TValues, TField>;
 
-export type Key<Values> = <Field extends LooseKeys<Values>>(path: Field) => string;
+export type UseFormStatus<out Values, out Field extends LooseKeys<Values> = LooseKeys<Values>> = <
+  TField extends Field,
+>(
+  path?: TField
+) => boolean;
+
+export type FormPath<Values, Value = any> = {
+  [Field in Path<Values>]: PathValue<Values, Field> extends Value ? Field : never;
+}[Path<Values>];
+
+export interface GetFieldOptions<FieldType extends GetInputPropsType = 'input'> {
+  /** Input type passed to `getInputProps`, `'input'` by default */
+  type?: FieldType;
+}
+
+export type GetField<out Values> = <
+  TValues extends Values,
+  Field extends Path<TValues>,
+  FieldType extends GetInputPropsType = 'input',
+>(
+  path: Field,
+  options?: GetFieldOptions<FieldType>
+) => UseFieldReturnType<FormPathValue<TValues, Field>, NoInfer<FieldType>>;
 
 export type GetInputNode<Values> = <NodeType extends HTMLElement, Field extends LooseKeys<Values>>(
   path: Field
 ) => NodeType | null;
 
+export type FocusInput<Values> = <Field extends LooseKeys<Values>>(
+  path: Field,
+  options?: FocusOptions
+) => void;
+
 export interface UseFormInput<Values, TransformedValues = Values> {
   name?: string;
+
+  /** Form mode @default 'uncontrolled' */
   mode?: FormMode;
   initialValues?: Values;
   initialErrors?: FormErrors;
@@ -333,8 +372,12 @@ interface _UseFormReturnType<out Values, out TransformedValues = Values, Rules =
   getDirty: GetStatus;
   watch: Watch<Values>;
   useWatchValue: UseWatchValue<Values>;
-  key: Key<Values>;
+  useDirty: UseFormStatus<Values>;
+  useTouched: UseFormStatus<Values>;
   getInputNode: GetInputNode<Values>;
+  /** Focuses a field's input, or a focusable child when its `data-path` is on a wrapper. */
+  focusInput: FocusInput<Values>;
+  getField: GetField<Values>;
   resetField: <Field extends LooseKeys<Values>>(path: Field) => void;
 }
 

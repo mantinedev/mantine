@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { Pagination, Text } from '@mantine/core';
-import { randomId } from '@mantine/hooks';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { useState } from 'react';
-import { randomId } from '@mantine/hooks';
 import { Pagination, Text } from '@mantine/core';
 
 function chunk<T>(array: T[], size: number): T[][] {
@@ -18,9 +16,7 @@ function chunk<T>(array: T[], size: number): T[][] {
 }
 
 const data = chunk(
-  Array(30)
-    .fill(0)
-    .map((_, index) => ({ id: index, name: randomId() })),
+  Array.from({ length: 30 }, (_, index) => ({ id: index, name: \`Item \${index + 1}\` })),
   5
 );
 
@@ -51,9 +47,7 @@ function chunk<T>(array: T[], size: number): T[][] {
 }
 
 const data = chunk(
-  Array(30)
-    .fill(0)
-    .map((_, index) => ({ id: index, name: randomId() })),
+  Array.from({ length: 30 }, (_, index) => ({ id: index, name: `Item ${index + 1}` })),
   5
 );
 

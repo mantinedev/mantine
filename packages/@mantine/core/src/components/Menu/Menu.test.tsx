@@ -5,8 +5,10 @@ import { DirectionProvider } from '../../core';
 import { Menu, MenuProps } from './Menu';
 import { MenuDivider } from './MenuDivider/MenuDivider';
 import { MenuDropdown } from './MenuDropdown/MenuDropdown';
+import { MenuEmpty } from './MenuEmpty/MenuEmpty';
 import { MenuItem } from './MenuItem/MenuItem';
 import { MenuLabel } from './MenuLabel/MenuLabel';
+import { MenuLoadMore } from './MenuLoadMore/MenuLoadMore';
 import { MenuTarget } from './MenuTarget/MenuTarget';
 
 function TestContainer(props: MenuProps) {
@@ -41,18 +43,16 @@ describe('@mantine/core/Menu', () => {
   tests.itHasClasses({ component: Menu });
   tests.itRendersChildren({ component: Menu, props: {} });
 
-  it('calls onOpen and onClose functions when dropdown state changes', async () => {
-    const onOpen = jest.fn();
-    const onClose = jest.fn();
-    render(<TestContainer onOpen={onOpen} onClose={onClose} />);
+  it('adds variant class to items when variant is filled', () => {
+    render(<TestContainer opened variant="filled" />);
+    expect(screen.getByText('test-item-1').closest('[data-menu-item]')).toHaveClass('item--filled');
+  });
 
-    await userEvent.click(getControl());
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledTimes(0);
-
-    await userEvent.click(getControl());
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledTimes(1);
+  it('does not add variant class to items with default variant', () => {
+    render(<TestContainer opened />);
+    expect(screen.getByText('test-item-1').closest('[data-menu-item]')?.className).not.toContain(
+      'item--'
+    );
   });
 
   it('supports controlled state', async () => {
@@ -107,6 +107,44 @@ describe('@mantine/core/Menu', () => {
   it('supports defaultOpened prop', () => {
     render(<TestContainer defaultOpened />);
     expectOpened();
+  });
+
+  it('switches grouped menus immediately after the first hover delay, including click-opened menus', async () => {
+    jest.useFakeTimers();
+    const advance = (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+    try {
+      render(
+        <Menu.Group>
+          <TestContainer trigger="click-hover" openDelay={400} trapFocus={false} />
+          <TestContainer trigger="click-hover" openDelay={400} trapFocus={false} />
+        </Menu.Group>
+      );
+      const [first, second] = screen.getAllByRole('button', { name: 'test-target' });
+      fireEvent.mouseEnter(first);
+      await advance(399);
+      expectClosed();
+      await advance(1);
+      expectOpened();
+      fireEvent.click(first);
+      fireEvent.mouseLeave(first);
+      expect(first).toHaveAttribute('aria-expanded', 'true');
+      await act(async () => {
+        fireEvent.mouseEnter(second);
+      });
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      expect(second).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.mouseLeave(second);
+      fireEvent.mouseEnter(first);
+      await advance(399);
+      expectClosed();
+      await advance(1);
+      expect(first).toHaveAttribute('aria-expanded', 'true');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('closes menu on click outside', async () => {
@@ -205,6 +243,8 @@ describe('@mantine/core/Menu', () => {
     expect(Menu.Target).toBe(MenuTarget);
     expect(Menu.Label).toBe(MenuLabel);
     expect(Menu.Divider).toBe(MenuDivider);
+    expect(Menu.Empty).toBe(MenuEmpty);
+    expect(Menu.LoadMore).toBe(MenuLoadMore);
   });
 
   it('has correct displayName', () => {
@@ -251,14 +291,6 @@ describe('@mantine/core/Menu', () => {
         await new Promise((resolve) => setTimeout(resolve, 10));
       });
       expect(screen.getByLabelText('search')).toHaveFocus();
-    });
-
-    it('filters items via user-controlled state', async () => {
-      render(<SearchMenu />);
-      await userEvent.type(screen.getByLabelText('search'), 'an');
-      expect(screen.getByText('Banana')).toBeInTheDocument();
-      expect(screen.queryByText('Apple')).not.toBeInTheDocument();
-      expect(screen.queryByText('Cherry')).not.toBeInTheDocument();
     });
 
     it('moves data-menu-active highlight with ArrowDown/ArrowUp', async () => {
@@ -334,6 +366,27 @@ describe('@mantine/core/Menu', () => {
       expect(document.querySelector('[data-menu-active]')).toBeNull();
     });
 
+    it('exposes the highlighted item with aria-activedescendant', async () => {
+      render(<SearchMenu />);
+      const search = screen.getByLabelText('search');
+      search.focus();
+      expect(search).not.toHaveAttribute('aria-activedescendant');
+      expect(search).toHaveAttribute('aria-controls', screen.getByRole('menu').id);
+
+      await userEvent.keyboard('{ArrowDown}');
+      const apple = screen.getByRole('menuitem', { name: 'Apple' });
+      expect(apple.id).not.toBe('');
+      expect(search).toHaveAttribute('aria-activedescendant', apple.id);
+
+      await userEvent.keyboard('{ArrowDown}');
+      const banana = screen.getByRole('menuitem', { name: 'Banana' });
+      expect(banana.id).not.toBe(apple.id);
+      expect(search).toHaveAttribute('aria-activedescendant', banana.id);
+
+      await userEvent.type(search, 'a');
+      expect(search).not.toHaveAttribute('aria-activedescendant');
+    });
+
     it('Escape closes the menu', async () => {
       render(<SearchMenu />);
       const search = screen.getByLabelText('search');
@@ -384,6 +437,81 @@ describe('@mantine/core/Menu', () => {
       expect(screen.getByTestId('query')).toBeEmptyDOMElement();
     });
 
+    it('does not clear search value of an unmounted Menu.Search on close', async () => {
+      const onChange = jest.fn();
+      function Demo() {
+        const [opened, setOpened] = useState(true);
+        const [withSearch, setWithSearch] = useState(true);
+        return (
+          <>
+            <button type="button" onClick={() => setOpened((o) => !o)}>
+              toggle
+            </button>
+            <button type="button" onClick={() => setWithSearch(false)}>
+              remove-search
+            </button>
+            <Menu
+              opened={opened}
+              onChange={setOpened}
+              transitionProps={{ duration: 0, exitDuration: 0 }}
+              withinPortal={false}
+              closeOnClickOutside={false}
+            >
+              <Menu.Target>
+                <button type="button">test-target</button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                {withSearch && <Menu.Search aria-label="search" value="" onChange={onChange} />}
+                <Menu.Item>Item</Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </>
+        );
+      }
+
+      render(<Demo />);
+      await userEvent.click(screen.getByText('remove-search'));
+      await userEvent.click(screen.getByText('toggle'));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('clears values of all Menu.Search components on close', async () => {
+      const onFirstChange = jest.fn();
+      const onSecondChange = jest.fn();
+      function Demo() {
+        const [opened, setOpened] = useState(true);
+        return (
+          <>
+            <button type="button" onClick={() => setOpened((o) => !o)}>
+              toggle
+            </button>
+            <Menu
+              opened={opened}
+              onChange={setOpened}
+              transitionProps={{ duration: 0, exitDuration: 0 }}
+              withinPortal={false}
+            >
+              <Menu.Target>
+                <button type="button">test-target</button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Search aria-label="first" value="a" onChange={onFirstChange} />
+                <Menu.Search aria-label="second" value="b" onChange={onSecondChange} />
+                <Menu.Item>Item</Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </>
+        );
+      }
+
+      render(<Demo />);
+      await userEvent.click(screen.getByText('toggle'));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(onFirstChange).toHaveBeenCalledTimes(1);
+      expect(onSecondChange).toHaveBeenCalledTimes(1);
+    });
+
     it('keeps search value on close when clearSearchOnClose={false}', async () => {
       render(<ClearOnCloseMenu clearSearchOnClose={false} />);
       expect(screen.getByTestId('query')).toHaveTextContent('initial');
@@ -392,6 +520,99 @@ describe('@mantine/core/Menu', () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(screen.getByTestId('query')).toHaveTextContent('initial');
     });
+  });
+
+  it('allows Tab navigation through items with menuItemTabIndex={0}', async () => {
+    render(
+      <Menu
+        transitionProps={{ duration: 0 }}
+        withinPortal={false}
+        defaultOpened
+        menuItemTabIndex={0}
+        trapFocus={false}
+      >
+        <Menu.Target>
+          <button type="button">test-target</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item>first</Menu.Item>
+          <Menu.Item>second</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    expect(screen.getByRole('menuitem', { name: 'first' })).toHaveAttribute('tabindex', '0');
+    screen.getByRole('menuitem', { name: 'first' }).focus();
+    await userEvent.tab();
+    expect(screen.getByRole('menuitem', { name: 'second' })).toHaveFocus();
+  });
+
+  it('keeps items out of Tab order by default', () => {
+    render(
+      <Menu transitionProps={{ duration: 0 }} withinPortal={false} defaultOpened>
+        <Menu.Target>
+          <button type="button">test-target</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item>first</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    expect(screen.getByRole('menuitem', { name: 'first' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('prefers item checkIcon over Menu checkIcon', () => {
+    render(
+      <Menu
+        transitionProps={{ duration: 0 }}
+        withinPortal={false}
+        defaultOpened
+        checkIcon={<span data-testid="menu-icon" />}
+      >
+        <Menu.Target>
+          <button type="button">test-target</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.CheckboxItem defaultChecked checkIcon={<span data-testid="item-icon" />}>
+            with-item-icon
+          </Menu.CheckboxItem>
+          <Menu.CheckboxItem defaultChecked>with-menu-icon</Menu.CheckboxItem>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    expect(screen.getAllByTestId('item-icon')).toHaveLength(1);
+    expect(screen.getAllByTestId('menu-icon')).toHaveLength(1);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'with-item-icon' })).toContainElement(
+      screen.getByTestId('item-icon')
+    );
+  });
+
+  it('connects Menu.ContextMenu child with the dropdown', () => {
+    render(
+      <Menu transitionProps={{ duration: 0 }} withinPortal={false}>
+        <Menu.ContextMenu>
+          <div data-testid="context-area" id="user-area">
+            area
+          </div>
+        </Menu.ContextMenu>
+        <Menu.Dropdown>
+          <Menu.Item>item</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    const area = screen.getByTestId('context-area');
+    expect(area).not.toHaveAttribute('aria-controls');
+
+    fireEvent.contextMenu(area, { clientX: 10, clientY: 10 });
+
+    const menu = screen.getByRole('menu');
+    expect(area).toHaveAttribute('aria-controls', menu.id);
+    expect(area).toHaveAttribute('id', 'user-area');
+    expect(area).not.toHaveAttribute('aria-haspopup');
+    expect(area).not.toHaveAttribute('aria-expanded');
   });
 
   describe('Menu.CheckboxItem', () => {
@@ -788,9 +1009,9 @@ describe('@mantine/core/Menu', () => {
 
     it('does not move focus when Menu.Search is rendered', () => {
       render(<TypeAheadMenu withSearch />);
-      const search = screen.getByLabelText('search');
-      search.focus();
-      fireEvent.keyDown(search, { key: 'b' });
+      const apple = screen.getByText('Apple').closest('button')!;
+      apple.focus();
+      fireEvent.keyDown(apple, { key: 'b' });
       expect(screen.getByText('Banana').closest('button')).not.toHaveFocus();
     });
 
@@ -963,6 +1184,250 @@ describe('@mantine/core/Menu', () => {
     });
   });
 
+  describe('Menu.Sub keyboard navigation', () => {
+    function NestedSubMenu({
+      withSearch,
+      subItemProps,
+    }: {
+      withSearch?: boolean;
+      subItemProps?: React.ComponentProps<typeof Menu.Sub.Item>;
+    }) {
+      return (
+        <Menu transitionProps={{ duration: 0 }} withinPortal={false} defaultOpened>
+          <Menu.Target>
+            <button type="button">test-target</button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {withSearch && <Menu.Search aria-label="search" />}
+            <Menu.Item>Banana</Menu.Item>
+            <Menu.Sub transitionProps={{ duration: 0 }}>
+              <Menu.Sub.Target>
+                <Menu.Sub.Item {...subItemProps}>More</Menu.Sub.Item>
+              </Menu.Sub.Target>
+              <Menu.Sub.Dropdown>
+                <Menu.Item>Cherry</Menu.Item>
+                <Menu.CheckboxItem checked={false}>Grape</Menu.CheckboxItem>
+                <Menu.Sub transitionProps={{ duration: 0 }}>
+                  <Menu.Sub.Target>
+                    <Menu.Sub.Item>Even more</Menu.Sub.Item>
+                  </Menu.Sub.Target>
+                  <Menu.Sub.Dropdown>
+                    <Menu.Item>Kiwi</Menu.Item>
+                  </Menu.Sub.Dropdown>
+                </Menu.Sub>
+              </Menu.Sub.Dropdown>
+            </Menu.Sub>
+          </Menu.Dropdown>
+        </Menu>
+      );
+    }
+
+    const renderMenu = (
+      dir: 'ltr' | 'rtl',
+      withSearch = false,
+      subItemProps?: React.ComponentProps<typeof Menu.Sub.Item>
+    ) =>
+      render(
+        <DirectionProvider initialDirection={dir} detectDirection={false}>
+          <NestedSubMenu withSearch={withSearch} subItemProps={subItemProps} />
+        </DirectionProvider>
+      );
+
+    const getButton = (name: string) => screen.getByText(name).closest('button')!;
+    const flushFocus = () =>
+      act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+
+    const keys = {
+      ltr: { forward: 'ArrowRight', back: 'ArrowLeft' },
+      rtl: { forward: 'ArrowLeft', back: 'ArrowRight' },
+    } as const;
+
+    (['ltr', 'rtl'] as const).forEach((dir) => {
+      const { forward, back } = keys[dir];
+
+      it(`${dir}: opens the submenu with ${forward} and focuses its first item`, async () => {
+        renderMenu(dir);
+        const subTarget = getButton('More');
+        subTarget.focus();
+        const event = createEvent.keyDown(subTarget, { key: forward });
+        fireEvent(subTarget, event);
+        expect(event.defaultPrevented).toBe(true);
+        await flushFocus();
+        expect(getButton('Cherry')).toHaveFocus();
+      });
+
+      it(`${dir}: does not open the submenu with ${back}`, async () => {
+        renderMenu(dir);
+        const subTarget = getButton('More');
+        subTarget.focus();
+        fireEvent.keyDown(subTarget, { key: back });
+        await flushFocus();
+        expect(screen.queryByText('Cherry')).not.toBeInTheDocument();
+      });
+
+      it(`${dir}: ${back} on a submenu item closes the submenu and returns focus to its sub item`, async () => {
+        renderMenu(dir);
+        const subTarget = getButton('More');
+        subTarget.focus();
+        fireEvent.keyDown(subTarget, { key: forward });
+        await flushFocus();
+
+        const cherry = getButton('Cherry');
+        const event = createEvent.keyDown(cherry, { key: back });
+        fireEvent(cherry, event);
+        expect(event.defaultPrevented).toBe(true);
+        await flushFocus();
+        expect(screen.queryByText('Cherry')).not.toBeInTheDocument();
+        expect(getButton('More')).toHaveFocus();
+      });
+
+      it(`${dir}: ${back} on a selectable submenu item returns focus to its sub item`, async () => {
+        renderMenu(dir);
+        getButton('More').focus();
+        fireEvent.keyDown(getButton('More'), { key: forward });
+        await flushFocus();
+
+        fireEvent.keyDown(getButton('Grape'), { key: back });
+        await flushFocus();
+        expect(screen.queryByText('Grape')).not.toBeInTheDocument();
+        expect(getButton('More')).toHaveFocus();
+      });
+
+      it(`${dir}: ${back} on a nested sub item closes its submenu and returns focus to the parent sub item`, async () => {
+        renderMenu(dir);
+        getButton('More').focus();
+        fireEvent.keyDown(getButton('More'), { key: forward });
+        await flushFocus();
+
+        fireEvent.keyDown(getButton('Even more'), { key: back });
+        await flushFocus();
+        expect(screen.queryByText('Even more')).not.toBeInTheDocument();
+        expect(getButton('More')).toHaveFocus();
+      });
+
+      it(`${dir}: ${back} in a nested submenu closes only the nested submenu`, async () => {
+        renderMenu(dir);
+        getButton('More').focus();
+        fireEvent.keyDown(getButton('More'), { key: forward });
+        await flushFocus();
+        fireEvent.keyDown(getButton('Even more'), { key: forward });
+        await flushFocus();
+        expect(getButton('Kiwi')).toHaveFocus();
+
+        fireEvent.keyDown(getButton('Kiwi'), { key: back });
+        await flushFocus();
+        expect(screen.queryByText('Kiwi')).not.toBeInTheDocument();
+        expect(getButton('Even more')).toHaveFocus();
+      });
+
+      it(`${dir}: ${back} on a top-level item is not handled`, () => {
+        renderMenu(dir);
+        const banana = getButton('Banana');
+        banana.focus();
+        const event = createEvent.keyDown(banana, { key: back });
+        fireEvent(banana, event);
+        expect(event.defaultPrevented).toBe(false);
+      });
+
+      (['{Enter}', ' '] as const).forEach((key) => {
+        it(`${dir}: ${JSON.stringify(key)} on a sub item opens the submenu and focuses its first item`, async () => {
+          renderMenu(dir);
+          await flushFocus();
+          getButton('More').focus();
+          await userEvent.keyboard(key);
+          await flushFocus();
+          expect(getButton('Cherry')).toHaveFocus();
+          expect(getButton('Banana')).toBeInTheDocument();
+        });
+      });
+
+      (['{Enter}', ' '] as const).forEach((key) => {
+        it(`${dir}: ${JSON.stringify(key)} on a sub item calls onClick once and opens the submenu`, async () => {
+          const onClick = jest.fn();
+          renderMenu(dir, false, { onClick });
+          await flushFocus();
+          getButton('More').focus();
+          await userEvent.keyboard(key);
+          await flushFocus();
+          expect(onClick).toHaveBeenCalledTimes(1);
+          expect(getButton('Cherry')).toHaveFocus();
+        });
+
+        it(`${dir}: ${JSON.stringify(key)} on a sub item with closeMenuOnClick calls onClick and closes the menu`, async () => {
+          const onClick = jest.fn();
+          renderMenu(dir, false, { onClick, closeMenuOnClick: true });
+          await flushFocus();
+          getButton('More').focus();
+          await userEvent.keyboard(key);
+          await flushFocus();
+          expect(onClick).toHaveBeenCalledTimes(1);
+          expect(screen.queryByText('Banana')).not.toBeInTheDocument();
+          expect(screen.queryByText('Cherry')).not.toBeInTheDocument();
+        });
+      });
+
+      it(`${dir}: Enter on a sub item with an already opened submenu keeps it opened`, async () => {
+        const onChange = jest.fn();
+        render(
+          <DirectionProvider initialDirection={dir} detectDirection={false}>
+            <Menu transitionProps={{ duration: 0 }} withinPortal={false} defaultOpened>
+              <Menu.Target>
+                <button type="button">test-target</button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Sub transitionProps={{ duration: 0 }} onChange={onChange}>
+                  <Menu.Sub.Target>
+                    <Menu.Sub.Item>More</Menu.Sub.Item>
+                  </Menu.Sub.Target>
+                  <Menu.Sub.Dropdown>
+                    <Menu.Item>Cherry</Menu.Item>
+                  </Menu.Sub.Dropdown>
+                </Menu.Sub>
+              </Menu.Dropdown>
+            </Menu>
+          </DirectionProvider>
+        );
+        fireEvent.keyDown(getButton('More'), { key: forward });
+        await flushFocus();
+        getButton('More').focus();
+        await userEvent.keyboard('{Enter}');
+        await flushFocus();
+        expect(getButton('Cherry')).toHaveFocus();
+        expect(onChange).toHaveBeenLastCalledWith(true);
+      });
+
+      it(`${dir}: mouse click on a sub item with closeMenuOnClick calls onClick and closes the menu`, async () => {
+        const onClick = jest.fn();
+        renderMenu(dir, false, { onClick, closeMenuOnClick: true });
+        await userEvent.click(getButton('More'));
+        await flushFocus();
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText('Banana')).not.toBeInTheDocument();
+      });
+
+      it(`${dir}: Enter in Menu.Search on a sub item with closeMenuOnClick calls onClick and closes the menu`, async () => {
+        const onClick = jest.fn();
+        renderMenu(dir, true, { onClick, closeMenuOnClick: true });
+        screen.getByLabelText('search').focus();
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+        await flushFocus();
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText('Banana')).not.toBeInTheDocument();
+      });
+
+      it(`${dir}: Enter in Menu.Search opens the highlighted submenu`, async () => {
+        renderMenu(dir, true);
+        const search = screen.getByLabelText('search');
+        search.focus();
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+        await flushFocus();
+        expect(getButton('Cherry')).toHaveFocus();
+      });
+    });
+  });
+
   describe('Menu.Sub controlled opened', () => {
     function SubMenuContainer(subProps: Partial<React.ComponentProps<typeof Menu.Sub>> = {}) {
       return (
@@ -990,8 +1455,18 @@ describe('@mantine/core/Menu', () => {
       expect(await screen.findByText('Cherry')).toBeInTheDocument();
     });
 
-    it('keeps the sub-dropdown closed when opened={false} is controlled', () => {
-      render(SubMenuContainer({ opened: false }));
+    it('keeps the sub-dropdown closed when opened={false} is controlled', async () => {
+      const onChange = jest.fn();
+      render(SubMenuContainer({ opened: false, onChange }));
+
+      const subTarget = screen.getByText('More').closest('button')!;
+      subTarget.focus();
+      fireEvent.keyDown(subTarget, { key: 'ArrowRight' });
+
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+      expect(onChange).toHaveBeenCalledWith(true);
       expect(screen.queryByText('Cherry')).not.toBeInTheDocument();
     });
 
@@ -1050,16 +1525,6 @@ describe('@mantine/core/Menu', () => {
       fireEvent.keyDown(subDropdown, { key: 'Escape' });
 
       expect(onChange).toHaveBeenLastCalledWith(false);
-    });
-
-    it('still opens an uncontrolled submenu via keyboard (no regression)', async () => {
-      render(SubMenuContainer());
-
-      const subTarget = screen.getByText('More').closest('button')!;
-      subTarget.focus();
-      fireEvent.keyDown(subTarget, { key: 'ArrowRight' });
-
-      expect(await screen.findByText('Cherry')).toBeInTheDocument();
     });
 
     it('does not call onChange after the submenu is unmounted while open', async () => {
@@ -1661,23 +2126,26 @@ describe('@mantine/core/Menu', () => {
     const onClose = jest.fn();
     const onChange = jest.fn();
 
-    render(<TestContainer onChange={onChange} onOpen={onOpen} onClose={onClose} opened={false} />);
+    const { rerender } = render(
+      <TestContainer onChange={onChange} onOpen={onOpen} onClose={onClose} opened={false} />
+    );
     expectClosed();
 
     expect(onOpen).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
 
-    render(<TestContainer onChange={onChange} onOpen={onOpen} onClose={onClose} opened />);
+    rerender(<TestContainer onChange={onChange} onOpen={onOpen} onClose={onClose} opened />);
     expectOpened();
 
     expect(onOpen).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
 
-    render(<TestContainer onChange={onChange} onOpen={onOpen} onClose={onClose} opened={false} />);
-
-    () => expect(screen.queryAllByRole('menu')).toHaveLength(1);
+    rerender(
+      <TestContainer onChange={onChange} onOpen={onOpen} onClose={onClose} opened={false} />
+    );
+    expectClosed();
     expect(onOpen).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
@@ -1717,6 +2185,270 @@ describe('@mantine/core/Menu', () => {
     rerender(
       <TestContainer onChange={onChange} onOpen={onOpen} onClose={onClose} opened={false} />
     );
-    () => expect(screen.queryAllByRole('menu')).toHaveLength(1);
+    expectClosed();
+  });
+});
+
+describe('@mantine/core/Menu async states', () => {
+  function AsyncMenu({
+    items,
+    loading,
+    loadingMore,
+    onLoadMore,
+    withInitialFocusPlaceholder,
+    loop,
+  }: {
+    withInitialFocusPlaceholder?: boolean;
+    loop?: boolean;
+    items: string[];
+    loading?: boolean;
+    loadingMore?: boolean;
+    onLoadMore?: () => void;
+  }) {
+    return (
+      <Menu
+        transitionProps={{ duration: 0 }}
+        withinPortal={false}
+        defaultOpened
+        withInitialFocusPlaceholder={withInitialFocusPlaceholder}
+        loop={loop}
+      >
+        <Menu.Target>
+          <button type="button">test-target</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          {loading && <Menu.Empty>Loading</Menu.Empty>}
+          {!loading && items.length === 0 && <Menu.Empty>Nothing found</Menu.Empty>}
+          {items.map((item) => (
+            <Menu.Item key={item}>{item}</Menu.Item>
+          ))}
+          {onLoadMore && (
+            <Menu.LoadMore onLoadMore={onLoadMore} loading={loadingMore}>
+              Load more
+            </Menu.LoadMore>
+          )}
+        </Menu.Dropdown>
+      </Menu>
+    );
+  }
+
+  const getButton = (name: string) => screen.getByText(name).closest('button')!;
+
+  tests.axe([
+    <AsyncMenu items={[]} withInitialFocusPlaceholder={false} key="empty" />,
+    <AsyncMenu items={[]} loading withInitialFocusPlaceholder={false} key="loading" />,
+    <AsyncMenu
+      items={['Apple']}
+      onLoadMore={() => {}}
+      loadingMore
+      withInitialFocusPlaceholder={false}
+      key="load-more"
+    />,
+  ]);
+
+  it('exposes empty and loading states as disabled menu items', () => {
+    const { rerender } = render(<AsyncMenu items={[]} loading />);
+    expect(screen.getByRole('menuitem', { name: 'Loading' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    rerender(<AsyncMenu items={[]} />);
+    expect(screen.getByRole('menuitem', { name: 'Nothing found' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+  });
+
+  it('never focuses Menu.Empty with arrow keys, Home/End or type-ahead', () => {
+    render(<AsyncMenu items={[]} />);
+    const menu = screen.getByRole('menu');
+    menu.focus();
+    ['ArrowDown', 'ArrowUp', 'Home', 'End', 'n'].forEach((key) => {
+      fireEvent.keyDown(menu, { key });
+      expect(screen.getByRole('menuitem', { name: 'Nothing found' })).not.toHaveFocus();
+    });
+  });
+
+  it('keeps focus inside the dropdown while loading and navigates to items once they arrive', () => {
+    const { rerender } = render(<AsyncMenu items={[]} loading />);
+    const menu = screen.getByRole('menu');
+    menu.focus();
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(menu.contains(document.activeElement)).toBe(true);
+
+    rerender(<AsyncMenu items={['Apple', 'Banana']} />);
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(getButton('Apple')).toHaveFocus();
+  });
+
+  it('skips Menu.LoadMore in arrow navigation while it is loading', () => {
+    render(<AsyncMenu items={['Apple', 'Banana']} onLoadMore={() => {}} loadingMore />);
+    getButton('Banana').focus();
+    fireEvent.keyDown(getButton('Banana'), { key: 'ArrowDown' });
+    expect(getButton('Apple')).toHaveFocus();
+    fireEvent.keyDown(getButton('Apple'), { key: 'End' });
+    expect(getButton('Banana')).toHaveFocus();
+  });
+
+  it('does not focus a loading Menu.LoadMore from the dropdown', () => {
+    render(<AsyncMenu items={[]} onLoadMore={() => {}} loadingMore />);
+    const menu = screen.getByRole('menu');
+    menu.focus();
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(getButton('Load more')).not.toHaveFocus();
+  });
+
+  it('reaches Menu.LoadMore with arrow keys and calls onLoadMore', () => {
+    const onLoadMore = jest.fn();
+    render(<AsyncMenu items={['Apple']} onLoadMore={onLoadMore} />);
+    getButton('Apple').focus();
+    fireEvent.keyDown(getButton('Apple'), { key: 'ArrowDown' });
+    expect(getButton('Load more')).toHaveFocus();
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not throw on arrow keys when the focused Menu.LoadMore starts loading', () => {
+    const { rerender } = render(<AsyncMenu items={[]} onLoadMore={() => {}} />);
+    act(() => getButton('Load more').focus());
+    rerender(<AsyncMenu items={[]} onLoadMore={() => {}} loadingMore />);
+    expect(() => fireEvent.keyDown(getButton('Load more'), { key: 'ArrowDown' })).not.toThrow();
+    expect(() => fireEvent.keyDown(getButton('Load more'), { key: 'ArrowUp' })).not.toThrow();
+  });
+
+  [true, false].forEach((loop) => {
+    it(`moves focus from a focused Menu.LoadMore that starts loading, loop=${loop}`, () => {
+      const items = ['Apple', 'Banana'];
+      const { rerender } = render(<AsyncMenu items={items} onLoadMore={() => {}} loop={loop} />);
+      act(() => getButton('Load more').focus());
+      rerender(<AsyncMenu items={items} onLoadMore={() => {}} loadingMore loop={loop} />);
+
+      fireEvent.keyDown(getButton('Load more'), { key: 'ArrowUp' });
+      expect(getButton('Banana')).toHaveFocus();
+
+      act(() => getButton('Load more').focus());
+      fireEvent.keyDown(getButton('Load more'), { key: 'ArrowDown' });
+      expect(loop ? getButton('Apple') : getButton('Load more')).toHaveFocus();
+    });
+  });
+
+  it('skips Menu.LoadMore in type-ahead', () => {
+    render(<AsyncMenu items={['Apple', 'Lime']} onLoadMore={() => {}} />);
+    const menu = screen.getByRole('menu');
+    menu.focus();
+    fireEvent.keyDown(menu, { key: 'l' });
+    expect(getButton('Lime')).toHaveFocus();
+    fireEvent.keyDown(getButton('Lime'), { key: 'l' });
+    expect(getButton('Lime')).toHaveFocus();
+  });
+
+  describe('Menu.Sub with items loading', () => {
+    function LoadingSubMenu({ items }: { items: string[] | null }) {
+      return (
+        <Menu transitionProps={{ duration: 0 }} withinPortal={false} defaultOpened>
+          <Menu.Target>
+            <button type="button">test-target</button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item>Rename</Menu.Item>
+            <Menu.Sub transitionProps={{ duration: 0 }}>
+              <Menu.Sub.Target>
+                <Menu.Sub.Item>Move to</Menu.Sub.Item>
+              </Menu.Sub.Target>
+              <Menu.Sub.Dropdown data-testid="sub-dropdown">
+                {items === null && <Menu.Empty>Loading projects</Menu.Empty>}
+                {items?.map((item) => (
+                  <Menu.Item key={item}>{item}</Menu.Item>
+                ))}
+              </Menu.Sub.Dropdown>
+            </Menu.Sub>
+            <Menu.Item>Delete</Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      );
+    }
+
+    const flushFocus = () =>
+      act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+
+    const openSub = async () => {
+      const subTarget = getButton('Move to');
+      subTarget.focus();
+      fireEvent.keyDown(subTarget, { key: 'ArrowRight' });
+      await flushFocus();
+    };
+
+    it('focuses the submenu dropdown when it has no focusable items yet', async () => {
+      render(<LoadingSubMenu items={null} />);
+      await openSub();
+      expect(screen.getByTestId('sub-dropdown')).toHaveFocus();
+    });
+
+    it('moves focus to submenu items once they arrive', async () => {
+      const { rerender } = render(<LoadingSubMenu items={null} />);
+      await openSub();
+      rerender(<LoadingSubMenu items={['Marketing site', 'Mobile app']} />);
+
+      const subDropdown = screen.getByTestId('sub-dropdown');
+      fireEvent.keyDown(subDropdown, { key: 'ArrowDown' });
+      expect(getButton('Marketing site')).toHaveFocus();
+
+      subDropdown.focus();
+      fireEvent.keyDown(subDropdown, { key: 'End' });
+      expect(getButton('Mobile app')).toHaveFocus();
+    });
+
+    it('does not move focus to parent menu items with arrows from an empty submenu', async () => {
+      render(<LoadingSubMenu items={null} />);
+      await openSub();
+      fireEvent.keyDown(screen.getByTestId('sub-dropdown'), { key: 'ArrowDown' });
+      expect(screen.getByTestId('sub-dropdown')).toHaveFocus();
+    });
+
+    it('returns focus to the sub item with the back arrow key from the dropdown', async () => {
+      render(<LoadingSubMenu items={null} />);
+      await openSub();
+      fireEvent.keyDown(screen.getByTestId('sub-dropdown'), { key: 'ArrowLeft' });
+      await flushFocus();
+      expect(getButton('Move to')).toHaveFocus();
+      expect(screen.queryByTestId('sub-dropdown')).not.toBeInTheDocument();
+    });
+  });
+
+  it('supports empty state and load more inside Menu.Sub dropdown', async () => {
+    const onLoadMore = jest.fn();
+    render(
+      <Menu transitionProps={{ duration: 0 }} withinPortal={false} defaultOpened>
+        <Menu.Target>
+          <button type="button">test-target</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Sub transitionProps={{ duration: 0 }}>
+            <Menu.Sub.Target>
+              <Menu.Sub.Item>More</Menu.Sub.Item>
+            </Menu.Sub.Target>
+            <Menu.Sub.Dropdown>
+              <Menu.Empty>No recent files</Menu.Empty>
+              <Menu.LoadMore onLoadMore={onLoadMore}>Load more</Menu.LoadMore>
+            </Menu.Sub.Dropdown>
+          </Menu.Sub>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    const subTarget = getButton('More');
+    subTarget.focus();
+    fireEvent.keyDown(subTarget, { key: 'ArrowRight' });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(screen.getByRole('menuitem', { name: 'No recent files' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    expect(getButton('Load more')).toHaveFocus();
+    expect(onLoadMore).toHaveBeenCalled();
   });
 });

@@ -1,0 +1,45 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--app-shell-header-offset, 0px));
+  min-width: 0;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.column {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+  padding-inline: var(--mantine-spacing-md);
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    padding-inline: var(--mantine-spacing-xl);
+  }
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xl);
+  padding-block: var(--mantine-spacing-xl);
+}
+
+.bottom {
+  position: relative;
+  flex-shrink: 0;
+  padding-bottom: max(var(--mantine-spacing-md), env(safe-area-inset-bottom));
+  background-color: var(--mantine-color-body);
+}
+
+.jump {
+  position: absolute;
+  bottom: calc(100% + var(--mantine-spacing-sm));
+  left: 50%;
+  translate: -50% 0;
+  box-shadow: var(--mantine-shadow-md);
+  z-index: 1;
+}

@@ -88,6 +88,8 @@ interface UseMovePosition {
 }
 
 interface UseMoveHandlers {
+  /** Return false to let the target handle the gesture instead of starting a drag */
+  shouldStart?: (event: MouseEvent | TouchEvent) => boolean;
   onScrubStart?: () => void;
   onScrubEnd?: () => void;
 }
@@ -97,11 +99,11 @@ interface UseMoveReturnValue<T extends HTMLElement = any> {
   active: boolean;
 }
 
-function useMove<T extends HTMLElement = any>(
+declare function useMove<T extends HTMLElement = any>(
   onChange: (value: UseMovePosition) => void,
   handlers?: UseMoveHandlers,
-  dir?: "ltr" | "rtl",
-): UseMoveReturnValue<T>
+  dir?: 'ltr' | 'rtl',
+): UseMoveReturnValue<T>;
 ```
 
 ## Exported types

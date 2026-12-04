@@ -20,7 +20,11 @@ function Demo() {
         {/* ... menu items */}
       </Menu>
     ));
-  return <Group>{menus}</Group>;
+  return (
+    <Menu.Group>
+      <Group>{menus}</Group>
+    </Menu.Group>
+  );
 }
 `;
 
@@ -39,7 +43,11 @@ function Demo() {
         <DemoMenuItems />
       </Menu>
     ));
-  return <Group>{menus}</Group>;
+  return (
+    <Menu.Group>
+      <Group>{menus}</Group>
+    </Menu.Group>
+  );
 }
 
 export const navigation: MantineDemo = {

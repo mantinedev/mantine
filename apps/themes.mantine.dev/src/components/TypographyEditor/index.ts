@@ -1,0 +1,1 @@
+export { TypographyEditor } from './TypographyEditor';

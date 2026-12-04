@@ -8,7 +8,6 @@ import { useField } from '@mantine/form';
 
 function Demo() {
   const field = useField({
-    mode: 'uncontrolled',
     initialValue: '',
     validate: (value) => (value.trim().length < 2 ? 'Value is too short' : null),
   });
@@ -17,7 +16,6 @@ function Demo() {
     <>
       <TextInput
         {...field.getInputProps()}
-        key={field.key}
         label="Name"
         placeholder="Enter your name"
         mb="md"
@@ -30,20 +28,13 @@ function Demo() {
 
 function Demo() {
   const field = useField({
-    mode: 'uncontrolled',
     initialValue: '',
     validate: (value) => (value.trim().length < 2 ? 'Value is too short' : null),
   });
 
   return (
     <>
-      <TextInput
-        {...field.getInputProps()}
-        key={field.key}
-        label="Name"
-        placeholder="Enter your name"
-        mb="md"
-      />
+      <TextInput {...field.getInputProps()} label="Name" placeholder="Enter your name" mb="md" />
       <Button onClick={field.validate}>Validate</Button>
     </>
   );

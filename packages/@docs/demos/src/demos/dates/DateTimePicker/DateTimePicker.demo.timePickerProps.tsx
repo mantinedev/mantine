@@ -11,7 +11,6 @@ function Demo() {
       placeholder="Pick date and time"
       timePickerProps={{
         withDropdown: true,
-        popoverProps: { withinPortal: false },
         format: '12h',
       }}
     />
@@ -26,7 +25,6 @@ function Demo() {
       placeholder="Pick date and time"
       timePickerProps={{
         withDropdown: true,
-        popoverProps: { withinPortal: false },
         format: '12h',
       }}
     />

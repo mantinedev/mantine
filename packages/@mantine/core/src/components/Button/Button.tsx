@@ -21,17 +21,17 @@ import { MantineTransition, Transition } from '../Transition';
 import { UnstyledButton } from '../UnstyledButton';
 import {
   ButtonGroup,
-  type ButtonGroupProps,
-  type ButtonGroupStylesNames,
-  type ButtonGroupCssVariables,
-  type ButtonGroupFactory,
+  ButtonGroupProps,
+  ButtonGroupStylesNames,
+  ButtonGroupCssVariables,
+  ButtonGroupFactory,
 } from './ButtonGroup/ButtonGroup';
 import {
   ButtonGroupSection,
-  type ButtonGroupSectionProps,
-  type ButtonGroupSectionStylesNames,
-  type ButtonGroupSectionCssVariables,
-  type ButtonGroupSectionFactory,
+  ButtonGroupSectionProps,
+  ButtonGroupSectionStylesNames,
+  ButtonGroupSectionCssVariables,
+  ButtonGroupSectionFactory,
 } from './ButtonGroupSection/ButtonGroupSection';
 import classes from './Button.module.css';
 export type ButtonSize = MantineSize | `compact-${MantineSize}` | (string & {});
@@ -62,45 +62,46 @@ export type ButtonCssVariables = {
 };
 
 export interface ButtonProps extends BoxProps, StylesApiProps<ButtonFactory> {
+  /** If set, applies disabled styles and `aria-disabled` without the native `disabled` attribute, the button stays focusable and receives events (for example, to display a `Tooltip`) @category behavior */
   'data-disabled'?: boolean;
 
-  /** Controls button `height`, `font-size` and horizontal `padding` @default 'sm' */
+  /** Controls button `height`, `font-size` and horizontal `padding` @default 'sm' @category appearance */
   size?: ButtonSize;
 
-  /** Key of `theme.colors` or any valid CSS color @default theme.primaryColor */
+  /** Key of `theme.colors` or any valid CSS color @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
-  /** Sets `justify-content` of `inner` element, can be used to change distribution of sections and label @default 'center' */
+  /** Sets `justify-content` of `inner` element, can be used to change distribution of sections and label @default 'center' @category appearance */
   justify?: React.CSSProperties['justifyContent'];
 
-  /** Content on the left side of the button label */
+  /** Content on the left side of the button label @category appearance */
   leftSection?: React.ReactNode;
 
-  /** Content on the right side of the button label */
+  /** Content on the right side of the button label @category appearance */
   rightSection?: React.ReactNode;
 
-  /** Sets `width: 100%` @default false */
+  /** Sets `width: 100%` @default false @category appearance */
   fullWidth?: boolean;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** Gradient configuration used for `variant="gradient"` @default theme.defaultGradient */
+  /** Gradient configuration used for `variant="gradient"` @default theme.defaultGradient @category appearance */
   gradient?: MantineGradient;
 
-  /** Sets `disabled` attribute, applies disabled styles */
+  /** Sets `disabled` attribute, applies disabled styles @category behavior */
   disabled?: boolean;
 
-  /** Button content */
+  /** Button content @category appearance */
   children?: React.ReactNode;
 
-  /** If set, the `Loader` component is displayed over the button */
+  /** If set, the `Loader` component is displayed over the button @category behavior */
   loading?: boolean;
 
   /** Props added to the `Loader` component (only visible when `loading` prop is set) */
   loaderProps?: LoaderProps;
 
-  /** If set, adjusts text color based on background color for `filled` variant */
+  /** If set, adjusts text color based on background color for `filled` variant @default theme.autoContrast @category appearance */
   autoContrast?: boolean;
 }
 
@@ -200,6 +201,8 @@ export const Button = polymorphicFactory<ButtonFactory>((_props) => {
   return (
     <UnstyledButton
       {...getStyles('root', { active: !disabled && !loading && !dataDisabled })}
+      aria-busy={loading || undefined}
+      aria-disabled={dataDisabled || undefined}
       unstyled={unstyled}
       variant={variant}
       disabled={disabled || loading}

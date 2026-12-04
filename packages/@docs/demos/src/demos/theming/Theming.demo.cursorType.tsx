@@ -5,16 +5,16 @@ const code = `
 import { MantineProvider, createTheme, Checkbox } from '@mantine/core';
 
 const theme = createTheme({
-  cursorType: 'pointer',
+  cursorType: 'default',
 });
 
 function Demo() {
   return (
     <>
-      <Checkbox label="Default cursor" />
+      <Checkbox label="Pointer cursor" />
 
       <MantineProvider theme={theme}>
-        <Checkbox label="Pointer cursor" mt="md" />
+        <Checkbox label="Default cursor" mt="md" />
       </MantineProvider>
     </>
   );
@@ -22,19 +22,19 @@ function Demo() {
 `;
 
 const theme = createTheme({
-  cursorType: 'pointer',
+  cursorType: 'default',
 });
 
 function Demo() {
   return (
     <>
-      <Checkbox label="Default cursor" />
+      <Checkbox label="Pointer cursor" />
 
       <MantineThemeProvider theme={theme}>
         <Checkbox
-          label="Pointer cursor"
+          label="Default cursor"
           mt="md"
-          styles={{ input: { cursor: 'pointer' }, label: { cursor: 'pointer' } }}
+          styles={{ input: { cursor: 'default' }, label: { cursor: 'default' } }}
         />
       </MantineThemeProvider>
     </>

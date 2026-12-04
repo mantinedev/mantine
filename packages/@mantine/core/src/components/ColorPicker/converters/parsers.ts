@@ -1,3 +1,5 @@
+import { parseOklch } from '../../../core/MantineProvider/color-functions/parse-oklch/parse-oklch';
+import { oklchToRgba } from '../../../core/MantineProvider/color-functions/to-rgba/to-rgba';
 import { ColorFormat, HslaColor, HsvaColor, RgbaColor } from '../ColorPicker.types';
 
 export function round(number: number, digits = 0, base = 10 ** digits) {
@@ -144,7 +146,7 @@ export function isColorValid(color: string) {
     }
   }
 
-  return false;
+  return parseOklch(color) !== null;
 }
 
 export function parseColor(color: string): HsvaColor {
@@ -162,6 +164,11 @@ export function parseColor(color: string): HsvaColor {
     if (regexp.test(trimmed)) {
       return CONVERTERS[rule as keyof typeof CONVERTERS](trimmed);
     }
+  }
+
+  const oklch = parseOklch(trimmed);
+  if (oklch) {
+    return rgbaToHsva(oklchToRgba(oklch));
   }
 
   return { h: 0, s: 0, v: 0, a: 1 };

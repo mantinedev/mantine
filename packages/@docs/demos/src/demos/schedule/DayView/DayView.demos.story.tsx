@@ -203,6 +203,11 @@ export const Demo_subHourGridLines = {
   render: renderDemo(demos.subHourGridLines),
 };
 
+export const Demo_getTimeSlotProps = {
+  name: '⭐ Demo: getTimeSlotProps',
+  render: renderDemo(demos.getTimeSlotProps),
+};
+
 export const Demo_businessHoursMinute = {
   name: '⭐ Demo: businessHoursMinute',
   render: renderDemo(demos.businessHoursMinute),

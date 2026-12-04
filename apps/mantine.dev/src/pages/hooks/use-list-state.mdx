@@ -31,7 +31,7 @@ const insert = () => handlers.insert(1, { a: 5 });
 
 // apply function to each element of the list
 const apply = () =>
-  handlers.apply((item, index) => ({ a: item.a * index }));
+  handlers.apply((item, index = 0) => ({ a: item.a * index }));
 // values -> [{ a: 0 }, { a: 5 }, { a: 4 }]
 
 // move item from one position to another
@@ -59,12 +59,12 @@ const setItem = () => handlers.setItem(0, { a: 8 });
 // values -> [{ a: 8 }, { a: 7 }]
 
 // set item property at given position
-const setItemProp = () => handlers.setItemProp(1, 'a', 'new-prop');
-// values -> [{ a: 8 }, { a: 'new-prop' }]
+const setItemProp = () => handlers.setItemProp(1, 'a', 9);
+// values -> [{ a: 8 }, { a: 9 }]
 
-// filter objects that have a = 'new-prop'
-const filter = () => handlers.filter((item) => item.a === 'new-prop');
-// values -> [{ a: 'new-prop' }]
+// filter objects that have a = 9
+const filter = () => handlers.filter((item) => item.a === 9);
+// values -> [{ a: 9 }]
 ```
 
 ## API

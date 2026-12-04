@@ -1,6 +1,6 @@
 {
   "name": "@mantine/emoji",
-  "version": "9.9.0",
+  "version": "10.0.0-alpha.0",
   "description": "Emoji picker components for Mantine",
   "homepage": "https://mantine.dev",
   "license": "MIT",
@@ -37,10 +37,10 @@
     "directory": "packages/@mantine/emoji"
   },
   "peerDependencies": {
-    "@mantine/core": "9.9.0",
-    "@mantine/hooks": "9.9.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "@mantine/core": "10.0.0-alpha.0",
+    "@mantine/hooks": "10.0.0-alpha.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.26"

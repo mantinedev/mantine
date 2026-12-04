@@ -1,0 +1,78 @@
+import { FileSizeDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.FileSize);
+
+## Usage
+
+`FileSize` displays bytes in a readable format without adding a wrapper element:
+
+<Demo data={FileSizeDemos.usage} />
+
+## SI (decimal) and binary units
+
+By default, `FileSize` scales by 1000 and displays `kB`, `MB`, `GB`.
+Set `unitSystem="binary"` to scale by 1024 and display `KiB`, `MiB`, `GiB`:
+
+<Demo data={FileSizeDemos.unitSystem} />
+
+## Bytes and bits
+
+Set `unit="bit"` to measure the value in bits instead of bytes, for example to display network speed:
+
+<Demo data={FileSizeDemos.units} />
+
+## Unit display
+
+Set `unitDisplay` to `long` (`1.45 megabytes`) or `narrow` (`1.45MB`) to change how the unit is rendered:
+
+<Demo data={FileSizeDemos.unitDisplay} />
+
+## Locale
+
+Set `locale` to format the number for a specific locale. Always set it when rendering
+on the server, the server and client default locales may differ:
+
+<Demo data={FileSizeDemos.locale} />
+
+## Maximum fraction digits
+
+Use `maximumFractionDigits` to limit the number of digits after the decimal point:
+
+```tsx
+import { FileSize } from '@mantine/core';
+
+function Demo() {
+  return <FileSize value={1_450_500} maximumFractionDigits={0} />; // -> 1 MB
+}
+```
+
+## formatBytes function
+
+Use `formatBytes` when you need a string instead of a component, for example in `aria-label`:
+
+<Demo data={FileSizeDemos.functionUsage} />
+
+## formatBytes options
+
+`FileSize` supports the same options as props:
+
+```ts
+interface FormatBytesOptions {
+  /** Unit of the input value. Defaults to 'byte'. */
+  unit?: 'byte' | 'bit';
+
+  /** Scale by 1000 (decimal) or 1024 (binary). Defaults to 'decimal'. */
+  unitSystem?: 'decimal' | 'binary';
+
+  /** How to display the unit. Defaults to 'short'. */
+  unitDisplay?: 'short' | 'long' | 'narrow';
+
+  /** Locale for number formatting. Defaults to the host locale. */
+  locale?: string;
+
+  /** Maximum digits after the decimal point. Defaults to 2. */
+  maximumFractionDigits?: number;
+}
+```

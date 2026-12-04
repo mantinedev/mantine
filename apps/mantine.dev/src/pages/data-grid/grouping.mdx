@@ -1,0 +1,130 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridGrouping);
+
+## Basic grouping
+
+Pass column ids in `grouping` to group rows by those columns:
+
+<Demo data={DataGridDemos.grouping} />
+
+## Group rows
+
+Group rows show their row count and any `aggregatedCell` values. Click a group to expand it. Use `withTintedGroupRows` to distinguish group rows:
+
+<Demo data={DataGridDemos.groupingTinted} />
+
+## Interactive grouping
+
+Use controlled `grouping` state with `onGroupingChange` to change grouping dynamically. With
+`withColumnMenu` on `DataGrid`, every column that can be grouped gets **Group by this column** /
+**Ungroup** items in its header menu:
+
+<Demo data={DataGridDemos.groupingInteractive} />
+
+## Multi-level grouping
+
+Pass multiple column ids in the `grouping` array to create nested groups.
+The first id is the outermost group:
+
+<Demo data={DataGridDemos.groupingMultiLevel} />
+
+## Aggregation
+
+Add `aggregationFn` and `aggregatedCell` to column definitions to display computed values in group rows.
+TanStack Table provides built-in aggregation functions, for example `sum`, `mean` and `count`:
+
+<Demo data={DataGridDemos.groupingAggregation} />
+
+## Totals row
+
+Every column with `aggregationFn` also gets a cell in the totals row, which is rendered in the
+table footer whether or not the grid is grouped. Totals aggregate the filtered rows across all pages.
+
+Built-in aggregations are labelled with the `aggregation*` labels (`Sum`, `Average`, etc.),
+custom functions have no label. Use `meta.aggregationLabel` to set the label and
+`meta.formatAggregatedValue` to format the value:
+
+```tsx
+const columns = [
+  {
+    accessorKey: 'salary',
+    header: 'Salary',
+    aggregationFn: 'sum',
+    meta: {
+      align: 'end',
+      aggregationLabel: 'Payroll',
+      formatAggregatedValue: (value) => `$${Number(value).toLocaleString()}`,
+    },
+  },
+];
+```
+
+## Custom aggregation
+
+Use TanStack Table’s `constructAggregationFn` to calculate a custom summary:
+
+<Demo data={DataGridDemos.customAggregation} />
+
+## groupedColumnMode
+
+The `groupedColumnMode` option controls what happens to a column after it is used for grouping.
+With `'reorder'`, grouped columns cannot be reordered while they are grouped,
+see [Column reorder](/data-grid/column-features#column-reorder).
+
+<DataTable
+  head={['Value', 'Behavior']}
+  data={[
+    [<><code>'reorder'</code> (default)</>, 'Grouped columns are moved to the front, right after the utility columns'],
+    [<code>'remove'</code>, 'Grouped columns are hidden'],
+    [<code>false</code>, 'Grouped columns stay in their original position'],
+  ]}
+/>
+
+<Demo data={DataGridDemos.groupedColumnMode} />
+
+## Expand and collapse all groups
+
+Use `store.table.toggleAllRowsExpanded()` to expand or collapse every group at once.
+`store.table.getIsAllRowsExpanded()` returns the current state:
+
+```tsx
+function Demo() {
+  const store = useDataGrid({ data, columns, withGrouping: true, grouping: ['department'] });
+
+  return (
+    <div>
+      <Button onClick={() => store.table.toggleAllRowsExpanded()}>
+        {store.table.getIsAllRowsExpanded() ? 'Collapse all' : 'Expand all'}
+      </Button>
+      <DataGrid store={store} />
+    </div>
+  );
+}
+```
+
+## Controlled grouping
+
+Pass `grouping` and `onGroupingChange` to `useDataGrid` for controlled grouping state.
+The state is an array of column ids, the first id is the outermost group:
+
+```tsx
+import { useState } from 'react';
+import { GroupingState } from '@tanstack/react-table';
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function Demo() {
+  const [grouping, setGrouping] = useState<GroupingState>(['department']);
+
+  const store = useDataGrid({
+    data,
+    columns,
+    grouping,
+    onGroupingChange: setGrouping,
+  });
+
+  return <DataGrid store={store} />;
+}
+```

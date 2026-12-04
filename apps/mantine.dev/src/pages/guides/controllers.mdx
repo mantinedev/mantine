@@ -1,0 +1,303 @@
+import { PinInputDemos, TimePickerDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.Controllers);
+
+# Controllers and stores
+
+Some components expose a hook for working with their state:
+
+- Use a **controller** to act on an existing component, such as expanding all items in an `Accordion`.
+- Use a **store** to build your own component on top of an existing one.
+
+Both are optional. You can still use [controlled or uncontrolled props](/guides/controlled-vs-uncontrolled).
+
+## Controllers
+
+Pass state options to the hook and its result to the `controller` prop:
+
+```tsx
+import { Accordion, Button, useAccordion } from '@mantine/core';
+
+function Demo() {
+  const controller = useAccordion({ multiple: true, defaultValue: ['first'] });
+
+  return (
+    <>
+      <Button onClick={controller.expandAll}>Expand all</Button>
+      <Button onClick={controller.collapseAll}>Collapse all</Button>
+
+      <Accordion controller={controller}>
+        <Accordion.Item value="first">{/* ... */}</Accordion.Item>
+        <Accordion.Item value="second">{/* ... */}</Accordion.Item>
+      </Accordion>
+    </>
+  );
+}
+```
+
+Use a controller when props are not enough:
+
+- To call an action that depends on state the component owns internally, for example `expandAll()`
+  needs the list of mounted items.
+- To drive the component from outside its subtree, for example from a toolbar or a keyboard
+  shortcut handler.
+- To read state that `onChange` does not report, for example `isExpanded(item)` or `getItems()`.
+
+See [components with controllers](#components-with-controllers) for available actions and queries.
+
+## Stores
+
+Use a store to build on a component’s behavior. For example, `useSelect` handles selection, search and dropdown state while you add an option to create a value:
+
+```tsx
+import { Select, useSelect } from '@mantine/core';
+
+interface CreatableSelectProps {
+  data: string[];
+  onCreate: (item: string) => void;
+}
+
+function CreatableSelect({ data, onCreate }: CreatableSelectProps) {
+  const store = useSelect({
+    onChange: (item) => {
+      if (item !== null && !data.includes(item)) {
+        onCreate(item);
+      }
+    },
+  });
+
+  const search = store.getSearch().trim();
+  const canCreate = search !== '' && !data.includes(search);
+
+  return <Select store={store} searchable data={canCreate ? [...data, search] : data} />;
+}
+```
+
+`Combobox`, `Tree` and `DataGrid` are building blocks by design, so they work with a store as
+well, see the [list of components](#components-with-stores) below.
+
+## Controller and props
+
+When the `controller` prop is set, the controller owns the state and the state props of the
+component are ignored. Pass them to the hook instead:
+
+```tsx
+import { Accordion, useAccordion } from '@mantine/core';
+
+// ✅ State options go to the hook
+const controller = useAccordion({ multiple: true, defaultValue: ['first'] });
+<Accordion controller={controller} />;
+
+// ❌ multiple and defaultValue are ignored, the controller already owns them
+const controller = useAccordion();
+<Accordion controller={controller} multiple defaultValue={['first']} />;
+```
+
+Check the `controller` or `store` entry in the component’s props table to see which props move to the hook.
+
+## Usage with forms
+
+If the component owns the selected value, spread `form.getInputProps()` on it to [connect it to the form](/form/use-form). For example, `useDateInput` controls the calendar, but the selected date stays on `DateInput`:
+
+```tsx
+import { DateInput, useDateInput } from '@mantine/dates';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({ initialValues: { date: null } });
+  const controller = useDateInput();
+
+  return (
+    <DateInput controller={controller} {...form.getInputProps('date')} />
+  );
+}
+```
+
+`usePinInput`, `useTimePicker` and `useMaskedDateInput` own the value. To use them with a form, create a wrapper:
+
+- Pass every option the controller owns to the hook, including options like `length` for `PinInput` or `format` for `TimePicker`.
+- Keep `error`, `onFocus` and `onBlur` on the component.
+- Pass `onChange` to the hook as is, so that `form.reset()` clears a partially entered value.
+
+<Demo data={PinInputDemos.form} />
+
+The form treats an incomplete time as empty. Inside the wrapper, use `controller.hasValue()` to tell whether the user has started typing:
+
+<Demo data={TimePickerDemos.form} />
+
+The same component works with other form libraries. With
+[react-hook-form](https://react-hook-form.com/), pass the `field` props of `Controller`:
+
+```tsx
+import { Controller, useForm } from 'react-hook-form';
+
+function Demo() {
+  const { control, handleSubmit } = useForm({ defaultValues: { code: '' } });
+
+  return (
+    <form onSubmit={handleSubmit((values) => console.log(values))}>
+      <Controller
+        name="code"
+        control={control}
+        rules={{ minLength: 6 }}
+        render={({ field, fieldState }) => (
+          <PinField
+            length={6}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error ? 'Enter all 6 digits' : null}
+          />
+        )}
+      />
+    </form>
+  );
+}
+```
+
+## Reading state
+
+The component that called the hook rerenders when the state changes, so queries can be used during render:
+
+```tsx
+import { Accordion, Button, Text, useAccordion } from '@mantine/core';
+
+function Demo() {
+  const controller = useAccordion({ multiple: true });
+  const expanded = controller.getExpandedItems();
+
+  return (
+    <>
+      <Text>{expanded.length} items expanded</Text>
+      <Button disabled={expanded.length === 0} onClick={controller.collapseAll}>
+        Collapse all
+      </Button>
+      <Accordion controller={controller}>{/* items */}</Accordion>
+    </>
+  );
+}
+```
+
+Actions and queries keep the same reference for the lifetime of the controller.
+They are safe as effect dependencies and as props of memoized components, and queries always return the latest value:
+
+```tsx
+import { useEffect } from 'react';
+import { useStepper } from '@mantine/core';
+
+function Demo() {
+  const controller = useStepper();
+
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') {
+        controller.next();
+      }
+    };
+
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [controller.next]);
+
+  return null;
+}
+```
+
+Queries that depend on rendered children, for example `getItems()` on `Accordion` or
+`getStepCount()` on `Stepper`, return an empty result before the component is rendered.
+Stores work the same way, except `useDataGrid`, which returns a new object on every render.
+
+## TypeScript
+
+Controller and store types are named after the component and exported from the same package as
+the hook. Use them to type a controller that is created in one component and passed to another:
+
+```tsx
+import { Accordion, useAccordion } from '@mantine/core';
+import type { AccordionController, AccordionControllerOptions } from '@mantine/core';
+
+interface SettingsAccordionProps {
+  controller: AccordionController<true>;
+}
+
+function SettingsAccordion({ controller }: SettingsAccordionProps) {
+  return <Accordion controller={controller}>{/* items */}</Accordion>;
+}
+
+function useSettingsAccordion(options: AccordionControllerOptions<true>) {
+  return useAccordion({ ...options, multiple: true });
+}
+
+function Demo() {
+  const controller = useSettingsAccordion({ defaultValue: ['profile'] });
+  return <SettingsAccordion controller={controller} />;
+}
+```
+
+When the state type depends on an option, the type is inferred from the options
+passed to the hook:
+
+```tsx
+import { useAccordion } from '@mantine/core';
+
+const single = useAccordion();
+single.getValue(); // -> string | null
+
+const multiple = useAccordion({ multiple: true });
+multiple.getValue(); // -> string[]
+```
+
+## Components with controllers
+
+`@mantine/core`:
+
+- [Accordion](/core/accordion#controlling-with-useaccordion), `useAccordion`
+- [Editable](/core/editable#useeditable-hook), `useEditable`
+- [ImageCropper](/core/image-cropper#useimagecropper-hook), `useImageCropper`
+- [Menubar](/core/menubar#controlling-with-usemenubar), `useMenubar`
+- [Pagination](/core/pagination#controlling-with-usepagination), `usePagination`, also exported
+  from `@mantine/hooks`
+- [PinInput](/core/pin-input#controlling-with-usepininput), `usePinInput`
+- [Stepper](/core/stepper#controlling-with-usestepper), `useStepper`
+- [Timer](/core/timer#usetimer-hook), `useTimer`
+
+`@mantine/dates`:
+
+- [Calendar](/dates/calendar#controlling-with-usecalendar),
+  [DatePicker](/dates/date-picker#controlling-with-usecalendar),
+  [MonthPicker](/dates/month-picker#controlling-with-usecalendar),
+  [YearPicker](/dates/year-picker#controlling-with-usecalendar),
+  [WeekPicker](/dates/week-picker#controlling-with-usecalendar) and
+  [QuarterPicker](/dates/quarter-picker#controlling-with-usecalendar), `useCalendar`
+- [DatePickerInput](/dates/date-picker-input#controlling-with-usedatepickerinput),
+  `useDatePickerInput`
+- [MonthPickerInput](/dates/month-picker-input#controlling-with-usemonthpickerinput),
+  `useMonthPickerInput`
+- [YearPickerInput](/dates/year-picker-input#controlling-with-useyearpickerinput),
+  `useYearPickerInput`
+- [WeekPickerInput](/dates/week-picker-input#controlling-with-useweekpickerinput),
+  `useWeekPickerInput`
+- [QuarterPickerInput](/dates/quarter-picker-input#controlling-with-usequarterpickerinput),
+  `useQuarterPickerInput`
+- [DateInput](/dates/date-input#controlling-with-usedateinput), `useDateInput`
+- [MaskedDateInput](/dates/masked-date-input#controlling-with-usemaskeddateinput),
+  `useMaskedDateInput`
+- [DateTimePicker](/dates/date-time-picker#controlling-with-usedatetimepicker),
+  `useDateTimePicker`
+- [InlineDateTimePicker](/dates/inline-date-time-picker#controlling-with-useinlinedatetimepicker),
+  `useInlineDateTimePicker`
+- [TimePicker](/dates/time-picker#controlling-with-usetimepicker), `useTimePicker`
+
+## Components with stores
+
+- [Autocomplete](/core/autocomplete#building-on-autocomplete-with-useautocomplete),
+  `useAutocomplete`
+- [Combobox](/core/combobox#usecombobox-hook), `useCombobox`
+- [MultiSelect](/core/multi-select#building-on-multiselect-with-usemultiselect), `useMultiSelect`
+- [Select](/core/select#building-on-select-with-useselect), `useSelect`
+- [TagsInput](/core/tags-input#building-on-tagsinput-with-usetagsinput), `useTagsInput`
+- [Tree](/core/tree#usetree-hook), `useTree`
+- [DataGrid](/data-grid/getting-started#controlled-state), `useDataGrid`, exported from
+  `@mantine/data-grid`

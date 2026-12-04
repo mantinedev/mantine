@@ -7,35 +7,32 @@ export default Layout(MDX_DATA.MaskedDateInput);
 ## Usage
 
 `MaskedDateInput` is similar to [TimePicker](/dates/time-picker) but for dates.
-It provides individual masked input fields for day, month, and year with an optional
-calendar dropdown for date selection.
+It renders masked fields for day, month and year with an optional calendar dropdown:
 
 <Demo data={MaskedDateInputDemos.usage} />
 
 ## Controlled
 
-The `MaskedDateInput` value is a string in `YYYY-MM-DD` format (for example `2000-06-15`).
-When `withTime` is set, the value uses `YYYY-MM-DD HH:mm:ss` format (for example `2000-06-15 14:30:00`).
-`null` is used to represent no value. The `onChange` function is called when all fields are filled
-or when all fields are cleared.
+The value is a string in `YYYY-MM-DD` format, or `YYYY-MM-DD HH:mm:ss` when `withTime` is set.
+`null` represents no value. `onChange` is called when all fields are filled or when all fields are cleared:
 
 <Demo data={MaskedDateInputDemos.controlled} />
 
 ## With time
 
-Set the `withTime` prop to display hours and minutes fields in addition to date fields.
+Set the `withTime` prop to display hours and minutes fields in addition to date fields:
 
 <Demo data={MaskedDateInputDemos.withTime} />
 
 ## With seconds
 
-Set the `withSeconds` prop to display the seconds field. The `withTime` prop must also be set.
+Set the `withSeconds` prop to display the seconds field, `withTime` must also be set:
 
 <Demo data={MaskedDateInputDemos.withSeconds} />
 
 ## 12-hour format
 
-Set `format="12h"` to use 12-hour time format. The am/pm selector is displayed automatically.
+Set `format="12h"` to use 12-hour time format with an am/pm selector:
 
 <Demo data={MaskedDateInputDemos.format12h} />
 
@@ -47,27 +44,26 @@ Use the `amPmLabels` prop to customize am/pm labels:
 
 ## Date separator
 
-Use the `dateSeparator` prop to change the separator displayed between date fields. The default is `/`.
+Use the `dateSeparator` prop to change the separator displayed between date fields:
 
 <Demo data={MaskedDateInputDemos.dateSeparator} />
 
 ## Time separator
 
-Use the `timeSeparator` prop to change the separator displayed between time fields. The default is `:`.
+Use the `timeSeparator` prop to change the separator displayed between time fields:
 
 <Demo data={MaskedDateInputDemos.timeSeparator} />
 
 ## Fields order
 
-Use the `fieldsOrder` prop to control the display order of day, month, and year fields.
-The default order is `['day', 'month', 'year']`.
+Use the `fieldsOrder` prop to change the order of day, month and year fields:
 
 <Demo data={MaskedDateInputDemos.fieldsOrder} />
 
 ## Min and max dates
 
-Set the `minDate` and `maxDate` props to restrict the selectable date range. If a value outside
-the allowed range is entered, it is clamped to the nearest valid date when the input loses focus.
+Set `minDate` and `maxDate` to restrict the date range.
+An out-of-range date is clamped to the nearest valid date when the input loses focus:
 
 <Demo data={MaskedDateInputDemos.minMax} />
 
@@ -86,35 +82,74 @@ Set `withDropdown={false}` to disable the calendar dropdown:
 
 ## Dropdown position
 
-Use `popoverProps` to pass props down to the underlying [Popover](/core/popover) component.
-For example, to always display the dropdown above the input:
+Configure the dropdown with `popoverProps`. It scrolls to fit the viewport unless you set `middlewares: { size: false }`:
 
 <Demo data={MaskedDateInputDemos.dropdownPosition} />
 
 ## Hours/minutes/seconds step
 
-Use `hoursStep`, `minutesStep` and `secondsStep` props to control the increment/decrement step
-for each time field when using arrow keys:
+Use `hoursStep`, `minutesStep` and `secondsStep` props to change the arrow keys step of time fields:
 
 <Demo data={MaskedDateInputDemos.steps} />
 
 ## Paste events
 
-By default, `MaskedDateInput` handles pasted values in `YYYY-MM-DD` and `YYYY-MM-DD HH:mm:ss`
-formats. With the `pasteSplit` prop you can provide a custom paste parser that extracts day,
-month, and year values from a pasted string:
+By default, `MaskedDateInput` handles pasted ISO dates and date-times.
+Use `pasteSplit` to parse other formats:
 
 <Demo data={MaskedDateInputDemos.pasteSplit} />
 
-## Clearable
+## Controlling with useMaskedDateInput
 
-Set the `clearable` prop to display a clear button in the right section of the input.
+Use `useMaskedDateInput` as a [controller](/guides/controllers). Pass value, time, format and date limits to the hook instead of the component:
 
-<Demo data={MaskedDateInputDemos.clearable} />
+<Demo data={MaskedDateInputDemos.controller} />
 
-<ClearSectionMode />
+The hook returns these actions and queries:
 
-<Demo data={MaskedDateInputDemos.clearSectionMode} />
+```tsx
+import { MaskedDateInput, useMaskedDateInput } from '@mantine/dates';
+
+function Demo() {
+  const controller = useMaskedDateInput({
+    defaultValue: '2024-03-15', // -> uncontrolled initial value
+    // value, onChange -> controlled state, same as on MaskedDateInput
+    // withTime, withSeconds, format, amPmLabels, minDate, maxDate, pasteSplit -> same as on MaskedDateInput
+  });
+
+  // Actions
+  controller.setValue('2024-03-15'); // -> sets all fields, a date without time keeps the time fields
+  controller.setValue(null); // -> clears all fields
+  controller.setDay(15);
+  controller.setMonth(3); // -> 1-12
+  controller.setYear(2024);
+  controller.setHours(14);
+  controller.setMinutes(30);
+  controller.setSeconds(0);
+  controller.setAmPm('pm'); // -> 'am' | 'pm' | null
+  controller.clear(); // -> clears all fields and focuses the first field of fieldsOrder
+  controller.focus('year'); // -> 'day' | 'month' | 'year' | 'hours' | 'minutes' | 'seconds' | 'amPm'
+
+  // Queries
+  controller.getValue(); // -> complete value, null if it is not complete or outside of minDate/maxDate
+  controller.getDay(); // -> number | null
+  controller.getMonth(); // -> number | null
+  controller.getYear(); // -> number | null
+  controller.getHours(); // -> number | null
+  controller.getMinutes(); // -> number | null
+  controller.getSeconds(); // -> number | null
+  controller.getAmPm(); // -> 'am' | 'pm' | null, always null in 24h format
+  controller.hasValue(); // -> boolean, true if at least one field has a value
+
+  return <MaskedDateInput controller={controller} />;
+}
+```
+
+## Usage with forms
+
+Bind the form to a [wrapper that owns the controller](/guides/controllers#usage-with-forms). An incomplete date reports `null`; use `controller.hasValue()` to distinguish it from an empty input:
+
+<Demo data={MaskedDateInputDemos.form} />
 
 ## Disabled
 
@@ -124,6 +159,16 @@ Set the `clearable` prop to display a clear button in the right section of the i
 
 <Demo data={MaskedDateInputDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section of the input:
+
+<Demo data={MaskedDateInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={MaskedDateInputDemos.clearSectionMode} />
+
 ## Input props
 
 <InputFeatures component="MaskedDateInput" element="div" />
@@ -132,8 +177,7 @@ Set the `clearable` prop to display a clear button in the right section of the i
 
 ## Get refs
 
-Use `dayRef`, `monthRef`, `yearRef`, `hoursRef`, `minutesRef`, `secondsRef` and `amPmRef` props
-to get refs of the inner inputs:
+Every field has a ref prop, for example `dayRef` or `hoursRef`, to get the ref of its input:
 
 ```tsx
 import { useRef } from 'react';
@@ -150,6 +194,33 @@ function Demo() {
       monthRef={monthRef}
       yearRef={yearRef}
     />
+  );
+}
+```
+
+## MaskedDateInput with uncontrolled forms
+
+Set `name` to submit a complete date, including the time if `withTime` is set. An incomplete or empty date submits an empty string:
+
+```tsx
+import { MaskedDateInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('birthday'));
+      }}
+    >
+      <MaskedDateInput
+        name="birthday"
+        label="Birthday"
+        defaultValue="2025-05-12"
+      />
+      <button type="submit">Submit</button>
+    </form>
   );
 }
 ```
@@ -174,9 +245,8 @@ function Demo() {
 
 ## Accessibility
 
-Each field has an English `aria-label` by default (Day, Month, Year, Hours, Minutes, Seconds, AM/PM),
-and the fields are grouped under the `label`. Use the corresponding props to translate the labels.
-Also set an `aria-label` for the clear button if `clearable` is used:
+Each field has an English `aria-label` by default. Use the corresponding props to translate the labels.
+If `clearable` is set, also label the clear button:
 
 ```tsx
 import { MaskedDateInput } from '@mantine/dates';

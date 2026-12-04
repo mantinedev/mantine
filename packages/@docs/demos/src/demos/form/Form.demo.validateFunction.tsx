@@ -10,7 +10,6 @@ import { Box, TextInput, NumberInput, Button, Group } from '@mantine/core';
 
 function Demo() {
   const form = useForm<{ name: string; age: number | undefined }>({
-    mode: 'uncontrolled',
     initialValues: { name: '', age: undefined },
     validate: (values) => ({
       name: values.name.length < 2 ? 'Too short name' : null,
@@ -29,14 +28,12 @@ function Demo() {
         <TextInput
           label="Name"
           placeholder="Name"
-          key={form.key('name')}
           {...form.getInputProps('name')}
         />
         <NumberInput
           mt="sm"
           label="Age"
-          placeholder="You age"
-          key={form.key('age')}
+          placeholder="Your age"
           {...form.getInputProps('age')}
         />
 
@@ -51,7 +48,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm<{ name: string; age: number | undefined }>({
-    mode: 'uncontrolled',
     initialValues: { name: '', age: undefined },
     validate: (values) => ({
       name: values.name.length < 2 ? 'Too short name' : null,
@@ -67,19 +63,8 @@ function Demo() {
   return (
     <Box maw={340} mx="auto">
       <form onSubmit={form.onSubmit((values) => console.log(values))}>
-        <TextInput
-          label="Name"
-          placeholder="Name"
-          key={form.key('name')}
-          {...form.getInputProps('name')}
-        />
-        <NumberInput
-          mt="sm"
-          label="Age"
-          placeholder="You age"
-          key={form.key('age')}
-          {...form.getInputProps('age')}
-        />
+        <TextInput label="Name" placeholder="Name" {...form.getInputProps('name')} />
+        <NumberInput mt="sm" label="Age" placeholder="Your age" {...form.getInputProps('age')} />
 
         <Group justify="flex-end" mt="md">
           <Button type="submit">Submit</Button>

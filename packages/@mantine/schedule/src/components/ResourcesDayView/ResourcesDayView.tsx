@@ -21,9 +21,10 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
-import { useInterval, useIsomorphicEffect, useMergedRef, useMounted } from '@mantine/hooks';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { useDragDropHandlers } from '../../hooks/use-drag-drop-handlers';
 import { useHorizontalEventResize } from '../../hooks/use-horizontal-event-resize';
+import { useNow } from '../../hooks/use-now';
 import { useSlotDragSelect } from '../../hooks/use-slot-drag-select';
 import { getLabel, ScheduleLabelsOverride } from '../../labels';
 import {
@@ -57,14 +58,23 @@ import {
   getIndexFromDragPoint,
   getOrderedResources,
   getOverlapClusters,
-  getTimeAxisEventStyle,
   handleResourcesGridKeyDown,
   isAllDayEvent,
-  isInTimeRange,
   ResourcesGridControlsRef,
   toDateString,
 } from '../../utils';
+import { getClippedEdges } from '../../utils/clip-event-to-day/clip-event-to-day';
 import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
+import { resolveNow } from '../../utils/resolve-now/resolve-now';
+import {
+  getInlineTimeAxisEventStyle,
+  getSlotDateTimeLabels,
+  scrollCellIntoInlineView,
+  scrollCellToInlineStart,
+} from '../../utils/resources-view-utils/resources-view-utils';
+import { CurrentTimeIndicator } from '../CurrentTimeIndicator/CurrentTimeIndicator';
+import { getCurrentTimeFormat } from '../CurrentTimeIndicator/get-current-time-format';
+import { getIndicatorStylesApiProps } from '../CurrentTimeIndicator/get-indicator-styles-api-props';
 import { DragContext, DragContextValue } from '../DragContext/DragContext';
 import { MoreEvents, MoreEventsProps, MoreEventsStylesNames } from '../MoreEvents/MoreEvents';
 import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
@@ -116,55 +126,55 @@ export interface ResourcesDayViewProps
   extends BoxProps, StylesApiProps<ResourcesDayViewFactory>, ElementProps<'div'> {
   __staticSelector?: string;
 
-  /** Day to display, Date object or date string in `YYYY-MM-DD` format */
+  /** Day to display, Date object or date string in `YYYY-MM-DD` format @category state */
   date: Date | string;
 
-  /** Called with the new date value when a date is selected */
+  /** Called with the new date value when a date is selected @category state */
   onDateChange?: (value: DateStringValue) => void;
 
-  /** List of resources to display as rows */
+  /** List of resources to display as rows @category appearance */
   resources: ScheduleResourceData[];
 
-  /** Start time for the day view, in `HH:mm:ss` format @default 00:00:00 */
+  /** Start time for the day view, in `HH:mm:ss` format @default 00:00:00 @category appearance */
   startTime?: string;
 
-  /** End time for the day view, in `HH:mm:ss` format @default 23:59:59 */
+  /** End time for the day view, in `HH:mm:ss` format @default 23:59:59 @category appearance */
   endTime?: string;
 
-  /** Number of minutes for each interval in the day view. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours (e.g. `120`, `240`) @default 60 */
+  /** Number of minutes for each interval in the day view. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours (e.g. `120`, `240`) @default 60 @category appearance */
   intervalMinutes?: number;
 
-  /** Minimum on-screen size of an event along the time axis, in px. Prevents very short events from collapsing. Larger values make brief events easier to see but extend them past their real start time. @default 1 */
+  /** Minimum on-screen size of an event along the time axis, in px. Prevents very short events from collapsing. Larger values make brief events easier to see but extend them past their real start time. @default 1 @category appearance */
   minEventSize?: number;
 
-  /** Dayjs format for slot labels or a callback function that returns formatted value @default HH:mm */
+  /** Dayjs format for slot labels or a callback function that returns formatted value @default HH:mm @category appearance */
   slotLabelFormat?: DateLabelFormat;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** Time to scroll to on initial render, in `HH:mm:ss` format */
+  /** Time to scroll to on initial render, in `HH:mm:ss` format @category appearance */
   startScrollTime?: string;
 
   /** Props passed down to the `ScrollArea` component */
   scrollAreaProps?: Partial<ScrollAreaProps> & DataAttributes;
 
-  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` */
+  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` @category appearance */
   locale?: string;
 
-  /** If set, displays a vertical line indicating the current time. By default, displayed only for the current day. */
+  /** If set, displays a vertical line indicating the current time. By default, displayed only for the current day. @category appearance */
   withCurrentTimeIndicator?: boolean;
 
-  /** If set, the time indicator displays the current time in the bubble @default true */
+  /** If set, the time indicator displays the current time in the bubble @default true @category appearance */
   withCurrentTimeBubble?: boolean;
 
-  /** A function to get the current time, called on every tick. Can be used to display the current time indicator in a different timezone. @default () => dayjs() */
+  /** A function to get the current time, called on every tick. Can be used to display the current time indicator in a different timezone. @default () => dayjs() @category appearance */
   getCurrentTime?: () => AnyDateValue;
 
-  /** If set, the header is displayed @default true */
+  /** If set, the header is displayed @default true @category appearance */
   withHeader?: boolean;
 
-  /** Called when view level select button is clicked */
+  /** Called when view level select button is clicked @category state */
   onViewChange?: (view: ScheduleViewLevel) => void;
 
   /** Props passed to previous control */
@@ -179,49 +189,49 @@ export interface ResourcesDayViewProps
   /** Props passed to view level select */
   viewSelectProps?: Partial<ViewSelectProps> & DataAttributes;
 
-  /** Dayjs format for header label @default 'MMMM D, YYYY' */
+  /** Dayjs format for header label @default 'MMMM D, YYYY' @category appearance */
   headerFormat?: DateLabelFormat;
 
-  /** List of events to display */
+  /** List of events to display @category appearance */
   events?: ScheduleEventData[];
 
-  /** Width of each time slot column @default 80px */
+  /** Width of each time slot column @default 80px @category appearance */
   slotWidth?: React.CSSProperties['width'];
 
-  /** Height of each resource row @default 64px */
+  /** Height of each resource row @default 64px @category appearance */
   rowHeight?: React.CSSProperties['height'];
 
-  /** Labels override */
+  /** Labels override @category appearance */
   labels?: ScheduleLabelsOverride;
 
-  /** If set to true, highlights business hours with white background @default false */
+  /** If set to true, highlights business hours with white background @default false @category appearance */
   highlightBusinessHours?: boolean;
 
-  /** Business hours range in `HH:mm:ss` format @default ['09:00:00', '17:00:00'] */
+  /** Business hours range in `HH:mm:ss` format @default ['09:00:00', '17:00:00'] @category appearance */
   businessHours?: [string, string];
 
-  /** Function to customize event body */
+  /** Function to customize event body @category appearance */
   renderEventBody?: RenderEventBody;
 
-  /** Function to fully customize event rendering */
+  /** Function to fully customize event rendering @category appearance */
   renderEvent?: RenderEvent;
 
-  /** Function to customize resource label rendering */
+  /** Function to customize resource label rendering @category appearance */
   renderResourceLabel?: (resource: ScheduleResourceData) => React.ReactNode;
 
-  /** List of resource groups to display as a column to the left of resource labels */
+  /** List of resource groups to display as a column to the left of resource labels @category appearance */
   groups?: ScheduleResourceGroup[];
 
-  /** Function to customize group label rendering */
+  /** Function to customize group label rendering @category appearance */
   renderGroupLabel?: (group: ScheduleResourceGroup) => React.ReactNode;
 
-  /** Width of the group label column @default 80px */
+  /** Width of the group label column @default 80px @category appearance */
   groupLabelWidth?: React.CSSProperties['width'];
 
-  /** If true, events can be dragged and dropped @default false */
+  /** If true, events can be dragged and dropped @default false @category behavior */
   withEventsDragAndDrop?: boolean;
 
-  /** Called when event is dropped at new time, includes target resourceId */
+  /** Called when event is dropped at new time, includes target resourceId @category behavior */
   onEventDrop?: (data: {
     eventId: string | number;
     newStart: DateTimeStringValue;
@@ -230,19 +240,19 @@ export interface ResourcesDayViewProps
     resourceId?: string | number;
   }) => void;
 
-  /** Function to determine if event can be dragged */
+  /** Function to determine if event can be dragged @category behavior */
   canDragEvent?: (event: ScheduleEventData) => boolean;
 
-  /** Snap step for moving events by drag and drop, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes */
+  /** Snap step for moving events by drag and drop, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes @category behavior */
   eventDragInterval?: number;
 
-  /** Called when any event drag starts */
+  /** Called when any event drag starts @category behavior */
   onEventDragStart?: (event: ScheduleEventData) => void;
 
-  /** Called when any event drag ends */
+  /** Called when any event drag ends @category behavior */
   onEventDragEnd?: () => void;
 
-  /** Called when time slot is clicked, includes resourceId */
+  /** Called when time slot is clicked, includes resourceId @category behavior */
   onTimeSlotClick?: (data: {
     slotStart: DateTimeStringValue;
     slotEnd: DateTimeStringValue;
@@ -250,36 +260,36 @@ export interface ResourcesDayViewProps
     resourceId?: string | number;
   }) => void;
 
-  /** Called when event is clicked */
+  /** Called when event is clicked @category behavior */
   onEventClick?: (event: ScheduleEventData, e: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** If set, background events (`display: 'background'`) can be clicked and trigger `onEventClick`. Combined with `withEventResize`, timed background events can also be resized by dragging their edges. @default false */
+  /** If set, background events (`display: 'background'`) can be clicked and trigger `onEventClick`. Combined with `withEventResize`, timed background events can also be resized by dragging their edges. @default false @category behavior */
   withInteractiveBackgroundEvents?: boolean;
 
-  /** If set, enables drag-to-select time slot ranges @default false */
+  /** If set, enables drag-to-select time slot ranges @default false @category behavior */
   withDragSlotSelect?: boolean;
 
-  /** Called when a time slot range is selected by dragging, includes resourceId */
+  /** Called when a time slot range is selected by dragging, includes resourceId @category behavior */
   onSlotDragEnd?: (data: {
     rangeStart: DateTimeStringValue;
     rangeEnd: DateTimeStringValue;
     resourceId?: string | number;
   }) => void;
 
-  /** Interaction mode @default default */
+  /** Interaction mode @default default @category behavior */
   mode?: ScheduleMode;
 
-  /** Called when an external item is dropped onto the schedule */
+  /** Called when an external item is dropped onto the schedule @category behavior */
   onExternalEventDrop?: (data: {
     dataTransfer: DataTransfer;
     dropDateTime: DateTimeStringValue;
     resourceId?: string | number;
   }) => void;
 
-  /** If true, events can be resized by dragging their left/right edges @default false */
+  /** If true, events can be resized by dragging their left/right edges @default false @category behavior */
   withEventResize?: boolean;
 
-  /** Called when event is resized */
+  /** Called when event is resized @category behavior */
   onEventResize?: (data: {
     eventId: string | number;
     newStart: DateTimeStringValue;
@@ -287,31 +297,31 @@ export interface ResourcesDayViewProps
     event: ScheduleEventData;
   }) => void;
 
-  /** Function to determine if event can be resized */
+  /** Function to determine if event can be resized @category behavior */
   canResizeEvent?: (event: ScheduleEventData) => boolean;
 
-  /** Called while an event is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. */
+  /** Called while an event is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. @category behavior */
   canDropEvent?: (data: ScheduleCanDropEventData) => boolean;
 
-  /** Called while an external item is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. Only `dataTransfer.types` can be read while the drag is in progress. */
+  /** Called while an external item is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. Only `dataTransfer.types` can be read while the drag is in progress. @category behavior */
   canDropExternalEvent?: (data: ScheduleCanDropExternalEventData) => boolean;
 
-  /** Called on every pointer move while an event is resized to compute live feedback and again before the resize is committed, return `false` to reject the new size. Must be pure and cheap. */
+  /** Called on every pointer move while an event is resized to compute live feedback and again before the resize is committed, return `false` to reject the new size. Must be pure and cheap. @category behavior */
   canResizeEventTo?: (data: ScheduleCanResizeEventToData) => boolean;
 
-  /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false */
+  /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false @category behavior */
   preventEventOverlap?: PreventEventOverlap;
 
-  /** Called when a drop or resize is rejected */
+  /** Called when a drop or resize is rejected @category behavior */
   onEventPlacementRejected?: (data: ScheduleEventPlacementRejectedData) => void;
 
-  /** Snap step for resizing events, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes */
+  /** Snap step for resizing events, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes @category behavior */
   eventResizeInterval?: number;
 
   /** Max number of generated recurring instances per recurring series @default 2000 */
   recurrenceExpansionLimit?: number;
 
-  /** Maximum number of events visible per time slot before "+more" indicator shows, minimum value is 1 @default 2 */
+  /** Maximum number of events visible per time slot before "+more" indicator shows, minimum value is 1 @default 2 @category appearance */
   maxEventsPerTimeSlot?: number;
 
   /** Props passed down to `MoreEvents` component */
@@ -467,7 +477,10 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
   const [scrolled, setScrolled] = useState(false);
   const [scrolledX, setScrolledX] = useState(false);
   const ctx = useDatesContext();
-  const slots = getDayTimeIntervals({ startTime, endTime, intervalMinutes });
+  const slots = useMemo(
+    () => getDayTimeIntervals({ startTime, endTime, intervalMinutes }),
+    [startTime, endTime, intervalMinutes]
+  );
   const { orderedResources, groupRanges, resourceGroupMap } = useMemo(
     () => getOrderedResources(resources, groups),
     [resources, groups]
@@ -661,22 +674,15 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
   };
 
   const dateStr = dayjs(date).format('YYYY-MM-DD');
-  const resolveNow = () => (getCurrentTime ? dayjs(getCurrentTime()) : dayjs());
-  const now = resolveNow();
+  const resolvedLocale = ctx.getLocale(locale);
+  const slotDateTimeLabels = useMemo(
+    () => getSlotDateTimeLabels({ dates: [dateStr], slots, locale: resolvedLocale })[0],
+    [dateStr, slots, resolvedLocale]
+  );
+  const now = useNow(getCurrentTime);
   const isToday = dayjs(date).isSame(now, 'day');
   const withCurrentTimeIndicator = _withCurrentTimeIndicator ?? isToday;
-
-  const mounted = useMounted();
-  const [, setTimeIndicatorTick] = useState(0);
-  useInterval(() => setTimeIndicatorTick((tick) => tick + 1), 60000, { autoInvoke: true });
   const timeIndicatorOffset = getCurrentTimePosition({ startTime, endTime, intervalMinutes, now });
-  const showTimeIndicator =
-    mounted &&
-    withCurrentTimeIndicator &&
-    isInTimeRange({ date: now.toDate(), startTime, endTime });
-  const formattedCurrentTime = withCurrentTimeBubble
-    ? formatDate({ locale: ctx.getLocale(locale), date: now, format: slotLabelFormat })
-    : '';
 
   const resourceEvents = useMemo(
     () =>
@@ -708,8 +714,8 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
 
     return (
       <Box
-        {...getStyles('resourcesDayViewTimeLabel')}
         key={interval.startTime}
+        {...getStyles('resourcesDayViewTimeLabel')}
         mod={{ 'hour-start': interval.isHourStart, ...labelBusinessHours.mod }}
         __vars={labelBusinessHours.vars}
       >
@@ -724,6 +730,11 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
   const mergedViewportRef = useMergedRef(viewportRef, scrollAreaProps?.viewportRef);
 
   const firstSlotIndex = { resourceIndex: 0, slotIndex: 0 };
+
+  const getStickyInlineSize = () =>
+    viewportRef.current
+      ?.querySelector(`.${classes.resourcesDayViewCorner}`)
+      ?.getBoundingClientRect().width ?? 0;
 
   useIsomorphicEffect(() => {
     if (!startScrollTime || !viewportRef.current) {
@@ -745,13 +756,10 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
       return;
     }
 
-    const slotRect = targetSlot.getBoundingClientRect();
-    const viewportRect = viewportRef.current.getBoundingClientRect();
-    const cornerEl = viewportRef.current.querySelector(`.${classes.resourcesDayViewCorner}`);
-    const labelWidth = cornerEl ? cornerEl.getBoundingClientRect().width : 0;
-    viewportRef.current.scrollTo({
-      left: slotRect.left - viewportRect.left + viewportRef.current.scrollLeft - labelWidth,
-      top: 0,
+    scrollCellToInlineStart({
+      viewport: viewportRef.current,
+      cell: targetSlot,
+      stickyInlineSize: getStickyInlineSize(),
     });
   }, []);
 
@@ -779,11 +787,17 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
     resourceIndex: number,
     slotIndex: number
   ) => {
-    handleResourcesGridKeyDown({
+    const focusedSlot = handleResourcesGridKeyDown({
       controlsRef: slotsRef,
       resourceIndex,
       slotIndex,
       event,
+      dir,
+    });
+    scrollCellIntoInlineView({
+      viewport: viewportRef.current,
+      cell: focusedSlot,
+      stickyInlineSize: getStickyInlineSize(),
     });
   };
 
@@ -791,7 +805,9 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
 
   const rows = orderedResources.map((resource, resourceIndex) => {
     const renderBackgroundEvent = (event: DayPositionedEventData, allDay: boolean) => {
-      const isResizable = !allDay && eventResize.isResizableEvent(event);
+      const clippedEdges = getClippedEdges(event, dateStr);
+      const isResizable =
+        !allDay && !(clippedEdges.start && clippedEdges.end) && eventResize.isResizableEvent(event);
       const resizePosition = eventResize.getResizePosition(event.id);
 
       return (
@@ -810,6 +826,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
                 }
               : undefined
           }
+          mod={{ 'continues-before': clippedEdges.start, 'continues-after': clippedEdges.end }}
           withResize={isResizable}
           isResizing={resizePosition !== null}
           activeResizeEdge={eventResize.resizingEdge}
@@ -819,7 +836,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
             isResizable
               ? (edge, e) => {
                   const container = rowSlotsContainersRef.current[resourceIndex];
-                  if (container) {
+                  if (container && !clippedEdges[edge]) {
                     eventResize.handleResizeStart({
                       event,
                       edge,
@@ -835,7 +852,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
           }
           {...getStyles('resourcesDayViewBackgroundEvent', {
             style: {
-              left: `${resizePosition ? resizePosition.left : event.position.top}%`,
+              insetInlineStart: `${resizePosition ? resizePosition.left : event.position.top}%`,
               width: `${resizePosition ? resizePosition.width : event.position.height}%`,
               top: 0,
               height: '100%',
@@ -866,6 +883,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
     const regularEvents = visibleRegularEvents.map((event) => {
       const isDraggable = dragDrop.isDraggableEvent(event);
       const isResizable = eventResize.isResizableEvent(event);
+      const clippedEdges = getClippedEdges(event, dateStr);
       const resizePosition = eventResize.getResizePosition(event.id);
       const eventLeft = resizePosition ? resizePosition.left : event.position.top;
       const eventWidth = resizePosition ? resizePosition.width : event.position.height;
@@ -893,10 +911,11 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
           __vars={eventColors ? { '--event-color': eventColors.color } : undefined}
           data-resizing={isThisEventResizing || undefined}
           style={{
-            ...getTimeAxisEventStyle({
+            ...getInlineTimeAxisEventStyle({
               start: eventLeft,
               span: eventWidth,
               minSize: minEventSize,
+              trailingGap: 1,
             }),
             top: adjustPosition
               ? `calc((100% - 22px) * ${event.position.column} / ${maxEventsPerTimeSlot})`
@@ -926,48 +945,52 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
                   }
                 : undefined
             }
-            style={{ width: '100%', height: '100%', padding: 0 }}
+            style={{ width: '100%', height: '100%', paddingInline: 0 }}
           />
           {isResizable && mode !== 'static' && (
             <>
-              <div
-                {...getStyles('resourcesDayViewResizeHandle')}
-                data-edge="start"
-                data-active={activeEdge === 'start' || undefined}
-                onPointerDown={(e) => {
-                  const container = rowSlotsContainersRef.current[resourceIndex];
-                  if (container) {
-                    eventResize.handleResizeStart({
-                      event,
-                      edge: 'start',
-                      container,
-                      originalLeft: event.position.top,
-                      originalWidth: event.position.height,
-                      eventDate: dateStr,
-                      pointerEvent: e,
-                    });
-                  }
-                }}
-              />
-              <div
-                {...getStyles('resourcesDayViewResizeHandle')}
-                data-edge="end"
-                data-active={activeEdge === 'end' || undefined}
-                onPointerDown={(e) => {
-                  const container = rowSlotsContainersRef.current[resourceIndex];
-                  if (container) {
-                    eventResize.handleResizeStart({
-                      event,
-                      edge: 'end',
-                      container,
-                      originalLeft: event.position.top,
-                      originalWidth: event.position.height,
-                      eventDate: dateStr,
-                      pointerEvent: e,
-                    });
-                  }
-                }}
-              />
+              {!clippedEdges.start && (
+                <div
+                  {...getStyles('resourcesDayViewResizeHandle')}
+                  data-edge="start"
+                  data-active={activeEdge === 'start' || undefined}
+                  onPointerDown={(e) => {
+                    const container = rowSlotsContainersRef.current[resourceIndex];
+                    if (container) {
+                      eventResize.handleResizeStart({
+                        event,
+                        edge: 'start',
+                        container,
+                        originalLeft: event.position.top,
+                        originalWidth: event.position.height,
+                        eventDate: dateStr,
+                        pointerEvent: e,
+                      });
+                    }
+                  }}
+                />
+              )}
+              {!clippedEdges.end && (
+                <div
+                  {...getStyles('resourcesDayViewResizeHandle')}
+                  data-edge="end"
+                  data-active={activeEdge === 'end' || undefined}
+                  onPointerDown={(e) => {
+                    const container = rowSlotsContainersRef.current[resourceIndex];
+                    if (container) {
+                      eventResize.handleResizeStart({
+                        event,
+                        edge: 'end',
+                        container,
+                        originalLeft: event.position.top,
+                        originalWidth: event.position.height,
+                        eventDate: dateStr,
+                        pointerEvent: e,
+                      });
+                    }
+                  }}
+                />
+              )}
             </>
           )}
         </Box>
@@ -1024,7 +1047,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
                   onEventClick={onEventClick}
                   style={{
                     position: 'absolute',
-                    left: `calc(${leftPercent}% + 1px)`,
+                    insetInlineStart: `calc(${leftPercent}% + 1px)`,
                     width: `calc(${rightPercent - leftPercent}% - 2px)`,
                     bottom: 0,
                     height: '22px',
@@ -1041,10 +1064,10 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
     return (
       <ResourcesDayViewRow
         key={resource.id}
+        slotDateTimeLabels={slotDateTimeLabels}
         resource={resource}
         intervalMinutes={intervalMinutes}
         resourceIndex={resourceIndex}
-        date={dateStr}
         slots={slots}
         getStyles={getStyles}
         labels={labels}
@@ -1111,7 +1134,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
                     position: 'absolute',
                     insetBlockStart: 0,
                     insetBlockEnd: 0,
-                    ...getTimeAxisEventStyle({ start: top, span: height, axis: 'horizontal' }),
+                    ...getInlineTimeAxisEventStyle({ start: top, span: height }),
                   };
                 })(),
               })}
@@ -1133,6 +1156,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
       mod={{
         static: mode === 'static',
         'slot-dragging': slotDragSelect.isDragging,
+        'drop-invalid': dragDrop.dropTarget !== null && !dragDrop.dropValid,
         resizing: eventResize.isResizing,
         'event-interaction': eventResize.isResizing || dragDrop.dragContextValue.isDragging,
       }}
@@ -1144,7 +1168,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'day')),
             next: () => toDateString(dayjs(date).add(1, 'day')),
-            today: () => toDateString(resolveNow()),
+            today: () => toDateString(resolveNow(getCurrentTime)),
           }}
           control={{
             miw: 140,
@@ -1179,8 +1203,8 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
           <div {...getStyles('resourcesDayViewInner')}>
             <Box {...getStyles('resourcesDayViewTimeLabelsRow')} mod={{ scrolled }}>
               <div
-                {...getStyles('resourcesDayViewCorner')}
                 key="corner"
+                {...getStyles('resourcesDayViewCorner')}
                 style={
                   hasGroups
                     ? {
@@ -1199,31 +1223,29 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
 
             {rows}
 
-            {showTimeIndicator && (
-              <Box
-                {...getStyles('resourcesDayViewCurrentTimeIndicator')}
-                __vars={{
-                  '--indicator-left-offset': hasGroups
-                    ? `calc(var(--resources-day-view-resource-label-width) + var(--resources-day-view-group-label-width) + (100% - var(--resources-day-view-resource-label-width) - var(--resources-day-view-group-label-width)) * ${timeIndicatorOffset} / 100)`
-                    : `calc(var(--resources-day-view-resource-label-width) + (100% - var(--resources-day-view-resource-label-width)) * ${timeIndicatorOffset} / 100)`,
-                  '--_time-bubble-width': formattedCurrentTime
-                    ?.toString()
-                    .toLowerCase()
-                    .includes('m')
-                    ? '64px'
-                    : '46px',
-                }}
-              >
-                {withCurrentTimeBubble && (
-                  <div {...getStyles('resourcesDayViewCurrentTimeIndicatorTimeBubble')}>
-                    {formattedCurrentTime}
-                  </div>
-                )}
-                {!withCurrentTimeBubble && (
-                  <div {...getStyles('resourcesDayViewCurrentTimeIndicatorThumb')} />
-                )}
-                <div {...getStyles('resourcesDayViewCurrentTimeIndicatorLine')} />
-              </Box>
+            {withCurrentTimeIndicator && (
+              <CurrentTimeIndicator
+                __staticSelector={__staticSelector}
+                {...getIndicatorStylesApiProps({
+                  currentTimeIndicator: getStyles('resourcesDayViewCurrentTimeIndicator', {
+                    style: {
+                      '--indicator-left-offset': `calc(var(--resources-day-view-resource-label-width)${hasGroups ? ' + var(--resources-day-view-group-label-width)' : ''} + var(--resources-day-view-slot-width) * ${(slots.length * timeIndicatorOffset) / 100})`,
+                    } as React.CSSProperties,
+                  }),
+                  currentTimeIndicatorLine: getStyles('resourcesDayViewCurrentTimeIndicatorLine'),
+                  currentTimeIndicatorThumb: getStyles('resourcesDayViewCurrentTimeIndicatorThumb'),
+                  currentTimeIndicatorTimeBubble: getStyles(
+                    'resourcesDayViewCurrentTimeIndicatorTimeBubble'
+                  ),
+                })}
+                currentTimeFormat={getCurrentTimeFormat(slotLabelFormat)}
+                withTimeBubble={withCurrentTimeBubble}
+                withThumb={!withCurrentTimeBubble}
+                locale={locale}
+                startTime={startTime}
+                endTime={endTime}
+                getCurrentTime={() => now.toDate()}
+              />
             )}
           </div>
         </ScrollArea>

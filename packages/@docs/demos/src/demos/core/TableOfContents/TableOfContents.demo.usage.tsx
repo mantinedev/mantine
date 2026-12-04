@@ -12,10 +12,6 @@ function Demo() {
       scrollSpyOptions={{
         selector: '#mdx :is(h1, h2, h3, h4, h5, h6)',
       }}
-      getControlProps={({ data }) => ({
-        onClick: () => data.getNode().scrollIntoView(),
-        children: data.value,
-      })}
     />
   );
 }
@@ -28,10 +24,6 @@ function Wrapper(props: any) {
       scrollSpyOptions={{
         selector: '#mdx :is(h1, h2, h3, h4, h5, h6)',
       }}
-      getControlProps={({ data }) => ({
-        onClick: () => data.getNode().scrollIntoView(),
-        children: data.value,
-      })}
     />
   );
 }
@@ -46,12 +38,13 @@ export const usage: MantineDemo = {
     {
       type: 'segmented',
       prop: 'variant',
-      initialValue: 'filled',
-      data: ['filled', 'light', 'none'],
-      libraryValue: null,
+      initialValue: 'rail',
+      data: ['rail', 'filled', 'light', 'none'],
+      libraryValue: 'rail',
     },
-    { type: 'color', prop: 'color', initialValue: 'blue', libraryValue: null },
-    { type: 'size', prop: 'size', initialValue: 'md', libraryValue: '__' },
-    { type: 'size', prop: 'radius', initialValue: 'md', libraryValue: '__' },
+    { type: 'color', prop: 'color', initialValue: 'blue', libraryValue: 'blue' },
+    { type: 'size', prop: 'size', initialValue: 'sm', libraryValue: 'sm' },
+    { type: 'size', prop: 'radius', initialValue: 'md', libraryValue: 'md' },
+    { type: 'boolean', prop: 'withGuideline', initialValue: true, libraryValue: true },
   ],
 };

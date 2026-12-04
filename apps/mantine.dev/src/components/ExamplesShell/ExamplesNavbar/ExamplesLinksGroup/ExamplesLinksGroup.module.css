@@ -1,0 +1,16 @@
+.group {
+  padding-inline: var(--mantine-spacing-xs);
+
+  &[data-opened] {
+    margin-bottom: calc(var(--mantine-spacing-xl) * 1.2);
+  }
+}
+
+.title {
+  font-weight: 700;
+  font-family: var(--docs-font-primary);
+  letter-spacing: 0.5px;
+  word-spacing: 1px;
+  text-transform: uppercase;
+  font-size: var(--mantine-font-size-xs);
+}

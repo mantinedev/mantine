@@ -1,5 +1,5 @@
-import React, { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
-import { useMergedRef } from '@mantine/hooks';
+import React, { useEffect, useEffectEvent, useRef } from 'react';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 
 type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement>;
 
@@ -197,7 +197,7 @@ export function TextareaAutosize({
     onChange?.(event);
   };
 
-  useLayoutEffect(resizeTextarea);
+  useIsomorphicEffect(resizeTextarea);
 
   useEffect(() => {
     const handleResize = () => resizeTextarea();
@@ -232,9 +232,13 @@ export function TextareaAutosize({
   }, []);
 
   useEffect(() => {
+    const fonts = document.fonts as FontFaceSet | undefined;
+    if (!fonts) {
+      return undefined;
+    }
     const handleFontsLoaded = () => resizeTextarea();
-    document.fonts.addEventListener('loadingdone', handleFontsLoaded);
-    return () => document.fonts.removeEventListener('loadingdone', handleFontsLoaded);
+    fonts.addEventListener('loadingdone', handleFontsLoaded);
+    return () => fonts.removeEventListener('loadingdone', handleFontsLoaded);
   }, []);
 
   useEffect(() => {

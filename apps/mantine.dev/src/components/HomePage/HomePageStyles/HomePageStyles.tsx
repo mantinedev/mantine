@@ -23,7 +23,7 @@ const features: HomePageFeaturesData = [
     icon: NotePencilIcon,
     title: 'Override anything',
     description:
-      'All Mantine components support Styles API which allows to override any part of component styles with inline styles of classes',
+      'All Mantine components support Styles API which lets you override any part of component styles with inline styles or classes',
   },
   {
     icon: CodeBlockIcon,

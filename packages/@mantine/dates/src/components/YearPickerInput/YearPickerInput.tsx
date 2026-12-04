@@ -1,22 +1,23 @@
-import {
-  __InputStylesNames,
-  BoxProps,
-  factory,
-  Factory,
-  InputVariant,
-  MantineComponentStaticProperties,
-  StylesApiProps,
-  useProps,
-  useResolvedStylesApi,
-} from '@mantine/core';
-import { useDatesInput } from '../../hooks';
+import { __InputStylesNames, BoxProps, Factory, InputVariant, StylesApiProps } from '@mantine/core';
 import { DatePickerType } from '../../types';
-import { getDefaultClampedDate } from '../../utils';
-import { pickCalendarProps } from '../Calendar';
-import { DateInputSharedProps, PickerInputBase } from '../PickerInputBase';
+import {
+  DateInputSharedProps,
+  PickerInputBase,
+  PickerInputController,
+  PickerInputControllerOptions,
+} from '../PickerInputBase';
+import { createPickerInput } from '../PickerInputBase/create-picker-input/create-picker-input';
 import { YearPicker, YearPickerBaseProps, YearPickerStylesNames } from '../YearPicker';
+import { useYearPickerInput } from './use-year-picker-input/use-year-picker-input';
 
-export type YearPickerInputStylesNames = __InputStylesNames | 'placeholder' | YearPickerStylesNames;
+export type YearPickerInputStylesNames =
+  | __InputStylesNames
+  | 'placeholder'
+  | YearPickerStylesNames
+  | 'submitButton'
+  | 'pill'
+  | 'pillsList'
+  | 'inputField';
 
 export interface YearPickerInputProps<Type extends DatePickerType = 'default'>
   extends
@@ -24,8 +25,11 @@ export interface YearPickerInputProps<Type extends DatePickerType = 'default'>
     DateInputSharedProps,
     YearPickerBaseProps<Type>,
     StylesApiProps<YearPickerInputFactory> {
-  /** `dayjs` format to display input value @default "YYYY" */
+  /** `dayjs` format to display input value @default "YYYY" @category appearance */
   valueFormat?: string;
+
+  /** Controller returned by the `useYearPickerInput` hook. When provided, the dropdown opened state and the displayed date are owned by the controller and `date`, `defaultDate`, `onDateChange`, `popoverProps.opened` and `popoverProps.onChange` props are ignored @category state */
+  controller?: PickerInputController;
 }
 
 export type YearPickerInputFactory = Factory<{
@@ -33,6 +37,9 @@ export type YearPickerInputFactory = Factory<{
   ref: HTMLButtonElement;
   stylesNames: YearPickerInputStylesNames;
   variant: InputVariant;
+  signature: <Type extends DatePickerType = 'default'>(
+    props: YearPickerInputProps<Type> & { ref?: React.Ref<HTMLButtonElement> }
+  ) => React.JSX.Element;
 }>;
 
 const defaultProps = {
@@ -41,126 +48,22 @@ const defaultProps = {
   valueFormat: 'YYYY',
   closeOnChange: true,
   sortDates: true,
-  dropdownType: 'popover',
+  dropdownType: { base: 'drawer', sm: 'popover' },
 } satisfies Partial<YearPickerInputProps>;
 
-type YearPickerInputComponent = (<Type extends DatePickerType = 'default'>(
-  props: YearPickerInputProps<Type> & { ref?: React.Ref<HTMLButtonElement> }
-) => React.JSX.Element) & {
-  displayName?: string;
-} & MantineComponentStaticProperties<YearPickerInputFactory>;
-
-export const YearPickerInput: YearPickerInputComponent = factory<YearPickerInputFactory>(
-  (_props) => {
-    const props = useProps(['Input', 'InputWrapper', 'YearPickerInput'], defaultProps, _props);
-    const {
-      type,
-      value,
-      defaultValue,
-      onChange,
-      valueFormat,
-      labelSeparator,
-      locale,
-      classNames,
-      styles,
-      unstyled,
-      closeOnChange,
-      size,
-      variant,
-      dropdownType,
-      sortDates,
-      minDate,
-      maxDate,
-      vars,
-      valueFormatter,
-      presets,
-      attributes,
-      ...rest
-    } = props;
-
-    const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<YearPickerInputFactory>({
-      classNames,
-      styles,
-      props,
-    });
-
-    const { calendarProps, others } = pickCalendarProps(rest);
-
-    const {
-      _value,
-      setValue,
-      formattedValue,
-      dropdownHandlers,
-      dropdownOpened,
-      onClear,
-      shouldClear,
-    } = useDatesInput({
-      type: type as any,
-      value,
-      defaultValue,
-      onChange: onChange as any,
-      locale,
-      format: valueFormat,
-      labelSeparator,
-      closeOnChange,
-      sortDates,
-      valueFormatter,
-    });
-
-    return (
-      <PickerInputBase
-        formattedValue={formattedValue}
-        withPresets={!!presets}
-        dropdownOpened={dropdownOpened}
-        dropdownHandlers={dropdownHandlers}
-        classNames={resolvedClassNames}
-        styles={resolvedStyles}
-        unstyled={unstyled}
-        onClear={onClear}
-        shouldClear={shouldClear}
-        value={_value}
-        size={size}
-        variant={variant}
-        dropdownType={dropdownType}
-        {...others}
-        type={type as any}
-        __staticSelector="YearPickerInput"
-        attributes={attributes}
-      >
-        <YearPicker
-          {...calendarProps}
-          size={size}
-          variant={variant}
-          type={type}
-          value={_value}
-          defaultDate={
-            calendarProps.defaultDate ||
-            (Array.isArray(_value)
-              ? _value[0] || getDefaultClampedDate({ maxDate, minDate })
-              : _value || getDefaultClampedDate({ maxDate, minDate }))
-          }
-          onChange={setValue}
-          locale={locale}
-          classNames={resolvedClassNames}
-          styles={resolvedStyles}
-          unstyled={unstyled}
-          __staticSelector="YearPickerInput"
-          __stopPropagation={dropdownType === 'popover'}
-          minDate={minDate}
-          maxDate={maxDate}
-          presets={presets}
-          attributes={attributes}
-        />
-      </PickerInputBase>
-    );
-  }
-) as any;
-
-YearPickerInput.classes = { ...PickerInputBase.classes, ...YearPicker.classes };
-YearPickerInput.displayName = '@mantine/dates/YearPickerInput';
+export const YearPickerInput = createPickerInput<YearPickerInputFactory>({
+  name: 'YearPickerInput',
+  Picker: YearPicker,
+  useControllerHook: useYearPickerInput,
+  defaultProps,
+  classes: { ...PickerInputBase.classes, ...YearPicker.classes },
+  minLevel: 'decade',
+});
 
 export namespace YearPickerInput {
   export type Props<Type extends DatePickerType = 'default'> = YearPickerInputProps<Type>;
   export type StylesNames = YearPickerInputStylesNames;
   export type Factory = YearPickerInputFactory;
+  export type Controller = PickerInputController;
+  export type ControllerOptions = PickerInputControllerOptions;
 }

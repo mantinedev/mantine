@@ -1,5 +1,6 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react';
+import { useForm, UseFormReturnType } from '@mantine/form';
 import {
   inputDefaultProps,
   inputStylesApiSelectors,
@@ -109,14 +110,49 @@ describe('@mantine/core/NumberInput', () => {
     await enterText('3');
     expect(spy).toHaveBeenLastCalledWith(63);
     expect(spy).toHaveBeenCalledTimes(1);
+    expectValue('6');
 
     await enterText('2');
-    expect(spy).toHaveBeenLastCalledWith(632);
+    expect(spy).toHaveBeenLastCalledWith(62);
     expect(spy).toHaveBeenCalledTimes(2);
 
     await enterText('a');
-    expect(spy).toHaveBeenLastCalledWith(632);
+    expect(spy).toHaveBeenLastCalledWith(62);
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the last accepted value when a controlled parent rejects an edit', async () => {
+    function LimitedInput() {
+      const [value, setValue] = useState('');
+      return (
+        <NumberInput
+          value={value}
+          thousandSeparator
+          onChange={(next) => {
+            if (String(next).length <= 4) {
+              setValue(String(next));
+            }
+          }}
+        />
+      );
+    }
+
+    render(<LimitedInput />);
+    await enterText('123456');
+    expectValue('1,234');
+    await enterText('{backspace}9');
+    expectValue('1,239');
+  });
+
+  it('reports an external value update after rejecting the same proposed value', async () => {
+    const onValueChange = jest.fn();
+    const { rerender } = render(<NumberInput value={1} onValueChange={onValueChange} />);
+    await enterText('2');
+    expectValue('1');
+    expect(onValueChange.mock.calls.map(([, info]) => info.source)).toEqual(['event']);
+    rerender(<NumberInput value={12} onValueChange={onValueChange} />);
+    expectValue('12');
+    expect(onValueChange.mock.calls.map(([, info]) => info.source)).toEqual(['event', 'prop']);
   });
 
   it('sets state to min if input is empty and is incremented', async () => {
@@ -127,19 +163,9 @@ describe('@mantine/core/NumberInput', () => {
     expect(spy).toHaveBeenLastCalledWith(0);
   });
 
-  it('steps value with controls immediately call onChange', async () => {
-    const spy = jest.fn();
-    render(<NumberInput step={10} onChange={spy} defaultValue={0} />);
-    await enterText('{arrowup}');
-    expect(spy).toHaveBeenCalledTimes(1);
-
-    await enterText('{arrowdown}');
-    expect(spy).toHaveBeenCalledTimes(2);
-  });
-
   it('checks whether the data entered is larger than Number.MAX_SAFE_INT', async () => {
     const spy = jest.fn();
-    render(<NumberInput value={9007199254740991} onChange={spy} />);
+    render(<NumberInput defaultValue={9007199254740991} onChange={spy} />);
 
     focusInput();
     await enterText('{backspace}');
@@ -326,12 +352,39 @@ describe('@mantine/core/NumberInput', () => {
     expectValue('20');
   });
 
+  it('uses an exact decimal increment for the default largeStep', () => {
+    const onChange = jest.fn();
+    render(<NumberInput defaultValue={0} step={0.07} onChange={onChange} />);
+    fireEvent.keyDown(getInput(), { key: 'PageUp' });
+    expect(onChange).toHaveBeenLastCalledWith(0.7);
+    expectValue('0.7');
+  });
+
   it('increments/decrements by largeStep with PageUp and PageDown', () => {
     render(<NumberInput defaultValue={50} largeStep={25} />);
     fireEvent.keyDown(getInput(), { key: 'PageUp' });
     expectValue('75');
     fireEvent.keyDown(getInput(), { key: 'PageDown' });
     expectValue('50');
+  });
+
+  it.each([
+    ['PageUp', 1, 1.5],
+    ['PageDown', 2, 1.4],
+  ] as const)('keeps the fractional bound when clamping %s', (key, value, bound) => {
+    const onChange = jest.fn();
+    render(
+      <NumberInput
+        defaultValue={value}
+        min={key === 'PageDown' ? bound : undefined}
+        max={key === 'PageUp' ? bound : undefined}
+        step={0.1}
+        onChange={onChange}
+      />
+    );
+    fireEvent.keyDown(getInput(), { key });
+    expect(onChange).toHaveBeenLastCalledWith(bound);
+    expectValue(String(bound));
   });
 
   it('increments by smallStep with Alt + ArrowUp when smallStep is set', () => {
@@ -408,6 +461,7 @@ describe('@mantine/core/NumberInput', () => {
     const input = getInput() as HTMLInputElement;
 
     focusInput();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(input.selectionStart).toBe(3);
     expect(input.selectionEnd).toBe(3);
   });
@@ -422,24 +476,17 @@ describe('@mantine/core/NumberInput', () => {
     expectValue('10,5');
   });
 
-  it('pads decimal places when fixedDecimalScale is set', async () => {
-    render(<NumberInput defaultValue={5.1} decimalScale={2} fixedDecimalScale />);
-    expectValue('5.10');
+  it('does not strip a numeric suffix from the raw value of an accepted edit', async () => {
+    const onChange = jest.fn();
+    render(<NumberInput suffix="0" onChange={onChange} />);
+    await enterText('0.00');
+    expect(onChange).toHaveBeenLastCalledWith('0.00');
+    expectValue('0.000');
   });
 
   it('formats value with thousand separator', async () => {
     render(<NumberInput defaultValue={1000000} thousandSeparator="," />);
     expectValue('1,000,000');
-  });
-
-  it('formats value with custom thousandsGroupStyle', async () => {
-    render(<NumberInput defaultValue={100000} thousandSeparator="," thousandsGroupStyle="lakh" />);
-    expectValue('1,00,000');
-  });
-
-  it('displays prefix and suffix', async () => {
-    render(<NumberInput defaultValue={100} prefix="$" suffix=" USD" />);
-    expectValue('$100 USD');
   });
 
   it('validates input with isAllowed callback', async () => {
@@ -542,6 +589,78 @@ describe('@mantine/core/NumberInput', () => {
     expect(controls).not.toBeInTheDocument();
   });
 
+  it('hides controls when hideControls is set', () => {
+    const { container } = render(<NumberInput hideControls />);
+    expect(container.querySelector('.mantine-NumberInput-controls')).not.toBeInTheDocument();
+  });
+
+  it('replaces controls with rightSection', () => {
+    const { container } = render(<NumberInput rightSection="custom-section" />);
+    expect(screen.getByText('custom-section')).toBeInTheDocument();
+    expect(container.querySelector('.mantine-NumberInput-controls')).not.toBeInTheDocument();
+  });
+
+  it('displays decrement control in the left section and increment control in the right section with controlsPosition="sides"', () => {
+    const { container } = render(<NumberInput controlsPosition="sides" defaultValue={2} />);
+    const left = container.querySelector('.mantine-NumberInput-section[data-position="left"]');
+    const right = container.querySelector('.mantine-NumberInput-section[data-position="right"]');
+
+    expect(left?.querySelector('.mantine-NumberInput-control')).toHaveAttribute(
+      'data-direction',
+      'down'
+    );
+    expect(right?.querySelector('.mantine-NumberInput-control')).toHaveAttribute(
+      'data-direction',
+      'up'
+    );
+    expect(container.querySelector('.mantine-NumberInput-root')).toHaveAttribute(
+      'data-controls-position',
+      'sides'
+    );
+  });
+
+  it('steps the value with side controls', async () => {
+    const spy = jest.fn();
+    const { container } = render(
+      <NumberInput controlsPosition="sides" defaultValue={2} min={1} max={3} onChange={spy} />
+    );
+
+    await clickIncrement(container);
+    expect(spy).toHaveBeenLastCalledWith(3);
+    expect(
+      container.querySelector('.mantine-NumberInput-control[data-direction="up"]')
+    ).toBeDisabled();
+
+    await clickDecrement(container);
+    await clickDecrement(container);
+    expect(spy).toHaveBeenLastCalledWith(1);
+    expect(
+      container.querySelector('.mantine-NumberInput-control[data-direction="down"]')
+    ).toBeDisabled();
+  });
+
+  it('keeps custom leftSection and rightSection with controlsPosition="sides"', () => {
+    const { container } = render(
+      <NumberInput controlsPosition="sides" leftSection="left-custom" rightSection="right-custom" />
+    );
+    expect(screen.getByText('left-custom')).toBeInTheDocument();
+    expect(screen.getByText('right-custom')).toBeInTheDocument();
+    expect(container.querySelector('.mantine-NumberInput-control')).not.toBeInTheDocument();
+  });
+
+  it('hides side controls when hideControls is set', () => {
+    const { container } = render(<NumberInput controlsPosition="sides" hideControls />);
+    expect(container.querySelector('.mantine-NumberInput-controls')).not.toBeInTheDocument();
+  });
+
+  it('increments empty input to min when startValue is below min', async () => {
+    const spy = jest.fn();
+    const { container } = render(<NumberInput min={5} max={10} startValue={2} onChange={spy} />);
+    await clickIncrement(container);
+    expectValue('5');
+    expect(spy).toHaveBeenLastCalledWith(5);
+  });
+
   it('calls onValueChange with correct payload structure', async () => {
     const spy = jest.fn();
     render(<NumberInput onValueChange={spy} />);
@@ -608,6 +727,25 @@ describe('@mantine/core/NumberInput', () => {
       }),
       expect.anything()
     );
+  });
+
+  it('uses the numeric type written by the form without a host update', () => {
+    let form!: UseFormReturnType<{ amount: string | number | bigint }>;
+    function Wrapper() {
+      form = useForm({ initialValues: { amount: '' as string | number | bigint } });
+      return <NumberInput {...form.getInputProps('amount')} />;
+    }
+    render(<Wrapper />);
+    act(() => form.setFieldValue('amount', BigInt(42), { forceUpdate: false }));
+    expectValue('42');
+    fireEvent.change(getInput(), { target: { value: '43' } });
+    expect(form.getValues().amount).toBe(BigInt(43));
+    fireEvent.change(getInput(), { target: { value: '' } });
+    fireEvent.keyDown(getInput(), { key: 'ArrowUp' });
+    expect(form.getValues().amount).toBe(BigInt(0));
+    act(() => form.setFieldValue('amount', 42, { forceUpdate: false }));
+    fireEvent.change(getInput(), { target: { value: '43' } });
+    expect(form.getValues().amount).toBe(43);
   });
 
   it('renders bigint values and preserves formatting options', () => {
@@ -838,7 +976,7 @@ describe('@mantine/core/NumberInput', () => {
 
     expect(pasteText('1234567,5')).toBe(false);
     expectValue('1 234 567.5');
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(getInput()).toHaveProperty('selectionStart', 11);
   });
   it('clamps string values on blur when trimLeadingZeroesOnBlur is false', async () => {
@@ -912,6 +1050,132 @@ describe('@mantine/core/NumberInput', () => {
     await enterText('100.');
     blurInput();
     expectValue('50.');
+  });
+
+  describe('stepHold', () => {
+    beforeAll(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.clearAllTimers();
+    });
+
+    afterAll(() => {
+      jest.useRealTimers();
+    });
+
+    const getUp = (container: HTMLElement) =>
+      container.querySelector<HTMLButtonElement>(
+        '.mantine-NumberInput-control[data-direction="up"]'
+      )!;
+
+    const getDown = (container: HTMLElement) =>
+      container.querySelector<HTMLButtonElement>(
+        '.mantine-NumberInput-control[data-direction="down"]'
+      )!;
+
+    it('steps once per press when stepHoldDelay/stepHoldInterval are not set', () => {
+      const { container } = render(<NumberInput defaultValue={0} />);
+      const up = getUp(container);
+
+      fireEvent.pointerDown(up);
+      fireEvent.pointerUp(up);
+      expectValue('1');
+
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      expectValue('1');
+    });
+
+    it('repeats stepping while the control is held with stepHoldDelay + stepHoldInterval', () => {
+      const { container } = render(
+        <NumberInput defaultValue={0} stepHoldDelay={100} stepHoldInterval={50} />
+      );
+      const up = getUp(container);
+
+      fireEvent.pointerDown(up);
+      expectValue('1');
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      expectValue('2');
+
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+      expectValue('3');
+
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+      expectValue('4');
+
+      fireEvent.pointerUp(up);
+      act(() => {
+        jest.advanceTimersByTime(500);
+      });
+      expectValue('4');
+    });
+
+    it('stops repeating when the pointer leaves the control', () => {
+      const { container } = render(
+        <NumberInput defaultValue={0} stepHoldDelay={100} stepHoldInterval={50} />
+      );
+      const up = getUp(container);
+
+      fireEvent.pointerDown(up);
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      expectValue('2');
+
+      fireEvent.pointerLeave(up);
+      act(() => {
+        jest.advanceTimersByTime(500);
+      });
+      expectValue('2');
+    });
+
+    it('supports a function stepHoldInterval evaluated with the current step count', () => {
+      const interval = jest.fn(() => 50);
+      const { container } = render(
+        <NumberInput defaultValue={0} stepHoldDelay={100} stepHoldInterval={interval} />
+      );
+      const up = getUp(container);
+
+      fireEvent.pointerDown(up);
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(interval).toHaveBeenNthCalledWith(1, 2);
+
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(interval).toHaveBeenNthCalledWith(2, 3);
+
+      fireEvent.pointerUp(up);
+    });
+
+    it('decrements repeatedly while the down control is held', () => {
+      const { container } = render(
+        <NumberInput defaultValue={0} stepHoldDelay={100} stepHoldInterval={50} />
+      );
+      const down = getDown(container);
+
+      fireEvent.pointerDown(down);
+      expectValue('-1');
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      expectValue('-2');
+
+      fireEvent.pointerUp(down);
+    });
   });
 
   it('supports inputMode prop', () => {

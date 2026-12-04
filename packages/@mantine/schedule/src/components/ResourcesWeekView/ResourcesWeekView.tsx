@@ -18,9 +18,10 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
-import { useInterval, useIsomorphicEffect, useMergedRef, useMounted } from '@mantine/hooks';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { useDragDropHandlers } from '../../hooks/use-drag-drop-handlers';
 import { useHorizontalEventResize } from '../../hooks/use-horizontal-event-resize';
+import { useNow } from '../../hooks/use-now';
 import { useSlotDragSelect } from '../../hooks/use-slot-drag-select';
 import { getLabel, ScheduleLabelsOverride } from '../../labels';
 import {
@@ -55,17 +56,26 @@ import {
   getIndexFromDragPoint,
   getOrderedResources,
   getOverlapClusters,
-  getTimeAxisEventStyle,
   getWeekDays,
   handleResourcesGridKeyDown,
   isAllDayEvent,
-  isInTimeRange,
   nextWeek,
   previousWeek,
   ResourcesGridControlsRef,
   toDateString,
 } from '../../utils';
+import { getClippedEdges } from '../../utils/clip-event-to-day/clip-event-to-day';
 import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
+import { resolveNow } from '../../utils/resolve-now/resolve-now';
+import {
+  getInlineTimeAxisEventStyle,
+  getSlotDateTimeLabels,
+  scrollCellIntoInlineView,
+  scrollCellToInlineStart,
+} from '../../utils/resources-view-utils/resources-view-utils';
+import { CurrentTimeIndicator } from '../CurrentTimeIndicator/CurrentTimeIndicator';
+import { getCurrentTimeFormat } from '../CurrentTimeIndicator/get-current-time-format';
+import { getIndicatorStylesApiProps } from '../CurrentTimeIndicator/get-indicator-styles-api-props';
 import { DragContext, DragContextValue } from '../DragContext/DragContext';
 import { MoreEvents, MoreEventsProps, MoreEventsStylesNames } from '../MoreEvents/MoreEvents';
 import type { ResourcesMonthViewProps } from '../ResourcesMonthView/ResourcesMonthView';
@@ -127,70 +137,95 @@ export type ResourcesWeekViewCssVariables = {
 export interface ResourcesWeekViewProps
   extends BoxProps, StylesApiProps<ResourcesWeekViewFactory>, ElementProps<'div'> {
   __staticSelector?: string;
-  /** Event layout: time slots or one cell per day @default 'time' */
+  /** Event layout: time slots or one cell per day @default 'time' @category appearance */
   layout?: 'time' | 'days';
 
-  /** Width of each day column in `layout="days"` @default 120px */
+  /** Width of each day column in `layout="days"` @default 120px @category appearance */
   dayWidth?: React.CSSProperties['width'];
 
-  /** Date to scroll to on initial render in `layout="days"`, in `YYYY-MM-DD` format */
+  /** Date to scroll to on initial render in `layout="days"`, in `YYYY-MM-DD` format @category appearance */
   startScrollDate?: string;
 
-  /** Called when a day cell is clicked in `layout="days"` */
+  /** Called when a day cell is clicked in `layout="days"` @category behavior */
   onDayClick?: ResourcesMonthViewProps['onDayClick'];
 
+  /** @category state */
   date: Date | string;
+  /** @category state */
   onDateChange?: (value: DateStringValue) => void;
+  /** @category appearance */
   resources: ScheduleResourceData[];
+  /** @category appearance */
   startTime?: string;
+  /** @category appearance */
   endTime?: string;
-  /** Number of minutes for each interval in the week view. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours (e.g. `120`, `240`) @default 60 */
+  /** Number of minutes for each interval in the week view. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours (e.g. `120`, `240`) @default 60 @category appearance */
   intervalMinutes?: number;
-  /** Minimum on-screen size of an event along the time axis, in px. Prevents very short events from collapsing. Larger values make brief events easier to see but extend them past their real start time. @default 1 */
+  /** Minimum on-screen size of an event along the time axis, in px. Prevents very short events from collapsing. Larger values make brief events easier to see but extend them past their real start time. @default 1 @category appearance */
   minEventSize?: number;
+  /** @category appearance */
   slotLabelFormat?: DateLabelFormat;
+  /** @category appearance */
   radius?: MantineRadius;
-  /** Date and time to scroll to on initial render, in `YYYY-MM-DD HH:mm:ss` format */
+  /** Date and time to scroll to on initial render, in `YYYY-MM-DD HH:mm:ss` format @category appearance */
   startScrollDateTime?: string;
   scrollAreaProps?: Partial<ScrollAreaProps> & DataAttributes;
+  /** @category appearance */
   locale?: string;
+  /** @category appearance */
   withCurrentTimeIndicator?: boolean;
+  /** @category appearance */
   withCurrentTimeBubble?: boolean;
 
-  /** A function to get the current time, called on every tick. Can be used to display the current time indicator in a different timezone. @default () => dayjs() */
+  /** A function to get the current time, called on every tick. Can be used to display the current time indicator in a different timezone. @default () => dayjs() @category appearance */
   getCurrentTime?: () => AnyDateValue;
 
+  /** @category appearance */
   withHeader?: boolean;
+  /** @category state */
   onViewChange?: (view: ScheduleViewLevel) => void;
   previousControlProps?: React.ComponentProps<'button'> & DataAttributes;
   nextControlProps?: React.ComponentProps<'button'> & DataAttributes;
   todayControlProps?: React.ComponentProps<'button'> & DataAttributes;
   viewSelectProps?: Partial<ViewSelectProps> & DataAttributes;
+  /** @category appearance */
   weekLabelFormat?: DateLabelFormat;
+  /** @category appearance */
   renderWeekLabel?: (params: {
     weekStart: DateStringValue;
     weekEnd: DateStringValue;
   }) => React.ReactNode;
+  /** @category appearance */
   events?: ScheduleEventData[];
+  /** @category appearance */
   slotWidth?: React.CSSProperties['width'];
+  /** @category appearance */
   rowHeight?: React.CSSProperties['height'];
+  /** @category appearance */
   labels?: ScheduleLabelsOverride;
+  /** @category appearance */
   highlightBusinessHours?: boolean;
+  /** @category appearance */
   businessHours?: [string, string];
+  /** @category appearance */
   renderEventBody?: RenderEventBody;
+  /** @category appearance */
   renderEvent?: RenderEvent;
+  /** @category appearance */
   renderResourceLabel?: (resource: ScheduleResourceData) => React.ReactNode;
 
-  /** List of resource groups to display as a column to the left of resource labels */
+  /** List of resource groups to display as a column to the left of resource labels @category appearance */
   groups?: ScheduleResourceGroup[];
 
-  /** Function to customize group label rendering */
+  /** Function to customize group label rendering @category appearance */
   renderGroupLabel?: (group: ScheduleResourceGroup) => React.ReactNode;
 
-  /** Width of the group label column @default 80px */
+  /** Width of the group label column @default 80px @category appearance */
   groupLabelWidth?: React.CSSProperties['width'];
 
+  /** @category behavior */
   withEventsDragAndDrop?: boolean;
+  /** @category behavior */
   onEventDrop?: (data: {
     eventId: string | number;
     newStart: DateTimeStringValue;
@@ -198,38 +233,46 @@ export interface ResourcesWeekViewProps
     event: ScheduleEventData;
     resourceId?: string | number;
   }) => void;
+  /** @category behavior */
   canDragEvent?: (event: ScheduleEventData) => boolean;
-  /** Snap step for moving events in the time layout, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes */
+  /** Snap step for moving events in the time layout, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes @category behavior */
   eventDragInterval?: number;
+  /** @category behavior */
   onEventDragStart?: (event: ScheduleEventData) => void;
+  /** @category behavior */
   onEventDragEnd?: () => void;
-  /** Called when a time slot is clicked in `layout="time"` */
+  /** Called when a time slot is clicked in `layout="time"` @category behavior */
   onTimeSlotClick?: (data: {
     slotStart: DateTimeStringValue;
     slotEnd: DateTimeStringValue;
     nativeEvent: React.MouseEvent<HTMLButtonElement>;
     resourceId?: string | number;
   }) => void;
+  /** @category behavior */
   onEventClick?: (event: ScheduleEventData, e: React.MouseEvent<HTMLButtonElement>) => void;
-  /** If set, background events (`display: 'background'`) can be clicked and trigger `onEventClick` in the time layout. Combined with `withEventResize`, timed background events can also be resized by dragging their edges. @default false */
+  /** If set, background events (`display: 'background'`) can be clicked and trigger `onEventClick` in the time layout. Combined with `withEventResize`, timed background events can also be resized by dragging their edges. @default false @category behavior */
   withInteractiveBackgroundEvents?: boolean;
+  /** @category behavior */
   withDragSlotSelect?: boolean;
+  /** @category behavior */
   onSlotDragEnd?: (data: {
     rangeStart: DateTimeStringValue;
     rangeEnd: DateTimeStringValue;
     resourceId?: string | number;
   }) => void;
+  /** @category behavior */
   mode?: ScheduleMode;
+  /** @category behavior */
   onExternalEventDrop?: (data: {
     dataTransfer: DataTransfer;
     dropDateTime: DateTimeStringValue;
     resourceId?: string | number;
   }) => void;
 
-  /** If true, events can be resized by dragging their left/right edges. In `layout="days"`, resizing snaps to whole days. @default false */
+  /** If true, events can be resized by dragging their left/right edges. In `layout="days"`, resizing snaps to whole days. @default false @category behavior */
   withEventResize?: boolean;
 
-  /** Called when event is resized */
+  /** Called when event is resized @category behavior */
   onEventResize?: (data: {
     eventId: string | number;
     newStart: DateTimeStringValue;
@@ -237,39 +280,44 @@ export interface ResourcesWeekViewProps
     event: ScheduleEventData;
   }) => void;
 
-  /** Function to determine if event can be resized */
+  /** Function to determine if event can be resized @category behavior */
   canResizeEvent?: (event: ScheduleEventData) => boolean;
 
-  /** Called while an event is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. */
+  /** Called while an event is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. @category behavior */
   canDropEvent?: (data: ScheduleCanDropEventData) => boolean;
 
-  /** Called while an external item is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. Only `dataTransfer.types` can be read while the drag is in progress. */
+  /** Called while an external item is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. Only `dataTransfer.types` can be read while the drag is in progress. @category behavior */
   canDropExternalEvent?: (data: ScheduleCanDropExternalEventData) => boolean;
 
-  /** Called on every pointer move while an event is resized to compute live feedback and again before the resize is committed, return `false` to reject the new size. Must be pure and cheap. */
+  /** Called on every pointer move while an event is resized to compute live feedback and again before the resize is committed, return `false` to reject the new size. Must be pure and cheap. @category behavior */
   canResizeEventTo?: (data: ScheduleCanResizeEventToData) => boolean;
 
-  /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false */
+  /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false @category behavior */
   preventEventOverlap?: PreventEventOverlap;
 
-  /** Called when a drop or resize is rejected */
+  /** Called when a drop or resize is rejected @category behavior */
   onEventPlacementRejected?: (data: ScheduleEventPlacementRejectedData) => void;
 
-  /** Snap step for resizing events in the time layout, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes */
+  /** Snap step for resizing events in the time layout, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes @category behavior */
   eventResizeInterval?: number;
 
   recurrenceExpansionLimit?: number;
 
-  /** Maximum number of events visible per time slot or day cell before "+more" indicator shows. Minimum value is 1; the days layout also limits this value to 10. @default 2 */
+  /** Maximum number of events visible per time slot or day cell before "+more" indicator shows. Minimum value is 1; the days layout also limits this value to 10. @default 2 @category appearance */
   maxEventsPerTimeSlot?: number;
 
   /** Props passed down to `MoreEvents` component */
   moreEventsProps?: Partial<MoreEventsProps>;
 
+  /** @category appearance */
   firstDayOfWeek?: DayOfWeek;
+  /** @category appearance */
   weekendDays?: DayOfWeek[];
+  /** @category appearance */
   withWeekendDays?: boolean;
+  /** @category appearance */
   weekdayFormat?: DateLabelFormat;
+  /** @category appearance */
   highlightToday?: boolean;
 }
 
@@ -289,7 +337,7 @@ const defaultProps = {
   intervalMinutes: 60,
   minEventSize: 1,
   withHeader: true,
-  weekLabelFormat: 'MMM DD',
+  weekLabelFormat: 'MMM D',
   weekdayFormat: 'ddd D',
   highlightBusinessHours: false,
   businessHours: ['09:00:00', '17:00:00'],
@@ -425,7 +473,10 @@ function ResourcesWeekTimeGrid(
   const [scrolled, setScrolled] = useState(false);
   const [scrolledX, setScrolledX] = useState(false);
   const ctx = useDatesContext();
-  const slots = getDayTimeIntervals({ startTime, endTime, intervalMinutes });
+  const slots = useMemo(
+    () => getDayTimeIntervals({ startTime, endTime, intervalMinutes }),
+    [startTime, endTime, intervalMinutes]
+  );
   const { orderedResources, groupRanges, resourceGroupMap } = useMemo(
     () => getOrderedResources(resources, groups),
     [resources, groups]
@@ -443,27 +494,19 @@ function ResourcesWeekTimeGrid(
     [date, withWeekendDays, weekendDays, firstDayOfWeek, ctx]
   );
 
+  const resolvedLocale = ctx.getLocale(locale);
+  const slotDateTimeLabels = useMemo(
+    () => getSlotDateTimeLabels({ dates: weekdays, slots, locale: resolvedLocale }),
+    [weekdays, slots, resolvedLocale]
+  );
+
   const totalSlotsPerDay = slots.length;
 
-  const resolveNow = () => (getCurrentTime ? dayjs(getCurrentTime()) : dayjs());
-  const now = resolveNow();
+  const now = useNow(getCurrentTime);
   const isToday = weekdays.some((day) => dayjs(day).isSame(now, 'day'));
   const withCurrentTimeIndicator = _withCurrentTimeIndicator ?? isToday;
-
-  const mounted = useMounted();
-  const [, setTimeIndicatorTick] = useState(0);
-  useInterval(() => setTimeIndicatorTick((tick) => tick + 1), 60000, { autoInvoke: true });
   const timeIndicatorOffset = getCurrentTimePosition({ startTime, endTime, intervalMinutes, now });
-
   const todayDayIndex = weekdays.findIndex((day) => dayjs(day).isSame(now, 'day'));
-  const showTimeIndicator =
-    mounted &&
-    withCurrentTimeIndicator &&
-    todayDayIndex >= 0 &&
-    isInTimeRange({ date: now.toDate(), startTime, endTime });
-  const formattedCurrentTime = withCurrentTimeBubble
-    ? formatDate({ locale: ctx.getLocale(locale), date: now, format: slotLabelFormat })
-    : '';
 
   type DropTargetSlot = { resourceId: string | number; slotIndex: number };
 
@@ -680,15 +723,14 @@ function ResourcesWeekTimeGrid(
   const weekViewEvents = useMemo(
     () =>
       getResourcesWeekViewEvents({
-        events,
+        events: expandedEvents,
         resources,
         weekdays,
         startTime,
         endTime,
         intervalMinutes,
-        expansionLimit: recurrenceExpansionLimit,
       }),
-    [events, resources, weekdays, startTime, endTime, intervalMinutes, recurrenceExpansionLimit]
+    [expandedEvents, resources, weekdays, startTime, endTime, intervalMinutes]
   );
 
   const dayLabels = weekdays.map((day) => {
@@ -698,8 +740,8 @@ function ResourcesWeekTimeGrid(
 
     return (
       <Box
-        {...getStyles('resourcesWeekViewDayLabel')}
         key={day}
+        {...getStyles('resourcesWeekViewDayLabel')}
         mod={{ today, weekend }}
         style={{ width: `calc(var(--resources-week-view-slot-width) * ${totalSlotsPerDay})` }}
       >
@@ -726,8 +768,8 @@ function ResourcesWeekTimeGrid(
 
       return (
         <Box
-          {...getStyles('resourcesWeekViewTimeLabel')}
           key={`${day}-${interval.startTime}`}
+          {...getStyles('resourcesWeekViewTimeLabel')}
           mod={{ 'hour-start': interval.isHourStart, ...labelBusinessHours.mod }}
           __vars={labelBusinessHours.vars}
         >
@@ -743,6 +785,11 @@ function ResourcesWeekTimeGrid(
   const mergedViewportRef = useMergedRef(viewportRef, scrollAreaProps?.viewportRef);
 
   const firstSlotIndex = { resourceIndex: 0, slotIndex: 0 };
+
+  const getStickyInlineSize = () =>
+    viewportRef.current
+      ?.querySelector(`.${classes.resourcesWeekViewCorner}`)
+      ?.getBoundingClientRect().width ?? 0;
 
   useIsomorphicEffect(() => {
     if (!startScrollDateTime || !viewportRef.current) {
@@ -768,13 +815,10 @@ function ResourcesWeekTimeGrid(
     if (!targetSlot) {
       return;
     }
-    const slotRect = targetSlot.getBoundingClientRect();
-    const viewportRect = viewportRef.current.getBoundingClientRect();
-    const cornerEl = viewportRef.current.querySelector(`.${classes.resourcesWeekViewCorner}`);
-    const labelWidth = cornerEl ? cornerEl.getBoundingClientRect().width : 0;
-    viewportRef.current.scrollTo({
-      left: slotRect.left - viewportRect.left + viewportRef.current.scrollLeft - labelWidth,
-      top: 0,
+    scrollCellToInlineStart({
+      viewport: viewportRef.current,
+      cell: targetSlot,
+      stickyInlineSize: getStickyInlineSize(),
     });
   }, []);
 
@@ -802,11 +846,17 @@ function ResourcesWeekTimeGrid(
     resourceIndex: number,
     slotIndex: number
   ) => {
-    handleResourcesGridKeyDown({
+    const focusedSlot = handleResourcesGridKeyDown({
       controlsRef: slotsRef,
       resourceIndex,
       slotIndex,
       event,
+      dir,
+    });
+    scrollCellIntoInlineView({
+      viewport: viewportRef.current,
+      cell: focusedSlot,
+      stickyInlineSize: getStickyInlineSize(),
     });
   };
 
@@ -829,7 +879,11 @@ function ResourcesWeekTimeGrid(
 
       const pushBackgroundEvent = (event: DayPositionedEventData, allDay: boolean) => {
         const backgroundEventDate = dayjs(day).format('YYYY-MM-DD');
-        const isResizable = !allDay && eventResize.isResizableEvent(event);
+        const clippedEdges = getClippedEdges(event, day);
+        const isResizable =
+          !allDay &&
+          !(clippedEdges.start && clippedEdges.end) &&
+          eventResize.isResizableEvent(event);
         const resizePosition = eventResize.getResizePosition(event.id, backgroundEventDate);
         const effectiveLeft = resizePosition ? resizePosition.left : event.position.top;
         const effectiveWidth = resizePosition ? resizePosition.width : event.position.height;
@@ -859,7 +913,7 @@ function ResourcesWeekTimeGrid(
               isResizable
                 ? (edge, e) => {
                     const container = rowSlotsContainersRef.current[resourceIndex];
-                    if (container) {
+                    if (container && !clippedEdges[edge]) {
                       eventResize.handleResizeStart({
                         event,
                         edge,
@@ -875,9 +929,10 @@ function ResourcesWeekTimeGrid(
                   }
                 : undefined
             }
+            mod={{ 'continues-before': clippedEdges.start, 'continues-after': clippedEdges.end }}
             {...getStyles('resourcesWeekViewBackgroundEvent', {
               style: {
-                left: `${dayOffsetPercent + (effectiveLeft / 100) * dayWidthPercent}%`,
+                insetInlineStart: `${dayOffsetPercent + (effectiveLeft / 100) * dayWidthPercent}%`,
                 width: `${(effectiveWidth / 100) * dayWidthPercent}%`,
                 top: 0,
                 height: '100%',
@@ -938,10 +993,11 @@ function ResourcesWeekTimeGrid(
             __vars={eventColors ? { '--event-color': eventColors.color } : undefined}
             data-resizing={isThisEventResizing || undefined}
             style={{
-              ...getTimeAxisEventStyle({
+              ...getInlineTimeAxisEventStyle({
                 start: eventLeft,
                 span: eventWidth,
                 minSize: minEventSize,
+                trailingGap: 1,
               }),
               top: adjustPosition
                 ? `calc((100% - 22px) * ${event.position.column} / ${maxEventsPerTimeSlot})`
@@ -971,7 +1027,7 @@ function ResourcesWeekTimeGrid(
                     }
                   : undefined
               }
-              style={{ width: '100%', height: '100%', padding: 0 }}
+              style={{ width: '100%', height: '100%', paddingInline: 0 }}
             />
             {isResizable && mode !== 'static' && (
               <>
@@ -1051,7 +1107,7 @@ function ResourcesWeekTimeGrid(
                 onEventClick={onEventClick}
                 style={{
                   position: 'absolute',
-                  left: `calc(${leftPercent}% + 1px)`,
+                  insetInlineStart: `calc(${leftPercent}% + 1px)`,
                   width: `calc(${rightPercent - leftPercent}% - 2px)`,
                   bottom: 0,
                   height: '22px',
@@ -1080,7 +1136,7 @@ function ResourcesWeekTimeGrid(
           key={`all-day-${bar.event.id}-${bar.startDayIndex}`}
           {...getStyles('resourcesWeekViewAllDayEvent', {
             style: {
-              left: `calc(${leftPercent}% + 1px)`,
+              insetInlineStart: `calc(${leftPercent}% + 1px)`,
               width: `calc(${widthPercent}% - 2px)`,
               top: `calc(${bar.row} * (var(--resources-week-view-all-day-height) + 2px) + 2px)`,
             },
@@ -1124,6 +1180,7 @@ function ResourcesWeekTimeGrid(
     return (
       <ResourcesWeekViewRow
         key={resource.id}
+        slotDateTimeLabels={slotDateTimeLabels}
         resource={resource}
         intervalMinutes={intervalMinutes}
         resourceIndex={resourceIndex}
@@ -1197,11 +1254,7 @@ function ResourcesWeekTimeGrid(
                     position: 'absolute',
                     insetBlockStart: 0,
                     insetBlockEnd: 0,
-                    ...getTimeAxisEventStyle({
-                      start: eventLeft,
-                      span: eventWidth,
-                      axis: 'horizontal',
-                    }),
+                    ...getInlineTimeAxisEventStyle({ start: eventLeft, span: eventWidth }),
                   };
                 })(),
               })}
@@ -1228,6 +1281,7 @@ function ResourcesWeekTimeGrid(
       mod={{
         static: mode === 'static',
         'slot-dragging': slotDragSelect.isDragging,
+        'drop-invalid': dragDrop.dropTarget !== null && !dragDrop.dropValid,
         resizing: eventResize.isResizing,
         'event-interaction': eventResize.isResizing || dragDrop.dragContextValue.isDragging,
       }}
@@ -1239,7 +1293,7 @@ function ResourcesWeekTimeGrid(
           navigationHandlers={{
             previous: () => previousWeek(date, ctx.getFirstDayOfWeek(firstDayOfWeek)),
             next: () => nextWeek(date, ctx.getFirstDayOfWeek(firstDayOfWeek)),
-            today: () => toDateString(resolveNow()),
+            today: () => toDateString(resolveNow(getCurrentTime)),
           }}
           control={{
             miw: 180,
@@ -1274,8 +1328,8 @@ function ResourcesWeekTimeGrid(
           <div {...getStyles('resourcesWeekViewInner')}>
             <div {...getStyles('resourcesWeekViewHeaderRows')}>
               <div
-                {...getStyles('resourcesWeekViewCorner')}
                 key="corner"
+                {...getStyles('resourcesWeekViewCorner')}
                 style={
                   hasGroups
                     ? {
@@ -1299,31 +1353,31 @@ function ResourcesWeekTimeGrid(
 
             {rows}
 
-            {showTimeIndicator && (
-              <Box
-                {...getStyles('resourcesWeekViewCurrentTimeIndicator')}
-                __vars={{
-                  '--indicator-left-offset': hasGroups
-                    ? `calc(var(--resources-week-view-resource-label-width) + var(--resources-week-view-group-label-width) + (100% - var(--resources-week-view-resource-label-width) - var(--resources-week-view-group-label-width)) * ${indicatorLeftPercent} / 100)`
-                    : `calc(var(--resources-week-view-resource-label-width) + (100% - var(--resources-week-view-resource-label-width)) * ${indicatorLeftPercent} / 100)`,
-                  '--_time-bubble-width': formattedCurrentTime
-                    ?.toString()
-                    .toLowerCase()
-                    .includes('m')
-                    ? '64px'
-                    : '46px',
-                }}
-              >
-                {withCurrentTimeBubble && (
-                  <div {...getStyles('resourcesWeekViewCurrentTimeIndicatorTimeBubble')}>
-                    {formattedCurrentTime}
-                  </div>
-                )}
-                {!withCurrentTimeBubble && (
-                  <div {...getStyles('resourcesWeekViewCurrentTimeIndicatorThumb')} />
-                )}
-                <div {...getStyles('resourcesWeekViewCurrentTimeIndicatorLine')} />
-              </Box>
+            {withCurrentTimeIndicator && todayDayIndex >= 0 && (
+              <CurrentTimeIndicator
+                __staticSelector={__staticSelector}
+                {...getIndicatorStylesApiProps({
+                  currentTimeIndicator: getStyles('resourcesWeekViewCurrentTimeIndicator', {
+                    style: {
+                      '--indicator-left-offset': `calc(var(--resources-week-view-resource-label-width)${hasGroups ? ' + var(--resources-week-view-group-label-width)' : ''} + var(--resources-week-view-slot-width) * ${(weekdays.length * totalSlotsPerDay * indicatorLeftPercent) / 100})`,
+                    } as React.CSSProperties,
+                  }),
+                  currentTimeIndicatorLine: getStyles('resourcesWeekViewCurrentTimeIndicatorLine'),
+                  currentTimeIndicatorThumb: getStyles(
+                    'resourcesWeekViewCurrentTimeIndicatorThumb'
+                  ),
+                  currentTimeIndicatorTimeBubble: getStyles(
+                    'resourcesWeekViewCurrentTimeIndicatorTimeBubble'
+                  ),
+                })}
+                currentTimeFormat={getCurrentTimeFormat(slotLabelFormat)}
+                withTimeBubble={withCurrentTimeBubble}
+                withThumb={!withCurrentTimeBubble}
+                locale={locale}
+                startTime={startTime}
+                endTime={endTime}
+                getCurrentTime={() => now.toDate()}
+              />
             )}
           </div>
         </ScrollArea>

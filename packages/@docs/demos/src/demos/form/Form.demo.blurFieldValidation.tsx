@@ -10,7 +10,6 @@ import { NumberInput, TextInput, Button } from '@mantine/core';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     validateInputOnBlur: [
       'email',
       'name',
@@ -35,14 +34,12 @@ function Demo() {
       <TextInput
         label="Name"
         placeholder="Name"
-        key={form.key('name')}
         {...form.getInputProps('name')}
       />
       <TextInput
         mt="sm"
         label="Email"
         placeholder="Email"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
       <NumberInput
@@ -51,21 +48,18 @@ function Demo() {
         placeholder="Age"
         min={0}
         max={99}
-        key={form.key('age')}
         {...form.getInputProps('age')}
       />
       <TextInput
         mt="sm"
         label="Job 1"
         placeholder="Job 1"
-        key={form.key('jobs.0.title')}
         {...form.getInputProps('jobs.0.title')}
       />
       <TextInput
         mt="sm"
         label="Job 2"
         placeholder="Job 2"
-        key={form.key('jobs.1.title')}
         {...form.getInputProps('jobs.1.title')}
       />
       <Button type="submit" mt="sm">
@@ -78,7 +72,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     validateInputOnBlur: [
       'email',
       'name',
@@ -100,40 +93,26 @@ function Demo() {
 
   return (
     <form onSubmit={form.onSubmit(console.log)}>
-      <TextInput
-        label="Name"
-        placeholder="Name"
-        key={form.key('name')}
-        {...form.getInputProps('name')}
-      />
-      <TextInput
-        mt="sm"
-        label="Email"
-        placeholder="Email"
-        key={form.key('email')}
-        {...form.getInputProps('email')}
-      />
+      <TextInput label="Name" placeholder="Name" {...form.getInputProps('name')} />
+      <TextInput mt="sm" label="Email" placeholder="Email" {...form.getInputProps('email')} />
       <NumberInput
         mt="sm"
         label="Age"
         placeholder="Age"
         min={0}
         max={99}
-        key={form.key('age')}
         {...form.getInputProps('age')}
       />
       <TextInput
         mt="sm"
         label="Job 1"
         placeholder="Job 1"
-        key={form.key('jobs.0.title')}
         {...form.getInputProps('jobs.0.title')}
       />
       <TextInput
         mt="sm"
         label="Job 2"
         placeholder="Job 2"
-        key={form.key('jobs.1.title')}
         {...form.getInputProps('jobs.1.title')}
       />
       <Button type="submit" mt="sm">

@@ -1,5 +1,6 @@
 import { MDXProvider } from '@mdx-js/react';
 import { Demo } from '@mantinex/demo';
+import { MdxChangelogButton } from './MdxChangelogButton/MdxChangelogButton';
 import { MdxDataTable } from './MdxDataTable/MdxDataTable';
 import { MdxExamplesButton } from './MdxExamplesButton/MdxExamplesButton';
 import { MdxInfo } from './MdxInfo/MdxInfo';
@@ -11,14 +12,12 @@ import { MdxNpmScript } from './MdxNpmScript/MdxNpmScript';
 import { MdxPackagesInstallation } from './MdxPackagesInstallation/MdxPackagesInstallation';
 import { MdxPre } from './MdxPre/MdxPre';
 import {
-  MdxAutoContrast,
   MdxClearSectionMode,
   MdxComboboxData,
   MdxComboboxDisclaimer,
   MdxComboboxFiltering,
   MdxComboboxLargeData,
   MdxComboboxProps,
-  MdxFlexboxGapSupport,
   MdxGetElementRef,
   MdxGetTemplates,
   MdxGradient,
@@ -46,7 +45,6 @@ export function MdxProvider({ children }: { children: React.ReactNode }) {
         Polymorphic: MdxPolymorphic,
         InputFeatures: MdxInputFeatures,
         InputAccessibility: MdxInputAccessibility,
-        FlexboxGapSupport: MdxFlexboxGapSupport,
         Gradient: MdxGradient,
         StylesApiSelectors: MdxStylesApiSelectors,
         DataTable: MdxDataTable,
@@ -66,10 +64,10 @@ export function MdxProvider({ children }: { children: React.ReactNode }) {
         ExamplesButton: MdxExamplesButton,
         WrapperProps: MdxWrapperProps,
         InputSections: MdxInputSections,
-        AutoContrast: MdxAutoContrast,
         ClearSectionMode: MdxClearSectionMode,
         SponsorButton: MdxSponsorButton,
         LlmButton: MdxLlmButton,
+        ChangelogButton: MdxChangelogButton,
         Video: MdxVideo,
         pre: MdxPre,
         h1: h(1),

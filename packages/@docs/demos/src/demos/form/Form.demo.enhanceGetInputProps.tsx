@@ -13,7 +13,6 @@ interface FormValues {
 
 function Demo() {
   const form = useForm<FormValues>({
-    mode: 'uncontrolled',
     initialValues: { name: '', age: '' },
     enhanceGetInputProps: (payload) => ({
       disabled: payload.field === 'name',
@@ -24,13 +23,11 @@ function Demo() {
     <>
       <TextInput
         {...form.getInputProps('name')}
-        key={form.key('name')}
         label="Name"
         placeholder="Name"
       />
       <NumberInput
         {...form.getInputProps('age')}
-        key={form.key('age')}
         label="Age"
         placeholder="Age"
         mt="md"
@@ -47,7 +44,6 @@ interface FormValues {
 
 function Demo() {
   const form = useForm<FormValues>({
-    mode: 'uncontrolled',
     initialValues: { name: '', age: '' },
     enhanceGetInputProps: (payload) => ({
       disabled: payload.field === 'name',
@@ -56,19 +52,8 @@ function Demo() {
 
   return (
     <>
-      <TextInput
-        {...form.getInputProps('name')}
-        key={form.key('name')}
-        label="Name"
-        placeholder="Name"
-      />
-      <NumberInput
-        {...form.getInputProps('age')}
-        key={form.key('age')}
-        label="Age"
-        placeholder="Age"
-        mt="md"
-      />
+      <TextInput {...form.getInputProps('name')} label="Name" placeholder="Name" />
+      <NumberInput {...form.getInputProps('age')} label="Age" placeholder="Age" mt="md" />
     </>
   );
 }

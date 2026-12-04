@@ -1,0 +1,33 @@
+.block {
+  padding: calc(
+      var(--mantine-spacing-4xl) + (var(--mantine-spacing-md) + var(--mantine-spacing-lg)) / 2
+    )
+    var(--mantine-spacing-3xl);
+
+  @container preset (max-width: 980px) {
+    padding-inline: var(--mantine-spacing-xl);
+  }
+
+  @container preset (max-width: 780px) {
+    padding-block: var(--mantine-spacing-4xl);
+  }
+
+  @container preset (max-width: 520px) {
+    padding-inline: var(--mantine-spacing-md);
+  }
+}
+
+.head {
+  max-width: 40em;
+
+  & h2 {
+    @container preset (max-width: 780px) {
+      font-size: calc(var(--mantine-h2-font-size) * 0.85);
+    }
+  }
+
+  & p {
+    margin: var(--mantine-spacing-sm) 0 0;
+    font-size: calc(var(--mantine-font-size-md) * 1.059);
+  }
+}

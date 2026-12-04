@@ -1,0 +1,16 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.texts {
+  flex: 1;
+  min-width: 220px;
+}
+
+.button {
+  flex-shrink: 0;
+}

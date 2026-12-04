@@ -14,7 +14,7 @@ export function Usage() {
   return (
     <div style={{ padding: 40 }}>
       <Stepper active={active} onStepClick={setActive} color="lime.3" autoContrast>
-        <Stepper.Step label="First step" description="Create an account">
+        <Stepper.Step color="blue.9" label="First step" description="Create an account">
           Step 1 content: Create an account
         </Stepper.Step>
         <Stepper.Step label="Second step" description="Verify email">

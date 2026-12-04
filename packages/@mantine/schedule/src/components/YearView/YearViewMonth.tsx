@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { Box, GetStylesApi, getThemeColor, UnstyledButton, useMantineTheme } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
-import { ScheduleLabelsOverride } from '../../labels';
+import { getLabel, ScheduleLabelsOverride } from '../../labels';
 import {
   DateLabelFormat,
   DateStringValue,
@@ -35,28 +35,28 @@ export interface YearViewDayKeydownPayload {
 }
 
 export interface YearViewMonthSettings {
-  /** `dayjs` format for month label  @default 'MMMM' */
+  /** `dayjs` format for month label  @default 'MMMM' @category appearance */
   monthLabelFormat?: DateLabelFormat;
 
-  /** If set, show week numbers */
+  /** If set, show week numbers @category appearance */
   withWeekNumbers?: boolean;
 
-  /** If set, weekdays names are displayed in the first row @default true */
+  /** If set, weekdays names are displayed in the first row @default true @category appearance */
   withWeekDays?: boolean;
 
-  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` */
+  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` @category appearance */
   locale?: string;
 
-  /** Number 0-6, where 0 – Sunday and 6 – Saturday @default 0 */
+  /** Number 0-6, where 0 – Sunday and 6 – Saturday @default 0 @category appearance */
   firstDayOfWeek?: DayOfWeek;
 
-  /** `dayjs` format for weekdays names  @default 'd' */
+  /** `dayjs` format for weekdays names  @default 'd' @category appearance */
   weekdayFormat?: DateLabelFormat;
 
-  /** Indices of weekend days, 0-6, where 0 is Sunday and 6 is Saturday. The default value is defined by `DatesProvider`. */
+  /** Indices of weekend days, 0-6, where 0 is Sunday and 6 is Saturday. The default value is defined by `DatesProvider`. @category appearance */
   weekendDays?: DayOfWeek[];
 
-  /** If set, weekend days are displayed. When `false`, weekend columns are hidden and the month grid shrinks. @default true */
+  /** If set, weekend days are displayed. When `false`, weekend columns are hidden and the month grid shrinks. @default true @category appearance */
   withWeekendDays?: boolean;
 
   /** Props passed down to the week number button */
@@ -65,31 +65,32 @@ export interface YearViewMonthSettings {
   /** Props passed down to the day button */
   getDayProps?: (date: DateStringValue) => Record<string, any>;
 
-  /** Called when day is clicked */
+  /** Called when day is clicked @category behavior */
   onDayClick?: (date: DateStringValue, event: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** Called with first day of the week when week number is clicked */
+  /** Called with first day of the week when week number is clicked @category behavior */
   onWeekNumberClick?: (date: DateStringValue, event: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** Called with the first day of the month when month label is clicked */
+  /** Called with the first day of the month when month label is clicked @category behavior */
   onMonthClick?: (date: DateStringValue, event: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** If set, highlights the current day @default true */
+  /** If set, highlights the current day @default true @category appearance */
   highlightToday?: boolean;
 
-  /** Labels override for i18n */
+  /** Labels override for i18n @category appearance */
   labels?: ScheduleLabelsOverride;
 
-  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions */
+  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @category behavior */
   mode?: ScheduleMode;
 
-  /** If true, days from adjacent months are displayed @default true */
+  /** If true, days from adjacent months are displayed @default true @category appearance */
   withOutsideDays?: boolean;
 
   /**
    * A function to replace the entire content of a day cell, called with the day date
    * and the events grouped on that day – the same list that is used to render the default
    * indicators. When set, default event indicators are not rendered.
+   * @category appearance
    */
   renderDay?: YearViewRenderDay;
 }
@@ -105,7 +106,11 @@ export interface YearViewMonthProps extends YearViewMonthSettings {
   groupedEvents?: GroupedEvents;
 
   /** Assigns ref of every day based on its position in the month, used for keyboard navigation */
-  __getDayRef?: (weekIndex: number, dayIndex: number, node: HTMLButtonElement) => void;
+  __getDayRef?: (
+    weekIndex: number,
+    dayIndex: number,
+    node: HTMLButtonElement
+  ) => void | (() => void);
 
   /** Called when any keydown event is registered on day, used for keyboard navigation */
   __onDayKeyDown?: (
@@ -134,6 +139,7 @@ export function YearViewMonth({
   onMonthClick,
   getWeekNumberProps,
   highlightToday,
+  labels,
   groupedEvents,
   mode,
   withOutsideDays,
@@ -164,7 +170,7 @@ export function YearViewMonth({
       })
         .filter((_, index) => !hiddenColumns.has(index))
         .map((day, index) => (
-          <div {...getStyles('yearViewWeekday')} key={index}>
+          <div key={index} {...getStyles('yearViewWeekday')}>
             {day}
           </div>
         ))
@@ -185,7 +191,7 @@ export function YearViewMonth({
       const outside = !isSameMonth(date, month);
 
       if (outside && !withOutsideDays) {
-        return <div {...getStyles('yearViewDay')} data-day-placeholder key={date} />;
+        return <div key={date} {...getStyles('yearViewDay')} data-day-placeholder />;
       }
 
       const weekend = resolvedWeekendDays.includes(dayjs(date).day() as DayOfWeek);
@@ -215,10 +221,10 @@ export function YearViewMonth({
             <div {...getStyles('yearViewDayIndicators')}>
               {dayEvents.slice(0, 3).map((event) => (
                 <div
+                  key={event.id}
                   {...getStyles('yearViewDayIndicator', {
                     style: { backgroundColor: getThemeColor(event.color, theme) },
                   })}
-                  key={event.id}
                 />
               ))}
             </div>
@@ -227,17 +233,13 @@ export function YearViewMonth({
 
       return (
         <UnstyledButton
+          key={date}
           aria-label={ariaLabel}
           {...dayProps}
           {...getStyles('yearViewDay', { className: dayProps.className, style: dayProps.style })}
-          key={date}
           mod={[{ outside, weekend, today: isToday, static: mode === 'static' }, dayProps.mod]}
           tabIndex={isInTabOrder ? 0 : -1}
-          ref={(node) => {
-            if (node) {
-              __getDayRef?.(weekIndex, dayIndex, node);
-            }
-          }}
+          ref={(node) => (node ? __getDayRef?.(weekIndex, dayIndex, node) : undefined)}
           onKeyDown={(event) => {
             dayProps.onKeyDown?.(event);
             __onDayKeyDown?.(event, { weekIndex, dayIndex, date });
@@ -258,14 +260,19 @@ export function YearViewMonth({
 
     const weekNumberProps = getWeekNumberProps?.(dayjs(week[0]).format('YYYY-MM-DD')) || {};
     const weekNumber = getWeekNumber(week);
+    const weekNumberLabel = getLabel('weekNumber', labels)(weekNumber);
+    const hasVisibleDays = withOutsideDays || visibleDays.some((date) => isSameMonth(date, month));
 
     return (
-      <div {...getStyles('yearViewWeek')} key={weekIndex}>
-        {withWeekNumbers && (
+      <div key={weekIndex} {...getStyles('yearViewWeek')}>
+        {withWeekNumbers && !hasVisibleDays && (
+          <div {...getStyles('yearViewWeekNumber')} data-hidden aria-hidden />
+        )}
+        {withWeekNumbers && hasVisibleDays && (
           <UnstyledButton
             key={weekNumber}
-            aria-label={`Week ${weekNumber}`}
-            title={`Week ${weekNumber}`}
+            aria-label={weekNumberLabel}
+            title={weekNumberLabel}
             {...weekNumberProps}
             onClick={
               mode === 'static'

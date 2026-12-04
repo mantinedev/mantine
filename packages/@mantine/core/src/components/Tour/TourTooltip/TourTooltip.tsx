@@ -11,7 +11,7 @@ import {
   useDirection,
   useProps,
 } from '../../../core';
-import { getFloatingPosition, type FloatingPosition } from '../../../utils/Floating';
+import { getFloatingPosition, FloatingPosition } from '../../../utils/Floating';
 import { FocusTrap } from '../../FocusTrap';
 import { Transition, type TransitionOverride } from '../../Transition';
 import { pressAwareAutoUpdate } from '../press-aware-auto-update';

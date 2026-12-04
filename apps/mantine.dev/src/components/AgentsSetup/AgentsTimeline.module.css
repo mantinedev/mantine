@@ -1,0 +1,24 @@
+.itemTitle {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--mantine-color-bright);
+  margin-bottom: 0;
+}
+
+.itemBullet {
+  background-color: var(--mantine-color-surface-page);
+  color: var(--mantine-color-bright);
+  font-weight: 600;
+}
+
+.itemContent {
+  & > p,
+  & > :global(.mantine-CodeHighlight-codeHighlight) {
+    margin-block: 8px;
+  }
+
+  & > :first-child {
+    margin-top: 4px;
+  }
+}

@@ -18,6 +18,7 @@ import {
   StylesRecord,
   UnstyledButton,
   useMantineTheme,
+  useDirection,
 } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
 import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
@@ -48,8 +49,16 @@ import {
   getGroupToResourceIdMap,
   getIndexFromDragPoint,
   getOrderedResources,
+  isMultidayEvent,
   toDateString,
 } from '../../utils';
+import { getDataAttributes } from '../../utils/get-data-attributes/get-data-attributes';
+import { getEventEndDay, isEventOnDay } from '../../utils/get-event-end-day/get-event-end-day';
+import { getLogicalArrowKey } from '../../utils/get-logical-arrow-key/get-logical-arrow-key';
+import {
+  scrollCellIntoInlineView,
+  scrollCellToInlineStart,
+} from '../../utils/resources-view-utils/resources-view-utils';
 import { DragContext } from '../DragContext/DragContext';
 import { MoreEvents, MoreEventsProps, MoreEventsStylesNames } from '../MoreEvents/MoreEvents';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
@@ -91,50 +100,50 @@ export interface ResourcesMonthViewProps
   extends BoxProps, StylesApiProps<ResourcesMonthViewFactory>, ElementProps<'div'> {
   __staticSelector?: string;
 
-  /** Date to display, Date object or date string in `YYYY-MM-DD` format */
+  /** Date to display, Date object or date string in `YYYY-MM-DD` format @category state */
   date: Date | string;
 
-  /** Called with the new date value when a date is selected */
+  /** Called with the new date value when a date is selected @category state */
   onDateChange?: (value: DateStringValue) => void;
 
-  /** List of resources to display as rows */
+  /** List of resources to display as rows @category appearance */
   resources: ScheduleResourceData[];
 
-  /** Locale passed down to dayjs */
+  /** Locale passed down to dayjs @category appearance */
   locale?: string;
 
-  /** `dayjs` format for weekdays in day column headers @default 'dd' */
+  /** `dayjs` format for weekdays in day column headers @default 'ddd' @category appearance */
   weekdayFormat?: DateLabelFormat;
 
-  /** Indices of weekend days */
+  /** Indices of weekend days @category appearance */
   weekendDays?: DayOfWeek[];
 
-  /** If set to false, weekend days are hidden @default true */
+  /** If set to false, weekend days are hidden @default true @category appearance */
   withWeekendDays?: boolean;
 
-  /** Date to scroll to on initial render, in `YYYY-MM-DD` format */
+  /** Date to scroll to on initial render, in `YYYY-MM-DD` format @category appearance */
   startScrollDate?: string;
 
-  /** Called when a cell is clicked, includes resourceId */
+  /** Called when a cell is clicked, includes resourceId @category behavior */
   onDayClick?: (data: {
     date: DateStringValue;
     nativeEvent: React.MouseEvent<HTMLButtonElement>;
     resourceId?: string | number;
   }) => void;
 
-  /** If set, highlights the current day @default true */
+  /** If set, highlights the current day @default true @category appearance */
   highlightToday?: boolean;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** If set, the header is displayed @default true */
+  /** If set, the header is displayed @default true @category appearance */
   withHeader?: boolean;
 
   /** Props passed down to `MonthYearSelect` component */
   monthYearSelectProps?: Partial<MonthYearSelectProps>;
 
-  /** Called when view level select button is clicked */
+  /** Called when view level select button is clicked @category state */
   onViewChange?: (view: ScheduleViewLevel) => void;
 
   /** Props passed to previous control */
@@ -149,37 +158,37 @@ export interface ResourcesMonthViewProps
   /** Props passed to view level select */
   viewSelectProps?: Partial<ViewSelectProps> & DataAttributes;
 
-  /** Events to display */
+  /** Events to display @category appearance */
   events?: ScheduleEventData[];
 
-  /** Width of each day column @default 40px */
+  /** Width of each day column @default 80px @category appearance */
   dayWidth?: React.CSSProperties['width'];
 
-  /** Height of each resource row @default 48px */
+  /** Height of each resource row @default 64px @category appearance */
   rowHeight?: React.CSSProperties['height'];
 
-  /** Function to customize event body */
+  /** Function to customize event body @category appearance */
   renderEventBody?: RenderEventBody;
 
-  /** Function to fully customize event rendering */
+  /** Function to fully customize event rendering @category appearance */
   renderEvent?: RenderEvent;
 
-  /** Function to customize resource label rendering */
+  /** Function to customize resource label rendering @category appearance */
   renderResourceLabel?: (resource: ScheduleResourceData) => React.ReactNode;
 
-  /** List of resource groups to display as a column to the left of resource labels */
+  /** List of resource groups to display as a column to the left of resource labels @category appearance */
   groups?: ScheduleResourceGroup[];
 
-  /** Function to customize group label rendering */
+  /** Function to customize group label rendering @category appearance */
   renderGroupLabel?: (group: ScheduleResourceGroup) => React.ReactNode;
 
-  /** Width of the group label column @default 80px */
+  /** Width of the group label column @default 80px @category appearance */
   groupLabelWidth?: React.CSSProperties['width'];
 
-  /** If true, events can be dragged and dropped @default false */
+  /** If true, events can be dragged and dropped @default false @category behavior */
   withEventsDragAndDrop?: boolean;
 
-  /** Called when event is dropped, includes target resourceId */
+  /** Called when event is dropped, includes target resourceId @category behavior */
   onEventDrop?: (data: {
     eventId: string | number;
     newStart: DateTimeStringValue;
@@ -188,19 +197,19 @@ export interface ResourcesMonthViewProps
     resourceId?: string | number;
   }) => void;
 
-  /** Function to determine if event can be dragged */
+  /** Function to determine if event can be dragged @category behavior */
   canDragEvent?: (event: ScheduleEventData) => boolean;
 
-  /** Called when any event drag starts */
+  /** Called when any event drag starts @category behavior */
   onEventDragStart?: (event: ScheduleEventData) => void;
 
-  /** Called when any event drag ends */
+  /** Called when any event drag ends @category behavior */
   onEventDragEnd?: () => void;
 
-  /** If true, events can be resized by dragging their start and end edges, resizing snaps to whole days @default false */
+  /** If true, events can be resized by dragging their start and end edges, resizing snaps to whole days @default false @category behavior */
   withEventResize?: boolean;
 
-  /** Called when event is resized */
+  /** Called when event is resized @category behavior */
   onEventResize?: (data: {
     eventId: string | number;
     newStart: DateTimeStringValue;
@@ -208,54 +217,54 @@ export interface ResourcesMonthViewProps
     event: ScheduleEventData;
   }) => void;
 
-  /** Function to determine if event can be resized */
+  /** Function to determine if event can be resized @category behavior */
   canResizeEvent?: (event: ScheduleEventData) => boolean;
 
-  /** Called while an event is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. */
+  /** Called while an event is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. @category behavior */
   canDropEvent?: (data: ScheduleCanDropEventData) => boolean;
 
-  /** Called while an external item is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. Only `dataTransfer.types` can be read while the drag is in progress. */
+  /** Called while an external item is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. Only `dataTransfer.types` can be read while the drag is in progress. @category behavior */
   canDropExternalEvent?: (data: ScheduleCanDropExternalEventData) => boolean;
 
-  /** Called on every pointer move while an event is resized to compute live feedback and again before the resize is committed, return `false` to reject the new size. Must be pure and cheap. */
+  /** Called on every pointer move while an event is resized to compute live feedback and again before the resize is committed, return `false` to reject the new size. Must be pure and cheap. @category behavior */
   canResizeEventTo?: (data: ScheduleCanResizeEventToData) => boolean;
 
-  /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false */
+  /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false @category behavior */
   preventEventOverlap?: PreventEventOverlap;
 
-  /** Called when a drop or resize is rejected */
+  /** Called when a drop or resize is rejected @category behavior */
   onEventPlacementRejected?: (data: ScheduleEventPlacementRejectedData) => void;
 
-  /** Called when event is clicked */
+  /** Called when event is clicked @category behavior */
   onEventClick?: (event: ScheduleEventData, e: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** If set, enables drag-to-select day ranges @default false */
+  /** If set, enables drag-to-select day ranges @default false @category behavior */
   withDragSlotSelect?: boolean;
 
-  /** Called when a day range is selected by dragging, includes resourceId */
+  /** Called when a day range is selected by dragging, includes resourceId @category behavior */
   onSlotDragEnd?: (data: {
     rangeStart: DateTimeStringValue;
     rangeEnd: DateTimeStringValue;
     resourceId?: string | number;
   }) => void;
 
-  /** Labels override for i18n */
+  /** Labels override for i18n @category appearance */
   labels?: ScheduleLabelsOverride;
 
-  /** Interaction mode @default default */
+  /** Interaction mode @default default @category behavior */
   mode?: ScheduleMode;
 
   /** Props passed down to `ScrollArea` component */
   scrollAreaProps?: Partial<ScrollAreaProps> & DataAttributes;
 
-  /** Called when an external item is dropped */
+  /** Called when an external item is dropped @category behavior */
   onExternalEventDrop?: (data: {
     dataTransfer: DataTransfer;
     dropDateTime: DateTimeStringValue;
     resourceId?: string | number;
   }) => void;
 
-  /** Maximum number of events visible per cell before "+more" indicator @default 2 */
+  /** Maximum number of events visible per cell before "+more" indicator @default 2 @category appearance */
   maxEventsPerTimeSlot?: number;
 
   /** Props passed down to `MoreEvents` component */
@@ -298,8 +307,8 @@ export const resourcesMonthViewDefaultProps = {
 function compareCellEvents(a: ScheduleEventData, b: ScheduleEventData): number {
   const aStart = dayjs(a.start);
   const bStart = dayjs(b.start);
-  const aSpan = dayjs(a.end).startOf('day').diff(aStart.startOf('day'), 'day');
-  const bSpan = dayjs(b.end).startOf('day').diff(bStart.startOf('day'), 'day');
+  const aSpan = getEventEndDay(a).diff(aStart.startOf('day'), 'day');
+  const bSpan = getEventEndDay(b).diff(bStart.startOf('day'), 'day');
 
   if (aSpan !== bSpan) {
     return bSpan - aSpan;
@@ -339,10 +348,6 @@ interface ResourcesMonthViewSegment {
 interface ResourcesMonthViewResourceLayout {
   byDay: Record<string, ResourcesMonthViewCellLayout>;
   segments: ResourcesMonthViewSegment[];
-}
-
-function isMultiDayEvent(event: ScheduleEventData): boolean {
-  return dayjs(event.end).startOf('day').isAfter(dayjs(event.start).startOf('day'));
 }
 
 interface ResourcesDayGridProps extends Omit<ResourcesMonthViewProps, 'classNames' | 'styles'> {
@@ -430,6 +435,8 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
 
   const maxEventsPerTimeSlot = Math.min(10, Math.max(1, _maxEventsPerTimeSlot ?? 2));
 
+  const { dir } = useDirection();
+
   const stylesApiProps = {
     classNames,
     styles,
@@ -471,6 +478,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
   const dayLabelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const resourceLabelRef = useRef<HTMLDivElement>(null);
+  const getStickyInlineSize = () => resourceLabelRef.current?.getBoundingClientRect().width ?? 0;
 
   const scrollToDay = useCallback(
     (targetDate: string) => {
@@ -485,12 +493,10 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
       if (!targetLabel) {
         return;
       }
-      const labelRect = targetLabel.getBoundingClientRect();
-      const viewportRect = viewportRef.current.getBoundingClientRect();
-      const labelWidth = resourceLabelRef.current?.getBoundingClientRect().width ?? 0;
-      viewportRef.current.scrollTo({
-        left: labelRect.left - viewportRect.left + viewportRef.current.scrollLeft - labelWidth,
-        top: 0,
+      scrollCellToInlineStart({
+        viewport: viewportRef.current,
+        cell: targetLabel,
+        stickyInlineSize: resourceLabelRef.current?.getBoundingClientRect().width ?? 0,
       });
     },
     [monthDays]
@@ -501,6 +507,15 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
       scrollToDay(startScrollDate);
     }
   }, []);
+
+  const pendingScrollDateRef = useRef<string | null>(null);
+
+  useIsomorphicEffect(() => {
+    if (pendingScrollDateRef.current) {
+      scrollToDay(pendingScrollDateRef.current);
+      pendingScrollDateRef.current = null;
+    }
+  }, [scrollToDay]);
 
   const expandedEvents = useMemo(
     () =>
@@ -518,6 +533,14 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
   );
 
   const monthDaySet = useMemo(() => new Set(monthDays), [monthDays]);
+  const resolvedLocale = ctx.getLocale(locale);
+  const monthDayLabels = useMemo(
+    () =>
+      monthDays.map((day) =>
+        formatDate({ date: day, locale: resolvedLocale, format: 'MMMM D, YYYY' })
+      ),
+    [monthDays, resolvedLocale]
+  );
 
   const eventResize = useDayGridEventResize({
     enabled: withEventResize,
@@ -557,14 +580,8 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
           continue;
         }
 
-        const eventStart = dayjs(event.start);
-        const eventEnd = dayjs(event.end);
-
         for (const day of monthDays) {
-          const dayStart = dayjs(day).startOf('day');
-          const dayEnd = dayjs(day).endOf('day');
-
-          if (eventStart.isBefore(dayEnd) && eventEnd.isAfter(dayStart)) {
+          if (isEventOnDay(event, day)) {
             eventsByResourceAndDay[event.resourceId][day].push(event);
           }
         }
@@ -630,7 +647,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
       const segments: ResourcesMonthViewSegment[] = [];
 
       for (const { event, days } of overlapByEvent.values()) {
-        if (!isMultiDayEvent(event)) {
+        if (!isMultidayEvent(event)) {
           continue;
         }
 
@@ -769,8 +786,8 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
 
     return (
       <Box
-        {...getStyles('resourcesMonthViewDayLabel')}
         key={day}
+        {...getStyles('resourcesMonthViewDayLabel')}
         mod={{ weekend, today }}
         ref={(node) => {
           dayLabelRefs.current[dayIndex] = node;
@@ -797,7 +814,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
     resourceIndex: number,
     dayIndex: number
   ) => {
-    const key = event.key;
+    const key = getLogicalArrowKey(event.key, dir);
     let nextResourceIndex = resourceIndex;
     let nextDayIndex = dayIndex;
 
@@ -814,7 +831,13 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
     }
 
     event.preventDefault();
-    cellsRef.current[nextResourceIndex]?.[nextDayIndex]?.focus();
+    const nextCell = cellsRef.current[nextResourceIndex]?.[nextDayIndex];
+    nextCell?.focus();
+    scrollCellIntoInlineView({
+      viewport: viewportRef.current,
+      cell: nextCell,
+      stickyInlineSize: getStickyInlineSize(),
+    });
   };
 
   const rowHeightPercent = 100 / maxEventsPerTimeSlot;
@@ -841,10 +864,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
     const isResizable = eventResize.isResizableEvent(event);
     const isThisEventResizing = eventResize.resizingEventId === event.id;
 
-    const eventEnd = dayjs(event.end);
-    const endsAtMidnight =
-      eventEnd.hour() === 0 && eventEnd.minute() === 0 && eventEnd.second() === 0;
-    const lastDay = (endsAtMidnight ? eventEnd.subtract(1, 'day') : eventEnd).format('YYYY-MM-DD');
+    const lastDay = getEventEndDay(event).format('YYYY-MM-DD');
 
     const showStartHandle =
       withStartHandle && monthDaySet.has(dayjs(event.start).format('YYYY-MM-DD'));
@@ -944,10 +964,10 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
       const dayLeftPercent = (dayIndex / totalDays) * 100;
       const dayWidthPercent = 100 / totalDays;
 
-      const hasHiddenEvents = hiddenEventsCount > 0 && mode !== 'static';
+      const hasHiddenEvents = hiddenEventsCount > 0;
 
       visibleEvents.forEach(({ event, row }) => {
-        if (isMultiDayEvent(event)) {
+        if (isMultidayEvent(event)) {
           return;
         }
 
@@ -967,7 +987,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             withEndHandle: true,
             style: {
               top: topValue,
-              left: `calc(${dayLeftPercent}% + 1px)`,
+              insetInlineStart: `calc(${dayLeftPercent}% + 1px)`,
               width: `calc(${dayWidthPercent}% - 2px)`,
               height: heightValue,
             },
@@ -975,7 +995,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
         );
       });
 
-      if (hiddenEventsCount > 0 && mode !== 'static') {
+      if (hasHiddenEvents) {
         moreNodes.push(
           <MoreEvents
             key={`more-${resource.id}-${day}`}
@@ -989,7 +1009,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             style={{
               position: 'absolute',
               bottom: 1,
-              left: `calc(${dayLeftPercent}% + 1px)`,
+              insetInlineStart: `calc(${dayLeftPercent}% + 1px)`,
               width: `calc(${dayWidthPercent}% - 2px)`,
               height: 18,
               zIndex: 4,
@@ -1001,7 +1021,8 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
       }
 
       return (
-        <UnstyledButton
+        <button
+          type="button"
           key={day}
           ref={(node) => {
             if (node) {
@@ -1011,16 +1032,19 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
               cellsRef.current[resourceIndex][dayIndex] = node;
             }
           }}
-          {...getStyles('resourcesMonthViewCell')}
-          aria-label={`${resource.label} ${d.format('MMMM D, YYYY')}`}
+          {...getStyles('resourcesMonthViewCell', {
+            className: UnstyledButton.classes.root,
+            focusable: true,
+          })}
+          aria-label={`${resource.label} ${monthDayLabels[dayIndex]}`}
           data-drag-slot-index={withDragSlotSelect && mode !== 'static' ? dayIndex : undefined}
           data-drag-slot-group={withDragSlotSelect && mode !== 'static' ? slotGroup : undefined}
-          mod={{
+          {...getDataAttributes({
             weekend,
             'drop-target': isDropTarget,
             'drag-selected': isDragSelected,
             static: mode === 'static',
-          }}
+          })}
           tabIndex={mode === 'static' ? -1 : isFirstCell ? 0 : -1}
           onClick={
             mode === 'static'
@@ -1051,7 +1075,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
       const segmentLeftPercent = (segment.startDayIndex / totalDays) * 100;
       const segmentWidthPercent =
         ((segment.endDayIndex - segment.startDayIndex + 1) / totalDays) * 100;
-      const compressed = segment.hiddenInSpan && mode !== 'static';
+      const compressed = segment.hiddenInSpan;
       const topValue = compressed
         ? `calc((100% - 18px) * ${segment.row} / ${maxEventsPerTimeSlot} + 1px)`
         : `calc(${segment.row * rowHeightPercent}% + 1px)`;
@@ -1072,7 +1096,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             !segment.clipEnd && segment.hanging !== 'end' && segment.hanging !== 'both',
           style: {
             top: topValue,
-            left: `calc(${segmentLeftPercent}% + 1px)`,
+            insetInlineStart: `calc(${segmentLeftPercent}% + 1px)`,
             width: `calc(${segmentWidthPercent}% - 2px)`,
             height: heightValue,
           },
@@ -1110,7 +1134,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
       ) : null;
 
     return (
-      <div {...getStyles('resourcesMonthViewRow')} key={resource.id}>
+      <div key={resource.id} {...getStyles('resourcesMonthViewRow')}>
         {groupCell}
         <div
           {...getStyles('resourcesMonthViewResourceLabel')}
@@ -1163,6 +1187,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
         {
           static: mode === 'static',
           'slot-dragging': slotDragSelect.isDragging,
+          'drop-invalid': dragDrop.dropTarget !== null && !dragDrop.dropValid,
           'event-interaction': eventResize.isResizing || dragDrop.dragContextValue.isDragging,
           resizing: eventResize.isResizing,
         },
@@ -1178,9 +1203,12 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             previous: () => toDateString(dayjs(date).subtract(1, 'month').startOf('month')),
             next: () => toDateString(dayjs(date).add(1, 'month').startOf('month')),
             today: () => {
-              requestAnimationFrame(() => {
-                scrollToDay(dayjs().format('YYYY-MM-DD'));
-              });
+              const todayDate = dayjs().format('YYYY-MM-DD');
+              if (monthDays.includes(todayDate)) {
+                scrollToDay(todayDate);
+              } else {
+                pendingScrollDateRef.current = todayDate;
+              }
               return toDateString(dayjs());
             },
           }}
@@ -1222,8 +1250,8 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
           <div {...getStyles('resourcesMonthViewInner')}>
             <div {...getStyles('resourcesMonthViewDayLabelsRow')}>
               <div
-                {...getStyles('resourcesMonthViewCorner')}
                 key="corner"
+                {...getStyles('resourcesMonthViewCorner')}
                 ref={resourceLabelRef}
                 style={
                   hasGroups

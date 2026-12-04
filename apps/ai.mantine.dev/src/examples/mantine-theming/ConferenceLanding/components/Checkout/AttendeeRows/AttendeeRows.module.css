@@ -1,0 +1,62 @@
+.root {
+  container-type: inline-size;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+
+  @container (max-width: 520px) {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+}
+
+.caption {
+  @container (max-width: 520px) {
+    display: none;
+  }
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+
+  @container (max-width: 520px) {
+    grid-row: span 2;
+    align-items: flex-start;
+    height: auto;
+    padding-top: 30px;
+  }
+}
+
+.email {
+  @container (max-width: 520px) {
+    grid-column: 2;
+    margin-bottom: var(--mantine-spacing-sm);
+  }
+}
+
+.rowLabel {
+  @container (min-width: 521px) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.team {
+  grid-column: 1 / -1;
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

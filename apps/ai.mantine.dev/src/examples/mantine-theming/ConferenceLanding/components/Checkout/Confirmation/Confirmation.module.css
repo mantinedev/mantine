@@ -1,0 +1,41 @@
+.root {
+  text-align: center;
+}
+
+.title.title {
+  font-size: var(--mantine-h3-font-size);
+}
+
+.details {
+  width: 100%;
+  max-width: 360px;
+  margin-inline: auto;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-surface-sunken);
+  text-align: start;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.label {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.number {
+  font-family: var(--mantine-font-family-monospace);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

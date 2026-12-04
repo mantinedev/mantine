@@ -4,6 +4,10 @@ import { notifications, useNotifications } from '@mantine/notifications';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
+import { Button, Code, Text } from '@mantine/core';
+import { useCounter } from '@mantine/hooks';
+import { notifications, useNotifications } from '@mantine/notifications';
+
 function Demo() {
   const [counter, { increment }] = useCounter();
   const notificationsStore = useNotifications();

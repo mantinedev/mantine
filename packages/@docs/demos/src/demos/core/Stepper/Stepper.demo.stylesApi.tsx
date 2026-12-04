@@ -5,7 +5,8 @@ import { StepperStylesApi } from '@docs/styles-api';
 import { Content } from './_content';
 
 const code = `
-import { Stepper } from '@mantine/core';
+import { useState } from 'react';
+import { Button, Group, Stepper } from '@mantine/core';
 
 function Demo() {
   const [active, setActive] = useState(1);
@@ -16,14 +17,14 @@ function Demo() {
     <>
       <Stepper active={active} onStepClick={setActive}{{props}}>
         <Stepper.Step label="First step" description="Create an account" loading>
-          <Content>Step 1 content: Create an account</Content>
+          Step 1 content: Create an account
         </Stepper.Step>
         <Stepper.Step label="Second step" description="Verify email">
-          <Content>Step 2 content: Verify email</Content>
+          Step 2 content: Verify email
         </Stepper.Step>
 
         <Stepper.Completed>
-          <Content>Completed, click back button to get to previous step</Content>
+          Completed, click back button to get to previous step
         </Stepper.Completed>
       </Stepper>
 
@@ -73,6 +74,9 @@ export const stylesApi: MantineDemo = {
   centered: true,
   maxWidth: '100%',
   data: StepperStylesApi,
+  selectors: Object.keys(StepperStylesApi.selectors).filter(
+    (selector) => selector !== 'verticalSeparator'
+  ),
   component: Demo,
   code,
 };

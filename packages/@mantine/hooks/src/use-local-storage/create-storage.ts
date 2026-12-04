@@ -1,5 +1,5 @@
 /* oxlint-disable no-console */
-import { useCallback, useEffect, useInsertionEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { useWindowEvent } from '../use-window-event/use-window-event';
 
 export type StorageType = 'localStorage' | 'sessionStorage';
@@ -40,6 +40,22 @@ function deserializeJSON(value: string | undefined) {
   }
 }
 
+function getEventName(type: StorageType) {
+  return type === 'localStorage' ? 'mantine-local-storage' : 'mantine-session-storage';
+}
+
+function isStorageBlocked(type: StorageType) {
+  try {
+    return typeof window === 'undefined' || !(type in window) || window[type] === null;
+  } catch (_e) {
+    return true;
+  }
+}
+
+function dispatchStorageEvent<T>(type: StorageType, key: string, value: T) {
+  window.dispatchEvent(new CustomEvent(getEventName(type), { detail: { key, value } }));
+}
+
 function createStorageHandler(type: StorageType) {
   const getItem = (key: string) => {
     try {
@@ -78,7 +94,6 @@ export type UseStorageReturnValue<T> = [
 ];
 
 export function createStorage<T>(type: StorageType, hookName: string) {
-  const eventName = type === 'localStorage' ? 'mantine-local-storage' : 'mantine-session-storage';
   const { getItem, setItem, removeItem } = createStorageHandler(type);
 
   return function useStorage({
@@ -95,19 +110,7 @@ export function createStorage<T>(type: StorageType, hookName: string) {
     }, [serialize, serializeRef]);
     const readStorageValue = useCallback(
       (skipStorage?: boolean): T => {
-        let storageBlockedOrSkipped;
-
-        try {
-          storageBlockedOrSkipped =
-            typeof window === 'undefined' ||
-            !(type in window) ||
-            window[type] === null ||
-            !!skipStorage;
-        } catch (_e) {
-          storageBlockedOrSkipped = true;
-        }
-
-        if (storageBlockedOrSkipped) {
+        if (skipStorage || isStorageBlocked(type)) {
           return defaultValue as T;
         }
 
@@ -117,33 +120,28 @@ export function createStorage<T>(type: StorageType, hookName: string) {
       [key, defaultValue, deserialize]
     );
 
-    const [value, setValue] = useState<T>(() => readStorageValue(getInitialValueInEffect));
+    const [value, setState] = useState<T>(() => readStorageValue(getInitialValueInEffect));
+    const valueRef = useRef(value);
+
+    const setValue = useCallback((nextValue: T) => {
+      valueRef.current = nextValue;
+      setState(() => nextValue);
+    }, []);
 
     const setStorageValue = useCallback(
       (val: T | ((prevState: T) => T)) => {
-        if (val instanceof Function) {
-          setValue((current) => {
-            const result = val(current);
-            setItem(key, serializeRef.current(result));
-            // Defer dispatching this event to avoid the handler being called during render.
-            queueMicrotask(() => {
-              window.dispatchEvent(new CustomEvent(eventName, { detail: { key, value: result } }));
-            });
-            return result;
-          });
-        } else {
-          setItem(key, serializeRef.current(val));
-          window.dispatchEvent(new CustomEvent(eventName, { detail: { key, value: val } }));
-          setValue(val);
-        }
+        const nextValue = val instanceof Function ? val(valueRef.current) : val;
+        setItem(key, serializeRef.current(nextValue));
+        dispatchStorageEvent(type, key, nextValue);
+        setValue(nextValue);
       },
-      [key]
+      [key, setValue, serializeRef]
     );
 
     const removeStorageValue = useCallback(() => {
       removeItem(key);
       setValue(defaultValue as T);
-      window.dispatchEvent(new CustomEvent(eventName, { detail: { key, value: defaultValue } }));
+      dispatchStorageEvent(type, key, defaultValue);
     }, [key, defaultValue]);
 
     useWindowEvent('storage', (event) => {
@@ -154,10 +152,10 @@ export function createStorage<T>(type: StorageType, hookName: string) {
       }
     });
 
-    useWindowEvent(eventName, (event) => {
+    useWindowEvent(getEventName(type), (event) => {
       if (sync) {
         if (event.detail.key === key) {
-          setValue(event.detail.value);
+          setValue(event.detail.value === undefined ? (defaultValue as T) : event.detail.value);
         }
       }
     });
@@ -185,20 +183,57 @@ export function readValue(type: StorageType) {
     defaultValue,
     deserialize = deserializeJSON,
   }: UseStorageOptions<T>) {
-    let storageBlockedOrSkipped;
-
-    try {
-      storageBlockedOrSkipped =
-        typeof window === 'undefined' || !(type in window) || window[type] === null;
-    } catch (_e) {
-      storageBlockedOrSkipped = true;
-    }
-
-    if (storageBlockedOrSkipped) {
+    if (isStorageBlocked(type)) {
       return defaultValue as T;
     }
 
     const storageValue = getItem(key);
     return storageValue !== null ? deserialize(storageValue) : (defaultValue as T);
+  };
+}
+
+export interface WriteStorageValueOptions<T> {
+  /** Storage key */
+  key: string;
+
+  /** Value to write to storage */
+  value: T;
+
+  /** Function to serialize value into string to be saved in storage */
+  serialize?: (value: T) => string;
+}
+
+export interface RemoveStorageValueOptions {
+  /** Storage key */
+  key: string;
+}
+
+export function writeValue(type: StorageType, hookName: string) {
+  const { setItem } = createStorageHandler(type);
+
+  return function write<T>({
+    key,
+    value,
+    serialize = (val: T) => serializeJSON(val, hookName),
+  }: WriteStorageValueOptions<T>) {
+    if (isStorageBlocked(type)) {
+      return;
+    }
+
+    setItem(key, serialize(value));
+    dispatchStorageEvent(type, key, value);
+  };
+}
+
+export function removeValue(type: StorageType) {
+  const { removeItem } = createStorageHandler(type);
+
+  return function remove({ key }: RemoveStorageValueOptions) {
+    if (isStorageBlocked(type)) {
+      return;
+    }
+
+    removeItem(key);
+    dispatchStorageEvent(type, key, undefined);
   };
 }

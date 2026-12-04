@@ -1,0 +1,106 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridColumnFeatures);
+
+## Column definitions
+
+DataGrid supports all three [TanStack Table column types](https://tanstack.com/table/latest/docs/guide/column-defs): accessor columns for row fields, display columns for controls and group columns for shared headers.
+For type-checked accessors, pass your row type to `createDataGridColumnHelper`:
+
+```tsx
+import { createDataGridColumnHelper } from '@mantine/data-grid';
+
+interface Book {
+  title: string;
+  price: number;
+}
+
+const column = createDataGridColumnHelper<Book>();
+const columns = [
+  column.accessor('title', { header: 'Title' }),
+  column.accessor('price', { header: 'Price', cell: ({ getValue }) => `$${getValue()}` }),
+];
+```
+
+## Column reorder
+
+Pass `withColumnReorder` to `useDataGrid` to let users reorder columns by dragging column headers.
+Use `columnOrder` and `onColumnOrderChange` for controlled state.
+
+- A column can be moved only within its pin region and its header group, utility columns always stay first
+- With `withColumnMenu`, the **Move left** and **Move right** menu items reorder columns from the keyboard
+- Grouped columns stay first while rows are grouped, see [groupedColumnMode](/data-grid/grouping#groupedcolumnmode)
+
+<Demo data={DataGridDemos.columnReorder} />
+
+## Header groups
+
+Use the `columns` property of a column definition to group columns under a shared header.
+Group headers can be resized, but cannot be sorted or dragged:
+
+<Demo data={DataGridDemos.headerGroups} />
+
+## Column alignment
+
+Set `meta.align` on a column to align its header, body and footer cells.
+Columns with `align: 'end'` use tabular figures, use it for numbers:
+
+```tsx
+const columns = [
+  { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'status', header: 'Status', meta: { align: 'center' } },
+  { accessorKey: 'amount', header: 'Amount', meta: { align: 'end' } },
+];
+```
+
+## Utility columns
+
+Utility columns hold built-in controls and row numbers. They stay first and are excluded from exports. Skip columns marked `meta.utility` to list only your own:
+
+```tsx
+import type { RowData } from '@tanstack/react-table';
+import type { DataGridStore } from '@mantine/data-grid';
+
+function getUserColumns<TData extends RowData>(store: DataGridStore<TData>) {
+  return store.table.getAllColumns().filter((column) => !column.columnDef.meta?.utility);
+}
+```
+
+## Cell spanning
+
+Set `spanRows: true` on a column definition to merge cells of adjacent rows that have
+the same value in that column:
+
+<Demo data={DataGridDemos.cellSpanning} />
+
+Pass a function instead of `true` to decide whether a row joins the run anchored at `anchorRow`:
+
+```tsx
+const columns = [
+  {
+    accessorKey: 'startDate',
+    header: 'Start Date',
+    spanRows: ({ anchorValue, value }) =>
+      new Date(anchorValue).getFullYear() === new Date(value).getFullYear(),
+  },
+];
+```
+
+Use `spanColumns` to make a cell span several columns. Return `1` for no span
+or `Infinity` to span the rest of the row:
+
+```tsx
+const columns = [
+  {
+    accessorKey: 'label',
+    header: 'Label',
+    spanColumns: ({ row }) => (row.original.isSummary ? Infinity : 1),
+  },
+];
+```
+
+- `null` and `undefined` values are not merged
+- `spanRows` and `spanColumns` are ignored when `virtualize` is set
+- Set `enableCellSpanning: false` in `tableOptions` to disable spanning for the whole grid, or on a column definition to disable it for one column

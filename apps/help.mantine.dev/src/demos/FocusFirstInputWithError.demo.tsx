@@ -4,9 +4,11 @@ import { isEmail, isNotEmpty, useForm } from '@mantine/form';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
+import { Button, Group, TextInput } from '@mantine/core';
+import { isEmail, isNotEmpty, useForm } from '@mantine/form';
+
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       name: '',
       email: '',
@@ -24,7 +26,7 @@ function Demo() {
         () => {},
         (errors) => {
           const firstErrorPath = Object.keys(errors)[0];
-          form.getInputNode(firstErrorPath)?.focus();
+          form.focusInput(firstErrorPath);
         }
       )}
     >
@@ -32,7 +34,6 @@ function Demo() {
         withAsterisk
         label="Your name"
         placeholder="Your name"
-        key={form.key('name')}
         {...form.getInputProps('name')}
       />
 
@@ -41,7 +42,6 @@ function Demo() {
         label="Your email"
         placeholder="your@email.com"
         mt="md"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
 
@@ -55,7 +55,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       name: '',
       email: '',
@@ -73,7 +72,7 @@ function Demo() {
         () => {},
         (errors) => {
           const firstErrorPath = Object.keys(errors)[0];
-          form.getInputNode(firstErrorPath)?.focus();
+          form.focusInput(firstErrorPath);
         }
       )}
     >
@@ -81,7 +80,6 @@ function Demo() {
         withAsterisk
         label="Your name"
         placeholder="Your name"
-        key={form.key('name')}
         {...form.getInputProps('name')}
       />
 
@@ -90,7 +88,6 @@ function Demo() {
         label="Your email"
         placeholder="your@email.com"
         mt="md"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
 

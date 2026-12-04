@@ -13,7 +13,6 @@ interface FormValues {
 
 function Demo() {
   const form = useForm<FormValues>({
-    mode: 'uncontrolled',
     initialValues: { frameworks: [] },
     validate: {
       frameworks: hasLength({ min: 1 }, 'Select at least one framework'),
@@ -24,7 +23,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Checkbox.Group
         {...form.getInputProps('frameworks')}
-        key={form.key('frameworks')}
         label="Select your favorite frameworks/libraries"
         withAsterisk
       >
@@ -50,7 +48,6 @@ interface FormValues {
 
 function Demo() {
   const form = useForm<FormValues>({
-    mode: 'uncontrolled',
     initialValues: { frameworks: [] },
     validate: {
       frameworks: hasLength({ min: 1 }, 'Select at least one framework'),
@@ -61,7 +58,6 @@ function Demo() {
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
       <Checkbox.Group
         {...form.getInputProps('frameworks')}
-        key={form.key('frameworks')}
         label="Select your favorite frameworks/libraries"
         withAsterisk
       >

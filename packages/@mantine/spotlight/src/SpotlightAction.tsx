@@ -1,3 +1,4 @@
+import { useEffect, useId } from 'react';
 import {
   Box,
   BoxProps,
@@ -23,35 +24,38 @@ export type SpotlightActionStylesNames =
 
 export interface SpotlightActionProps
   extends BoxProps, CompoundStylesApiProps<SpotlightActionFactory>, ElementProps<'button'> {
-  /** Action label, pass string to use in default filter */
+  /** Action label, pass string to use in default filter @category appearance */
   label?: string;
 
-  /** Action description, pass string to use in default filter */
+  /** Action description, pass string to use in default filter @category appearance */
   description?: string;
 
-  /** Section displayed on the left side of the label, for example, icon */
+  /** Section displayed on the left side of the label, for example, icon @category appearance */
   leftSection?: React.ReactNode;
 
-  /** Section displayed on the right side of the label, for example, hotkey */
+  /** Section displayed on the right side of the label, for example, hotkey @category appearance */
   rightSection?: React.ReactNode;
 
-  /** Children override default action elements, if passed, label, description and sections are hidden */
+  /** Children override default action elements, if passed, label, description and sections are hidden @category appearance */
   children?: React.ReactNode;
 
-  /** Determines whether left and right sections should have dimmed styles @default true */
+  /** Determines whether left and right sections should have dimmed styles @default true @category appearance */
   dimmedSections?: boolean;
 
-  /** Determines whether search query should be highlighted in action label @default false */
+  /** Determines whether search query should be highlighted in action label @default false @category appearance */
   highlightQuery?: boolean;
 
-  /** Key of `theme.colors` of any valid CSS color that will be used to highlight search query @default 'yellow' */
+  /** Key of `theme.colors` of any valid CSS color that will be used to highlight search query @default 'yellow' @category appearance */
   highlightColor?: MantineColor;
 
-  /** Determines whether the spotlight should be closed when action is triggered, overrides `closeOnActionTrigger` prop set on `Spotlight` */
+  /** Determines whether the spotlight should be closed when action is triggered, overrides `closeOnActionTrigger` prop set on `Spotlight` @category behavior */
   closeSpotlightOnTrigger?: boolean;
 
-  /** Keywords that are used for default filtering, not displayed anywhere, can be a string: "react,router,javascript" or an array: ['react', 'router', 'javascript'] */
+  /** Keywords that are used for default filtering, not displayed anywhere, can be a string: "react,router,javascript" or an array: ['react', 'router', 'javascript'] @category behavior */
   keywords?: string | string[];
+
+  /** Controlled selected state, used with virtualized lists where `Spotlight.ActionsList` has `totalActionsCount` set @category state */
+  selected?: boolean;
 }
 
 export type SpotlightActionFactory = Factory<{
@@ -86,11 +90,26 @@ export const SpotlightAction = factory<SpotlightActionFactory>((_props) => {
     onClick,
     onMouseDown,
     keywords,
+    selected,
     vars,
     ...others
   } = props;
 
   const ctx = useSpotlightContext();
+  const actionId = `mantine-${useId().replace(/:/g, '')}`;
+
+  useEffect(() => {
+    if (!selected) {
+      return undefined;
+    }
+
+    spotlightActions.setSelectedActionId(actionId, ctx.store);
+    return () => {
+      if (ctx.store.getState().selectedActionId === actionId) {
+        spotlightActions.setSelectedActionId(null, ctx.store);
+      }
+    };
+  }, [selected, actionId]);
 
   const stylesApi = { classNames, styles };
 
@@ -111,6 +130,10 @@ export const SpotlightAction = factory<SpotlightActionFactory>((_props) => {
   return (
     <UnstyledButton
       data-action
+      data-selected={selected || undefined}
+      id={actionId}
+      role="option"
+      aria-selected={selected ?? false}
       {...ctx.getStyles('action', { className, style, ...stylesApi })}
       {...others}
       onMouseDown={(event) => {

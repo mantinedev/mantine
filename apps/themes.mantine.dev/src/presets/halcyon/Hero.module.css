@@ -1,0 +1,118 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: calc(var(--mantine-spacing-md) * 2.3);
+  align-items: center;
+  padding: calc(var(--mantine-spacing-md) * 0.8) var(--hc-gutter)
+    calc(var(--mantine-spacing-3xl) - var(--mantine-spacing-xs));
+
+  @container preset (max-width: 980px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--mantine-spacing-md) * 1.9);
+  }
+}
+
+.title {
+  @container preset (max-width: 780px) {
+    font-size: calc(var(--mantine-h2-font-size) * 1.048);
+  }
+
+  @container preset (max-width: 520px) {
+    font-size: calc(var(--mantine-h2-font-size) * 0.857);
+  }
+}
+
+.lead {
+  max-width: 30em;
+  margin: calc(var(--mantine-spacing-md) * 1.1) 0 0;
+  font-size: var(--mantine-font-size-lg);
+}
+
+.finish {
+  margin-top: var(--mantine-spacing-lg);
+}
+
+.finishLabel {
+  line-height: 1.6;
+  margin: 0;
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-text);
+
+  & b {
+    font-weight: var(--mantine-font-weight-bold);
+    color: var(--mantine-color-bright);
+  }
+}
+
+.swatches {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+
+  &:where([data-checked]) {
+    box-shadow: 0 0 0 1.5px var(--mantine-color-bright);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-color-bright);
+    outline-offset: 3px;
+  }
+}
+
+.swatchColor {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.priceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-lg);
+}
+
+.price {
+  font-size: calc(var(--mantine-h2-font-size) * 0.952);
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-bright);
+}
+
+.priceNote {
+  font-size: calc(var(--mantine-font-size-md) * 0.938);
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  margin-top: calc(var(--mantine-spacing-md) * 1.1);
+}
+
+.ships {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin-top: calc(var(--mantine-spacing-md) * 0.8);
+  font-size: var(--mantine-font-size-sm);
+
+  & span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mantine-spacing-xs);
+  }
+
+  & svg {
+    flex: none;
+  }
+}

@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'PhoneInput' };
 
+export const Demo_virtualized = {
+  name: '⭐ Demo: virtualized',
+  render: renderDemo(demos.virtualized),
+};
+
 export const Demo_usage = {
   name: '⭐ Demo: usage',
   render: renderDemo(demos.usage),
@@ -43,9 +48,9 @@ export const Demo_excludeCountries = {
   render: renderDemo(demos.excludeCountries),
 };
 
-export const Demo_emojiFlag = {
-  name: '⭐ Demo: emojiFlag',
-  render: renderDemo(demos.emojiFlag),
+export const Demo_customFlags = {
+  name: '⭐ Demo: customFlags',
+  render: renderDemo(demos.customFlags),
 };
 
 export const Demo_stylesApi = {
@@ -91,9 +96,4 @@ export const Demo_localization = {
 export const Demo_dropdownPosition = {
   name: '⭐ Demo: dropdownPosition',
   render: renderDemo(demos.dropdownPosition),
-};
-
-export const Demo_withinPopover = {
-  name: '⭐ Demo: withinPopover',
-  render: renderDemo(demos.withinPopover),
 };

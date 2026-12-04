@@ -1,0 +1,86 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridPinning);
+
+## Column pinning
+
+Pass `columnPinning` to `useDataGrid` with `start` and `end` arrays of column ids to keep
+columns visible while scrolling horizontally. Utility columns (selection, expand, row numbers,
+reorder) are always pinned first and cannot be unpinned:
+
+<Demo data={DataGridDemos.columnPinning} />
+
+## Pin multiple columns
+
+Several columns can be pinned to each edge:
+
+<Demo data={DataGridDemos.columnPinningMultiple} />
+
+## Interactive column pinning
+
+Control `columnPinning` with `onColumnPinningChange`. Enable `withColumnMenu` to let users pin and unpin columns from the header:
+
+<Demo data={DataGridDemos.columnPinningInteractive} />
+
+## Row pinning
+
+Pass `rowPinning` to `useDataGrid` with `top` and `bottom` arrays of row ids to keep rows
+visible while scrolling vertically. `getRowId` is required:
+
+<Demo data={DataGridDemos.rowPinning} />
+
+## Interactive row pinning
+
+Call `row.pin('top')`, `row.pin('bottom')` or `row.pin(false)` from a custom cell to let users
+pin and unpin rows:
+
+<Demo data={DataGridDemos.rowPinningInteractive} />
+
+## Combined row and column pinning
+
+Row pinning and column pinning can be used together:
+
+<Demo data={DataGridDemos.rowColumnPinning} />
+
+## Pinning with header groups
+
+Column pinning works with grouped headers. A group header is pinned when all of its columns
+are pinned to the same side:
+
+<Demo data={DataGridDemos.pinningWithGroups} />
+
+## Sticky header
+
+Set `stickyHeader` to keep the header visible as you scroll. Set `stickyHeaderOffset` when the header needs space above it.
+Top-pinned rows stay just below the header:
+
+<Demo data={DataGridDemos.stickyHeader} />
+
+## keepPinnedRows
+
+By default, pinned rows stay visible when filters or pagination would hide them.
+Set `keepPinnedRows: false` to pin rows only when they match the filter and belong to the current page:
+
+<Demo data={DataGridDemos.keepPinnedRows} />
+
+## Per-row pinning control
+
+Pass a function to `enableRowPinning` to choose which rows can be pinned.
+Use `row.getCanPin()` to disable the pin control for other rows:
+
+<Demo data={DataGridDemos.perRowPinning} />
+
+## Controlled pinning state
+
+Pair `columnPinning` with `onColumnPinningChange` and `rowPinning` with `onRowPinningChange` to manage both in React state.
+This lets a single button clear all pins:
+
+<Demo data={DataGridDemos.controlledPinning} />
+
+## Limitations
+
+- With `virtualize`, the header is always sticky and `stickyHeaderOffset` is not applied.
+- Rows of a grid with pinned columns have an opaque `--mantine-color-body` background. If the grid is rendered on a tinted surface, override the row background with Styles API.
+- Row pinning is not supported with `virtualize`. Column pinning works with both standard and virtualized grids.

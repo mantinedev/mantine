@@ -10,10 +10,11 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
-import { Combobox, ComboboxProps, useCombobox } from '../Combobox';
+import { Combobox, ComboboxProps, ComboboxVirtualizerProps, useCombobox } from '../Combobox';
+import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import { __BaseInputProps, __InputStylesNames, InputVariant } from '../Input';
 import { InputBase } from '../InputBase';
-import { ScrollArea } from '../ScrollArea';
+import { PopoverScrollArea } from '../Popover/PopoverScrollArea/PopoverScrollArea';
 import { UnstyledButton } from '../UnstyledButton';
 import { buildRawValue } from './build-raw-value/build-raw-value';
 import { computeCursorPosition } from './compute-cursor-position/compute-cursor-position';
@@ -28,6 +29,7 @@ import { getDigits } from './get-digits/get-digits';
 import { guessCountry, matchesAreaCode } from './guess-country/guess-country';
 import { parsePhoneValue } from './parse-phone-value/parse-phone-value';
 import { ALL_COUNTRIES, PhoneInputCountryData } from './phone-data';
+import { PhoneInputGlobeIcon } from './PhoneInputGlobeIcon';
 import classes from './PhoneInput.module.css';
 
 export type PhoneInputStylesNames =
@@ -57,73 +59,79 @@ export interface PhoneInputProps
     __BaseInputProps,
     StylesApiProps<PhoneInputFactory>,
     ElementProps<'input', 'onChange' | 'size' | 'value' | 'defaultValue'> {
-  /** Controlled value — raw digits with + prefix, e.g. "+12025551234", with an optional "x1234" suffix when `withExtension` is enabled */
+  /** Controlled value — raw digits with + prefix, e.g. "+12025551234", with an optional "x1234" suffix when `withExtension` is enabled @category state */
   value?: string;
 
-  /** Uncontrolled default value */
+  /** Uncontrolled default value @category state */
   defaultValue?: string;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (rawValue: string, details: PhoneInputChangeDetails) => void;
 
-  /** Default country ISO2 code, e.g. "us" */
+  /** Default country ISO2 code, e.g. "us" @category state */
   defaultCountry?: string;
 
-  /** Countries pinned to top of dropdown with separator, ISO2 codes */
+  /** Countries pinned to top of dropdown with separator, ISO2 codes @category appearance */
   preferredCountries?: string[];
 
-  /** Only show these countries, ISO2 codes */
+  /** Only show these countries, ISO2 codes @category appearance */
   onlyCountries?: string[];
 
-  /** Hide these countries, ISO2 codes */
+  /** Hide these countries, ISO2 codes @category appearance */
   excludeCountries?: string[];
 
-  /** Called when selected country changes */
+  /** Called when selected country changes @category state */
   onCountryChange?: (country: PhoneInputCountryData) => void;
 
-  /** Selects a country by ISO2 code when multiple countries share the detected dial code; return undefined to use the default area-code and priority detection */
+  /** Selects a country by ISO2 code when multiple countries share the detected dial code; return undefined to use the default area-code and priority detection @category behavior */
   resolveCountry?: (rawValue: string, countries: PhoneInputCountryData[]) => string | undefined;
 
-  /** Enable search in country dropdown @default true */
+  /** Enable search in country dropdown @default true @category behavior */
   searchable?: boolean;
 
-  /** Show +dialCode in input @default true */
+  /** Show +dialCode in input @default true @category appearance */
   international?: boolean;
 
-  /** Allow a phone extension separated by "x", e.g. "+12025551234x1234" @default false */
+  /** Allow a phone extension separated by "x", e.g. "+12025551234x1234" @default false @category behavior */
   withExtension?: boolean;
 
-  /** Auto-detect country from typed dial code digits @default false */
+  /** Auto-detect country from typed dial code digits @default false @category behavior */
   withCountryAutoDetect?: boolean;
 
-  /** Handling of national trunk prefixes: 'auto' preserves ambiguous typed digits, 'strip' removes a typed prefix, 'preserve' disables prefix removal (the mask still applies) @default 'auto' */
+  /** Handling of national trunk prefixes: 'auto' preserves ambiguous typed digits, 'strip' removes a typed prefix, 'preserve' disables prefix removal (the mask still applies) @default 'auto' @category behavior */
   nationalPrefixBehavior?: 'auto' | 'strip' | 'preserve';
 
-  /** Custom flag renderer for country selector button and dropdown options, receives null when no country is selected */
+  /** Custom flag renderer for country selector button and dropdown options, receives null when no country is selected @category appearance */
   renderFlag?: (country: PhoneInputCountryData | null) => React.ReactNode;
 
-  /** Custom renderer for country dropdown options */
+  /** Custom renderer for country dropdown options @category appearance */
   renderCountryOption?: (country: PhoneInputCountryData) => React.ReactNode;
 
-  /** Maximum dropdown height in px @default 250 */
+  /** Maximum dropdown height in px @default 250 @category appearance */
   maxDropdownHeight?: number | string;
 
-  /** Controlled dropdown opened state */
+  /** Component that renders visible countries and manages scrolling in place of the dropdown ScrollArea @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+
+  /** Controlled dropdown opened state @category state */
   dropdownOpened?: boolean;
 
   /** Props passed down to the underlying Combobox component */
   comboboxProps?: ComboboxProps;
 
-  /** Called when dropdown opens */
+  /** Called when dropdown opens @category state */
   onDropdownOpen?: () => void;
 
-  /** Called when dropdown closes */
+  /** Called when dropdown closes @category state */
   onDropdownClose?: () => void;
 
-  /** Display chevron in the country button @default false */
+  /** `behavior` passed down to `element.scrollIntoView` when options are scrolled into view with keyboard navigation @default 'instant' @category behavior */
+  scrollBehavior?: ScrollBehavior;
+
+  /** Display chevron in the country button @default false @category appearance */
   withChevron?: boolean;
 
-  /** Message displayed when no countries match the search query */
+  /** Message displayed when no countries match the search query @category appearance */
   nothingFoundMessage?: React.ReactNode;
 
   /** Placeholder of the search input in the dropdown @default 'Search countries' */
@@ -190,10 +198,12 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     error,
     attributes,
     maxDropdownHeight,
+    virtualizer,
     dropdownOpened,
     comboboxProps,
     onDropdownOpen,
     onDropdownClose,
+    scrollBehavior,
     withChevron,
     nothingFoundMessage,
     searchPlaceholder,
@@ -280,11 +290,11 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   const [search, setSearch] = useState('');
   const [activeOptionId, setActiveOptionId] = useState<string | null>(null);
 
-  const [_value, setValue] = useUncontrolled({
+  const [_value, setValue, controlled] = useUncontrolled({
     value,
     defaultValue,
     finalValue: initialCountry && international ? `+${initialCountry.dialCode}` : '',
-    onChange: () => {},
+    onChange,
   });
   const { phoneNumber: phoneValue, extension } = parsePhoneValue(_value, withExtension);
 
@@ -295,13 +305,14 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     return phoneExtension === undefined ? formatted : `${formatted.trimEnd()} x${phoneExtension}`;
   };
 
-  const combobox = useCombobox({
+  const store = useCombobox({
     opened: dropdownOpened,
+    scrollBehavior,
     onDropdownOpen: () => {
       if (searchable) {
-        combobox.focusSearchInput();
+        store.focusSearchInput();
       } else {
-        combobox.focusTarget();
+        store.focusTarget();
       }
       onDropdownOpen?.();
     },
@@ -324,26 +335,35 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       resolvedByCallback ||
       countryResolvedByCallbackRef.current);
 
+  const controlledValue = controlled ? _value : undefined;
+
   useEffect(() => {
-    if (value !== undefined && value !== lastEmittedValueRef.current) {
+    if (controlledValue !== undefined && controlledValue !== lastEmittedValueRef.current) {
       userEnteredDialCodeRef.current = false;
       nationalPrefixConsumedRef.current = false;
       nationalPrefixAmbiguousRef.current = false;
     }
 
     const isOwnEcho =
-      value !== undefined &&
-      value === lastEmittedValueRef.current &&
+      controlledValue !== undefined &&
+      controlledValue === lastEmittedValueRef.current &&
       (countryLockedRef.current ||
         resolveCountry === lastEmittedResolverRef.current ||
-        detectCountry(value).country?.iso2 === lastEmittedDetectedCountryRef.current);
+        detectCountry(controlledValue).country?.iso2 === lastEmittedDetectedCountryRef.current);
     const { country: detected, resolvedByCallback } =
-      value && !isOwnEcho
-        ? detectCountry(value)
+      controlledValue && !isOwnEcho
+        ? detectCountry(controlledValue)
         : { country: undefined, resolvedByCallback: false };
 
     if (detected) {
-      if (isDetectedCountryDifferent(detected, selectedCountry, value ?? '', resolvedByCallback)) {
+      if (
+        isDetectedCountryDifferent(
+          detected,
+          selectedCountry,
+          controlledValue ?? '',
+          resolvedByCallback
+        )
+      ) {
         countryResolvedByCallbackRef.current = resolvedByCallback;
         setSelectedCountry(detected);
         onCountryChange?.(detected);
@@ -361,11 +381,11 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
         onCountryChange?.(fallback);
       }
     }
-  }, [value, filteredCountries, detectCountry]);
+  }, [controlledValue, filteredCountries, detectCountry]);
 
   useEffect(() => {
-    if (combobox.dropdownOpened) {
-      combobox.selectFirstOption();
+    if (store.dropdownOpened) {
+      store.selectFirstOption();
     }
   }, [search]);
 
@@ -399,8 +419,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     lastEmittedValueRef.current = rawValue;
     lastEmittedResolverRef.current = resolveCountry;
     lastEmittedDetectedCountryRef.current = detectCountry(rawValue).country?.iso2;
-    setValue(rawValue);
-    onChange?.(
+    setValue(
       rawValue,
       withExtension
         ? { ...details, extension: parsePhoneValue(rawValue, true).extension ?? '' }
@@ -617,21 +636,21 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       }
     }
 
-    if (!combobox.dropdownOpened) {
+    if (!store.dropdownOpened) {
       return;
     }
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setActiveOptionId(combobox.selectNextOption());
+      setActiveOptionId(store.selectNextOption());
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setActiveOptionId(combobox.selectPreviousOption());
-    } else if (event.key === 'Enter' && combobox.getSelectedOptionIndex() !== -1) {
+      setActiveOptionId(store.selectPreviousOption());
+    } else if (event.key === 'Enter' && store.getSelectedOptionIndex() !== -1) {
       event.preventDefault();
-      combobox.clickSelectedOption();
+      store.clickSelectedOption();
     } else if (event.key === 'Escape') {
-      combobox.closeDropdown('keyboard');
+      store.closeDropdown('keyboard');
     }
   };
 
@@ -661,7 +680,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
 
     const clamped = clampToMask(newRaw, country);
     handleValueChange(extension === undefined ? clamped : `${clamped}x${extension}`, country);
-    combobox.closeDropdown();
+    store.closeDropdown();
     focusInputAfterDialCode(country, clamped);
   };
 
@@ -693,15 +712,38 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     ? (getCountryLabel?.(selectedCountry) ?? selectedCountry.name)
     : selectCountryLabel;
 
+  const countryRows = searchedPreferred.length
+    ? [...searchedPreferred, null, ...searchedCountries]
+    : searchedCountries;
+  const renderCountryRow = (index: number, virtualProps?: VirtualRowProps) => {
+    const country = countryRows[index];
+    return country ? (
+      <Combobox.Option {...virtualProps} key={country.iso2} value={country.iso2}>
+        <CountryOptionContent
+          country={country}
+          renderFlag={renderFlag}
+          renderCountryOption={renderCountryOption}
+          getStyles={getStyles}
+        />
+      </Combobox.Option>
+    ) : (
+      <div key="divider" {...getStyles('divider')} />
+    );
+  };
+
   const countryButtonContent = renderFlag ? (
     <span {...getStyles('countryButtonFlag')}>{renderFlag(selectedCountry)}</span>
   ) : selectedCountry ? (
     <span {...getStyles('countryButtonCode')}>{selectedCountry.iso2.toUpperCase()}</span>
-  ) : null;
+  ) : (
+    <span {...getStyles('countryButtonFlag')}>
+      <PhoneInputGlobeIcon />
+    </span>
+  );
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       __staticSelector="PhoneInput"
       classNames={resolvedClassNames}
       styles={resolvedStyles}
@@ -716,6 +758,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
           targetType="input"
           withKeyboardNavigation={false}
           withAriaAttributes={false}
+          withExpandedAttribute={false}
           {...others}
         >
           <InputBase
@@ -724,23 +767,19 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
             inputMode={withExtension ? 'text' : undefined}
             __staticSelector="PhoneInput"
             autoComplete={autoComplete ?? 'off'}
-            aria-controls={combobox.dropdownOpened && combobox.listId ? combobox.listId : undefined}
-            aria-activedescendant={
-              combobox.dropdownOpened ? activeOptionId || undefined : undefined
-            }
-            data-expanded={combobox.dropdownOpened || undefined}
-            data-mantine-stop-propagation={combobox.dropdownOpened || undefined}
+            aria-controls={store.dropdownOpened ? (store.getListId() ?? undefined) : undefined}
+            aria-activedescendant={store.dropdownOpened ? activeOptionId || undefined : undefined}
+            data-expanded={store.dropdownOpened || undefined}
+            data-mantine-stop-propagation={store.dropdownOpened || undefined}
             leftSection={
               <UnstyledButton
                 type="button"
                 disabled={disabled || readOnly}
-                onClick={() => combobox.toggleDropdown()}
+                onClick={() => store.toggleDropdown()}
                 aria-label={countryButtonLabel}
                 aria-haspopup="listbox"
-                aria-expanded={combobox.dropdownOpened}
-                aria-controls={
-                  combobox.dropdownOpened && combobox.listId ? combobox.listId : undefined
-                }
+                aria-expanded={store.dropdownOpened}
+                aria-controls={store.dropdownOpened ? (store.getListId() ?? undefined) : undefined}
                 {...getStyles('countryButton', { focusable: true })}
               >
                 {countryButtonContent}
@@ -770,7 +809,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
             value={search}
             onChange={(event) => {
               setSearch(event.currentTarget.value);
-              combobox.resetSelectedOption();
+              store.resetSelectedOption();
             }}
             placeholder={searchPlaceholder}
             autoComplete="search-countries"
@@ -778,38 +817,22 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
         )}
 
         <Combobox.Options>
-          <ScrollArea.Autosize mah={maxDropdownHeight} type="scroll">
-            {searchedPreferred.length > 0 && (
-              <>
-                {searchedPreferred.map((country) => (
-                  <Combobox.Option key={`preferred-${country.iso2}`} value={country.iso2}>
-                    <CountryOptionContent
-                      country={country}
-                      renderFlag={renderFlag}
-                      renderCountryOption={renderCountryOption}
-                      getStyles={getStyles}
-                    />
-                  </Combobox.Option>
-                ))}
-                <div {...getStyles('divider')} />
-              </>
-            )}
-
-            {searchedCountries.map((country) => (
-              <Combobox.Option key={country.iso2} value={country.iso2}>
-                <CountryOptionContent
-                  country={country}
-                  renderFlag={renderFlag}
-                  renderCountryOption={renderCountryOption}
-                  getStyles={getStyles}
-                />
-              </Combobox.Option>
-            ))}
-
-            {searchedCountries.length === 0 &&
-              searchedPreferred.length === 0 &&
-              nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
-          </ScrollArea.Autosize>
+          {virtualizer ? (
+            <VirtualDropdown
+              rows={countryRows.map((country) =>
+                country ? { value: country.iso2, label: country.name } : { group: null }
+              )}
+              virtualizer={virtualizer}
+              renderRow={renderCountryRow}
+            />
+          ) : (
+            <PopoverScrollArea mah={maxDropdownHeight}>
+              {countryRows.map((_, index) => renderCountryRow(index))}
+            </PopoverScrollArea>
+          )}
+          {countryRows.length === 0 && nothingFoundMessage && (
+            <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
+          )}
         </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>

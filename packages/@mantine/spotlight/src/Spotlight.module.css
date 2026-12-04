@@ -31,14 +31,7 @@
   max-height: calc(100vh - 15rem);
   margin-inline-end: calc(var(--spotlight-actions-list-padding) * -1);
   width: 100%;
-
-  @mixin where-light {
-    border-color: var(--mantine-color-gray-2);
-  }
-
-  @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-  }
+  border-color: var(--mantine-color-border);
 }
 
 .action {
@@ -53,13 +46,7 @@
 
   &:where(:not([data-selected])) {
     @mixin hover {
-      @mixin where-light {
-        background-color: var(--mantine-color-gray-0);
-      }
-
-      @mixin where-dark {
-        background-color: var(--mantine-color-dark-6);
-      }
+      background-color: var(--mantine-color-hover);
     }
   }
 
@@ -117,20 +104,17 @@
 .footer {
   padding: var(--mantine-spacing-xs) calc(var(--mantine-spacing-md) + rem(4px));
   border-top: 1px solid;
-
-  @mixin where-light {
-    border-color: var(--mantine-color-gray-2);
-  }
-
-  @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-  }
+  border-color: var(--mantine-color-border);
 }
 
 .actionsGroup {
   display: flex;
   flex-direction: column;
   margin-top: var(--mantine-spacing-md);
+
+  &:where(:first-child) {
+    margin-top: 5px;
+  }
 
   &::before {
     content: var(--spotlight-label);

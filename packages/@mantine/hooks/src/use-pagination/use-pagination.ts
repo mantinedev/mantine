@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useUncontrolled } from '../use-uncontrolled/use-uncontrolled';
+import { useCallbackRef, useLatestRef } from '../utils';
 
 function range(start: number, end: number) {
   const length = end - start + 1;
@@ -7,6 +8,55 @@ function range(start: number, end: number) {
 }
 
 export const DOTS = 'dots';
+
+interface PaginationRangeOptions {
+  siblings: number;
+  boundaries: number;
+  startValue: number;
+  endValue: number;
+}
+
+function getPaginationRange(
+  activePage: number,
+  { siblings, boundaries, startValue, endValue }: PaginationRangeOptions
+): (number | 'dots')[] {
+  const totalPageNumbers = siblings * 2 + 3 + boundaries * 2;
+  if (totalPageNumbers >= endValue - startValue + 1) {
+    return range(startValue, endValue);
+  }
+
+  const leftSiblingIndex = Math.max(activePage - siblings, startValue + boundaries - 1);
+  const rightSiblingIndex = Math.min(activePage + siblings, endValue - boundaries);
+
+  const shouldShowLeftDots = leftSiblingIndex > startValue + boundaries + 1;
+  const shouldShowRightDots = rightSiblingIndex < endValue - (boundaries + 1);
+
+  if (!shouldShowLeftDots && shouldShowRightDots) {
+    const leftItemCount = siblings * 2 + boundaries + 2;
+    return [
+      ...range(startValue, startValue + leftItemCount - 1),
+      DOTS,
+      ...range(endValue - (boundaries - 1), endValue),
+    ];
+  }
+
+  if (shouldShowLeftDots && !shouldShowRightDots) {
+    const rightItemCount = boundaries + 1 + 2 * siblings;
+    return [
+      ...range(startValue, startValue + boundaries - 1),
+      DOTS,
+      ...range(endValue - rightItemCount, endValue),
+    ];
+  }
+
+  return [
+    ...range(startValue, startValue + boundaries - 1),
+    DOTS,
+    ...range(leftSiblingIndex, rightSiblingIndex),
+    DOTS,
+    ...range(endValue - boundaries + 1, endValue),
+  ];
+}
 
 export interface UsePaginationOptions {
   /** Page selected on initial render, defaults to 1 or startValue if provided */
@@ -38,6 +88,18 @@ export interface UsePaginationReturnValue {
   /** Active page number */
   active: number;
 
+  /** Total amount of pages, same value as the `total` option */
+  total: number;
+
+  /** Number of the first page, normalized `startValue` option */
+  startValue: number;
+
+  /** Function to get active page number */
+  getActive: () => number;
+
+  /** Function to get array of page numbers and dots */
+  getRange: () => (number | 'dots')[];
+
   /** Function to set active page */
   setPage: (page: number) => void;
 
@@ -65,7 +127,6 @@ export function usePagination({
 }: UsePaginationOptions): UsePaginationReturnValue {
   const _startValue = Math.max(Math.trunc(startValue), 1);
   const _endValue = Math.max(Math.trunc(total), _startValue);
-  const _total = _endValue - _startValue + 1;
   const _initialPage = initialPage ?? _startValue;
 
   const [activePage, setActivePage] = useUncontrolled({
@@ -75,72 +136,56 @@ export function usePagination({
     finalValue: _initialPage,
   });
 
-  const setPage = useCallback(
-    (pageNumber: number) => {
-      if (pageNumber < _startValue) {
-        setActivePage(_startValue);
-      } else if (pageNumber > _endValue) {
-        setActivePage(_endValue);
-      } else {
-        setActivePage(pageNumber);
-      }
-    },
-    [_startValue, _endValue, setActivePage]
+  const activeRef = useLatestRef(activePage);
+
+  const setPage = useCallbackRef((pageNumber: number) => {
+    const nextPage = Math.min(Math.max(pageNumber, _startValue), _endValue);
+
+    if (page === undefined) {
+      activeRef.current = nextPage;
+    }
+
+    setActivePage(nextPage);
+  });
+
+  const next = useCallbackRef(() => setPage(activeRef.current + 1));
+  const previous = useCallbackRef(() => setPage(activeRef.current - 1));
+  const first = useCallbackRef(() => setPage(_startValue));
+  const last = useCallbackRef(() => setPage(_endValue));
+
+  const rangeOptions = { siblings, boundaries, startValue: _startValue, endValue: _endValue };
+  const paginationRange = useMemo(
+    () => getPaginationRange(activePage, rangeOptions),
+    [siblings, activePage, _startValue, _endValue, boundaries]
   );
 
-  const next = useCallback(() => setPage(activePage + 1), [activePage, setPage]);
-  const previous = useCallback(() => setPage(activePage - 1), [activePage, setPage]);
-  const first = useCallback(() => setPage(_startValue), [setPage, _startValue]);
-  const last = useCallback(() => setPage(_endValue), [_endValue, setPage]);
+  const latest = useLatestRef({ range: paginationRange, active: activePage, rangeOptions });
 
-  const paginationRange = useMemo((): (number | 'dots')[] => {
-    const totalPageNumbers = siblings * 2 + 3 + boundaries * 2;
-    if (totalPageNumbers >= _total) {
-      return range(_startValue, _endValue);
-    }
+  const getActive = useCallback(() => activeRef.current, []);
+  const getRange = useCallback(
+    () =>
+      activeRef.current === latest.current.active
+        ? latest.current.range
+        : getPaginationRange(activeRef.current, latest.current.rangeOptions),
+    []
+  );
 
-    const leftSiblingIndex = Math.max(activePage - siblings, _startValue + boundaries - 1);
-    const rightSiblingIndex = Math.min(activePage + siblings, _endValue - boundaries);
-
-    const shouldShowLeftDots = leftSiblingIndex > _startValue + boundaries + 1;
-    const shouldShowRightDots = rightSiblingIndex < _endValue - (boundaries + 1);
-
-    if (!shouldShowLeftDots && shouldShowRightDots) {
-      const leftItemCount = siblings * 2 + boundaries + 2;
-      return [
-        ...range(_startValue, _startValue + leftItemCount - 1),
-        DOTS,
-        ...range(_endValue - (boundaries - 1), _endValue),
-      ];
-    }
-
-    if (shouldShowLeftDots && !shouldShowRightDots) {
-      const rightItemCount = boundaries + 1 + 2 * siblings;
-      return [
-        ...range(_startValue, _startValue + boundaries - 1),
-        DOTS,
-        ...range(_endValue - rightItemCount, _endValue),
-      ];
-    }
-
-    return [
-      ...range(_startValue, _startValue + boundaries - 1),
-      DOTS,
-      ...range(leftSiblingIndex, rightSiblingIndex),
-      DOTS,
-      ...range(_endValue - boundaries + 1, _endValue),
-    ];
-  }, [_total, siblings, activePage, _startValue, _endValue, boundaries]);
-
-  return {
-    range: paginationRange,
-    active: activePage,
-    setPage,
-    next,
-    previous,
-    first,
-    last,
-  };
+  return useMemo(
+    () => ({
+      range: paginationRange,
+      active: activePage,
+      total,
+      startValue: _startValue,
+      getActive,
+      getRange,
+      setPage,
+      next,
+      previous,
+      first,
+      last,
+    }),
+    [paginationRange, activePage, total, _startValue]
+  );
 }
 
 export namespace usePagination {

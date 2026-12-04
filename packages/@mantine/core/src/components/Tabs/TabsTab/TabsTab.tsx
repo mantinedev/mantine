@@ -4,6 +4,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   useDirection,
@@ -43,6 +44,10 @@ export type TabsTabFactory = Factory<{
   stylesNames: TabsTabStylesNames;
   compound: true;
 }>;
+
+function hasContent(value: React.ReactNode) {
+  return value === 0 || Boolean(value);
+}
 
 export const TabsTab = factory<TabsTabFactory>((_props) => {
   const props = useProps('TabsTab', null, _props);
@@ -98,7 +103,12 @@ export const TabsTab = factory<TabsTabFactory>((_props) => {
       tabIndex={tabIndex !== undefined ? tabIndex : active || ctx.value === null ? 0 : -1}
       aria-controls={ctx.mountedPanels.current.has(value) ? ctx.getPanelId(value) : undefined}
       onClick={activateTab}
-      __vars={{ '--tabs-color': color ? getThemeColor(color, theme) : undefined }}
+      __vars={{
+        '--tabs-color': color ? getThemeColor(color, theme) : undefined,
+        '--tabs-contrast-color': color
+          ? getContrastColor({ color, theme, autoContrast: ctx.autoContrast })
+          : undefined,
+      }}
       onKeyDown={createScopedKeydownHandler({
         siblingSelector: '[role="tab"]',
         parentSelector: '[role="tablist"]',
@@ -110,13 +120,15 @@ export const TabsTab = factory<TabsTabFactory>((_props) => {
       })}
       {...others}
     >
-      {leftSection && (
+      {hasContent(leftSection) && (
         <span {...ctx.getStyles('tabSection', stylesApiProps)} data-position="left">
           {leftSection}
         </span>
       )}
-      {children && <span {...ctx.getStyles('tabLabel', stylesApiProps)}>{children}</span>}
-      {rightSection && (
+      {hasContent(children) && (
+        <span {...ctx.getStyles('tabLabel', stylesApiProps)}>{children}</span>
+      )}
+      {hasContent(rightSection) && (
         <span {...ctx.getStyles('tabSection', stylesApiProps)} data-position="right">
           {rightSection}
         </span>

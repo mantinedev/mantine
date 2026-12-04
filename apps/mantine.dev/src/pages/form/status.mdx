@@ -6,10 +6,13 @@ export default Layout(MDX_DATA.formStatus);
 
 ## Touched and dirty state
 
-`form.isTouched` and `form.isDirty` fields provide information about the current field status:
+`form.isTouched` and `form.isDirty` functions provide information about the current field status:
 
 - A field is considered to be `touched` when the user focused it or its value was changed programmatically with the `form.setFieldValue` handler
 - A field is considered to be `dirty` when its value was changed and the new value is different from the field value specified in `initialValues` (compared with [fast-deep-equal](https://www.npmjs.com/package/fast-deep-equal))
+
+Submitting and validating states are described on the [Form submission](/form/submission/#submitting-state)
+and [Form validation](/form/validation/#validating-state) pages.
 
 <Demo data={FormDemos.status} />
 
@@ -19,7 +22,6 @@ export default Layout(MDX_DATA.formStatus);
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { a: 1, nested: { field: '' } },
 });
 
@@ -32,6 +34,44 @@ form.isDirty('nested.field'); // -> nested fields are also supported
 // then the functions will return the form state instead
 form.isTouched(); // -> was any field in the form focused or changed?
 form.isDirty(); // -> was any field in the form modified?
+
+// Touched and dirty state of all fields as objects
+form.getTouched(); // -> { a: true }
+form.getDirty(); // -> { a: true }
+```
+
+## useDirty and useTouched hooks
+
+`form.isDirty` and `form.isTouched` return the current state when called but do not subscribe
+the component to changes. In [uncontrolled mode](/form/uncontrolled), the form component does not
+rerender when a field becomes dirty or touched, so a value read during render is not updated.
+Use `form.useDirty` and `form.useTouched` hooks to rerender the component when the state changes,
+for example to disable the submit button until the user changes something:
+
+```tsx
+import { Button, TextInput } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    initialValues: { name: '' },
+  });
+
+  // Rerenders the component when the form becomes dirty or clean
+  const dirty = form.useDirty();
+
+  // Both hooks accept a field path
+  const nameTouched = form.useTouched('name');
+
+  return (
+    <form onSubmit={form.onSubmit(console.log)}>
+      <TextInput label="Name" {...form.getInputProps('name')} />
+      <Button type="submit" disabled={!dirty}>
+        Save
+      </Button>
+    </form>
+  );
+}
 ```
 
 ## touchTrigger option
@@ -48,7 +88,6 @@ Example of using `focus` trigger:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { a: 1 },
   touchTrigger: 'focus',
 });
@@ -71,11 +110,28 @@ Both properties support [the same field path format as errors](/form/errors/):
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { a: 1, nested: { field: '' } },
   initialTouched: { a: true, 'nested.field': true },
   initialDirty: { a: true, 'nested.field': true },
 });
+```
+
+## setTouched and setDirty
+
+`form.setTouched` and `form.setDirty` set the state of several fields at once:
+
+```tsx
+import { useForm } from '@mantine/form';
+
+const form = useForm({
+  initialValues: { a: 1, nested: { field: '' } },
+});
+
+form.setTouched({ a: true, 'nested.field': false });
+form.setDirty({ a: true });
+
+form.isTouched('a'); // -> true
+form.isDirty('a'); // -> true
 ```
 
 ## resetTouched and resetDirty
@@ -87,7 +143,6 @@ Note that `form.reset` will also reset the `touched` and `dirty` state:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { a: 1 },
   initialTouched: { a: true },
   initialDirty: { a: true },
@@ -109,7 +164,6 @@ To reset the values that are used for the dirty check, call `form.resetDirty` wi
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { a: 1 },
 });
 
@@ -121,57 +175,4 @@ form.isDirty(); // -> false
 
 form.setValues({ a: 3 });
 form.isDirty(); // -> true
-```
-
-## Submitting state
-
-The `form.submitting` field will be set to `true` if the function passed to
-`form.onSubmit` returns a promise. After the promise is resolved or rejected,
-`form.submitting` will be set to `false`:
-
-<Demo data={FormDemos.submitting} />
-
-You can also manually set `form.submitting` to `true` or `false`:
-
-```tsx
-import { useForm } from '@mantine/form';
-
-const form = useForm({ mode: 'uncontrolled' });
-form.submitting; // -> false
-
-form.setSubmitting(true);
-form.submitting; // -> true
-
-form.setSubmitting(false);
-form.submitting; // -> false
-```
-
-## Validating state
-
-The `form.validating` property is `true` while any async validation is in
-progress. This applies to `form.validate()`, `form.validateField()`,
-`form.isValid()`, and the validation triggered by `form.onSubmit`.
-
-`form.isValidating(path)` returns `true` if a specific field is currently being
-validated. When `form.validate()` or `form.onSubmit` runs all rules, every field
-with a rule is considered validating. When `form.validateField(path)` is called,
-only the targeted field is considered validating.
-
-```tsx
-import { useForm } from '@mantine/form';
-
-const form = useForm({
-  mode: 'uncontrolled',
-  initialValues: { username: '' },
-  validate: {
-    username: async (value) => {
-      // simulate an API call
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      return value === 'admin' ? 'Username is taken' : null;
-    },
-  },
-});
-
-form.validating; // -> false while idle, true during validation
-form.isValidating('username'); // -> true while `username` rule is running
 ```

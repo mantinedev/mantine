@@ -8,6 +8,11 @@ export const Demo_rightSection = {
   render: renderDemo(demos.rightSection),
 };
 
+export const Demo_controlsPosition = {
+  name: '⭐ Demo: controlsPosition',
+  render: renderDemo(demos.controlsPosition),
+};
+
 export const Demo_handlers = {
   name: '⭐ Demo: handlers',
   render: renderDemo(demos.handlers),
@@ -56,6 +61,11 @@ export const Demo_minMax = {
 export const Demo_keyboardStepping = {
   name: '⭐ Demo: keyboardStepping',
   render: renderDemo(demos.keyboardStepping),
+};
+
+export const Demo_selectAllOnFocus = {
+  name: '⭐ Demo: selectAllOnFocus',
+  render: renderDemo(demos.selectAllOnFocus),
 };
 
 export const Demo_strictClamp = {

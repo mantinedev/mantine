@@ -1,0 +1,20 @@
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+
+.icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

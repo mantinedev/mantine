@@ -1,0 +1,16 @@
+.main {
+  min-width: 0;
+}
+
+.lessonContent {
+  display: flex;
+  flex-direction: column;
+}
+
+.lessonBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}

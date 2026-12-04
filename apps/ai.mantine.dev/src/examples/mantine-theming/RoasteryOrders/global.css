@@ -1,0 +1,11 @@
+@media screen {
+  [data-print-labels] {
+    display: none;
+  }
+}
+
+@media print {
+  body > *:not([data-print-labels]) {
+    display: none !important;
+  }
+}

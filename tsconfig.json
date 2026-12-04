@@ -33,8 +33,10 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "noEmit": true,
     "noEmitOnError": true,
     "allowJs": true,
+    "allowImportingTsExtensions": true,
     "strict": true,
     "paths": {
       "@mantine/*": ["./packages/@mantine/*/src"],

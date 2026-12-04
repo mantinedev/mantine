@@ -25,34 +25,6 @@ function Demo() {
 }
 ```
 
-## Uncontrolled
-
-`Radio` can be used with uncontrolled forms the same way as a native `input[type="radio"]`.
-Set the `name` and `value` attributes to include radio value in `FormData` object on form submission.
-To control the initial checked state in uncontrolled forms, use `defaultChecked` prop.
-
-Example usage of uncontrolled `Radio` with `FormData`:
-
-```tsx
-import { Radio } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Radio value:', formData.get('option'));
-      }}
-    >
-      <Radio name="option" value="option1" label="Option 1" />
-      <Radio name="option" value="option2" label="Option 2" defaultChecked />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Read only
 
 Set `readOnly` prop to prevent the radio from being changed by the user. The radio
@@ -100,20 +72,20 @@ function Demo() {
 
 ## Pointer cursor
 
-By default, the radio input and label have `cursor: default` (same as native `input[type="radio"]`).
-To change the cursor to pointer, set `cursorType` on the [theme](/theming/theme-object/):
+By default, the radio input and label have `cursor: pointer`.
+To use the default cursor instead, set `cursorType` on the [theme](/theming/theme-object/):
 
 ```tsx
 import { createTheme, MantineProvider, Radio } from '@mantine/core';
 
 const theme = createTheme({
-  cursorType: 'pointer',
+  cursorType: 'default',
 });
 
 function Demo() {
   return (
     <MantineProvider theme={theme}>
-      <Radio label="Pointer cursor" />
+      <Radio label="Default cursor" />
     </MantineProvider>
   );
 }
@@ -193,6 +165,60 @@ You can use `Radio.Card` with `Radio.Group` the same way as the `Radio` componen
 <Demo data={RadioDemos.cardGroup} />
 
 <GetElementRef component="Radio" refType="input" />
+
+## Uncontrolled
+
+`Radio` can be used with uncontrolled forms the same way as a native `input[type="radio"]`.
+Set the `name` and `value` attributes to include radio value in `FormData` object on form submission.
+To control the initial checked state in uncontrolled forms, use `defaultChecked` prop.
+
+Example usage of uncontrolled `Radio` with `FormData`:
+
+```tsx
+import { Radio } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Radio value:', formData.get('option'));
+      }}
+    >
+      <Radio name="option" value="option1" label="Option 1" />
+      <Radio name="option" value="option2" label="Option 2" defaultChecked />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
+## Radio.Group with uncontrolled forms
+
+Set `name` on `Radio.Group` and `value` on each `Radio`. The checked radio supplies the submitted value:
+
+```tsx
+import { Radio } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('delivery'));
+      }}
+    >
+      <Radio.Group name="delivery" label="Delivery" defaultValue="standard">
+        <Radio value="standard" label="Standard" />
+        <Radio value="express" label="Express" />
+      </Radio.Group>
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <StylesApiSelectors component="Radio" />
 

@@ -1,42 +1,39 @@
-import dayjs from 'dayjs';
-import { useRef } from 'react';
 import {
-  Box,
   BoxProps,
   createVarsResolver,
   ElementProps,
-  factory,
   Factory,
+  genericFactory,
   getFontSize,
-  MantineComponentStaticProperties,
   MantineSize,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
-import { useMergedRef, useUncontrolled } from '@mantine/hooks';
-import { useDatesState, useFocusAfterLevelChange, useUncontrolledDates } from '../../hooks';
-import { DatePickerType, DateStringValue, PickerBaseProps } from '../../types';
-import { getDefaultClampedDate, toDateString } from '../../utils';
-import { DecadeLevelBaseSettings } from '../DecadeLevel';
-import { DecadeLevelGroup, DecadeLevelGroupStylesNames } from '../DecadeLevelGroup';
-import { PresetsList } from '../PresetsList';
-import { QuarterLevelBaseSettings } from '../QuarterLevel';
-import { QuarterLevelGroup, QuarterLevelGroupStylesNames } from '../QuarterLevelGroup';
+import { DatePickerType, DateStringValue, PickerBaseProps, PickerPreset } from '../../types';
+import { DecadeLevelBaseSettings, QuarterLevelBaseSettings } from '../Calendar';
+import { Calendar } from '../Calendar/Calendar';
+import { CalendarOptionsProvider } from '../Calendar/Calendar.context';
+import { clampLevel } from '../Calendar/clamp-level/clamp-level';
+import {
+  QuartersListStylesNames,
+  YearsListStylesNames,
+} from '../Calendar/ControlsList/ControlsList';
+import { getPresetsClasses, Presets } from '../Calendar/Presets/Presets';
+import {
+  useCalendar,
+  CalendarController,
+  CalendarControllerOptions,
+} from '../Calendar/use-calendar/use-calendar';
+import { usePickerSelection } from '../Calendar/use-picker-selection/use-picker-selection';
+import { CalendarHeaderStylesNames } from '../CalendarHeader';
 import { normalizeQuarterValue } from './normalize-quarter-value/normalize-quarter-value';
-import classes from './QuarterPicker.module.css';
 
 export type QuarterPickerLevel = 'year' | 'decade';
 
-export interface QuarterPickerPreset<Type extends DatePickerType> {
-  value: Type extends 'range'
-    ? [DateStringValue | null, DateStringValue | null]
-    : Type extends 'multiple'
-      ? DateStringValue[]
-      : DateStringValue | null;
-  label: React.ReactNode;
-}
+export type QuarterPickerPreset<Type extends DatePickerType> = PickerPreset<Type>;
 
 export interface QuarterPickerAriaLabels {
   yearLevelControl?: string;
@@ -51,8 +48,10 @@ export type QuarterPickerCssVariables = {
 };
 
 export type QuarterPickerStylesNames =
-  | DecadeLevelGroupStylesNames
-  | QuarterLevelGroupStylesNames
+  | 'levelsGroup'
+  | CalendarHeaderStylesNames
+  | YearsListStylesNames
+  | QuartersListStylesNames
   | 'presetsList'
   | 'presetButton'
   | 'quarterPickerRoot';
@@ -61,99 +60,85 @@ export interface QuarterPickerBaseProps<Type extends DatePickerType = 'default'>
   extends PickerBaseProps<Type>, DecadeLevelBaseSettings, QuarterLevelBaseSettings {
   __staticSelector?: string;
 
-  /** Prevents focus shift when buttons are clicked */
-  __preventFocus?: boolean;
-
-  /** Determines whether propagation for `Escape` key should be stopped */
-  __stopPropagation?: boolean;
-
-  /** Determines whether date should be updated when year control is clicked @default true */
-  __updateDateOnYearSelect?: boolean;
-
-  /** If defined, called with preset value, suppresses `onChange` call */
-  __onPresetSelect?: (
-    preset: DateStringValue | null | [DateStringValue | null, DateStringValue | null]
-  ) => void;
-
-  /** Initial displayed date in uncontrolled mode */
+  /** Initial displayed date in uncontrolled mode @category state */
   defaultDate?: DateStringValue | Date;
 
-  /** Displayed date in controlled mode */
+  /** Displayed date in controlled mode @category state */
   date?: DateStringValue | Date;
 
-  /** Called when date changes */
+  /** Called when date changes @category state */
   onDateChange?: (date: DateStringValue) => void;
 
-  /** Max level that user can go up to @default 'decade' */
+  /** Max level that user can go up to @default 'decade' @category behavior */
   maxLevel?: QuarterPickerLevel;
 
-  /** Initial displayed level (uncontrolled) */
+  /** Initial displayed level (uncontrolled) @category state */
   defaultLevel?: QuarterPickerLevel;
 
-  /** Current displayed level (controlled) */
+  /** Current displayed level (controlled) @category state */
   level?: QuarterPickerLevel;
 
-  /** Called when level changes */
+  /** Called when level changes @category state */
   onLevelChange?: (level: QuarterPickerLevel) => void;
 
-  /** Number of columns displayed next to each other @default 1 */
+  /** Number of columns displayed next to each other @default 1 @category appearance */
   numberOfColumns?: number;
 
-  /** Number of columns to scroll with next/prev buttons, same as `numberOfColumns` if not set explicitly */
+  /** Number of columns to scroll with next/prev buttons, same as `numberOfColumns` if not set explicitly @category behavior */
   columnsToScroll?: number;
 
-  /** `aria-label` attributes for controls on different levels */
+  /** `aria-label` attributes for controls on different levels @category accessibility */
   ariaLabels?: QuarterPickerAriaLabels;
 
-  /** Next button `aria-label` */
+  /** Next button `aria-label` @category accessibility */
   nextLabel?: string;
 
-  /** Previous button `aria-label` */
+  /** Previous button `aria-label` @category accessibility */
   previousLabel?: string;
 
-  /** Change next icon */
+  /** Change next icon @category appearance */
   nextIcon?: React.ReactNode;
 
-  /** Change previous icon */
+  /** Change previous icon @category appearance */
   previousIcon?: React.ReactNode;
 
-  /** Controls order @default ['previous', 'level', 'next'] */
+  /** Controls order @default ['previous', 'level', 'next'] @category appearance */
   headerControlsOrder?: ('previous' | 'next' | 'level')[];
 
-  /** Determines whether level select controls should be rendered as native `<select>` elements @default false */
+  /** Determines whether level select controls should be rendered as native `<select>` elements @default false @category behavior */
   withNativeLevelSelect?: boolean;
 
-  /** Year range for native level select, tuple of `[startYear, endYear]` */
+  /** Year range for native level select, tuple of `[startYear, endYear]` @category appearance */
   yearsSelectRange?: [number, number];
 
-  /** Determines whether the picker should take the full width of its container @default false */
+  /** Determines whether the picker should take the full width of its container @default false @category appearance */
   fullWidth?: boolean;
 
-  /** Component size */
+  /** Component size @category appearance */
   size?: MantineSize;
 
-  /** Predefined values to pick from */
+  /** Predefined values to pick from @category appearance */
   presets?: QuarterPickerPreset<Type>[];
 
-  /** Called when user selects year on decade level */
+  /** Called when user selects year on decade level @category behavior */
   onYearSelect?: (date: DateStringValue) => void;
 
-  /** Called when the next year button is clicked */
+  /** Called when the next year button is clicked @category behavior */
   onNextYear?: (date: DateStringValue) => void;
 
-  /** Called when the previous year button is clicked */
+  /** Called when the previous year button is clicked @category behavior */
   onPreviousYear?: (date: DateStringValue) => void;
 
-  /** Called when the next decade button is clicked */
+  /** Called when the next decade button is clicked @category behavior */
   onNextDecade?: (date: DateStringValue) => void;
 
-  /** Called when the previous decade button is clicked */
+  /** Called when the previous decade button is clicked @category behavior */
   onPreviousDecade?: (date: DateStringValue) => void;
 
-  /** Called when mouse enters year control */
+  /** Called when mouse enters year control @category behavior */
   onYearMouseEnter?: (event: React.MouseEvent<HTMLButtonElement>, date: DateStringValue) => void;
 
-  /** Called when mouse enters quarter control */
+  /** Called when mouse enters quarter control @category behavior */
   onQuarterMouseEnter?: (event: React.MouseEvent<HTMLButtonElement>, date: DateStringValue) => void;
 }
 
@@ -163,8 +148,11 @@ export interface QuarterPickerProps<Type extends DatePickerType = 'default'>
     QuarterPickerBaseProps<Type>,
     StylesApiProps<QuarterPickerFactory>,
     ElementProps<'div', 'onChange' | 'value' | 'defaultValue'> {
-  /** Called when quarter is selected */
+  /** Called when quarter is selected @category behavior */
   onQuarterSelect?: (date: DateStringValue) => void;
+
+  /** Controller returned by the `useCalendar` hook. When provided, the displayed date and level are owned by the controller and `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel` and `onLevelChange` props are ignored @category state */
+  controller?: CalendarController;
 }
 
 export type QuarterPickerFactory = Factory<{
@@ -172,6 +160,9 @@ export type QuarterPickerFactory = Factory<{
   ref: HTMLDivElement;
   stylesNames: QuarterPickerStylesNames;
   vars: QuarterPickerCssVariables;
+  signature: <Type extends DatePickerType = 'default'>(
+    props: QuarterPickerProps<Type> & { ref?: React.Ref<HTMLDivElement> }
+  ) => React.JSX.Element;
 }>;
 
 const varsResolver = createVarsResolver<QuarterPickerFactory>((_, { size }) => ({
@@ -184,27 +175,11 @@ const defaultProps = {
   type: 'default',
   maxLevel: 'decade',
   numberOfColumns: 1,
-  __updateDateOnYearSelect: true,
 } satisfies Partial<QuarterPickerProps>;
 
-function clampQuarterLevel(
-  level: QuarterPickerLevel | undefined,
-  maxLevel: QuarterPickerLevel
-): QuarterPickerLevel {
-  if (maxLevel === 'year') {
-    return 'year';
-  }
+const classes = getPresetsClasses('quarterPickerRoot');
 
-  return level || 'year';
-}
-
-type QuarterPickerComponent = (<Type extends DatePickerType = 'default'>(
-  props: QuarterPickerProps<Type> & { ref?: React.Ref<HTMLDivElement> }
-) => React.JSX.Element) & {
-  displayName?: string;
-} & MantineComponentStaticProperties<QuarterPickerFactory>;
-
-export const QuarterPicker: QuarterPickerComponent = factory<QuarterPickerFactory>((_props) => {
+export const QuarterPicker = genericFactory<QuarterPickerFactory>((_props) => {
   const props = useProps('QuarterPicker', defaultProps, _props);
   const {
     classNames,
@@ -215,10 +190,6 @@ export const QuarterPicker: QuarterPickerComponent = factory<QuarterPickerFactor
     value,
     onChange,
     __staticSelector,
-    __preventFocus,
-    __stopPropagation,
-    __updateDateOnYearSelect,
-    __onPresetSelect,
     getQuarterControlProps,
     getYearControlProps,
     allowSingleDateInRange,
@@ -264,14 +235,14 @@ export const QuarterPicker: QuarterPickerComponent = factory<QuarterPickerFactor
     onPreviousYear,
     onNextDecade,
     onPreviousDecade,
-    ref,
+    controller: controllerProp,
     ...others
   } = props;
 
   const getStyles = useStyles<QuarterPickerFactory>({
     name: __staticSelector || 'QuarterPicker',
     classes,
-    props,
+    props: props as QuarterPickerProps,
     className,
     style,
     classNames,
@@ -286,53 +257,19 @@ export const QuarterPicker: QuarterPickerComponent = factory<QuarterPickerFactor
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<QuarterPickerFactory>({
     classNames,
     styles,
-    props,
+    props: props as QuarterPickerProps,
   });
 
-  const [_level, setLevel] = useUncontrolled<QuarterPickerLevel>({
-    value: level ? clampQuarterLevel(level, maxLevel) : undefined,
-    defaultValue: defaultLevel ? clampQuarterLevel(defaultLevel, maxLevel) : undefined,
-    finalValue: 'year',
-    onChange: onLevelChange,
+  const controller = useController(useCalendar, controllerProp, {
+    date,
+    defaultDate,
+    onDateChange,
+    level: level ? clampLevel(level, 'year', maxLevel) : undefined,
+    defaultLevel: clampLevel(defaultLevel ?? 'year', 'year', maxLevel),
+    onLevelChange: onLevelChange as CalendarControllerOptions['onLevelChange'],
   });
 
-  const [_date, setDate, dateControlled] = useUncontrolledDates({
-    type: 'default',
-    value: toDateString(date),
-    defaultValue: toDateString(defaultDate),
-    onChange: onDateChange as any,
-  });
-
-  const calendarRef = useRef<HTMLDivElement>(null);
-  const mergedRef = useMergedRef(calendarRef, ref);
-  const focusAfterLevelChange = useFocusAfterLevelChange({
-    rootRef: calendarRef,
-    level: _level,
-    disabled: __preventFocus,
-  });
-
-  const changeLevel = (nextLevel: QuarterPickerLevel) => {
-    focusAfterLevelChange();
-    setLevel(nextLevel);
-  };
-
-  const fallbackDateRef = useRef<DateStringValue | null>(null);
-  if (fallbackDateRef.current === null) {
-    fallbackDateRef.current = getDefaultClampedDate({ minDate, maxDate });
-  }
-  const currentDate: DateStringValue = _date || fallbackDateRef.current;
-
-  const disableNativeLevelSelect = dateControlled && !onDateChange;
-  const _columnsToScroll = columnsToScroll || numberOfColumns || 1;
-
-  const {
-    onDateChange: onValueChange,
-    onRootMouseLeave,
-    onHoveredDateChange,
-    getControlProps,
-    _value,
-    setValue,
-  } = useDatesState({
+  const selection = usePickerSelection({
     type: type as any,
     level: 'quarter',
     allowDeselect,
@@ -343,164 +280,87 @@ export const QuarterPicker: QuarterPickerComponent = factory<QuarterPickerFactor
     onMouseLeave,
   });
 
-  const handleNextYear = () => {
-    const nextDate = dayjs(currentDate).add(_columnsToScroll, 'year').format('YYYY-MM-DD');
-    onNextYear?.(nextDate);
-    setDate(nextDate);
-  };
-
-  const handlePreviousYear = () => {
-    const nextDate = dayjs(currentDate).subtract(_columnsToScroll, 'year').format('YYYY-MM-DD');
-    onPreviousYear?.(nextDate);
-    setDate(nextDate);
-  };
-
-  const handleNextDecade = () => {
-    const nextDate = dayjs(currentDate)
-      .add(10 * _columnsToScroll, 'year')
-      .format('YYYY-MM-DD');
-    onNextDecade?.(nextDate);
-    setDate(nextDate);
-  };
-
-  const handlePreviousDecade = () => {
-    const nextDate = dayjs(currentDate)
-      .subtract(10 * _columnsToScroll, 'year')
-      .format('YYYY-MM-DD');
-    onPreviousDecade?.(nextDate);
-    setDate(nextDate);
-  };
-
-  const stylesApiProps = {
-    __staticSelector: __staticSelector || 'QuarterPicker',
-    styles: resolvedStyles,
-    classNames: resolvedClassNames,
-    unstyled,
-    size,
-    attributes,
-  };
-
-  const calendar = (
-    <Box
+  return (
+    <Presets
+      presets={presets}
+      onPresetSelect={selection.createPresetSelectHandler({
+        controller,
+        targetLevel: 'year',
+        normalize: normalizeQuarterValue as any,
+      })}
+      getStyles={getStyles}
+      rootSelector="quarterPickerRoot"
       size={size}
-      data-quarter-picker
-      data-full-width={fullWidth || undefined}
-      onMouseLeave={onRootMouseLeave}
-      {...(!presets ? { className, style, ...others } : {})}
-      ref={presets ? calendarRef : mergedRef}
+      rootProps={others}
     >
-      {_level === 'year' && (
-        <QuarterLevelGroup
-          year={currentDate}
-          numberOfColumns={numberOfColumns}
-          minDate={minDate}
-          maxDate={maxDate}
-          quartersListFormat={quartersListFormat}
-          locale={locale}
-          onNext={handleNextYear}
-          onPrevious={handlePreviousYear}
-          hasNextLevel={maxLevel !== 'year'}
-          onLevelClick={() => changeLevel('decade')}
-          levelControlAriaLabel={ariaLabels?.yearLevelControl}
-          nextLabel={ariaLabels?.nextYear ?? nextLabel}
-          nextIcon={nextIcon}
-          previousLabel={ariaLabels?.previousYear ?? previousLabel}
-          previousIcon={previousIcon}
-          yearLabelFormat={yearLabelFormat}
-          getQuarterControlProps={(quarter) => ({
-            ...getControlProps(quarter),
+      <CalendarOptionsProvider
+        value={{
+          yearBody: 'quarters',
+          quartersListFormat,
+          getQuarterControlProps: (quarter) => ({
+            ...selection.getControlProps(quarter),
             ...getQuarterControlProps?.(quarter),
-          })}
-          __onControlMouseEnter={(event, payload) => {
-            onHoveredDateChange(payload);
-            onQuarterMouseEnter?.(event, payload);
-          }}
-          __onControlClick={(_event, payload) => {
-            onValueChange(payload);
-            onQuarterSelect?.(payload);
-          }}
-          __onDateChange={setDate}
-          __disableNativeLevelSelect={disableNativeLevelSelect}
-          __preventFocus={__preventFocus}
-          __stopPropagation={__stopPropagation}
-          withCellSpacing={withCellSpacing}
+          }),
+          selection: {
+            onQuarterClick: (_event, quarter) => {
+              selection.onDateChange(quarter);
+              onQuarterSelect?.(quarter);
+            },
+            onQuarterMouseEnter: (event, quarter) => {
+              selection.onHoveredDateChange(quarter);
+              onQuarterMouseEnter?.(event, quarter);
+            },
+          },
+        }}
+      >
+        <Calendar
+          classNames={resolvedClassNames}
+          styles={resolvedStyles}
+          size={size}
+          {...(!presets ? others : {})}
+          {...(!presets ? { className, style } : {})}
+          __staticSelector={__staticSelector || 'QuarterPicker'}
+          controller={controller}
+          minLevel="year"
+          maxLevel={maxLevel}
+          enableKeyboardNavigation={false}
+          onMouseLeave={selection.onRootMouseLeave}
+          numberOfColumns={numberOfColumns}
+          columnsToScroll={columnsToScroll}
+          ariaLabels={ariaLabels}
+          nextLabel={nextLabel}
+          previousLabel={previousLabel}
+          nextIcon={nextIcon}
+          previousIcon={previousIcon}
+          headerControlsOrder={headerControlsOrder}
           withNativeLevelSelect={withNativeLevelSelect}
           yearsSelectRange={yearsSelectRange}
-          headerControlsOrder={headerControlsOrder}
           fullWidth={fullWidth}
-          {...stylesApiProps}
-        />
-      )}
-
-      {_level === 'decade' && (
-        <DecadeLevelGroup
-          decade={currentDate}
           minDate={minDate}
           maxDate={maxDate}
+          locale={locale}
+          yearLabelFormat={yearLabelFormat}
           yearsListFormat={yearsListFormat}
+          decadeLabelFormat={decadeLabelFormat}
+          withCellSpacing={withCellSpacing}
+          onNextYear={onNextYear}
+          onPreviousYear={onPreviousYear}
+          onNextDecade={onNextDecade}
+          onPreviousDecade={onPreviousDecade}
+          onYearSelect={onYearSelect}
+          onYearMouseEnter={onYearMouseEnter}
           getYearControlProps={(year) => ({
-            selected: typeof _value === 'string' ? dayjs(year).isSame(_value, 'year') : false,
+            ...selection.getSelectedYearProps(year),
             ...getYearControlProps?.(year),
           })}
-          locale={locale}
-          onNext={handleNextDecade}
-          onPrevious={handlePreviousDecade}
-          numberOfColumns={numberOfColumns}
-          nextLabel={ariaLabels?.nextDecade ?? nextLabel}
-          nextIcon={nextIcon}
-          previousLabel={ariaLabels?.previousDecade ?? previousLabel}
-          previousIcon={previousIcon}
-          decadeLabelFormat={decadeLabelFormat}
-          __onControlMouseEnter={onYearMouseEnter}
-          __onControlClick={(_event, payload) => {
-            __updateDateOnYearSelect && setDate(payload);
-            changeLevel('year');
-            onYearSelect?.(payload);
-          }}
-          __preventFocus={__preventFocus}
-          __stopPropagation={__stopPropagation}
-          withCellSpacing={withCellSpacing}
-          headerControlsOrder={headerControlsOrder}
-          fullWidth={fullWidth}
-          {...stylesApiProps}
+          attributes={attributes}
         />
-      )}
-    </Box>
+      </CalendarOptionsProvider>
+    </Presets>
   );
+});
 
-  if (!presets) {
-    return calendar;
-  }
-
-  const handlePresetSelect = (
-    val: DateStringValue | null | [DateStringValue | null, DateStringValue | null]
-  ) => {
-    const normalized = normalizeQuarterValue(val as any) as typeof val;
-    const _val = Array.isArray(normalized) ? normalized[0] : normalized;
-    if (_val !== undefined) {
-      if (_val) {
-        setDate(_val);
-      }
-      setLevel('year');
-      __onPresetSelect ? __onPresetSelect(normalized) : setValue(normalized);
-    }
-  };
-
-  return (
-    <Box {...getStyles('quarterPickerRoot')} size={size} {...others} ref={ref}>
-      <PresetsList
-        {...getStyles('presetsList')}
-        presets={presets}
-        onPresetSelect={handlePresetSelect}
-        buttonProps={getStyles('presetButton')}
-        stopPropagation={__stopPropagation}
-      />
-      {calendar}
-    </Box>
-  );
-}) as any;
-
-QuarterPicker.classes = { ...DecadeLevelGroup.classes, ...QuarterLevelGroup.classes, ...classes };
+QuarterPicker.classes = { ...Calendar.classes, ...classes };
 QuarterPicker.varsResolver = varsResolver;
 QuarterPicker.displayName = '@mantine/dates/QuarterPicker';
 

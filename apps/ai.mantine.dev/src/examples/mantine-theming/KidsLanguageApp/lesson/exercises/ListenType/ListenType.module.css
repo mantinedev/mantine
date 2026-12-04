@@ -1,0 +1,32 @@
+.instruction {
+  font-weight: var(--mantine-font-weight-medium);
+  font-size: var(--mantine-font-size-lg);
+}
+
+.play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+  border-radius: var(--mantine-radius-lg);
+  background-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  box-shadow: 0 6px 0 var(--mantine-color-brand-8);
+
+  &:focus-visible {
+    outline: 3px solid var(--mantine-primary-color-filled);
+    outline-offset: 4px;
+  }
+
+  &:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 var(--mantine-color-brand-8);
+  }
+}
+
+.label {
+  font-weight: var(--mantine-font-weight-bold);
+  margin-bottom: 6px;
+}

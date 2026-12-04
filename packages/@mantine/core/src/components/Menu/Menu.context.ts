@@ -1,5 +1,5 @@
 import { createSafeContext, GetStylesApi } from '../../core';
-import type { MenuFactory } from './Menu';
+import type { MenuFactory, MenuVariant } from './Menu';
 
 export interface MenuContextValue {
   toggleDropdown: () => void;
@@ -20,9 +20,10 @@ export interface MenuContextValue {
   registerOpenSub: (closeFn: () => void) => () => void;
   hasSearch: boolean;
   registerSearch: () => () => void;
-  searchExitClearRef: React.RefObject<(() => void) | null>;
+  registerSearchExitClear: (clear: () => void) => () => void;
   alignItemsLabels: 'all' | 'with-indicators' | 'none';
   checkIcon: React.ReactNode;
+  variant: MenuVariant | undefined;
 }
 
 export const [MenuContextProvider, useMenuContext] = createSafeContext<MenuContextValue>(

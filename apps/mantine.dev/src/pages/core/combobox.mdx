@@ -7,10 +7,10 @@ export default Layout(MDX_DATA.Combobox);
 ## Examples
 
 This page contains only a small set of examples, as the full code of the demos is long.
-You can find all 50+ examples on a [separate page](/combobox?e=BasicSelect).
+You can find all 50+ examples on a [separate page](/combobox/BasicSelect).
 
 <ExamplesButton
-  link="/combobox?e=BasicSelect"
+  link="/combobox/BasicSelect"
   label="Open Combobox examples page"
 />
 
@@ -30,9 +30,9 @@ and handlers to update it. The created store must be passed to the `store` prop 
 import { Combobox, useCombobox } from '@mantine/core';
 
 function Demo() {
-  const combobox = useCombobox();
+  const store = useCombobox();
   return (
-    <Combobox store={combobox}>{/* Your implementation */}</Combobox>
+    <Combobox store={store}>{/* Your implementation */}</Combobox>
   );
 }
 ```
@@ -78,8 +78,8 @@ The Combobox store is an object with the following properties:
 
 ```tsx
 interface ComboboxStore {
-  /** Current dropdown opened state */
-  dropdownOpened: boolean;
+  /** Returns current dropdown opened state */
+  isDropdownOpened(): boolean;
 
   /** Opens dropdown */
   openDropdown(eventSource?: 'keyboard' | 'mouse' | 'unknown'): void;
@@ -92,8 +92,8 @@ interface ComboboxStore {
     eventSource?: 'keyboard' | 'mouse' | 'unknown'
   ): void;
 
-  /** Selected option index */
-  selectedOptionIndex: number;
+  /** Returns selected option index, `-1` if none of the options is selected */
+  getSelectedOptionIndex(): number;
 
   /** Selects `Combobox.Option` by index */
   selectOption(index: number): void;
@@ -107,6 +107,11 @@ interface ComboboxStore {
    *  If there are no such options, the function does nothing.
    * */
   selectFirstOption(): string | null;
+
+  /** Selects last `Combobox.Option` that is not disabled.
+   *  If there are no such options, the function does nothing.
+   * */
+  selectLastOption(): string | null;
 
   /** Selects next `Combobox.Option` that is not disabled.
    *  If the current option is the last one, the function selects first option, if `loop` is true.
@@ -130,10 +135,19 @@ interface ComboboxStore {
    *  The function is required to be used with searchable components to update selected option index
    *  when options list changes based on search query.
    */
-  updateSelectedOptionIndex(target?: 'active' | 'selected'): void;
+  updateSelectedOptionIndex(
+    target?: 'active' | 'selected' | number,
+    options?: { scrollIntoView?: boolean }
+  ): void;
 
-  /** List id, used for `aria-*` attributes */
-  listId: string | null;
+  /** Returns id of the currently selected option element or `null` */
+  getSelectedOptionId(): string | null;
+
+  /** Subscribes to selected option id changes, returns unsubscribe function */
+  subscribeToSelectedOptionId(listener: () => void): () => void;
+
+  /** Returns list id, used for `aria-*` attributes */
+  getListId(): string | null;
 
   /** Sets list id */
   setListId(id: string): void;
@@ -167,12 +181,12 @@ For example, to open the dropdown, call `openDropdown` handler:
 import { Button, Combobox, useCombobox } from '@mantine/core';
 
 function Demo() {
-  const combobox = useCombobox();
+  const store = useCombobox();
 
   return (
     <Combobox>
       <Combobox.Target>
-        <Button onClick={() => combobox.openDropdown()}>
+        <Button onClick={() => store.openDropdown()}>
           Open dropdown
         </Button>
       </Combobox.Target>
@@ -191,13 +205,13 @@ when it is closed:
 import { Combobox, useCombobox } from '@mantine/core';
 
 function Demo() {
-  const combobox = useCombobox({
-    onDropdownOpen: () => combobox.selectFirstOption(),
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownOpen: () => store.selectFirstOption(),
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   return (
-    <Combobox store={combobox}>{/* Your implementation */}</Combobox>
+    <Combobox store={store}>{/* Your implementation */}</Combobox>
   );
 }
 ```
@@ -248,15 +262,15 @@ Example of using `updateSelectedOptionIndex` handler in searchable select compon
 ## Search input
 
 If you prefer search input inside the dropdown, use `Combobox.Search` component.
-To focus the search input, call `combobox.focusSearchInput`, usually it is done
+To focus the search input, call `store.focusSearchInput`, usually it is done
 when the dropdown is opened. To prevent focus loss after the dropdown is closed,
-call `combobox.focusTarget`:
+call `store.focusTarget`:
 
 <Demo data={ComboboxDemos.buttonSearch} />
 
 ## Select first option
 
-Use `combobox.selectFirstOption` function to select the first option. It is useful
+Use `store.selectFirstOption` function to select the first option. It is useful
 if you want to select the first option when user searching for options in the list.
 If there are no options available, it will do nothing.
 
@@ -268,7 +282,7 @@ Set `active` prop on `Combobox.Option` component to mark it as active.
 By default, an active option does not have any styles, you can use `data-combobox-active`
 [data attribute](/styles/data-attributes) to style it.
 
-`combobox.selectActiveOption` function selects active option. Usually, it is called
+`store.selectActiveOption` function selects active option. Usually, it is called
 when the dropdown is opened:
 
 <Demo data={ComboboxDemos.activeOption} />
@@ -291,8 +305,9 @@ options list scrollable. You can use `mah` [style prop](/styles/style-props) to 
 
 ## Scrollable list with ScrollArea
 
-You can also use [ScrollArea or ScrollArea.Autosize](/core/scroll-area) components
-instead of native scrollbars:
+Use `Combobox.ScrollArea` instead of native scrollbars. It places a thin scrollbar at the
+edge of the dropdown, the same way as in `Select`. It is the same component as
+[Popover.ScrollArea](/core/popover/#scroll-area):
 
 <Demo data={ComboboxDemos.scrollArea} />
 
@@ -351,6 +366,8 @@ compared to the `useCombobox` hook. In `useVirtualizedCombobox` hook all operati
 option indexing do not rely on the actual DOM structure, instead, you need to preserve values in
 React state and pass them to the hook.
 
+Button targets do not support typeahead with `useVirtualizedCombobox`: only rendered options are known to the combobox.
+
 `useVirtualizedCombobox` does not depend on any specific virtualization library.
 The recommended option is [@tanstack/react-virtual](https://tanstack.com/virtual/latest):
 
@@ -360,7 +377,7 @@ Example of implementation with [react-virtuoso](https://virtuoso.dev/):
 
 <Demo data={ComboboxDemos.virtualized} />
 
-You can find more virtualization examples on the [Combobox examples page](/combobox?e=VirtualizedTanstack).
+You can find more virtualization examples on the [Combobox examples page](/combobox/VirtualizedTanstack).
 
 Hook options:
 

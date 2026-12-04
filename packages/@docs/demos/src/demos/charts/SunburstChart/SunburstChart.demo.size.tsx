@@ -7,12 +7,28 @@ import { SunburstChart } from '@mantine/charts';
 import { data } from './data';
 
 function Demo() {
-  return <SunburstChart data={data} size={400} />;
+  return (
+    <SunburstChart
+      data={data}
+      size={400}
+      maw="100%"
+      miw={0}
+      valueFormatter={(value) => \`\${value} GB\`}
+    />
+  );
 }
 `;
 
 function Demo() {
-  return <SunburstChart data={data} size={400} />;
+  return (
+    <SunburstChart
+      data={data}
+      size={400}
+      maw="100%"
+      miw={0}
+      valueFormatter={(value) => `${value} GB`}
+    />
+  );
 }
 
 export const size: MantineDemo = {

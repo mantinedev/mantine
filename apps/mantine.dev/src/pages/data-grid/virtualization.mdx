@@ -1,0 +1,102 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridVirtualization);
+
+## How virtualization works
+
+`DataGrid` uses [TanStack Virtual for React](https://tanstack.com/virtual/latest/docs/framework/react/react-virtual) to render only the rows or columns in and around the viewport.
+Set `height` to give the grid a viewport to scroll within.
+
+## Basic virtualization
+
+Set `virtualize="rows"` to virtualize rows:
+
+<Demo data={DataGridDemos.virtualization} />
+
+## Row height estimate
+
+When rows have a uniform height, use a fixed height so the grid can position them without measuring each one.
+Return `'auto'` from `getRowHeight` when content needs room to wrap.
+
+Set `estimateRowHeight` close to a typical row’s height in pixels. This keeps the scrollbar steadier as the grid measures new rows:
+
+```tsx
+<DataGrid
+  store={store}
+  virtualize="rows"
+  height={400}
+  estimateRowHeight={60}
+  getRowHeight={() => 'auto'}
+  textOverflow="wrap"
+/>
+```
+
+## Virtual scroll config
+
+Fine-tune virtual scroll behavior with the `virtualScrollConfig` prop:
+
+- `overscan` – number of rows rendered above and below the visible area, `10` by default
+- `estimateSize` – function that returns the estimated row height in px
+
+```tsx
+<DataGrid
+  data={data}
+  virtualize="rows"
+  height={500}
+  virtualScrollConfig={{
+    overscan: 10,
+    estimateSize: () => 48,
+  }}
+  columns={columns}
+/>
+```
+
+## Infinite scroll
+
+Use `onScrollToBottom` to load more rows, with or without virtualization. Set `loadingVariant="bar"` to keep existing rows visible during loading:
+
+<Demo data={DataGridDemos.infiniteScroll} />
+
+## Column virtualization
+
+Set `virtualize="columns"` to render only columns near the horizontal viewport:
+
+<Demo data={DataGridDemos.virtualColumns} />
+
+Use `virtualColumnConfig` to adjust the estimated width and the number of columns rendered outside the viewport:
+
+```tsx
+<DataGrid
+  store={store}
+  virtualize="columns"
+  height={500}
+  virtualColumnConfig={{
+    overscan: 5,
+    estimateSize: (index) => columns[index]?.size ?? 150,
+  }}
+/>
+```
+
+Set `virtualize="rows,columns"` for grids with many rows and many columns.
+
+## Feature compatibility
+
+<DataTable
+  head={['Feature', 'Row virtualization', 'Column virtualization']}
+  data={[
+    ['Column pinning', 'Works', 'Works (pinned columns are always rendered)'],
+    ['Row pinning', 'Not supported', 'Not supported'],
+    ['Row reorder', 'Not supported', 'Not supported'],
+    ['Editing', 'Works', 'Works'],
+    ['Cell selection', 'Works', 'Works'],
+    ['Row selection', 'Works', 'Works'],
+    ['Grouping', 'Works', 'Works'],
+    ['Tree data', 'Works', 'Works'],
+    ['Column reorder', 'Works', 'Works'],
+    ['Cell spanning', 'Not supported', 'Not supported'],
+    ['Sticky header', 'Always on', 'Always on'],
+    [<code>withScrollArea</code>, 'Opt-in', 'Opt-in'],
+  ]}
+/>

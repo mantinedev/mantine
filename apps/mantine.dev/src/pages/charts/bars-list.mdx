@@ -6,14 +6,13 @@ export default Layout(MDX_DATA.BarsList);
 
 ## Usage
 
-`BarsList` component displays a list of bars with names and values.
-The only required prop is `data` – an array of objects with `name` and `value` properties.
+`BarsList` displays a list of horizontal bars with names and values:
 
 <Demo data={BarsListDemos.usage} />
 
 ## Data format
 
-`BarsList` expects data in the following format:
+Supply a non-negative value for each bar. Negative and non-finite values count as zero:
 
 ```tsx
 export const data = [
@@ -26,8 +25,7 @@ export const data = [
 
 ## Value formatter
 
-Use `valueFormatter` prop to format the value displayed next to the bar.
-The function receives the numeric value and must return a string.
+Use `valueFormatter` prop to format the value displayed next to the bar:
 
 <Demo data={BarsListDemos.valueFormatter} />
 
@@ -61,27 +59,22 @@ Use `barColor` and `barTextColor` props to set the default background and text c
 
 <Demo data={BarsListDemos.barColor} />
 
-## Auto contrast
-
-Set `autoContrast` prop to automatically adjust text color based on background color:
-
-<Demo data={BarsListDemos.autoContrast} />
-
 ## Custom colors
 
-Each bar can have its own color by setting the `color` property in the data:
+Set `color` per bar. Use `variant="filled"` for solid backgrounds; colors with an explicit shade, like `blue.6`, are always solid:
 
 <Demo data={BarsListDemos.customColors} />
 
 ## Get bar props
 
-Use `getBarProps` to pass additional props to each bar element.
-For example, it can be used to add custom styling or event handlers:
+Use `getBarProps` to pass props to each bar element, for example, to highlight some bars.
+`style.backgroundColor` sets the bar color:
 
 <Demo data={BarsListDemos.getBarProps} />
 
 ## Custom bar rendering
 
-Use `renderBar` to completely customize how each bar is rendered:
+Use `renderBar` to completely customize how each bar is rendered.
+The returned element must contain `defaultBar` or an element with `role="row"`:
 
 <Demo data={BarsListDemos.renderBar} />

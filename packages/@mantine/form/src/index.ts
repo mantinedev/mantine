@@ -9,5 +9,6 @@ export { formRootRule } from './validate/validate-values.js';
 
 export type * from './types.js';
 export type { UseFieldInput, UseFieldReturnType } from './use-field.js';
+export type { FormField } from './form-store/form-field.js';
 export type { FormArrayElement, LooseKeys } from './paths.types.js';
 export type { FormProviderProps, UseContextForm } from './FormProvider/FormProvider.js';

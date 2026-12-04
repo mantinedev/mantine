@@ -19,6 +19,7 @@ export interface TabsContextValue {
   keepMountedMode: 'activity' | 'display-none' | undefined;
   placement: 'right' | 'left' | undefined;
   unstyled: boolean | undefined;
+  autoContrast?: boolean;
   getStyles: GetStylesApi<TabsFactory>;
   mountedPanels: React.RefObject<Set<string>>;
   setMountedPanel: (value: string, mounted: boolean) => void;

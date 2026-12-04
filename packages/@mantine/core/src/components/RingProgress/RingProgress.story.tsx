@@ -110,3 +110,26 @@ export function WithRootColor() {
     </div>
   );
 }
+
+export function Segments() {
+  return (
+    <div style={{ padding: 40, display: 'flex', gap: 40 }}>
+      <RingProgress segments={15} sections={[{ value: (8 / 15) * 100, color: 'orange' }]} />
+      <RingProgress
+        segments={15}
+        roundCaps
+        size={112}
+        thickness={12}
+        sections={[{ value: (8 / 15) * 100, color: 'orange' }]}
+      />
+      <RingProgress
+        segments={6}
+        roundCaps
+        sections={[
+          { value: 33.4, color: 'teal' },
+          { value: 16.7, color: 'blue' },
+        ]}
+      />
+    </div>
+  );
+}

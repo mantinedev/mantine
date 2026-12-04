@@ -1,9 +1,14 @@
+import AgentsSetupContent from '@/components/AgentsSetup/AgentsSetupContent.mdx';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.ReactRouter);
 
 # Usage with React Router
+
+## Get started with agents
+
+<AgentsSetupContent framework="react-router" />
 
 ## Generate new application
 
@@ -26,10 +31,10 @@ Install PostCSS plugins and [postcss-preset-mantine](/styles/postcss-preset):
   dev
 />
 
-Create a `postcss.config.cjs` file at the root of your application with the following content:
+Create a `postcss.config.mjs` file at the root of your application with the following content:
 
 ```js
-module.exports = {
+export default {
   plugins: {
     'postcss-preset-mantine': {},
     'postcss-simple-vars': {

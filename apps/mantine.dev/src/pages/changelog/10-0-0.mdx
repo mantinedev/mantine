@@ -1,0 +1,496 @@
+import {
+  AccordionDemos,
+  AlertDemos,
+  AutocompleteDemos,
+  BlockquoteDemos,
+  BreadcrumbsDemos,
+  CodeHighlightDemos,
+  DataGridDemos,
+  DatePickerInputDemos,
+  DateTimePickerDemos,
+  DrawerDemos,
+  EditableDemos,
+  FileSizeDemos,
+  FormDemos,
+  ImageCropperDemos,
+  KbdDemos,
+  MenuDemos,
+  NavLinkDemos,
+  TableOfContentsDemos,
+  ModalDemos,
+  NotificationDemos,
+  NotificationsDemos,
+  SelectDemos,
+  SliderDemos,
+  StepperDemos,
+  ThemingDemos,
+  TimerDemos,
+} from '@docs/demos';
+import AgentsSetupContent from '@/components/AgentsSetup/AgentsSetupContent.mdx';
+import { MigrationGuideButtons } from '@/components/MigrationGuideButtons/MigrationGuideButtons';
+import { InlineThemeControl } from '@/components/ThemeControl';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.Changelog1000);
+
+## Support Mantine development
+
+You can now sponsor Mantine development with [OpenCollective](https://opencollective.com/mantinedev).
+All funds are used to improve Mantine and create new features and components.
+
+<SponsorButton />
+
+## Migration guide
+
+Follow the [9.x → 10.x migration guide](/guides/9x-to-10x) to update your application. For coding agents, open or copy the Markdown version:
+
+<MigrationGuideButtons href="/llms/guides-9x-to-10x.md" />
+
+## AI skills and plugins
+
+Mantine already offered skills for forms, comboboxes and custom components in 9.x. The collection now also covers theming, data grids, calendars and testing. Plugins for Claude Code and Codex install the skills and the Mantine MCP server together.
+
+We tested the skills by asking agents to build apps such as an invoice editor and a room booking calendar. Try the [training examples](https://ai.mantine.dev/) and compare each prompt with the code it produced.
+
+The following skills are available:
+
+- `mantine-ui` – choose components, spacing and typography for a Mantine interface.
+- `mantine-theming` – turn a brand palette or a theme editor preset into an application theme.
+- `mantine-form` – build forms with nested fields, dynamic lists and validation.
+- `mantine-combobox` – build searchable pickers with custom options and filtering.
+- `mantine-data-grid` – build sortable, filterable tables with row selection and inline editing.
+- `mantine-calendar` – build date pickers with custom day content and selection rules.
+- `mantine-schedule` – build scheduling views with draggable events and resource calendars.
+- `mantine-custom-components` – create components that support Mantine's Styles API and theme defaults.
+- `mantine-testing` – test Mantine interactions with React Testing Library.
+
+<AgentsSetupContent hideProjectPrompts />
+
+## @mantine/data-grid package
+
+The new [@mantine/data-grid](/data-grid/getting-started) package adds an interactive table built on TanStack Table. It supports inline editing, virtualized rows and server-side data. Try sorting the orders by customer, then filter them with the search field:
+
+<Demo data={DataGridDemos.usage} demoProps={{ defaultExpanded: false }} />
+
+## Theme editor
+
+New [theme editor](https://themes.mantine.dev) lets you build a theme from ready-made presets and preview it on real pages.
+Adjust colors, fonts, spacing and shadows, then copy the theme code or a prompt for your coding agent.
+
+<a href="https://themes.mantine.dev">
+  <img
+    src="/images/theme-editor.webp"
+    alt="Open the Mantine theme editor"
+    width={2560}
+    height={1280}
+    style={{ display: 'block', width: '100%', height: 'auto' }}
+  />
+</a>
+
+## Colors changes
+
+The default palettes now use `oklch()`. Bright hues like yellow stay lighter than blue at the same shade index. The default dark `primaryShade` changes from `8` to `7`. If you parse color variables, see the [migration guide](/guides/9x-to-10x#new-oklch-default-palettes).
+
+Try a warm or cold neutral palette, then mix in your primary color. These controls also update the docs theme, just like the palette button in the header:
+
+<InlineThemeControl />
+
+**Tinting neutral shades.** Set the gray and dark palettes separately, or start with the ready-made `darkTintedColors` palette. Use `mixNeutralColors` to [tint either palette](/theming/colors#neutral-shades-tint) with your brand color:
+
+```tsx
+import { mixNeutralColors } from '@mantine/colors-generator';
+import { createTheme, darkWarmColors, grayWarmColors } from '@mantine/core';
+
+const theme = createTheme({
+  colors: {
+    gray: mixNeutralColors(grayWarmColors, '#375EAC', 3.2),
+    dark: mixNeutralColors(darkWarmColors, '#375EAC', 8),
+  },
+});
+```
+
+To tint the middle shades of a dark palette more than the ends, use `tintColors`:
+
+```tsx
+import { darkColdColors, tintColors } from '@mantine/core';
+
+const dark = tintColors(darkColdColors, '#375EAC', 0.15);
+```
+
+**Generating brand colors.** `generateColors` now returns OKLCH shades and lets you choose which index holds your brand color. Try it in the [colors generator](https://themes.mantine.dev/colors-generator/):
+
+```tsx
+import { generateColors } from '@mantine/colors-generator';
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  colors: {
+    brand: generateColors('#375EAC', { baseShade: 7, hueShift: 10 }),
+  },
+});
+```
+
+**Monochrome components.** Use `color="monochrome"` for black in light mode and white in dark mode. Set `primaryColor: 'monochrome'` to use it throughout your app:
+
+<Demo data={ThemingDemos.monochrome} />
+
+**Colors in custom CSS.** The ten numbered neutral shades adapt to the color scheme. Use them in your own styles, or override a [semantic color variable](/theming/colors#semantic-color-variables) to change every focus ring or border:
+
+```css
+.card {
+  background-color: var(--mantine-color-neutral-1);
+  border: 1px solid var(--mantine-color-border);
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-focus-ring: var(--mantine-color-lime-4);
+}
+```
+
+**Surface colors.** The dark page background moves from `dark-7` to `dark-8`, and default inputs move from `dark-6` to `dark-7`.
+To keep the previous input shade, override the [surface color](/theming/colors/#surface-colors) in your theme:
+
+```tsx
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  surfaces: {
+    dark: {
+      input: 'var(--mantine-color-dark-6)',
+    },
+  },
+});
+```
+
+**Automatic contrast.** `autoContrast` was opt-in in 9.x. Filled components now choose black or white text by default, so a yellow button gets dark text. Set `autoContrast: false` in your theme to restore the previous default:
+
+<Demo data={ThemingDemos.autoContrastDisabled} />
+
+**Disabled colors.** Disabled components now keep their original color instead of turning gray. Adjust `theme.disabledOpacity` to see how much of the color shows through:
+
+<Demo data={ThemingDemos.disabledOpacity} />
+
+## use-form engine and uncontrolled mode
+
+In 9.x, `useForm` and `useField` were controlled by default. In 10.0, [uncontrolled mode](/form/uncontrolled) is the default for both. Set `mode: 'controlled'` if you render `form.values` and want it to update on every keystroke.
+
+**Inputs keep focus when you set a value.** Uncontrolled Mantine inputs now update in place, including on reset. Remove `form.key()`:
+
+```tsx
+// 9.x, uncontrolled mode
+<TextInput key={form.key('email')} {...form.getInputProps('email')} />
+
+// 10.0
+<TextInput {...form.getInputProps('email')} />
+```
+
+**Nested updates copy less data.** In 9.x, editing one field deep-cloned the entire values object. In 10.0, editing `users.1.name` copies only the objects and arrays along that path. Other users keep the same object references.
+
+**One input can update another without rerendering the form.** Pass `{ forceUpdate: false }` to `setFieldValue` to update a subscribed input directly. The example uses this to fill in a slug as you type a name:
+
+<ExamplesButton link="/form/examples/GeneratedSlug" label="Open generated slug example" variant="default" />
+
+## Form examples
+
+Explore complete forms built with `useForm`, from a login screen to a multi-step form:
+
+<ExamplesButton link="/form/examples/LoginForm" label="Browse form examples" variant="default" />
+
+## Reusable form fields
+
+Pass `form.getField(path)` to a [reusable field](/form/reusable-fields/) instead of passing the entire form and its field path. The component also accepts a standalone `useField` result. Here the same email input works with two different form shapes:
+
+```tsx
+import { TextInput } from '@mantine/core';
+import { useField, useForm, UseFieldReturnType } from '@mantine/form';
+
+function EmailField({ field }: { field: UseFieldReturnType<string> }) {
+  return <TextInput label="Email" {...field.getInputProps()} />;
+}
+
+function Demo() {
+  const signup = useForm({ initialValues: { email: '' } });
+  const checkout = useForm({ initialValues: { contact: { email: '' } } });
+  const newsletter = useField({ initialValue: '' });
+
+  return (
+    <>
+      <EmailField field={signup.getField('email')} />
+      <EmailField field={checkout.getField('contact.email')} />
+      <EmailField field={newsletter} />
+    </>
+  );
+}
+```
+
+## Conditional validation
+
+For [conditional validation](/form/validators/#when), wrap an existing rule with `when`. Here the company name is required only when `isCompany` is true:
+
+```tsx
+import { isNotEmpty, useForm, when } from '@mantine/form';
+
+const form = useForm({
+  initialValues: { isCompany: false, companyName: '' },
+  validate: {
+    companyName: when(
+      (values) => values.isCompany,
+      isNotEmpty('Company name is required')
+    ),
+  },
+});
+```
+
+## Focus form inputs
+
+In 9.x, `form.getInputNode(path)?.focus()` worked for a text input but could target a group wrapper instead. Use `form.focusInput(path)` to focus the field or a focusable control inside it. Try submitting this form with the radio group empty:
+
+<Demo data={FormDemos.focusError} />
+
+## Modal and Drawer updates
+
+Modal and Drawer headers were already sticky in 9.x. The new `Modal.Footer` and `Drawer.Footer` keep actions visible at the bottom, too. Set `stickyHeader={false}` or `stickyFooter={false}` to let that section scroll away:
+
+<Demo data={ModalDemos.stickySections} />
+
+In 9.x, `Modal.Stack` and `Drawer.Stack` hid all but the top dialog. Earlier dialogs now stay visible behind it. Set `maxDepth` to limit how many you see, or `withStackTransform={false}` to show only the top one:
+
+<Demo data={ModalDemos.stack} />
+
+## useModal and useDrawer
+
+[Open a modal](/core/modal/#usemodal-hook) or drawer from an event handler with `useModal` or `useDrawer`, without rendering the overlay in JSX:
+
+<Demo data={ModalDemos.useModalHook} />
+
+## Modal and Drawer close guards
+
+Add a [close guard](/core/modal/#close-guard) with `useModalCloseGuard` or `useDrawerCloseGuard` to ask before discarding unsaved changes. Edit the note, then press Escape to try it:
+
+<Demo data={ModalDemos.closeGuard} />
+
+## Automatic Modal and Drawer stacking
+
+Set `overlayStack: true` to stack modals across your app without wrapping them in `Modal.Stack` or assigning `stackId` values. Drawers get their own visual stack. Only the topmost modal or drawer handles Escape:
+
+```tsx
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  overlayStack: true,
+});
+```
+
+<Demo data={ModalDemos.overlayStack} />
+
+## Drawer swipe to dismiss
+
+Swipe a [Drawer](/core/drawer) toward its edge of the screen to close it. This works by default in all four positions. Set `withSwipe={false}` to disable the gesture:
+
+<Demo data={DrawerDemos.swipe} />
+
+## Drawer snap points
+
+Set `snapPoints` to let users drag a [Drawer](/core/drawer#snap-points) between sizes:
+
+<Demo data={DrawerDemos.snapPoints} />
+
+## Mobile-friendly dates dropdowns
+
+Date picker inputs and `DateTimePicker` now open a bottom drawer below `sm` and a popover at larger sizes. Set `dropdownType="popover"` to keep the 9.x behavior:
+
+<Demo data={DatePickerInputDemos.dropdownType} />
+
+In a drawer or modal, the selection is now a draft until the user presses the submit button. Closing without submitting discards the draft. Set `applyOnSubmit={false}` to apply each selection immediately:
+
+<Demo data={DatePickerInputDemos.applyOnSubmit} />
+
+[DateTimePicker](/dates/date-time-picker#mobile-time-input) uses the native time input in the drawer:
+
+<Demo data={DateTimePickerDemos.dropdownType} />
+
+## Component controllers
+
+Use the `useAccordion` [controller](/guides/controllers#controllers) to operate an accordion from a button outside it.
+
+In 9.x, an “Expand all” button had to set the accordion value to a list of item values. Now you can pass the controller to `Accordion` and call `controller.expandAll()` to expand its mounted items:
+
+<Demo data={AccordionDemos.controller} />
+
+## Component stores
+
+Pass the `useSelect` [store](/guides/controllers#stores) to `Select` to build on its search and selection behavior.
+
+For example, a wrapper can now read `store.getSearch()` and offer that text as a new option. Type a grocery that is not on the list, then select “Create” to add it:
+
+<Demo data={SelectDemos.creatable} />
+
+## NavLink redesign
+
+Set `variant="rail"` on [NavLink](/core/nav-link) to mark the active link with a vertical bar. Add `withGuideline` to show which links belong to the same parent:
+
+<Demo data={NavLinkDemos.rail} />
+
+New `size` prop controls font size and spacing:
+
+<Demo data={NavLinkDemos.sizes} />
+
+## TableOfContents rail variant
+
+[TableOfContents](/core/table-of-contents) now marks the active heading with a bar over a neutral background. Set `variant="filled"` and `size="md"` to keep the previous highlight and font size:
+
+<Demo data={TableOfContentsDemos.usage} />
+
+## Stepper redesign
+
+[Stepper](/core/stepper) has smaller step icons. Advance a step to see the horizontal connector fill toward the next icon:
+
+<Demo data={StepperDemos.usage} />
+
+## Slider thumb redesign
+
+[Slider](/core/slider) and `RangeSlider` thumbs now have a thinner border and a halo while dragging. Set `variant="filled"` for a thumb in the track color or `variant="white"` for a white thumb in both color schemes:
+
+<Demo data={SliderDemos.variants} />
+
+## Blockquote redesign
+
+[Blockquote](/core/blockquote) drops the tinted background and rounded corners. The icon now sits above the quote instead of on its border:
+
+<Demo data={BlockquoteDemos.usage} />
+
+## Alert redesign
+
+The default [Alert](/core/alert) uses a softer background and neutral title text. The icon and border carry the alert color. Use `size` to scale the spacing, text and icon together:
+
+<Demo data={AlertDemos.colors} />
+
+## Notification redesign
+
+[Notification](/core/notification) now draws its accent line along the full edge when there is no icon. With an icon, keep the default filled circle, use `variant="light"` for a tinted circle, or `variant="transparent"` for the icon alone:
+
+<Demo data={NotificationDemos.variants} />
+
+## Kbd redesign
+
+[Kbd](/core/kbd) now looks like a raised keycap in both light and dark color schemes:
+
+<Demo data={KbdDemos.usage} />
+
+## ImageCropper component
+
+New [ImageCropper](/core/image-cropper) lets users pan, zoom, rotate and flip an image inside a rectangular or circular crop window.
+Export the crop as a `Blob` or data URL, or use its coordinates to crop the image on the server:
+
+<Demo data={ImageCropperDemos.usage} />
+
+## Timer component
+
+New [Timer](/core/timer) displays a countdown or stopwatch with controls to pause, resume and restart it.
+Use `useTimer` on its own or build a custom layout with `Timer`:
+
+<Demo data={TimerDemos.segments} />
+
+## Editable component
+
+New [Editable](/core/editable) lets users edit text in place. Press `Enter` to save or `Escape` to cancel, or add buttons for both actions:
+
+<Demo data={EditableDemos.triggers} />
+
+## FileSize component
+
+New [FileSize](/core/file-size) displays a byte count in a readable format, such as `1.45 kB`.
+Use `formatBytes` to get the same localized value as a string:
+
+<Demo data={FileSizeDemos.usage} />
+
+## CodeHighlightFileTree component
+
+Use [CodeHighlightFileTree](/code-highlight/code-highlight/#file-tree) instead of tabs when a code example spans several folders. A `fileName` like `src/App.tsx` creates a folder in the tree. On small screens, readers choose a file from a select:
+
+<Demo data={CodeHighlightDemos.fileTree} />
+
+## Virtualized combobox dropdowns
+
+In 9.x, you could build a virtualized dropdown with `Combobox`. Now you can pass a `virtualizer` component directly to these ready-made pickers and keep their keyboard navigation:
+
+- [Autocomplete](/core/autocomplete#virtualized-dropdown), [Select](/core/select#virtualized-dropdown), [MultiSelect](/core/multi-select#virtualized-dropdown), and [TagsInput](/core/tags-input#virtualized-dropdown)
+- [ComboboxPopover](/core/combobox-popover#virtualized-dropdown), [TreeSelect](/core/tree-select#virtualized-dropdown), and the [PhoneInput country picker](/core/phone-input#virtualized-dropdown)
+- [Mentions overlay suggestions](/core/mentions#virtualized-dropdown) and [Cascader flat lists](/core/cascader#virtualized-dropdown)
+
+This Autocomplete only renders the rows around the scroll position. Search for “Option 10000” to find the last item:
+
+<Demo data={AutocompleteDemos.virtualized} />
+
+## Menu async data
+
+Render `Menu.Empty` while items are loading or when a search returns no matches. Screen readers announce its message when the menu is open:
+
+<Demo data={MenuDemos.asyncLoading} />
+
+Pass your loading function to `Menu.LoadMore` with `onLoadMore`. It runs when the item scrolls into view, receives focus or is clicked:
+
+<Demo data={MenuDemos.loadMore} />
+
+## Collapsible breadcrumbs
+
+Set `collapse` on [Breadcrumbs](/core/breadcrumbs#collapsing-items) to move links into a menu when the trail no longer fits on one line. The first links collapse first, keeping the current page visible as space allows:
+
+<Demo data={BreadcrumbsDemos.collapse} />
+
+## Compact notifications
+
+Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-presentation) to show brief confirmations at the bottom center. Existing `notifications.show` calls work with either presentation:
+
+<Demo data={NotificationsDemos.snackbar} />
+
+## Other changes
+
+**Appearance and theming**
+
+- [ColorPicker](/core/color-picker) now follows `theme.defaultRadius`. It and `ColorInput` show 10 swatches per row instead of 7. Set `swatchesPerRow={7}` for the old layout.
+- Override `--mantine-color-track` to change the track color of sliders, switches and progress bars together.
+- Set `max` on [Avatar.Group](/core/avatar) to limit how many avatars it displays. A `+N` counter shows how many are hidden.
+- [Badge](/core/badge) with `variant="dot"` no longer renders `leftSection`.
+- Controls such as checkboxes now use a pointer cursor. Set `theme.cursorType` to `'default'` to keep the arrow cursor.
+
+**Inputs and dates**
+
+- Pass `progress` to `Dropzone` to show [upload progress](/x/dropzone#upload-progress). Clear the prop when the upload finishes to accept files again.
+- [Textarea](/core/textarea#bottom-section) `bottomSection` no longer blocks clicks: a click on it focuses the textarea. Set `bottomSectionPointerEvents="all"` for interactive content.
+- [NumberInput](/core/number-input#controls-position) now supports `controlsPosition="sides"` to display the decrement button on the left and the increment button on the right.
+- [MultiSelect](/core/multi-select#max-displayed-values) and [TagsInput](/core/tags-input#max-displayed-values) now support `maxDisplayedValues` prop, and `wrapPills={false}` keeps their pills on one line.
+- [DatePickerInput](/dates/date-picker-input#multiple-dates) and the other picker inputs (month, year, week, quarter) with `type="multiple"` now support `valueDisplay="pills"` to render a removable pill per selected value.
+- Calendars now show six weeks per month, so their height stays the same between months. Set `consistentWeeks: false` in [DatesProvider](/dates/getting-started#consistent-weeks) for variable-height months.
+
+**Overlays and dropdowns**
+
+- Set `variant="filled"` on [Menu](/core/menu#filled-variant) for a solid item highlight. Add a [description](/core/menu#item-description) to show a second line below an item label.
+- [Drawer](/core/drawer#full-screen) now supports `fullScreen`. Use `fullScreenBelow` on `Modal` or `Drawer` to go full screen below a breakpoint.
+- [Drawer](/core/drawer#auto-size) now fits its content with `size="auto"`. Set `withHandle` to show a [drag handle](/core/drawer#drag-handle).
+- Dropdowns inside a [Popover](/core/popover#nested-popovers) can keep their portals enabled. Clicking the inner dropdown leaves its parent open, and Escape closes the inner dropdown first.
+- [Popover.ScrollArea](/core/popover#scroll-area), `Menu.ScrollArea` and `Combobox.ScrollArea` make long dropdown content scrollable.
+- [Tooltip](/core/tooltip) now opens on keyboard focus as well as hover. Set `events={{ focus: false }}` to keep the 9.x behavior.
+- [Spotlight](/x/spotlight#virtualization) now supports virtualized actions lists: set `totalActionsCount` on `Spotlight.ActionsList` and `selected` on rendered `Spotlight.Action` components.
+
+**Navigation and layout**
+
+- [Tabs](/core/tabs#variants) adds four variants: `inset`, `pill-compact`, `contained` and `enclosed`.
+- In a draggable [Tree](/core/tree/#keyboard), press Ctrl + arrow (Cmd + arrow on macOS) to pick up a node. Move it with the arrows, then press Enter to drop it or Escape to cancel.
+- `Tree` now receives its store with the `store` prop, see the [migration guide](/guides/9x-to-10x).
+- The [Tree store](/core/tree#scroll-to-node) now has `scrollTo` to expand a node's ancestors and scroll it into view. Use `getNodePath` to get its path.
+
+**Hooks**
+
+- `form.useDirty` and `form.useTouched` subscribe to form state. Use `useFormField` to subscribe a custom input to [one field](/form/uncontrolled).
+- [use-hold-repeat](/hooks/use-hold-repeat) repeats an action while a control is held. [use-hold-repeat-handlers](/hooks/use-hold-repeat-handlers) adds pointer and keyboard controls.
+- [use-debounced-effect](/hooks/use-debounced-effect) waits until changes stop. [use-throttled-effect](/hooks/use-throttled-effect) runs at most once per interval while changes continue.
+- [use-clipboard](/hooks/use-clipboard) now copies images and other binary data from a `Blob`, `ClipboardItem` or `ClipboardItem[]`. Check `supported` before offering to copy an image.
+- [use-broadcast-channel](/hooks/use-broadcast-channel) exchanges messages between tabs, windows, frames and workers on the same origin.
+- [useMatches](/styles/responsive/#use-matches-hook) now accepts breakpoint values like `1200px` alongside named theme breakpoints.
+- Use `writeLocalStorageValue` and `removeLocalStorageValue` outside React to update storage and notify [useLocalStorage](/hooks/use-local-storage#write-value-without-rerender) subscribers.
+
+**Examples**
+
+- New [Combobox examples](/combobox/MultiSelectSelectAll): select all in multiselect, category filter in the dropdown header, option details panel and mobile bottom sheet.

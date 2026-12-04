@@ -1,0 +1,50 @@
+.card {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+
+  &[data-added] {
+    outline-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.body {
+  flex: 1;
+  padding-block: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+.name {
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.star {
+  flex-shrink: 0;
+  color: var(--mantine-color-coral-filled);
+}
+
+.priceRow {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.amount {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.added {
+  height: 36px;
+  color: var(--mantine-primary-color-text);
+}
+
+.nowrap {
+  white-space: nowrap;
+}

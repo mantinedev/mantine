@@ -1,0 +1,71 @@
+.root {
+  --tw-gutter: calc(var(--mantine-spacing-lg) * 1.25);
+
+  position: relative;
+  background-color: var(--mantine-color-body);
+  background-image: radial-gradient(var(--tw-halftone) 1px, transparent 1.4px);
+  background-size: 7px 7px;
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.5;
+
+  @container preset (max-width: 780px) {
+    --tw-gutter: calc(var(--mantine-spacing-sm) * 1.5);
+  }
+
+  @container preset (max-width: 520px) {
+    --tw-gutter: calc(var(--mantine-spacing-sm) * 1.5);
+  }
+}
+
+.bright {
+  color: var(--mantine-color-bright);
+}
+
+.clashes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: calc(var(--mantine-spacing-sm) * 1.5) var(--tw-gutter) 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.clashMessage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);
+  border: 1.5px solid var(--tw-clash);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-surface-panel);
+}
+
+.clashIcon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--tw-clash);
+  color: #fff;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-2xs);
+  padding: var(--mantine-spacing-lg) var(--tw-gutter) var(--mantine-spacing-lg);
+  border-top: 1px solid var(--mantine-color-border);
+
+  & b {
+    color: var(--mantine-color-bright);
+  }
+}
+
+.snackbarRoot[data-position='bottom-center'] {
+  bottom: calc(var(--mantine-spacing-sm) * 1.5);
+}

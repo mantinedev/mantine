@@ -1,3 +1,4 @@
+import { PackageInstallPrompt } from '@/components/AgentsSetup';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -7,9 +8,14 @@ export default Layout(MDX_DATA.GettingStartedSchedule);
 
 [![npm](https://img.shields.io/npm/dm/@mantine/schedule)](https://www.npmjs.com/package/@mantine/schedule)
 
-`@mantine/schedule` package provides a set of components for building
-calendar scheduling interfaces – day, week, month, and year views
-with event display, drag-and-drop, and time slot interactions.
+`@mantine/schedule` package provides components for building calendar interfaces:
+day, week, month and year views with events, drag and drop and time slot interactions.
+
+## Get started with agent
+
+Paste the prompt into your coding agent to install `@mantine/schedule` and its date dependencies. It also imports the styles in the required order.
+
+<PackageInstallPrompt pkg="schedule" dependencies="@mantine/dates dayjs" styles={['dates', 'schedule']} />
 
 ## Installation
 
@@ -26,10 +32,7 @@ import '@mantine/schedule/styles.css';
 
 ## Do not forget to import styles
 
-Followed the installation instructions above but something is not working
-(schedule components have no styles and look broken)?
-You've fallen into the trap of not importing schedule styles!
-To fix the issue, import schedule styles at the root of your application:
+If schedule components appear unstyled, import the schedule stylesheet at the root of your app:
 
 ```tsx
 import '@mantine/schedule/styles.css';
@@ -37,6 +40,5 @@ import '@mantine/schedule/styles.css';
 
 ## dayjs
 
-`@mantine/schedule` components use [dayjs](https://day.js.org/) under the hood for date manipulations and formatting.
-dayjs is a required dependency – you cannot change it to another date library. If you want to use a different
-date library in your application, you will need to install it separately.
+`@mantine/schedule` components use [dayjs](https://day.js.org/) for date manipulations and formatting.
+dayjs is a required dependency, it cannot be replaced with another date library.

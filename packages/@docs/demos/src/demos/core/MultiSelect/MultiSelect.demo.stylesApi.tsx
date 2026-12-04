@@ -2,6 +2,11 @@ import { AtIcon } from '@phosphor-icons/react';
 import { MultiSelect } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { MultiSelectStylesApi } from '@docs/styles-api';
+import {
+  groupedDropdownSelectors,
+  inputSelectors,
+  previewPopoverProps,
+} from '../../../shared/styles-api';
 
 const code = `
 import { AtIcon } from '@phosphor-icons/react';
@@ -10,7 +15,9 @@ import { MultiSelect } from '@mantine/core';
 function Demo() {
   return (
     <MultiSelect
-     {{props}}
+      {{props}}
+      dropdownOpened
+      withAsterisk
       leftSection={<AtIcon size={18} />}
       label="MultiSelect"
       description="Description"
@@ -37,7 +44,8 @@ function Demo(props: any) {
       description="Description"
       placeholder="MultiSelect"
       defaultValue={['React', 'Angular']}
-      comboboxProps={{ hideDetached: false }}
+      error="Error"
+      comboboxProps={previewPopoverProps}
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },
         { group: 'Backend', items: ['Node', 'Django'] },
@@ -49,6 +57,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: MultiSelectStylesApi,
+  selectors: [...inputSelectors, ...groupedDropdownSelectors, 'pill', 'inputField', 'pillsList'],
   component: Demo,
   code,
   centered: true,

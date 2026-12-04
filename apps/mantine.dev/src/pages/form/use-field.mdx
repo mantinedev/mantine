@@ -17,7 +17,7 @@ The `use-field` hook accepts the following options object as a single argument:
 
 ```tsx
 interface UseFieldInput<T> {
-  /** Field mode, controlled by default */
+  /** Field mode @default 'uncontrolled' */
   mode?: 'controlled' | 'uncontrolled';
 
   /** Initial field value */
@@ -90,9 +90,6 @@ export interface UseFieldReturnType<ValueType> {
 
   /** Resets the touched state to false */
   resetTouched: () => void;
-
-  /** key that should be added to the input when the mode is uncontrolled */
-  key: number;
 }
 ```
 
@@ -125,7 +122,9 @@ lead to race conditions:
 ## Touched and dirty
 
 To get information about whether the field has been focused at least once, use the `isTouched` method.
-To check if the value has been changed from the initial value, use the `isDirty` method:
+To check if the value has been changed from the initial value, use the `isDirty` method. In the default
+uncontrolled mode the component does not rerender when the status changes, so to display the status
+during render set `mode: 'controlled'`, as in the example below:
 
 <Demo data={FieldDemos.statusControlled} />
 
@@ -139,8 +138,13 @@ set the `clearErrorOnChange` option to `false`:
 ## Uncontrolled mode
 
 The uncontrolled mode of the `use-field` hook works similarly to the uncontrolled mode of [use-form](/form/uncontrolled).
-In uncontrolled mode, rerenders are minimized and the input value is managed by the input itself.
+In uncontrolled mode, the component that calls `useField` does not rerender when the input value changes: the input is subscribed to the field and rerenders alone.
 It is useful if you experience performance issues with controlled mode, but in most cases controlled
 mode is recommended as it always provides up-to-date field information as React state.
 
 <Demo data={FieldDemos.uncontrolled} />
+
+## Reusable fields
+
+`form.getField('path')` returns an object with the same shape as `useField`. A field component
+typed with `UseFieldReturnType` works with both, see [reusable fields](/form/reusable-fields/).

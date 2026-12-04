@@ -4,6 +4,13 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.Modals);
 
+## useModal hook
+
+Consider the [useModal](/core/modal/#usemodal-hook) and [useDrawer](/core/drawer/#usedrawer-hook)
+hooks from `@mantine/core` for modals that need live props and access to your application contexts (with `Modal.Outlet` or `Drawer.Outlet` rendered inside them).
+Use `@mantine/modals` to open modals from code that is not rendered by React, for example,
+from an API client or a router loader.
+
 ## Installation
 
 <InstallScript packages="@mantine/modals" />
@@ -106,6 +113,9 @@ The `modals.openContextModal` function accepts 2 arguments: modal key (should ma
 By default, `innerProps` and `modal` are not typesafe. You can add type safety with a TypeScript module declaration.
 
 ```tsx
+import { Button, Text } from '@mantine/core';
+import { ContextModalProps, ModalsProvider } from '@mantine/modals';
+
 const TestModal = ({
   context,
   id,

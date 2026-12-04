@@ -16,7 +16,7 @@ import {
 import { NumberFormatter } from '../NumberFormatter';
 import { RollingNumber } from '../RollingNumber';
 import { Skeleton } from '../Skeleton';
-import { StatProvider } from './Stat.context';
+import { StatProvider, type StatContextValue } from './Stat.context';
 import type { StatCountdown } from './StatCountdown';
 import { StatDiff, StatDiffLabels, StatDiffStylesNames } from './StatDiff';
 import { StatIcon, StatIconStylesNames } from './StatIcon';
@@ -43,64 +43,64 @@ export type StatCssVariables = {
 
 export interface StatProps
   extends BoxProps, StylesApiProps<StatFactory>, ElementProps<'div', 'prefix' | 'color'> {
-  /** Caption displayed above the value */
+  /** Caption displayed above the value @category appearance */
   label?: React.ReactNode;
 
-  /** The metric value. Numbers and numeric strings are formatted with `NumberFormatter`, other strings (`'12k'`, `'N/A'`) are rendered as is */
+  /** The metric value. Numbers and numeric strings are formatted with `NumberFormatter`, other strings (`'12k'`, `'N/A'`) are rendered as is @category state */
   value?: number | string;
 
-  /** Limits the number of digits displayed after the decimal point */
+  /** Limits the number of digits displayed after the decimal point @category appearance */
   decimalScale?: number;
 
-  /** If set, trailing zeros are added to match `decimalScale` @default false */
+  /** If set, trailing zeros are added to match `decimalScale` @default false @category appearance */
   fixedDecimalScale?: boolean;
 
-  /** Character used as a decimal separator @default '.' */
+  /** Character used as a decimal separator @default '.' @category appearance */
   decimalSeparator?: string;
 
-  /** Character used to separate thousands, set to `true` for `,` */
+  /** Character used to separate thousands, set to `true` for `,` @category appearance */
   thousandSeparator?: string | boolean;
 
-  /** Content rendered before the value (units, icons, currency) */
+  /** Content rendered before the value (units, icons, currency) @category appearance */
   prefix?: React.ReactNode;
 
-  /** Content rendered after the value (units, icons, `%`) */
+  /** Content rendered after the value (units, icons, `%`) @category appearance */
   suffix?: React.ReactNode;
 
-  /** A function to fully customize the value rendering, overrides `decimalScale`, separators and animation */
+  /** A function to fully customize the value rendering, overrides `decimalScale`, separators and animation @category appearance */
   formatter?: (value: number | string) => React.ReactNode;
 
-  /** Trend delta. Positive renders an up indicator, negative a down indicator, both colored. With the default formatter a delta that rounds to `0%` is neutral */
+  /** Trend delta. Positive renders an up indicator, negative a down indicator, both colored. With the default formatter a delta that rounds to `0%` is neutral @category state */
   diff?: number;
 
-  /** A function to format the rendered delta. By default the delta is rounded to at most 1 decimal and rendered as a signed percentage, for example `+12.4%` */
+  /** A function to format the rendered delta. By default the delta is rounded to at most 1 decimal and rendered as a signed percentage, for example `+12.4%` @category appearance */
   diffFormatter?: (diff: number) => React.ReactNode;
 
-  /** Visually hidden direction texts announced after the delta, used to localize the default `increase`, `decrease` and `no change` */
+  /** Visually hidden direction texts announced after the delta, used to localize the default `increase`, `decrease` and `no change` @category accessibility */
   diffLabels?: StatDiffLabels;
 
-  /** If set, the up/down arrow is displayed next to the delta @default true */
+  /** If set, the up/down arrow is displayed next to the delta @default true @category appearance */
   withDiffIcon?: boolean;
 
-  /** If set, value changes are animated with `RollingNumber` (only applies to numeric values) @default false */
+  /** If set, value changes are animated with `RollingNumber` (only applies to numeric values) @default false @category appearance */
   animate?: boolean;
 
-  /** Animation duration in milliseconds, applied when `animate` is set @default 600 */
+  /** Animation duration in milliseconds, applied when `animate` is set @default 600 @category appearance */
   animationDuration?: number;
 
-  /** If set, a `Skeleton` is displayed in place of the value, the diff is hidden and `aria-busy` is set on the root @default false */
+  /** If set, a `Skeleton` is displayed in place of the value, the diff is hidden and `aria-busy` is set on the root @default false @category appearance */
   loading?: boolean;
 
-  /** Key of `theme.colors` or any valid CSS color to set the value color */
+  /** Key of `theme.colors` or any valid CSS color to set the value color @category appearance */
   color?: MantineColor;
 
-  /** Leading icon or illustration displayed next to the value */
+  /** Leading icon or illustration displayed next to the value @category appearance */
   icon?: React.ReactNode;
 
-  /** Controls label, value, diff and icon sizes and the gap between the icon and the body @default 'md' */
+  /** Controls label, value, diff and icon sizes and the gap between the icon and the body @default 'md' @category appearance */
   size?: MantineSize;
 
-  /** Custom content, replaces the default composition built from shorthand props */
+  /** Custom content, replaces the default composition built from shorthand props @category appearance */
   children?: React.ReactNode;
 }
 
@@ -166,6 +166,41 @@ function collectStatParts(children: React.ReactNode) {
 
   walk(children);
   return { icon, body };
+}
+
+export function StatLayout({
+  getStyles,
+  unstyled,
+  icon,
+  children,
+  loading,
+  mod,
+  decimalScale,
+  fixedDecimalScale,
+  decimalSeparator,
+  thousandSeparator,
+  formatter,
+  diff,
+  diffFormatter,
+  diffLabels,
+  withDiffIcon,
+  animate,
+  animationDuration,
+  ...others
+}: Omit<StatProps, 'value' | 'prefix' | 'suffix' | 'label' | 'color'> & StatContextValue) {
+  return (
+    <StatProvider value={{ getStyles, unstyled }}>
+      <Box
+        {...getStyles('root')}
+        mod={[{ loading }, mod]}
+        aria-busy={loading || undefined}
+        {...others}
+      >
+        {icon}
+        <div {...getStyles('body')}>{children}</div>
+      </Box>
+    </StatProvider>
+  );
 }
 
 export const StatBase = factory<StatFactory>((_props) => {
@@ -292,16 +327,15 @@ export const StatBase = factory<StatFactory>((_props) => {
   );
 
   return (
-    <StatProvider value={{ getStyles, unstyled }}>
-      <Box
-        {...getStyles('root')}
-        mod={[{ loading }, mod]}
-        aria-busy={loading || undefined}
-        {...others}
-      >
-        {iconNode}
-        <div {...getStyles('body')}>{bodyContent}</div>
-      </Box>
-    </StatProvider>
+    <StatLayout
+      {...others}
+      getStyles={getStyles}
+      unstyled={unstyled}
+      icon={iconNode}
+      loading={loading}
+      mod={mod}
+    >
+      {bodyContent}
+    </StatLayout>
   );
 });

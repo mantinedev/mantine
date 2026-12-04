@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Legend,
   LegendProps,
+  PolarAngleAxis,
   RadialBar,
   RadialBarProps,
   RadialBarChart as ReChartsRadialBarChart,
@@ -38,34 +39,40 @@ export type RadialBarChartCssVariables = {
 
 export interface RadialBarChartProps
   extends BoxProps, StylesApiProps<RadialBarChartFactory>, ElementProps<'div'> {
-  /** Chart data */
+  /** Chart data @category appearance */
   data: Record<string, any>[];
 
-  /** Key from data object to use as data key */
+  /** Key from data object to use as data key @category appearance */
   dataKey: string;
 
-  /** Size of bars in px, `20` by default */
+  /** Numeric domain of the angular axis, calculated from data by default @category appearance */
+  domain?: [number, number];
+
+  /** A function to format values in labels and tooltip @category appearance */
+  valueFormatter?: (value: number) => string;
+
+  /** Size of bars in px, `20` by default @category appearance */
   barSize?: number;
 
-  /** Determines whether empty bars area should be visible @default true */
+  /** Determines whether empty bars area should be visible @default true @category appearance */
   withBackground?: boolean;
 
-  /** Determines whether labels should be displayed @default false */
+  /** Determines whether labels should be displayed @default false @category appearance */
   withLabels?: boolean;
 
-  /** Determines whether the legend should be displayed @default false */
+  /** Determines whether the legend should be displayed @default false @category appearance */
   withLegend?: boolean;
 
-  /** Determines whether the tooltip should be displayed when one of the bars is hovered @default true */
+  /** Determines whether the tooltip should be displayed when one of the bars is hovered @default true @category appearance */
   withTooltip?: boolean;
 
-  /** Color of the empty background, by default depends on the color scheme */
+  /** Color of the empty background, by default depends on the color scheme @category appearance */
   emptyBackgroundColor?: string;
 
-  /** Angle at which chart starts @default 90 */
+  /** Angle at which chart starts @default 90 @category appearance */
   startAngle?: number;
 
-  /** Angle at which chart ends @default -270 */
+  /** Angle at which chart ends @default -270 @category appearance */
   endAngle?: number;
 
   /** Props passed down to recharts RadialBar component */
@@ -80,7 +87,7 @@ export interface RadialBarChartProps
   /** Props passed down to `Tooltip` recharts component */
   tooltipProps?: Omit<TooltipProps<any, any>, 'ref'>;
 
-  /** Determines whether the chart should be keyboard-navigable with the recharts accessibility layer, `true` by default */
+  /** Determines whether the chart should be keyboard-navigable with the recharts accessibility layer, `true` by default @category accessibility */
   accessibilityLayer?: boolean;
 }
 
@@ -123,6 +130,8 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
     barSize,
     withBackground,
     dataKey,
+    domain,
+    valueFormatter,
     radialBarProps,
     radialBarChartProps,
     withLabels,
@@ -191,8 +200,14 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
           accessibilityLayer={accessibilityLayer}
           {...radialBarChartProps}
         >
+          {domain && <PolarAngleAxis type="number" domain={domain} tick={false} axisLine={false} />}
+
           {(radialBarChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer labelKey="name" series={[{ name: dataKey }]} />
+            <ChartAnnouncer
+              labelKey="name"
+              series={[{ name: dataKey }]}
+              valueFormatter={valueFormatter}
+            />
           )}
           <RadialBar
             label={
@@ -201,6 +216,8 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
                     position: 'insideStart',
                     fill: 'var(--mantine-color-white)',
                     fontSize: 12,
+                    formatter: (value) =>
+                      valueFormatter && typeof value === 'number' ? valueFormatter(value) : value,
                   }
                 : undefined
             }
@@ -246,7 +263,11 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
                     <span>{payload?.[0]?.payload.name}</span>
                   </Group>
 
-                  <span>{payload?.[0]?.payload[dataKey]}</span>
+                  <span>
+                    {valueFormatter && typeof payload?.[0]?.payload[dataKey] === 'number'
+                      ? valueFormatter(payload[0].payload[dataKey])
+                      : payload?.[0]?.payload[dataKey]}
+                  </span>
                 </Paper>
               )}
               {...tooltipProps}
@@ -258,7 +279,7 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
   );
 });
 
-RadialBarChart.displayName = '@mantine/core/RadialBarChart';
+RadialBarChart.displayName = '@mantine/charts/RadialBarChart';
 RadialBarChart.classes = classes;
 RadialBarChart.varsResolver = varsResolver;
 

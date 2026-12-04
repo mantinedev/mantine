@@ -1,6 +1,6 @@
 import { act, fireEvent } from '@testing-library/react';
 import { renderWithAct, screen, userEvent } from '@mantine-tests/core';
-import type { LightboxSlideData } from '../lightbox.types';
+import { LightboxSlideData } from '../lightbox.types';
 import { LightboxWrapper, testSlides } from '../test-utils';
 import { LightboxSlide } from './LightboxSlide';
 
@@ -131,7 +131,7 @@ describe('@mantine/lightbox/LightboxSlide', () => {
     expect(screen.getByRole('img')).not.toHaveAttribute('data-zoom-enabled');
   });
 
-  it('toggles zoom on double-click', async () => {
+  it('toggles zoom once per mouse double-click', async () => {
     const slide: LightboxSlideData = { src: 'photo.jpg', alt: 'Photo' };
     await renderWithAct(
       <LightboxWrapper slides={[slide]} currentIndex={0} withZoom>
@@ -342,11 +342,9 @@ describe('@mantine/lightbox/LightboxSlide', () => {
 
     await act(async () => {
       rerender(
-        <>
-          <LightboxWrapper slides={slides} currentIndex={1}>
-            <LightboxSlide slide={videoSlide} index={1} />
-          </LightboxWrapper>
-        </>
+        <LightboxWrapper slides={slides} currentIndex={1}>
+          <LightboxSlide slide={videoSlide} index={1} />
+        </LightboxWrapper>
       );
     });
 

@@ -8,7 +8,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/dates/getting-started',
     docs: 'dates/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Dates',
   },
 
   Calendar: {

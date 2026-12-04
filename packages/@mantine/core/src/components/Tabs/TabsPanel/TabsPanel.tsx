@@ -68,11 +68,13 @@ export const TabsPanel = factory<TabsPanelFactory>((_props) => {
         styles,
         style: [style, !active ? { display: 'none' } : undefined],
         props,
+        variant: ctx.variant,
       })}
       mod={[{ orientation: ctx.orientation }, mod]}
       role="tabpanel"
       id={ctx.getPanelId(value)}
       aria-labelledby={ctx.getTabId(value)}
+      tabIndex={0}
       {...others}
     >
       {content}

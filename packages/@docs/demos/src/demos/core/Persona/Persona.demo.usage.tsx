@@ -19,6 +19,8 @@ function Wrapper(props: any) {
 const code = `
 import { Persona } from '@mantine/core';
 
+const image = '${IMAGE}';
+
 function Demo() {
   return (
     <Persona

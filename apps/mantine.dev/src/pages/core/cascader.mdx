@@ -6,23 +6,15 @@ export default Layout(MDX_DATA.Cascader);
 
 ## Usage
 
-`Cascader` lets users select a value from hierarchical data: picking an option in one column
-reveals its children in the next column. The value is a path from the root option to the
-selected one, for example `['asia', 'jp', 'tokyo']`.
+`Cascader` lets users select a path through nested options.
 
-All demos on this page switch to the [flat list layout](#flat-list-layout) on small screens,
-open them on a larger screen to see the columns.
+Demos on this page switch to the [flat list layout](#flat-list-layout) on small screens:
 
 <Demo data={CascaderDemos.usage} />
 
 ## Data prop
 
-Data passed to the `data` prop is an array of `CascaderOption` objects:
-
-- Each option must have a unique `value` across the whole data tree
-- `label` is optional, `value` is used when it is not set
-- `children` contains an array of nested options
-- `disabled` prevents an option from being selected or expanded
+Give each option a `value` that is unique across the tree. Nest options in `children`:
 
 ```tsx
 import { CascaderOption } from '@mantine/core';
@@ -44,8 +36,7 @@ const data: CascaderOption[] = [
 
 ## Value and onChange
 
-`Cascader` value is an array of option values or `null` when nothing is selected.
-`onChange` is called with the selected path and the corresponding `CascaderOption` objects:
+The value is an array of option values or `null` when nothing is selected. `onChange` is called with the selected path and the corresponding options:
 
 ```tsx
 import { useState } from 'react';
@@ -63,52 +54,41 @@ function Demo() {
 }
 ```
 
-By default, only leaf options (options without children) can be selected. Clicking a parent
-option only expands the next column.
-
 ## Change on select
 
-Set the `changeOnSelect` prop to allow selecting any option, not only leaves. Clicking a parent
-option then both selects it and expands the next column:
+Set `changeOnSelect` to let users select parent options as well as leaves:
 
 <Demo data={CascaderDemos.changeOnSelect} />
 
 ## Close on select
 
-`closeOnSelect` controls whether the dropdown is closed after a value is selected. By default,
-the dropdown stays open, unless [allowDeselect](#allow-deselect) is set to `false`:
+Set `closeOnSelect` to close the dropdown when a leaf is selected:
 
 <Demo data={CascaderDemos.closeOnSelect} />
 
 ## Allow deselect
 
-By default, clicking the selected option again removes the value. Set `allowDeselect={false}` to
-disable this behavior:
+By default, clicking the selected option again removes the value. Set `allowDeselect={false}` to disable this behavior:
 
 <Demo data={CascaderDemos.allowDeselect} />
 
 ## Expand trigger
 
-By default, the next column is opened when an option is clicked. Set `expandTrigger="hover"`
-to open the next column on hover instead – selecting a leaf still requires a click:
+Set `expandTrigger="hover"` to open the next column on hover instead of click. Selecting a leaf still requires a click:
 
 <Demo data={CascaderDemos.hoverExpand} />
 
-With `expandTrigger="hover"`, the open column stays in place while the cursor moves diagonally
-toward it. Set `safeAreaPolygon={false}` to disable this behavior, or pass an object to configure
-[Floating UI `safePolygon`](https://floating-ui.com/docs/useHover#safepolygon) options:
+With `expandTrigger="hover"`, the open column stays in place while the cursor moves diagonally toward it. Set `safeAreaPolygon={false}` to disable this behavior or pass an object with [safePolygon](https://floating-ui.com/docs/useHover#safepolygon) options:
 
 <Demo data={CascaderDemos.safeAreaPolygon} />
 
 ## Flat list layout
 
-Columns require horizontal space and do not fit narrow screens. Set `withColumns={false}`
-to render options as a flat list of full paths instead:
+Set `withColumns={false}` to show full paths in a single list:
 
 <Demo data={CascaderDemos.flatList} />
 
-Combine `withColumns` with the [use-matches](/styles/responsive/#use-matches-hook) hook to render columns
-on desktop and the flat list on mobile:
+Combine `withColumns` with the [use-matches](/styles/responsive/#use-matches-hook) hook to render columns on desktop and the flat list on mobile:
 
 ```tsx
 import { Cascader, useMatches } from '@mantine/core';
@@ -119,23 +99,25 @@ function Demo() {
 }
 ```
 
+## Virtualized dropdown
+
+Use `virtualizer` for search results and the flat list. It does not apply to columns:
+
+<Demo data={CascaderDemos.virtualized} />
+
 ## Max displayed levels
 
-Use the `maxDisplayedLevels` prop (`3` by default) to limit the number of columns displayed
-next to each other. When the limit is exceeded, the first columns are hidden and a control
-to reveal them is displayed on the left:
+Use `maxDisplayedLevels` to limit visible columns. Earlier levels remain available from the control on the left:
 
 <Demo data={CascaderDemos.maxDisplayedLevels} />
 
 ## Searchable
 
-Set the `searchable` prop to allow filtering options. In search mode, the columns are replaced
-with a flat list of full paths that match the query:
+Set `searchable` to show matching paths in a flat list:
 
 <Demo data={CascaderDemos.searchable} />
 
-Use the `filter` prop to customize how paths are matched and `renderSearchOption` to customize
-how search results are rendered:
+Use the `filter` prop to customize how paths are matched and `renderSearchOption` to customize how search results are rendered:
 
 ```tsx
 import { Cascader, CascaderOption } from '@mantine/core';
@@ -183,37 +165,31 @@ Set the `nothingFoundMessage` prop to display a message when no options match th
 
 ## Display value
 
-By default, the selected path is displayed in the input as option labels joined by the `separator`
-(`/` by default). Use the `separator` prop to change the divider and the `formatValue` prop to
-fully customize the input label:
+The input displays option labels joined by the `separator`. Use `formatValue` to fully customize the input label:
 
 <Demo data={CascaderDemos.formatValue} />
 
 ## Column width
 
-Use the `columnWidth` prop to set a fixed width for every column and `maxDropdownHeight`
-(`260` by default) to set the max height of a column:
+Set the width and maximum height of each column:
 
 <Demo data={CascaderDemos.columnWidth} />
 
 ## Custom option rendering
 
-Use the `renderOption` prop to customize how options are rendered in columns. The function receives
-the option and its column level:
+`renderOption` receives the option and its depth in the tree:
 
 <Demo data={CascaderDemos.renderOption} />
 
 ## Check icon
 
-Use the `withCheckIcon` prop to toggle the check icon on the selected option and `checkIconPosition`
-to change its position (`left` or `right`):
+Hide the selected option’s check icon or move it to the other side:
 
 <Demo data={CascaderDemos.checkIcon} />
 
 ## Disabled options
 
-Set the `disabled` property on an option to prevent it from being selected or expanded. Disabled
-options are skipped during keyboard navigation:
+Set `disabled` on an option to prevent it from being selected or expanded:
 
 <Demo data={CascaderDemos.disabledOptions} />
 
@@ -223,27 +199,15 @@ options are skipped during keyboard navigation:
 
 <Demo data={CascaderDemos.sections} />
 
-## Clearable
-
-Set the `clearable` prop to display the clear button when a value is selected:
-
-<Demo data={CascaderDemos.clearable} />
-
-Use the `clearSectionMode` prop to control how the clear button and `rightSection` are rendered:
-
-<Demo data={CascaderDemos.clearSectionMode} />
-
 ## Scrollable columns
 
-Each column is scrollable. Use `scrollAreaProps` to pass props down to the
-[ScrollArea](/core/scroll-area) of each column:
+A column scrolls when its options are taller than `maxDropdownHeight`. Use `scrollAreaProps` to pass props down to the [ScrollArea](/core/scroll-area) of each column:
 
 <Demo data={CascaderDemos.scrollArea} />
 
 ## Control dropdown opened state
 
-Use `dropdownOpened`, `defaultDropdownOpened`, `onDropdownOpen` and `onDropdownClose` props to
-control the dropdown opened state:
+Use `dropdownOpened`, `defaultDropdownOpened`, `onDropdownOpen` and `onDropdownClose` props to control the dropdown opened state:
 
 ```tsx
 import { useState } from 'react';
@@ -264,8 +228,7 @@ function Demo() {
 
 ## Dropdown position
 
-Use `comboboxProps` to pass props down to the underlying [Combobox](/core/combobox) and
-[Popover](/core/popover). For example, set `position` to change the dropdown position:
+Set the dropdown position through `comboboxProps`:
 
 <Demo data={CascaderDemos.dropdownPosition} />
 
@@ -275,8 +238,7 @@ Use `comboboxProps` to pass props down to the underlying [Combobox](/core/combob
 
 ## Dropdown width
 
-In flat list mode (`withColumns={false}`) the dropdown width can be controlled with
-`comboboxProps={{ width }}`. In columns mode the dropdown is sized to the columns:
+In columns mode the dropdown is sized to the columns. In flat list mode, set the width with `comboboxProps={{ width }}`:
 
 <Demo data={CascaderDemos.dropdownWidth} />
 
@@ -291,12 +253,6 @@ In flat list mode (`withColumns={false}`) the dropdown width can be controlled w
 ## Dropdown animation
 
 <Demo data={CascaderDemos.dropdownAnimation} />
-
-## Inside Popover
-
-To use `Cascader` inside a `Popover`, set `comboboxProps={{ withinPortal: false }}`:
-
-<Demo data={CascaderDemos.withinPopover} />
 
 <ComboboxProps component="Cascader" />
 
@@ -316,15 +272,23 @@ Use the [Styles API](/styles/styles-api/) to customize `Cascader` styles:
 
 ## Read only
 
-Set `readOnly` to make the input read only. When `readOnly` is set, `Cascader` will not open the
-dropdown and will not call the `onChange` function.
+Set `readOnly` to prevent opening the dropdown and changing the value:
 
 <Demo data={CascaderDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button when a value is selected:
+
+<Demo data={CascaderDemos.clearable} />
+
+Use the `clearSectionMode` prop to control how the clear button and `rightSection` are rendered:
+
+<Demo data={CascaderDemos.clearSectionMode} />
+
 ## Disabled
 
-Set `disabled` to disable the input. When `disabled` is set, the user cannot interact with the
-input and `Cascader` will not open the dropdown.
+Set `disabled` to disable the input:
 
 <Demo data={CascaderDemos.disabled} />
 
@@ -332,20 +296,49 @@ input and `Cascader` will not open the dropdown.
 
 <Demo data={CascaderDemos.error} />
 
-## Success state
-
-<Demo data={CascaderDemos.success} />
-
 ## Loading state
 
 Set the `loading` prop to display a loader in the right section instead of the chevron:
 
 <Demo data={CascaderDemos.loading} />
 
+## Success state
+
+<Demo data={CascaderDemos.success} />
+
+## Cascader with uncontrolled forms
+
+Set `name` to submit the selected path as one comma-separated string of option values:
+
+```tsx
+import { Cascader } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('location'));
+      }}
+    >
+      <Cascader
+        name="location"
+        label="Location"
+        data={[
+          { value: 'fr', label: 'France', children: [{ value: 'paris', label: 'Paris' }] },
+        ]}
+        defaultValue={['fr', 'paris']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Accessibility
 
-`Cascader` columns are rendered as nested listboxes with `option` elements. To make the component
-accessible, set the `label` prop or pass `aria-label` to the component:
+Set the `label` prop or `aria-label` to make the input accessible for screen readers:
 
 ```tsx
 import { Cascader } from '@mantine/core';
@@ -364,14 +357,31 @@ function Demo() {
       key: 'ArrowDown/ArrowUp',
       description: 'Opens the dropdown, then moves between options in the current column',
     },
-    { key: 'ArrowRight', description: 'Expands the highlighted option into the next column' },
+    {
+      key: 'Home/End',
+      description: 'Moves to the first/last option in the current column, if not searchable',
+    },
+    {
+      key: 'ArrowRight',
+      description: 'Expands the highlighted option into the next column (ArrowLeft in RTL)',
+    },
     {
       key: 'ArrowLeft',
-      description: 'Collapses the current column and moves back to the previous one',
+      description:
+        'Collapses the current column and moves back to the previous one (ArrowRight in RTL)',
     },
     {
       key: 'Enter',
-      description: 'Expands a parent option or selects the highlighted leaf option',
+      description:
+        'Expands a parent option or selects the highlighted leaf option (any option with changeOnSelect)',
+    },
+    {
+      key: 'Space',
+      description: 'Same as Enter, if not searchable',
+    },
+    {
+      key: 'Printable characters',
+      description: 'Moves to the option that starts with the typed text, if not searchable',
     },
     { key: 'Escape', description: 'Closes the dropdown' },
   ]}

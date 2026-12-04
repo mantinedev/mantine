@@ -18,6 +18,7 @@ import classes from '../Pill.module.css';
 export interface PillGroupContextValue {
   size: MantineSize | (string & {}) | undefined;
   disabled: boolean | undefined;
+  wrap?: boolean;
 }
 
 export const PillGroupContext = createContext<PillGroupContextValue | null>(null);
@@ -37,6 +38,9 @@ export interface PillGroupProps
 
   /** If set, adds disabled to all child `Pill` components */
   disabled?: boolean;
+
+  /** Determines whether pills wrap to the next line when there is not enough space. When `false`, pills stay on one line and shrink with an ellipsis, the overflow is hidden @default true */
+  wrap?: boolean;
 }
 
 export type PillGroupFactory = Factory<{
@@ -44,12 +48,13 @@ export type PillGroupFactory = Factory<{
   ref: HTMLDivElement;
   stylesNames: PillGroupStylesNames;
   vars: PillGroupCssVariables;
-  ctx: { size: MantineSize | (string & {}) | undefined };
+  ctx: { size: MantineSize | (string & {}) | undefined; withinInput: boolean };
 }>;
 
-const varsResolver = createVarsResolver<PillGroupFactory>((_, { gap }, { size }) => ({
+const varsResolver = createVarsResolver<PillGroupFactory>((_, { gap }, { size, withinInput }) => ({
   group: {
-    '--pg-gap': gap !== undefined ? getSize(gap) : getSize(size, 'pg-gap'),
+    '--pg-gap':
+      gap !== undefined ? getSize(gap) : withinInput ? undefined : getSize(size, 'pg-gap'),
   },
 }));
 
@@ -64,7 +69,9 @@ export const PillGroup = factory<PillGroupFactory>((_props) => {
     vars,
     size,
     disabled,
+    wrap,
     attributes,
+    mod,
     ...others
   } = props;
   const pillsInputCtx = use(PillsInputContext);
@@ -82,13 +89,18 @@ export const PillGroup = factory<PillGroupFactory>((_props) => {
     attributes,
     vars,
     varsResolver,
-    stylesCtx: { size: _size },
+    stylesCtx: { size: _size, withinInput: !!pillsInputCtx },
     rootSelector: 'group',
   });
 
   return (
-    <PillGroupContext value={{ size: _size, disabled }}>
-      <Box size={_size} {...getStyles('group')} {...others} />
+    <PillGroupContext value={{ size: _size, disabled, wrap }}>
+      <Box
+        size={_size}
+        mod={[{ 'within-input': !!pillsInputCtx, 'no-wrap': wrap === false }, mod]}
+        {...getStyles('group')}
+        {...others}
+      />
     </PillGroupContext>
   );
 });

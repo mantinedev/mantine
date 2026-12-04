@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { useEffect, useImperativeHandle, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Box,
   BoxProps,
@@ -7,25 +7,57 @@ import {
   Factory,
   factory,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
+  useStyles,
 } from '@mantine/core';
-import { useMergedRef, useUncontrolled } from '@mantine/hooks';
-import { useFocusAfterLevelChange, useUncontrolledDates } from '../../hooks';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
+import { useFocusAfterLevelChange } from '../../hooks';
 import { CalendarLevel, DateStringValue } from '../../types';
 import { getDefaultClampedDate, toDateString } from '../../utils';
-import { DecadeLevelSettings } from '../DecadeLevel';
-import { DecadeLevelGroup, DecadeLevelGroupStylesNames } from '../DecadeLevelGroup';
-import { MonthLevelSettings } from '../MonthLevel';
-import { MonthLevelGroup, MonthLevelGroupStylesNames } from '../MonthLevelGroup';
-import { YearLevelSettings } from '../YearLevel';
-import { YearLevelGroup, YearLevelGroupStylesNames } from '../YearLevelGroup';
+import { CalendarHeader, CalendarHeaderStylesNames } from '../CalendarHeader';
+import { useDatesContext } from '../DatesProvider';
+import { Month, MonthStylesNames } from '../Month';
+import { useDatesDropdownContext } from '../PickerInputBase/DatesDropdown.context';
+import {
+  CalendarContextValue,
+  CalendarControlHandler,
+  CalendarProvider,
+  CalendarStylesApiProps,
+  useCalendarOptions,
+} from './Calendar.context';
+import { DecadeLevelSettings, MonthLevelSettings, YearLevelSettings } from './Calendar.types';
+import {
+  CalendarLevelsGroup,
+  CalendarLevelsGroupStylesNames,
+} from './CalendarLevelsGroup/CalendarLevelsGroup';
 import { clampLevel } from './clamp-level/clamp-level';
+import {
+  ControlsList,
+  MonthsListStylesNames,
+  QuartersListStylesNames,
+  YearsListStylesNames,
+} from './ControlsList/ControlsList';
+import {
+  getPeriodBounds,
+  isNextDisabled,
+  isPreviousDisabled,
+} from './get-period-bounds/get-period-bounds';
+import { CalendarShiftUnit, shiftCalendarDate } from './shift-calendar-date/shift-calendar-date';
+import {
+  useCalendar,
+  CalendarController,
+  CalendarControllerOptions,
+} from './use-calendar/use-calendar';
+import { useControlsNavigation } from './use-controls-navigation/use-controls-navigation';
 
 export type CalendarStylesNames =
-  | MonthLevelGroupStylesNames
-  | YearLevelGroupStylesNames
-  | DecadeLevelGroupStylesNames;
+  | CalendarLevelsGroupStylesNames
+  | CalendarHeaderStylesNames
+  | MonthStylesNames
+  | MonthsListStylesNames
+  | YearsListStylesNames;
 
 export interface CalendarAriaLabels {
   monthLevelControl?: string;
@@ -56,89 +88,74 @@ export interface CalendarSettings
     Omit<DecadeLevelSettings, OmittedSettings>,
     Omit<YearLevelSettings, OmittedSettings>,
     Omit<MonthLevelSettings, OmittedSettings> {
-  /** Initial displayed level in uncontrolled mode */
+  /** Initial displayed level in uncontrolled mode @category state */
   defaultLevel?: CalendarLevel;
 
-  /** Current displayed level displayed in controlled mode */
+  /** Current displayed level displayed in controlled mode @category state */
   level?: CalendarLevel;
 
-  /** Called when level changes */
+  /** Called when level changes @category state */
   onLevelChange?: (level: CalendarLevel) => void;
 
-  /** Called when user selects year */
+  /** Called when user selects year @category behavior */
   onYearSelect?: (date: DateStringValue) => void;
 
-  /** Called when user selects month */
+  /** Called when user selects month @category behavior */
   onMonthSelect?: (date: DateStringValue) => void;
 
-  /** Called when mouse enters year control */
+  /** Called when mouse enters year control @category behavior */
   onYearMouseEnter?: (event: React.MouseEvent<HTMLButtonElement>, date: DateStringValue) => void;
 
-  /** Called when mouse enters month control */
+  /** Called when mouse enters month control @category behavior */
   onMonthMouseEnter?: (event: React.MouseEvent<HTMLButtonElement>, date: DateStringValue) => void;
 }
 
 export interface CalendarBaseProps {
   __staticSelector?: string;
 
-  /** Prevents focus shift when buttons are clicked */
-  __preventFocus?: boolean;
-
-  /** Determines whether date should be updated when year control is clicked */
-  __updateDateOnYearSelect?: boolean;
-
-  /** Determines whether date should be updated when month control is clicked */
-  __updateDateOnMonthSelect?: boolean;
-
-  /** Assigns function to set date to the given ref */
-  __setDateRef?: React.RefObject<((date: DateStringValue) => void) | null>;
-
-  /** Assigns function to set level to the given ref */
-  __setLevelRef?: React.RefObject<((level: CalendarLevel) => void) | null>;
-
-  /** Initial displayed date in uncontrolled mode */
+  /** Initial displayed date in uncontrolled mode @category state */
   defaultDate?: DateStringValue | Date;
 
-  /** Displayed date in controlled mode */
+  /** Displayed date in controlled mode @category state */
   date?: DateStringValue | Date;
 
-  /** Called when date changes */
+  /** Called when date changes @category state */
   onDateChange?: (date: DateStringValue) => void;
 
-  /** Number of columns displayed next to each other @default 1 */
+  /** Number of columns displayed next to each other @default 1 @category appearance */
   numberOfColumns?: number;
 
-  /** Number of columns to scroll with next/prev buttons, same as `numberOfColumns` if not set explicitly */
+  /** Number of columns to scroll with next/prev buttons, same as `numberOfColumns` if not set explicitly @category behavior */
   columnsToScroll?: number;
 
-  /** `aria-label` attributes for controls on different levels */
+  /** `aria-label` attributes for controls on different levels @category accessibility */
   ariaLabels?: CalendarAriaLabels;
 
-  /** Next button `aria-label` */
+  /** Next button `aria-label` @category accessibility */
   nextLabel?: string;
 
-  /** Previous button `aria-label` */
+  /** Previous button `aria-label` @category accessibility */
   previousLabel?: string;
 
-  /** Determines whether the calendar should take the full width of its container @default false */
+  /** Determines whether the calendar should take the full width of its container @default false @category appearance */
   fullWidth?: boolean;
 
-  /** Called when the next decade button is clicked */
+  /** Called when the next decade button is clicked @category behavior */
   onNextDecade?: (date: DateStringValue) => void;
 
-  /** Called when the previous decade button is clicked */
+  /** Called when the previous decade button is clicked @category behavior */
   onPreviousDecade?: (date: DateStringValue) => void;
 
-  /** Called when the next year button is clicked */
+  /** Called when the next year button is clicked @category behavior */
   onNextYear?: (date: DateStringValue) => void;
 
-  /** Called when the previous year button is clicked */
+  /** Called when the previous year button is clicked @category behavior */
   onPreviousYear?: (date: DateStringValue) => void;
 
-  /** Called when the next month button is clicked */
+  /** Called when the next month button is clicked @category behavior */
   onNextMonth?: (date: DateStringValue) => void;
 
-  /** Called when the previous month button is clicked */
+  /** Called when the previous month button is clicked @category behavior */
   onPreviousMonth?: (date: DateStringValue) => void;
 }
 
@@ -149,17 +166,20 @@ export interface CalendarProps
     CalendarBaseProps,
     StylesApiProps<CalendarFactory>,
     ElementProps<'div'> {
-  /** Max level that user can go up to (decade, year, month) @default 'decade' */
+  /** Max level that user can go up to (decade, year, month) @default 'decade' @category behavior */
   maxLevel?: CalendarLevel;
 
-  /** Min level that user can go down to (decade, year, month) @default 'month' */
+  /** Min level that user can go down to (decade, year, month) @default 'month' @category behavior */
   minLevel?: CalendarLevel;
 
-  /** Determines whether days should be static, static days can be used to display month if it is not expected that user will interact with the component in any way  */
+  /** Determines whether days should be static, static days can be used to display month if it is not expected that user will interact with the component in any way @category behavior */
   static?: boolean;
 
-  /** Enable enhanced keyboard navigation (Ctrl/Cmd + Arrow keys for year navigation, Ctrl/Cmd + Shift + Arrow keys for decade navigation, Y key to open year view) */
+  /** Enable enhanced keyboard navigation (Ctrl/Cmd + Arrow keys for year navigation, Ctrl/Cmd + Shift + Arrow keys for decade navigation, Y key to open year view) @default true @category behavior */
   enableKeyboardNavigation?: boolean;
+
+  /** Controller returned by the `useCalendar` hook. When provided, the displayed date and level are owned by the controller and `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel` and `onLevelChange` props are ignored @category state */
+  controller?: CalendarController;
 }
 
 export type CalendarFactory = Factory<{
@@ -168,18 +188,28 @@ export type CalendarFactory = Factory<{
   stylesNames: CalendarStylesNames;
 }>;
 
+export type CalendarEngineFactory = Factory<{
+  props: CalendarProps;
+  ref: HTMLDivElement;
+  stylesNames: CalendarStylesNames | QuartersListStylesNames;
+}>;
+
 const defaultProps = {
   maxLevel: 'decade',
   minLevel: 'month',
-  __updateDateOnYearSelect: true,
-  __updateDateOnMonthSelect: true,
   enableKeyboardNavigation: true,
 } satisfies Partial<CalendarProps>;
+
+const classes = {
+  ...CalendarLevelsGroup.classes,
+  ...CalendarHeader.classes,
+  ...Month.classes,
+  ...ControlsList.classes,
+};
 
 export const Calendar = factory<CalendarFactory>((_props) => {
   const props = useProps('Calendar', defaultProps, _props);
   const {
-    // CalendarLevel props
     vars,
     maxLevel,
     minLevel,
@@ -199,12 +229,6 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     onYearMouseEnter,
     onMonthMouseEnter,
     headerControlsOrder,
-    __updateDateOnYearSelect,
-    __updateDateOnMonthSelect,
-    __setDateRef,
-    __setLevelRef,
-
-    // MonthLevelGroup props
     firstDayOfWeek,
     weekdayFormat,
     weekendDays,
@@ -217,25 +241,15 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     monthLabelFormat,
     nextIcon,
     previousIcon,
-    __onDayClick,
-    __onDayMouseEnter,
     withCellSpacing,
     highlightToday,
     withWeekNumbers,
-    __withWeekControls,
-    __getWeekControlProps,
-
-    // YearLevelGroup props
     monthsListFormat,
     getMonthControlProps,
     yearLabelFormat,
-
-    // DecadeLevelGroup props
     yearsListFormat,
     getYearControlProps,
     decadeLabelFormat,
-
-    // Other props
     classNames,
     styles,
     unstyled,
@@ -244,8 +258,6 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     locale,
     __staticSelector,
     size,
-    __preventFocus,
-    __stopPropagation,
     onNextDecade,
     onPreviousDecade,
     onNextYear,
@@ -254,6 +266,7 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     onPreviousMonth,
     static: isStatic,
     enableKeyboardNavigation,
+    controller,
     withNativeLevelSelect,
     yearsSelectRange,
     fullWidth,
@@ -262,37 +275,39 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     ...others
   } = props;
 
+  const options = useCalendarOptions();
+  const dropdown = useDatesDropdownContext();
+  const datesCtx = useDatesContext();
+  const yearBody = options.yearBody ?? 'months';
+
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<CalendarFactory>({
     classNames,
     styles,
     props,
   });
 
-  const [_level, setLevel] = useUncontrolled({
-    value: level ? clampLevel(level, minLevel, maxLevel) : undefined,
-    defaultValue: defaultLevel ? clampLevel(defaultLevel, minLevel, maxLevel) : undefined,
-    finalValue: clampLevel(undefined, minLevel, maxLevel),
-    onChange: onLevelChange,
+  const getStyles = useStyles<CalendarEngineFactory>({
+    name: __staticSelector || 'Calendar',
+    classes,
+    props,
+    classNames,
+    styles,
+    unstyled,
+    attributes,
   });
 
-  const [_date, setDate, dateControlled] = useUncontrolledDates({
-    type: 'default',
-    value: toDateString(date),
-    defaultValue: toDateString(defaultDate),
-    onChange: onDateChange as any,
+  const calendar = useController(useCalendar, controller, {
+    date,
+    defaultDate,
+    onDateChange,
+    level: level ? clampLevel(level, minLevel, maxLevel) : undefined,
+    defaultLevel: clampLevel(defaultLevel, minLevel, maxLevel),
+    onLevelChange,
   });
 
-  const disableNativeLevelSelect = dateControlled && !onDateChange;
+  const _level = clampLevel(calendar.level, minLevel, maxLevel);
 
-  useImperativeHandle(__setDateRef, () => (date: DateStringValue) => {
-    setDate(date);
-  });
-
-  useImperativeHandle(__setLevelRef, () => (level: CalendarLevel) => {
-    setLevel(level);
-  });
-
-  const stylesApiProps = {
+  const stylesApiProps: CalendarStylesApiProps = {
     __staticSelector: __staticSelector || 'Calendar',
     styles: resolvedStyles,
     classNames: resolvedClassNames,
@@ -301,66 +316,112 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     attributes,
   };
 
+  const _numberOfColumns = numberOfColumns ?? 1;
   const _columnsToScroll = columnsToScroll || numberOfColumns || 1;
 
   const fallbackDateRef = useRef<DateStringValue | null>(null);
   if (fallbackDateRef.current === null) {
     fallbackDateRef.current = getDefaultClampedDate({ minDate, maxDate });
   }
-  const currentDate = _date || fallbackDateRef.current;
+  const fallbackDate = fallbackDateRef.current;
+  const currentDate = calendar.date || fallbackDate;
 
-  const handleNextMonth = () => {
-    const nextDate = dayjs(currentDate).add(_columnsToScroll, 'month').format('YYYY-MM-DD');
-    onNextMonth?.(nextDate);
-    setDate(nextDate);
+  const instanceRef = useRef({});
+
+  useIsomorphicEffect(
+    () =>
+      calendar.registerCalendar({
+        instance: instanceRef.current,
+        minLevel,
+        maxLevel,
+        columnsToScroll: _columnsToScroll,
+        fallbackDate,
+      }),
+    [calendar.registerCalendar, minLevel, maxLevel, _columnsToScroll, fallbackDate]
+  );
+
+  const shiftDate = (
+    amount: number,
+    unit: CalendarShiftUnit,
+    onShift: ((date: DateStringValue) => void) | undefined
+  ) => {
+    const nextDate = shiftCalendarDate(currentDate, amount, unit, _columnsToScroll);
+    onShift?.(nextDate);
+    calendar.setDate(nextDate);
   };
 
-  const handlePreviousMonth = () => {
-    const nextDate = dayjs(currentDate).subtract(_columnsToScroll, 'month').format('YYYY-MM-DD');
-    onPreviousMonth?.(nextDate);
-    setDate(nextDate);
-  };
-
-  const handleNextYear = () => {
-    const nextDate = dayjs(currentDate).add(_columnsToScroll, 'year').format('YYYY-MM-DD');
-    onNextYear?.(nextDate);
-    setDate(nextDate);
-  };
-
-  const handlePreviousYear = () => {
-    const nextDate = dayjs(currentDate).subtract(_columnsToScroll, 'year').format('YYYY-MM-DD');
-    onPreviousYear?.(nextDate);
-    setDate(nextDate);
-  };
-
-  const handleNextDecade = () => {
-    const nextDate = dayjs(currentDate)
-      .add(10 * _columnsToScroll, 'year')
-      .format('YYYY-MM-DD');
-    onNextDecade?.(nextDate);
-    setDate(nextDate);
-  };
-
-  const handlePreviousDecade = () => {
-    const nextDate = dayjs(currentDate)
-      .subtract(10 * _columnsToScroll, 'year')
-      .format('YYYY-MM-DD');
-    onPreviousDecade?.(nextDate);
-    setDate(nextDate);
-  };
+  const handleNextMonth = () => shiftDate(1, 'month', onNextMonth);
+  const handlePreviousMonth = () => shiftDate(-1, 'month', onPreviousMonth);
+  const handleNextYear = () => shiftDate(1, 'year', onNextYear);
+  const handlePreviousYear = () => shiftDate(-1, 'year', onPreviousYear);
+  const handleNextDecade = () => shiftDate(10, 'year', onNextDecade);
+  const handlePreviousDecade = () => shiftDate(-10, 'year', onPreviousDecade);
 
   const calendarRef = useRef<HTMLDivElement>(null);
 
   const focusAfterLevelChange = useFocusAfterLevelChange({
     rootRef: calendarRef,
     level: _level,
-    disabled: __preventFocus || isStatic,
+    disabled: dropdown.preventFocus || isStatic,
   });
 
   const changeLevel = (nextLevel: CalendarLevel) => {
     focusAfterLevelChange();
-    setLevel(nextLevel);
+    calendar.setLevel(nextLevel);
   };
+
+  const _minDate = toDateString(minDate);
+  const _maxDate = toDateString(maxDate);
+  const _locale = datesCtx.getLocale(locale);
+
+  const bounds = getPeriodBounds({ level: _level, date: currentDate, columns: _numberOfColumns });
+  const previousDisabled = isPreviousDisabled(bounds, _minDate);
+  const nextDisabled = isNextDisabled(bounds, _maxDate);
+
+  const levelHandlers = {
+    month: {
+      onNext: handleNextMonth,
+      onPrevious: handlePreviousMonth,
+      onLevelClick: () => changeLevel('year'),
+      hasNextLevel: maxLevel !== 'month',
+      levelControlAriaLabel: ariaLabels?.monthLevelControl,
+      nextLabel: ariaLabels?.nextMonth ?? nextLabel,
+      previousLabel: ariaLabels?.previousMonth ?? previousLabel,
+    },
+    year: {
+      onNext: handleNextYear,
+      onPrevious: handlePreviousYear,
+      onLevelClick: () => changeLevel('decade'),
+      hasNextLevel: maxLevel !== 'month' && maxLevel !== 'year',
+      levelControlAriaLabel: ariaLabels?.yearLevelControl,
+      nextLabel: ariaLabels?.nextYear ?? nextLabel,
+      previousLabel: ariaLabels?.previousYear ?? previousLabel,
+    },
+    decade: {
+      onNext: handleNextDecade,
+      onPrevious: handlePreviousDecade,
+      onLevelClick: () => {},
+      hasNextLevel: false,
+      levelControlAriaLabel: undefined,
+      nextLabel: ariaLabels?.nextDecade ?? nextLabel,
+      previousLabel: ariaLabels?.previousDecade ?? previousLabel,
+    },
+  }[_level];
+
+  const navigation = useControlsNavigation({
+    level: _level,
+    yearBody,
+    date: currentDate,
+    numberOfColumns: _numberOfColumns,
+    firstDayOfWeek: datesCtx.getFirstDayOfWeek(firstDayOfWeek),
+    consistentWeeks: datesCtx.consistentWeeks,
+    minDate: _minDate,
+    maxDate: _maxDate,
+    previousDisabled,
+    nextDisabled,
+    onPrevious: levelHandlers.onPrevious,
+    onNext: levelHandlers.onNext,
+  });
 
   useEffect(() => {
     if (!enableKeyboardNavigation || isStatic) {
@@ -374,14 +435,21 @@ export const Calendar = factory<CalendarFactory>((_props) => {
 
       const isCtrlOrCmd = event.ctrlKey || event.metaKey;
       const isShift = event.shiftKey;
+      const preserveFocus = (years: number) =>
+        _level === 'month' &&
+        navigation.preserveDayFocusOnShift(
+          (date) => dayjs(date).add(years, 'year').format('YYYY-MM-DD') as DateStringValue
+        );
 
       switch (event.key) {
         case 'ArrowUp':
           if (isCtrlOrCmd && isShift) {
             event.preventDefault();
+            preserveFocus(-10);
             handlePreviousDecade();
           } else if (isCtrlOrCmd) {
             event.preventDefault();
+            preserveFocus(-1);
             handlePreviousYear();
           }
           break;
@@ -389,9 +457,11 @@ export const Calendar = factory<CalendarFactory>((_props) => {
         case 'ArrowDown':
           if (isCtrlOrCmd && isShift) {
             event.preventDefault();
+            preserveFocus(10);
             handleNextDecade();
           } else if (isCtrlOrCmd) {
             event.preventDefault();
+            preserveFocus(1);
             handleNextYear();
           }
           break;
@@ -419,143 +489,132 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     handlePreviousYear,
     handleNextDecade,
     handlePreviousDecade,
+    navigation,
   ]);
 
+  const monthDescends = clampLevel('month', minLevel, maxLevel) === 'month';
+  const yearDescends = clampLevel('year', minLevel, maxLevel) === 'year';
+
+  const handleControlClick: CalendarControlHandler = (event, payload) => {
+    if (_level === 'decade') {
+      yearDescends && calendar.setDate(payload);
+      changeLevel(clampLevel('year', minLevel, maxLevel));
+      onYearSelect?.(payload);
+      return;
+    }
+
+    if (yearBody === 'quarters') {
+      options.selection?.onQuarterClick?.(event, payload);
+      return;
+    }
+
+    monthDescends && calendar.setDate(payload);
+    changeLevel(clampLevel('month', minLevel, maxLevel));
+    onMonthSelect?.(payload);
+  };
+
+  const handleControlMouseEnter: CalendarControlHandler = (event, payload) => {
+    if (_level === 'decade') {
+      onYearMouseEnter?.(event, payload);
+      return;
+    }
+
+    if (yearBody === 'quarters') {
+      options.selection?.onQuarterMouseEnter?.(event, payload);
+      return;
+    }
+
+    onMonthMouseEnter?.(event, payload);
+  };
+
+  const contextValue: CalendarContextValue = {
+    controller: calendar,
+    level: _level,
+    locale: _locale,
+    minDate: _minDate,
+    maxDate: _maxDate,
+    static: !!isStatic,
+    getStyles,
+    stylesApiProps,
+    navigation,
+    weekControls: {
+      enabled: !!options.weekControls,
+      getWeekControlProps: options.weekControls?.getWeekControlProps,
+    },
+    onDayClick: options.selection?.onDayClick,
+    onDayMouseEnter: options.selection?.onDayMouseEnter,
+    onControlClick: handleControlClick,
+    onControlMouseEnter: handleControlMouseEnter,
+  };
+
   return (
-    <Box
-      ref={useMergedRef(calendarRef, ref)}
-      size={size}
-      data-calendar
-      data-full-width={fullWidth || undefined}
-      {...others}
-    >
-      {_level === 'month' && (
-        <MonthLevelGroup
-          month={currentDate}
-          minDate={minDate}
-          maxDate={maxDate}
-          firstDayOfWeek={firstDayOfWeek}
-          weekdayFormat={weekdayFormat}
-          weekendDays={weekendDays}
-          getDayProps={getDayProps}
-          excludeDate={excludeDate}
-          renderDay={renderDay}
-          hideOutsideDates={hideOutsideDates}
-          hideWeekdays={hideWeekdays}
-          getDayAriaLabel={getDayAriaLabel}
-          onNext={handleNextMonth}
-          onPrevious={handlePreviousMonth}
-          hasNextLevel={maxLevel !== 'month'}
-          onLevelClick={() => changeLevel('year')}
-          numberOfColumns={numberOfColumns}
-          locale={locale}
-          levelControlAriaLabel={ariaLabels?.monthLevelControl}
-          nextLabel={ariaLabels?.nextMonth ?? nextLabel}
+    <CalendarProvider value={contextValue}>
+      <Box
+        ref={useMergedRef(calendarRef, ref)}
+        size={size}
+        data-calendar
+        data-quarter-picker={yearBody === 'quarters' || undefined}
+        data-full-width={fullWidth || undefined}
+        {...others}
+      >
+        <CalendarLevelsGroup
+          key={_level}
+          date={currentDate}
+          numberOfColumns={_numberOfColumns}
+          level={_level}
+          yearBody={yearBody}
+          nextDisabled={nextDisabled}
+          previousDisabled={previousDisabled}
+          onNext={levelHandlers.onNext}
+          onPrevious={levelHandlers.onPrevious}
+          onLevelClick={levelHandlers.onLevelClick}
+          hasNextLevel={levelHandlers.hasNextLevel}
+          levelControlAriaLabel={levelHandlers.levelControlAriaLabel}
+          nextLabel={levelHandlers.nextLabel}
+          previousLabel={levelHandlers.previousLabel}
           nextIcon={nextIcon}
-          previousLabel={ariaLabels?.previousMonth ?? previousLabel}
           previousIcon={previousIcon}
-          monthLabelFormat={monthLabelFormat}
-          __onDayClick={__onDayClick}
-          __onDayMouseEnter={__onDayMouseEnter}
-          __onDateChange={setDate}
-          __disableNativeLevelSelect={disableNativeLevelSelect}
-          __preventFocus={__preventFocus}
-          __stopPropagation={__stopPropagation}
-          static={isStatic}
-          withCellSpacing={withCellSpacing}
-          highlightToday={highlightToday}
-          withWeekNumbers={withWeekNumbers}
-          __withWeekControls={__withWeekControls}
-          __getWeekControlProps={__getWeekControlProps}
+          headerControlsOrder={headerControlsOrder}
           withNativeLevelSelect={withNativeLevelSelect}
           yearsSelectRange={yearsSelectRange}
-          headerControlsOrder={headerControlsOrder}
           fullWidth={fullWidth}
-          {...stylesApiProps}
-        />
-      )}
-
-      {_level === 'year' && (
-        <YearLevelGroup
-          year={currentDate}
-          numberOfColumns={numberOfColumns}
-          minDate={minDate}
-          maxDate={maxDate}
-          monthsListFormat={monthsListFormat}
+          withCellSpacing={withCellSpacing ?? true}
+          static={!!isStatic}
+          monthLabelFormat={monthLabelFormat ?? 'MMMM YYYY'}
+          yearLabelFormat={yearLabelFormat ?? 'YYYY'}
+          decadeLabelFormat={decadeLabelFormat ?? 'YYYY'}
+          monthsListFormat={monthsListFormat ?? 'MMM'}
+          quartersListFormat={options.quartersListFormat ?? '[Q]Q'}
+          yearsListFormat={yearsListFormat ?? 'YYYY'}
           getMonthControlProps={getMonthControlProps}
-          locale={locale}
-          onNext={handleNextYear}
-          onPrevious={handlePreviousYear}
-          hasNextLevel={maxLevel !== 'month' && maxLevel !== 'year'}
-          onLevelClick={() => changeLevel('decade')}
-          levelControlAriaLabel={ariaLabels?.yearLevelControl}
-          nextLabel={ariaLabels?.nextYear ?? nextLabel}
-          nextIcon={nextIcon}
-          previousLabel={ariaLabels?.previousYear ?? previousLabel}
-          previousIcon={previousIcon}
-          yearLabelFormat={yearLabelFormat}
-          __onControlMouseEnter={onMonthMouseEnter}
-          __onControlClick={(_event, payload) => {
-            __updateDateOnMonthSelect && setDate(payload);
-            changeLevel(clampLevel('month', minLevel, maxLevel));
-            onMonthSelect?.(payload);
-          }}
-          __onDateChange={setDate}
-          __disableNativeLevelSelect={disableNativeLevelSelect}
-          __preventFocus={__preventFocus}
-          __stopPropagation={__stopPropagation}
-          withCellSpacing={withCellSpacing}
-          withNativeLevelSelect={withNativeLevelSelect}
-          yearsSelectRange={yearsSelectRange}
-          headerControlsOrder={headerControlsOrder}
-          fullWidth={fullWidth}
-          {...stylesApiProps}
-        />
-      )}
-
-      {_level === 'decade' && (
-        <DecadeLevelGroup
-          decade={currentDate}
-          minDate={minDate}
-          maxDate={maxDate}
-          yearsListFormat={yearsListFormat}
+          getQuarterControlProps={options.getQuarterControlProps}
           getYearControlProps={getYearControlProps}
-          locale={locale}
-          onNext={handleNextDecade}
-          onPrevious={handlePreviousDecade}
-          numberOfColumns={numberOfColumns}
-          nextLabel={ariaLabels?.nextDecade ?? nextLabel}
-          nextIcon={nextIcon}
-          previousLabel={ariaLabels?.previousDecade ?? previousLabel}
-          previousIcon={previousIcon}
-          decadeLabelFormat={decadeLabelFormat}
-          __onControlMouseEnter={onYearMouseEnter}
-          __onControlClick={(_event, payload) => {
-            __updateDateOnYearSelect && setDate(payload);
-            changeLevel(clampLevel('year', minLevel, maxLevel));
-            onYearSelect?.(payload);
+          monthSettings={{
+            firstDayOfWeek,
+            weekdayFormat,
+            weekendDays,
+            getDayProps,
+            excludeDate,
+            renderDay,
+            hideOutsideDates,
+            hideWeekdays,
+            getDayAriaLabel,
+            highlightToday,
+            withWeekNumbers,
           }}
-          __preventFocus={__preventFocus}
-          __stopPropagation={__stopPropagation}
-          withCellSpacing={withCellSpacing}
-          headerControlsOrder={headerControlsOrder}
-          fullWidth={fullWidth}
-          {...stylesApiProps}
         />
-      )}
-    </Box>
+      </Box>
+    </CalendarProvider>
   );
 });
 
-Calendar.classes = {
-  ...DecadeLevelGroup.classes,
-  ...YearLevelGroup.classes,
-  ...MonthLevelGroup.classes,
-};
+Calendar.classes = classes;
 Calendar.displayName = '@mantine/dates/Calendar';
 
 export namespace Calendar {
   export type Props = CalendarProps;
+  export type Controller = CalendarController;
+  export type ControllerOptions = CalendarControllerOptions;
   export type StylesNames = CalendarStylesNames;
   export type AriaLabels = CalendarAriaLabels;
   export type Settings = CalendarSettings;

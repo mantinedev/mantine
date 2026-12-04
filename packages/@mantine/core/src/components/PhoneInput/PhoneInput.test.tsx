@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { act, fireEvent, within } from '@testing-library/react';
+import { FormMode, useForm, UseFormReturnType } from '@mantine/form';
 import {
   inputDefaultProps,
   inputStylesApiSelectors,
@@ -374,14 +375,12 @@ describe('@mantine/core/PhoneInput', () => {
     );
 
     rerender(
-      <>
-        <PhoneInput
-          value="+77011234567"
-          onChange={jest.fn()}
-          resolveCountry={() => 'kz'}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        value="+77011234567"
+        onChange={jest.fn()}
+        resolveCountry={() => 'kz'}
+        onCountryChange={onCountryChange}
+      />
     );
 
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
@@ -401,14 +400,12 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          value="+79991234567"
-          onChange={jest.fn()}
-          resolveCountry={() => undefined}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        value="+79991234567"
+        onChange={jest.fn()}
+        resolveCountry={() => undefined}
+        onCountryChange={onCountryChange}
+      />
     );
 
     expect(screen.getByRole('button', { name: /Russia/ })).toBeInTheDocument();
@@ -423,26 +420,22 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          value="+79991234567"
-          onChange={jest.fn()}
-          resolveCountry={() => 'kz'}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        value="+79991234567"
+        onChange={jest.fn()}
+        resolveCountry={() => 'kz'}
+        onCountryChange={onCountryChange}
+      />
     );
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          value="+79991234567"
-          onChange={jest.fn()}
-          resolveCountry={() => undefined}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        value="+79991234567"
+        onChange={jest.fn()}
+        resolveCountry={() => undefined}
+        onCountryChange={onCountryChange}
+      />
     );
 
     expect(screen.getByRole('button', { name: /Russia/ })).toBeInTheDocument();
@@ -470,11 +463,7 @@ describe('@mantine/core/PhoneInput', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '+77011234567' } });
     expect(screen.getByRole('button', { name: /Russia/ })).toBeInTheDocument();
 
-    rerender(
-      <>
-        <Controlled resolveCountry={resolveKazakhstan} />
-      </>
-    );
+    rerender(<Controlled resolveCountry={resolveKazakhstan} />);
 
     expect(screen.getByRole('button', { name: /Kazakhstan/ })).toBeInTheDocument();
     expect(onCountryChange).toHaveBeenCalledWith(expect.objectContaining({ iso2: 'kz' }));
@@ -1316,14 +1305,12 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          {...testProps}
-          value="+442071234567"
-          onlyCountries={['us', 'gb']}
-          onChange={jest.fn()}
-        />
-      </>
+      <PhoneInput
+        {...testProps}
+        value="+442071234567"
+        onlyCountries={['us', 'gb']}
+        onChange={jest.fn()}
+      />
     );
     expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
   });
@@ -1341,14 +1328,12 @@ describe('@mantine/core/PhoneInput', () => {
     expect(onCountryChange).not.toHaveBeenCalled();
 
     rerender(
-      <>
-        <PhoneInput
-          {...testProps}
-          value="+442071234567"
-          onChange={jest.fn()}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        {...testProps}
+        value="+442071234567"
+        onChange={jest.fn()}
+        onCountryChange={onCountryChange}
+      />
     );
     expect(onCountryChange).toHaveBeenCalledTimes(1);
     expect(onCountryChange).toHaveBeenCalledWith(expect.objectContaining({ iso2: 'gb' }));
@@ -1367,14 +1352,12 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.getByRole('button', { name: /Canada/ })).toBeInTheDocument();
 
     rerender(
-      <>
-        <PhoneInput
-          {...testProps}
-          value="+15551234567"
-          onChange={jest.fn()}
-          onCountryChange={onCountryChange}
-        />
-      </>
+      <PhoneInput
+        {...testProps}
+        value="+15551234567"
+        onChange={jest.fn()}
+        onCountryChange={onCountryChange}
+      />
     );
     expect(screen.getByRole('button', { name: /Canada/ })).toBeInTheDocument();
     expect(onCountryChange).not.toHaveBeenCalled();
@@ -1654,6 +1637,22 @@ describe('@mantine/core/PhoneInput', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('skips the preferred-country divider and selects an unmounted country', async () => {
+    render(
+      <PhoneInput
+        {...testProps}
+        searchable={false}
+        onlyCountries={['us', 'gb']}
+        preferredCountries={['us']}
+        virtualizer={({ renderRow }) => renderRow(0)}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: /United States/ }));
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+  });
+
   it('does not open the country list on ArrowDown or ArrowUp in the phone input', async () => {
     const onDropdownOpen = jest.fn();
     render(<PhoneInput {...testProps} onDropdownOpen={onDropdownOpen} />);
@@ -1710,11 +1709,7 @@ describe('@mantine/core/PhoneInput', () => {
     );
     expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
 
-    rerender(
-      <>
-        <PhoneInput {...testProps} value="+442071234567" onChange={jest.fn()} />
-      </>
-    );
+    rerender(<PhoneInput {...testProps} value="+442071234567" onChange={jest.fn()} />);
     expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
   });
 
@@ -1773,10 +1768,7 @@ describe('@mantine/core/PhoneInput', () => {
     const input = screen.getByRole('textbox');
     await userEvent.type(input, '20255512349999');
 
-    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1];
-    const rawValue: string = lastCall[0];
-    const digits = rawValue.replace(/\D/g, '');
-    expect(digits.length).toBeLessThanOrEqual(11);
+    expect(onChange).toHaveBeenLastCalledWith('+12025551234', expect.anything());
   });
 
   it('renders listbox immediately when dropdownOpened is set', () => {
@@ -1826,5 +1818,149 @@ describe('@mantine/core/PhoneInput', () => {
 
     rerender(<PhoneInput {...testProps} withChevron />);
     expect(container.querySelector('[data-combobox-chevron]')).not.toBe(null);
+  });
+
+  it('renders placeholder icon with accessible name when no country is selected', () => {
+    render(<PhoneInput label="Phone" />);
+    const button = screen.getByRole('button', { name: 'Select country' });
+    expect(button.querySelector('[data-phone-input-globe]')).not.toBe(null);
+  });
+
+  it('replaces placeholder icon with country code once a country is selected', async () => {
+    render(<PhoneInput label="Phone" onlyCountries={['us', 'gb']} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Select country' }));
+    await userEvent.click(screen.getByRole('option', { name: /United Kingdom/ }));
+
+    const button = screen.getByRole('button', { name: 'United Kingdom' });
+    expect(button.querySelector('[data-phone-input-globe]')).toBe(null);
+    expect(button).toHaveTextContent('GB');
+  });
+
+  it('passes null to renderFlag instead of the placeholder icon when no country is selected', () => {
+    const renderFlag = jest.fn(() => <span data-testid="custom-flag" />);
+    render(<PhoneInput label="Phone" renderFlag={renderFlag} />);
+    const button = screen.getByRole('button', { name: 'Select country' });
+    expect(renderFlag).toHaveBeenCalledWith(null);
+    expect(button.querySelector('[data-testid="custom-flag"]')).not.toBe(null);
+    expect(button.querySelector('[data-phone-input-globe]')).toBe(null);
+  });
+
+  describe('country detection follows the resolved value', () => {
+    it.each<FormMode>(['uncontrolled', 'controlled'])(
+      'restores country and formatting after form.reset() in %s form mode',
+      (mode) => {
+        let form!: UseFormReturnType<{ phone: string }>;
+        const onCountryChange = jest.fn();
+
+        function Wrapper() {
+          form = useForm({ mode, initialValues: { phone: '+12025550123' } });
+          return (
+            <PhoneInput
+              {...testProps}
+              defaultCountry="us"
+              withCountryAutoDetect
+              onCountryChange={onCountryChange}
+              {...form.getInputProps('phone')}
+            />
+          );
+        }
+
+        render(<Wrapper />);
+        const input = screen.getByRole('textbox') as HTMLInputElement;
+        const initialDisplay = input.value;
+        expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
+
+        fireEvent.change(input, { target: { value: '' } });
+        fireEvent.change(input, { target: { value: '+442071234567' } });
+        expect(form.getValues().phone).toBe('+442071234567');
+        expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+        expect(onCountryChange).toHaveBeenCalledTimes(1);
+
+        act(() => form.reset());
+        expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
+        expect(input.value).toBe(initialDisplay);
+        expect(onCountryChange).toHaveBeenCalledTimes(2);
+      }
+    );
+
+    it('detects country from the form value when remounted after a user change', () => {
+      let form!: UseFormReturnType<{ phone: string }>;
+
+      function Wrapper({ mounted }: { mounted: boolean }) {
+        form = useForm({ initialValues: { phone: '+12025550123' } });
+        return mounted ? (
+          <PhoneInput {...testProps} withCountryAutoDetect {...form.getInputProps('phone')} />
+        ) : null;
+      }
+
+      const { rerender } = render(<Wrapper mounted />);
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: '+442071234567' } });
+      rerender(<Wrapper mounted={false} />);
+      rerender(<Wrapper mounted />);
+      expect(form.getValues().phone).toBe('+442071234567');
+      expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+
+      act(() => form.reset());
+      expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
+    });
+
+    it('keeps detection unchanged for non-form controlled and uncontrolled callers', () => {
+      function Controlled() {
+        const [value, setValue] = useState('+12025550123');
+        return (
+          <>
+            <PhoneInput {...testProps} withCountryAutoDetect value={value} onChange={setValue} />
+            <button type="button" onClick={() => setValue('+12025550123')}>
+              reset
+            </button>
+          </>
+        );
+      }
+
+      const { unmount } = render(<Controlled />);
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: '+442071234567' } });
+      expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'reset' }));
+      expect(screen.getByRole('button', { name: /United States/ })).toBeInTheDocument();
+      unmount();
+
+      const onCountryChange = jest.fn();
+      render(
+        <PhoneInput
+          {...testProps}
+          defaultValue="+12025550123"
+          withCountryAutoDetect
+          onCountryChange={onCountryChange}
+        />
+      );
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: '+442071234567' } });
+      expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
+      expect(onCountryChange).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('preserves an empty controlled value when defaultCountry is set', () => {
+    render(<PhoneInput {...testProps} value="" onChange={() => {}} defaultCountry="us" />);
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
+
+  it('builds the value with the selected dial code when typing into an empty controlled input', async () => {
+    const spy = jest.fn();
+    render(<PhoneInput {...testProps} value="" onChange={spy} defaultCountry="us" />);
+    await userEvent.type(screen.getByRole('textbox'), '2');
+    expect(spy).toHaveBeenCalledWith('+12', expect.objectContaining({ formattedValue: '+1 (2' }));
+  });
+
+  it('does not display dial code for empty controlled value when international is false', () => {
+    render(
+      <PhoneInput
+        {...testProps}
+        value=""
+        onChange={() => {}}
+        defaultCountry="us"
+        international={false}
+      />
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('');
   });
 });

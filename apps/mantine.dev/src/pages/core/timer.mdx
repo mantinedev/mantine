@@ -1,0 +1,152 @@
+import { TimerDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.Timer);
+
+## Usage
+
+`Timer` counts up or down. Add your own playback controls, or set `autoStart` to start on mount:
+
+<Demo data={TimerDemos.usage} />
+
+## Countdown and stopwatch
+
+By default, `Timer` counts up from `startMs`. Set `countdown` prop to count down
+from `startMs` to `targetMs` instead. In both modes the timer stops at `targetMs` and calls `onComplete`:
+
+```tsx
+import { Timer } from '@mantine/core';
+
+function Demo() {
+  return (
+    <>
+      {/* Stopwatch: counts up from 0 */}
+      <Timer autoStart />
+
+      {/* Countdown: counts down from 90 seconds to 0 */}
+      <Timer countdown startMs={90 * 1000} autoStart />
+    </>
+  );
+}
+```
+
+Changing `startMs` or `countdown` stops the timer and resets it to the new `startMs`.
+
+## Format
+
+Set `format` prop to change the readout, `'HH:mm:ss'` by default:
+
+<DataTable
+  head={['Token', 'Description', 'Example']}
+  data={[
+    ['DD / D', 'Days, padded to 2 digits / not padded', '02 / 2'],
+    ['HH / H', 'Hours (0–23), padded / not padded', '09 / 9'],
+    ['mm / m', 'Minutes (0–59), padded / not padded', '05 / 5'],
+    ['ss / s', 'Seconds (0–59), padded / not padded', '07 / 7'],
+    ['SSS', 'Milliseconds, padded to 3 digits', '040'],
+    ['SS', 'Centiseconds, padded to 2 digits', '04'],
+    ['S', 'Milliseconds, not padded', '40'],
+  ]}
+/>
+
+Literal text is not escaped: token letters are replaced with time values even inside words.
+All tokens except days are capped to their natural range, include a larger token
+for durations that exceed the largest unit in the format:
+
+<Demo data={TimerDemos.formats} />
+
+To display milliseconds, lower the `interval` prop so the readout updates more often than once per second:
+
+<Demo data={TimerDemos.stopwatch} />
+
+## Custom layout
+
+Pass `Timer.Segment`, `Timer.Separator` and `Timer.Control` as children to replace
+the default readout. `Timer.Control` is a button that calls the controller action
+set with the `action` prop:
+
+<Demo data={TimerDemos.segments} />
+
+## useTimer hook
+
+Use `useTimer` as a [controller](/guides/controllers) to read the timer state and call its actions:
+
+```tsx
+import { useTimer } from '@mantine/core';
+
+function Demo() {
+  const controller = useTimer({ countdown: true, startMs: 60 * 1000 });
+
+  controller.getValue(); // -> { totalMs, days, hours, minutes, seconds, milliseconds }
+  controller.isRunning(); // -> boolean, true while the timer is counting
+  controller.isPaused(); // -> boolean, true when the timer is started and then paused
+  controller.getProgress(); // -> number from 0 to 1 when the boundary is set
+
+  controller.start(); // starts from the current value, or from startMs after the timer has completed
+  controller.pause();
+  controller.resume();
+  controller.reset(); // stops and resets the value to startMs
+  controller.restart(); // resets and starts again
+
+  return null;
+}
+```
+
+## Controlling the timer
+
+Pass timer options to `useTimer` instead of the component:
+
+<Demo data={TimerDemos.controller} />
+
+## Progress
+
+When `targetMs` is set, `getProgress()` returns a value from `0` to `1`.
+Use it with [Progress](/core/progress) or `RingProgress`:
+
+<Demo data={TimerDemos.progress} />
+
+## Timer.parse
+
+`Timer.parse` (also available as `useTimer.parse`) converts a duration object, `Date` or ISO date
+string to milliseconds:
+
+```tsx
+import { Timer } from '@mantine/core';
+
+Timer.parse(90 * 1000); // -> 90000
+Timer.parse({ minutes: 25 }); // -> 1500000
+Timer.parse({ hours: 1, minutes: 30 }); // -> 5400000
+Timer.parse('2030-01-01T00:00:00'); // -> milliseconds from now until the date
+```
+
+For a date or date string, calculate the remaining time once after mount so the initial render does not depend on the clock:
+
+<Demo data={TimerDemos.deadline} />
+
+## Timer vs use-countdown
+
+[use-countdown](/hooks/use-countdown) is a display-only countdown hook. Use `Timer` or `useTimer`
+when the timer must count up or be paused, resumed and restarted.
+
+## Accessibility
+
+Set `aria-label` on icon-only timer controls. If ticks need to be announced, use `aria-live="polite"`
+with an interval of at least one second:
+
+```tsx
+import { Timer } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Timer countdown startMs={60 * 1000} interval={1000} aria-live="polite">
+      <Timer.Segment type="minutes" />
+      <Timer.Separator />
+      <Timer.Segment type="seconds" />
+      <Timer.Control action="start" aria-label="Start timer">
+        ▶
+      </Timer.Control>
+    </Timer>
+  );
+}
+```

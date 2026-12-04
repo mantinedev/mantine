@@ -4,11 +4,12 @@ import { useField } from '@mantine/form';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Button, TextInput } from '@mantine/core';
+import { useState } from 'react';
+import { Button, Text, TextInput } from '@mantine/core';
 import { useField } from '@mantine/form';
 
 function Demo() {
-  const field = useField({ mode: 'uncontrolled', initialValue: '' });
+  const field = useField({ initialValue: '' });
   const [fieldStatus, setFieldStatus] = useState({ touched: false, dirty: false });
   const updateStatus = () => {
     setFieldStatus({ touched: field.isTouched(), dirty: field.isDirty() });
@@ -40,7 +41,7 @@ function Demo() {
 `;
 
 function Demo() {
-  const field = useField({ mode: 'uncontrolled', initialValue: '' });
+  const field = useField({ initialValue: '' });
   const [fieldStatus, setFieldStatus] = useState({ touched: false, dirty: false });
   const updateStatus = () => {
     setFieldStatus({ touched: field.isTouched(), dirty: field.isDirty() });

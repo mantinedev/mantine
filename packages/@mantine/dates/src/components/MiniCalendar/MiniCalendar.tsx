@@ -35,43 +35,43 @@ export type MiniCalendarCssVariables = {
 
 export interface MiniCalendarProps
   extends BoxProps, StylesApiProps<MiniCalendarFactory>, ElementProps<'div', 'onChange'> {
-  /** Controlled component date value, start date of the interval */
+  /** Controlled component date value, start date of the interval @category state */
   date?: Date | string;
 
-  /** Uncontrolled component default value, start date of the interval */
+  /** Uncontrolled component default value, start date of the interval @category state */
   defaultDate?: Date | string;
 
-  /** Called with date in `YYYY-MM-DD` format when date internal changes */
+  /** Called with date in `YYYY-MM-DD` format when date internal changes @category state */
   onDateChange?: (date: string) => void;
 
-  /** Selected date, controlled value */
+  /** Selected date, controlled value @category state */
   value?: Date | string | null;
 
-  /** Called with date in `YYYY-MM-DD` format when date changes */
+  /** Called with date in `YYYY-MM-DD` format when date changes @category state */
   onChange?: (date: string) => void;
 
-  /** Maximum date that can be selected, date object or date string in `YYYY-MM-DD` format */
+  /** Maximum date that can be selected, date object or date string in `YYYY-MM-DD` format @category behavior */
   maxDate?: Date | string;
 
-  /** Minimum date that can be selected, date object or date string in `YYYY-MM-DD` format */
+  /** Minimum date that can be selected, date object or date string in `YYYY-MM-DD` format @category behavior */
   minDate?: Date | string;
 
-  /** Number of days to display in the calendar @default 7 */
+  /** Number of days to display in the calendar @default 7 @category appearance */
   numberOfDays?: number;
 
-  /** `dayjs` format for month label or a function that returns month label based on the date value @default "MMM" */
+  /** `dayjs` format for month label or a function that returns month label based on the date value @default "MMM" @category appearance */
   monthLabelFormat?: DateLabelFormat;
 
-  /** Called when the next button is clicked */
+  /** Called when the next button is clicked @category behavior */
   onNext?: () => void;
 
-  /** Called when the previous button is clicked */
+  /** Called when the previous button is clicked @category behavior */
   onPrevious?: () => void;
 
   /** Props passed down to the day component */
   getDayProps?: (date: string) => Record<string, any>;
 
-  /** Component size @default 'sm' */
+  /** Component size @default 'sm' @category appearance */
   size?: MantineSize;
 
   /** Props passed to previous control button */
@@ -80,8 +80,11 @@ export interface MiniCalendarProps
   /** Props passed to next control button */
   nextControlProps?: React.ComponentProps<'button'> & DataAttributes;
 
-  /** dayjs locale used for formatting */
+  /** dayjs locale used for formatting @category appearance */
   locale?: string;
+
+  /** Assigns `aria-label` to day buttons based on date, by default the label is the date formatted with `D MMMM YYYY` in the current locale @category accessibility */
+  getDayAriaLabel?: (date: string) => string;
 }
 
 export type MiniCalendarFactory = Factory<{
@@ -129,6 +132,7 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
     nextControlProps,
     previousControlProps,
     locale,
+    getDayAriaLabel,
     ...others
   } = props;
 
@@ -185,19 +189,23 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
         (maxDate && date.isAfter(dayjs(maxDate), 'day')) ||
         false;
 
-      const dayProps = getDayProps?.(toDateString(date));
+      const dateString = toDateString(date)!;
+      const dayProps = getDayProps?.(dateString);
+      const selected = !!value && dayjs(date).isSame(value, 'day') && !disabled;
 
       return (
         <UnstyledButton
           key={date.toString()}
           disabled={disabled}
-          aria-label={date.format('YYYY-MM-DD')}
+          aria-label={getDayAriaLabel?.(dateString) || date.locale(_locale).format('D MMMM YYYY')}
+          aria-pressed={selected}
+          aria-current={date.isSame(dayjs(), 'day') ? 'date' : undefined}
           data-disabled={disabled || undefined}
-          data-selected={value && dayjs(date).isSame(value, 'day') ? true : undefined}
+          data-selected={(value && dayjs(date).isSame(value, 'day')) || undefined}
           {...dayProps}
           onClick={(event) => {
             dayProps?.onClick?.(event);
-            onChange?.(toDateString(date));
+            onChange?.(dateString);
           }}
           {...getStyles('day', {
             active: !disabled,
@@ -207,7 +215,7 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
         >
           <span {...getStyles('dayMonth')}>
             {typeof monthLabelFormat === 'function'
-              ? monthLabelFormat(toDateString(date))
+              ? monthLabelFormat(dateString)
               : date.locale(_locale).format(monthLabelFormat)}
           </span>
           <span {...getStyles('dayNumber')}>{date.date()}</span>

@@ -13,8 +13,8 @@ import {
   useProps,
   useStyles,
 } from '../../../core';
-import { OptionalPortal, type PortalProps } from '../../Portal';
-import type { TransitionOverride } from '../../Transition';
+import { OptionalPortal, PortalProps } from '../../Portal';
+import { TransitionOverride } from '../../Transition';
 import type { TourStylesNames, TourCssVariables } from '../Tour';
 import { defaultLabels, TourLabels, TourProvider } from '../Tour.context';
 import { useTourState } from '../use-tour-state';

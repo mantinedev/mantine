@@ -1,0 +1,116 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridRowFeatures);
+
+## Row expansion
+
+Pass `withRowExpansion` to `useDataGrid` to add an expand column. Set `renderExpandedRow`
+prop on `DataGrid` to define the expanded content. Click the expand icon or press `Enter` on
+a focused row to toggle it:
+
+<Demo data={DataGridDemos.rowExpansion} />
+
+Set `withTintedExpandedRows` to paint the expanded row and its panel with the striped color:
+
+<Demo data={DataGridDemos.expandedRowsTinted} />
+
+## Controlled expansion
+
+Pass `expanded` and `onExpandedChange` to `useDataGrid` to control expansion state:
+
+<Demo data={DataGridDemos.rowExpansionControlled} />
+
+## Conditional expansion
+
+Use `getRowCanExpand` to choose which rows can expand:
+
+<Demo data={DataGridDemos.rowExpansionConditional} />
+
+## Expand on click
+
+Set `expandOnRowClick` to open or close the details panel by clicking the row:
+
+<Demo data={DataGridDemos.rowExpansionOnClick} />
+
+## Row numbers
+
+Set `withRowNumbers` in `useDataGrid` to add a row number column.
+Numbers count data rows only and continue across pages:
+
+<Demo data={DataGridDemos.rowNumbers} />
+
+## Row click and double-click
+
+Use `onRowClick` and `onRowDoubleClick` for row actions:
+
+<Demo data={DataGridDemos.rowEvents} />
+
+## Cell selection
+
+Pass `withCellSelection` to `useDataGrid` to enable spreadsheet-style cell range selection.
+Text selection inside cells is disabled, and [keyboard navigation](/data-grid/accessibility#keyboard-navigation) moves between cells instead of rows.
+Set `enableCellSelection: false` on a column definition to exclude it from selection.
+
+<DataTable
+  head={['Interaction', 'Action']}
+  data={[
+    ['Click', 'Focuses the cell and starts a new single-cell range'],
+    ['Drag', 'Selects the range from the pressed cell to the cell under the pointer'],
+    [<code>Shift + click</code>, 'Extends the current range to the clicked cell'],
+    [<code>Ctrl / Cmd + click</code>, 'Adds or removes a cell from the selection as another range'],
+  ]}
+/>
+
+Select cells to copy their values, inspect unique values or clear the selection:
+
+<Demo data={DataGridDemos.cellSelection} />
+
+Use `cellSelection` and `onCellSelectionChange` to control the state. To read the current
+selection, use `store.getCellSelection()` or the table helpers:
+
+```tsx
+const store = useDataGrid({ data, columns, withCellSelection: true });
+
+store.table.getSelectedCellIds();
+store.table.getSelectedCellCount();
+store.table.getSelectedCellRangesData(); // values as [region][row][column]
+```
+
+## List view
+
+Use `listView` on narrow screens. Choose `"cards"` for bordered items or `"flat"` for separators. Editing and row reordering require table view:
+
+<Demo data={DataGridDemos.listView} />
+
+By default, an item displays one label / value pair per visible data column. Use `renderListItem`
+to render your own content inside the item:
+
+```tsx
+<DataGrid
+  store={store}
+  listView
+  renderListItem={({ row }) => (
+    <Group justify="space-between">
+      <Text fw={500}>
+        {row.original.firstName} {row.original.lastName}
+      </Text>
+      <Badge>{row.original.department}</Badge>
+    </Group>
+  )}
+/>
+```
+
+With `height` set, the list scrolls inside a container of that height and pinned items stick
+to its edges. Without `height`, pinned items are moved to the start / end of the list.
+
+## Row reorder
+
+Set `withRowReorder` to add a drag handle. Use `onRowOrderChange` to save the reordered array.
+Focus a row and press `Alt + ArrowUp` or `Alt + ArrowDown` to move it one position.
+
+Row reordering disables sorting and is unavailable with tree data, grouping, virtualization and list view.
+Unpin pinned rows before dragging them:
+
+<Demo data={DataGridDemos.rowReorder} />

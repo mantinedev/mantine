@@ -10,7 +10,14 @@ export * from './CloseButton';
 export * from './Group';
 export * from './Loader';
 export * from './Overlay';
-export * from './ModalBase';
+export type {
+  ModalBaseBreakpoint,
+  ModalBaseContentProps,
+  ModalBaseOverlayProps,
+  ModalBaseProps,
+  ModalBaseStylesNames,
+  RemoveScrollProps,
+} from './ModalBase';
 export * from './Input';
 export * from './InputBase';
 export * from './Flex';
@@ -54,16 +61,19 @@ export * from './Dialog';
 export * from './Divider';
 export * from './DownloadTrigger';
 export * from './Drawer';
+export * from './Editable';
 export * from './EmptyState';
 export * from './Fieldset';
 export * from './FileButton';
 export * from './FileInput';
+export * from './FileSize';
 export * from './FloatingWindow';
 export * from './FocusTrap';
 export * from './Grid';
 export * from './Highlight';
 export * from './HoverCard';
 export * from './Image';
+export * from './ImageCropper';
 export * from './Indicator';
 export * from './JsonInput';
 export * from './Kbd';
@@ -121,6 +131,7 @@ export * from './TextInput';
 export * from './ThemeIcon';
 export * from './Tilt';
 export * from './Timeline';
+export * from './Timer';
 export * from './Title';
 export * from './Toggle';
 export * from './Toolbar';

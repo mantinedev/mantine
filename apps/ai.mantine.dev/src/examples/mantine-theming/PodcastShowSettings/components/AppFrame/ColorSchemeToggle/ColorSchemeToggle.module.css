@@ -1,0 +1,12 @@
+/* Both icons render on the server; CSS shows the one for the switch to the other scheme */
+.sun {
+  @mixin light {
+    display: none;
+  }
+}
+
+.moon {
+  @mixin dark {
+    display: none;
+  }
+}

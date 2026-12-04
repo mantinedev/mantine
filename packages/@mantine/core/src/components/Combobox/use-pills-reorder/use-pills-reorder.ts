@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useLatestRef } from '@mantine/hooks';
 import { movePill, PillReorderPosition } from './move-pill';
 
 export interface PillReorderProps {
@@ -66,8 +67,7 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
   const dragStateRef = useRef<PillDragState>({ draggedIndex: null, currentDropTarget: null });
   const pendingFocusRef = useRef<PendingFocus<T> | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const valueRef = useRef(value);
-  valueRef.current = value;
+  const valueRef = useLatestRef(value);
 
   useEffect(() => {
     const pending = pendingFocusRef.current;
@@ -143,19 +143,11 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
 
         const target = event.currentTarget;
         const rect = target.getBoundingClientRect();
-        const ghost = target.cloneNode(true) as HTMLElement;
-        ghost.removeAttribute('data-dragging');
-        ghost.removeAttribute('data-drag-over');
-        ghost.style.position = 'fixed';
-        ghost.style.top = '-9999px';
-        ghost.style.left = '-9999px';
-        ghost.style.width = `${rect.width}px`;
-        ghost.style.height = `${rect.height}px`;
-        ghost.style.pointerEvents = 'none';
-        document.body.appendChild(ghost);
-        event.dataTransfer.setDragImage(ghost, event.clientX - rect.left, event.clientY - rect.top);
-
-        setTimeout(() => ghost.parentNode?.removeChild(ghost), 0);
+        event.dataTransfer.setDragImage(
+          target,
+          event.clientX - rect.left,
+          event.clientY - rect.top
+        );
 
         requestAnimationFrame(() => {
           target.setAttribute('data-dragging', 'true');

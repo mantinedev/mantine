@@ -600,7 +600,7 @@ describe('@mantine/schedule/MonthView', () => {
       {
         id: 'blocker-1',
         title: 'Blocker 1',
-        start: '2025-11-11 10:00:00',
+        start: '2025-11-10 08:00:00',
         end: '2025-11-11 11:00:00',
         color: 'blue',
         payload: {},
@@ -608,7 +608,7 @@ describe('@mantine/schedule/MonthView', () => {
       {
         id: 'blocker-2',
         title: 'Blocker 2',
-        start: '2025-11-11 12:00:00',
+        start: '2025-11-10 09:00:00',
         end: '2025-11-11 13:00:00',
         color: 'blue',
         payload: {},
@@ -623,19 +623,17 @@ describe('@mantine/schedule/MonthView', () => {
       },
     ];
 
-    it('renders multi-day event fragments around a truncated day', () => {
+    it('renders a clipped multi-day event fragment after truncated days', () => {
       render(<MonthView {...defaultProps} events={clippedMultiDayEvents} maxEventsPerDay={2} />);
 
       const tripFragments = screen
         .getAllByText('Trip')
         .map((node) => node.closest('.mantine-ScheduleEvent-event'));
 
-      expect(tripFragments).toHaveLength(2);
-      expect(tripFragments[0]).toHaveAttribute('data-clip-end');
-      expect(tripFragments[0]).not.toHaveAttribute('data-clip-start');
-      expect(tripFragments[1]).toHaveAttribute('data-clip-start');
-      expect(tripFragments[1]).not.toHaveAttribute('data-clip-end');
-      expect(screen.getByRole('button', { name: '+1 more' })).toBeInTheDocument();
+      expect(tripFragments).toHaveLength(1);
+      expect(tripFragments[0]).toHaveAttribute('data-clip-start');
+      expect(tripFragments[0]).not.toHaveAttribute('data-clip-end');
+      expect(screen.getAllByRole('button', { name: '+1 more' })).toHaveLength(2);
     });
 
     it('calls onEventClick with the original event when a clipped fragment is clicked', async () => {
@@ -700,54 +698,6 @@ describe('@mantine/schedule/MonthView', () => {
 
       const nov2 = screen.getByRole('button', { name: 'November 2, 2025' });
       expect(nov2).toHaveAttribute('tabIndex', '-1');
-    });
-
-    it('supports ArrowRight key to move focus to next day', async () => {
-      render(<MonthView {...defaultProps} />);
-      const oct27 = screen.getByRole('button', { name: 'October 27, 2025' });
-
-      oct27.focus();
-      expect(document.activeElement).toBe(oct27);
-
-      await userEvent.keyboard('{ArrowRight}');
-      const oct28 = screen.getByRole('button', { name: 'October 28, 2025' });
-      expect(document.activeElement).toBe(oct28);
-    });
-
-    it('supports ArrowLeft key to move focus to previous day', async () => {
-      render(<MonthView {...defaultProps} />);
-      const oct28 = screen.getByRole('button', { name: 'October 28, 2025' });
-
-      oct28.focus();
-      expect(document.activeElement).toBe(oct28);
-
-      await userEvent.keyboard('{ArrowLeft}');
-      const oct27 = screen.getByRole('button', { name: 'October 27, 2025' });
-      expect(document.activeElement).toBe(oct27);
-    });
-
-    it('supports ArrowDown key to move focus to same day in next week', async () => {
-      render(<MonthView {...defaultProps} />);
-      const oct27 = screen.getByRole('button', { name: 'October 27, 2025' });
-
-      oct27.focus();
-      expect(document.activeElement).toBe(oct27);
-
-      await userEvent.keyboard('{ArrowDown}');
-      const nov3 = screen.getByRole('button', { name: 'November 3, 2025' });
-      expect(document.activeElement).toBe(nov3);
-    });
-
-    it('supports ArrowUp key to move focus to same day in previous week', async () => {
-      render(<MonthView {...defaultProps} />);
-      const nov3 = screen.getByRole('button', { name: 'November 3, 2025' });
-
-      nov3.focus();
-      expect(document.activeElement).toBe(nov3);
-
-      await userEvent.keyboard('{ArrowUp}');
-      const oct27 = screen.getByRole('button', { name: 'October 27, 2025' });
-      expect(document.activeElement).toBe(oct27);
     });
 
     it('ArrowRight at end of week moves to first day of next week', async () => {
@@ -820,6 +770,7 @@ describe('@mantine/schedule/MonthView', () => {
         .getAllByRole('button')
         .filter((btn) => btn.classList.contains('mantine-MonthView-monthViewDay'));
 
+      expect(buttons).toHaveLength(42);
       buttons.forEach((btn) => {
         expect(btn).toHaveAttribute('tabIndex', '-1');
       });
@@ -877,17 +828,6 @@ describe('@mantine/schedule/MonthView', () => {
       },
     ];
 
-    it('calls onDayClick when day is clicked', async () => {
-      const spy = jest.fn();
-      render(<MonthView {...defaultProps} onDayClick={spy} />);
-
-      const day = screen.getByRole('button', { name: 'November 5, 2025' });
-      await userEvent.click(day);
-
-      expect(spy).toHaveBeenCalledTimes(1);
-      expect(spy).toHaveBeenCalledWith(expect.any(String), expect.any(Object));
-    });
-
     it('calls onEventClick when event is clicked', async () => {
       const spy = jest.fn();
       render(<MonthView {...defaultProps} events={eventsData} onEventClick={spy} />);
@@ -898,8 +838,8 @@ describe('@mantine/schedule/MonthView', () => {
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({
-          id: expect.anything(),
-          title: expect.any(String),
+          id: 1,
+          title: 'Test Event',
         }),
         expect.any(Object)
       );
@@ -922,10 +862,10 @@ describe('@mantine/schedule/MonthView', () => {
       const day = screen.getByRole('button', { name: 'November 5, 2025' });
 
       await userEvent.click(day);
+      await userEvent.click(screen.getByText('Test Event'));
 
       expect(daySpy).not.toHaveBeenCalled();
-      // Note: We don't test event clicks in static mode because ScheduleEvent
-      // handles that internally by setting onClick to undefined when mode is static
+      expect(eventSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -944,11 +884,6 @@ describe('@mantine/schedule/MonthView', () => {
     it('does not render agenda button by default', () => {
       render(<MonthView {...defaultProps} />);
       expect(screen.queryByText('Agenda')).not.toBeInTheDocument();
-    });
-
-    it('renders agenda button when withAgenda is true', () => {
-      render(<MonthView {...defaultProps} withAgenda />);
-      expect(screen.getAllByText('Agenda').length).toBeGreaterThan(0);
     });
 
     it('shows AgendaView when agenda button is clicked', async () => {
@@ -1125,5 +1060,116 @@ describe('@mantine/schedule/MonthView', () => {
       expect(canDropEvent).toHaveBeenCalledTimes(1);
       expect(onEventDrop).not.toHaveBeenCalled();
     });
+  });
+
+  it('counts every hidden event of a day in the "+N more" label when rows have gaps', () => {
+    render(
+      <MonthView
+        date="2026-10-01"
+        maxEventsPerDay={2}
+        events={[
+          {
+            id: 'A',
+            title: 'A',
+            start: '2026-10-05 09:00:00',
+            end: '2026-10-06 10:00:00',
+            color: 'blue',
+          },
+          {
+            id: 'B',
+            title: 'B',
+            start: '2026-10-06 09:00:00',
+            end: '2026-10-07 10:00:00',
+            color: 'blue',
+          },
+          {
+            id: 'C',
+            title: 'C',
+            start: '2026-10-07 09:00:00',
+            end: '2026-10-07 10:00:00',
+            color: 'blue',
+          },
+          {
+            id: 'D',
+            title: 'D',
+            start: '2026-10-07 11:00:00',
+            end: '2026-10-07 12:00:00',
+            color: 'blue',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: '+2 more' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+1 more' })).not.toBeInTheDocument();
+  });
+
+  it('does not render "+N more" on blank outside days when withOutsideDays is false', () => {
+    render(
+      <MonthView
+        date="2026-10-01"
+        firstDayOfWeek={1}
+        withOutsideDays={false}
+        maxEventsPerDay={1}
+        events={[
+          {
+            id: 'A',
+            title: 'A',
+            start: '2026-10-30 09:00:00',
+            end: '2026-11-02 10:00:00',
+            color: 'blue',
+          },
+          {
+            id: 'B',
+            title: 'B',
+            start: '2026-10-31 09:00:00',
+            end: '2026-11-02 10:00:00',
+            color: 'blue',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getAllByRole('button', { name: '+1 more' })).toHaveLength(1);
+  });
+
+  it('uses labels.weekNumber for week number buttons', () => {
+    render(
+      <MonthView
+        {...defaultProps}
+        withWeekNumbers
+        labels={{ weekNumber: (weekNumber) => `Semaine ${weekNumber}` }}
+      />
+    );
+
+    const weekNumber = getWeekNumber([
+      '2025-11-03',
+      '2025-11-04',
+      '2025-11-05',
+      '2025-11-06',
+      '2025-11-07',
+      '2025-11-08',
+      '2025-11-09',
+    ]);
+    expect(screen.getByRole('button', { name: `Semaine ${weekNumber}` })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Week / })).not.toBeInTheDocument();
+  });
+});
+
+describe('@mantine/schedule/MonthView RTL arrow keys', () => {
+  it('mirrors ArrowLeft and ArrowRight', async () => {
+    render(
+      <DirectionProvider initialDirection="rtl">
+        <MonthView {...defaultProps} />
+      </DirectionProvider>
+    );
+
+    screen.getByRole('button', { name: 'November 12, 2025' }).focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'November 13, 2025' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'November 11, 2025' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'November 18, 2025' })).toHaveFocus();
   });
 });

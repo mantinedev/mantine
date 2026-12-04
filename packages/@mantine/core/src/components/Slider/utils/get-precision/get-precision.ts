@@ -1,7 +1,5 @@
 export function getPrecision(step: number) {
-  if (!step) {
-    return 0;
-  }
-  const split = step.toString().split('.');
-  return split.length > 1 ? split[1].length : 0;
+  const [coefficient, exponent = '0'] = step.toString().split('e');
+  const decimalPlaces = coefficient.split('.')[1]?.length ?? 0;
+  return Math.min(100, Math.max(0, decimalPlaces - Number(exponent)));
 }

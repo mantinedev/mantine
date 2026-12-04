@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
-import { Combobox, Input, InputBase, ScrollArea, useVirtualizedCombobox } from '@mantine/core';
+import { Combobox, Input, InputBase, useVirtualizedCombobox } from '@mantine/core';
 
 const largeData = Array(10000)
   .fill(0)
@@ -19,7 +19,7 @@ export function VirtualizedOptions() {
   const virtuoso = useRef<VirtuosoHandle>(null);
   const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
 
-  const combobox = useVirtualizedCombobox({
+  const store = useVirtualizedCombobox({
     opened,
     onOpenedChange: setOpened,
     onDropdownOpen: () => {
@@ -48,26 +48,34 @@ export function VirtualizedOptions() {
     const option = largeData[index];
     setValue(option.value);
     setActiveOptionIndex(index);
-    combobox.closeDropdown();
-    combobox.resetSelectedOption();
+    store.closeDropdown();
+    store.resetSelectedOption();
   }
 
   return (
-    <Combobox store={combobox} resetSelectionOnOptionHover={false} keepMounted>
+    <Combobox store={store} resetSelectionOnOptionHover={false} keepMounted>
       <Combobox.Target targetType="button">
-        <InputBase component="button" onClick={() => combobox.toggleDropdown()} pointer>
+        <InputBase
+          component="button"
+          type="button"
+          pointer
+          aria-label="Pick a value"
+          rightSection={<Combobox.Chevron />}
+          rightSectionPointerEvents="none"
+          onClick={() => store.toggleDropdown()}
+          onBlur={() => store.closeDropdown()}
+        >
           {value || <Input.Placeholder>Pick a value</Input.Placeholder>}
         </InputBase>
       </Combobox.Target>
       <Combobox.Dropdown>
-        <Combobox.Options>
-          <ScrollArea.Autosize
-            mah={220}
-            type="scroll"
-            scrollbarSize={4}
-            viewportRef={setScrollParent}
-            onMouseDown={(event) => event.preventDefault()}
-          >
+        <Combobox.ScrollArea
+          mah={220}
+          viewportProps={{ tabIndex: -1 }}
+          viewportRef={setScrollParent}
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <Combobox.Options>
             <Virtuoso
               data={largeData}
               ref={virtuoso}
@@ -77,6 +85,7 @@ export function VirtualizedOptions() {
                 <Combobox.Option
                   value={item.value}
                   key={item.value}
+                  id={item.id}
                   active={index === activeOptionIndex}
                   selected={index === selectedOptionIndex}
                   onClick={() => onOptionSubmit(index)}
@@ -85,8 +94,8 @@ export function VirtualizedOptions() {
                 </Combobox.Option>
               )}
             />
-          </ScrollArea.Autosize>
-        </Combobox.Options>
+          </Combobox.Options>
+        </Combobox.ScrollArea>
       </Combobox.Dropdown>
     </Combobox>
   );

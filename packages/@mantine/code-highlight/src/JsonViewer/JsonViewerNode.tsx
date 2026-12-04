@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type GetStylesApi, Tooltip, UnstyledButton } from '@mantine/core';
+import { GetStylesApi, Tooltip, UnstyledButton } from '@mantine/core';
 import { useClipboard } from '@mantine/hooks';
 import { handleJsonViewerKeyDown } from './json-viewer-keyboard';
 import {
@@ -15,7 +15,7 @@ import {
   safeStringify,
   serializePath,
 } from './json-viewer-utils';
-import type { JsonViewerFactory, JsonViewerHighlightType } from './JsonViewer';
+import { JsonViewerFactory, JsonViewerHighlightType } from './JsonViewer';
 
 export interface JsonViewerNodeProps {
   value: any;
@@ -119,7 +119,7 @@ function NodeKey({
   return (
     <span {...getStyles('key')} data-key>
       {withKeyQuotes ? JSON.stringify(nodeKey) : nodeKey}
-      {': '}
+      <span data-separator>{': '}</span>
     </span>
   );
 }

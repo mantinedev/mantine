@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Anchor, Combobox, ScrollArea, Text, TextInput, useCombobox } from '@mantine/core';
+import { Anchor, Combobox, Text, TextInput, useCombobox } from '@mantine/core';
 
 const groceries = [
   '🍎 Apples',
@@ -34,8 +34,8 @@ const groceries = [
 ];
 
 export function DropdownFooter() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState('');
@@ -51,45 +51,52 @@ export function DropdownFooter() {
   ));
 
   return (
-    <Combobox
-      onOptionSubmit={(optionValue) => {
-        setValue(optionValue);
-        combobox.closeDropdown();
+    <div
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          store.closeDropdown();
+        }
       }}
-      store={combobox}
-      withinPortal={false}
     >
-      <Combobox.Target>
-        <TextInput
-          label="Pick value or type anything"
-          placeholder="Pick value or type anything"
-          value={value}
-          onChange={(event) => {
-            setValue(event.currentTarget.value);
-            combobox.openDropdown();
-            combobox.updateSelectedOptionIndex();
-          }}
-          onClick={() => combobox.openDropdown()}
-          onFocus={() => combobox.openDropdown()}
-          onBlur={() => combobox.closeDropdown()}
-        />
-      </Combobox.Target>
+      <Combobox
+        onOptionSubmit={(optionValue) => {
+          setValue(optionValue);
+          store.closeDropdown();
+        }}
+        store={store}
+        withinPortal={false}
+      >
+        <Combobox.Target>
+          <TextInput
+            label="Pick value or type anything"
+            placeholder="Pick value or type anything"
+            value={value}
+            onChange={(event) => {
+              setValue(event.currentTarget.value);
+              store.openDropdown();
+              store.updateSelectedOptionIndex();
+            }}
+            onClick={() => store.openDropdown()}
+            onFocus={() => store.openDropdown()}
+          />
+        </Combobox.Target>
 
-      <Combobox.Dropdown>
-        <Combobox.Options>
-          <ScrollArea.Autosize mah={200} type="scroll">
-            {options.length === 0 ? <Combobox.Empty>Nothing found</Combobox.Empty> : options}
-          </ScrollArea.Autosize>
-        </Combobox.Options>
-        <Combobox.Footer>
-          <Text fz="xs" c="dimmed">
-            Search powered by{' '}
-            <Anchor fz="xs" href="https://mantine.dev" target="_blank">
-              Mantine
-            </Anchor>
-          </Text>
-        </Combobox.Footer>
-      </Combobox.Dropdown>
-    </Combobox>
+        <Combobox.Dropdown>
+          <Combobox.ScrollArea mah={200} viewportProps={{ tabIndex: -1 }}>
+            <Combobox.Options>
+              {options.length === 0 ? <Combobox.Empty>Nothing found</Combobox.Empty> : options}
+            </Combobox.Options>
+          </Combobox.ScrollArea>
+          <Combobox.Footer>
+            <Text fz="xs">
+              Search powered by{' '}
+              <Anchor fz="xs" href="https://mantine.dev" target="_blank" rel="noopener noreferrer">
+                Mantine
+              </Anchor>
+            </Text>
+          </Combobox.Footer>
+        </Combobox.Dropdown>
+      </Combobox>
+    </div>
   );
 }

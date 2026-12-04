@@ -1,9 +1,10 @@
 import { DocsFooter } from '../DocsFooter';
 import { Shell } from '../Shell';
+import { HomePageBuiltWith } from './HomePageBuiltWith/HomePageBuiltWith';
+import { HomePageColors } from './HomePageColors/HomePageColors';
 import { HomePageCombobox } from './HomePageCombobox/HomePageCombobox';
 import { HomePageCommunity } from './HomePageCommunity/HomePageCommunity';
 import { HomePageComponents } from './HomePageComponents/HomePageComponents';
-import { HomePageDarkColorScheme } from './HomePageDarkColorScheme/HomePageDarkColorScheme';
 import { HomePageExtensions } from './HomePageExtensions/HomePageExtensions';
 import { HomePageForm } from './HomePageForm/HomePageForm';
 import { HomePageGetStarted } from './HomePageGetStarted/HomePageGetStarted';
@@ -13,7 +14,7 @@ import { HomePageJumbotron } from './HomePageJumbotron/HomePageJumbotron';
 import { HomePageLLM } from './HomePageLLM/HomePageLLM';
 import { HomePageSponsors } from './HomePageSponsors/HomePageSponsors';
 import { HomePageStyles } from './HomePageStyles/HomePageStyles';
-import { HomePageUI } from './HomePageUI/HomePageUI';
+import { HomePageThemes } from './HomePageThemes/HomePageThemes';
 import classes from './HomePage.module.css';
 
 export function HomePage() {
@@ -24,13 +25,14 @@ export function HomePage() {
         <HomePageSponsors />
         <HomePageLLM />
         <HomePageComponents />
+        <HomePageColors />
+        <HomePageThemes />
         <HomePageHooks />
         <HomePageStyles />
-        <HomePageDarkColorScheme />
         <HomePageCombobox />
         <HomePageExtensions />
         <HomePageForm />
-        <HomePageUI />
+        <HomePageBuiltWith />
         <HomePageCommunity />
         <HomePageJoin />
         <HomePageGetStarted />

@@ -40,6 +40,21 @@ describe('@mantine/core/Chip', () => {
     expect(ref.current).toBeInstanceOf(HTMLDivElement);
   });
 
+  it('toggles uncontrolled standalone chip and calls onChange', async () => {
+    const spy = jest.fn();
+    render(<Chip onChange={spy}>Chip</Chip>);
+    const input = screen.getByRole('checkbox');
+    expect(input).not.toBeChecked();
+
+    await userEvent.click(input);
+    expect(input).toBeChecked();
+    expect(spy).toHaveBeenLastCalledWith(true);
+
+    await userEvent.click(input);
+    expect(input).not.toBeChecked();
+    expect(spy).toHaveBeenLastCalledWith(false);
+  });
+
   it('does not toggle controlled chip on click when readOnly is set', async () => {
     const spy = jest.fn();
     render(
@@ -82,5 +97,24 @@ describe('@mantine/core/Chip', () => {
     await userEvent.click(screen.getByRole('checkbox'));
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('keeps white text when autoContrast is disabled on the component', () => {
+    const { container } = render(<Chip {...defaultProps} autoContrast={false} />, {
+      autoContrast: true,
+      primaryColor: 'yellow',
+    });
+    expect(container.querySelector('.mantine-Chip-root')).toHaveStyle({
+      '--chip-color': 'var(--mantine-color-white)',
+    });
+  });
+
+  it('does not set --chip-color inline when color, variant and autoContrast are not set', () => {
+    const { container } = render(<Chip {...defaultProps} />, {
+      autoContrast: true,
+      primaryColor: 'yellow',
+    });
+    const root = container.querySelector('.mantine-Chip-root') as HTMLElement;
+    expect(root.style.getPropertyValue('--chip-color')).toBe('');
   });
 });

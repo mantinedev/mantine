@@ -1,0 +1,100 @@
+.root {
+  position: sticky;
+  z-index: 100;
+  top: 0;
+  background: var(--sw-band);
+  color: #fff;
+  border-bottom: 1px solid rgba(217, 238, 240, 0.12);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-lg);
+  max-width: calc(var(--nb-max) + 2 * var(--nb-gutter));
+  height: 72px;
+  margin-inline: auto;
+  padding-inline: var(--nb-gutter);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    gap: var(--mantine-spacing-sm);
+    height: 64px;
+  }
+}
+
+.nav {
+  gap: var(--mantine-spacing-lg);
+}
+
+.link {
+  position: relative;
+  padding-block: var(--mantine-spacing-xs);
+  color: var(--sw-band-ink);
+  font-size: calc(var(--mantine-font-size-sm) * 1.071);
+  font-weight: var(--mantine-font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform 160ms;
+  }
+
+  @mixin hover {
+    color: #fff;
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+
+  &[aria-current='location'] {
+    color: #fff;
+
+    &::after {
+      background: var(--sw-route-on);
+      transform: scaleX(1);
+    }
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.ghost[data-variant] {
+  flex: none;
+  background: transparent;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.55);
+
+  @mixin hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.moon {
+  @mixin dark {
+    display: none;
+  }
+}
+
+.sun {
+  @mixin light {
+    display: none;
+  }
+}
+
+.cta {
+  flex: none;
+}
+
+.menuItem[data-active] {
+  color: var(--mantine-color-anchor);
+}

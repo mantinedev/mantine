@@ -13,13 +13,6 @@ export default Layout(MDX_DATA.TagsInput);
 
 <Demo data={TagsInputDemos.usage} />
 
-## Loading state
-
-Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
-You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
-
-<Demo data={TagsInputDemos.loading} />
-
 ## Controlled
 
 The `TagsInput` value must be an array of strings; other types are not supported.
@@ -55,27 +48,26 @@ function Demo() {
 }
 ```
 
-## Clearable
-
-Set the `clearable` prop to display the clear button in the right section. The button is not displayed
-when:
-
-- The component does not have a value
-- The component is disabled
-- The component is read only
-
-<Demo data={TagsInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={TagsInputDemos.clearSectionMode} />
-
 ## Max selected values
 
-You can limit the number of selected values with the `maxTags` prop. This will not allow adding more values
-once the limit is reached.
+Set `maxTags` to limit the number of tags. At the limit, suggestions are disabled and you must remove a tag before adding another:
 
 <Demo data={TagsInputDemos.maxTags} />
+
+## Max displayed values
+
+Set the `maxDisplayedValues` prop to limit the number of pills displayed in the input. The rest of the values
+are collapsed into a single `+N more` pill. Use the `maxDisplayedValuesContent` prop to change the content of that pill.
+`maxDisplayedValues` does not limit the number of values that can be selected, and `renderPill` is not called for the overflow pill.
+
+<Demo data={TagsInputDemos.maxDisplayedValues} />
+
+## Pills on one line
+
+Set `wrapPills={false}` to keep the input on one line, for example in a toolbar next to other inputs.
+Pills shrink with an ellipsis instead of wrapping. Combine it with `maxDisplayedValues` to collapse the rest into the `+N more` pill:
+
+<Demo data={TagsInputDemos.wrapPills} />
 
 ## Accept value on blur
 
@@ -111,6 +103,14 @@ Values are also split on paste.
 Example of splitting by `,`, `|` and space:
 
 <Demo data={TagsInputDemos.splitChars} />
+
+## Building on TagsInput with useTagsInput
+
+Use `useTagsInput` to build on `TagsInput` with a [store](/guides/controllers#stores).
+
+Use `store.addTag()` to add a tag with the same validation as user input. Set `isValidTag` to reject invalid tags and `onInvalidTag` to show an error:
+
+<Demo data={TagsInputDemos.validation} />
 
 ## With suggestions
 
@@ -211,6 +211,8 @@ you will need to change dropdown styles with [Styles API](/styles/styles-api).
 
 <Demo data={TagsInputDemos.scrollArea} />
 
+Set `scrollBehavior="smooth"` to animate the scroll when options are navigated with the keyboard.
+
 ## Fit dropdown to viewport height
 
 Set `floatingHeight="viewport"` to make the dropdown grow to fill the available vertical
@@ -219,6 +221,12 @@ always opens in the configured direction and is constrained to the viewport edge
 of flipping to the other side. Useful when working with large option lists:
 
 <Demo data={TagsInputDemos.floatingHeight} />
+
+## Virtualized dropdown
+
+Use `virtualizer` for long suggestion lists. Pick a suggestion or type a new tag and press Enter:
+
+<Demo data={TagsInputDemos.virtualized} />
 
 ## Group options
 
@@ -233,12 +241,6 @@ use controlled component and filter them out in `onChange` function.
 <Demo data={TagsInputDemos.disabledOptions} />
 
 <ComboboxProps component="TagsInput" />
-
-## Inside Popover
-
-To use `TagsInput` inside popover, you need to set `withinPortal: false`:
-
-<Demo data={TagsInputDemos.withinPopover} />
 
 ## Control dropdown opened state
 
@@ -296,6 +298,21 @@ Set `readOnly` to make the input read only. When `readOnly` is set,
 
 <Demo data={TagsInputDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button in the right section. The button is not displayed
+when:
+
+- The component does not have a value
+- The component is disabled
+- The component is read only
+
+<Demo data={TagsInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={TagsInputDemos.clearSectionMode} />
+
 ## Disabled
 
 Set `disabled` to disable the input. When `disabled` is set,
@@ -307,6 +324,13 @@ user cannot interact with the input and `TagsInput` will not show suggestions.
 
 <Demo data={TagsInputDemos.error} />
 
+## Loading state
+
+Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
+You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
+
+<Demo data={TagsInputDemos.loading} />
+
 ## Success state
 
 <Demo data={TagsInputDemos.success} />
@@ -316,6 +340,29 @@ user cannot interact with the input and `TagsInput` will not show suggestions.
 <Demo data={TagsInputDemos.stylesApi} />
 
 <GetElementRef component="TagsInput" refType="input" />
+
+## TagsInput with uncontrolled forms
+
+Set `name` to submit the tags as one comma-separated string. Use `hiddenInputValuesDivider` to change the separator:
+
+```tsx
+import { TagsInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('tags'));
+      }}
+    >
+      <TagsInput name="tags" label="Tags" defaultValue={['work', 'home']} />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="TagsInput" />
 

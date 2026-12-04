@@ -4,7 +4,7 @@ import {
   useFloating,
   useHover,
   useInteractions,
-  type SafePolygonOptions,
+  SafePolygonOptions,
 } from '@floating-ui/react';
 import { useId, useUncontrolled } from '@mantine/hooks';
 import { ExtendComponent, Factory, useDirection, useProps } from '../../../core';
@@ -25,8 +25,7 @@ export type MenuSubFactory = Factory<{
   props: MenuSubProps;
 }>;
 
-/** `Menu.Sub` dropdown is always rendered inside the parent dropdown: hover tracking and outside
- * clicks detection rely on it being a DOM descendant of the menu it belongs to. */
+/** `Menu.Sub` renders inside the parent dropdown for hover tracking and keyboard navigation. */
 export interface MenuSubProps extends Omit<__PopoverProps, 'withinPortal' | 'portalProps'> {
   children: React.ReactNode;
 
@@ -107,11 +106,8 @@ export function MenuSub(_props: MenuSubProps) {
     };
   }, []);
 
-  const setOpenedRef = useRef(setOpened);
-  setOpenedRef.current = setOpened;
-
-  const handleOpen = useCallback(() => setOpenedRef.current(true), []);
-  const handleClose = useCallback(() => setOpenedRef.current(false), []);
+  const handleOpen = useCallback(() => setOpened(true), [setOpened]);
+  const handleClose = useCallback(() => setOpened(false), [setOpened]);
 
   useEffect(() => {
     if (!opened) {
@@ -144,10 +140,11 @@ export function MenuSub(_props: MenuSubProps) {
 
   const focusFirstItem = () =>
     window.setTimeout(() => {
-      document
-        .getElementById(`${id}-dropdown`)
-        ?.querySelectorAll<HTMLButtonElement>('[data-menu-item]:not([data-disabled])')[0]
-        ?.focus();
+      const dropdown = document.getElementById(`${id}-dropdown`);
+      const item = dropdown?.querySelectorAll<HTMLButtonElement>(
+        '[data-menu-item]:not([data-disabled])'
+      )[0];
+      (item ?? dropdown)?.focus();
     }, 16);
 
   const focusParentItem = () =>
@@ -177,6 +174,7 @@ export function MenuSub(_props: MenuSubProps) {
         withArrow={false}
         id={id}
         position={position}
+        escapeKeyBubbles
         {...others}
         withinPortal={false}
       >

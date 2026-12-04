@@ -3,31 +3,33 @@
   --jv-fz: 13px;
   --jv-indent: 16px;
 
+  @mixin where-light {
+    --jv-key: #116329;
+    --jv-string: #0a3069;
+    --jv-number: #0550ae;
+    --jv-literal: #0550ae;
+    --jv-punctuation: #1f2328;
+  }
+
+  @mixin where-dark {
+    --jv-key: #c7444a;
+    --jv-string: #9aa83a;
+    --jv-number: #6089b4;
+    --jv-literal: #408080;
+    --jv-punctuation: #c5c8c6;
+  }
+
   position: relative;
   direction: ltr;
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--jv-fz);
   line-height: 1.55;
   border-radius: var(--jv-radius);
-
-  @mixin where-light {
-    background-color: var(--mantine-color-gray-0);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-8);
-  }
+  background-color: var(--mantine-color-surface-muted);
 
   &[data-with-border] {
     border: 1px solid;
-
-    @mixin where-light {
-      border-color: var(--mantine-color-gray-3);
-    }
-
-    @mixin where-dark {
-      border-color: var(--mantine-color-dark-4);
-    }
+    border-color: var(--mantine-color-border);
   }
 }
 
@@ -42,13 +44,7 @@
     padding-right: calc(44px + var(--mantine-spacing-xs));
   }
 
-  @mixin where-light {
-    border-color: var(--mantine-color-gray-3);
-  }
-
-  @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-  }
+  border-color: var(--mantine-color-border);
 }
 
 .control {
@@ -57,24 +53,11 @@
   padding: 2px 8px;
   border-radius: var(--mantine-radius-sm);
 
-  @mixin where-light {
-    background-color: var(--mantine-color-gray-1);
-    color: var(--mantine-color-gray-7);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-    color: var(--mantine-color-dark-1);
-  }
+  color: var(--mantine-color-subtle-color);
+  background-color: var(--mantine-color-neutral-1);
 
   @mixin hover {
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-2);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-5);
-    }
+    background-color: var(--mantine-color-neutral-3);
   }
 }
 
@@ -100,15 +83,8 @@
   box-sizing: content-box;
   min-width: 2ch;
 
-  @mixin where-light {
-    color: var(--mantine-color-gray-7);
-    border-color: var(--mantine-color-gray-3);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-2);
-    border-color: var(--mantine-color-dark-4);
-  }
+  border-color: var(--mantine-color-border);
+  color: var(--mantine-color-dimmed);
 
   & > div {
     padding: 1px 0;
@@ -186,7 +162,7 @@
   line-height: inherit;
 
   &:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: -2px;
   }
 
@@ -211,13 +187,7 @@
     cursor: default;
 
     @mixin hover {
-      @mixin where-light {
-        background-color: var(--mantine-color-gray-1);
-      }
-
-      @mixin where-dark {
-        background-color: var(--mantine-color-dark-6);
-      }
+      background-color: var(--mantine-color-hover-strong);
     }
   }
 }
@@ -233,13 +203,7 @@
   flex-shrink: 0;
   cursor: pointer;
 
-  @mixin where-light {
-    color: var(--mantine-color-gray-6);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-3);
-  }
+  color: var(--mantine-color-dimmed);
 
   &[data-expanded] {
     transform: rotate(90deg);
@@ -247,16 +211,13 @@
 }
 
 .key {
-  @mixin where-light {
-    color: var(--mantine-color-violet-7);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-violet-4);
-  }
-
+  color: var(--jv-key);
   white-space: nowrap;
   line-height: 1.55;
+
+  & > [data-separator] {
+    color: var(--jv-punctuation);
+  }
 }
 
 .value {
@@ -269,77 +230,31 @@
     overflow-wrap: anywhere;
   }
 
-  &[data-value-type='string'] {
-    @mixin where-light {
-      color: var(--mantine-color-teal-8);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-teal-4);
-    }
-  }
-
-  &[data-value-type='number'] {
-    @mixin where-light {
-      color: var(--mantine-color-blue-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-blue-4);
-    }
-  }
-
-  &[data-value-type='boolean'] {
-    @mixin where-light {
-      color: var(--mantine-color-orange-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-orange-4);
-    }
-  }
-
-  &[data-value-type='null'],
-  &[data-value-type='undefined'] {
-    @mixin where-light {
-      color: var(--mantine-color-red-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-red-4);
-    }
-  }
-
-  &[data-value-type='bigint'] {
-    @mixin where-light {
-      color: var(--mantine-color-blue-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-blue-4);
-    }
-  }
-
   &[data-value-type='circular'] {
     font-style: italic;
-
-    @mixin where-light {
-      color: var(--mantine-color-gray-7);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-dark-2);
-    }
+    color: var(--mantine-color-dimmed);
   }
 }
 
 .bracket {
-  @mixin where-light {
-    color: var(--mantine-color-gray-7);
+  color: var(--jv-punctuation);
+}
+
+.value,
+.type {
+  &[data-value-type='string'] {
+    color: var(--jv-string);
   }
 
-  @mixin where-dark {
-    color: var(--mantine-color-dark-2);
+  &[data-value-type='number'],
+  &[data-value-type='bigint'] {
+    color: var(--jv-number);
+  }
+
+  &[data-value-type='boolean'],
+  &[data-value-type='null'],
+  &[data-value-type='undefined'] {
+    color: var(--jv-literal);
   }
 }
 
@@ -350,91 +265,12 @@
   white-space: nowrap;
   flex-shrink: 0;
   align-self: center;
-
-  &[data-value-type='string'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-teal-0);
-      color: var(--mantine-color-teal-8);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(18, 184, 134, 0.15);
-      color: var(--mantine-color-teal-4);
-    }
-  }
-
-  &[data-value-type='number'],
-  &[data-value-type='bigint'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-blue-0);
-      color: var(--mantine-color-blue-7);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(34, 139, 230, 0.15);
-      color: var(--mantine-color-blue-4);
-    }
-  }
-
-  &[data-value-type='boolean'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-orange-0);
-      color: var(--mantine-color-orange-7);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(253, 126, 20, 0.15);
-      color: var(--mantine-color-orange-4);
-    }
-  }
-
-  &[data-value-type='null'],
-  &[data-value-type='undefined'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-red-0);
-      color: var(--mantine-color-red-7);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(250, 82, 82, 0.15);
-      color: var(--mantine-color-red-4);
-    }
-  }
+  color: var(--jv-punctuation);
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
 
   &[data-value-type='circular'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-1);
-      color: var(--mantine-color-gray-7);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-6);
-      color: var(--mantine-color-dark-2);
-    }
-  }
-
-  &[data-value-type='array'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-cyan-0);
-      color: var(--mantine-color-cyan-8);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(21, 170, 191, 0.15);
-      color: var(--mantine-color-cyan-4);
-    }
-  }
-
-  &[data-value-type='object'] {
-    @mixin where-light {
-      background-color: var(--mantine-color-grape-0);
-      color: var(--mantine-color-grape-8);
-    }
-
-    @mixin where-dark {
-      background-color: rgba(190, 75, 219, 0.15);
-      color: var(--mantine-color-grape-4);
-    }
+    background-color: var(--mantine-color-neutral-1);
+    color: var(--mantine-color-subtle-color);
   }
 }
 
@@ -444,23 +280,11 @@
   flex-shrink: 0;
   align-self: center;
 
-  @mixin where-light {
-    color: var(--mantine-color-gray-7);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-3);
-  }
+  color: var(--mantine-color-dimmed);
 }
 
 .ellipsis {
-  @mixin where-light {
-    color: var(--mantine-color-gray-7);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-3);
-  }
+  color: var(--mantine-color-dimmed);
 
   &[data-clickable] {
     font-size: calc(var(--jv-fz) * 0.85);
@@ -486,24 +310,11 @@
   cursor: pointer;
   border-radius: var(--mantine-radius-xs);
 
-  @mixin where-light {
-    color: var(--mantine-color-gray-6);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-3);
-  }
+  color: var(--mantine-color-dimmed);
 
   @mixin hover {
-    @mixin where-light {
-      color: var(--mantine-color-gray-7);
-      background-color: var(--mantine-color-gray-2);
-    }
-
-    @mixin where-dark {
-      color: var(--mantine-color-dark-1);
-      background-color: var(--mantine-color-dark-5);
-    }
+    color: var(--mantine-color-subtle-color);
+    background-color: var(--mantine-color-neutral-3);
   }
 }
 
@@ -520,15 +331,8 @@
   border-radius: var(--mantine-radius-sm);
   opacity: 0.5;
 
-  @mixin where-light {
-    color: var(--mantine-color-gray-7);
-    background-color: var(--mantine-color-gray-0);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-1);
-    background-color: var(--mantine-color-dark-8);
-  }
+  color: var(--mantine-color-subtle-color);
+  background-color: var(--mantine-color-surface-muted);
 
   @mixin hover {
     opacity: 1;

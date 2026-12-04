@@ -10,18 +10,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.item {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
 .separator {
   margin-inline: var(--bc-separator-margin, var(--mantine-spacing-xs));
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-
-  @mixin where-light {
-    color: var(--mantine-color-gray-7);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-2);
-  }
+  color: var(--mantine-color-dimmed);
 }
