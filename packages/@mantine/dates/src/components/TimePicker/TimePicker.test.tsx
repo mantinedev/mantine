@@ -752,6 +752,27 @@ describe('@mantine/dates/TimePicker', () => {
     expect(screen.getByLabelText('test-clear')).toHaveAttribute('data-test', 'test');
   });
 
+  it('sets clear button size based on input size and clearButtonProps', () => {
+    const { rerender } = render(<TimePicker {...defaultProps} clearable defaultValue="12:34" />);
+    expect(screen.getByLabelText('test-clear').style.getPropertyValue('--cb-size')).toBe(
+      'var(--cb-size-sm)'
+    );
+
+    rerender(
+      <>
+        <TimePicker
+          {...defaultProps}
+          clearable
+          defaultValue="12:34"
+          clearButtonProps={{ 'aria-label': 'test-clear', size: 'xs' }}
+        />
+      </>
+    );
+    expect(screen.getByLabelText('test-clear').style.getPropertyValue('--cb-size')).toBe(
+      'var(--cb-size-xs)'
+    );
+  });
+
   it('allows passing props down to hours/minutes/seconds/am-pm inputs with props', () => {
     render(
       <TimePicker
