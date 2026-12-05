@@ -40,12 +40,9 @@ export function buildRawValue(inputValue: string, options: BuildRawValueOptions)
 
   if (!international && selectedCountry && !(canAutoDetect && raw.startsWith('+'))) {
     const hasDialCode =
-      digitsOnly.startsWith(selectedCountry.dialCode) &&
+      startsWithDialCode &&
       (raw.startsWith('+') || digitsOnly.length > getMaskDigitCount(selectedCountry.format));
-    const nationalDigits = hasDialCode
-      ? digitsOnly.slice(selectedCountry.dialCode.length)
-      : digitsOnly;
-    return `+${selectedCountry.dialCode}${stripNationalPrefix(nationalDigits)}`;
+    return `+${selectedCountry.dialCode}${stripNationalPrefix(hasDialCode ? digitsOnly.slice(selectedCountry.dialCode.length) : digitsOnly)}`;
   }
 
   if (preferSelectedCountry && selectedCountry && !raw.startsWith('+')) {
