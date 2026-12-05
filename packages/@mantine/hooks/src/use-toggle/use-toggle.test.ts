@@ -52,6 +52,16 @@ describe('@mantine/hooks/use-toggle', () => {
     expect(hook.result.current[0]).toBe('dark');
   });
 
+  it('does not change state when unknown value is provided', () => {
+    const hook = renderHook(() => useToggle(['dark', 'light'] as const));
+
+    act(() => hook.result.current[1]('unknown' as any));
+    expect(hook.result.current[0]).toBe('dark');
+
+    act(() => hook.result.current[1]());
+    expect(hook.result.current[0]).toBe('light');
+  });
+
   it('allows to use hook without options', () => {
     const hook = renderHook(() => useToggle());
     expect(hook.result.current[0]).toBe(false);
