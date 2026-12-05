@@ -1309,7 +1309,7 @@ describe('@mantine/core/PhoneInput', () => {
       <PhoneInput
         {...testProps}
         value="+442071234567"
-        onlyCountries={['us']}
+        onlyCountries={['us', 'ca']}
         onChange={jest.fn()}
       />
     );
@@ -1826,5 +1826,31 @@ describe('@mantine/core/PhoneInput', () => {
 
     rerender(<PhoneInput {...testProps} withChevron />);
     expect(container.querySelector('[data-combobox-chevron]')).not.toBe(null);
+  });
+
+  it('hides the country selector when only one country is available', async () => {
+    const onChange = jest.fn();
+    render(
+      <PhoneInput
+        defaultCountry="us"
+        onlyCountries={['us']}
+        leftSection={<span data-testid="custom-section" />}
+        onChange={onChange}
+      />
+    );
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('custom-section')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('textbox'), '2025551234');
+    expect(onChange).toHaveBeenLastCalledWith('+12025551234', expect.anything());
+  });
+
+  it('selects the only available country when defaultCountry is not set', async () => {
+    const onChange = jest.fn();
+    render(<PhoneInput onlyCountries={['us']} onChange={onChange} />);
+
+    await userEvent.type(screen.getByRole('textbox'), '2025551234');
+    expect(onChange).toHaveBeenLastCalledWith('+12025551234', expect.anything());
   });
 });
