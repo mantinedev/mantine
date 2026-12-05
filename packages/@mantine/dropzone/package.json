@@ -1,6 +1,6 @@
 {
   "name": "@mantine/dropzone",
-  "version": "9.8.3",
+  "version": "9.9.0",
   "description": "Dropzone component built with Mantine theme and components",
   "homepage": "https://mantine.dev/x/dropzone/",
   "license": "MIT",
@@ -47,13 +47,13 @@
     "node": ">=22"
   },
   "peerDependencies": {
-    "@mantine/core": "9.8.3",
-    "@mantine/hooks": "9.8.3",
+    "@mantine/core": "9.9.0",
+    "@mantine/hooks": "9.9.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "dependencies": {
-    "react-dropzone": "20.1.4"
+    "react-dropzone": "20.2.1"
   },
   "devDependencies": {
     "@mantine-tests/core": "workspace:*",
