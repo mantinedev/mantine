@@ -540,4 +540,23 @@ describe('@mantine/dates/MaskedDateInput', () => {
 
     expect(spy).toHaveBeenLastCalledWith('2026-01-05');
   });
+
+  it('ignores a typed character that is not the separator', async () => {
+    render(<MaskedDateInput {...defaultProps} fieldsOrder={['month', 'day', 'year']} />);
+
+    await userEvent.click(screen.getByLabelText('test-month'));
+    await userEvent.keyboard('1!');
+
+    expect(screen.getByLabelText('test-month')).toHaveFocus();
+  });
+
+  it('moves to the next field when a custom time separator is typed', async () => {
+    render(<MaskedDateInput {...defaultProps} withTime timeSeparator="h" />);
+
+    await userEvent.click(screen.getByLabelText('test-hours'));
+    await userEvent.keyboard('1h30');
+
+    expect(screen.getByLabelText('test-hours')).toHaveValue('01');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('30');
+  });
 });

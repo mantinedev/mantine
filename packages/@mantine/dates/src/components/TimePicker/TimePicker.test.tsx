@@ -963,4 +963,16 @@ describe('@mantine/dates/TimePicker', () => {
       expect(spy).toHaveBeenLastCalledWith(expected);
     }
   );
+
+  it('ignores a typed character that is not the separator', async () => {
+    const spy = jest.fn();
+    render(<TimePicker {...defaultProps} onChange={spy} />);
+
+    await userEvent.click(screen.getByLabelText('test-hours'));
+    await userEvent.keyboard('1!');
+    expect(screen.getByLabelText('test-hours')).toHaveFocus();
+
+    await userEvent.keyboard('3:30');
+    expect(spy).toHaveBeenLastCalledWith('13:30');
+  });
 });

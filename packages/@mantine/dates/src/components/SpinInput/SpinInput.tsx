@@ -16,6 +16,7 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   disableAutoAdvance?: boolean;
   padValue?: (value: number) => string;
   maxDigits?: number;
+  separator?: string;
 }
 
 const getMaxDigit = (max: number) => Number(max.toFixed(0)[0]);
@@ -36,6 +37,7 @@ export function SpinInput({
   disableAutoAdvance = false,
   padValue,
   maxDigits,
+  separator,
   ref,
   ...others
 }: SpinInputProps) {
@@ -81,7 +83,10 @@ export function SpinInput({
 
       emitChange(clampedValue);
 
-      if (/[^\p{L}\p{N}]/u.test(value) || (maxDigits && clearValue.length >= maxDigits)) {
+      if (
+        (separator && value.includes(separator)) ||
+        (maxDigits && clearValue.length >= maxDigits)
+      ) {
         onNextInput?.();
       } else if (!disableAutoAdvance && (clampedValue > maxDigit || value.startsWith('00'))) {
         onNextInput?.();
