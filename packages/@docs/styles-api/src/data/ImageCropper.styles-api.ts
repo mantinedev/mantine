@@ -12,6 +12,7 @@ export const ImageCropperStylesApi: StylesApiData<ImageCropperFactory> = {
       'Crop window frame rendered over the image, the outside area is darkened with `--image-cropper-overlay-color` CSS variable set on the root element',
     grid: 'Rule-of-thirds grid container, rendered only when withGrid prop is set',
     gridLine: 'Single rule-of-thirds grid line',
+    resizeHandle: 'Corner handle of the resizable crop window',
     controls:
       'Default controls container, rendered when withControls prop is set or with ImageCropper.Controls in a custom layout',
     zoomSlider: 'Zoom slider in the default controls',
@@ -20,6 +21,12 @@ export const ImageCropperStylesApi: StylesApiData<ImageCropperFactory> = {
   vars: {},
 
   modifiers: [
+    {
+      modifier: 'data-resizable',
+      selector: 'overlay',
+      condition: 'Crop window resizing is enabled',
+    },
+    { modifier: 'data-corner', selector: 'resizeHandle', value: 'Crop window corner' },
     {
       modifier: 'data-active',
       selector: 'viewport',

@@ -224,6 +224,58 @@ describe('@mantine/core/useImageCropper', () => {
   });
 
   describe('internal wiring (jsdom has no layout or image decoding, sizes are fed through __internal)', () => {
+    it('preserves the source selection when the viewport changes proportions', () => {
+      const { result } = setup({ resizable: true, aspectRatio: 1 });
+      load(result, fakeImage(800, 800), { width: 400, height: 400 });
+      act(() => result.current.__internal.resizeCrop('bottom-right', 200));
+      const area = { x: 0, y: 0, width: 400, height: 400, rotation: 0 };
+      expect(result.current.getCropData()).toEqual(area);
+
+      act(() => result.current.__internal.setContainerSize({ width: 800, height: 400 }));
+      expect(result.current.getCropData()).toEqual(area);
+      expect(result.current.getCropSize()).toEqual({ width: 200, height: 200 });
+
+      act(() => result.current.__internal.setContainerSize({ width: 200, height: 600 }));
+      expect(result.current.getCropData()).toEqual(area);
+      expect(result.current.getCropSize()).toEqual({ width: 100, height: 100 });
+    });
+
+    it('keeps a resized non-square selection when the viewport scales, and resets it for a new image', () => {
+      const { result } = setup({ resizable: true, aspectRatio: 2, defaultZoom: 2 });
+      load(result, fakeImage(1200, 600), { width: 400, height: 200 });
+      act(() => result.current.__internal.resizeCrop('top-left', 200));
+      const area = { x: 600, y: 300, width: 300, height: 150, rotation: 0 };
+      expect(result.current.getCropData()).toEqual(area);
+
+      act(() => result.current.__internal.setContainerSize({ width: 200, height: 100 }));
+      expect(result.current.getCropSize()).toEqual({ width: 100, height: 50 });
+      expect(result.current.getCropData()).toEqual(area);
+
+      act(() => result.current.__internal.registerImage(fakeImage(1200, 600, 'new.png')));
+      expect(result.current.getCropData()).toEqual({
+        x: 300,
+        y: 150,
+        width: 600,
+        height: 300,
+        rotation: 0,
+      });
+    });
+
+    it('keeps a circular crop inside the rotated image when resizing past its edge', () => {
+      const { result } = setup({ resizable: true, cropShape: 'circle', defaultRotation: 45 });
+      load(result, fakeImage(800, 400), { width: 400, height: 400 });
+      const initial = result.current.getCropData();
+      const side = 200 / Math.SQRT2;
+      expect(result.current.getCropSize()!.width).toBeCloseTo(side);
+
+      act(() => result.current.__internal.resizeCrop('top-right', 0));
+      expect(result.current.getCropSize()).toEqual({ width: 32, height: 32 });
+      act(() => result.current.__internal.resizeCrop('top-right', 1000));
+      expect(result.current.getCropSize()!.height).toBeCloseTo(side);
+      expect(result.current.getCropData()).toEqual(initial);
+      expect(result.current.getCrop()).toEqual({ x: 0, y: 0 });
+    });
+
     it('computes the crop window and crop data once the image and viewport are measured', () => {
       const onCropChange = jest.fn();
       const { result } = setup({ aspectRatio: 16 / 9, onCropChange });

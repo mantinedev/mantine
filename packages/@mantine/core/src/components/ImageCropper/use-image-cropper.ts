@@ -11,12 +11,16 @@ import {
   measureMedia,
   ResolvedImageCropperFlip,
 } from './compute-crop-area';
+import { CropCorner, INITIAL_CROP_WINDOW, moveCropWindow, resizeCropWindow } from './crop-window';
 import {
   getCroppedImage as rasterizeCroppedImage,
   GetCroppedImageOptions,
 } from './get-cropped-image';
 
 export interface ImageCropperControllerOptions {
+  /** If set, the crop window can be resized by dragging its corners */
+  resizable?: boolean;
+
   /** Crop aspect ratio, e.g. `1` or `16 / 9`. Defaults to the viewport aspect ratio when not set */
   aspectRatio?: number;
 
@@ -79,6 +83,9 @@ interface PinchPosition {
 }
 
 export interface ImageCropperInternal {
+  cropCenter: ImageCropperPoint;
+  resizeCrop: (corner: CropCorner, width: number) => void;
+  moveCrop: (deltaX: number, deltaY: number) => void;
   mediaSize: ImageCropperSize | null;
   setContainerSize: (size: ImageCropperSize) => void;
   registerImage: (image: HTMLImageElement | null) => void;
@@ -88,6 +95,9 @@ export interface ImageCropperInternal {
 }
 
 export interface ImageCropperController {
+  /** Whether the crop window can be resized */
+  resizable: boolean;
+
   /** Current zoom value */
   zoom: number;
 
@@ -154,7 +164,7 @@ export interface ImageCropperController {
   /** Sets the crop offset in pixels, constrained to keep the crop area covered by the image */
   setCrop: (crop: ImageCropperPoint) => void;
 
-  /** Resets zoom, rotation, flip and crop position to their initial values */
+  /** Resets zoom, rotation, flip and crop window to their initial values */
   reset: () => void;
 
   /** Returns the current crop rectangle in natural source pixels, or `null` if the image is not ready */
@@ -204,6 +214,7 @@ export function useImageCropper(
 ): ImageCropperController {
   const {
     aspectRatio,
+    resizable = false,
     cropShape = 'rectangle',
     minZoom = 1,
     maxZoom = 5,
@@ -235,6 +246,7 @@ export function useImageCropper(
   });
 
   const [cropState, setCropState] = useState<ImageCropperPoint | PinchPosition>(DEFAULT_CROP);
+  const [cropWindow, setCropWindow] = useState(INITIAL_CROP_WINDOW);
   const [container, setContainer] = useState<ImageCropperSize>(EMPTY_CONTAINER);
   const [source, setSource] = useState<ImageCropperSource | null>(null);
 
@@ -258,9 +270,10 @@ export function useImageCropper(
             rotation,
             zoom,
             crop: offset,
+            cropWindow: resizable ? cropWindow : undefined,
           })
         : null,
-    [source, container, resolvedAspectRatio, rotation, zoom, offset]
+    [source, container, resolvedAspectRatio, rotation, zoom, offset, resizable, cropWindow]
   );
 
   const crop = geometry ? geometry.crop : offset;
@@ -273,6 +286,8 @@ export function useImageCropper(
   const rotationRef = useRef(rotation);
   const flipRef = useRef(flip);
   const cropRef = useRef<ImageCropperPoint>(crop);
+  const cropWindowRef = useRef(cropWindow);
+  const resizableRef = useRef(resizable);
   const aspectRatioRef = useRef(resolvedAspectRatio);
   const onCropChangeRef = useRef(onCropChange);
   const resetRef = useRef<() => void>(() => {});
@@ -297,6 +312,7 @@ export function useImageCropper(
             rotation: rotationRef.current,
             zoom: zoomRef.current,
             crop: liveCrop,
+            cropWindow: resizableRef.current ? cropWindowRef.current : undefined,
           })
         : null,
     []
@@ -315,6 +331,40 @@ export function useImageCropper(
     (deltaX: number, deltaY: number) =>
       setCrop({ x: cropRef.current.x + deltaX, y: cropRef.current.y + deltaY }),
     [setCrop]
+  );
+
+  const updateCropWindow = useCallback(
+    (change: { corner: CropCorner; width: number } | ImageCropperPoint) => {
+      const live = getLiveGeometry(cropRef.current);
+      if (!resizableRef.current || !live || !(live.cropSize.height > 0)) {
+        return;
+      }
+
+      const bounds = {
+        container: containerRef.current,
+        media: live.media,
+        aspect: live.cropSize.width / live.cropSize.height,
+        zoom: zoomRef.current,
+        rotation: rotationRef.current,
+        crop: live.crop,
+      };
+      const next =
+        'corner' in change
+          ? resizeCropWindow(change.corner, change.width, live.cropCenter, live.cropSize, bounds)
+          : moveCropWindow(change, live.cropCenter, live.cropSize, bounds);
+      cropWindowRef.current = next;
+      setCropWindow(next);
+    },
+    [getLiveGeometry]
+  );
+
+  const resizeCrop = useCallback(
+    (corner: CropCorner, width: number) => updateCropWindow({ corner, width }),
+    [updateCropWindow]
+  );
+  const moveCrop = useCallback(
+    (x: number, y: number) => updateCropWindow({ x, y }),
+    [updateCropWindow]
   );
 
   const setZoom = useCallbackRef((next: number) => {
@@ -384,6 +434,8 @@ export function useImageCropper(
     setFlip({ ...initial.flip });
     cropRef.current = DEFAULT_CROP;
     setCropState(DEFAULT_CROP);
+    cropWindowRef.current = INITIAL_CROP_WINDOW;
+    setCropWindow(INITIAL_CROP_WINDOW);
   };
 
   const reset = useCallback(() => resetRef.current(), []);
@@ -481,6 +533,7 @@ export function useImageCropper(
     rotationRef.current = rotation;
     flipRef.current = flip;
     cropRef.current = crop;
+    resizableRef.current = resizable;
     aspectRatioRef.current = resolvedAspectRatio;
     onCropChangeRef.current = onCropChange;
   });
@@ -508,6 +561,9 @@ export function useImageCropper(
 
   const __internal = useMemo<ImageCropperInternal>(
     () => ({
+      cropCenter: geometry?.cropCenter ?? DEFAULT_CROP,
+      resizeCrop,
+      moveCrop,
       mediaSize:
         mediaWidth !== undefined && mediaHeight !== undefined
           ? { width: mediaWidth, height: mediaHeight }
@@ -518,7 +574,18 @@ export function useImageCropper(
       wheelZoom,
       pinchZoom,
     }),
-    [mediaWidth, mediaHeight, panBy, pinchZoom, registerImage, setContainerSize, wheelZoom]
+    [
+      geometry?.cropCenter,
+      resizeCrop,
+      moveCrop,
+      mediaWidth,
+      mediaHeight,
+      panBy,
+      pinchZoom,
+      registerImage,
+      setContainerSize,
+      wheelZoom,
+    ]
   );
 
   const getZoom = useCallback(() => zoomRef.current, []);
@@ -532,6 +599,7 @@ export function useImageCropper(
 
   return useMemo(
     () => ({
+      resizable,
       zoom,
       rotation,
       flip,
@@ -560,6 +628,7 @@ export function useImageCropper(
       __internal,
     }),
     [
+      resizable,
       zoom,
       rotation,
       flip,

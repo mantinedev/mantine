@@ -27,6 +27,7 @@ export type ImageCropperStylesNames =
   | 'viewport'
   | 'image'
   | 'overlay'
+  | 'resizeHandle'
   | 'grid'
   | 'gridLine'
   | 'controls'
@@ -45,6 +46,9 @@ export interface ImageCropperProps
 
   /** Crop aspect ratio, e.g. `1` or `16 / 9`. Defaults to the viewport aspect ratio when not set @category appearance */
   aspectRatio?: number;
+
+  /** If set, the crop window can be resized by dragging its corners, `false` by default @category behavior */
+  resizable?: boolean;
 
   /** Crop shape, `'rectangle'` by default. `'circle'` enforces a square aspect ratio @category appearance */
   cropShape?: ImageCropperCropShape;
@@ -135,6 +139,7 @@ export const ImageCropper = factory<ImageCropperFactory>((_props) => {
     src,
     crossOrigin,
     aspectRatio,
+    resizable,
     cropShape,
     zoom,
     defaultZoom,
@@ -160,6 +165,7 @@ export const ImageCropper = factory<ImageCropperFactory>((_props) => {
 
   const cropper = useController(useImageCropper, controller, {
     aspectRatio,
+    resizable,
     cropShape,
     zoom,
     defaultZoom,

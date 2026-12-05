@@ -17,6 +17,7 @@
  */
 
 import { clamp } from '@mantine/hooks';
+import { CropWindow, resolveCropWindow } from './crop-window';
 
 export type ImageCropperCropShape = 'rectangle' | 'circle';
 
@@ -221,6 +222,7 @@ export function computeCroppedArea({
 }
 
 export interface ComputeCropGeometryInput {
+  cropWindow?: CropWindow;
   image: { naturalWidth: number; naturalHeight: number };
   container: ImageCropperSize;
   aspectRatio: number | undefined;
@@ -230,6 +232,7 @@ export interface ComputeCropGeometryInput {
 }
 
 export interface ImageCropperGeometry {
+  cropCenter: ImageCropperPoint;
   media: ImageCropperMediaSize;
   cropSize: ImageCropperSize;
   crop: ImageCropperPoint;
@@ -237,6 +240,7 @@ export interface ImageCropperGeometry {
 }
 
 export function computeCropGeometry({
+  cropWindow,
   image,
   container,
   aspectRatio,
@@ -250,10 +254,13 @@ export function computeCropGeometry({
   }
 
   const aspect = aspectRatio || container.width / container.height;
-  const cropSize = getCropSize(media, container, aspect, rotation);
-  const restricted = restrictPosition(crop, media, cropSize, zoom, rotation);
+  const frame =
+    cropWindow && resolveCropWindow(cropWindow, { container, media, aspect, zoom, rotation, crop });
+  const cropCenter = frame?.cropCenter ?? { x: 0, y: 0 };
+  const cropSize = frame?.cropSize ?? getCropSize(media, container, aspect, rotation);
+  const restricted = frame?.crop ?? restrictPosition(crop, media, cropSize, zoom, rotation);
   const cropData = computeCroppedArea({
-    crop: restricted,
+    crop: { x: restricted.x - cropCenter.x, y: restricted.y - cropCenter.y },
     mediaSize: media,
     cropSize,
     aspect,
@@ -261,5 +268,5 @@ export function computeCropGeometry({
     rotation,
   });
 
-  return { media, cropSize, crop: restricted, cropData };
+  return { media, cropCenter, cropSize, crop: restricted, cropData };
 }

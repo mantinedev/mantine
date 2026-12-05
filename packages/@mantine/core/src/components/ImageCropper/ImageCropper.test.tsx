@@ -72,6 +72,7 @@ const defaultProps: ImageCropperProps = {
   src,
   withControls: true,
   withGrid: true,
+  resizable: true,
 };
 
 describe('@mantine/core/ImageCropper', () => {
@@ -84,6 +85,7 @@ describe('@mantine/core/ImageCropper', () => {
       'viewport',
       'image',
       'overlay',
+      'resizeHandle',
       'grid',
       'gridLine',
       'controls',
@@ -152,6 +154,75 @@ describe('@mantine/core/ImageCropper', () => {
     expect(container.querySelector('.mantine-ImageCropper-image')).not.toBeNull();
   });
   describe('with measured geometry (jsdom: sizes fed through __internal)', () => {
+    it.each([
+      ['top-left', 100, 100, 200, 200],
+      ['top-right', -100, 100, 0, 200],
+      ['bottom-left', 100, -100, 200, 0],
+      ['bottom-right', -100, -100, 0, 0],
+    ] as const)('resizes from %s with the opposite corner anchored', (corner, dx, dy, x, y) => {
+      const onCropChange = jest.fn();
+      const { viewport, controllerRef, img } = renderWithController({
+        resizable: true,
+        onCropChange,
+      });
+      const handle = viewport.querySelector(`[data-corner="${corner}"]`)! as HTMLElement;
+      const transform = img.style.transform;
+      firePointer(handle, 'pointerdown', { clientX: 0, clientY: 0, pointerType: 'touch' });
+      firePointer(viewport, 'pointermove', { clientX: dx, clientY: dy, pointerType: 'touch' });
+      const pixels = { x, y, width: 600, height: 600, rotation: 0 };
+      expect(controllerRef.current!.getCropData()).toEqual(pixels);
+      expect(onCropChange).toHaveBeenLastCalledWith({
+        pixels,
+        percent: { x: x / 8, y: y / 8, width: 75, height: 75, rotation: 0 },
+      });
+      expect(img.style.transform).toBe(transform);
+      expect(controllerRef.current!.getCropSize()).toEqual({ width: 300, height: 300 });
+
+      firePointer(viewport, 'pointercancel', {});
+      firePointer(viewport, 'pointermove', { clientX: 0, clientY: 0 });
+      expect(controllerRef.current!.getCropData()).toEqual(pixels);
+    });
+
+    it('moves and resizes the window within the visible image with a pointer or keyboard', () => {
+      const { viewport, controllerRef, img } = renderWithController(
+        { resizable: true },
+        {},
+        fakeImage(800, 400)
+      );
+      const area = () => controllerRef.current!.getCropData();
+      const transform = img.style.transform;
+      fireEvent.keyDown(viewport, { key: '[', shiftKey: true });
+      expect(area()).toEqual({ x: 200, y: 0, width: 300, height: 300, rotation: 0 });
+
+      const overlay = viewport.querySelector('.mantine-ImageCropper-overlay') as HTMLElement;
+      firePointer(overlay, 'pointerdown', { clientX: 0, clientY: 0 });
+      firePointer(viewport, 'pointermove', { clientX: 40, clientY: 200 });
+      firePointer(viewport, 'pointerup', {});
+      expect(area()!.y).toBe(100);
+      fireEvent.keyDown(viewport, { key: 'ArrowLeft', shiftKey: true });
+      const moved = area()!;
+      expect(moved.x).toBeLessThan(200);
+      fireEvent.keyDown(viewport, { key: ']' });
+      expect(area()).toEqual(moved);
+      expect(img.style.transform).toBe(transform);
+      act(() => controllerRef.current!.reset());
+      expect(area()).toEqual({ x: 200, y: 0, width: 400, height: 400, rotation: 0 });
+    });
+
+    it('only enables resizing in an interactive resizable cropper', () => {
+      const { viewport } = renderWithController();
+      expect(viewport.querySelector('[data-corner]')).toBeNull();
+      expect(fireEvent.keyDown(viewport, { key: '[' })).toBe(true);
+
+      const { viewport: disabled, controllerRef } = renderWithController(
+        { resizable: true },
+        { disabled: true }
+      );
+      expect(disabled.querySelector('[data-corner]')).toBeNull();
+      expect(fireEvent.keyDown(disabled, { key: '[' })).toBe(true);
+      expect(controllerRef.current!.getCropSize()).toEqual({ width: 400, height: 400 });
+    });
+
     it('makes the viewport focusable with an accessible name', () => {
       const { viewport } = renderWithController();
       expect(viewport).toHaveAttribute('tabindex', '0');

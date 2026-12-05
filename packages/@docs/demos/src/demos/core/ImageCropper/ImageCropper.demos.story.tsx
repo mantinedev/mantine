@@ -13,6 +13,11 @@ export const Demo_circle = {
   render: renderDemo(demos.circle),
 };
 
+export const Demo_resizable = {
+  name: '⭐ Demo: resizable',
+  render: renderDemo(demos.resizable),
+};
+
 export const Demo_aspectRatio = {
   name: '⭐ Demo: aspectRatio',
   render: renderDemo(demos.aspectRatio),

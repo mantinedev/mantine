@@ -26,6 +26,13 @@ Set `aspectRatio` to fix the crop window’s proportions. Otherwise it matches t
 
 <Demo data={ImageCropperDemos.aspectRatio} />
 
+## Resizable crop window
+
+Set `resizable` to drag a corner and resize the crop window while keeping its proportions.
+Drag inside the window to move it. With the viewport focused, use `[` and `]` to resize or the arrow keys to move:
+
+<Demo data={ImageCropperDemos.resizable} />
+
 ## Circle crop
 
 Set `cropShape="circle"` to display a circular crop window, for example for avatars.
@@ -37,7 +44,7 @@ The crop is always square and the exported image has a circular mask:
 
 `ImageCropper` supports the [controller pattern](/guides/controllers) with the `useImageCropper` hook.
 
-When you pass a `controller`, set zoom, rotation, flip, crop shape and aspect ratio on the hook:
+When you pass a `controller`, configure the crop window and image transforms on the hook:
 
 ```tsx
 import { useImageCropper } from '@mantine/core';
