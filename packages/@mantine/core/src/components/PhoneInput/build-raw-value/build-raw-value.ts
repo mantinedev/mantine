@@ -39,7 +39,10 @@ export function buildRawValue(inputValue: string, options: BuildRawValueOptions)
       : digits;
 
   if (!international && selectedCountry && !(canAutoDetect && raw.startsWith('+'))) {
-    return `+${selectedCountry.dialCode}${stripNationalPrefix(digitsOnly)}`;
+    const hasDialCode =
+      startsWithDialCode &&
+      (raw.startsWith('+') || digitsOnly.length > getMaskDigitCount(selectedCountry.format));
+    return `+${selectedCountry.dialCode}${stripNationalPrefix(hasDialCode ? digitsOnly.slice(selectedCountry.dialCode.length) : digitsOnly)}`;
   }
 
   if (preferSelectedCountry && selectedCountry && !raw.startsWith('+')) {

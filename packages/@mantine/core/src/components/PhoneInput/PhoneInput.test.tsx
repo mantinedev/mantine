@@ -1827,4 +1827,26 @@ describe('@mantine/core/PhoneInput', () => {
     rerender(<PhoneInput {...testProps} withChevron />);
     expect(container.querySelector('[data-combobox-chevron]')).not.toBe(null);
   });
+
+  it.each(['+1 (303) 555-1212', '1 (303) 555-1212', '13035551212'])(
+    'removes the dial code from a pasted number when international is false (%s)',
+    (pasted) => {
+      const onChange = jest.fn();
+      render(<PhoneInput defaultCountry="us" international={false} onChange={onChange} />);
+
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: pasted } });
+
+      expect(onChange).toHaveBeenLastCalledWith('+13035551212', expect.anything());
+      expect(screen.getByRole('textbox')).toHaveValue('(303) 555-1212');
+    }
+  );
+
+  it('keeps national digits that match the dial code when international is false', () => {
+    const onChange = jest.fn();
+    render(<PhoneInput defaultCountry="kz" international={false} onChange={onChange} />);
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '7012345678' } });
+
+    expect(onChange).toHaveBeenLastCalledWith('+77012345678', expect.anything());
+  });
 });
