@@ -39,8 +39,15 @@ function isFixedPaneSize(size: SplitterPaneSize): boolean {
   return typeof size === 'string' && (PX_RE.test(size) || REM_RE.test(size));
 }
 
-function getPaneFlexStyle(size: SplitterPaneSize, pixelMode: boolean): React.CSSProperties {
-  const magnitude = typeof size === 'number' ? size : parseFloat(size);
+function getPaneFlexStyle(
+  size: SplitterPaneSize | undefined,
+  pixelMode: boolean
+): React.CSSProperties {
+  const magnitude = typeof size === 'number' ? size : parseFloat(size as string);
+
+  if (size === undefined || !Number.isFinite(magnitude)) {
+    return { flexGrow: 1, flexShrink: 1, flexBasis: 0 };
+  }
 
   if (!pixelMode) {
     return { flexBasis: `${magnitude}%` };
