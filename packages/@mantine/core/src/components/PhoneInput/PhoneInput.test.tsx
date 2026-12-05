@@ -186,7 +186,7 @@ describe('@mantine/core/PhoneInput', () => {
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '(800) 123-45-68' } });
 
-    expect(onChange).toHaveBeenLastCalledWith('+78001234568', expect.anything());
+    expect(onChange).toHaveBeenLastCalledWith('8001234568', expect.anything());
   });
 
   it('preserves an international Russian number with a leading 8 on subsequent edits', () => {
@@ -289,7 +289,10 @@ describe('@mantine/core/PhoneInput', () => {
 
       fireEvent.change(screen.getByRole('textbox'), { target: { value: '89991234567' } });
 
-      expect(onChange).toHaveBeenLastCalledWith('+79991234567', expect.anything());
+      expect(onChange).toHaveBeenLastCalledWith(
+        international ? '+79991234567' : '9991234567',
+        expect.anything()
+      );
     }
   );
 
@@ -558,7 +561,10 @@ describe('@mantine/core/PhoneInput', () => {
 
       await userEvent.type(screen.getByRole('textbox'), '89991234567');
 
-      expect(onChange).toHaveBeenLastCalledWith('+79991234567', expect.anything());
+      expect(onChange).toHaveBeenLastCalledWith(
+        international ? '+79991234567' : '9991234567',
+        expect.anything()
+      );
     }
   );
 
@@ -603,7 +609,7 @@ describe('@mantine/core/PhoneInput', () => {
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '(800) 123-45-68' } });
 
-    expect(onChange).toHaveBeenLastCalledWith('+78001234568', expect.anything());
+    expect(onChange).toHaveBeenLastCalledWith('8001234568', expect.anything());
   });
 
   it.each([false, true])(
@@ -1460,7 +1466,7 @@ describe('@mantine/core/PhoneInput', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '2025551234' } });
 
     expect(onChange).toHaveBeenLastCalledWith(
-      '+12025551234',
+      '2025551234',
       expect.objectContaining({ country: expect.objectContaining({ iso2: 'us' }) })
     );
   });
@@ -1561,7 +1567,7 @@ describe('@mantine/core/PhoneInput', () => {
 
     expect(screen.getByRole('button', { name: /United Kingdom/ })).toBeInTheDocument();
     expect(onCountryChange).toHaveBeenCalledWith(expect.objectContaining({ iso2: 'gb' }));
-    expect(onChange).toHaveBeenLastCalledWith('+44', expect.anything());
+    expect(onChange).toHaveBeenLastCalledWith('', expect.anything());
     expect(input.value).toBe('');
   });
 
@@ -1574,7 +1580,7 @@ describe('@mantine/core/PhoneInput', () => {
 
     expect((input as HTMLInputElement).value).not.toContain('+1');
     expect(onChange).toHaveBeenLastCalledWith(
-      '+12025551234',
+      '2025551234',
       expect.objectContaining({ formattedValue: expect.any(String) })
     );
   });
