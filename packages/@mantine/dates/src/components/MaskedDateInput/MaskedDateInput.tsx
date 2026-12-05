@@ -582,6 +582,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         })}
         value={controller.values.year}
         onChange={controller.setYear}
+        onTypedChange={controller.typeYear}
         min={1}
         max={9999}
         focusable={fieldsOrder![0] === 'year'}
