@@ -30,17 +30,24 @@ function overlapsRange(
   );
 }
 
-function getExdateSet(recurrence: ScheduleRecurrenceData | undefined) {
-  if (!recurrence?.exdate) {
-    return new Set<string>();
+function getExdateSets(recurrence: ScheduleRecurrenceData | undefined) {
+  const datetimes = new Set<string>();
+  const dates = new Set<string>();
+
+  for (const value of recurrence?.exdate ?? []) {
+    const parsed = dayjs(value);
+    if (!parsed.isValid()) {
+      continue;
+    }
+
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+      dates.add(parsed.format('YYYY-MM-DD'));
+    } else {
+      datetimes.add(parsed.format('YYYY-MM-DD HH:mm:ss'));
+    }
   }
 
-  const values = recurrence.exdate
-    .map((value) => dayjs(value))
-    .filter((value) => value.isValid())
-    .map((value) => value.format('YYYY-MM-DD HH:mm:ss'));
-
-  return new Set(values);
+  return { datetimes, dates };
 }
 
 function toWallClockDate(value: dayjs.Dayjs) {
@@ -208,13 +215,16 @@ export function expandRecurringEvents({
       continue;
     }
 
-    const exdate = getExdateSet(event.recurrence);
+    const exdate = getExdateSets(event.recurrence);
     const starts = getOccurrenceStartsInRange(event, start, end, expansionLimit, durationMs);
 
     for (const wallClockStart of starts) {
       const occurrenceStart = fromWallClockDate(wallClockStart);
       const recurrenceId = occurrenceStart.format('YYYY-MM-DD HH:mm:ss');
-      if (exdate.has(recurrenceId)) {
+      if (
+        exdate.datetimes.has(recurrenceId) ||
+        exdate.dates.has(occurrenceStart.format('YYYY-MM-DD'))
+      ) {
         continue;
       }
 
