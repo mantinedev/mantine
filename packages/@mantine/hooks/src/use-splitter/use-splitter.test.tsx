@@ -393,6 +393,28 @@ describe('useSplitter', () => {
     expect(onSizeChange).toHaveBeenCalledWith([51, 49]);
   });
 
+  it('uses the latest onSizeChange callback during pointer drags', () => {
+    const initialOnSizeChange = jest.fn();
+    const latestOnSizeChange = jest.fn();
+    const { rerender } = render(
+      <TestComponent panels={defaultPanels} onSizeChange={initialOnSizeChange} />
+    );
+
+    const handle = screen.getByTestId('handle-0');
+    jest.spyOn(screen.getByTestId('container'), 'getBoundingClientRect').mockReturnValue({
+      width: 1000,
+      height: 600,
+    } as DOMRect);
+
+    rerender(<TestComponent panels={defaultPanels} onSizeChange={latestOnSizeChange} />);
+
+    fireEvent(handle, new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 500 }));
+    fireEvent(document, new MouseEvent('pointerup', { bubbles: true, clientX: 600 }));
+
+    expect(initialOnSizeChange).not.toHaveBeenCalled();
+    expect(latestOnSizeChange).toHaveBeenCalledWith([60, 40]);
+  });
+
   it('data-active is set on active handle only', () => {
     render(<TestComponent panels={[{ defaultSize: 50 }, { defaultSize: 50 }]} />);
 
