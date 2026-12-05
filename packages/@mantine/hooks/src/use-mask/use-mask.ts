@@ -527,7 +527,11 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
       const input = e.target as HTMLInputElement;
       const opts = optionsRef.current;
 
-      const { slots: resolvedSlots, slotChar, transform } = getResolvedOptions(opts, '');
+      const {
+        slots: resolvedSlots,
+        slotChar,
+        transform,
+      } = getResolvedOptions(opts, rawValueRef.current);
       const prev = displayValueRef.current;
       const curr = input.value;
 
@@ -912,7 +916,7 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
       const end = input.selectionEnd ?? 0;
       const processed = processedRef.current;
 
-      const { slots, slotChar, transform } = getResolvedOptions(opts, '');
+      const { slots, slotChar, transform } = getResolvedOptions(opts, rawValueRef.current);
       const clampedStart = Math.min(start, processed.length);
       const clampedEnd = Math.min(end, processed.length);
       const beforeRaw = extractRaw(processed.slice(0, clampedStart), slots.slice(0, clampedStart));
