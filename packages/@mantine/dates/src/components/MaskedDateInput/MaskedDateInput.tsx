@@ -500,6 +500,9 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     yearComplete ? controller.values.year : null
   );
 
+  const getDateFieldSeparator = (field: string) =>
+    field !== fieldsOrder![fieldsOrder!.length - 1] ? dateSeparator : undefined;
+
   const dateFields: Record<string, React.ReactNode> = {
     day: (
       <SpinInput
@@ -525,6 +528,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         placeholder={dayPlaceholder}
         allowTemporaryZero
         onNextInput={() => focusNext('day')}
+        separator={getDateFieldSeparator('day')}
         onPreviousInput={() => focusPrev('day')}
         onFocus={(event) => {
           handleFocus(event);
@@ -556,6 +560,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         placeholder={monthPlaceholder}
         allowTemporaryZero
         onNextInput={() => focusNext('month')}
+        separator={getDateFieldSeparator('month')}
         onPreviousInput={() => focusPrev('month')}
         onFocus={(event) => {
           handleFocus(event);
@@ -589,6 +594,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         maxDigits={4}
         padValue={String}
         onNextInput={() => focusNext('year')}
+        separator={getDateFieldSeparator('year')}
         onPreviousInput={() => focusPrev('year')}
         onFocus={(event) => {
           handleFocus(event);
@@ -704,6 +710,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       onPaste={controller.onPaste}
                       placeholder={hoursPlaceholder}
                       onNextInput={() => focusNext('hours')}
+                      separator={timeSeparator}
                       onPreviousInput={() => focusPrev('hours')}
                       onFocus={(event) => {
                         handleFocus(event);
@@ -731,6 +738,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       onPaste={controller.onPaste}
                       placeholder={minutesPlaceholder}
                       onNextInput={() => focusNext('minutes')}
+                      separator={withSeconds ? timeSeparator : undefined}
                       onPreviousInput={() => focusPrev('minutes')}
                       onFocus={(event) => {
                         handleFocus(event);

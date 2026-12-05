@@ -469,6 +469,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   value={controller.values.hours}
                   onChange={controller.setHours}
                   onNextInput={() => controller.focus('minutes')}
+                  separator=":"
                   min={format === '12h' ? 1 : 0}
                   max={isDuration ? DURATION_HOURS_MAX : format === '12h' ? 12 : 23}
                   allowTemporaryZero={format === '12h'}
@@ -513,6 +514,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   onNextInput={() =>
                     withSeconds ? controller.focus('seconds') : controller.focus('amPm')
                   }
+                  separator={withSeconds ? ':' : undefined}
                   aria-label={minutesInputLabel}
                   tabIndex={-1}
                   readOnly={readOnly}
