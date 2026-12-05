@@ -18,6 +18,10 @@ export type UseStateHistoryReturnValue<T> = [
   UseStateHistoryValue<T>,
 ];
 
+function normalizeSteps(steps: number) {
+  return Number.isFinite(steps) ? Math.max(0, Math.floor(steps)) : 0;
+}
+
 export function useStateHistory<T>(initialValue: T): UseStateHistoryReturnValue<T> {
   const [state, setState] = useState<UseStateHistoryValue<T>>({
     history: [initialValue],
@@ -40,7 +44,7 @@ export function useStateHistory<T>(initialValue: T): UseStateHistoryReturnValue<
     (steps = 1) =>
       setState((currentState) => ({
         history: currentState.history,
-        current: Math.max(0, currentState.current - steps),
+        current: Math.max(0, currentState.current - normalizeSteps(steps)),
       })),
     []
   );
@@ -49,7 +53,10 @@ export function useStateHistory<T>(initialValue: T): UseStateHistoryReturnValue<
     (steps = 1) =>
       setState((currentState) => ({
         history: currentState.history,
-        current: Math.min(currentState.history.length - 1, currentState.current + steps),
+        current: Math.min(
+          currentState.history.length - 1,
+          currentState.current + normalizeSteps(steps)
+        ),
       })),
     []
   );
