@@ -78,6 +78,11 @@ export const Demo_searchable = {
   render: renderDemo(demos.searchable),
 };
 
+export const Demo_withoutCountrySelect = {
+  name: '⭐ Demo: withoutCountrySelect',
+  render: renderDemo(demos.withoutCountrySelect),
+};
+
 export const Demo_countryAutoDetect = {
   name: '⭐ Demo: countryAutoDetect',
   render: renderDemo(demos.countryAutoDetect),
