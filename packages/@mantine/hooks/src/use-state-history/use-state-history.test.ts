@@ -70,6 +70,20 @@ describe('@mantine/hooks/use-state-history', () => {
     expect(hook.result.current[2]).toStrictEqual({ history: [1, 2, 3, 4], current: 0 });
   });
 
+  it('ignores negative steps', () => {
+    const hook = renderHook(() => useStateHistory(1));
+    act(() => hook.result.current[1].set(2));
+    act(() => hook.result.current[1].set(3));
+
+    act(() => hook.result.current[1].back(-1));
+    expect(hook.result.current[0]).toBe(3);
+    expect(hook.result.current[2]).toStrictEqual({ history: [1, 2, 3], current: 2 });
+
+    act(() => hook.result.current[1].forward(-1));
+    expect(hook.result.current[0]).toBe(3);
+    expect(hook.result.current[2]).toStrictEqual({ history: [1, 2, 3], current: 2 });
+  });
+
   it('erase forward history when new value is set', () => {
     const hook = renderHook(() => useStateHistory(1));
     act(() => hook.result.current[1].set(2));
