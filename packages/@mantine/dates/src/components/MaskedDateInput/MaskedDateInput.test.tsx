@@ -529,6 +529,29 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.queryByText('June 2024')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['2027-04-30', '{ArrowUp}', '30', '2027-04-30'],
+    ['2027-04-05', '{End}', '30', '2027-04-30'],
+    ['2027-02-28', '{ArrowUp}', '28', '2027-02-28'],
+  ])(
+    'keeps %s within its month when pressing %s',
+    async (initial, key, expectedDay, expectedDate) => {
+      const spy = jest.fn();
+      const { container } = render(
+        <MaskedDateInput {...defaultProps} name="date" defaultValue={initial} onChange={spy} />
+      );
+      const day = screen.getByLabelText('test-day');
+
+      await userEvent.click(day);
+      await userEvent.keyboard(key);
+
+      expect(day).toHaveValue(expectedDay);
+      expect(day).toHaveAttribute('aria-valuemax', expectedDay);
+      expect(container.querySelector('input[name="date"]')).toHaveValue(expectedDate);
+      expect(spy).not.toHaveBeenCalledWith(null);
+    }
+  );
+
   it('allows typing a full date with day 31 over a shorter month (uncontrolled)', async () => {
     const spy = jest.fn();
     render(<MaskedDateInput {...defaultProps} defaultValue="2027-04-05" onChange={spy} />);
@@ -611,6 +634,7 @@ describe('@mantine/dates/MaskedDateInput', () => {
     await userEvent.keyboard('31');
 
     expect(screen.getByLabelText('test-day')).toHaveValue('31');
+    expect(screen.getByLabelText('test-day')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('test-month')).toHaveValue('04');
     expect(screen.getByLabelText('test-year')).toHaveValue('2027');
     expect(spy).not.toHaveBeenCalledWith('2027-04-31');
@@ -620,6 +644,7 @@ describe('@mantine/dates/MaskedDateInput', () => {
     await userEvent.tab();
 
     expect(screen.getByLabelText('test-day')).toHaveValue('30');
+    expect(screen.getByLabelText('test-day')).not.toHaveAttribute('aria-invalid');
     expect(screen.getByLabelText('test-month')).toHaveValue('04');
     expect(screen.getByLabelText('test-year')).toHaveValue('2027');
     expect(spy).toHaveBeenLastCalledWith('2027-04-30');

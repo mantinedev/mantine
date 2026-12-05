@@ -518,7 +518,8 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         value={controller.values.day}
         onChange={controller.setDay}
         min={1}
-        max={31}
+        max={dayMax}
+        inputMax={31}
         focusable={fieldsOrder![0] === 'day'}
         step={1}
         ref={_dayRef}
