@@ -253,6 +253,7 @@ async function compile() {
       generatedAt: new Date().toISOString(),
       mantineVersion: packageJson.version,
       siteUrl: config.siteUrl,
+      helpSiteUrl: config.helpSiteUrl,
       itemsCount: index.length,
       sectionsCount: sectionIndex.length,
     },

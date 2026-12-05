@@ -90,18 +90,16 @@ describeCompiled('compiled MCP data (skipped: run npm run compile:mcp first)', (
     });
   });
 
-  it('points FAQ docsUrl at help.mantine.dev and every other docsUrl at mantine.dev', () => {
-    index
-      .filter((i) => i.kind === 'faq')
-      .forEach((item) => {
-        expect(new URL(item.docsUrl).origin).toBe('https://help.mantine.dev');
-      });
+  it('points FAQ links at the help site and other links at the compiled docs site', async () => {
+    const { siteUrl, helpSiteUrl = 'https://help.mantine.dev' } = await fs.readJSON(
+      path.join(MCP_DIR, 'version.json')
+    );
+    const docsOrigin = new URL(siteUrl).origin;
+    const helpOrigin = new URL(helpSiteUrl).origin;
 
-    index
-      .filter((i) => i.kind !== 'faq')
-      .forEach((item) => {
-        expect(new URL(item.docsUrl).origin).toBe('https://mantine.dev');
-      });
+    index.forEach((item) => {
+      expect(new URL(item.docsUrl).origin).toBe(item.kind === 'faq' ? helpOrigin : docsOrigin);
+    });
   });
 
   it('gives every FAQ entry a non-empty description', () => {

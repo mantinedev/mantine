@@ -58,6 +58,16 @@ export const Demo_startScrollPosition = {
   render: renderDemo(demos.startScrollPosition),
 };
 
+export const Demo_scrollFade = {
+  name: '⭐ Demo: scrollFade',
+  render: renderDemo(demos.scrollFade),
+};
+
+export const Demo_scrollFadeHorizontal = {
+  name: '⭐ Demo: scrollFadeHorizontal',
+  render: renderDemo(demos.scrollFadeHorizontal),
+};
+
 export const Demo_verticalScrollbarPosition = {
   name: '⭐ Demo: verticalScrollbarPosition',
   render: renderDemo(demos.verticalScrollbarPosition),
