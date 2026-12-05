@@ -35,6 +35,7 @@ import { AmPmInput } from '../TimePicker/AmPmInput/AmPmInput';
 import { TimePickerProvider } from '../TimePicker/TimePicker.context';
 import { YearLevelSettings } from '../YearLevel';
 import { getDaysInMonth } from './get-days-in-month/get-days-in-month';
+import { parsePastedDate } from './parse-pasted-date/parse-pasted-date';
 import { useMaskedDateInput } from './use-masked-date-input';
 import classes from './MaskedDateInput.module.css';
 
@@ -217,6 +218,9 @@ export interface MaskedDateInputProps
   /** Called once when focus leaves all inputs */
   onBlur?: (event: React.FocusEvent<HTMLDivElement>) => void;
 
+  /** Called with the pasted value when it cannot be used */
+  onPasteReject?: (value: string) => void;
+
   /** A function to transform pasted values */
   pasteSplit?: (value: string) => {
     day: number | null;
@@ -330,6 +334,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     size,
     label,
     labelProps,
+    onPasteReject,
     pasteSplit,
     locale,
     attributes,
@@ -377,7 +382,10 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     readOnly,
     disabled,
     fieldsOrder: fieldsOrder!,
-    pasteSplit,
+    onPasteReject,
+    pasteSplit:
+      pasteSplit ||
+      ((pasted) => parsePastedDate(pasted, fieldsOrder!, timeSeparator!, amPmLabels!)),
     minDate: calendarProps.minDate ? dayjs(calendarProps.minDate).format('YYYY-MM-DD') : undefined,
     maxDate: calendarProps.maxDate ? dayjs(calendarProps.maxDate).format('YYYY-MM-DD') : undefined,
   });
@@ -657,7 +665,14 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           __staticSelector="MaskedDateInput"
           {...restProps}
         >
-          <div {...getStyles('fieldsRoot')} dir="ltr">
+          <div
+            {...getStyles('fieldsRoot')}
+            dir="ltr"
+            role="presentation"
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            onClickCapture={() => setDropdownOpened(true)}
+          >
             <TimePickerProvider
               value={{
                 getStyles: getStyles as any,
@@ -669,9 +684,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                 {...getStyles('fieldsGroup')}
                 role="group"
                 aria-labelledby={label ? labelProps?.id || labelId : undefined}
-                onBlur={handleBlur}
-                onKeyDown={handleKeyDown}
-                onClickCapture={() => setDropdownOpened(true)}
               >
                 {fieldsOrder!.map((field, index) => (
                   <Fragment key={field}>

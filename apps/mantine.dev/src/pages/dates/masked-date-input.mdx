@@ -101,8 +101,12 @@ for each time field when using arrow keys:
 ## Paste events
 
 By default, `MaskedDateInput` handles pasted values in `YYYY-MM-DD` and `YYYY-MM-DD HH:mm:ss`
-formats. With the `pasteSplit` prop you can provide a custom paste parser that extracts day,
-month, and year values from a pasted string:
+formats, and dates from 1900 to 2099 in `fieldsOrder`, with the same separator throughout or
+without separators, for example, `05/01/2026`, `05.01.2026`, `05012026` or `05/01/2026 1:30 PM`.
+Time can be separated by `:` or `timeSeparator`. A single number of up to 4 digits is pasted into
+the focused field. Other values are ignored and passed to `onPasteReject`, use it to display an
+error. With the `pasteSplit` prop you can provide a custom paste parser that extracts day, month,
+and year values from a pasted string:
 
 <Demo data={MaskedDateInputDemos.pasteSplit} />
 

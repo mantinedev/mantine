@@ -19,7 +19,8 @@ interface UseMaskedDateInputInput {
   readOnly: boolean | undefined;
   disabled: boolean | undefined;
   fieldsOrder: ('day' | 'month' | 'year')[];
-  pasteSplit?: (value: string) => {
+  onPasteReject: ((value: string) => void) | undefined;
+  pasteSplit: (value: string) => {
     day: number | null;
     month: number | null;
     year: number | null;
@@ -60,6 +61,7 @@ export function useMaskedDateInput({
   readOnly,
   disabled,
   fieldsOrder,
+  onPasteReject,
   pasteSplit,
   minDate,
   maxDate,
@@ -391,23 +393,10 @@ export function useMaskedDateInput({
     }
 
     const pastedValue = event.clipboardData.getData('text');
+    const parsed = pasteSplit(pastedValue);
+    const isNumber = /^\d{0,4}$/.test(pastedValue.trim());
 
-    let parsed: {
-      day: number | null;
-      month: number | null;
-      year: number | null;
-      hours?: number | null;
-      minutes?: number | null;
-      seconds?: number | null;
-    };
-
-    if (pasteSplit) {
-      parsed = pasteSplit(pastedValue);
-    } else {
-      parsed = parseDateString(pastedValue);
-    }
-
-    if (parsed.day === null || parsed.month === null || parsed.year === null) {
+    if (isNumber && (parsed.day === null || parsed.month === null || parsed.year === null)) {
       return;
     }
 
@@ -448,6 +437,8 @@ export function useMaskedDateInput({
       }
       wasInvalidBefore.current = false;
       emitChange(dateString.value);
+    } else {
+      onPasteReject?.(pastedValue);
     }
   };
 
