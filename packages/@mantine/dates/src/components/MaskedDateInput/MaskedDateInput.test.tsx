@@ -539,10 +539,10 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(reject.mock.calls).toEqual([[text]]);
   });
 
-  it('leaves a single pasted number to the focused field', () => {
+  it.each([' 12\n', '', ' \n'])('leaves pasted %j to the focused field', (text) => {
     const reject = jest.fn();
     render(<MaskedDateInput {...defaultProps} onPasteReject={reject} />);
-    expect(paste(' 12\n')).toBe(true);
+    expect(paste(text)).toBe(true);
     expect(reject).not.toHaveBeenCalled();
   });
 

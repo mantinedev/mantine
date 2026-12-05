@@ -394,7 +394,7 @@ export function useMaskedDateInput({
 
     const pastedValue = event.clipboardData.getData('text');
     const parsed = pasteSplit(pastedValue);
-    const isNumber = /^\d{1,4}$/.test(pastedValue.trim());
+    const isNumber = /^\d{0,4}$/.test(pastedValue.trim());
 
     if (isNumber && (parsed.day === null || parsed.month === null || parsed.year === null)) {
       return;
