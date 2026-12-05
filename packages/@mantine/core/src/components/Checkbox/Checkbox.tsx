@@ -244,7 +244,7 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
         return;
       }
 
-      ctx?.onChange(event);
+      ctx?.onChange(typeof rest.value === 'number' ? rest.value : event);
       onChange?.(event);
     },
   };
