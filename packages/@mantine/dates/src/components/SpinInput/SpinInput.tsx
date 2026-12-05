@@ -6,6 +6,7 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   value: number | null;
   min: number;
   max: number;
+  typingMax?: number;
   onChange: (value: number | null) => void;
   focusable: boolean;
   step: number;
@@ -24,6 +25,7 @@ export function SpinInput({
   value,
   min,
   max,
+  typingMax = max,
   onChange,
   focusable,
   step,
@@ -43,7 +45,7 @@ export function SpinInput({
   const mergedRef = useMergedRef(inputRef, ref);
   const emittedValueRef = useRef<number | null | undefined>(undefined);
   const hasMax = Number.isFinite(max);
-  const maxDigit = hasMax ? getMaxDigit(max) : Infinity;
+  const maxDigit = Number.isFinite(typingMax) ? getMaxDigit(typingMax) : Infinity;
   const arrowsMax = hasMax ? max + 1 - step : max;
 
   const emitChange = (newValue: number | null) => {
@@ -73,11 +75,11 @@ export function SpinInput({
       for (let i = 0; i < clearValue.length; i += 1) {
         const digit = clearValue.charCodeAt(i) - 48;
         const next = parsedValue * 10 + digit;
-        parsedValue = next > max ? digit : next;
+        parsedValue = next > typingMax ? digit : next;
       }
 
       const clampedValue =
-        allowTemporaryZero && parsedValue === 0 && min > 0 ? 0 : clamp(parsedValue, min, max);
+        allowTemporaryZero && parsedValue === 0 && min > 0 ? 0 : clamp(parsedValue, min, typingMax);
 
       emitChange(clampedValue);
 
