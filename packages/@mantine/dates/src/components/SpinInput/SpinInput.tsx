@@ -6,7 +6,9 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   value: number | null;
   min: number;
   max: number;
+  inputMax?: number;
   onChange: (value: number | null) => void;
+  onTypedChange?: (value: number) => void;
   focusable: boolean;
   step: number;
   onNextInput?: () => void;
@@ -24,7 +26,9 @@ export function SpinInput({
   value,
   min,
   max,
+  inputMax = max,
   onChange,
+  onTypedChange,
   focusable,
   step,
   onNextInput,
@@ -43,7 +47,7 @@ export function SpinInput({
   const mergedRef = useMergedRef(inputRef, ref);
   const emittedValueRef = useRef<number | null | undefined>(undefined);
   const hasMax = Number.isFinite(max);
-  const maxDigit = hasMax ? getMaxDigit(max) : Infinity;
+  const maxDigit = Number.isFinite(inputMax) ? getMaxDigit(inputMax) : Infinity;
   const arrowsMax = hasMax ? max + 1 - step : max;
 
   const emitChange = (newValue: number | null) => {
@@ -73,13 +77,14 @@ export function SpinInput({
       for (let i = 0; i < clearValue.length; i += 1) {
         const digit = clearValue.charCodeAt(i) - 48;
         const next = parsedValue * 10 + digit;
-        parsedValue = next > max ? digit : next;
+        parsedValue = next > inputMax ? digit : next;
       }
 
       const clampedValue =
-        allowTemporaryZero && parsedValue === 0 && min > 0 ? 0 : clamp(parsedValue, min, max);
+        allowTemporaryZero && parsedValue === 0 && min > 0 ? 0 : clamp(parsedValue, min, inputMax);
 
-      emitChange(clampedValue);
+      emittedValueRef.current = clampedValue;
+      (onTypedChange ?? onChange)(clampedValue);
 
       if (maxDigits && clearValue.length >= maxDigits) {
         onNextInput?.();
@@ -158,6 +163,7 @@ export function SpinInput({
       aria-valuemin={min}
       aria-valuemax={hasMax ? max : undefined}
       aria-valuenow={value === null ? 0 : value}
+      aria-invalid={(inputMax > max && value !== null && value > max) || undefined}
       data-empty={value === null || undefined}
       inputMode="numeric"
       placeholder={placeholder}
