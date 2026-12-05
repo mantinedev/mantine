@@ -85,6 +85,19 @@ export function EmojiPickerGrid({
     onActiveDescendantChange(activeDescendant);
   }, [activeDescendant, onActiveDescendantChange]);
 
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) {
+      return;
+    }
+
+    if (hasEmojis) {
+      viewport.setAttribute('aria-rowcount', String(items.length));
+    } else {
+      viewport.removeAttribute('aria-rowcount');
+    }
+  }, [hasEmojis, items.length]);
+
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     const last = lastPointerRef.current;
     if (last && last.x === event.clientX && last.y === event.clientY) {
@@ -154,6 +167,7 @@ export function EmojiPickerGrid({
                 <div
                   key={`header-${item.categoryId}`}
                   role="row"
+                  aria-rowindex={virtualItem.index + 1}
                   {...ctx.getStyles('categoryLabel', { style: positionStyle })}
                   data-category={item.categoryId}
                 >
@@ -170,6 +184,7 @@ export function EmojiPickerGrid({
               <div
                 key={`row-${virtualItem.index}`}
                 role="row"
+                aria-rowindex={virtualItem.index + 1}
                 {...ctx.getStyles('grid', { style: positionStyle })}
               >
                 {item.emojis.map((emoji, colIndex) => {
