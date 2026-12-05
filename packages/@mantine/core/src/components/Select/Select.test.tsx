@@ -166,6 +166,69 @@ describe('@mantine/core/Select', () => {
     expect(screen.queryByRole('option', { name: 'test-2' })).toBe(null);
   });
 
+  it.each([0, null])(
+    'commits the highlighted replacement with a %s typing delay',
+    async (delay) => {
+      const user = userEvent.setup({ delay });
+      const submit = jest.fn((event: React.FormEvent) => event.preventDefault());
+      render(
+        <form onSubmit={submit}>
+          <Select searchable selectFirstOptionOnChange data={['Apple', 'Banana']} />
+          <button type="submit">Save</button>
+        </form>
+      );
+
+      const input = screen.getByRole<HTMLInputElement>('combobox');
+      await user.click(input);
+      await user.keyboard('a{Enter}');
+      expect(input).toHaveValue('Apple');
+      input.select();
+      await user.keyboard('b');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute(
+        'data-combobox-selected'
+      );
+      await user.keyboard('{Enter}');
+      expect(input).toHaveValue('Banana');
+      expect(submit).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    { refreshed: false, expected: 'Apple' },
+    { refreshed: true, expected: 'Banana' },
+  ])(
+    'uses the rendered options on reopen (refreshed: $refreshed)',
+    async ({ refreshed, expected }) => {
+      const onOptionSubmit = jest.fn();
+      function Example() {
+        const [data, setData] = useState(['Apple', 'Banana', 'Cherry']);
+        return (
+          <Select
+            searchable
+            selectFirstOptionOnChange
+            openOnFocus={false}
+            searchValue="Banana"
+            defaultValue="Banana"
+            comboboxProps={{ keepMounted: true }}
+            data={data}
+            onDropdownOpen={() => refreshed && setData(['Cherry', 'Banana'])}
+            onOptionSubmit={onOptionSubmit}
+          />
+        );
+      }
+
+      render(<Example />);
+      await userEvent.tab();
+      await userEvent.keyboard(' ');
+      expect(screen.getByRole('option', { name: expected })).toHaveAttribute(
+        refreshed ? 'data-combobox-active' : 'data-combobox-selected'
+      );
+      await userEvent.keyboard('{Enter}');
+      expect(onOptionSubmit).toHaveBeenCalledWith(expected);
+    }
+  );
+
   it('displays nothing found message if no options matched search query', async () => {
     render(<Select {...defaultProps} searchable nothingFoundMessage="Nothing found" />);
     await userEvent.click(screen.getByRole('combobox'));
