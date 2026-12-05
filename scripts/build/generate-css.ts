@@ -65,8 +65,8 @@ export async function generateCoreCSS() {
 
   await fs.ensureDir(outputFolder);
 
-  modules.forEach((file) => processFile(file, 'local', outputFolder));
-  global.forEach((file) => processFile(file, 'global', outputFolder));
+  await Promise.all(modules.map((file) => processFile(file, 'local', outputFolder)));
+  await Promise.all(global.map((file) => processFile(file, 'global', outputFolder)));
 }
 
 export async function generateCSS() {
