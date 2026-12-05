@@ -685,13 +685,13 @@ export function useSplitter<T extends HTMLElement = any>(
     const reconciled = panels.map(
       (panel, index) => currentSizesRef.current[index] ?? panel.defaultSize
     );
-    const total = reconciled.reduce((acc, size) => acc + sizeMagnitude(size), 0);
+    const total = reconciled.reduce<number>((acc, size) => acc + sizeMagnitude(size), 0);
 
     if (!reconciled.some(isFixedSize) && Number.isFinite(total) && total > 0) {
       setCurrentSizes(
         reconciled.map((size) => {
           const magnitude = (sizeMagnitude(size) / total) * 100;
-          return typeof size === 'number' ? magnitude : `${magnitude}%`;
+          return (typeof size === 'number' ? magnitude : `${magnitude}%`) as SplitterPaneSize;
         })
       );
       return;
