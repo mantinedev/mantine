@@ -8,6 +8,7 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   max: number;
   inputMax?: number;
   onChange: (value: number | null) => void;
+  onTypedChange?: (value: number) => void;
   focusable: boolean;
   step: number;
   onNextInput?: () => void;
@@ -27,6 +28,7 @@ export function SpinInput({
   max,
   inputMax = max,
   onChange,
+  onTypedChange,
   focusable,
   step,
   onNextInput,
@@ -81,7 +83,8 @@ export function SpinInput({
       const clampedValue =
         allowTemporaryZero && parsedValue === 0 && min > 0 ? 0 : clamp(parsedValue, min, inputMax);
 
-      emitChange(clampedValue);
+      emittedValueRef.current = clampedValue;
+      (onTypedChange ?? onChange)(clampedValue);
 
       if (maxDigits && clearValue.length >= maxDigits) {
         onNextInput?.();

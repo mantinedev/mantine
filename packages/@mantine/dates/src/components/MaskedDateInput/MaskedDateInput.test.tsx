@@ -552,6 +552,69 @@ describe('@mantine/dates/MaskedDateInput', () => {
     }
   );
 
+  it.each([false, true])(
+    'keeps February 29 when overwriting a date from a non-leap year (controlled: %s)',
+    async (controlled) => {
+      const spy = jest.fn();
+      const Test = () => {
+        const [value, setValue] = useState<string | null>(null);
+
+        return (
+          <MaskedDateInput
+            {...defaultProps}
+            name="date"
+            {...(controlled ? { value } : {})}
+            onChange={(next) => {
+              spy(next);
+              setValue(next);
+            }}
+          />
+        );
+      };
+      const { container } = render(<Test />);
+      const day = screen.getByLabelText('test-day');
+      const submitted = container.querySelector('input[name="date"]');
+
+      await userEvent.click(day);
+      await userEvent.keyboard('02022027');
+      expect(submitted).toHaveValue('2027-02-02');
+
+      await userEvent.click(day);
+      await userEvent.keyboard('2902');
+
+      const dayBeforeYear = (day as HTMLInputElement).value;
+      const submittedBeforeYear = (submitted as HTMLInputElement).value;
+
+      await userEvent.keyboard('2028');
+      expect(day).toHaveValue('29');
+      expect(screen.getByLabelText('test-month')).toHaveValue('02');
+      expect(screen.getByLabelText('test-year')).toHaveValue('2028');
+      expect(spy).toHaveBeenLastCalledWith('2028-02-29');
+      expect(submitted).toHaveValue('2028-02-29');
+      expect(dayBeforeYear).toBe('29');
+      expect(submittedBeforeYear).toBe('');
+    }
+  );
+
+  it('clamps the typed February 29 on blur if the year is still non-leap', async () => {
+    const spy = jest.fn();
+    const { container } = render(
+      <MaskedDateInput {...defaultProps} name="date" defaultValue="2027-02-02" onChange={spy} />
+    );
+    const day = screen.getByLabelText('test-day');
+    const submitted = container.querySelector('input[name="date"]');
+
+    await userEvent.click(day);
+    await userEvent.keyboard('2902');
+    expect(day).toHaveValue('29');
+    expect(submitted).toHaveValue('');
+
+    await userEvent.tab();
+    expect(day).toHaveValue('28');
+    expect(spy).toHaveBeenLastCalledWith('2027-02-28');
+    expect(submitted).toHaveValue('2027-02-28');
+  });
+
   it('allows typing a full date with day 31 over a shorter month (uncontrolled)', async () => {
     const spy = jest.fn();
     render(<MaskedDateInput {...defaultProps} defaultValue="2027-04-05" onChange={spy} />);

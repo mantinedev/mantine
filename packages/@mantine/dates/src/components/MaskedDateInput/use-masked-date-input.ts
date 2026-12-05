@@ -83,6 +83,7 @@ export function useMaskedDateInput({
   });
 
   const emittedValueRef = useRef<string | null | undefined>(undefined);
+  const hasTypedDay = useRef(false);
   const wasInvalidBefore = useRef(!initialDateString.valid);
 
   const [day, setDay] = useState<number | null>(initialParsed.day);
@@ -160,7 +161,8 @@ export function useMaskedDateInput({
 
   const handleFieldChange = (
     field: 'day' | 'month' | 'year' | 'hours' | 'minutes' | 'seconds' | 'amPm',
-    val: any
+    val: any,
+    preserveDay = false
   ) => {
     const computedDay = field === 'day' ? val : day;
     const computedMonth = field === 'month' ? val : month;
@@ -173,7 +175,12 @@ export function useMaskedDateInput({
     const yearIncomplete = computedYear !== null && computedYear < 1000;
 
     let clampedDay = computedDay;
-    if (computedDay !== null && !yearIncomplete && (field === 'month' || field === 'year')) {
+    if (
+      computedDay !== null &&
+      !yearIncomplete &&
+      !preserveDay &&
+      (field === 'month' || field === 'year')
+    ) {
       const maxDays = getDaysInMonth(computedMonth, computedYear);
       if (computedDay > maxDays) {
         clampedDay = maxDays;
@@ -240,19 +247,27 @@ export function useMaskedDateInput({
     }
   };
 
-  const onDayChange = (val: number | null) => {
+  const onDayChange = (val: number | null, isTyping = false) => {
+    hasTypedDay.current = isTyping && val !== null && val > 0;
     setDay(val);
     handleFieldChange('day', val);
     focus('day');
   };
 
-  const onMonthChange = (val: number | null) => {
+  const onMonthChange = (val: number | null, isTyping = false) => {
+    const preserveDay = isTyping && hasTypedDay.current;
+    if (!isTyping) {
+      hasTypedDay.current = false;
+    }
     setMonth(val);
-    handleFieldChange('month', val);
+    handleFieldChange('month', val, preserveDay);
     focus('month');
   };
 
   const onYearChange = (val: number | null) => {
+    if (val !== null && val >= 1000) {
+      hasTypedDay.current = false;
+    }
     setYear(val);
     handleFieldChange('year', val);
     focus('year');
@@ -283,6 +298,7 @@ export function useMaskedDateInput({
   };
 
   const clear = () => {
+    hasTypedDay.current = false;
     setDay(null);
     setMonth(null);
     setYear(null);
@@ -296,6 +312,7 @@ export function useMaskedDateInput({
   };
 
   const clampToRange = () => {
+    hasTypedDay.current = false;
     if (readOnly || disabled) {
       return;
     }
@@ -373,6 +390,7 @@ export function useMaskedDateInput({
   };
 
   const setFromDateString = (dateString: string) => {
+    hasTypedDay.current = false;
     const _parsed = parseDateString(dateString);
     setDay(_parsed.day);
     setMonth(_parsed.month);
@@ -460,6 +478,7 @@ export function useMaskedDateInput({
     });
 
     if (dateString.valid && !isOutOfRange(dateString.value)) {
+      hasTypedDay.current = false;
       setDay(parsed.day);
       setMonth(parsed.month);
       setYear(parsed.year);
@@ -502,6 +521,7 @@ export function useMaskedDateInput({
       return;
     }
 
+    hasTypedDay.current = false;
     if (normalizedValue === null) {
       setDay(null);
       setMonth(null);
@@ -551,7 +571,9 @@ export function useMaskedDateInput({
     },
     values: { day, month, year, hours, minutes, seconds, amPm },
     setDay: onDayChange,
+    typeDay: (value: number) => onDayChange(value, true),
     setMonth: onMonthChange,
+    typeMonth: (value: number) => onMonthChange(value, true),
     setYear: onYearChange,
     setHours: onHoursChange,
     setMinutes: onMinutesChange,
