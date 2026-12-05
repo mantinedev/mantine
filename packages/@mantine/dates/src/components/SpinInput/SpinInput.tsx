@@ -17,6 +17,7 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   disableAutoAdvance?: boolean;
   padValue?: (value: number) => string;
   maxDigits?: number;
+  separator?: string;
 }
 
 const getMaxDigit = (max: number) => Number(max.toFixed(0)[0]);
@@ -38,6 +39,7 @@ export function SpinInput({
   disableAutoAdvance = false,
   padValue,
   maxDigits,
+  separator,
   ref,
   ...others
 }: SpinInputProps) {
@@ -96,11 +98,26 @@ export function SpinInput({
       return;
     }
 
-    if (event.key === '0' || event.key === 'Num0') {
-      const { selectionStart, selectionEnd, value: inputValue } = event.currentTarget;
-      const isEntireValueSelected =
-        inputValue.length > 0 && selectionStart === 0 && selectionEnd === inputValue.length;
+    const { selectionStart, selectionEnd, value: inputValue } = event.currentTarget;
+    const isEntireValueSelected =
+      inputValue.length > 0 && selectionStart === 0 && selectionEnd === inputValue.length;
 
+    if (
+      event.key.length === 1 &&
+      event.key === separator &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      if (value !== null && !isEntireValueSelected) {
+        onNextInput?.();
+      }
+      return;
+    }
+
+    if (event.key === '0' || event.key === 'Num0') {
       if (value === 0 && !isEntireValueSelected) {
         event.preventDefault();
         onNextInput?.();
@@ -174,7 +191,13 @@ export function SpinInput({
         event.stopPropagation();
         event.currentTarget.select();
       }}
-      onMouseDown={(event) => event.stopPropagation()}
+      onMouseDown={(event) => {
+        event.stopPropagation();
+        if (event.button === 0) {
+          event.preventDefault();
+          event.currentTarget.focus();
+        }
+      }}
       {...others}
     />
   );

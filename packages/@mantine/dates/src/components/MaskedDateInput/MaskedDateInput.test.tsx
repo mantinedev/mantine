@@ -88,6 +88,25 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByLabelText('test-month')).toHaveFocus();
   });
 
+  it('accepts typed custom separators when overwriting a filled date and time', async () => {
+    const onChange = jest.fn();
+    render(
+      <MaskedDateInput
+        {...defaultProps}
+        withTime
+        withDropdown={false}
+        dateSeparator="."
+        timeSeparator="h"
+        fieldsOrder={['month', 'day', 'year']}
+        defaultValue="2023-08-15 09:45:00"
+        onChange={onChange}
+      />
+    );
+
+    await userEvent.type(screen.getByLabelText('test-month'), '1.5.20261h30');
+    expect(onChange).toHaveBeenLastCalledWith('2026-01-05 01:30:00');
+  });
+
   it('advances focus from month to year after typing a complete value', async () => {
     render(<MaskedDateInput {...defaultProps} />);
 
