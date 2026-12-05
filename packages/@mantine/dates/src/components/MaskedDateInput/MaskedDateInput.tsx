@@ -458,9 +458,19 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   };
 
   const yearComplete = controller.values.year !== null && controller.values.year >= 1000;
+  const dayMax = getDaysInMonth(
+    controller.values.month,
+    yearComplete ? controller.values.year : null
+  );
 
   const currentDateValue =
-    controller.values.day !== null && controller.values.month !== null && yearComplete
+    controller.values.day !== null &&
+    controller.values.month !== null &&
+    yearComplete &&
+    controller.values.month >= 1 &&
+    controller.values.month <= 12 &&
+    controller.values.day >= 1 &&
+    controller.values.day <= dayMax
       ? `${String(controller.values.year).padStart(4, '0')}-${String(controller.values.month).padStart(2, '0')}-${String(controller.values.day).padStart(2, '0')}`
       : null;
 
@@ -495,11 +505,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     },
   });
 
-  const dayMax = getDaysInMonth(
-    controller.values.month,
-    yearComplete ? controller.values.year : null
-  );
-
   const dateFields: Record<string, React.ReactNode> = {
     day: (
       <SpinInput
@@ -513,7 +518,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         value={controller.values.day}
         onChange={controller.setDay}
         min={1}
-        max={dayMax}
+        max={31}
         focusable={fieldsOrder![0] === 'day'}
         step={1}
         ref={_dayRef}
