@@ -57,7 +57,7 @@ export interface PhoneInputProps
     __BaseInputProps,
     StylesApiProps<PhoneInputFactory>,
     ElementProps<'input', 'onChange' | 'size' | 'value' | 'defaultValue'> {
-  /** Controlled value — raw digits with + prefix, e.g. "+12025551234", with an optional "x1234" suffix when `withExtension` is enabled */
+  /** Controlled value — raw digits with + prefix, e.g. "+12025551234", or national digits without the dial code, e.g. "2025551234", when `international` is `false`; with an optional "x1234" suffix when `withExtension` is enabled */
   value?: string;
 
   /** Uncontrolled default value */
@@ -87,7 +87,7 @@ export interface PhoneInputProps
   /** Enable search in country dropdown @default true */
   searchable?: boolean;
 
-  /** Show +dialCode in input @default true */
+  /** Show +dialCode in input and include it in `value`; when `false`, `value` holds national digits only @default true */
   international?: boolean;
 
   /** Allow a phone extension separated by "x", e.g. "+12025551234x1234" @default false */
@@ -267,10 +267,23 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     [filteredCountries, resolveCountry, withExtension]
   );
 
-  const initialValue = value ?? defaultValue;
+  const toInternalValue = (
+    externalValue: string | undefined,
+    country: PhoneInputCountryData | null | undefined
+  ) =>
+    !international && country && externalValue && !externalValue.startsWith('+')
+      ? `+${country.dialCode}${externalValue}`
+      : externalValue;
+
+  const toExternalValue = (rawValue: string, country: PhoneInputCountryData | null) =>
+    !international && country && rawValue.startsWith(`+${country.dialCode}`)
+      ? rawValue.slice(country.dialCode.length + 1)
+      : rawValue;
+
+  const defaultCountryData = defaultCountry ? findCountryByIso2(defaultCountry) : undefined;
+  const initialValue = toInternalValue(value ?? defaultValue, defaultCountryData);
   const initialDetection = initialValue ? detectCountry(initialValue) : undefined;
   const inferredFromValue = initialDetection?.country;
-  const defaultCountryData = defaultCountry ? findCountryByIso2(defaultCountry) : undefined;
   const initialCountry = inferredFromValue || defaultCountryData || null;
 
   const [selectedCountry, setSelectedCountry] = useState<PhoneInputCountryData | null>(
@@ -280,9 +293,10 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   const [search, setSearch] = useState('');
   const [activeOptionId, setActiveOptionId] = useState<string | null>(null);
 
+  const internalValue = toInternalValue(value, selectedCountry);
   const [_value, setValue] = useUncontrolled({
-    value,
-    defaultValue,
+    value: internalValue,
+    defaultValue: toInternalValue(defaultValue, initialCountry),
     finalValue: initialCountry && international ? `+${initialCountry.dialCode}` : '',
     onChange: () => {},
   });
@@ -332,18 +346,25 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     }
 
     const isOwnEcho =
-      value !== undefined &&
+      internalValue !== undefined &&
       value === lastEmittedValueRef.current &&
       (countryLockedRef.current ||
         resolveCountry === lastEmittedResolverRef.current ||
-        detectCountry(value).country?.iso2 === lastEmittedDetectedCountryRef.current);
+        detectCountry(internalValue).country?.iso2 === lastEmittedDetectedCountryRef.current);
     const { country: detected, resolvedByCallback } =
-      value && !isOwnEcho
-        ? detectCountry(value)
+      internalValue && !isOwnEcho
+        ? detectCountry(internalValue)
         : { country: undefined, resolvedByCallback: false };
 
     if (detected) {
-      if (isDetectedCountryDifferent(detected, selectedCountry, value ?? '', resolvedByCallback)) {
+      if (
+        isDetectedCountryDifferent(
+          detected,
+          selectedCountry,
+          internalValue ?? '',
+          resolvedByCallback
+        )
+      ) {
         countryResolvedByCallbackRef.current = resolvedByCallback;
         setSelectedCountry(detected);
         onCountryChange?.(detected);
@@ -396,12 +417,13 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   );
 
   const emitChange = (rawValue: string, details: PhoneInputChangeDetails) => {
-    lastEmittedValueRef.current = rawValue;
+    const externalValue = toExternalValue(rawValue, details.country);
+    lastEmittedValueRef.current = externalValue;
     lastEmittedResolverRef.current = resolveCountry;
     lastEmittedDetectedCountryRef.current = detectCountry(rawValue).country?.iso2;
     setValue(rawValue);
     onChange?.(
-      rawValue,
+      externalValue,
       withExtension
         ? { ...details, extension: parsePhoneValue(rawValue, true).extension ?? '' }
         : details

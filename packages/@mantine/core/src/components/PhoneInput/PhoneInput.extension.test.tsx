@@ -46,18 +46,21 @@ describe('@mantine/core/PhoneInput extensions', () => {
       const input = screen.getByRole('textbox');
       await userEvent.type(input, 'x');
       expect(onChange).toHaveBeenLastCalledWith(
-        '+12025551234x',
+        international ? '+12025551234x' : '2025551234x',
         expect.objectContaining({ extension: '' })
       );
       expect(input).toHaveValue(`${international ? '+1 ' : ''}(202) 555-1234 x`);
 
       await userEvent.type(input, '001234');
       expect(input).toHaveValue(`${international ? '+1 ' : ''}(202) 555-1234 x001234`);
-      expect(onChange).toHaveBeenLastCalledWith('+12025551234x001234', {
-        formattedValue: '+1 (202) 555-1234 x001234',
-        country: expect.objectContaining({ iso2: 'us' }),
-        extension: '001234',
-      });
+      expect(onChange).toHaveBeenLastCalledWith(
+        international ? '+12025551234x001234' : '2025551234x001234',
+        {
+          formattedValue: '+1 (202) 555-1234 x001234',
+          country: expect.objectContaining({ iso2: 'us' }),
+          extension: '001234',
+        }
+      );
     }
   );
 
@@ -93,7 +96,7 @@ describe('@mantine/core/PhoneInput extensions', () => {
 
       expect(input).toHaveValue(`${international ? '+44 ' : ''}2079 460958 x0012`);
       expect(onChange).toHaveBeenLastCalledWith(
-        '+442079460958x0012',
+        international ? '+442079460958x0012' : '2079460958x0012',
         expect.objectContaining({
           extension: '0012',
           country: expect.objectContaining({ iso2: 'gb' }),
@@ -165,7 +168,7 @@ describe('@mantine/core/PhoneInput extensions', () => {
         `${international ? '+44 ' : ''}2025 551234 x001234`
       );
       expect(onChange).toHaveBeenLastCalledWith(
-        '+442025551234x001234',
+        international ? '+442025551234x001234' : '2025551234x001234',
         expect.objectContaining({ extension: '001234' })
       );
     }
