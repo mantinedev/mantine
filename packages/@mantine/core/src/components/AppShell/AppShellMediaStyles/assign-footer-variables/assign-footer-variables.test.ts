@@ -42,13 +42,16 @@ function getResizedTestObject(
 describe('@mantine/core/AppShell/assign-footer-variables', () => {
   describe('assigns correct base styles', () => {
     it('undefined input', () => {
-      expect(getTestObject(undefined).baseStyles).toStrictEqual({});
+      expect(getTestObject(undefined).baseStyles).toStrictEqual({
+        '--app-shell-footer-offset-safe-area': '0rem',
+      });
     });
 
     it('no options', () => {
       expect(getTestObject({ height: 100 }).baseStyles).toStrictEqual({
         '--app-shell-footer-height': rem(100),
         '--app-shell-footer-offset': rem(100),
+        '--app-shell-footer-offset-safe-area': 'env(safe-area-inset-bottom)',
       });
     });
 
@@ -56,6 +59,7 @@ describe('@mantine/core/AppShell/assign-footer-variables', () => {
       expect(getTestObject({ height: { base: 100 } }).baseStyles).toStrictEqual({
         '--app-shell-footer-height': rem(100),
         '--app-shell-footer-offset': rem(100),
+        '--app-shell-footer-offset-safe-area': 'env(safe-area-inset-bottom)',
       });
     });
 
@@ -63,12 +67,14 @@ describe('@mantine/core/AppShell/assign-footer-variables', () => {
       expect(getTestObject({ height: { base: 100, sm: 200 } }).baseStyles).toStrictEqual({
         '--app-shell-footer-height': rem(100),
         '--app-shell-footer-offset': rem(100),
+        '--app-shell-footer-offset-safe-area': 'env(safe-area-inset-bottom)',
       });
     });
 
     it('offset: false', () => {
       expect(getTestObject({ height: 100, offset: false }).baseStyles).toStrictEqual({
         '--app-shell-footer-height': rem(100),
+        '--app-shell-footer-offset-safe-area': '0rem',
       });
     });
 
@@ -76,6 +82,7 @@ describe('@mantine/core/AppShell/assign-footer-variables', () => {
       expect(getTestObject({ height: 100, collapsed: true }).baseStyles).toStrictEqual({
         '--app-shell-footer-height': rem(100),
         '--app-shell-footer-offset': '0px !important',
+        '--app-shell-footer-offset-safe-area': '0rem',
         '--app-shell-footer-transform': 'translateY(var(--app-shell-footer-height))',
       });
     });
@@ -86,9 +93,43 @@ describe('@mantine/core/AppShell/assign-footer-variables', () => {
       ).toStrictEqual({
         '--app-shell-footer-height': rem(100),
         '--app-shell-footer-offset': '0px !important',
+        '--app-shell-footer-offset-safe-area': '0rem',
         '--app-shell-footer-transform': 'translateY(var(--app-shell-footer-height))',
       });
     });
+  });
+
+  it.each([0, 18, 60, { base: 18, md: 60 }])(
+    'reserves the full safe area independently of height %j',
+    (height) => {
+      expect(getTestObject({ height }).baseStyles).toMatchObject({
+        '--app-shell-footer-offset-safe-area': 'env(safe-area-inset-bottom)',
+      });
+    }
+  );
+
+  it.each([
+    undefined,
+    { height: 18, offset: false },
+    { height: 18, collapsed: true },
+    { height: { base: 18, md: 60 }, offset: false },
+    { height: { base: 18, md: 60 }, collapsed: true },
+  ])('resets the safe area for an inactive footer %j', (footer) => {
+    expect(getTestObject(footer).baseStyles).toHaveProperty(
+      '--app-shell-footer-offset-safe-area',
+      '0rem'
+    );
+  });
+
+  it('resets the safe area in static mode', () => {
+    const baseStyles = {};
+    assignFooterVariables({
+      baseStyles,
+      minMediaStyles: {},
+      footer: { height: 18 },
+      mode: 'static',
+    });
+    expect(baseStyles).toHaveProperty('--app-shell-footer-offset-safe-area', '0rem');
   });
 
   describe('assigns correct min media styles', () => {
@@ -111,6 +152,22 @@ describe('@mantine/core/AppShell/assign-footer-variables', () => {
 });
 
 describe('@mantine/core/AppShell/assign-footer-variables resize', () => {
+  it.each([0, 18, 60])('reserves the full safe area after resizing to %s', (size) => {
+    expect(getResizedTestObject({ height: 100 }, size).baseStyles).toMatchObject({
+      '--app-shell-footer-offset-safe-area': 'env(safe-area-inset-bottom)',
+    });
+  });
+
+  it.each([undefined, { height: 18, offset: false }, { height: 18, collapsed: true }])(
+    'resets the safe area for an inactive resized footer %j',
+    (footer) => {
+      expect(getResizedTestObject(footer, 18).baseStyles).toHaveProperty(
+        '--app-shell-footer-offset-safe-area',
+        '0rem'
+      );
+    }
+  );
+
   it('emits the resized size instead of the configured height', () => {
     const { baseStyles } = getResizedTestObject({ height: 100 }, 420);
 

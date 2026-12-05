@@ -27,6 +27,11 @@ export function assignFooterVariables({
   const collapsedFooterTransform = 'translateY(var(--app-shell-footer-height))';
   const shouldOffset = mode === 'static' ? true : (footer?.offset ?? true);
 
+  baseStyles['--app-shell-footer-offset-safe-area'] =
+    mode === 'fixed' && footer && shouldOffset && !footer.collapsed
+      ? 'env(safe-area-inset-bottom)'
+      : '0rem';
+
   if (mode === 'static' && footer) {
     baseStyles['--app-shell-footer-position'] = 'sticky';
     baseStyles['--app-shell-footer-grid-column'] = '1 / -1';
