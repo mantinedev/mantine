@@ -8,7 +8,7 @@ export default Layout(MDX_DATA.Burger);
 
 The `Burger` component renders an open/close menu button.
 Set the `opened` and `onClick` props to control the component state.
-If the `opened` prop is set, a cross will be rendered, otherwise a burger icon.
+When `opened` is true, the lines form a cross by default. Set `closedState` to use an arrow instead:
 
 <Demo data={BurgerDemos.usage} />
 
