@@ -522,6 +522,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   sizerProps={getStyles('fieldSizer')}
                   sizerDigits={isDuration ? minHoursDigits : undefined}
                   value={controller.hours}
+                  separator=":"
                   onChange={controller.setHours}
                   onNextInput={() => controller.focus('minutes')}
                   min={controller.format === '12h' ? 1 : 0}
@@ -553,6 +554,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   })}
                   sizerProps={getStyles('fieldSizer')}
                   value={controller.minutes}
+                  separator=":"
                   onChange={controller.setMinutes}
                   min={0}
                   max={59}

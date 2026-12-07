@@ -18,7 +18,7 @@ import { RollingNumber } from '../RollingNumber';
 import { Skeleton } from '../Skeleton';
 import { StatProvider, type StatContextValue } from './Stat.context';
 import type { StatCountdown } from './StatCountdown';
-import { StatDiff, StatDiffLabels, StatDiffStylesNames } from './StatDiff';
+import { StatDiff, StatDiffDirection, StatDiffLabels, StatDiffStylesNames } from './StatDiff';
 import { StatIcon, StatIconStylesNames } from './StatIcon';
 import { StatLabel, StatLabelStylesNames } from './StatLabel';
 import { StatValue, StatValueStylesNames } from './StatValue';
@@ -70,8 +70,11 @@ export interface StatProps
   /** A function to fully customize the value rendering, overrides `decimalScale`, separators and animation @category appearance */
   formatter?: (value: number | string) => React.ReactNode;
 
-  /** Trend delta. Positive renders an up indicator, negative a down indicator, both colored. With the default formatter a delta that rounds to `0%` is neutral @category state */
+  /** Trend delta. Positive renders an up indicator, negative a down indicator. With the default formatter a delta that rounds to `0%` is neutral @category state */
   diff?: number;
+
+  /** Direction colored as an improvement. Set to `'none'` to keep all changes dimmed. @default 'up' @category appearance */
+  positiveDirection?: StatDiffDirection;
 
   /** A function to format the rendered delta. By default the delta is rounded to at most 1 decimal and rendered as a signed percentage, for example `+12.4%` @category appearance */
   diffFormatter?: (diff: number) => React.ReactNode;
@@ -171,6 +174,7 @@ function collectStatParts(children: React.ReactNode) {
 export function StatLayout({
   getStyles,
   unstyled,
+  positiveDirection,
   icon,
   children,
   loading,
@@ -189,7 +193,7 @@ export function StatLayout({
   ...others
 }: Omit<StatProps, 'value' | 'prefix' | 'suffix' | 'label' | 'color'> & StatContextValue) {
   return (
-    <StatProvider value={{ getStyles, unstyled }}>
+    <StatProvider value={{ getStyles, unstyled, positiveDirection }}>
       <Box
         {...getStyles('root')}
         mod={[{ loading }, mod]}

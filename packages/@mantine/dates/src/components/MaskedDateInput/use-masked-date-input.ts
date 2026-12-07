@@ -139,8 +139,8 @@ export interface MaskedDateInputController {
   /** Sets all fields from a date string, `null` clears all fields. A date string without a time part (`YYYY-MM-DD`) keeps the current time fields */
   setValue: (value: MaskedDateInputValue) => void;
 
-  /** Sets day field value, clamped to the number of days in the current month */
-  setDay: (day: number | null) => void;
+  /** Sets day field value, clamped to the current month unless `deferClamp` is set while editing an existing date */
+  setDay: (day: number | null, options?: { deferClamp?: boolean }) => void;
 
   /** Sets month field value (1-12) */
   setMonth: (month: number | null) => void;
@@ -249,9 +249,11 @@ export function useMaskedDateInput(
   const minDate = toDateString(minDateOption);
   const maxDate = toDateString(maxDateOption);
 
-  const handleExternalWrite = useCallbackRef((external: MaskedDateInputValue) =>
-    commit(external ? parseFields(external, format) : EMPTY_FIELDS, 'never')
-  );
+  const deferDayClamp = useRef(false);
+  const handleExternalWrite = useCallbackRef((external: MaskedDateInputValue) => {
+    deferDayClamp.current = false;
+    commit(external ? parseFields(external, format) : EMPTY_FIELDS, 'never');
+  });
 
   const formField = useFormField<MaskedDateInputValue>(onChange, {
     onExternalWrite: handleExternalWrite,
@@ -363,7 +365,11 @@ export function useMaskedDateInput(
   const handleFieldChange = useCallbackRef((field: MaskedDateInputField, val: any) => {
     const next: Fields = { ...fieldsRef.current, [field]: val };
 
-    if (next.day !== null && (field === 'month' || field === 'year' || field === 'day')) {
+    if (
+      !deferDayClamp.current &&
+      next.day !== null &&
+      (field === 'month' || field === 'year' || field === 'day')
+    ) {
       const maxDays = getDaysInMonth(next.month, next.year);
       if (next.day > maxDays) {
         next.day = maxDays;
@@ -373,7 +379,10 @@ export function useMaskedDateInput(
     commit(build(next).valid ? next : { ...fieldsRef.current, [field]: val });
   });
 
-  const setDay = useCallbackRef((val: number | null) => {
+  const setDay = useCallbackRef((val: number | null, options?: { deferClamp?: boolean }) => {
+    const { month, year } = fieldsRef.current;
+    deferDayClamp.current =
+      !!options?.deferClamp && month !== null && year !== null && year >= 1000;
     handleFieldChange('day', val);
   });
 
@@ -406,14 +415,26 @@ export function useMaskedDateInput(
   });
 
   const clear = useCallbackRef(() => {
+    deferDayClamp.current = false;
     commit(EMPTY_FIELDS, 'always');
     focus(fieldsOrderRef.current[0] ?? 'day');
   });
 
   const clampToRange = useCallbackRef(() => {
-    const current = build(fieldsRef.current);
+    deferDayClamp.current = false;
+    const fields = fieldsRef.current;
+    const { day, month, year } = fields;
+    const resolvedDay =
+      day !== null && month !== null && month > 0 && year !== null && year >= 1000
+        ? Math.min(day, getDaysInMonth(month, year))
+        : day;
+    const next = { ...fields, day: resolvedDay };
+    const current = build(next);
 
     if (!current.valid || !isOutOfRange(current.value)) {
+      if (resolvedDay !== day) {
+        commit(next);
+      }
       return;
     }
 
@@ -427,6 +448,7 @@ export function useMaskedDateInput(
   });
 
   const setValue = useCallbackRef((nextValue: MaskedDateInputValue) => {
+    deferDayClamp.current = false;
     if (!nextValue) {
       commit(EMPTY_FIELDS, 'always');
       return;
@@ -477,6 +499,7 @@ export function useMaskedDateInput(
     };
 
     if (getEnteredValue(next) !== null) {
+      deferDayClamp.current = false;
       commit(next);
     }
   });
@@ -495,7 +518,7 @@ export function useMaskedDateInput(
       return;
     }
 
-    commit(incoming === null ? EMPTY_FIELDS : parseFields(incoming, format), 'never');
+    handleExternalWrite(incoming);
   }, [valueProp]);
 
   const previousMode = useRef({ withTime, withSeconds });

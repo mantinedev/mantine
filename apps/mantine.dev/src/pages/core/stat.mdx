@@ -37,7 +37,9 @@ function Demo() {
 
 ## Trend indicator
 
-Set `diff` to show a signed percentage change below the value:
+Set `diff` to show a signed percentage change below the value. Increases are green and decreases are red by default.
+Set `positiveDirection="down"` when lower is better, or `"none"` to keep all changes dimmed.
+The arrow and screen-reader label still indicate whether the value increased or decreased:
 
 <Demo data={StatDemos.diff} />
 
@@ -127,7 +129,8 @@ function Demo() {
 ## Compound components
 
 For full control over the layout, use compound components instead of the shorthand props.
-`Stat.Icon` is always placed next to the value, other components are rendered in the order they are declared:
+`Stat.Icon` is always placed next to the value, other components are rendered in the order they are declared.
+`Stat.Diff` inherits `positiveDirection` from `Stat` unless you override it on the diff:
 
 <Demo data={StatDemos.compound} />
 

@@ -69,7 +69,7 @@ export const ComboboxOption = factory<ComboboxOptionFactory>((_props) => {
       }
 
       if (store.getSelectedOptionId() === _id) {
-        store.updateSelectedOptionIndex('selected');
+        store.updateSelectedOptionIndex('selected', { skipIfPending: true });
       }
     },
     [_id]

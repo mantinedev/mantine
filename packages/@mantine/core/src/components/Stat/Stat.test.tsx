@@ -98,6 +98,7 @@ describe('@mantine/core/Stat', () => {
     const diff = container.querySelector('.mantine-Stat-diff');
     expect(diff).toHaveTextContent('+12.4%');
     expect(diff).toHaveAttribute('data-direction', 'up');
+    expect(diff).toHaveAttribute('data-sentiment', 'positive');
     expect(container.querySelector('.mantine-Stat-diffIcon')).not.toBe(null);
   });
 
@@ -106,6 +107,39 @@ describe('@mantine/core/Stat', () => {
     const diff = container.querySelector('.mantine-Stat-diff');
     expect(diff).toHaveTextContent('-3.2%');
     expect(diff).toHaveAttribute('data-direction', 'down');
+    expect(diff).toHaveAttribute('data-sentiment', 'negative');
+  });
+
+  it.each([
+    [5, 'up', 'negative', '+5% increase'],
+    [-5, 'down', 'positive', '-5% decrease'],
+    [0.04, 'none', 'neutral', '0% no change'],
+  ] as const)(
+    'colors %s for a lower-is-better metric without changing its direction',
+    (value, direction, sentiment, text) => {
+      const { container } = render(<Stat diff={value} positiveDirection="down" />);
+      const diff = container.querySelector('.mantine-Stat-diff');
+      expect(diff).toHaveAttribute('data-direction', direction);
+      expect(diff).toHaveAttribute('data-sentiment', sentiment);
+      expect(diff).toHaveTextContent(text);
+    }
+  );
+
+  it('lets a compound diff override the inherited color while keeping its arrow and label', () => {
+    const { container } = render(
+      <Stat positiveDirection="down">
+        <Stat.Diff value={5} />
+        <Stat.Diff value={5} positiveDirection="none" />
+      </Stat>
+    );
+    const [inherited, neutral] = container.querySelectorAll('.mantine-Stat-diff');
+    expect(inherited).toHaveAttribute('data-sentiment', 'negative');
+    expect(neutral).toHaveAttribute('data-sentiment', 'neutral');
+    expect(neutral).toHaveTextContent('+5% increase');
+    expect(neutral.querySelector('svg path')).toHaveAttribute(
+      'd',
+      inherited.querySelector('svg path')?.getAttribute('d')
+    );
   });
 
   it('renders a neutral diff without an icon for zero', () => {

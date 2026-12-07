@@ -93,7 +93,7 @@
   --stat-diff-color: var(--mantine-color-dimmed);
   color: var(--stat-diff-color);
 
-  &:where([data-direction='up']) {
+  &:where([data-sentiment='positive']) {
     --stat-diff-color: var(--mantine-color-green-light-color);
 
     @mixin where-dark {
@@ -101,7 +101,7 @@
     }
   }
 
-  &:where([data-direction='down']) {
+  &:where([data-sentiment='negative']) {
     --stat-diff-color: var(--mantine-color-red-light-color);
 
     @mixin where-dark {

@@ -67,7 +67,7 @@ export interface ComboboxStore {
    */
   updateSelectedOptionIndex: (
     target?: 'active' | 'selected' | number,
-    options?: { scrollIntoView?: boolean }
+    options?: { scrollIntoView?: boolean; skipIfPending?: boolean }
   ) => void;
 
   /** Returns id of the currently selected (highlighted) option element or `null`, used for `aria-activedescendant` */
@@ -136,6 +136,7 @@ export function useCombobox({
 
   const listId = useRef<string | null>(null);
   const selectedOptionIndex = useRef<number>(-1);
+  const selectionVersion = useRef(0);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
   const dropdownOpenedRef = useLatestRef(dropdownOpened);
@@ -240,6 +241,7 @@ export function useCombobox({
 
       if (items?.[nextIndex] && !items[nextIndex].hasAttribute('data-combobox-disabled')) {
         clearSelectedItem();
+        selectionVersion.current += 1;
         items[nextIndex].setAttribute('data-combobox-selected', 'true');
         items[nextIndex].scrollIntoView({
           block: 'nearest',
@@ -335,8 +337,14 @@ export function useCombobox({
         return;
       }
 
+      if (options?.skipIfPending && selectedIndexUpdateTimeout.current !== -1) {
+        return;
+      }
+
       window.clearTimeout(selectedIndexUpdateTimeout.current);
+      const version = selectionVersion.current;
       selectedIndexUpdateTimeout.current = window.setTimeout(() => {
+        selectedIndexUpdateTimeout.current = -1;
         if (virtualOptions.has(targetRef)) {
           return;
         }
@@ -345,7 +353,14 @@ export function useCombobox({
           `#${listId.current} [data-combobox-option]`,
           root
         );
-        const index = items.findIndex((option) => option.hasAttribute(`data-combobox-${target}`));
+        const highlightedIndex =
+          target === 'active' && version !== selectionVersion.current
+            ? items.findIndex((option) => option.hasAttribute('data-combobox-selected'))
+            : -1;
+        const index =
+          highlightedIndex === -1
+            ? items.findIndex((option) => option.hasAttribute(`data-combobox-${target}`))
+            : highlightedIndex;
 
         selectedOptionIndex.current = index;
 
@@ -411,6 +426,7 @@ export function useCombobox({
       window.clearTimeout(focusSearchTimeout.current);
       window.clearTimeout(focusTargetTimeout.current);
       window.clearTimeout(selectedIndexUpdateTimeout.current);
+      selectedIndexUpdateTimeout.current = -1;
     },
     []
   );

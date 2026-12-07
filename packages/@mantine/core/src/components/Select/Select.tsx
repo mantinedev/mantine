@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { useId, usePrevious } from '@mantine/hooks';
+import { useId, usePrevious, useTimeout } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
@@ -240,9 +240,11 @@ export const Select = genericFactory<SelectFactory>((_props) => {
   const selectedOption = store.getValueOption();
   const previousSelectedOption = usePrevious(selectedOption);
   const controlledValue = controlled ? _value : undefined;
+  const resetOnClose = useTimeout(store.resetSelectedOption, 0);
 
   store.registerDropdownCallbacks({
     onOpen: () => {
+      resetOnClose.clear();
       if (selectFirstOptionOnDropdownOpen) {
         store.selectFirstOption();
       } else {
@@ -251,7 +253,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     },
     onClose: () => {
       // Required for autoSelectOnBlur to work correctly
-      setTimeout(store.resetSelectedOption, 0);
+      resetOnClose.start();
     },
   });
 

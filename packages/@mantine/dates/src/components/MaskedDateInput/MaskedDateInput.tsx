@@ -481,9 +481,15 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   };
 
   const yearComplete = controller.year !== null && controller.year >= 1000;
+  const dayMax = getDaysInMonth(controller.month, yearComplete ? controller.year : null);
 
   const currentDateValue =
-    controller.day !== null && controller.month !== null && yearComplete
+    controller.day !== null &&
+    controller.day > 0 &&
+    controller.day <= dayMax &&
+    controller.month !== null &&
+    controller.month > 0 &&
+    yearComplete
       ? `${String(controller.year).padStart(4, '0')}-${String(controller.month).padStart(2, '0')}-${String(controller.day).padStart(2, '0')}`
       : null;
 
@@ -518,8 +524,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     },
   });
 
-  const dayMax = getDaysInMonth(controller.month, yearComplete ? controller.year : null);
-
   const dateFields: Record<string, React.ReactNode> = {
     day: (
       <SpinInput
@@ -532,9 +536,14 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         })}
         sizerProps={getStyles('fieldSizer')}
         value={controller.day}
-        onChange={controller.setDay}
+        separator={dateSeparator}
+        onChange={(day) => controller.setDay(day, { deferClamp: true })}
         min={1}
         max={dayMax}
+        typingMax={31}
+        aria-invalid={
+          (controller.day !== null && controller.day > dayMax) || dayInputProps?.['aria-invalid']
+        }
         step={1}
         ref={_dayRef}
         aria-label={dayInputLabel}
@@ -563,6 +572,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         })}
         sizerProps={getStyles('fieldSizer')}
         value={controller.month}
+        separator={dateSeparator}
         onChange={controller.setMonth}
         min={1}
         max={12}
@@ -594,6 +604,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         })}
         sizerProps={getStyles('fieldSizer')}
         value={controller.year}
+        separator={dateSeparator}
         onChange={controller.setYear}
         min={1}
         max={9999}
@@ -716,6 +727,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       })}
                       sizerProps={getStyles('fieldSizer')}
                       value={controller.hours}
+                      separator={timeSeparator}
                       onChange={controller.setHours}
                       min={format === '12h' ? 1 : 0}
                       max={format === '12h' ? 12 : 23}
@@ -744,6 +756,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       })}
                       sizerProps={getStyles('fieldSizer')}
                       value={controller.minutes}
+                      separator={timeSeparator}
                       onChange={controller.setMinutes}
                       min={0}
                       max={59}
