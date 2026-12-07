@@ -18,7 +18,9 @@ export interface CheckboxGroupContextValue<Value extends Primitive = string> {
   isDisabled?: (value: Value) => boolean;
 }
 
-export const CheckboxGroupContext = createContext<CheckboxGroupContextValue | null>(null);
+export const CheckboxGroupContext = createContext<CheckboxGroupContextValue<Primitive> | null>(
+  null
+);
 
 export type CheckboxGroupStylesNames = InputWrapperStylesNames;
 
@@ -78,7 +80,7 @@ const defaultProps = {
 } satisfies Partial<CheckboxGroupProps>;
 
 export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
-  props: CheckboxGroupProps<string>
+  props: CheckboxGroupProps<Primitive>
 ) => {
   const {
     value,
@@ -103,8 +105,11 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
     onChange,
   });
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement> | string) => {
-    const itemValue = typeof event === 'string' ? event : event.currentTarget.value;
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement> | Primitive) => {
+    const itemValue =
+      event != null && typeof event === 'object' && 'currentTarget' in event
+        ? event.currentTarget.value
+        : event;
 
     if (readOnly) {
       return;
@@ -121,7 +126,7 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
     );
   };
 
-  const isDisabled = (checkboxValue: string) => {
+  const isDisabled = (checkboxValue: Primitive) => {
     if (disabled) {
       return true;
     }

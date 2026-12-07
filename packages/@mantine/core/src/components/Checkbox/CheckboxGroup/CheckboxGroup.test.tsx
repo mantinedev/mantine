@@ -1,7 +1,9 @@
+import { useContext } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Checkbox } from '../Checkbox';
 import {
   CheckboxGroup,
+  CheckboxGroupContext,
   CheckboxGroupContextValue,
   CheckboxGroupProps,
   CheckboxGroupStylesNames,
@@ -106,5 +108,45 @@ describe('@mantine/core/CheckboxGroup', () => {
     };
     numericContext.onChange(2);
     expect(numberOnChange).toHaveBeenCalledWith(2);
+  });
+
+  it('supports non-string primitive values via CheckboxGroupContext onChange', async () => {
+    const numberSpy = jest.fn();
+    const booleanSpy = jest.fn();
+
+    function NumberChild() {
+      const ctx = useContext(CheckboxGroupContext)!;
+      return (
+        <button type="button" onClick={() => ctx.onChange(2)}>
+          Toggle 2
+        </button>
+      );
+    }
+
+    function BooleanChild() {
+      const ctx = useContext(CheckboxGroupContext)!;
+      return (
+        <button type="button" onClick={() => ctx.onChange(false)}>
+          Toggle false
+        </button>
+      );
+    }
+
+    render(
+      <>
+        <CheckboxGroup<number> defaultValue={[1]} onChange={numberSpy}>
+          <NumberChild />
+        </CheckboxGroup>
+        <CheckboxGroup<boolean> defaultValue={[true]} onChange={booleanSpy}>
+          <BooleanChild />
+        </CheckboxGroup>
+      </>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle 2' }));
+    expect(numberSpy).toHaveBeenCalledWith([1, 2]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle false' }));
+    expect(booleanSpy).toHaveBeenCalledWith([true, false]);
   });
 });
