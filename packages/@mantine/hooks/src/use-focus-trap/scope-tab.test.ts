@@ -263,4 +263,22 @@ describe('@mantine/hooks/use-focus-trap/scope-tab', () => {
     expect(textarea).toHaveFocus();
     expect(textareaSelectSpy).not.toHaveBeenCalled();
   });
+
+  it('preserves a selection range set by an onFocus handler', () => {
+    const { el, tab } = setup(`
+      <button id="before">before</button>
+      <input id="file" value="invoice.pdf" />
+    `);
+
+    const fileInput = el('file') as HTMLInputElement;
+    fileInput.addEventListener('focus', () => {
+      fileInput.setSelectionRange(0, fileInput.value.lastIndexOf('.'));
+    });
+
+    el('before').focus();
+    tab();
+    expect(fileInput).toHaveFocus();
+    expect(fileInput.selectionStart).toBe(0);
+    expect(fileInput.selectionEnd).toBe(7);
+  });
 });

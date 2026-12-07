@@ -91,7 +91,7 @@ function focusFirstAvailable(candidates: HTMLElement[], root: DocumentOrShadowRo
     candidate.focus();
 
     if (root.activeElement === candidate) {
-      if (isSelectableTextInput(candidate)) {
+      if (isSelectableTextInput(candidate) && candidate.selectionStart === candidate.selectionEnd) {
         candidate.select();
       }
       return;
