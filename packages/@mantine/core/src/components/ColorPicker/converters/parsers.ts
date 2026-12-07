@@ -122,10 +122,10 @@ export function parseRgba(color: string): HsvaColor {
 const VALIDATION_REGEXP: Record<ColorFormat, RegExp> = {
   hex: /^#?([0-9A-F]{3}){1,2}$/i,
   hexa: /^#?([0-9A-F]{4}){1,2}$/i,
-  rgb: /^rgb\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d+(?:\.\d+)?))?\)$/i,
-  rgba: /^rgba\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d+(?:\.\d+)?))?\)$/i,
+  rgb: /^rgb\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+%?))?\)$/i,
+  rgba: /^rgba\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+%?))?\)$/i,
   hsl: /^hsl\(\s*(\d+)\s*,\s*(\d+(?:\.\d+)?%)\s*,\s*(\d+(?:\.\d+)?%)\)$/i,
-  hsla: /^hsla\((\d+),\s*([\d.]+)%,\s*([\d.]+)%,\s*(\d*(?:\.\d+)?)\)$/i,
+  hsla: /^hsla\((\d+),\s*([\d.]+)%,\s*([\d.]+)%,\s*(\d*\.?\d+%?)\)$/i,
 };
 
 const CONVERTERS: Record<ColorFormat, (color: string) => HsvaColor> = {
