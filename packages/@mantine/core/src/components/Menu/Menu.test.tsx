@@ -55,6 +55,20 @@ describe('@mantine/core/Menu', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('calls onClose once when an item is clicked during a delayed hover close', () => {
+    jest.useFakeTimers();
+    const onClose = jest.fn();
+    render(<TestContainer trigger="hover" closeDelay={100} onClose={onClose} />);
+
+    act(() => fireEvent.mouseEnter(getControl()));
+    act(() => fireEvent.mouseLeave(getControl()));
+    act(() => fireEvent.click(screen.getByText('test-item-3')));
+    act(() => jest.advanceTimersByTime(100));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
   it('supports controlled state', async () => {
     const spy = jest.fn();
     render(<TestContainer opened onChange={spy} />);
