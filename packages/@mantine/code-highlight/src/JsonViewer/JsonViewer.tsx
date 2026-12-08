@@ -308,7 +308,7 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
           <UnstyledButton
             {...getStyles('copyAllButton')}
             onClick={() => clipboard.copy(safeStringify(value))}
-            aria-label={clipboard.copied ? copiedLabel : `${copyLabel} JSON`}
+            aria-label={clipboard.copied ? copiedLabel : copyLabel}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

@@ -1,4 +1,4 @@
-import { render, tests } from '@mantine-tests/core';
+import { render, screen, tests } from '@mantine-tests/core';
 import { CodeHighlight, CodeHighlightProps, CodeHighlightStylesNames } from './CodeHighlight';
 
 const defaultProps: CodeHighlightProps = {
@@ -68,5 +68,10 @@ describe('@mantine/code-highlight/CodeHighlight', () => {
       '    first\nsecond'
     );
     expect(container.querySelectorAll('.mantine-CodeHighlight-lineNumbers > div')).toHaveLength(2);
+  });
+
+  it('uses copyLabel as the copy button accessible name as is', () => {
+    render(<CodeHighlight {...defaultProps} copyLabel="Kopieren" />);
+    expect(screen.getByRole('button', { name: 'Kopieren' })).toBeInTheDocument();
   });
 });

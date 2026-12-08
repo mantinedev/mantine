@@ -619,7 +619,7 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       cyclic.self = cyclic;
 
       render(<JsonViewer value={cyclic} withCopyButton />);
-      await userEvent.click(screen.getByLabelText('Copy JSON'));
+      await userEvent.click(screen.getByLabelText('Copy'));
 
       expect(writeText).toHaveBeenCalledWith('{\n  "id": "1",\n  "self": "[Circular]"\n}');
     });
@@ -692,14 +692,14 @@ describe('@mantine/code-highlight/JsonViewer', () => {
     it('renders copy-all button only with withCopyButton and copies the value', async () => {
       const writeText = mockClipboard();
       const { rerender } = render(<JsonViewer value={{ a: 1 }} />);
-      expect(screen.queryByLabelText('Copy JSON')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Copy')).not.toBeInTheDocument();
 
       rerender(
         <>
           <JsonViewer value={{ a: 1 }} withCopyButton />
         </>
       );
-      await userEvent.click(screen.getByLabelText('Copy JSON'));
+      await userEvent.click(screen.getByLabelText('Copy'));
       expect(writeText).toHaveBeenCalledWith('{\n  "a": 1\n}');
     });
 
@@ -752,6 +752,17 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       expect(screen.getByText('Open')).toBeInTheDocument();
       expect(screen.getByText('Close')).toBeInTheDocument();
       expect(screen.getAllByLabelText('Grab').length).toBeGreaterThan(0);
+    });
+
+    it('uses copyLabel as the root copy button accessible name as is', () => {
+      render(<JsonViewer value={{ a: 1 }} withCopyButton copyLabel="Kopieren" />);
+
+      const names = screen
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label'))
+        .filter((label) => label?.startsWith('Kopieren'));
+      expect(names.length).toBeGreaterThan(0);
+      expect(names.every((label) => label === 'Kopieren')).toBe(true);
     });
   });
 
