@@ -93,7 +93,7 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
       ctx.returnFocus &&
       (!activeElement ||
         activeElement === document.body ||
-        activeElement.closest('[data-menu-dropdown]'))
+        ctx.dropdownRef.current?.contains(activeElement))
     ) {
       ctx.targetRef.current?.focus({ preventScroll: true });
     }

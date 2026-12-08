@@ -192,6 +192,7 @@ export const Menu = factory<MenuFactory>((_props) => {
   });
   const [openedViaClick, setOpenedViaClick] = useState(false);
   const targetRef = useRef<HTMLElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const close = () => {
     setOpened(false);
@@ -279,6 +280,7 @@ export const Menu = factory<MenuFactory>((_props) => {
         alignItemsLabels: alignItemsLabels!,
         checkIcon,
         targetRef,
+        dropdownRef,
         returnFocus: returnFocus !== false,
       }}
     >

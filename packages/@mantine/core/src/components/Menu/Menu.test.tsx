@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { act, cleanup, createEvent, fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { DirectionProvider } from '../../core';
@@ -1757,5 +1757,85 @@ describe('@mantine/core/Menu', () => {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(getControl()).toHaveFocus());
+  });
+
+  describe('modal opened from a nested menu item', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function NestedMenusWithModal({ focusOutside }: { focusOutside?: boolean }) {
+      const [opened, setOpened] = useState(false);
+      const searchRef = useRef<HTMLInputElement>(null);
+      const outsideRef = useRef<HTMLInputElement>(null);
+      return (
+        <>
+          <input ref={outsideRef} aria-label="outside-input" />
+          <Menu transitionProps={{ duration: 0 }} closeOnClickOutside={false}>
+            <Menu.Target>
+              <button type="button">test-target</button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Search ref={searchRef} aria-label="outer-search" />
+              <Menu transitionProps={{ duration: 0 }} withinPortal={false}>
+                <Menu.Target>
+                  <button type="button">inner-target</button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item
+                    onClick={() => {
+                      (focusOutside ? outsideRef : searchRef).current?.focus();
+                      setOpened(true);
+                    }}
+                  >
+                    rename
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            </Menu.Dropdown>
+          </Menu>
+          <Modal
+            opened={opened}
+            onClose={() => setOpened(false)}
+            title="test-modal"
+            transitionProps={{ duration: 0 }}
+          >
+            <button type="button">modal-button</button>
+          </Modal>
+        </>
+      );
+    }
+
+    async function openRenameModalFromNestedMenu() {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(getControl());
+      await user.click(screen.getByRole('button', { name: 'inner-target' }));
+      await user.click(screen.getByRole('menuitem', { name: 'rename' }));
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+      await user.keyboard('{Escape}');
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    }
+
+    it('keeps focus moved by an item to another open menu when a modal opened from it closes', async () => {
+      render(<NestedMenusWithModal />);
+      await openRenameModalFromNestedMenu();
+      expect(screen.getByLabelText('outer-search')).toHaveFocus();
+    });
+
+    it('keeps focus moved by an item outside the menus when a modal opened from it closes', async () => {
+      render(<NestedMenusWithModal focusOutside />);
+      await openRenameModalFromNestedMenu();
+      expect(screen.getByLabelText('outside-input')).toHaveFocus();
+    });
   });
 });

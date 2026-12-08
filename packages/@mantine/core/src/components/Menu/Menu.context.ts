@@ -24,6 +24,7 @@ export interface MenuContextValue {
   alignItemsLabels: 'all' | 'with-indicators' | 'none';
   checkIcon: React.ReactNode;
   targetRef: React.RefObject<HTMLElement | null>;
+  dropdownRef: React.RefObject<HTMLDivElement | null>;
   returnFocus: boolean;
 }
 

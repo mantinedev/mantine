@@ -80,7 +80,7 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
       onMouseLeave={handleMouseLeave}
       role="menu"
       aria-orientation="vertical"
-      ref={useMergedRef(ref, wrapperRef)}
+      ref={useMergedRef(ref, wrapperRef, ctx.dropdownRef)}
       {...ctx.getStyles('dropdown', {
         className,
         style,
