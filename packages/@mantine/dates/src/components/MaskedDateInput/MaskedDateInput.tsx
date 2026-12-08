@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -18,30 +18,57 @@ import {
   Popover,
   PopoverProps,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
-import { useClickOutside, useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
+import { useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
 import { DateStringValue, DateTimeStringValue } from '../../types';
-import { Calendar, CalendarBaseProps, CalendarStylesNames, pickCalendarProps } from '../Calendar';
+import {
+  Calendar,
+  CalendarBaseProps,
+  CalendarStylesNames,
+  DecadeLevelSettings,
+  MonthLevelSettings,
+  pickCalendarProps,
+  YearLevelSettings,
+} from '../Calendar';
 import { useDatesContext } from '../DatesProvider';
-import { DecadeLevelSettings } from '../DecadeLevel';
 import { isSameMonth } from '../Month';
-import { MonthLevelSettings } from '../MonthLevel';
+import {
+  DatesDropdownContextValue,
+  DatesDropdownProvider,
+} from '../PickerInputBase/DatesDropdown.context';
+import { getDatesPopoverMiddlewares } from '../PickerInputBase/get-dates-popover-middlewares/get-dates-popover-middlewares';
 import { SpinInput } from '../SpinInput';
 import { AmPmInput } from '../TimePicker/AmPmInput/AmPmInput';
 import { TimePickerProvider } from '../TimePicker/TimePicker.context';
-import { YearLevelSettings } from '../YearLevel';
 import { getDaysInMonth } from './get-days-in-month/get-days-in-month';
-import { useMaskedDateInput } from './use-masked-date-input';
-import classes from './MaskedDateInput.module.css';
+import {
+  MaskedDateInputAmPmLabels,
+  MaskedDateInputController,
+  MaskedDateInputField,
+  MaskedDateInputFormat,
+  MaskedDateInputPasteSplit,
+  useMaskedDateInput,
+} from './use-masked-date-input';
+import timeFieldsClasses from '../TimePicker/TimeFields.module.css';
+import moduleClasses from './MaskedDateInput.module.css';
+
+const classes = { ...timeFieldsClasses, ...moduleClasses };
+const DROPDOWN_CONTEXT: DatesDropdownContextValue = {
+  preventFocus: true,
+  stopPropagation: false,
+  layout: 'default',
+};
 
 export type MaskedDateInputStylesNames =
   | 'fieldsRoot'
   | 'fieldsGroup'
   | 'field'
+  | 'fieldSizer'
   | 'dateSeparator'
   | 'timeSeparator'
   | 'dropdown'
@@ -58,64 +85,64 @@ export interface MaskedDateInputProps
     MonthLevelSettings,
     StylesApiProps<MaskedDateInputFactory>,
     ElementProps<'div', 'onChange' | 'defaultValue' | 'size'> {
-  /** Controlled component value. YYYY-MM-DD format when withTime=false, YYYY-MM-DD HH:mm:ss when withTime=true. */
+  /** Controlled component value. YYYY-MM-DD format when withTime=false, YYYY-MM-DD HH:mm:ss when withTime=true. @category state */
   value?: DateStringValue | DateTimeStringValue | null;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: DateStringValue | DateTimeStringValue | null;
 
-  /** Called when value changes. Value is null when fields are incomplete. Format depends on withTime prop. */
+  /** Called when value changes. Value is null when fields are incomplete. Format depends on withTime prop. @category state */
   onChange?: (value: DateStringValue | DateTimeStringValue | null) => void;
 
-  /** Order of date fields @default ['day', 'month', 'year'] */
+  /** Order of date fields @default ['day', 'month', 'year'] @category appearance */
   fieldsOrder?: ('day' | 'month' | 'year')[];
 
-  /** Separator displayed between date fields @default '/' */
+  /** Separator displayed between date fields @default '/' @category appearance */
   dateSeparator?: string;
 
-  /** Separator displayed between time fields @default ':' */
+  /** Separator displayed between time fields @default ':' @category appearance */
   timeSeparator?: string;
 
-  /** Determines whether time fields (hours, minutes) are displayed @default false */
+  /** Determines whether time fields (hours, minutes) are displayed @default false @category state */
   withTime?: boolean;
 
-  /** Determines whether seconds field is displayed (requires withTime) @default false */
+  /** Determines whether seconds field is displayed (requires withTime) @default false @category appearance */
   withSeconds?: boolean;
 
-  /** Time format, 24h or 12h @default '24h' */
-  format?: '24h' | '12h';
+  /** Time format, 24h or 12h @default '24h' @category appearance */
+  format?: MaskedDateInputFormat;
 
-  /** Labels used for am/pm values @default { am: 'AM', pm: 'PM' } */
-  amPmLabels?: { am: string; pm: string };
+  /** Labels used for am/pm values @default { am: 'AM', pm: 'PM' } @category appearance */
+  amPmLabels?: MaskedDateInputAmPmLabels;
 
-  /** Number by which hours are incremented/decremented @default 1 */
+  /** Number by which hours are incremented/decremented @default 1 @category behavior */
   hoursStep?: number;
 
-  /** Number by which minutes are incremented/decremented @default 1 */
+  /** Number by which minutes are incremented/decremented @default 1 @category behavior */
   minutesStep?: number;
 
-  /** Number by which seconds are incremented/decremented @default 1 */
+  /** Number by which seconds are incremented/decremented @default 1 @category behavior */
   secondsStep?: number;
 
-  /** Determines whether the calendar dropdown is displayed when input is focused @default true */
+  /** Determines whether the calendar dropdown is displayed when input is focused @default true @category behavior */
   withDropdown?: boolean;
 
   /** Props passed down to Popover component */
   popoverProps?: PopoverProps;
 
-  /** Determines whether the clear button should be displayed @default false */
+  /** Determines whether the clear button should be displayed @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
-  /** If set, the value can be deselected by clicking the selected date in the calendar dropdown */
+  /** If set, the value can be deselected by clicking the selected date in the calendar dropdown @category behavior */
   allowDeselect?: boolean;
 
-  /** If set, the value cannot be updated */
+  /** If set, the value cannot be updated @category behavior */
   readOnly?: boolean;
 
-  /** If set, the component becomes disabled */
+  /** If set, the component becomes disabled @category behavior */
   disabled?: boolean;
 
   /** `name` prop passed down to the hidden input */
@@ -124,25 +151,25 @@ export interface MaskedDateInputProps
   /** `form` prop passed down to the hidden input */
   form?: string;
 
-  /** `aria-label` of day input @default 'Day' */
+  /** `aria-label` of day input @default 'Day' @category accessibility */
   dayInputLabel?: string;
 
-  /** `aria-label` of month input @default 'Month' */
+  /** `aria-label` of month input @default 'Month' @category accessibility */
   monthInputLabel?: string;
 
-  /** `aria-label` of year input @default 'Year' */
+  /** `aria-label` of year input @default 'Year' @category accessibility */
   yearInputLabel?: string;
 
-  /** `aria-label` of hours input @default 'Hours' */
+  /** `aria-label` of hours input @default 'Hours' @category accessibility */
   hoursInputLabel?: string;
 
-  /** `aria-label` of minutes input @default 'Minutes' */
+  /** `aria-label` of minutes input @default 'Minutes' @category accessibility */
   minutesInputLabel?: string;
 
-  /** `aria-label` of seconds input @default 'Seconds' */
+  /** `aria-label` of seconds input @default 'Seconds' @category accessibility */
   secondsInputLabel?: string;
 
-  /** `aria-label` of am/pm input @default 'AM/PM' */
+  /** `aria-label` of am/pm input @default 'AM/PM' @category accessibility */
   amPmInputLabel?: string;
 
   /** Props passed to day input */
@@ -172,22 +199,22 @@ export interface MaskedDateInputProps
   /** Props passed to hidden input */
   hiddenInputProps?: React.ComponentProps<'input'> & DataAttributes;
 
-  /** Day input placeholder @default '--' */
+  /** Day input placeholder @default '--' @category appearance */
   dayPlaceholder?: string;
 
-  /** Month input placeholder @default '--' */
+  /** Month input placeholder @default '--' @category appearance */
   monthPlaceholder?: string;
 
-  /** Year input placeholder @default '----' */
+  /** Year input placeholder @default '----' @category appearance */
   yearPlaceholder?: string;
 
-  /** Hours input placeholder @default '--' */
+  /** Hours input placeholder @default '--' @category appearance */
   hoursPlaceholder?: string;
 
-  /** Minutes input placeholder @default '--' */
+  /** Minutes input placeholder @default '--' @category appearance */
   minutesPlaceholder?: string;
 
-  /** Seconds input placeholder @default '--' */
+  /** Seconds input placeholder @default '--' @category appearance */
   secondsPlaceholder?: string;
 
   /** Ref to day input element */
@@ -211,21 +238,17 @@ export interface MaskedDateInputProps
   /** Ref to am/pm select element */
   amPmRef?: React.Ref<HTMLSelectElement>;
 
-  /** Called once when one of the inputs is focused */
+  /** Called once when one of the inputs is focused @category behavior */
   onFocus?: (event: React.FocusEvent<HTMLInputElement>) => void;
 
-  /** Called once when focus leaves all inputs */
+  /** Called once when focus leaves all inputs @category behavior */
   onBlur?: (event: React.FocusEvent<HTMLDivElement>) => void;
 
-  /** A function to transform pasted values */
-  pasteSplit?: (value: string) => {
-    day: number | null;
-    month: number | null;
-    year: number | null;
-    hours?: number | null;
-    minutes?: number | null;
-    seconds?: number | null;
-  };
+  /** A function to transform pasted values @category behavior */
+  pasteSplit?: MaskedDateInputPasteSplit;
+
+  /** Controller returned by the `useMaskedDateInput` hook. When provided, the state is owned by the controller and `value`, `defaultValue`, `onChange`, `withTime`, `withSeconds`, `format`, `amPmLabels`, `minDate`, `maxDate` and `pasteSplit` props are ignored @category state */
+  controller?: MaskedDateInputController;
 }
 
 export type MaskedDateInputFactory = Factory<{
@@ -336,11 +359,11 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     getDayProps,
     getMonthControlProps,
     getYearControlProps,
+    controller: controllerProp,
     ref,
     ...others
   } = props;
 
-  const format = _format!;
   const _allowDeselect = allowDeselect !== undefined ? allowDeselect : clearable;
   const ctx = useDatesContext();
 
@@ -365,22 +388,26 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
 
   const { calendarProps, others: restProps } = pickCalendarProps(others);
 
-  const controller = useMaskedDateInput({
+  const controller = useController(useMaskedDateInput, controllerProp, {
     value,
     defaultValue,
     onChange,
     withTime,
     withSeconds,
-    format,
-    amPmLabels: amPmLabels!,
-    clearable,
-    readOnly,
-    disabled,
-    fieldsOrder: fieldsOrder!,
+    format: _format,
+    amPmLabels,
+    minDate: calendarProps.minDate,
+    maxDate: calendarProps.maxDate,
     pasteSplit,
-    minDate: calendarProps.minDate ? dayjs(calendarProps.minDate).format('YYYY-MM-DD') : undefined,
-    maxDate: calendarProps.maxDate ? dayjs(calendarProps.maxDate).format('YYYY-MM-DD') : undefined,
   });
+
+  useEffect(
+    () => controller.registerFieldsOrder(fieldsOrder!),
+    [controller.registerFieldsOrder, fieldsOrder]
+  );
+
+  const format = controller.format;
+  const isClearable = clearable && !readOnly && !disabled && controller.hasValue();
 
   const _dayRef = useMergedRef(controller.refs.day, dayRef);
   const _monthRef = useMergedRef(controller.refs.month, monthRef);
@@ -395,12 +422,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   const hasFocusRef = useRef(false);
   const [dropdownOpened, setDropdownOpened] = useState(false);
 
-  const [wrapperNode, setWrapperNode] = useState<HTMLDivElement | null>(null);
-  const [dropdownNode, setDropdownNode] = useState<HTMLDivElement | null>(null);
-  const _wrapperRef = useMergedRef(setWrapperNode, ref);
-
-  useClickOutside(() => setDropdownOpened(false), undefined, [wrapperNode, dropdownNode]);
-
   const handleFocus = (event: React.FocusEvent<any>) => {
     if (!hasFocusRef.current) {
       hasFocusRef.current = true;
@@ -411,21 +432,23 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) {
       hasFocusRef.current = false;
-      controller.clampToRange();
+      if (!readOnly && !disabled) {
+        controller.clampToRange();
+      }
       onBlur?.(event);
     }
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && dropdownOpened && popoverProps?.closeOnEscape !== false) {
       setDropdownOpened(false);
     }
   };
 
-  const fieldsSequence: string[] = [...fieldsOrder!];
-  if (withTime) {
+  const fieldsSequence: MaskedDateInputField[] = [...fieldsOrder!];
+  if (controller.withTime) {
     fieldsSequence.push('hours', 'minutes');
-    if (withSeconds) {
+    if (controller.withSeconds) {
       fieldsSequence.push('seconds');
     }
     if (format === '12h') {
@@ -433,44 +456,41 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     }
   }
 
-  const getNextField = (field: string) => {
+  const getNextField = (field: MaskedDateInputField) => {
     const idx = fieldsSequence.indexOf(field);
     return idx < fieldsSequence.length - 1 ? fieldsSequence[idx + 1] : undefined;
   };
 
-  const getPrevField = (field: string) => {
+  const getPrevField = (field: MaskedDateInputField) => {
     const idx = fieldsSequence.indexOf(field);
     return idx > 0 ? fieldsSequence[idx - 1] : undefined;
   };
 
-  const focusNext = (field: string) => {
+  const focusNext = (field: MaskedDateInputField) => {
     const next = getNextField(field);
     if (next) {
-      controller.focus(next as any);
+      controller.focus(next);
     }
   };
 
-  const focusPrev = (field: string) => {
+  const focusPrev = (field: MaskedDateInputField) => {
     const prev = getPrevField(field);
     if (prev) {
-      controller.focus(prev as any);
+      controller.focus(prev);
     }
   };
 
-  const yearComplete = controller.values.year !== null && controller.values.year >= 1000;
-  const dayMax = getDaysInMonth(
-    controller.values.month,
-    yearComplete ? controller.values.year : null
-  );
+  const yearComplete = controller.year !== null && controller.year >= 1000;
+  const dayMax = getDaysInMonth(controller.month, yearComplete ? controller.year : null);
 
   const currentDateValue =
-    controller.values.day !== null &&
-    controller.values.day > 0 &&
-    controller.values.day <= dayMax &&
-    controller.values.month !== null &&
-    controller.values.month > 0 &&
+    controller.day !== null &&
+    controller.day > 0 &&
+    controller.day <= dayMax &&
+    controller.month !== null &&
+    controller.month > 0 &&
     yearComplete
-      ? `${String(controller.values.year).padStart(4, '0')}-${String(controller.values.month).padStart(2, '0')}-${String(controller.values.day).padStart(2, '0')}`
+      ? `${String(controller.year).padStart(4, '0')}-${String(controller.month).padStart(2, '0')}-${String(controller.day).padStart(2, '0')}`
       : null;
 
   const [calendarDate, setCalendarDate] = useUncontrolledDates({
@@ -498,7 +518,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
       ) {
         controller.clear();
       } else {
-        controller.setFromDateString(day);
+        controller.setValue(day);
       }
       setDropdownOpened(false);
     },
@@ -514,17 +534,16 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           className: dayInputProps?.className,
           style: dayInputProps?.style,
         })}
-        value={controller.values.day}
+        sizerProps={getStyles('fieldSizer')}
+        value={controller.day}
         separator={dateSeparator}
-        onChange={controller.setDay}
+        onChange={(day) => controller.setDay(day, { deferClamp: true })}
         min={1}
         max={dayMax}
         typingMax={31}
         aria-invalid={
-          (controller.values.day !== null && controller.values.day > dayMax) ||
-          dayInputProps?.['aria-invalid']
+          (controller.day !== null && controller.day > dayMax) || dayInputProps?.['aria-invalid']
         }
-        focusable={fieldsOrder![0] === 'day'}
         step={1}
         ref={_dayRef}
         aria-label={dayInputLabel}
@@ -551,12 +570,12 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           className: monthInputProps?.className,
           style: monthInputProps?.style,
         })}
-        value={controller.values.month}
+        sizerProps={getStyles('fieldSizer')}
+        value={controller.month}
         separator={dateSeparator}
         onChange={controller.setMonth}
         min={1}
         max={12}
-        focusable={fieldsOrder![0] === 'month'}
         step={1}
         ref={_monthRef}
         aria-label={monthInputLabel}
@@ -581,14 +600,14 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         {...yearInputProps}
         {...getStyles('field', {
           className: yearInputProps?.className,
-          style: { width: 'calc(4ch + 0.3em)', ...yearInputProps?.style },
+          style: yearInputProps?.style,
         })}
-        value={controller.values.year}
+        sizerProps={getStyles('fieldSizer')}
+        value={controller.year}
         separator={dateSeparator}
         onChange={controller.setYear}
         min={1}
         max={9999}
-        focusable={fieldsOrder![0] === 'year'}
         step={1}
         ref={_yearRef}
         aria-label={yearInputLabel}
@@ -619,16 +638,21 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
       withRoles={false}
       unstyled={unstyled}
       {...popoverProps}
+      onChange={(opened) => {
+        setDropdownOpened(opened);
+        popoverProps?.onChange?.(opened);
+      }}
+      middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
     >
       <Popover.Target>
         <InputBase
           component="div"
-          ref={_wrapperRef}
+          ref={ref}
           size={size}
           disabled={disabled}
           onClick={(event) => {
             onClick?.(event);
-            controller.focus(fieldsOrder![0] as any);
+            controller.focus(fieldsOrder![0]);
           }}
           onMouseDown={(event) => {
             event.preventDefault();
@@ -657,7 +681,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
               }}
             />
           }
-          __clearable={controller.isClearable}
+          __clearable={isClearable}
           __clearSectionMode={clearSectionMode}
           label={label}
           labelProps={{ htmlFor: dayInputId, id: labelId, ...labelProps }}
@@ -692,7 +716,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                   </Fragment>
                 ))}
 
-                {withTime && (
+                {controller.withTime && (
                   <>
                     <span {...getStyles('dateSeparator')}>{'\u00A0'}</span>
                     <SpinInput
@@ -701,13 +725,13 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                         className: hoursInputProps?.className,
                         style: hoursInputProps?.style,
                       })}
-                      value={controller.values.hours}
+                      sizerProps={getStyles('fieldSizer')}
+                      value={controller.hours}
                       separator={timeSeparator}
                       onChange={controller.setHours}
                       min={format === '12h' ? 1 : 0}
                       max={format === '12h' ? 12 : 23}
                       allowTemporaryZero={format === '12h'}
-                      focusable={false}
                       step={hoursStep}
                       ref={_hoursRef}
                       aria-label={hoursInputLabel}
@@ -730,12 +754,12 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                         className: minutesInputProps?.className,
                         style: minutesInputProps?.style,
                       })}
-                      value={controller.values.minutes}
+                      sizerProps={getStyles('fieldSizer')}
+                      value={controller.minutes}
                       separator={timeSeparator}
                       onChange={controller.setMinutes}
                       min={0}
                       max={59}
-                      focusable={false}
                       step={minutesStep}
                       ref={_minutesRef}
                       aria-label={minutesInputLabel}
@@ -752,7 +776,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       }}
                     />
 
-                    {withSeconds && (
+                    {controller.withSeconds && (
                       <>
                         <span {...getStyles('timeSeparator')}>{timeSeparator}</span>
                         <SpinInput
@@ -761,11 +785,11 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                             className: secondsInputProps?.className,
                             style: secondsInputProps?.style,
                           })}
-                          value={controller.values.seconds}
+                          sizerProps={getStyles('fieldSizer')}
+                          value={controller.seconds}
                           onChange={controller.setSeconds}
                           min={0}
                           max={59}
-                          focusable={false}
                           step={secondsStep}
                           ref={_secondsRef}
                           aria-label={secondsInputLabel}
@@ -788,8 +812,8 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       <AmPmInput
                         {...amPmSelectProps}
                         inputType="select"
-                        labels={amPmLabels}
-                        value={controller.values.amPm}
+                        labels={controller.amPmLabels}
+                        value={controller.amPm}
                         onChange={controller.setAmPm}
                         ref={_amPmRef}
                         aria-label={amPmInputLabel}
@@ -814,41 +838,40 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
             type="hidden"
             name={name}
             form={form}
-            value={controller.hiddenInputValue}
+            value={controller.value ?? ''}
             {...hiddenInputProps}
           />
         </InputBase>
       </Popover.Target>
-      <Popover.Dropdown
-        {...getStyles('dropdown')}
-        onMouseDown={(event) => event.preventDefault()}
-        ref={setDropdownNode}
-      >
-        <Calendar
-          __staticSelector="MaskedDateInput"
-          __preventFocus
-          {...calendarProps}
-          classNames={classNames as any}
-          styles={styles as any}
-          unstyled={unstyled}
-          minDate={calendarProps.minDate}
-          maxDate={calendarProps.maxDate}
-          locale={calendarProps.locale || ctx.getLocale(locale)}
-          getDayProps={_getDayProps}
-          size={size as MantineSize}
-          date={calendarDate || undefined}
-          onDateChange={setCalendarDate}
-          getMonthControlProps={(date) => ({
-            selected: currentDateValue !== null ? isSameMonth(date, currentDateValue) : false,
-            ...getMonthControlProps?.(date),
-          })}
-          getYearControlProps={(date) => ({
-            selected:
-              currentDateValue !== null ? dayjs(date).isSame(currentDateValue, 'year') : false,
-            ...getYearControlProps?.(date),
-          })}
-          attributes={attributes}
-        />
+      <Popover.Dropdown {...getStyles('dropdown')} onMouseDown={(event) => event.preventDefault()}>
+        <div className={unstyled ? undefined : classes.dropdownContent}>
+          <DatesDropdownProvider value={DROPDOWN_CONTEXT}>
+            <Calendar
+              __staticSelector="MaskedDateInput"
+              {...calendarProps}
+              classNames={classNames as any}
+              styles={styles as any}
+              unstyled={unstyled}
+              minDate={controller.minDate}
+              maxDate={controller.maxDate}
+              locale={calendarProps.locale || ctx.getLocale(locale)}
+              getDayProps={_getDayProps}
+              size={size as MantineSize}
+              date={calendarDate || undefined}
+              onDateChange={setCalendarDate}
+              getMonthControlProps={(date) => ({
+                selected: currentDateValue !== null ? isSameMonth(date, currentDateValue) : false,
+                ...getMonthControlProps?.(date),
+              })}
+              getYearControlProps={(date) => ({
+                selected:
+                  currentDateValue !== null ? dayjs(date).isSame(currentDateValue, 'year') : false,
+                ...getYearControlProps?.(date),
+              })}
+              attributes={attributes}
+            />
+          </DatesDropdownProvider>
+        </div>
       </Popover.Dropdown>
     </Popover>
   );

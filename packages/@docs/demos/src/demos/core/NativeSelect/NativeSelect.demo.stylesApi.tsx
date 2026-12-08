@@ -1,6 +1,7 @@
 import { NativeSelect } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { NativeSelectStylesApi } from '@docs/styles-api';
+import { inputSelectors } from '../../../shared/styles-api';
 
 const code = `
 import { NativeSelect } from '@mantine/core';
@@ -26,6 +27,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: NativeSelectStylesApi,
+  selectors: inputSelectors,
   component: Demo,
   centered: true,
   maxWidth: 340,

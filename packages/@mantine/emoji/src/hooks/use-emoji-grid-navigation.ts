@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { EmojiPickerEmoji, FlattenedRowItem } from '../types';
+import { EmojiPickerEmoji, FlattenedRowItem } from '../types';
 import {
   applySkinTone,
   createEmojiGridModel,

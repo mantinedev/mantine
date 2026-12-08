@@ -3,6 +3,14 @@
   margin-top: var(--input-margin-top, 0rem);
   margin-bottom: var(--input-margin-bottom, 0rem);
 
+  --input-margin-top: initial;
+  --input-margin-bottom: initial;
+  --input-padding-y: initial;
+  --input-left-section-width: initial;
+  --input-right-section-width: initial;
+  --input-section-color: initial;
+  --input-bottom-section-height: initial;
+
   --input-height-xs: 30px;
   --input-height-sm: 36px;
   --input-height-md: 42px;
@@ -25,8 +33,6 @@
   --input-padding-inline-end: var(--input-padding);
   --input-placeholder-color: var(--mantine-color-placeholder);
   --input-color: var(--mantine-color-text);
-  --input-disabled-bg: var(--mantine-color-disabled);
-  --input-disabled-color: var(--mantine-color-disabled-color);
 
   --input-left-section-size: var(--input-left-section-width, calc(var(--input-height) - rem(2px)));
 
@@ -57,6 +63,28 @@
 
   &[data-with-bottom-section] {
     --input-bottom-section-height: 28px;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: rem(1px) solid var(--input-bd);
+      border-radius: var(--input-radius);
+      transition: border-color 100ms ease;
+      pointer-events: none;
+    }
+
+    &:has(> .input:is(:focus, :focus-within)) {
+      --input-bd: var(--input-bd-focus);
+    }
+
+    &[data-error]:has(> .input:is(:focus, :focus-within)):not([data-variant='unstyled']) {
+      --input-bd: var(--mantine-color-error);
+    }
+
+    &[data-success]:has(> .input:is(:focus, :focus-within)):not([data-variant='unstyled']) {
+      --input-bd: var(--mantine-color-success);
+    }
   }
 
   &[data-multiline] {
@@ -77,40 +105,44 @@
   &[data-with-right-section] {
     --input-padding-inline-end: var(--input-right-section-size);
 
-    &:has([data-combined-clear-section]) {
-      .wrapper[data-size='xs'] & {
+    &:has(> .section > [data-combined-clear-section]) {
+      &[data-size='xs'] {
         --input-padding-inline-end: 41px;
       }
 
-      .wrapper[data-size='sm'] & {
+      &[data-size='sm'] {
         --input-padding-inline-end: 50px;
       }
 
-      .wrapper[data-size='md'] & {
+      &[data-size='md'] {
         --input-padding-inline-end: 60px;
       }
 
-      .wrapper[data-size='lg'] & {
+      &[data-size='lg'] {
         --input-padding-inline-end: 72px;
       }
 
-      .wrapper[data-size='xl'] & {
+      &[data-size='xl'] {
         --input-padding-inline-end: 89px;
       }
     }
   }
 
-  @mixin light {
-    &[data-variant='default'] {
-      --input-bd: var(--mantine-color-gray-4);
-      --input-bg: var(--mantine-color-white);
-      --input-bd-focus: var(--mantine-primary-color-filled);
-    }
+  &[data-variant='default'] {
+    --input-bd: var(--mantine-color-border-input);
+    --input-bg: var(--mantine-color-surface-input);
+    --input-bd-focus: var(--mantine-color-focus-ring);
+  }
 
+  &[data-variant='filled'] {
+    --input-bg: var(--mantine-color-neutral-2);
+  }
+
+  @mixin light {
     &[data-variant='filled'] {
+      --input-bg: var(--mantine-color-surface-sunken);
       --input-bd: transparent;
-      --input-bg: var(--mantine-color-gray-1);
-      --input-bd-focus: var(--mantine-primary-color-filled);
+      --input-bd-focus: var(--mantine-color-focus-ring);
     }
 
     &[data-variant='unstyled'] {
@@ -121,16 +153,9 @@
   }
 
   @mixin dark {
-    &[data-variant='default'] {
-      --input-bd: var(--mantine-color-dark-4);
-      --input-bg: var(--mantine-color-dark-6);
-      --input-bd-focus: var(--mantine-primary-color-filled);
-    }
-
     &[data-variant='filled'] {
       --input-bd: transparent;
-      --input-bg: var(--mantine-color-dark-5);
-      --input-bd-focus: var(--mantine-primary-color-filled);
+      --input-bd-focus: var(--mantine-color-focus-ring);
     }
 
     &[data-variant='unstyled'] {
@@ -146,7 +171,6 @@
     }
 
     --input-color: var(--mantine-color-error);
-    --input-placeholder-color: var(--mantine-color-error);
     --input-section-color: var(--mantine-color-error);
   }
 
@@ -166,6 +190,14 @@
   &[dir='ltr'] {
     --left-section-border-radius: var(--input-radius) 0 0 var(--input-radius);
     --right-section-border-radius: 0 var(--input-radius) var(--input-radius) 0;
+  }
+
+  &:where([data-disabled]) {
+    opacity: var(--mantine-disabled-opacity);
+
+    & > * {
+      --mantine-disabled-opacity: 1;
+    }
   }
 }
 
@@ -199,6 +231,33 @@
     --input-overflow: hidden;
   }
 
+  &:where(textarea) {
+    clip-path: inset(0 round var(--input-radius));
+  }
+
+  /* Used as data attribute in PillsInput component, does not have associated prop on the Input component */
+  &[data-pills] {
+    .wrapper:where([data-with-left-section]) > & {
+      --pills-input-leading-padding: 0px;
+    }
+
+    .wrapper:where(:not([data-variant='unstyled'])) > & {
+      --input-padding-y: rem(3px);
+    }
+
+    .wrapper:where(:not([data-variant='unstyled'], [data-with-left-section])) > & {
+      --input-padding-inline-start: rem(3px);
+    }
+
+    .wrapper:where(:not([data-variant='unstyled'], [data-with-right-section])) > & {
+      --input-padding-inline-end: rem(3px);
+    }
+
+    & .placeholder {
+      padding-inline-start: var(--pills-input-leading-padding, 0.8em);
+    }
+  }
+
   /* Used as data attribute in JsonInput component, does not have associated prop on the Input component */
   &[data-monospace] {
     --input-font-family: var(--mantine-font-family-monospace);
@@ -210,11 +269,11 @@
     outline: none;
     --input-bd: var(--input-bd-focus);
 
-    .wrapper[data-error] & {
+    .wrapper[data-error] > & {
       --input-bd: var(--mantine-color-error);
     }
 
-    .wrapper[data-success] & {
+    .wrapper[data-success] > & {
       --input-bd: var(--mantine-color-success);
     }
   }
@@ -240,40 +299,37 @@
   &:disabled,
   &[data-disabled] {
     cursor: not-allowed;
-    opacity: 0.6;
-    background-color: var(--input-disabled-bg);
-    color: var(--input-disabled-color);
+    opacity: var(--mantine-disabled-opacity);
   }
 
   /* Required to be a separate selector to work in Firefox, can be merged with &:disabled once :has is supported */
   &:has(input:disabled) {
     cursor: not-allowed;
-    opacity: 0.6;
-    background-color: var(--input-disabled-bg);
-    color: var(--input-disabled-color);
+    opacity: var(--mantine-disabled-opacity);
   }
 
-  &[readonly] {
+  &[readonly],
+  & :where(input, textarea)[readonly] {
     caret-color: transparent;
   }
 
-  [data-with-bottom-section] & {
-    padding-bottom: calc(var(--input-padding-y, 0rem) + var(--input-bottom-section-height));
+  .wrapper[data-with-bottom-section] > & {
+    border-bottom-width: calc(var(--input-bottom-section-height) + rem(1px));
+    border-color: transparent;
   }
 }
 
 .bottomSection {
   position: absolute;
-  bottom: 1px;
-  left: 1px;
-  right: 1px;
-  height: var(--input-bottom-section-height);
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--input-bottom-section-height) + rem(1px));
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding-inline: var(--input-padding);
-  border-radius: 0 0 var(--input-radius) var(--input-radius);
-  pointer-events: all;
+  padding-inline: calc(var(--input-padding) + rem(1px));
+  pointer-events: var(--input-bottom-section-pointer-events, none);
   color: var(--mantine-color-dimmed);
   font-size: var(--input-fz, var(--mantine-font-size-sm));
 }
@@ -299,24 +355,24 @@
     --section-size: var(--input-right-section-size);
     --section-border-radius: var(--right-section-border-radius);
 
-    &:has([data-combined-clear-section]) {
-      .wrapper[data-size='xs'] & {
+    &:has(> [data-combined-clear-section]) {
+      .wrapper[data-size='xs'] > & {
         --section-size: 41px;
       }
 
-      .wrapper[data-size='sm'] & {
+      .wrapper[data-size='sm'] > & {
         --section-size: 50px;
       }
 
-      .wrapper[data-size='md'] & {
+      .wrapper[data-size='md'] > & {
         --section-size: 60px;
       }
 
-      .wrapper[data-size='lg'] & {
+      .wrapper[data-size='lg'] > & {
         --section-size: 72px;
       }
 
-      .wrapper[data-size='xl'] & {
+      .wrapper[data-size='xl'] > & {
         --section-size: 89px;
       }
     }
@@ -333,15 +389,21 @@
 /* ----- Input.Placeholder ----- */
 .placeholder {
   color: var(--input-placeholder-color, var(--mantine-color-placeholder));
-
-  .wrapper[data-error] & {
-    --input-placeholder-color: var(--input-color, var(--mantine-color-placeholder));
-  }
 }
 
 /* ----- Input.Wrapper ----- */
 .root {
   line-height: var(--mantine-line-height);
+}
+
+.childrenWrapper {
+  &:where([data-offset-top]) {
+    margin-top: calc(var(--mantine-spacing-xs) / 2);
+  }
+
+  &:where([data-offset-bottom]) {
+    margin-bottom: calc(var(--mantine-spacing-xs) / 2);
+  }
 }
 
 .label {

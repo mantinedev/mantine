@@ -1,0 +1,106 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xl);
+  padding: var(--mantine-spacing-2xl) var(--mantine-spacing-3xl);
+  border-top: 1px solid var(--mantine-color-border);
+
+  @container preset (max-width: 980px) {
+    padding-inline: var(--mantine-spacing-xl);
+  }
+
+  @container preset (max-width: 520px) {
+    padding-inline: var(--mantine-spacing-md);
+  }
+}
+
+.intro {
+  max-width: 12em;
+  margin: 0;
+  font-weight: var(--mantine-font-weight-medium);
+  line-height: 1.35;
+  color: var(--mantine-color-bright);
+}
+
+.list {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-lg) calc((var(--mantine-spacing-xl) + var(--mantine-spacing-2xl)) / 2);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  line-height: 1.1;
+  color: var(--mantine-color-text);
+  text-decoration: none;
+
+  & svg {
+    width: 42px;
+    height: 42px;
+    flex: none;
+    fill: currentColor;
+  }
+
+  & b {
+    display: block;
+  }
+
+  @mixin hover {
+    color: var(--mantine-color-bright);
+  }
+}
+
+.lothian {
+  & b {
+    font-family: var(--uc-font-slab);
+    font-size: calc(var(--mantine-h3-font-size) * 0.95);
+    font-weight: 700;
+  }
+
+  & span span {
+    display: block;
+    font-size: calc(var(--mantine-h6-font-size) * 0.929);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+}
+
+.council {
+  & b {
+    font-size: var(--mantine-h5-font-size);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  & span span {
+    display: block;
+    font-size: calc(var(--mantine-h6-font-size) * 0.929);
+  }
+}
+
+.boatClub {
+  & span span {
+    display: block;
+    font-size: calc(var(--mantine-h6-font-size) * 0.857);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  & b {
+    font-family: var(--mantine-font-family-headings);
+    font-size: var(--mantine-h4-font-size);
+    font-weight: 400;
+  }
+}
+
+.heritage {
+  font-family: var(--uc-font-slab);
+  font-size: var(--mantine-h5-font-size);
+  font-style: italic;
+  font-weight: 500;
+}

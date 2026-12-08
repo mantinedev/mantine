@@ -1,0 +1,103 @@
+.button {
+  font-weight: 600;
+
+  &:where([data-with-left-section]) {
+    padding-inline-start: var(--button-padding-x);
+  }
+
+  &:where([data-variant='default'])[aria-pressed='true'],
+  &:where([data-variant='default'])[aria-pressed='true']:hover {
+    background: var(--mantine-color-bright);
+    border-color: var(--mantine-color-bright);
+    color: var(--mantine-color-body);
+  }
+}
+
+.actionIcon {
+  &:where([data-variant='default'])[aria-pressed='true'],
+  &:where([data-variant='default'])[aria-pressed='true']:hover {
+    background: var(--mantine-color-bright);
+    border-color: var(--mantine-color-bright);
+    color: var(--mantine-color-body);
+  }
+}
+
+.input {
+  &:focus,
+  &:focus-within {
+    box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+  }
+
+  &:where([data-error]) {
+    --kestrel-error-border: light-dark(
+      var(--mantine-color-kestrel-6),
+      var(--mantine-color-kestrel-5)
+    );
+
+    border-color: var(--kestrel-error-border);
+    box-shadow: 0 0 0 1px var(--kestrel-error-border);
+  }
+}
+
+.inputError {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+
+.title {
+  color: var(--mantine-color-bright);
+
+  &:where([data-order='1']) {
+    letter-spacing: -0.035em;
+  }
+
+  &:where([data-order='2']) {
+    letter-spacing: -0.025em;
+  }
+
+  &:where([data-order='3']) {
+    letter-spacing: -0.015em;
+  }
+}
+
+.badge {
+  --badge-height-md: 22px;
+  --badge-fz-md: calc(var(--mantine-font-size-xs) * 0.923);
+  --badge-padding-x-md: 8px;
+}
+
+.badgeLabel {
+  font-weight: 700;
+}
+
+.avatarPlaceholder {
+  font-size: calc(var(--mantine-font-size-xs) * 0.923);
+  font-weight: 700;
+}
+
+.accordionItem {
+  --item-border-color: var(--mantine-color-border);
+}
+
+.accordionControl {
+  padding-inline: 0;
+  font-weight: 600;
+
+  @mixin hover {
+    background-color: transparent;
+  }
+}
+
+.accordionLabel {
+  padding-block: calc(var(--mantine-spacing-xs) * 1.25);
+  font-weight: 600;
+}
+
+.accordionChevron {
+  justify-content: flex-end;
+  margin-inline-start: var(--mantine-spacing-xs);
+}
+
+.accordionContent {
+  padding: 0 0 var(--mantine-spacing-sm);
+}

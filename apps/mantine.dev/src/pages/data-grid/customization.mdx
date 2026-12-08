@@ -1,0 +1,286 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridCustomization);
+
+## Frame
+
+Use `radius` and `borderColor` to style the grid frame, or `withTableBorder={false}` to remove it:
+
+<Demo data={DataGridDemos.frame} />
+
+## Separators
+
+Use these `DataGrid` props to style rows and separators:
+
+```ts
+import type { RowData } from '@tanstack/react-table';
+import type { MantineColor } from '@mantine/core';
+
+interface DataGridProps<TData extends RowData = any> {
+  /** Draw borders between rows. Use 'subtle' for a lighter border. */
+  withRowBorders?: boolean | 'subtle';
+
+  /** Draw borders between columns. Use 'data' to skip utility columns. */
+  withColumnBorders?: boolean | 'data';
+
+  /** Alternate the row background. */
+  striped?: boolean | 'odd' | 'even';
+  stripedColor?: MantineColor;
+
+  /** Highlight rows on hover. */
+  highlightOnHover?: boolean;
+  highlightOnHoverColor?: MantineColor;
+
+  /** Use tabular figures in every cell. */
+  tabularNums?: boolean;
+}
+```
+
+Set `withColumnBorders={true}` to show a divider between every pair of columns.
+Set `withColumnBorders="data"` to remove the divider between the checkbox and row number:
+
+<Demo data={DataGridDemos.separators} />
+
+Example with custom stripe and hover colors:
+
+<Demo data={DataGridDemos.stripedHover} />
+
+## Size
+
+Set `size` in `useDataGrid` to change row height, spacing and control sizes. The default is `sm`:
+
+<Demo data={DataGridDemos.sizes} />
+
+Use `store.getControlSize()` for custom controls in cells. In the toolbar or selection bar, use `size="grid-toolbar"` to match the built-in buttons and inputs:
+
+```tsx
+import type { RowData } from '@tanstack/react-table';
+import { type MantineSize, Select } from '@mantine/core';
+import { DataGrid, type DataGridStore } from '@mantine/data-grid';
+
+function ResizableGrid<TData extends RowData>({ store }: { store: DataGridStore<TData> }) {
+  return (
+    <DataGrid store={store}>
+      <DataGrid.Toolbar>
+        <Select
+          aria-label="Grid size"
+          size="grid-toolbar"
+          comboboxProps={{ size: store.getControlSize() }}
+          data={['xs', 'sm', 'md', 'lg', 'xl']}
+          value={store.getSize()}
+          allowDeselect={false}
+          onChange={(value) => store.setSize(value as MantineSize)}
+        />
+      </DataGrid.Toolbar>
+    </DataGrid>
+  );
+}
+```
+
+## Styles API
+
+Use `classNames` to style individual grid elements:
+
+<Demo data={DataGridDemos.stylesApi} />
+
+## Compound components
+
+The toolbar and selection bar appear above the table. Other children appear below it:
+
+<Demo data={DataGridDemos.compoundComponents} />
+
+## Toolbar
+
+An empty `DataGrid.Toolbar` shows controls for enabled features. Pass children to replace its contents:
+
+<Demo data={DataGridDemos.toolbarComposed} />
+
+## Export button
+
+`DataGrid.ExportButton` opens a menu with CSV, Excel, print and copy to clipboard items:
+
+- `formats` – formats to display and their order, a single format renders a button without a menu
+- `fileName` – name of the downloaded file, `data` by default
+- `rows` – rows to export: `all` (default), `filtered`, `selected` or `page`
+- `columns` – columns to export: `visible` (default), `all` or an array of column ids
+- `onExport` – called with the format after an export
+
+Utility columns, actions columns and columns with `meta.disableExport` are never exported:
+
+<Demo data={DataGridDemos.exportButton} />
+
+## Selection bar
+
+`DataGrid.SelectionBar` replaces the toolbar while rows are selected. Pass bulk actions as `children`.
+To show a “Clear selection” text button, add `DataGrid.ClearSelection` and set `withCloseButton={false}`:
+
+<Demo data={DataGridDemos.selectionBar} />
+
+Set `floating` to keep the toolbar visible and show bulk actions below the grid.
+Set `floatingPosition="viewport"` to dock the actions at the bottom of the screen when there is room below the grid:
+
+<Demo data={DataGridDemos.selectionBarFloating} />
+
+## Column menu
+
+Set `withColumnMenu` to show actions for each column’s enabled features. Add actions with `columnMenuItems`, or hide one column’s menu with `meta.disableColumnMenu`:
+
+<Demo data={DataGridDemos.columnMenu} />
+
+To render the column menu inside your own header cell, use `DataGrid.ColumnMenu` and pass
+the `column` instance to it. `children` are added after the built-in items:
+
+```tsx
+{
+  accessorKey: 'name',
+  header: ({ column }) => (
+    <Group justify="space-between" wrap="nowrap">
+      Name
+      <DataGrid.ColumnMenu column={column}>
+        <Menu.Item>Custom item</Menu.Item>
+      </DataGrid.ColumnMenu>
+    </Group>
+  ),
+}
+```
+
+## Column meta
+
+`meta` of a column definition contains settings specific to the grid:
+
+```ts
+import type { ReactNode } from 'react';
+import type { RowData } from '@tanstack/react-table';
+import type { DataGridEditComponentProps, DataGridRow, DataGridUtilityColumn } from '@mantine/data-grid';
+
+interface DataGridColumnMeta<TData extends RowData = any, TValue = unknown> {
+  /** Label for menus, list view, group rows and exports. Falls back to a string header, then the column id. */
+  label?: string;
+
+  /** Alignment of header, body and footer cells. */
+  align?: 'start' | 'center' | 'end';
+
+  /** Marks a display column containing row action buttons. */
+  type?: 'actions';
+
+  /** Set by the grid on its utility columns. */
+  utility?: DataGridUtilityColumn;
+
+  /** Hide the column menu for this column. */
+  disableColumnMenu?: boolean;
+
+  /** Exclude the column from cell and row editing. */
+  disableEditing?: boolean;
+
+  /** Exclude the column from all exports. */
+  disableExport?: boolean;
+
+  /** Label above the aggregated value in the totals row. */
+  aggregationLabel?: string;
+  formatAggregatedValue?: (value: unknown, rows: DataGridRow<TData>[]) => ReactNode;
+
+  /** Render a custom editor for this column. */
+  editComponent?: (props: DataGridEditComponentProps<TData, TValue>) => ReactNode;
+
+  /** Return an error message to prevent saving. */
+  validate?: (value: unknown, row: DataGridRow<TData>) => ReactNode | null | undefined;
+}
+```
+
+See [Editing](/data-grid/editing) for examples of action columns, custom editors and validation.
+
+## Labels
+
+Use the `labels` prop of `DataGrid` to change or translate text labels. All keys are optional,
+`{token}` placeholders are replaced with values:
+
+```tsx
+import type { RowData } from '@tanstack/react-table';
+import { DataGrid, type DataGridStore } from '@mantine/data-grid';
+
+function FrenchGrid<TData extends RowData>({ store }: { store: DataGridStore<TData> }) {
+  return (
+    <DataGrid
+      store={store}
+      labels={{
+        globalFilterPlaceholder: 'Rechercher...',
+        columnVisibilityLabel: 'Colonnes',
+        rowNumber: 'N°',
+        selectAll: 'Tout sélectionner',
+        selectRow: 'Sélectionner la ligne',
+        expandRow: 'Développer',
+        collapseRow: 'Réduire',
+        exportLabel: 'Exporter',
+        exportCsv: 'CSV',
+        exportExcel: 'Excel',
+        exportPrint: 'Imprimer',
+        exportCopy: 'Copier',
+        exportCopied: 'Copié',
+        rowCount: '{count} lignes',
+        rowCountOne: '{count} ligne',
+        rowCountFiltered: '{filtered} sur {count} lignes',
+        selectionBarSelected: '{count} sélectionnées',
+        selectionBarClear: 'Effacer la sélection',
+        pageSize: '{count} par page',
+        pageSizeLabel: 'Lignes par page',
+        footerRange: '{from}–{to} sur {total}',
+        footerRangeLong: 'Affichage de {from}–{to} sur {total}',
+        footerRows: '{count} lignes',
+        footerRowsOne: '{count} ligne',
+        footerSelected: '{count} sélectionnées',
+        footerPage: 'Page {page} sur {total}',
+        footerPageUnknownTotal: 'Page {page}',
+        paginationPrevious: 'Page précédente',
+        paginationNext: 'Page suivante',
+        aggregationSum: 'Somme',
+        aggregationMean: 'Moyenne',
+        saveRow: 'Enregistrer',
+        cancelRow: 'Annuler',
+        columnMenu: 'Menu de la colonne',
+        columnMenuSortAsc: 'Tri croissant',
+        columnMenuMoveLeft: 'Déplacer à gauche',
+      }}
+    />
+  );
+}
+```
+
+The full list of keys is the `DataGridLabels` type, exported from the package together with
+`DEFAULT_LABELS`.
+
+## State persistence
+
+Use `useDataGridState` to save the fields listed in `persistedState` to `localStorage`:
+
+<Demo data={DataGridDemos.statePersistence} />
+
+## ScrollArea configuration
+
+Set `withScrollArea={false}` to use native scrollbars. For virtualized grids, set `withScrollArea` to opt into `ScrollArea`.
+Use `scrollAreaProps` to configure it, for example to keep the vertical scrollbar visible:
+
+<Demo data={DataGridDemos.scrollArea} />
+
+## TanStack passthrough
+
+Pass `tableOptions` to configure TanStack Table behavior beyond the built-in grid options:
+
+```tsx
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function EmployeeGrid({ employees }: { employees: { department: string; lastName: string }[] }) {
+  const store = useDataGrid({
+    data: employees,
+    columns: [
+      { accessorKey: 'department', header: 'Department', enableSorting: true },
+      { accessorKey: 'lastName', header: 'Last name', enableSorting: true },
+    ],
+    enableMultiSort: true,
+    tableOptions: { enableMultiRemove: false },
+  });
+
+  return <DataGrid store={store} />;
+}
+```

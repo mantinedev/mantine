@@ -10,7 +10,6 @@ import { TextInput, Button } from '@mantine/core';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { text: 'initial value' },
   });
 
@@ -18,12 +17,12 @@ function Demo() {
     <div>
       <TextInput
         {...form.getInputProps('text')}
-        key={form.key('text')}
         label="Touched/dirty demo"
         placeholder="Touched/dirty demo"
       />
 
       <Button
+        mt="md"
         onClick={() =>
           console.log({ touched: form.isTouched('text'), dirty: form.isDirty('text') })
         }
@@ -37,7 +36,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { text: 'initial value' },
   });
 
@@ -45,7 +43,6 @@ function Demo() {
     <div>
       <TextInput
         {...form.getInputProps('text')}
-        key={form.key('text')}
         label="Touched/dirty demo"
         placeholder="Touched/dirty demo"
       />

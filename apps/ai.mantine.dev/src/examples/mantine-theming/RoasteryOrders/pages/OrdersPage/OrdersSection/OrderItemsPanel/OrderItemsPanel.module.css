@@ -1,0 +1,26 @@
+.panel {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) var(--mantine-spacing-sm) 88px;
+  max-width: 720px;
+}
+
+.notes {
+  margin-bottom: var(--mantine-spacing-2xs);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 80px 96px;
+  gap: var(--mantine-spacing-sm);
+  padding: 4px 0;
+}
+
+.number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

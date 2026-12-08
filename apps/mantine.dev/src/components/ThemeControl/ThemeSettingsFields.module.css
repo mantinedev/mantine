@@ -1,0 +1,42 @@
+.label {
+  font-weight: var(--mantine-font-weight-medium);
+  margin-bottom: 4px;
+}
+
+.segmentLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  & svg {
+    flex-shrink: 0;
+  }
+}
+
+.swatches {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.swatch {
+  --cs-size: 100%;
+
+  aspect-ratio: 1;
+  max-height: 32px;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  outline-offset: 2px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+  }
+}
+
+.swatchCheck {
+  position: relative;
+  z-index: 1;
+}

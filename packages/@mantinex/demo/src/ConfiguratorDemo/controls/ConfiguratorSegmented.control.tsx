@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { BoxProps, ElementProps, Input, SegmentedControl } from '@mantine/core';
 import { getControlLabel } from './get-control-label';
 import { SelectData, transformSelectData } from './transform-select-data';
@@ -25,9 +26,16 @@ export function ConfiguratorSegmentedControl({
   transformLabel = true,
   ...others
 }: ConfiguratorSegmentedControlProps) {
+  const labelId = useId();
   return (
-    <Input.Wrapper labelElement="div" label={getControlLabel(prop)} {...others}>
+    <Input.Wrapper
+      labelElement="div"
+      labelProps={{ id: labelId }}
+      label={getControlLabel(prop)}
+      {...others}
+    >
       <SegmentedControl
+        aria-labelledby={labelId}
         data={transformLabel ? transformSelectData(data) : data}
         value={value}
         onChange={onChange}

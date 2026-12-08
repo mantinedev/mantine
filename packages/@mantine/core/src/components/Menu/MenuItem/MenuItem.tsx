@@ -6,7 +6,6 @@ import {
   createEventHandler,
   createScopedKeydownHandler,
   MantineColor,
-  parseThemeColor,
   polymorphicFactory,
   PolymorphicFactory,
   useDirection,
@@ -14,17 +13,28 @@ import {
   useProps,
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
+import { getMenuArrowKeys } from '../get-menu-arrow-keys';
+import { getMenuItemVars } from '../get-menu-item-vars';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
 
-export type MenuItemStylesNames = 'item' | 'itemLabel' | 'itemSection' | 'itemIndicator';
+export type MenuItemStylesNames =
+  | 'item'
+  | 'itemLabel'
+  | 'itemBody'
+  | 'itemDescription'
+  | 'itemSection'
+  | 'itemIndicator';
 
 export interface MenuItemProps extends BoxProps, CompoundStylesApiProps<MenuItemFactory> {
   'data-disabled'?: boolean;
 
   /** Item label */
   children?: React.ReactNode;
+
+  /** Description displayed below the label */
+  description?: React.ReactNode;
 
   /** Key of `theme.colors` or any valid CSS color */
   color?: MantineColor;
@@ -62,6 +72,7 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
     leftSection,
     rightSection,
     children,
+    description,
     disabled,
     'data-disabled': dataDisabled,
     ref,
@@ -72,7 +83,6 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
   const subCtx = use(SubMenuContext);
   const theme = useMantineTheme();
   const { dir } = useDirection();
-  const closeKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const itemRef = useRef<HTMLButtonElement>(null);
   const _others: any = others;
 
@@ -102,15 +112,19 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
     });
   });
 
-  const colors = color ? theme.variantColorResolver({ color, theme, variant: 'light' }) : undefined;
-  const parsedThemeColor = color ? parseThemeColor({ color, theme }) : null;
-
   const handleKeydown = createEventHandler<any>(_others.onKeyDown, (event) => {
-    if (event.key === closeKey && subCtx) {
+    if (event.key === getMenuArrowKeys(dir).back && subCtx) {
+      event.preventDefault();
       subCtx.close();
       subCtx.focusParentItem();
     }
   });
+
+  const label = (children || description) && (
+    <div {...ctx.getStyles('itemLabel', { styles, classNames })} data-menu-item-label>
+      {children}
+    </div>
+  );
 
   return (
     <UnstyledButton
@@ -118,12 +132,13 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
       {...others}
       unstyled={ctx.unstyled}
       tabIndex={ctx.menuItemTabIndex}
-      {...ctx.getStyles('item', { className, style, styles, classNames })}
+      {...ctx.getStyles('item', { className, style, styles, classNames, variant: ctx.variant })}
       ref={useMergedRef(itemRef, ref)}
       role="menuitem"
       disabled={disabled}
       aria-disabled={_others['aria-disabled'] ?? (disabled || dataDisabled || undefined)}
       data-menu-item
+      data-with-color={color && ctx.variant !== 'filled' ? true : undefined}
       data-disabled={disabled || dataDisabled || undefined}
       data-mantine-stop-propagation
       onClick={handleClick}
@@ -137,13 +152,7 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
         orientation: 'vertical',
         onKeyDown: handleKeydown,
       })}
-      __vars={{
-        '--menu-item-color':
-          parsedThemeColor?.isThemeColor && parsedThemeColor?.shade === undefined
-            ? `var(--mantine-color-${parsedThemeColor.color}-6)`
-            : colors?.color,
-        '--menu-item-hover': colors?.hover,
-      }}
+      __vars={getMenuItemVars({ theme, color, variant: ctx.variant })}
     >
       {ctx.alignItemsLabels === 'all' && (
         <div {...ctx.getStyles('itemIndicator', { styles, classNames })} data-placeholder />
@@ -153,10 +162,13 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
           {leftSection}
         </div>
       )}
-      {children && (
-        <div {...ctx.getStyles('itemLabel', { styles, classNames })} data-menu-item-label>
-          {children}
+      {description ? (
+        <div {...ctx.getStyles('itemBody', { styles, classNames })}>
+          {label}
+          <div {...ctx.getStyles('itemDescription', { styles, classNames })}>{description}</div>
         </div>
+      ) : (
+        label
       )}
       {rightSection && (
         <div {...ctx.getStyles('itemSection', { styles, classNames })} data-position="right">

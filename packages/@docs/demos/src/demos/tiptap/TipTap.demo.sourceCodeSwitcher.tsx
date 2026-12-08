@@ -23,7 +23,7 @@ function Demo() {
     <RichTextEditor editor={editor} onSourceCodeTextSwitch={onSourceCodeTextSwitch}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.ControlsGroup>
-          <RichTextEditor.SourceCode icon={BoldIcon} />
+          <RichTextEditor.SourceCode />
         </RichTextEditor.ControlsGroup>
         {!isSourceCodeModeActive && (
           <RichTextEditor.ControlsGroup>

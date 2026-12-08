@@ -27,24 +27,21 @@
   height: var(--checkbox-size);
   min-height: var(--checkbox-size);
   border-radius: var(--checkbox-radius, var(--mantine-radius-default));
-  transition:
-    border-color 100ms ease,
-    background-color 100ms ease;
+
+  &:where(:hover, :focus-within),
+  [role='checkbox']:where(:hover, :focus-within) & {
+    transition:
+      border-color 100ms ease,
+      background-color 100ms ease;
+  }
   cursor: var(--mantine-cursor-type);
   -webkit-tap-highlight-color: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border-color: var(--mantine-color-gray-4);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-    border-color: var(--mantine-color-dark-4);
-  }
+  background-color: var(--mantine-color-surface-input);
+  border-color: var(--mantine-color-border-input);
 
   &[data-indeterminate],
   &[data-checked] {
@@ -60,24 +57,13 @@
 
   &[data-disabled] {
     cursor: not-allowed;
-    border-color: var(--mantine-color-disabled-border);
-    background-color: var(--mantine-color-disabled);
-
-    &[data-checked] > .icon {
-      @mixin light {
-        color: var(--mantine-color-gray-5);
-      }
-
-      @mixin dark {
-        color: var(--mantine-color-dark-3);
-      }
-    }
+    opacity: var(--mantine-disabled-opacity);
   }
 }
 
 .indicator--light {
-  &[data-indeterminate]:not([data-disabled]),
-  &[data-checked]:not([data-disabled]) {
+  &[data-indeterminate],
+  &[data-checked] {
     background-color: var(--checkbox-bg);
     border-color: transparent;
 
@@ -90,8 +76,8 @@
 }
 
 .indicator--outline {
-  &[data-indeterminate]:not([data-disabled]),
-  &[data-checked]:not([data-disabled]) {
+  &[data-indeterminate],
+  &[data-checked] {
     background-color: transparent;
     border-color: var(--checkbox-color);
 
@@ -110,7 +96,11 @@
   pointer-events: none;
   transform: translateY(rem(5px)) scale(0.5);
   opacity: 1;
-  transition:
-    transform 100ms ease,
-    opacity 100ms ease;
+
+  .indicator:where(:hover, :focus-within) &,
+  [role='checkbox']:where(:hover, :focus-within) & {
+    transition:
+      transform 100ms ease,
+      opacity 100ms ease;
+  }
 }

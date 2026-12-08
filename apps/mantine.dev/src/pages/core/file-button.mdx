@@ -21,4 +21,29 @@ Call `resetRef` when the user selection is cleared:
 
 <Demo data={FileButtonDemos.reset} />
 
+## FileButton with uncontrolled forms
+
+Set `name` on `FileButton` to submit the chosen files. With `multiple`, use `getAll` to read every `File`:
+
+```tsx
+import { FileButton } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.getAll('attachments'));
+      }}
+    >
+      <FileButton name="attachments" multiple onChange={() => {}}>
+        {(props) => <button type="button" {...props}>Choose files</button>}
+      </FileButton>
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 <ServerComponentsIncompatible component="FileButton" />

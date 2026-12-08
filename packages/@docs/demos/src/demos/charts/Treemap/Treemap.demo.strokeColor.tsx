@@ -7,12 +7,26 @@ import { Treemap } from '@mantine/charts';
 import { data } from './data';
 
 function Demo() {
-  return <Treemap data={data} strokeColor="gray.3" strokeWidth={2} />;
+  return (
+    <Treemap
+      data={data}
+      strokeColor="gray.3"
+      strokeWidth={2}
+      valueFormatter={(value) => \`\${value} KB\`}
+    />
+  );
 }
 `;
 
 function Demo() {
-  return <Treemap data={data} strokeColor="gray.3" strokeWidth={2} />;
+  return (
+    <Treemap
+      data={data}
+      strokeColor="gray.3"
+      strokeWidth={2}
+      valueFormatter={(value) => `${value} KB`}
+    />
+  );
 }
 
 export const strokeColor: MantineDemo = {

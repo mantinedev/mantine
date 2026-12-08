@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@mantine-tests/core';
+import { render, renderWithAct, screen, userEvent } from '@mantine-tests/core';
 import { TooltipFloating } from './TooltipFloating';
 
 function TargetWithoutMouseCoordinates({ onMouseEnter, ...others }: any) {
@@ -10,6 +10,22 @@ function TargetWithoutMouseCoordinates({ onMouseEnter, ...others }: any) {
 }
 
 describe('@mantine/core/TooltipFloating', () => {
+  it('uses scheme-aware text contrast for monochrome backgrounds', async () => {
+    await renderWithAct(
+      <TooltipFloating
+        color="monochrome"
+        label="Monochrome tooltip"
+        defaultOpened
+        withinPortal={false}
+      >
+        <button type="button">Target</button>
+      </TooltipFloating>
+    );
+    expect(screen.getByText('Monochrome tooltip')).toHaveStyle({
+      '--tooltip-color': 'var(--mantine-color-monochrome-contrast)',
+    });
+  });
+
   it('does not set NaN position when children call onMouseEnter without mouse coordinates', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
 

@@ -6,9 +6,9 @@ const groceries = ['🍎 Apples', '🍌 Bananas', '🥦 Broccoli', '🥕 Carrots
 const ITEMS_LIMIT = 2;
 
 export function MaxSelectedItems() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
-    onDropdownOpen: () => combobox.updateSelectedOptionIndex('active'),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
+    onDropdownOpen: () => store.updateSelectedOptionIndex('active'),
   });
 
   const [value, setValue] = useState<string[]>([]);
@@ -42,9 +42,9 @@ export function MaxSelectedItems() {
   ));
 
   return (
-    <Combobox store={combobox} onOptionSubmit={handleValueSelect} withinPortal={false}>
+    <Combobox store={store} onOptionSubmit={handleValueSelect} withinPortal={false}>
       <Combobox.DropdownTarget>
-        <PillsInput pointer onClick={() => combobox.toggleDropdown()}>
+        <PillsInput pointer onClick={() => store.toggleDropdown()}>
           <Pill.Group>
             {values.length > 0 ? (
               values
@@ -55,7 +55,8 @@ export function MaxSelectedItems() {
             <Combobox.EventsTarget>
               <PillsInput.Field
                 type="hidden"
-                onBlur={() => combobox.closeDropdown()}
+                aria-label="Pick one or more values"
+                onBlur={() => store.closeDropdown()}
                 onKeyDown={(event) => {
                   if (event.key === 'Backspace' && value.length > 0) {
                     event.preventDefault();
@@ -70,9 +71,9 @@ export function MaxSelectedItems() {
 
       <Combobox.Dropdown>
         <Combobox.Header>
-          You can select up to 2 items, currently selected: {value.length}
+          You can select up to {ITEMS_LIMIT} items, currently selected: {value.length}
         </Combobox.Header>
-        <Combobox.Options>{options}</Combobox.Options>
+        <Combobox.Options aria-multiselectable>{options}</Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>
   );

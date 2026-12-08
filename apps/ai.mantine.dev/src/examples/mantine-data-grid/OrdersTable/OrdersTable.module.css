@@ -1,0 +1,54 @@
+.page {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 24px 24px 120px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(150px, 1fr) minmax(220px, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.cardRow {
+  min-width: 0;
+}
+
+.cardRow > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.selectionBar {
+  position: fixed;
+  z-index: 100;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(820px, calc(100% - 32px));
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  box-shadow: var(--mantine-shadow-md);
+  border-radius: var(--mantine-radius-md);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 16px 16px 140px;
+  }
+
+  .filters {
+    grid-template-columns: 1fr;
+  }
+
+  .selectionBar {
+    bottom: 8px;
+  }
+}

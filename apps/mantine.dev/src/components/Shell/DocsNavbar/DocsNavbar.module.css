@@ -4,7 +4,7 @@
   top: var(--docs-header-height);
   height: calc(100vh - var(--docs-header-height));
   flex: 0 0 var(--docs-navbar-width);
-  border-inline-end: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
+  border-inline-end: 1px solid var(--mantine-color-border);
   background-color: var(--mantine-color-body);
 
   @mixin smaller-than $docs-mdx-breakpoint {
@@ -36,17 +36,16 @@
   border-radius: var(--mantine-radius-md);
   padding: 6px 12px;
 
-  @mixin hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
-    color: var(--mantine-color-bright);
+  &:not([data-active]) {
+    @mixin hover {
+      background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+      color: var(--mantine-color-bright);
+    }
   }
 
   &[data-active] {
-    color: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-2));
-    background-color: light-dark(
-      var(--mantine-color-blue-0),
-      alpha(var(--mantine-color-blue-6), 0.17)
-    );
+    color: var(--mantine-primary-color-light-color);
+    background-color: var(--mantine-primary-color-light);
   }
 
   @mixin smaller-than $docs-mdx-breakpoint {

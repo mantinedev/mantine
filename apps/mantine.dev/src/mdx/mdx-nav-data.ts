@@ -5,7 +5,11 @@ import { MDX_DATA } from './mdx-data';
 function sortCategoriesPages(categories: MdxPagesCategory[]) {
   return categories.map((category) => ({
     ...category,
-    pages: category.pages.sort((a, b) => a.title.localeCompare(b.title)),
+    pages: category.pages.sort(
+      (a, b) =>
+        Number(b.title === 'Getting started') - Number(a.title === 'Getting started') ||
+        a.title.localeCompare(b.title)
+    ),
   }));
 }
 
@@ -43,6 +47,7 @@ const GETTING_STARTED_PAGES_GROUP: MdxPagesCategory[] = [
   {
     category: 'Changelog',
     pages: [
+      MDX_DATA.Changelog1000,
       MDX_DATA.Changelog990,
       MDX_DATA.Changelog980,
       MDX_DATA.Changelog970,
@@ -85,6 +90,7 @@ const GETTING_STARTED_PAGES_GROUP: MdxPagesCategory[] = [
       MDX_DATA.SixToSeven,
       MDX_DATA.SevenToEight,
       MDX_DATA.EightToNine,
+      MDX_DATA.NineToTen,
       MDX_DATA.Tiptap3Migration,
     ],
   },
@@ -136,6 +142,7 @@ const THEMING_PAGES_GROUP: MdxPagesCategory[] = [
       MDX_DATA.Polymorphic,
       MDX_DATA.CustomComponents,
       MDX_DATA.ControlledVsUncontrolled,
+      MDX_DATA.Controllers,
     ],
   },
 ];
@@ -180,6 +187,8 @@ const HOOKS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.useOrientation,
       MDX_DATA.useFileDialog,
       MDX_DATA.useLongPress,
+      MDX_DATA.useHoldRepeat,
+      MDX_DATA.useHoldRepeatHandlers,
       MDX_DATA.useDrag,
       MDX_DATA.useSplitter,
       MDX_DATA.useMask,
@@ -207,6 +216,7 @@ const HOOKS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.useSetState,
       MDX_DATA.useToggle,
       MDX_DATA.useUncontrolled,
+      MDX_DATA.useFormField,
       MDX_DATA.useValidatedState,
       MDX_DATA.usePagination,
       MDX_DATA.useStateHistory,
@@ -219,6 +229,7 @@ const HOOKS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: 'Utilities',
     pages: [
+      MDX_DATA.useBroadcastChannel,
       MDX_DATA.useBrowserLanguage,
       MDX_DATA.useClipboard,
       MDX_DATA.useCountdown,
@@ -245,6 +256,8 @@ const HOOKS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
     category: 'Lifecycle',
     pages: [
       MDX_DATA.useDidUpdate,
+      MDX_DATA.useDebouncedEffect,
+      MDX_DATA.useThrottledEffect,
       MDX_DATA.useForceUpdate,
       MDX_DATA.useIsomorphicEffect,
       MDX_DATA.useLogger,
@@ -255,7 +268,7 @@ const HOOKS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   },
 ]);
 
-const COMPONENTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
+const CORE_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: '',
     pages: [MDX_DATA.CorePackage],
@@ -297,6 +310,7 @@ const COMPONENTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.Chip,
       MDX_DATA.Rating,
       MDX_DATA.Textarea,
+      MDX_DATA.Editable,
       MDX_DATA.JsonInput,
       MDX_DATA.PasswordInput,
       MDX_DATA.FileInput,
@@ -396,12 +410,15 @@ const COMPONENTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
       MDX_DATA.Indicator,
       MDX_DATA.Card,
       MDX_DATA.Image,
+      MDX_DATA.ImageCropper,
       MDX_DATA.CompareSlider,
       MDX_DATA.ThemeIcon,
       MDX_DATA.Timeline,
+      MDX_DATA.Timer,
       MDX_DATA.QRCode,
       MDX_DATA.Spoiler,
       MDX_DATA.NumberFormatter,
+      MDX_DATA.FileSize,
       MDX_DATA.RollingNumber,
       MDX_DATA.Stat,
       MDX_DATA.OverflowList,
@@ -442,11 +459,7 @@ const COMPONENTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   },
 ]);
 
-const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = [
-  {
-    category: '',
-    pages: [MDX_DATA.ExtensionsPackage],
-  },
+const DATES_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: 'Dates',
     pages: [
@@ -473,7 +486,36 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = [
       MDX_DATA.Calendar,
     ],
   },
+]);
 
+const DATA_GRID_PAGES_GROUP: MdxPagesCategory[] = [
+  {
+    category: 'Data Grid',
+    pages: [
+      MDX_DATA.DataGrid,
+      MDX_DATA.DataGridSorting,
+      MDX_DATA.DataGridFiltering,
+      MDX_DATA.DataGridPagination,
+      MDX_DATA.DataGridColumnFeatures,
+      MDX_DATA.DataGridColumnSizing,
+      MDX_DATA.DataGridColumnVisibility,
+      MDX_DATA.DataGridRowSelection,
+      MDX_DATA.DataGridRowFeatures,
+      MDX_DATA.DataGridPinning,
+      MDX_DATA.DataGridEditing,
+      MDX_DATA.DataGridGrouping,
+      MDX_DATA.DataGridTreeData,
+      MDX_DATA.DataGridStates,
+      MDX_DATA.DataGridCustomization,
+      MDX_DATA.DataGridVirtualization,
+      MDX_DATA.DataGridPerformance,
+      MDX_DATA.DataGridAccessibility,
+      MDX_DATA.DataGridServerSide,
+    ],
+  },
+];
+
+const CHARTS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: 'Charts',
     pages: [
@@ -502,7 +544,9 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = [
       MDX_DATA.MatrixChart,
     ],
   },
+]);
 
+const SCHEDULE_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
   {
     category: 'Schedule',
     pages: [
@@ -522,7 +566,13 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = [
       MDX_DATA.ScheduleEventsData,
     ],
   },
+]);
 
+const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = sortCategoriesPages([
+  {
+    category: '',
+    pages: [MDX_DATA.ExtensionsPackage],
+  },
   {
     category: 'Code highlight',
     pages: [
@@ -556,7 +606,7 @@ const EXTENSIONS_PAGES_GROUP: MdxPagesCategory[] = [
       MDX_DATA.TipTap,
     ],
   },
-];
+]);
 
 const FORM_PAGES_GROUP: MdxPagesCategory[] = [
   {
@@ -564,24 +614,40 @@ const FORM_PAGES_GROUP: MdxPagesCategory[] = [
     pages: [MDX_DATA.FormPackage],
   },
   {
-    category: 'Form',
+    category: 'Usage',
     pages: [
       MDX_DATA.useForm,
-      MDX_DATA.useField,
       MDX_DATA.formUncontrolled,
-      MDX_DATA.formValues,
       MDX_DATA.formGetInputProps,
-      MDX_DATA.formErrors,
+      MDX_DATA.formValues,
+      MDX_DATA.formWatch,
+      MDX_DATA.formSubmission,
+      MDX_DATA.formNested,
+      MDX_DATA.formStatus,
+    ],
+  },
+  {
+    category: 'Validation',
+    pages: [
       MDX_DATA.formValidation,
       MDX_DATA.formSchemaValidation,
       MDX_DATA.formValidators,
-      MDX_DATA.formNested,
-      MDX_DATA.formStatus,
-      MDX_DATA.createFormContext,
-      MDX_DATA.formActions,
-      MDX_DATA.formRecipes,
-      MDX_DATA.formAllInputs,
+      MDX_DATA.formErrors,
     ],
+  },
+  {
+    category: 'Advanced',
+    pages: [
+      MDX_DATA.createFormContext,
+      MDX_DATA.formReusableFields,
+      MDX_DATA.formActions,
+      MDX_DATA.formTypescript,
+      MDX_DATA.useField,
+    ],
+  },
+  {
+    category: 'Examples',
+    pages: [MDX_DATA.formExamples, MDX_DATA.formAllInputs],
   },
 ];
 
@@ -589,9 +655,13 @@ export const MDX_NAV_DATA = {
   gettingStarted: GETTING_STARTED_PAGES_GROUP,
   theming: THEMING_PAGES_GROUP,
   hooks: HOOKS_PAGES_GROUP,
-  components: COMPONENTS_PAGES_GROUP,
-  extensions: EXTENSIONS_PAGES_GROUP,
   form: FORM_PAGES_GROUP,
+  core: CORE_PAGES_GROUP,
+  dates: DATES_PAGES_GROUP,
+  dataGrid: DATA_GRID_PAGES_GROUP,
+  charts: CHARTS_PAGES_GROUP,
+  schedule: SCHEDULE_PAGES_GROUP,
+  extensions: EXTENSIONS_PAGES_GROUP,
 };
 
 export type MdxNavCategory = keyof typeof MDX_NAV_DATA;
@@ -620,16 +690,18 @@ export const MDX_NAV_DATA_PAGES = Object.values(MDX_NAV_DATA).reduce<Frontmatter
 
 export const MDX_NAV_SEARCH_PAGES: Frontmatter[] = [
   ...MDX_NAV_DATA_PAGES,
-  ...Object.keys(MDX_META_DATA).map((key) => MDX_META_DATA[key]),
+  ...Object.values(MDX_META_DATA),
   {
     title: 'Combobox examples',
-    slug: '/combobox/?e=BasicSelect',
+    slug: '/combobox/BasicSelect',
     search: '50+ examples of Combobox usage',
+    package: '@mantine/core',
   },
   {
     title: 'AppShell examples',
-    slug: '/app-shell/?e=BasicAppShell',
+    slug: '/app-shell/BasicAppShell',
     search: '10+ examples of AppShell usage',
+    package: '@mantine/core',
   },
 ].reduce<Frontmatter[]>((acc, item) => {
   if (!acc.some((accItem) => accItem.slug === item.slug)) {

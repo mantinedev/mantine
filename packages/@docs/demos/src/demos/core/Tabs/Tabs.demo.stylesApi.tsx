@@ -4,6 +4,7 @@ import { MantineDemo } from '@mantinex/demo';
 import { TabsStylesApi } from '@docs/styles-api';
 
 const code = `
+import { ChatCircleIcon, GearSixIcon, ImageIcon } from '@phosphor-icons/react';
 import { Tabs } from '@mantine/core';
 
 function Demo() {

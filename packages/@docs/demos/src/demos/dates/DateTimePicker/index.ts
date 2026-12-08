@@ -1,6 +1,7 @@
 export { usage } from './DateTimePicker.demo.usage';
 export { withSeconds } from './DateTimePicker.demo.withSeconds';
-export { modal } from './DateTimePicker.demo.modal';
+export { dropdownType } from './DateTimePicker.demo.dropdownType';
+export { applyOnSubmit } from './DateTimePicker.demo.applyOnSubmit';
 export { configurator } from './DateTimePicker.demo.configurator';
 export { clearable } from './DateTimePicker.demo.clearable';
 export { clearSectionMode } from './DateTimePicker.demo.clearSectionMode';
@@ -11,3 +12,4 @@ export { timePickerProps } from './DateTimePicker.demo.timePickerProps';
 export { presets } from './DateTimePicker.demo.presets';
 export { range } from './DateTimePicker.demo.range';
 export { nativeLevelSelect } from './DateTimePicker.demo.nativeLevelSelect';
+export { controller } from './DateTimePicker.demo.controller';

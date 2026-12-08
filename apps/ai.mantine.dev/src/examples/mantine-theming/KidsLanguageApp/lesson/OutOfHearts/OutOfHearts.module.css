@@ -1,0 +1,42 @@
+.root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 420px;
+}
+
+.mascot {
+  position: relative;
+}
+
+.heart {
+  position: absolute;
+  right: -8px;
+  bottom: 0;
+  color: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+}
+
+.title {
+  margin-top: var(--mantine-spacing-lg);
+  color: var(--mantine-color-bright);
+}
+
+.message {
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-lg);
+}
+
+.actions {
+  width: 100%;
+  margin-top: var(--mantine-spacing-xl);
+}

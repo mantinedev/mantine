@@ -8,7 +8,7 @@ export const MDX_EMOJI_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/emoji/getting-started',
     docs: 'emoji/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Emoji',
   },
 
   EmojiPicker: {

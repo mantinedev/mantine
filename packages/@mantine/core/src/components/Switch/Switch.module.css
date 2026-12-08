@@ -36,7 +36,6 @@
   --switch-track-label-padding: var(--switch-track-label-padding-sm);
   --switch-radius: 1000px;
   --switch-color: var(--mantine-primary-color-filled);
-  --switch-disabled-color: var(--mantine-color-disabled);
 
   position: relative;
 }
@@ -64,9 +63,12 @@
   height: var(--switch-height);
   min-width: var(--switch-width);
   margin: 0;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
   appearance: none;
   display: flex;
   align-items: center;
@@ -83,30 +85,26 @@
   }
 
   .input:focus-visible + & {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: 2px;
   }
 
   .input:checked + & {
     --switch-bg: var(--switch-color);
-    --switch-text-color: var(--mantine-color-white);
+    --switch-text-color: var(--switch-contrast-color, var(--mantine-primary-color-contrast));
   }
 
   .input:disabled + &,
   .input[data-disabled] + & {
-    --switch-bg: var(--switch-disabled-color);
     --switch-cursor: not-allowed;
   }
 
-  @mixin light {
-    --switch-bg: var(--mantine-color-gray-3);
-    --switch-text-color: var(--mantine-color-gray-6);
+  &:where([data-error]) {
+    box-shadow: inset 0 0 0 1px var(--mantine-color-error);
   }
 
-  @mixin dark {
-    --switch-bg: var(--mantine-color-dark-5);
-    --switch-text-color: var(--mantine-color-dark-1);
-  }
+  --switch-text-color: var(--mantine-color-dimmed);
+  --switch-bg: var(--mantine-color-track);
 
   &[data-label-position='left'] {
     --switch-order: 2;
@@ -114,15 +112,23 @@
 }
 
 .thumb {
+  --switch-thumb-width: var(--switch-thumb-size);
+
   position: absolute;
   z-index: 1;
   border-radius: var(--switch-radius);
   display: flex;
+  color: var(--switch-bg);
   background-color: var(--switch-thumb-bg, var(--mantine-color-white));
   height: var(--switch-thumb-size);
-  width: var(--switch-thumb-size);
+  width: var(--switch-thumb-width);
   inset-inline-start: var(--switch-thumb-start, var(--switch-track-label-padding));
-  transition: inset-inline-start 150ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition:
+      inset-inline-start 150ms ease,
+      width 150ms ease;
+  }
 
   &:where([data-with-thumb-indicator])::before {
     content: '';
@@ -141,20 +147,14 @@
   }
 
   .input:checked + * > & {
-    --switch-thumb-start: calc(100% - var(--switch-thumb-size) - var(--switch-track-label-padding));
+    --switch-thumb-bg: var(--switch-contrast-color, var(--mantine-primary-color-contrast));
+    --switch-thumb-start: calc(
+      100% - var(--switch-thumb-width) - var(--switch-track-label-padding)
+    );
   }
 
-  .input:disabled + * > &,
-  .input[data-disabled] + * > & {
-    --switch-thumb-bg: var(--switch-thumb-bg-disabled);
-  }
-
-  @mixin light {
-    --switch-thumb-bg-disabled: var(--mantine-color-gray-0);
-  }
-
-  @mixin dark {
-    --switch-thumb-bg-disabled: var(--mantine-color-dark-3);
+  .input:active:not(:disabled) + * > & {
+    --switch-thumb-width: calc(var(--switch-thumb-size) * 1.25);
   }
 }
 
@@ -165,7 +165,10 @@
   min-width: calc(var(--switch-width) - var(--switch-thumb-size));
   padding-inline: var(--switch-track-label-padding);
   margin-inline-start: calc(var(--switch-thumb-size) + var(--switch-track-label-padding));
-  transition: margin 150ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition: margin 150ms ease;
+  }
 
   .input:checked + * > & {
     margin-inline-end: calc(var(--switch-thumb-size) + var(--switch-track-label-padding));

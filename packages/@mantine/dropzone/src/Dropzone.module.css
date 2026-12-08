@@ -10,30 +10,17 @@
     background-color 100ms ease,
     border-color 100ms ease;
 
-  &:where([data-loading]),
+  &:where([data-loading], [data-uploading]),
   &:where(:not([data-activate-on-click])) {
     cursor: default;
   }
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border-color: var(--mantine-color-gray-4);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-    border-color: var(--mantine-color-dark-4);
-  }
+  background-color: var(--mantine-color-surface-input);
+  border-color: var(--mantine-color-border-input);
 
   @mixin hover {
-    &:where([data-activate-on-click]:not([data-loading])) {
-      @mixin where-light {
-        background-color: var(--mantine-color-gray-0);
-      }
-
-      @mixin where-dark {
-        background-color: var(--mantine-color-dark-5);
-      }
+    &:where([data-activate-on-click]:not([data-loading], [data-uploading])) {
+      background-color: var(--mantine-color-default-hover);
     }
   }
 
@@ -48,6 +35,24 @@
     border-color: var(--dropzone-reject-bg);
     color: var(--dropzone-reject-color);
   }
+
+  &:where([data-uploading]) {
+    border-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.progressWrapper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: calc(var(--dropzone-radius) - 1px);
+}
+
+.progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
 }
 
 .inner {

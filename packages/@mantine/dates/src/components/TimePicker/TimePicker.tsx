@@ -18,11 +18,13 @@ import {
   PopoverProps,
   ScrollAreaProps,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
 import { useId, useMergedRef } from '@mantine/hooks';
+import { getDatesPopoverMiddlewares } from '../PickerInputBase/get-dates-popover-middlewares/get-dates-popover-middlewares';
 import { SpinInput } from '../SpinInput';
 import { AmPmInput } from './AmPmInput/AmPmInput';
 import { AmPmControlsList } from './TimeControlsList/AmPmControlsList';
@@ -30,23 +32,32 @@ import { TimeControlsList } from './TimeControlsList/TimeControlsList';
 import { TimePickerProvider } from './TimePicker.context';
 import {
   TimePickerAmPmLabels,
+  TimePickerField,
   TimePickerFormat,
   TimePickerPasteSplit,
   TimePickerPresets,
   TimePickerType,
 } from './TimePicker.types';
 import { TimePresets } from './TimePresets/TimePresets';
-import { useTimePicker } from './use-time-picker';
+import {
+  TimePickerController,
+  TimePickerControllerOptions,
+  useTimePicker,
+} from './use-time-picker';
 import { clampTime } from './utils/clamp-time/clamp-time';
+import { getHoursOfPeriod, to24Hours } from './utils/convert-hours/convert-hours';
 import { getParsedTime } from './utils/get-parsed-time/get-parsed-time';
-import { getTimeString } from './utils/get-time-string/get-time-string';
-import { padTime } from './utils/pad-time/pad-time';
-import classes from './TimePicker.module.css';
+import { isTimeOutOfRange } from './utils/is-time-out-of-range/is-time-out-of-range';
+import timeFieldsClasses from './TimeFields.module.css';
+import moduleClasses from './TimePicker.module.css';
+
+const classes = { ...timeFieldsClasses, ...moduleClasses };
 
 export type TimePickerStylesNames =
   | 'fieldsRoot'
   | 'fieldsGroup'
   | 'field'
+  | 'fieldSizer'
   | 'controlsList'
   | 'controlsListGroup'
   | 'control'
@@ -68,22 +79,22 @@ export interface TimePickerProps
     __BaseInputProps,
     StylesApiProps<TimePickerFactory>,
     ElementProps<'div', 'onChange' | 'defaultValue'> {
-  /** TimePicker type, `'time'` for regular time input, `'duration'` for duration input that allows values greater than 24 hours @default 'time' */
+  /** TimePicker type, `'time'` for regular time input, `'duration'` for duration input that allows values greater than 24 hours @default 'time' @category state */
   type?: TimePickerType;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: string;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: string;
 
-  /** Called when the value changes */
+  /** Called when the value changes @category state */
   onChange?: (value: string) => void;
 
-  /** Determines whether the clear button should be displayed @default false */
+  /** Determines whether the clear button should be displayed @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
   /** `name` prop passed down to the hidden input */
@@ -92,52 +103,52 @@ export interface TimePickerProps
   /** `form` prop passed down to the hidden input */
   form?: string;
 
-  /** Min possible time value in `hh:mm:ss` format */
+  /** Min possible time value in `hh:mm` or `hh:mm:ss` format @category behavior */
   min?: string;
 
-  /** Max possible time value in `hh:mm:ss` format */
+  /** Max possible time value in `hh:mm` or `hh:mm:ss` format @category behavior */
   max?: string;
 
-  /** Time format, `'24h'` by default */
+  /** Time format, `'24h'` by default @category appearance */
   format?: TimePickerFormat;
 
-  /** Number by which hours are incremented/decremented @default 1 */
+  /** Number by which hours are incremented/decremented @default 1 @category behavior */
   hoursStep?: number;
 
-  /** Number by which minutes are incremented/decremented @default 1 */
+  /** Number by which minutes are incremented/decremented @default 1 @category behavior */
   minutesStep?: number;
 
-  /** Number by which seconds are incremented/decremented @default 1 */
+  /** Number by which seconds are incremented/decremented @default 1 @category behavior */
   secondsStep?: number;
 
-  /** Determines whether the seconds input should be displayed @default false */
+  /** Determines whether the seconds input should be displayed @default false @category appearance */
   withSeconds?: boolean;
 
-  /** `aria-label` of hours input */
+  /** `aria-label` of hours input @category accessibility */
   hoursInputLabel?: string;
 
-  /** `aria-label` of minutes input */
+  /** `aria-label` of minutes input @category accessibility */
   minutesInputLabel?: string;
 
-  /** `aria-label` of seconds input */
+  /** `aria-label` of seconds input @category accessibility */
   secondsInputLabel?: string;
 
-  /** `aria-label` of am/pm input */
+  /** `aria-label` of am/pm input @category accessibility */
   amPmInputLabel?: string;
 
-  /** Labels used for am/pm values @default { am: 'AM', pm: 'PM' } */
+  /** Labels used for am/pm values @default { am: 'AM', pm: 'PM' } @category appearance */
   amPmLabels?: TimePickerAmPmLabels;
 
-  /** Determines whether the dropdown with time controls list should be visible when the input has focus @default false */
+  /** Determines whether the dropdown with time controls list should be visible when the input has focus @default false @category behavior */
   withDropdown?: boolean;
 
   /** Props passed down to `Popover` component */
   popoverProps?: PopoverProps;
 
-  /** Called once when one of the inputs is focused, not called when focused is shifted between hours, minutes, seconds and am/pm inputs */
+  /** Called once when one of the inputs is focused, not called when focused is shifted between hours, minutes, seconds and am/pm inputs @category behavior */
   onFocus?: (event: React.FocusEvent<HTMLInputElement>) => void;
 
-  /** Called once when the focus is no longer on any of the inputs */
+  /** Called once when the focus is no longer on any of the inputs @category behavior */
   onBlur?: (event: React.FocusEvent<HTMLDivElement>) => void;
 
   /** Props passed down to clear button */
@@ -155,16 +166,16 @@ export interface TimePickerProps
   /** Props passed down to am/pm select */
   amPmSelectProps?: React.ComponentProps<'select'> & DataAttributes;
 
-  /** If set, the value cannot be updated */
+  /** If set, the value cannot be updated @category behavior */
   readOnly?: boolean;
 
-  /** If set, the component becomes disabled */
+  /** If set, the component becomes disabled @category behavior */
   disabled?: boolean;
 
   /** Props passed down to the hidden input */
   hiddenInputProps?: React.ComponentProps<'input'> & DataAttributes;
 
-  /** A function to transform paste values, by default time in 24h format can be parsed on paste for example `23:34:22` */
+  /** A function to transform paste values, by default time in 24h format can be parsed on paste for example `23:34:22` @category behavior */
   pasteSplit?: TimePickerPasteSplit;
 
   /** A ref object to get node reference of the hours input */
@@ -179,32 +190,35 @@ export interface TimePickerProps
   /** A ref object to get node reference of the am/pm select */
   amPmRef?: React.Ref<HTMLSelectElement>;
 
-  /** Time presets to display in the dropdown */
+  /** Time presets to display in the dropdown @category appearance */
   presets?: TimePickerPresets;
 
-  /** If set, the dropdown is closed when a value is selected from the presets list @default false */
+  /** If set, the dropdown is closed when a value is selected from the presets list @default false @category behavior */
   closeDropdownOnPresetSelect?: boolean;
 
-  /** Maximum height of the content displayed in the dropdown in px @default 200 */
+  /** Maximum height of the content displayed in the dropdown in px @default 200 @category appearance */
   maxDropdownContentHeight?: number;
 
   /** Props passed down to all underlying `ScrollArea` components */
   scrollAreaProps?: ScrollAreaProps;
 
-  /** If set, the time controls list are reversed, @default false */
+  /** If set, the time controls list are reversed, @default false @category appearance */
   reverseTimeControlsList?: boolean;
 
-  /** Hours input placeholder, @default -- */
+  /** Hours input placeholder, @default -- @category appearance */
   hoursPlaceholder?: string;
 
-  /** Minutes input placeholder, @default -- */
+  /** Minutes input placeholder, @default -- @category appearance */
   minutesPlaceholder?: string;
 
-  /** Seconds input placeholder, @default -- */
+  /** Seconds input placeholder, @default -- @category appearance */
   secondsPlaceholder?: string;
 
-  /** Minimum number of digits displayed in the hours input, applicable only when `type="duration"` is set @default 2 */
+  /** Minimum number of digits displayed in the hours input, applicable only when `type="duration"` is set @default 2 @category appearance */
   minHoursDigits?: number;
+
+  /** Controller returned by the `useTimePicker` hook. When provided, the state is owned by the controller and `value`, `defaultValue`, `onChange`, `type`, `format`, `amPmLabels`, `withSeconds`, `min`, `max` and `pasteSplit` props are ignored @category state */
+  controller?: TimePickerController;
 }
 
 export type TimePickerFactory = Factory<{
@@ -256,15 +270,16 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     hoursStep,
     minutesStep,
     secondsStep,
-    withSeconds,
+    withSeconds: withSecondsProp,
     hoursInputLabel,
     minutesInputLabel,
     secondsInputLabel,
     amPmInputLabel,
-    amPmLabels,
+    amPmLabels: amPmLabelsProp,
     clearable,
     clearSectionMode,
     onMouseDown,
+    onKeyDown,
     onFocusCapture,
     onBlurCapture,
     min,
@@ -301,13 +316,9 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     minutesPlaceholder,
     secondsPlaceholder,
     minHoursDigits,
+    controller: controllerProp,
     ...others
   } = props;
-
-  const isDuration = type === 'duration';
-  const format = isDuration ? '24h' : _format!;
-  const resolvedHoursPlaceholder =
-    isDuration && hoursPlaceholder === '--' ? '-'.repeat(minHoursDigits!) : hoursPlaceholder;
 
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<TimePickerFactory>({
     classNames,
@@ -329,21 +340,23 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     varsResolver,
   });
 
-  const controller = useTimePicker({
+  const controller = useController(useTimePicker, controllerProp, {
     value,
     defaultValue,
     onChange,
-    format,
-    amPmLabels,
-    withSeconds,
+    type,
+    format: _format,
+    amPmLabels: amPmLabelsProp,
+    withSeconds: withSecondsProp,
     min,
     max,
-    clearable,
-    disabled,
-    readOnly,
     pasteSplit,
-    type: type!,
   });
+
+  const isDuration = controller.type === 'duration';
+  const isClearable = clearable && !readOnly && !disabled && controller.hasValue();
+  const resolvedHoursPlaceholder =
+    isDuration && hoursPlaceholder === '--' ? '-'.repeat(minHoursDigits!) : hoursPlaceholder;
 
   const _hoursRef = useMergedRef(controller.refs.hours, hoursRef);
   const _minutesRef = useMergedRef(controller.refs.minutes, minutesRef);
@@ -361,32 +374,62 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     }
   };
 
+  const closeDropdown = () => {
+    setDropdownOpened(false);
+    popoverProps?.onChange?.(false);
+  };
+
   const handlePresetSelect = (timeString: string) => {
-    controller.setTimeString(timeString);
+    controller.setValue(
+      controller.min || controller.max
+        ? clampTime(timeString, controller.min, controller.max, controller.withSeconds).timeString
+        : timeString
+    );
 
     if (closeDropdownOnPresetSelect) {
-      setDropdownOpened(false);
-      popoverProps?.onChange?.(false);
+      closeDropdown();
     }
   };
 
+  const canPaste = !readOnly && !disabled;
+  const getPasteHandler =
+    (handler: React.ClipboardEventHandler<any> | undefined) =>
+    (event: React.ClipboardEvent<any>) => {
+      handler?.(event);
+      if (canPaste) {
+        controller.onPaste(event);
+      }
+    };
+
+  const getHours24 = (hours: number) => {
+    if (controller.format === '24h') {
+      return [hours];
+    }
+
+    return controller.amPm === null
+      ? [to24Hours(hours, 'am'), to24Hours(hours, 'pm')]
+      : [to24Hours(hours, controller.amPm)];
+  };
+
+  const isOutOfRange = (
+    hours: number[],
+    minutes: number | null = null,
+    seconds: number | null = null
+  ) =>
+    hours.every((h) =>
+      isTimeOutOfRange({
+        hours: h,
+        minutes,
+        seconds,
+        min: controller.min,
+        max: controller.max,
+        withSeconds: controller.withSeconds,
+      })
+    );
+
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) {
-      const computedValue = controller.values;
-      const timeString = getTimeString({
-        ...computedValue,
-        format,
-        amPmLabels,
-        withSeconds: !!withSeconds,
-      });
-
-      if (timeString.valid && (min || max)) {
-        const clamped = clampTime(timeString.value, min, max, !!withSeconds);
-
-        if (clamped.timeString !== timeString.value) {
-          controller.setTimeString(clamped.timeString);
-        }
-      }
+      controller.clamp();
       hasFocusRef.current = false;
       onBlur?.(event);
     }
@@ -401,6 +444,11 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
         withRoles={false}
         disabled={disabled || readOnly || !withDropdown || isDuration}
         {...popoverProps}
+        onChange={(opened) => {
+          setDropdownOpened(opened);
+          popoverProps?.onChange?.(opened);
+        }}
+        middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
       >
         <Popover.Target>
           <InputBase
@@ -417,6 +465,16 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
             onMouseDown={(event) => {
               event.preventDefault();
               onMouseDown?.(event);
+            }}
+            onKeyDown={(event) => {
+              onKeyDown?.(event);
+              if (
+                event.key === 'Escape' &&
+                dropdownOpened &&
+                popoverProps?.closeOnEscape !== false
+              ) {
+                closeDropdown();
+              }
             }}
             onFocusCapture={(event) => {
               setDropdownOpened(true);
@@ -441,7 +499,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                 }}
               />
             }
-            __clearable={controller.isClearable}
+            __clearable={isClearable}
             __clearSectionMode={clearSectionMode}
             labelProps={{ htmlFor: hoursInputId, ...labelProps }}
             style={style}
@@ -459,39 +517,30 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   {...hoursInputProps}
                   {...getStyles('field', {
                     className: hoursInputProps?.className,
-                    style: isDuration
-                      ? {
-                          width: `calc(${Math.max(minHoursDigits!, padTime(controller.values.hours ?? 0).length)}ch + 0.3em)`,
-                          ...hoursInputProps?.style,
-                        }
-                      : hoursInputProps?.style,
+                    style: hoursInputProps?.style,
                   })}
-                  value={controller.values.hours}
+                  sizerProps={getStyles('fieldSizer')}
+                  sizerDigits={isDuration ? minHoursDigits : undefined}
+                  value={controller.hours}
                   separator=":"
                   onChange={controller.setHours}
                   onNextInput={() => controller.focus('minutes')}
-                  min={format === '12h' ? 1 : 0}
-                  max={isDuration ? DURATION_HOURS_MAX : format === '12h' ? 12 : 23}
-                  allowTemporaryZero={format === '12h'}
+                  min={controller.format === '12h' ? 1 : 0}
+                  max={isDuration ? DURATION_HOURS_MAX : controller.format === '12h' ? 12 : 23}
+                  allowTemporaryZero={controller.format === '12h'}
                   disableAutoAdvance={isDuration}
-                  focusable
                   step={hoursStep}
                   ref={_hoursRef}
                   aria-label={hoursInputLabel}
                   readOnly={readOnly}
                   disabled={disabled}
-                  onPaste={controller.onPaste}
+                  onPaste={getPasteHandler(hoursInputProps?.onPaste)}
                   onFocus={(event) => {
                     handleFocus(event);
                     hoursInputProps?.onFocus?.(event);
                   }}
                   onBlur={(event) => {
-                    const actualInputValue = event.currentTarget.value;
-                    const numericValue = actualInputValue ? parseInt(actualInputValue, 10) : null;
-
-                    if (format === '12h' && numericValue === 0) {
-                      controller.setHours(12);
-                    }
+                    controller.onHoursBlur();
                     hoursInputProps?.onBlur?.(event);
                   }}
                   placeholder={resolvedHoursPlaceholder}
@@ -503,23 +552,23 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                     className: minutesInputProps?.className,
                     style: minutesInputProps?.style,
                   })}
-                  value={controller.values.minutes}
+                  sizerProps={getStyles('fieldSizer')}
+                  value={controller.minutes}
                   separator=":"
                   onChange={controller.setMinutes}
                   min={0}
                   max={59}
-                  focusable
                   step={minutesStep}
                   ref={_minutesRef}
                   onPreviousInput={() => controller.focus('hours')}
                   onNextInput={() =>
-                    withSeconds ? controller.focus('seconds') : controller.focus('amPm')
+                    controller.withSeconds ? controller.focus('seconds') : controller.focus('amPm')
                   }
                   aria-label={minutesInputLabel}
                   tabIndex={-1}
                   readOnly={readOnly}
                   disabled={disabled}
-                  onPaste={controller.onPaste}
+                  onPaste={getPasteHandler(minutesInputProps?.onPaste)}
                   onFocus={(event) => {
                     handleFocus(event);
                     minutesInputProps?.onFocus?.(event);
@@ -527,7 +576,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   placeholder={minutesPlaceholder}
                 />
 
-                {withSeconds && (
+                {controller.withSeconds && (
                   <>
                     <span>:</span>
                     <SpinInput
@@ -536,11 +585,11 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                         className: secondsInputProps?.className,
                         style: secondsInputProps?.style,
                       })}
-                      value={controller.values.seconds}
+                      sizerProps={getStyles('fieldSizer')}
+                      value={controller.seconds}
                       onChange={controller.setSeconds}
                       min={0}
                       max={59}
-                      focusable
                       step={secondsStep}
                       ref={_secondsRef}
                       onPreviousInput={() => controller.focus('minutes')}
@@ -549,7 +598,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                       tabIndex={-1}
                       readOnly={readOnly}
                       disabled={disabled}
-                      onPaste={controller.onPaste}
+                      onPaste={getPasteHandler(secondsInputProps?.onPaste)}
                       onFocus={(event) => {
                         handleFocus(event);
                         secondsInputProps?.onFocus?.(event);
@@ -559,22 +608,24 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   </>
                 )}
 
-                {format === '12h' && !isDuration && (
+                {controller.format === '12h' && !isDuration && (
                   <AmPmInput
                     {...amPmSelectProps}
                     inputType={withDropdown ? 'input' : 'select'}
-                    labels={amPmLabels}
-                    value={controller.values.amPm}
+                    labels={controller.amPmLabels}
+                    value={controller.amPm}
                     onChange={controller.setAmPm}
                     ref={_amPmRef}
                     aria-label={amPmInputLabel}
                     onPreviousInput={() =>
-                      withSeconds ? controller.focus('seconds') : controller.focus('minutes')
+                      controller.withSeconds
+                        ? controller.focus('seconds')
+                        : controller.focus('minutes')
                     }
                     readOnly={readOnly}
                     disabled={disabled}
                     tabIndex={-1}
-                    onPaste={controller.onPaste}
+                    onPaste={getPasteHandler(amPmSelectProps?.onPaste)}
                     onFocus={(event) => {
                       handleFocus(event);
                       amPmSelectProps?.onFocus?.(event);
@@ -588,7 +639,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
               type="hidden"
               name={name}
               form={form}
-              value={controller.hiddenInputValue}
+              value={controller.value}
               {...hiddenInputProps}
             />
           </InputBase>
@@ -597,52 +648,78 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
           {...getStyles('dropdown')}
           onMouseDown={(event) => event.preventDefault()}
         >
-          {presets ? (
-            <TimePresets
-              value={controller.hiddenInputValue}
-              onChange={handlePresetSelect}
-              format={format}
-              presets={presets}
-              amPmLabels={amPmLabels}
-              withSeconds={withSeconds || false}
-            />
-          ) : (
-            <div {...getStyles('controlsListGroup')}>
-              <TimeControlsList
-                min={format === '12h' ? 1 : 0}
-                max={format === '12h' ? 12 : 23}
-                step={hoursStep}
-                value={controller.values.hours}
-                onSelect={controller.setHours}
-                reversed={reverseTimeControlsList}
+          <div className={unstyled ? undefined : classes.dropdownContent}>
+            {presets ? (
+              <TimePresets
+                value={controller.value}
+                onChange={handlePresetSelect}
+                format={controller.format}
+                presets={presets}
+                amPmLabels={controller.amPmLabels}
+                withSeconds={controller.withSeconds || false}
+                min={controller.min}
+                max={controller.max}
               />
-              <TimeControlsList
-                min={0}
-                max={59}
-                step={minutesStep}
-                value={controller.values.minutes}
-                onSelect={controller.setMinutes}
-                reversed={reverseTimeControlsList}
-              />
-              {withSeconds && (
+            ) : (
+              <div {...getStyles('controlsListGroup')}>
+                <TimeControlsList
+                  min={controller.format === '12h' ? 1 : 0}
+                  max={controller.format === '12h' ? 12 : 23}
+                  step={hoursStep}
+                  value={controller.hours}
+                  onSelect={(hours) => {
+                    controller.setHours(hours);
+                    controller.focus('hours');
+                  }}
+                  isDisabled={(hours) => isOutOfRange(getHours24(hours))}
+                  reversed={reverseTimeControlsList}
+                />
                 <TimeControlsList
                   min={0}
                   max={59}
-                  step={secondsStep}
-                  value={controller.values.seconds}
-                  onSelect={controller.setSeconds}
+                  step={minutesStep}
+                  value={controller.minutes}
+                  onSelect={(minutes) => {
+                    controller.setMinutes(minutes);
+                    controller.focus('minutes');
+                  }}
+                  isDisabled={(minutes) =>
+                    controller.hours !== null && isOutOfRange(getHours24(controller.hours), minutes)
+                  }
                   reversed={reverseTimeControlsList}
                 />
-              )}
-              {format === '12h' && (
-                <AmPmControlsList
-                  labels={amPmLabels}
-                  value={controller.values.amPm}
-                  onSelect={controller.setAmPm}
-                />
-              )}
-            </div>
-          )}
+                {controller.withSeconds && (
+                  <TimeControlsList
+                    min={0}
+                    max={59}
+                    step={secondsStep}
+                    value={controller.seconds}
+                    onSelect={(seconds) => {
+                      controller.setSeconds(seconds);
+                      controller.focus('seconds');
+                    }}
+                    isDisabled={(seconds) =>
+                      controller.hours !== null &&
+                      controller.minutes !== null &&
+                      isOutOfRange(getHours24(controller.hours), controller.minutes, seconds)
+                    }
+                    reversed={reverseTimeControlsList}
+                  />
+                )}
+                {controller.format === '12h' && (
+                  <AmPmControlsList
+                    labels={controller.amPmLabels}
+                    value={controller.amPm}
+                    onSelect={(amPm) => {
+                      controller.setAmPm(amPm);
+                      controller.focus('amPm');
+                    }}
+                    isDisabled={(amPm) => isOutOfRange(getHoursOfPeriod(amPm))}
+                  />
+                )}
+              </div>
+            )}
+          </div>
         </Popover.Dropdown>
       </Popover>
     </TimePickerProvider>
@@ -662,4 +739,7 @@ export namespace TimePicker {
   export type AmPmLabels = TimePickerAmPmLabels;
   export type PasteSplit = TimePickerPasteSplit;
   export type Presets = TimePickerPresets;
+  export type Field = TimePickerField;
+  export type Controller = TimePickerController;
+  export type ControllerOptions = TimePickerControllerOptions;
 }

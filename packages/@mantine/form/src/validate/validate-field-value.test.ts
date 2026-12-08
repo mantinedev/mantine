@@ -52,4 +52,42 @@ describe('@mantine/form/validate-field-value', () => {
       )
     ).toStrictEqual({ hasError: true, error: 'error-b' });
   });
+
+  it('does not pass a list item to a rule for the list', () => {
+    const names = jest.fn((items: string[]) => (items.includes('') ? 'Missing name' : null));
+    const username = jest.fn(async () => 'Taken');
+    const rules = { names, username };
+    const values = { names: [''], username: '' };
+    expect(validateFieldValue('names', rules, values)).toStrictEqual({
+      hasError: true,
+      error: 'Missing name',
+    });
+    expect(validateFieldValue('names.0', rules, values)).toStrictEqual({
+      hasError: false,
+      error: null,
+    });
+    expect(names).toHaveBeenCalledTimes(1);
+    expect(username).not.toHaveBeenCalled();
+  });
+
+  it('reports descendant errors for a row without checking other rows', async () => {
+    const name = jest.fn(async (value: string) => (value ? null : 'Required'));
+    const values = { rows: [{ name: 'First' }, { name: '' }] };
+    expect(await validateFieldValue('rows.1', { rows: { name } }, values)).toStrictEqual({
+      hasError: true,
+      error: 'Required',
+    });
+    expect(name).toHaveBeenCalledTimes(1);
+    expect(name).toHaveBeenCalledWith('', values, 'rows.1.name', expect.any(AbortSignal));
+  });
+
+  it.each([0, ''])('retains the error %p from sync and async rules', async (error) => {
+    const expected = { hasError: true, error };
+    const values = { name: '' };
+    expect(validateFieldValue('name', { name: () => error }, values)).toStrictEqual(expected);
+    expect(await validateFieldValue('name', { name: async () => error }, values)).toStrictEqual(
+      expected
+    );
+    expect(validateFieldValue('name', () => ({ name: error }), values)).toStrictEqual(expected);
+  });
 });

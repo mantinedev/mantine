@@ -1,0 +1,57 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridRowSelection);
+
+## Row selection
+
+Pass `withRowSelection` to `useDataGrid` to add row checkboxes and a select-all checkbox in the header.
+Use `getRowId` to give each row a stable id:
+
+<Demo data={DataGridDemos.rowSelection} />
+
+## Selection hit area
+
+Use `selectionHitArea` to extend the checkbox’s click target above, below and on its leading side. Set it to `0` to require a direct click:
+
+<Demo data={DataGridDemos.selectionHitArea} />
+
+## Controlled selection
+
+Pass `rowSelection` and `onRowSelectionChange` to `useDataGrid` to control selection state.
+Each key in the selection state is a selected row id:
+
+<Demo data={DataGridDemos.rowSelectionControlled} />
+
+## Single selection
+
+Set `enableMultiRowSelection: false` to allow selecting one row at a time. Rows show radio buttons instead of checkboxes:
+
+<Demo data={DataGridDemos.rowSelectionSingle} />
+
+## Conditional selection
+
+Pass a function to `enableRowSelection` to choose which rows can be selected. Other rows display a disabled checkbox:
+
+<Demo data={DataGridDemos.rowSelectionPerRow} />
+
+## Limit selected rows
+
+Disable unselected rows when the selection reaches five. Cap updates in `onRowSelectionChange` so range selection and select-all respect the same limit:
+
+<Demo data={DataGridDemos.rowSelectionLimit} />
+
+## Select on row click
+
+Set `selectOnRowClick` on `DataGrid` to select a row by clicking any of its cells.
+Hold Shift to select a range, or Ctrl (Cmd on macOS) to toggle a row without changing the others:
+
+<Demo data={DataGridDemos.rowSelectionOnClick} />
+
+## Bulk actions
+
+Add `DataGrid.SelectionBar` next to `DataGrid.Toolbar` to show bulk actions while rows are selected.
+Set `withCloseButton={false}` and add `DataGrid.ClearSelection` to show a text button instead of the close icon:
+
+<Demo data={DataGridDemos.rowSelectionBulkActions} />

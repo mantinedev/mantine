@@ -1,0 +1,40 @@
+.root {
+  padding-top: clamp(24px, 10vh, 96px);
+}
+
+.title {
+  color: var(--mantine-color-bright);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-xl);
+
+  @media (min-width: $mantine-breakpoint-xs) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card {
+  text-align: start;
+  transition:
+    box-shadow 150ms ease,
+    transform 150ms ease;
+
+  @mixin hover {
+    box-shadow: var(--mantine-shadow-md);
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.cardTitle {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

@@ -13,15 +13,14 @@ const groceries = [
 export function ButtonSearch() {
   const [search, setSearch] = useState('');
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
-  const combobox = useCombobox({
+  const store = useCombobox({
     onDropdownClose: () => {
-      combobox.resetSelectedOption();
-      combobox.focusTarget();
+      store.resetSelectedOption();
       setSearch('');
     },
 
     onDropdownOpen: () => {
-      combobox.focusSearchInput();
+      store.focusSearchInput();
     },
   });
 
@@ -34,26 +33,38 @@ export function ButtonSearch() {
     ));
 
   return (
-    <>
+    <div
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          store.closeDropdown();
+        }
+      }}
+    >
       <Combobox
-        store={combobox}
+        store={store}
         width={250}
         position="bottom-start"
         withArrow
         withinPortal={false}
         onOptionSubmit={(val) => {
           setSelectedItem(val);
-          combobox.closeDropdown();
+          store.closeDropdown();
+          store.focusTarget();
         }}
       >
         <Combobox.Target withAriaAttributes={false}>
-          <Button onClick={() => combobox.toggleDropdown()}>Pick item</Button>
+          <Button onClick={() => store.toggleDropdown()}>Pick item</Button>
         </Combobox.Target>
 
         <Combobox.Dropdown>
           <Combobox.Search
             value={search}
             onChange={(event) => setSearch(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                store.focusTarget();
+              }
+            }}
             placeholder="Search groceries"
           />
           <Combobox.Options>
@@ -63,7 +74,7 @@ export function ButtonSearch() {
       </Combobox>
 
       <Box mt="xs">
-        <Text span size="sm" c="dimmed">
+        <Text span size="sm">
           Selected item:{' '}
         </Text>
 
@@ -71,6 +82,6 @@ export function ButtonSearch() {
           {selectedItem || 'Nothing selected'}
         </Text>
       </Box>
-    </>
+    </div>
   );
 }

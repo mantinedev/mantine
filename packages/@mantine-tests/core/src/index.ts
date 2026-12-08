@@ -1,5 +1,7 @@
 import userEvent from '@testing-library/user-event';
 import { axe } from './axe';
+// Hooks tests
+import { itSupportsControllerMemoization } from './hooks/it-supports-controller-memoization';
 import { itConnectsLabelAndInput } from './inputs/it-connects-label-and-input';
 import { itHandlesSwitchCheckboxState } from './inputs/it-handles-switch-checkbox-state';
 import { itSupportsInputAsterisk } from './inputs/it-supports-input-asterisk';
@@ -79,6 +81,8 @@ export const tests = {
   itHandlesSwitchCheckboxState,
   itConnectsLabelAndInput,
 
+  itSupportsControllerMemoization,
+
   itSupportsSystemProps,
   itSupportsInputWrapperProps,
   itSupportsInputProps,
@@ -89,10 +93,12 @@ export const tests = {
 
 export { render, renderWithAct } from './render';
 export { wait } from './wait';
+export { mockMatchMedia } from './mock-match-media';
 export { patchConsoleError, patchConsoleWarn, autoPatchWarn } from './patch-console-error';
 export { createContextContainer } from './create-context-container';
 export { inputDefaultProps, inputStylesApiSelectors } from './inputs/inputs-test-props';
 export { externalInputFill } from './inputs/external-input-fill';
+export { focusedAutofill } from './inputs/focused-autofill';
 export * from './queries';
 export { screen } from '@testing-library/react';
 export { userEvent };

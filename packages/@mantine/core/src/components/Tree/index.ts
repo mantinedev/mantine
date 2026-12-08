@@ -1,4 +1,4 @@
-import type { CheckedNodeStatus } from './get-all-checked-nodes/get-all-checked-nodes';
+import type { CheckedNodeStatus } from './checked-state/checked-state';
 import type {
   RenderTreeNodePayload,
   TreeCssVariables,
@@ -7,7 +7,13 @@ import type {
   TreeProps,
   TreeStylesNames,
 } from './Tree';
-import type { UseTreeInput, UseTreeReturnType } from './use-tree';
+import type {
+  TreeExpandedState,
+  TreeScrollToOptions,
+  TreeStore,
+  UseTreeInput,
+  UseTreeReturnType,
+} from './use-tree';
 
 export { Tree } from './Tree';
 export { useTree, getTreeExpandedState } from './use-tree';
@@ -26,6 +32,9 @@ export type {
   RenderTreeNodePayload,
   UseTreeInput,
   UseTreeReturnType,
+  TreeStore,
+  TreeExpandedState,
+  TreeScrollToOptions,
   CheckedNodeStatus,
 };
 
@@ -37,3 +46,4 @@ export type {
 } from './flatten-tree-data/flatten-tree-data';
 export type { FlatTreeNodeProps } from './FlatTreeNode';
 export type { TreeAllowDrop, TreeDragHandleProps } from './use-tree-node-drag-drop';
+export type { TreeLabels, TreeDragDropAnnouncementPayload } from './tree-labels';

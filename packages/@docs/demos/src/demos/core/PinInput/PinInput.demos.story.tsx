@@ -8,6 +8,11 @@ export const Demo_configurator = {
   render: renderDemo(demos.configurator),
 };
 
+export const Demo_controller = {
+  name: '⭐ Demo: controller',
+  render: renderDemo(demos.controller),
+};
+
 export const Demo_stylesApi = {
   name: '⭐ Demo: stylesApi',
   render: renderDemo(demos.stylesApi),
@@ -21,4 +26,9 @@ export const Demo_regexp = {
 export const Demo_success = {
   name: '⭐ Demo: success',
   render: renderDemo(demos.success),
+};
+
+export const Demo_form = {
+  name: '⭐ Demo: form',
+  render: renderDemo(demos.form),
 };

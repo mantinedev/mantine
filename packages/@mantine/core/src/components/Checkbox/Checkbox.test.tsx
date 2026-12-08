@@ -29,27 +29,29 @@ describe('@mantine/core/Checkbox', () => {
     ],
   });
 
-  it('renders given label', () => {
-    render(<Checkbox label="test-label" />);
-    expect(screen.getByText('test-label')).toBeInTheDocument();
-  });
-
-  it('renders given description', () => {
-    render(<Checkbox description="test-description" />);
-    expect(screen.getByText('test-description')).toBeInTheDocument();
-  });
-
-  it('renders given error', () => {
-    render(<Checkbox error="test-error" />);
-    expect(screen.getByText('test-error')).toBeInTheDocument();
-  });
-
   it('sets data-checked attribute on the root element if checked prop is true', () => {
     const { container, rerender } = render(<Checkbox checked onChange={() => {}} />);
     expect(container.querySelector('.mantine-Checkbox-root')).toHaveAttribute('data-checked');
 
     rerender(<Checkbox checked={false} onChange={() => {}} />);
     expect(container.querySelector('.mantine-Checkbox-root')).not.toHaveAttribute('data-checked');
+  });
+
+  it('sets data-checked attribute on the root element for uncontrolled checkbox', async () => {
+    const { container } = render(<Checkbox label="test" defaultChecked />);
+    const root = container.querySelector('.mantine-Checkbox-root');
+    expect(root).toHaveAttribute('data-checked');
+    await userEvent.click(screen.getByRole('checkbox'));
+    expect(root).not.toHaveAttribute('data-checked');
+    await userEvent.click(screen.getByRole('checkbox'));
+    expect(root).toHaveAttribute('data-checked');
+  });
+
+  it('sets aria-invalid on the input when error is set', () => {
+    const { rerender } = render(<Checkbox label="test" error="Required" />);
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
+    rerender(<Checkbox label="test" />);
+    expect(screen.getByRole('checkbox')).not.toHaveAttribute('aria-invalid');
   });
 
   it('sets data-checked attribute on the root element if checkbox is checked within Checkbox.Group', () => {
@@ -125,6 +127,12 @@ describe('@mantine/core/Checkbox', () => {
       'data-label-position',
       'right'
     );
+  });
+
+  it('does not override outline variant icon color with auto contrast color', () => {
+    const { container } = render(<Checkbox variant="outline" checked onChange={() => {}} />);
+    const root = container.querySelector('.mantine-Checkbox-root') as HTMLElement;
+    expect(root.style.getPropertyValue('--checkbox-icon-color')).toBe('');
   });
 
   it('has aria-describedby attribute with id of description element', () => {
@@ -281,7 +289,6 @@ describe('@mantine/core/Checkbox', () => {
     const { container } = render(<Checkbox variant="light" color="grape.7" />);
     const root = container.querySelector('.mantine-Checkbox-root') as HTMLElement;
     const background = root.style.getPropertyValue('--checkbox-bg');
-    expect(background).not.toBe('grape');
     expect(background).toBe(DEFAULT_THEME.colors.grape[7]);
     expect(root.style.getPropertyValue('--checkbox-icon-color')).toBe(
       'var(--mantine-color-grape-light-color)'
@@ -294,5 +301,29 @@ describe('@mantine/core/Checkbox', () => {
     expect(root.style.getPropertyValue('--checkbox-icon-color')).toBe(
       'var(--mantine-color-red-filled)'
     );
+  });
+
+  it('uses size from Checkbox.Group for css variables', () => {
+    const { container } = render(
+      <Checkbox.Group size="md">
+        <Checkbox value="test" label="test" />
+      </Checkbox.Group>
+    );
+
+    expect(container.querySelector('.mantine-Checkbox-root')).toHaveStyle({
+      '--checkbox-size': 'var(--checkbox-size-md)',
+    });
+  });
+
+  it('passes size from Checkbox.Group to classNames callbacks', () => {
+    const { container } = render(
+      <Checkbox.Group size="xl">
+        <Checkbox value="test" label="test" classNames={(_, p) => ({ root: `size-${p.size}` })} />
+      </Checkbox.Group>
+    );
+
+    const root = container.querySelector('.mantine-Checkbox-root')!;
+    expect(root).toHaveClass('size-xl');
+    expect(root.className).not.toContain('size-undefined');
   });
 });

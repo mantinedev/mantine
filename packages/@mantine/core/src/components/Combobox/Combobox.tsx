@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   createVarsResolver,
   ExtendComponent,
@@ -8,10 +9,11 @@ import {
   MantineThemeComponent,
   rem,
   StylesApiProps,
+  useController,
   useProps,
   useStyles,
 } from '../../core';
-import { __PopoverProps, Popover } from '../Popover';
+import { __PopoverProps, Popover, PopoverScrollArea } from '../Popover';
 import { PopoverMiddlewares } from '../Popover/Popover.types';
 import { ComboboxProvider } from './Combobox.context';
 import { ComboboxChevron, ComboboxChevronProps } from './ComboboxChevron/ComboboxChevron';
@@ -80,7 +82,7 @@ export interface ComboboxProps extends __PopoverProps, StylesApiProps<ComboboxFa
   /** Determines whether selection should be reset when option is hovered @default false */
   resetSelectionOnOptionHover?: boolean;
 
-  /** Determines whether the `Combobox` value can be changed */
+  /** Determines whether the `Combobox` value can be changed @default false */
   readOnly?: boolean;
 
   /** If set to `'viewport'`, the dropdown grows to fill the available vertical space in the viewport. Disables the `flip` middleware. */
@@ -107,6 +109,7 @@ export type ComboboxFactory = Factory<{
     Group: typeof ComboboxGroup;
     ClearButton: typeof ComboboxClearButton;
     HiddenInput: typeof ComboboxHiddenInput;
+    ScrollArea: typeof PopoverScrollArea;
   };
 }>;
 
@@ -185,8 +188,8 @@ export const Combobox = (_props: ComboboxProps) => {
         }
       : middlewares;
 
-  const uncontrolledStore = useCombobox();
-  const store = controlledStore || uncontrolledStore;
+  const store = useController(useCombobox, controlledStore, {});
+  const [listId, setListId] = useState<string | null>(null);
 
   const getStyles = useStyles<ComboboxFactory>({
     name: __staticSelector || 'Combobox',
@@ -215,6 +218,8 @@ export const Combobox = (_props: ComboboxProps) => {
         resetSelectionOnOptionHover,
         readOnly,
         floatingHeight,
+        listId,
+        setListId,
       }}
     >
       <Popover
@@ -251,6 +256,7 @@ Combobox.DropdownTarget = ComboboxDropdownTarget;
 Combobox.Group = ComboboxGroup;
 Combobox.ClearButton = ComboboxClearButton;
 Combobox.HiddenInput = ComboboxHiddenInput;
+Combobox.ScrollArea = PopoverScrollArea;
 
 export namespace Combobox {
   export type Props = ComboboxProps;

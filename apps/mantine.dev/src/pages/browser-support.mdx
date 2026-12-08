@@ -5,47 +5,69 @@ export default Layout(MDX_DATA.BrowserSupport);
 
 # Browser support
 
-Mantine is tested on real devices in the following browsers before each minor and major release: Chrome, Safari, Firefox,
-Edge, Safari for iOS, Chrome for Android. Testing in other browsers is not performed.
+Mantine is tested on real devices before each minor and major release.
+Testing covers Chrome, Edge, Firefox, Safari, Safari for iOS and Chrome for Android.
 
 ## Supported browsers
 
-All Mantine components and hooks were tested to work in the following browsers:
+Mantine's baseline CSS and JavaScript features require the following browser versions:
 
-- Chromium browsers 108+ – Chrome, Edge, Chrome for Android, etc.
-- Firefox 101+
-- Safari 15.4+
+- Chromium browsers 111+ – Chrome, Edge, Chrome for Android, etc.
+- Firefox 121+
+- Safari and Safari for iOS 16.4+
 - IE (any version) is not supported
 
-Browser versions that support [:where selector](https://caniuse.com/mdn-css_selectors_where) and [@layer directive](https://caniuse.com/mdn-css_at-rules_layer)
-features that are required for Mantine styles (any versions below may have major issues with styles):
-
-- Chromium browsers 99+ – Chrome, Edge, Chrome for Android, etc.
-- Firefox 97+
-- Safari 15.4+
+These minimums are based on feature compatibility, not a test matrix of every historical browser version.
+Some features require newer browsers or are unavailable in certain browsers – see [feature-specific support](#feature-specific-support).
 
 ## CSS features that contribute to browser support
 
 Mantine components use the following CSS features:
 
-- [:where selector](https://caniuse.com/mdn-css_selectors_where) in all components
-- [@layer directive](https://caniuse.com/mdn-css_at-rules_layer) in all styles
-- [:has pseudo-class](https://caniuse.com/css-has) in several components for non-critical styles
+- [:where selector](https://caniuse.com/mdn-css_selectors_where) throughout component styles
+- [@layer directive](https://caniuse.com/mdn-css_at-rules_layer) in `styles.layer.css` files; regular `styles.css` files are unlayered
+- [:has pseudo-class](https://caniuse.com/css-has) for layout and styling, including Timeline layout and input section spacing
 - [flexbox gap](https://caniuse.com/flexbox-gap) in most components
 - [dvh units](https://caniuse.com/mdn-css_types_length_viewport_percentage_units_dynamic) in several components
-- [color-mix](https://caniuse.com/mdn-css_types_color_color-mix) function is not used in any components by default, but can be used on your side with [alpha](/styles/postcss-preset/#alpha-function) PostCSS function.
+- [oklch colors](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) in the default color palette
+- [color-mix function](https://caniuse.com/mdn-css_types_color_color-mix) in default theme colors and component styles
+- [lh units](https://developer.mozilla.org/en-US/docs/Web/CSS/length#lh) for Mentions sizing and the Editable empty preview
 - [aspect-ratio](https://caniuse.com/mdn-css_properties_aspect-ratio) CSS property is used in several components
-- [container queries](https://caniuse.com/css-container-queries) are used in all `@mantine/schedule` components and in several other components if the option is explicitly enabled via prop
+- [container queries](https://caniuse.com/css-container-queries) in Schedule, DataGrid and components with container-based responsive props
 
-All CSS features listed above are supported in all modern browsers (90% or more of global usage as of January 2024).
+CSS nesting and `light-dark()` in library styles are transformed at build time.
+They do not require native browser support when using Mantine's distributed stylesheets.
 
-If you need to support older browsers, you should:
+## JavaScript and browser APIs
 
-- check the component `Browser support` section before usage and decide whether this component will work for your case
-- install corresponding polyfills that are required for hook/component to work in older browsers
-- check that the component works in those browsers on your side (we do not test Mantine in browsers that are older than those that are listed above)
+Schedule uses [Array.prototype.toSorted()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/toSorted) without a fallback.
+It requires Chromium 110+, Firefox 115+ or Safari 16+.
+
+Highlight's `wholeWord` option uses [regular expression lookbehind](https://caniuse.com/js-regexp-lookbehind), which requires Safari 16.4+.
+
+Components also use browser APIs such as `ResizeObserver` and the `inert` attribute.
+These are supported by the baseline versions listed above.
+
+## Feature-specific support
+
+Some styling enhancements and browser APIs have additional requirements:
+
+- **BarsList column alignment:** shared column widths require Chromium 117+, Firefox 71+ or Safari 16+ for CSS subgrid. Earlier browsers size each row independently, so bars and headings may not align.
+- **ScrollArea scroll fades:** `scrollFade` requires Chromium 120+, Firefox 53+ or Safari 15.4+ for unprefixed CSS masking. Scrolling remains available without the fade.
+- **Editable input sizing:** content-based input sizing requires Chromium 123+, Firefox 152+ or Safari 26.2+ for `field-sizing`. Earlier browsers use native input sizing.
+- **Button and Chip text trimming:** `text-box-trim` requires Chromium 133+, Firefox 154+ or Safari 18.2+. Earlier browsers use ordinary text metrics.
+- **Text wrapping:** `textWrap` support depends on the value. For example, `pretty` requires Chromium 117+ or Safari 26+ and is not supported in Firefox.
+- **Clipboard images and blobs:** copying with `useClipboard` requires Chromium 76+, Firefox 127+ or Safari 13.1+. Check the hook's `supported` value; text copying has broader support.
+- **EyeDropper:** unavailable in Firefox and Safari. Check `useEyeDropper`'s `supported` value before using it; ColorInput hides the control when unsupported.
+
+Clipboard access also requires a secure context and is subject to browser permissions and user activation requirements.
+
+If you need older browser support, check the documentation for each component or hook and test your application in those browsers.
+JavaScript polyfills do not provide support for missing CSS features.
 
 ## Polyfills
 
-Mantine does not include any polyfills by default, you should install them manually if you need to support older browsers.
-Usually, polyfills are automatically added to the project by your framework bundler (webpack, vite, etc.) based on the browserslist configuration.
+Mantine does not include polyfills. Configure any required JavaScript or browser API polyfills in your application.
+
+Webpack and Vite do not automatically add runtime polyfills based on Browserslist configuration alone.
+Transpiling JavaScript syntax does not polyfill APIs such as `Array.prototype.toSorted()`.

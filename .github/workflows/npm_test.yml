@@ -27,11 +27,15 @@ jobs:
         run: yarn
       - name: Generate files for docs
         run: npm run setup
+      - name: Validate props categories
+        run: npm run test:props-categories
       - name: Build public packages
         run: npm run build all
       - name: Validate esm entry points
         run: npm run test:esm-entrypoints
       - name: Compile MCP documentation data
         run: npm run compile:llm && npm run compile:mcp
+      - name: Check for dead code
+        run: npm run knip
       - name: Run tests
         run: npm test

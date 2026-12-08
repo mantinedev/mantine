@@ -98,6 +98,52 @@ describe('@mantine/core/Switch', () => {
     expect(screen.getByRole('switch')).not.toHaveAttribute('aria-describedby');
   });
 
+  it('sets aria-invalid on the input when error is set', () => {
+    const { rerender } = render(<Switch label="test" error="Required" />);
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'true');
+    rerender(<Switch label="test" />);
+    expect(screen.getByRole('switch')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('sets boolean data-error attribute on the track', () => {
+    const { container } = render(<Switch label="test" error="Required" />);
+    expect(container.querySelector('.mantine-Switch-track')).toHaveAttribute('data-error', 'true');
+  });
+
+  it('does not change uncontrolled state when readOnly is set', async () => {
+    const spy = jest.fn();
+    render(<Switch label="test" readOnly onChange={spy} />);
+    await userEvent.click(screen.getByRole('switch'));
+    expect(screen.getByRole('switch')).not.toBeChecked();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('sets aria-readonly on the input when readOnly is set', () => {
+    const { rerender } = render(<Switch label="test" readOnly />);
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-readonly', 'true');
+    rerender(<Switch label="test" />);
+    expect(screen.getByRole('switch')).not.toHaveAttribute('aria-readonly');
+  });
+
+  it('does not call onChange for controlled switch when readOnly is set', async () => {
+    const spy = jest.fn();
+    render(<Switch label="test" checked readOnly onChange={spy} />);
+    await userEvent.click(screen.getByRole('switch'));
+    expect(screen.getByRole('switch')).toBeChecked();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('reflects uncontrolled state in data-checked attribute', async () => {
+    const { container } = render(<Switch label="test" />);
+    const root = container.querySelector('.mantine-Switch-root');
+    expect(root).not.toHaveAttribute('data-checked');
+    expect(screen.getByRole('switch')).not.toHaveAttribute('data-checked');
+
+    await userEvent.click(screen.getByRole('switch'));
+    expect(root).toHaveAttribute('data-checked');
+    expect(screen.getByRole('switch')).toHaveAttribute('data-checked');
+  });
+
   it('exposes SwitchGroup component', () => {
     expect(Switch.Group).toBe(SwitchGroup);
   });
@@ -128,6 +174,30 @@ describe('@mantine/core/Switch', () => {
 
     act(() => input.click());
     expect(input).toBeChecked();
+  });
+
+  it('uses size from Switch.Group for css variables', () => {
+    const { container } = render(
+      <Switch.Group size="md">
+        <Switch value="test" label="test" />
+      </Switch.Group>
+    );
+
+    expect(container.querySelector('.mantine-Switch-root')).toHaveStyle({
+      '--switch-height': 'var(--switch-height-md)',
+    });
+  });
+
+  it('passes size from Switch.Group to classNames callbacks', () => {
+    const { container } = render(
+      <Switch.Group size="xl">
+        <Switch value="test" label="test" classNames={(_, p) => ({ root: `size-${p.size}` })} />
+      </Switch.Group>
+    );
+
+    const root = container.querySelector('.mantine-Switch-root')!;
+    expect(root).toHaveClass('size-xl');
+    expect(root.className).not.toContain('size-undefined');
   });
 
   it('does not toggle controlled switch on click when readOnly is set', async () => {
@@ -190,5 +260,29 @@ describe('@mantine/core/Switch', () => {
     await userEvent.click(screen.getByRole('switch'));
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole('switch')).not.toBeChecked();
+  });
+
+  it('sets contrast color for light colors when autoContrast is enabled', () => {
+    const { container } = render(<Switch {...defaultProps} color="yellow" />, {
+      autoContrast: true,
+    });
+    expect(container.querySelector('.mantine-Switch-root')).toHaveStyle({
+      '--switch-contrast-color': 'var(--mantine-color-yellow-contrast)',
+    });
+  });
+
+  it('keeps white contrast color when autoContrast is disabled on the component', () => {
+    const { container } = render(<Switch {...defaultProps} color="yellow" autoContrast={false} />, {
+      autoContrast: true,
+    });
+    expect(container.querySelector('.mantine-Switch-root')).toHaveStyle({
+      '--switch-contrast-color': 'var(--mantine-color-white)',
+    });
+  });
+
+  it('does not set --switch-contrast-color inline when color and autoContrast are not set', () => {
+    const { container } = render(<Switch {...defaultProps} />, { autoContrast: true });
+    const root = container.querySelector('.mantine-Switch-root') as HTMLElement;
+    expect(root.style.getPropertyValue('--switch-contrast-color')).toBe('');
   });
 });

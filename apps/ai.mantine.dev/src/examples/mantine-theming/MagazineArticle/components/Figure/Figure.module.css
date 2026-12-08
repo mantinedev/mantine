@@ -1,0 +1,40 @@
+.root {
+  margin: 0;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  background-color: var(--mantine-color-surface-muted);
+}
+
+.caption {
+  margin-top: var(--mantine-spacing-xs);
+  font-family: var(--margins-font-sans);
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+  color: var(--mantine-color-text);
+  text-wrap: pretty;
+}
+
+.credit {
+  font-size: var(--mantine-font-size-xs);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+
+  a {
+    color: inherit;
+    text-underline-offset: 2px;
+  }
+}
+
+@media print {
+  .root {
+    break-inside: avoid;
+  }
+
+  .credit a {
+    text-decoration: none;
+  }
+}

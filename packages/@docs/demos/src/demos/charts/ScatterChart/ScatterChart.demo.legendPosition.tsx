@@ -15,7 +15,8 @@ function Demo() {
       xAxisLabel="Age"
       yAxisLabel="BMI"
       withLegend
-      legendProps={{ position: 'bottom' }}
+      legendProps={{ position: 'bottom', wrapperStyle: { paddingTop: 20 } }}
+      scatterChartProps={{ margin: { bottom: 0, left: 10, right: 5 } }}
     />
   );
 }
@@ -30,7 +31,8 @@ function Demo() {
       xAxisLabel="Age"
       yAxisLabel="BMI"
       withLegend
-      legendProps={{ position: 'bottom' }}
+      legendProps={{ position: 'bottom', wrapperStyle: { paddingTop: 20 } }}
+      scatterChartProps={{ margin: { bottom: 0, left: 10, right: 5 } }}
     />
   );
 }

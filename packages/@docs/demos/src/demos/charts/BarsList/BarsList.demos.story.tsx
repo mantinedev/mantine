@@ -38,11 +38,6 @@ export const Demo_barColor = {
   render: renderDemo(demos.barColor),
 };
 
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
-};
-
 export const Demo_customColors = {
   name: '⭐ Demo: customColors',
   render: renderDemo(demos.customColors),

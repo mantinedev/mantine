@@ -9,18 +9,23 @@ import {
   findClosestNumber,
   getRadius,
   getSize,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   MantineRadius,
   MantineSize,
-  rem,
   StylesApiProps,
   useDirection,
   useProps,
   useStyles,
 } from '../../../core';
 import { TransitionOverride } from '../../Transition';
-import { SliderCssVariables, SliderProvider, SliderStylesNames } from '../Slider.context';
+import {
+  SliderCssVariables,
+  SliderProvider,
+  SliderStylesNames,
+  SliderVariant,
+} from '../Slider.context';
 import { SliderMark } from '../SliderMark';
 import { SliderRoot } from '../SliderRoot/SliderRoot';
 import { Thumb } from '../Thumb/Thumb';
@@ -31,102 +36,110 @@ import { getPosition } from '../utils/get-position/get-position';
 import { getPrecision } from '../utils/get-precision/get-precision';
 import {
   getFirstMarkValue,
+  getKeyboardMarks,
   getLastMarkValue,
   getNextMarkValue,
   getPreviousMarkValue,
 } from '../utils/get-step-mark-value/get-step-mark-value';
+import { getThumbSize } from '../utils/get-thumb-size/get-thumb-size';
 import classes from '../Slider.module.css';
 
 export interface SliderProps
   extends BoxProps, StylesApiProps<SliderFactory>, ElementProps<'div', 'onChange'> {
-  /** Key of `theme.colors` or any valid CSS color, controls color of track and thumb @default theme.primaryColor */
+  /** Thumb style: `default` is a white thumb with a colored border, `filled` is a colored thumb with a white border, `white` is a white thumb with a shadow and without a colored border @default 'default' */
+  variant?: SliderVariant;
+
+  /** Key of `theme.colors` or any valid CSS color, controls color of track and thumb @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default 'xl' */
+  /** If set, adjusts color of `thumbChildren` in `filled` variant and of marks on the filled part of the track based on `color` @default theme.autoContrast @category appearance */
+  autoContrast?: boolean;
+
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default 'xl' @category appearance */
   radius?: MantineRadius;
 
-  /** Controls size of the track @default 'md' */
+  /** Controls size of the track @default 'md' @category appearance */
   size?: MantineSize | (string & {}) | number;
 
-  /** Minimal possible value @default 0 */
+  /** Minimal possible value @default 0 @category behavior */
   min?: number;
 
-  /** Maximum possible value @default 100 */
+  /** Maximum possible value @default 100 @category behavior */
   max?: number;
 
-  /** Domain of the slider, defines the selectable value range independently of min/max. Useful when you want to display a wider track range (min/max) but restrict actual selection to a subset (domain). @default [min, max] */
+  /** Domain of the slider, defines the selectable value range independently of min/max. Useful when you want to display a wider track range (min/max) but restrict actual selection to a subset (domain). @default [min, max] @category appearance */
   domain?: [number, number];
 
-  /** Number by which value will be incremented/decremented with thumb drag and arrows @default 1 */
+  /** Number by which value will be incremented/decremented with thumb drag and arrows @default 1 @category behavior */
   step?: number;
 
-  /** Number by which value is incremented/decremented on `Shift + Arrow` and `PageUp`/`PageDown` keys. Ignored when `restrictToMarks` is set @default 10 × step */
+  /** Number by which value is incremented/decremented on `Shift + Arrow` and `PageUp`/`PageDown` keys. Ignored when `restrictToMarks` is set @default 10 × step @category behavior */
   largeStep?: number;
 
-  /** Number of significant digits after the decimal point */
+  /** Number of significant digits after the decimal point @category behavior */
   precision?: number;
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: number;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: number;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: number) => void;
 
-  /** Called when user stops dragging slider or changes value with arrows */
+  /** Called when user stops dragging slider or changes value with arrows @category state */
   onChangeEnd?: (value: number) => void;
 
   /** Hidden input name, use with uncontrolled component */
   name?: string;
 
-  /** Marks displayed on the track */
+  /** Marks displayed on the track @category appearance */
   marks?: SliderMark[];
 
-  /** Function to generate label or any react node to render instead, set to null to disable label */
+  /** Function to generate label or any react node to render instead, set to null to disable label @category appearance */
   label?: React.ReactNode | ((value: number) => React.ReactNode);
 
-  /** Props passed down to the `Transition` component @default { transition: 'fade', duration: 0 } */
+  /** Props passed down to the `Transition` component @default { transition: 'fade', duration: 0 } @category appearance */
   labelTransitionProps?: TransitionOverride;
 
-  /** Determines whether the label should be visible when the slider is not being dragged or hovered @default false */
+  /** Determines whether the label should be visible when the slider is not being dragged or hovered @default false @category appearance */
   labelAlwaysOn?: boolean;
 
-  /** Thumb `aria-label` */
+  /** Thumb `aria-label` @category accessibility */
   thumbLabel?: string;
 
-  /** Thumb `aria-valuetext`. When a function is provided, it receives the scaled value. */
+  /** Thumb `aria-valuetext`. When a function is provided, it receives the scaled value. @category accessibility */
   thumbValueText?: string | ((value: number) => string);
 
-  /** Determines whether the label should be displayed when the slider is hovered @default true */
+  /** Determines whether the label should be displayed when the slider is hovered @default true @category appearance */
   showLabelOnHover?: boolean;
 
-  /** Content rendered inside thumb */
+  /** Content rendered inside thumb @category appearance */
   thumbChildren?: React.ReactNode;
 
-  /** Disables slider */
+  /** Disables slider @category behavior */
   disabled?: boolean;
 
-  /** Thumb `width` and `height`, by default value is computed based on `size` prop */
+  /** Thumb `width` and `height`, by default value is computed based on `size` prop @category appearance */
   thumbSize?: number | string;
 
-  /** A transformation function to change the scale of the slider */
+  /** A transformation function to change the scale of the slider @category behavior */
   scale?: (value: number) => number;
 
-  /** Determines whether track value representation should be inverted @default false */
+  /** Determines whether track value representation should be inverted @default false @category appearance */
   inverted?: boolean;
 
-  /** Value at which the filled bar starts. When set, the bar extends from this point toward the current value. Ignored when `inverted` is set. */
+  /** Value at which the filled bar starts. When set, the bar extends from this point toward the current value. Ignored when `inverted` is set. @category appearance */
   startPointValue?: number;
 
-  /** Slider orientation @default 'horizontal' */
+  /** Slider orientation @default 'horizontal' @category appearance */
   orientation?: 'horizontal' | 'vertical';
 
   /** Props passed down to the hidden input */
   hiddenInputProps?: React.ComponentProps<'input'>;
 
-  /** Determines whether the selection should be only allowed from the given marks array @default false */
+  /** Determines whether the selection should be only allowed from the given marks array @default false @category behavior */
   restrictToMarks?: boolean;
 
   /** Props passed down to thumb element */
@@ -138,9 +151,11 @@ export type SliderFactory = Factory<{
   ref: HTMLDivElement;
   stylesNames: SliderStylesNames;
   vars: SliderCssVariables;
+  variant: SliderVariant;
 }>;
 
 const defaultProps = {
+  variant: 'default',
   radius: 'xl',
   min: 0,
   max: 100,
@@ -155,13 +170,16 @@ const defaultProps = {
 } satisfies Partial<SliderProps>;
 
 const varsResolver = createVarsResolver<SliderFactory>(
-  (theme, { size, color, thumbSize, radius }) => ({
+  (theme, { size, color, thumbSize, radius, autoContrast }) => ({
     root: {
       '--slider-size': getSize(size, 'slider-size'),
       '--slider-color': color ? getThemeColor(color, theme) : undefined,
+      '--slider-contrast-color':
+        color || autoContrast !== undefined
+          ? getContrastColor({ color, theme, autoContrast })
+          : undefined,
       '--slider-radius': radius === undefined ? undefined : getRadius(radius),
-      '--slider-thumb-size':
-        thumbSize !== undefined ? rem(thumbSize) : 'calc(var(--slider-size) * 2)',
+      '--slider-thumb-size': getThumbSize(size, thumbSize),
     },
   })
 );
@@ -200,6 +218,7 @@ export const Slider = factory<SliderFactory>((_props) => {
     className,
     style,
     vars,
+    autoContrast,
     hiddenInputProps,
     restrictToMarks,
     thumbProps,
@@ -224,15 +243,24 @@ export const Slider = factory<SliderFactory>((_props) => {
 
   const { dir } = useDirection();
   const [hovered, setHovered] = useState(false);
-  const [_value, setValue] = useUncontrolled({
-    value: typeof value === 'number' ? clamp(value, min, max) : value,
+  const [uncontrolledValue, setValue] = useUncontrolled({
+    value,
     defaultValue: typeof defaultValue === 'number' ? clamp(defaultValue, min, max) : defaultValue,
     finalValue: clamp(0, min, max),
     onChange,
   });
 
+  const _value = clamp(uncontrolledValue, min, max);
+
   const valueRef = useRef(_value);
+  const fractionalKeyboardValue = useRef<number | null>(null);
   const onChangeEndRef = useRef(onChangeEnd);
+
+  useEffect(() => {
+    if (fractionalKeyboardValue.current !== _value) {
+      fractionalKeyboardValue.current = null;
+    }
+  }, [_value]);
 
   useEffect(() => {
     onChangeEndRef.current = onChangeEnd;
@@ -247,7 +275,7 @@ export const Slider = factory<SliderFactory>((_props) => {
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision = _precision ?? getPrecision(step);
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
   const startPosition = hasStartPoint
@@ -259,14 +287,12 @@ export const Slider = factory<SliderFactory>((_props) => {
   const handleChange = useCallback(
     ({ x }: { x: number }) => {
       if (!disabled) {
-        const nextValue = getChangeValue({
-          value: x,
-          min: domainMin,
-          max: domainMax,
-          step,
-          precision,
-        });
+        const nextValue =
+          restrictToMarks && marks?.length
+            ? domainMin + x * (domainMax - domainMin)
+            : getChangeValue({ value: x, min: domainMin, max: domainMax, step, precision });
         const clampedValue = clamp(nextValue, min!, max!);
+        fractionalKeyboardValue.current = null;
         setValue(
           restrictToMarks && marks?.length
             ? findClosestNumber(
@@ -309,29 +335,54 @@ export const Slider = factory<SliderFactory>((_props) => {
     [disabled]
   );
 
-  const handleTrackKeydownCapture = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!disabled) {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!disabled && !event.defaultPrevented) {
+      const keyboardMarks =
+        restrictToMarks && marks
+          ? getKeyboardMarks(marks, min, max, domainMin, domainMax)
+          : undefined;
+      if (keyboardMarks?.length === 0) {
+        return;
+      }
+
+      const setMarkValue = (next: number) => {
+        if (keyboardMarks?.some((mark) => mark.value === next)) {
+          setValue(next);
+          callOnChangeEnd(next);
+        }
+      };
+
+      const setKeyboardValue = (value: number) => {
+        const isLargeStep = event.shiftKey || event.key === 'PageUp' || event.key === 'PageDown';
+        const keyboardPrecision =
+          _precision ??
+          Math.max(
+            precision,
+            isLargeStep ? getPrecision(largeStep ?? 0) : 0,
+            fractionalKeyboardValue.current === _value ? getPrecision(_value) : 0
+          );
+        const nextValue =
+          value <= minValue
+            ? minValue
+            : value >= maxValue
+              ? maxValue
+              : clamp(getFloatingValue(value, keyboardPrecision), minValue, maxValue);
+        fractionalKeyboardValue.current = keyboardPrecision > precision ? nextValue : null;
+        setValue(nextValue);
+        callOnChangeEnd(nextValue);
+      };
+
       switch (event.key) {
         case 'ArrowUp': {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue = getNextMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(getNextMarkValue(_value, keyboardMarks));
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(_value + (event.shiftKey ? largeStepValue : step), minValue),
-              maxValue
-            ),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(_value + (event.shiftKey ? largeStepValue : step));
           break;
         }
 
@@ -339,21 +390,15 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue =
-              dir === 'rtl' ? getPreviousMarkValue(_value, marks) : getNextMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(
+              (dir === 'rtl' ? getPreviousMarkValue : getNextMarkValue)(_value, keyboardMarks)
+            );
             break;
           }
 
           const delta = event.shiftKey ? largeStepValue : step;
-          const nextValue = getFloatingValue(
-            Math.min(Math.max(dir === 'rtl' ? _value - delta : _value + delta, minValue), maxValue),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(dir === 'rtl' ? _value - delta : _value + delta);
           break;
         }
 
@@ -361,22 +406,12 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue = getPreviousMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(getPreviousMarkValue(_value, keyboardMarks));
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(
-              Math.max(_value - (event.shiftKey ? largeStepValue : step), minValue),
-              maxValue
-            ),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(_value - (event.shiftKey ? largeStepValue : step));
           break;
         }
 
@@ -384,21 +419,15 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue =
-              dir === 'rtl' ? getNextMarkValue(_value, marks) : getPreviousMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(
+              (dir === 'rtl' ? getNextMarkValue : getPreviousMarkValue)(_value, keyboardMarks)
+            );
             break;
           }
 
           const delta = event.shiftKey ? largeStepValue : step;
-          const nextValue = getFloatingValue(
-            Math.min(Math.max(dir === 'rtl' ? _value + delta : _value - delta, minValue), maxValue),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(dir === 'rtl' ? _value + delta : _value - delta);
           break;
         }
 
@@ -406,19 +435,12 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue = getNextMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(getNextMarkValue(_value, keyboardMarks));
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(Math.max(_value + largeStepValue, minValue), maxValue),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(_value + largeStepValue);
           break;
         }
 
@@ -426,19 +448,12 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            const nextValue = getPreviousMarkValue(_value, marks);
-            setValue(nextValue);
-            callOnChangeEnd(nextValue);
+          if (keyboardMarks) {
+            setMarkValue(getPreviousMarkValue(_value, keyboardMarks));
             break;
           }
 
-          const nextValue = getFloatingValue(
-            Math.min(Math.max(_value - largeStepValue, minValue), maxValue),
-            precision
-          );
-          setValue(nextValue);
-          callOnChangeEnd(nextValue);
+          setKeyboardValue(_value - largeStepValue);
           break;
         }
 
@@ -446,9 +461,8 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            setValue(getFirstMarkValue(marks));
-            callOnChangeEnd(getFirstMarkValue(marks));
+          if (keyboardMarks) {
+            setMarkValue(getFirstMarkValue(keyboardMarks));
             break;
           }
 
@@ -461,9 +475,8 @@ export const Slider = factory<SliderFactory>((_props) => {
           event.preventDefault();
           thumb.current?.focus();
 
-          if (restrictToMarks && marks) {
-            setValue(getLastMarkValue(marks));
-            callOnChangeEnd(getLastMarkValue(marks));
+          if (keyboardMarks) {
+            setMarkValue(getLastMarkValue(keyboardMarks));
             break;
           }
 
@@ -484,7 +497,13 @@ export const Slider = factory<SliderFactory>((_props) => {
       <SliderRoot
         {...others}
         ref={useMergedRef(ref, root)}
-        onKeyDownCapture={handleTrackKeydownCapture}
+        onKeyDown={(event) => {
+          others.onKeyDown?.(event);
+          if (attributes?.root?.onKeyDown !== others.onKeyDown) {
+            attributes?.root?.onKeyDown?.(event);
+          }
+          handleKeyDown(event);
+        }}
         onMouseDownCapture={() => root.current?.focus()}
         size={size}
         disabled={disabled}
@@ -507,6 +526,7 @@ export const Slider = factory<SliderFactory>((_props) => {
           }}
         >
           <Thumb
+            applyKey={handleKeyDown}
             max={domainMax}
             min={domainMin}
             value={scaledValue}

@@ -9,18 +9,10 @@
   text-wrap: balance;
 
   &[data-order='1'] {
-    font-size: 72px;
-
-    @mixin smaller-than $mantine-breakpoint-md {
-      font-size: 36px;
-    }
+    font-size: clamp(38px, 5.5vw + 12px, 72px);
   }
 
   &[data-order='2'] {
-    font-size: 54px;
-
-    @mixin smaller-than $mantine-breakpoint-md {
-      font-size: 38px;
-    }
+    font-size: clamp(30px, 3.5vw + 12px, 54px);
   }
 }

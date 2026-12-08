@@ -28,13 +28,13 @@
   max-width: 100%;
   position: relative;
 
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-7);
-    color: var(--mantine-color-dark-0);
-  }
+  color: var(--mantine-color-text);
+  background-color: var(--mantine-color-neutral-0);
 
-  @mixin where-light {
-    color: var(--mantine-color-black);
+  &:where([data-within-input]) {
+    --pill-fz: calc(var(--input-fz) - rem(1px));
+    --pill-height: calc(var(--input-height) - rem(8px));
+    --pill-radius: max(calc(var(--input-radius) - rem(3px)), 0px);
   }
 
   &:where([data-with-remove]:not(:has(button:disabled))) {
@@ -50,7 +50,7 @@
   }
 
   &:where([draggable='true']):focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: 2px;
   }
 
@@ -72,31 +72,25 @@
   }
 
   &:where([data-drag-over='before'])::before {
-    inset-inline-start: rem(-4px);
+    inset-inline-start: calc(var(--pg-gap, 0px) / -2 - rem(1px));
   }
 
   &:where([data-drag-over='after'])::after {
-    inset-inline-end: rem(-4px);
+    inset-inline-end: calc(var(--pg-gap, 0px) / -2 - rem(1px));
   }
 }
 
 .root--default {
-  @mixin where-light {
-    background-color: var(--mantine-color-gray-1);
-
-    &:where([data-disabled], :has(button:disabled)) {
-      background-color: var(--mantine-color-disabled);
-    }
-  }
+  background-color: var(--mantine-color-neutral-3);
 }
 
 .root--contrast {
   @mixin where-light {
     background-color: var(--mantine-color-white);
+  }
 
-    &:where([data-disabled], :has(button:disabled)) {
-      background-color: var(--mantine-color-disabled);
-    }
+  @mixin where-dark {
+    background-color: var(--mantine-color-neutral-1);
   }
 }
 
@@ -105,7 +99,7 @@
   display: block;
   overflow: hidden;
   height: 100%;
-  line-height: var(--pill-height);
+  line-height: calc(var(--pill-height) - rem(2px));
   text-overflow: ellipsis;
 }
 
@@ -154,4 +148,29 @@
   align-items: center;
   gap: var(--pg-gap);
   flex-wrap: wrap;
+
+  &:where([data-within-input]) {
+    --pg-gap: rem(3px);
+
+    min-height: calc(var(--input-height) - rem(8px));
+  }
+
+  &:where([data-no-wrap]) {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow: hidden;
+  }
+}
+
+.group:where([data-no-wrap]) > .root:where(:not([data-overflow])) {
+  flex: 0 1 auto;
+  min-width: 48px;
+
+  & .label {
+    min-width: 0;
+  }
+}
+
+.group:where([data-no-wrap]) > .root:where([data-overflow]) {
+  flex: 0 0 auto;
 }

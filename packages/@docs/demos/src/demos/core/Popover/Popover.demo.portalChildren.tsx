@@ -16,13 +16,11 @@ function Demo() {
         <Select
           label="Select within Popover"
           placeholder="Select within Popover"
-          comboboxProps={{ withinPortal: false }}
           data={['React', 'Angular', 'Svelte', 'Vue']}
         />
         <DatePickerInput
           label="DatePickerInput within Popover"
           placeholder="DatePickerInput within Popover"
-          popoverProps={{ withinPortal: false }}
           mt="md"
         />
       </Popover.Dropdown>
@@ -41,13 +39,11 @@ function Demo() {
         <Select
           label="Select within Popover"
           placeholder="Select within Popover"
-          comboboxProps={{ withinPortal: false }}
           data={['React', 'Angular', 'Svelte', 'Vue']}
         />
         <DatePickerInput
           label="DatePickerInput within Popover"
           placeholder="DatePickerInput within Popover"
-          popoverProps={{ withinPortal: false }}
           mt="md"
         />
       </Popover.Dropdown>

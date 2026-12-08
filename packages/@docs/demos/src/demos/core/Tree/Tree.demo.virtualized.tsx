@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   flattenTreeData,
@@ -10,7 +10,7 @@ import {
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   FlatTreeNode,
@@ -60,14 +60,16 @@ const largeData = generateTreeData(2000);
 const initialExpandedState = getTreeExpandedState(largeData, '*');
 
 function Demo() {
-  const tree = useTree({
+  const store = useTree({
     initialExpandedState,
   });
 
-  const flatList = useMemo(
-    () => flattenTreeData(largeData, tree.expandedState),
-    [tree.expandedState]
-  );
+  useEffect(() => {
+    store.initialize(largeData);
+  }, []);
+
+  const expandedState = store.getExpandedState();
+  const flatList = useMemo(() => flattenTreeData(largeData, expandedState), [expandedState]);
 
   const scrollParentRef = useRef<HTMLDivElement>(null);
 
@@ -93,10 +95,11 @@ function Demo() {
           <FlatTreeNode
             key={flatList[virtualItem.index].node.value}
             {...flatList[virtualItem.index]}
-            tree={tree}
+            store={store}
             expandOnClick
             selectOnClick
-            tabIndex={virtualItem.index === 0 ? 0 : -1}
+            flatData={flatList}
+            onScrollToIndex={(index) => virtualizer.scrollToIndex(index)}
             style={{
               position: 'absolute',
               top: 0,
@@ -148,14 +151,16 @@ const largeData = generateTreeData(2000);
 const initialExpandedState = getTreeExpandedState(largeData, '*');
 
 function Demo() {
-  const tree = useTree({
+  const store = useTree({
     initialExpandedState,
   });
 
-  const flatList = useMemo(
-    () => flattenTreeData(largeData, tree.expandedState),
-    [tree.expandedState]
-  );
+  useEffect(() => {
+    store.initialize(largeData);
+  }, []);
+
+  const expandedState = store.getExpandedState();
+  const flatList = useMemo(() => flattenTreeData(largeData, expandedState), [expandedState]);
 
   const scrollParentRef = useRef<HTMLDivElement>(null);
 
@@ -178,10 +183,11 @@ function Demo() {
           <FlatTreeNode
             key={flatList[virtualItem.index].node.value}
             {...flatList[virtualItem.index]}
-            tree={tree}
+            store={store}
             expandOnClick
             selectOnClick
-            tabIndex={virtualItem.index === 0 ? 0 : -1}
+            flatData={flatList}
+            onScrollToIndex={(index) => virtualizer.scrollToIndex(index)}
             style={{
               position: 'absolute',
               top: 0,

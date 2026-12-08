@@ -20,6 +20,9 @@ export interface Frontmatter {
   /** Page keywords, used for search in spotlight */
   search?: string;
 
+  /** Prefix displayed before the page title in Spotlight search results */
+  searchPrefix?: string;
+
   /** Tags used for search, not visible in UI */
   searchTags?: string;
 
@@ -66,18 +69,7 @@ export interface Frontmatter {
   hideTableOfContents?: boolean;
 }
 
-export interface MdxContent {
-  slug: string;
-  content: string;
-  data: Frontmatter;
-}
-
 export interface MdxPagesCategory {
   category: string;
   pages: Frontmatter[];
-}
-
-export interface MdxPagesGroup {
-  group: string;
-  pages: Frontmatter[] | MdxPagesCategory[];
 }

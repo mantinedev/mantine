@@ -191,12 +191,24 @@ Available components:
 - `Spotlight.Action` – action button
 - `Spotlight.ActionsGroup` - group of actions
 - `Spotlight.Empty` – empty state (nothing found)
+- `Spotlight.Footer` – content displayed below the actions list
 
 <Demo data={SpotlightDemos.compound} />
 
 For example, with the compound components pattern, you can customize action contents:
 
 <Demo data={SpotlightDemos.customAction} />
+
+## Virtualization
+
+Keyboard navigation of `Spotlight` is based on rendered actions. To virtualize the list,
+set `totalActionsCount` on `Spotlight.ActionsList`: arrow keys then move `selected` index
+in the store across all actions, not only rendered ones. Read `selected` with `useSpotlight`,
+scroll the virtualizer to it and pass `selected` prop to the rendered actions.
+The example uses [@tanstack/react-virtual](https://tanstack.com/virtual/latest) with
+`viewportRef` of `Spotlight.ActionsList` as the scroll element:
+
+<Demo data={SpotlightDemos.virtualized} />
 
 ## Fixed elements offset
 
@@ -216,6 +228,23 @@ function Demo() {
         right: 0
       </div>
     </>
+  );
+}
+```
+
+## Accessibility
+
+Use `getResultsAnnouncement` to translate the number of results announced as the user types:
+
+```tsx
+import { Spotlight } from '@mantine/spotlight';
+
+function Demo() {
+  return (
+    <Spotlight
+      actions={[]}
+      getResultsAnnouncement={(count) => `${count} résultats`}
+    />
   );
 }
 ```

@@ -1,7 +1,14 @@
 import { rem } from '../../../utils';
-import { isVirtualColor } from '../../MantineCssVariables/virtual-color/virtual-color';
+import { getColorShadeName } from '../../get-color-shade-name';
+import {
+  getLightDarkColor,
+  isVirtualColor,
+  resolveVirtualColor,
+} from '../../MantineCssVariables/virtual-color/virtual-color';
+import { monochromeColors } from '../../monochrome-colors';
 import { MantineColor, MantineGradient, MantineTheme } from '../../theme.types';
 import { darken } from '../darken/darken';
+import { getContrastColor } from '../get-contrast-color/get-contrast-color';
 import { getGradient } from '../get-gradient/get-gradient';
 import { parseThemeColor } from '../parse-theme-color/parse-theme-color';
 import { rgba } from '../rgba/rgba';
@@ -34,6 +41,9 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   autoContrast,
 }) => {
   const parsed = parseThemeColor({ color, theme });
+  const palette = theme.colors[parsed.color];
+  const monochrome = parsed.isThemeColor && palette === monochromeColors;
+  const shadeColor = getColorShadeName(parsed.color);
 
   const _autoContrast = typeof autoContrast === 'boolean' ? autoContrast : theme.autoContrast;
 
@@ -47,30 +57,20 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   }
 
   if (variant === 'filled') {
-    const isVirtual =
-      parsed.isThemeColor &&
-      parsed.shade === undefined &&
-      isVirtualColor(theme.colors[parsed.color]);
-    const textColor = _autoContrast
-      ? isVirtual
-        ? `var(--mantine-color-${parsed.color}-contrast)`
-        : parsed.isLight
-          ? 'var(--mantine-color-black)'
-          : 'var(--mantine-color-white)'
-      : 'var(--mantine-color-white)';
+    const textColor = getContrastColor({ color, theme, autoContrast: _autoContrast });
     if (parsed.isThemeColor) {
-      if (parsed.shade === undefined) {
+      if (parsed.shade === undefined || monochrome) {
         return {
-          background: `var(--mantine-color-${color}-filled)`,
-          hover: `var(--mantine-color-${color}-filled-hover)`,
+          background: `var(--mantine-color-${parsed.color}-filled)`,
+          hover: `var(--mantine-color-${parsed.color}-filled-hover)`,
           color: textColor,
           border: `${rem(1)} solid transparent`,
         };
       }
 
       return {
-        background: `var(--mantine-color-${parsed.color}-${parsed.shade})`,
-        hover: `var(--mantine-color-${parsed.color}-${parsed.shade === 9 ? 8 : parsed.shade + 1})`,
+        background: `var(--mantine-color-${shadeColor}-${parsed.shade})`,
+        hover: `var(--mantine-color-${shadeColor}-${parsed.shade === 9 ? 8 : parsed.shade + 1})`,
         color: textColor,
         border: `${rem(1)} solid transparent`,
       };
@@ -86,11 +86,11 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
 
   if (variant === 'light') {
     if (parsed.isThemeColor) {
-      if (parsed.shade === undefined) {
+      if (parsed.shade === undefined || monochrome) {
         return {
-          background: `var(--mantine-color-${color}-light)`,
-          hover: `var(--mantine-color-${color}-light-hover)`,
-          color: `var(--mantine-color-${color}-light-color)`,
+          background: `var(--mantine-color-${parsed.color}-light)`,
+          hover: `var(--mantine-color-${parsed.color}-light-hover)`,
+          color: `var(--mantine-color-${parsed.color}-light-color)`,
           border: `${rem(1)} solid transparent`,
         };
       }
@@ -127,8 +127,8 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       return {
         background: 'transparent',
         hover: rgba(theme.colors[parsed.color][parsed.shade], 0.05),
-        color: `var(--mantine-color-${parsed.color}-${parsed.shade})`,
-        border: `${rem(1)} solid var(--mantine-color-${parsed.color}-${parsed.shade})`,
+        color: `var(--mantine-color-${shadeColor}-${parsed.shade})`,
+        border: `${rem(1)} solid var(--mantine-color-${shadeColor}-${parsed.shade})`,
       };
     }
 
@@ -145,8 +145,8 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       if (parsed.shade === undefined) {
         return {
           background: 'transparent',
-          hover: `var(--mantine-color-${color}-light-hover)`,
-          color: `var(--mantine-color-${color}-light-color)`,
+          hover: `var(--mantine-color-${color}-subtle-hover)`,
+          color: `var(--mantine-color-${color}-subtle-color)`,
           border: `${rem(1)} solid transparent`,
         };
       }
@@ -156,7 +156,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       return {
         background: 'transparent',
         hover: rgba(parsedColor, 0.12),
-        color: `var(--mantine-color-${parsed.color}-${Math.min(parsed.shade, 6)})`,
+        color: `var(--mantine-color-${shadeColor}-${Math.min(parsed.shade, 6)})`,
         border: `${rem(1)} solid transparent`,
       };
     }
@@ -175,7 +175,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
         return {
           background: 'transparent',
           hover: 'transparent',
-          color: `var(--mantine-color-${color}-light-color)`,
+          color: `var(--mantine-color-${color}-subtle-color)`,
           border: `${rem(1)} solid transparent`,
         };
       }
@@ -183,7 +183,7 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
       return {
         background: 'transparent',
         hover: 'transparent',
-        color: `var(--mantine-color-${parsed.color}-${Math.min(parsed.shade, 6)})`,
+        color: `var(--mantine-color-${shadeColor}-${Math.min(parsed.shade, 6)})`,
         border: `${rem(1)} solid transparent`,
       };
     }
@@ -197,20 +197,31 @@ export const defaultVariantColorsResolver: VariantColorsResolver = ({
   }
 
   if (variant === 'white') {
+    if (monochrome) {
+      return {
+        background: 'var(--mantine-color-white)',
+        hover: darken(theme.white, 0.1),
+        color: 'var(--mantine-color-black)',
+        border: `${rem(1)} solid transparent`,
+      };
+    }
+
     if (parsed.isThemeColor) {
-      if (parsed.shade === undefined) {
-        return {
-          background: 'var(--mantine-color-white)',
-          hover: darken(theme.white, 0.01),
-          color: `var(--mantine-color-${color}-filled)`,
-          border: `${rem(1)} solid transparent`,
+      let textColor = `var(${parsed.variable})`;
+      if (isVirtualColor(palette)) {
+        const getTextColor = (scheme: 'light' | 'dark') => {
+          const name = resolveVirtualColor(theme, palette[scheme], scheme);
+          return name !== undefined && theme.colors[name] === monochromeColors
+            ? 'var(--mantine-color-black)'
+            : textColor;
         };
+        textColor = getLightDarkColor(getTextColor('light'), getTextColor('dark'));
       }
 
       return {
         background: 'var(--mantine-color-white)',
         hover: darken(theme.white, 0.01),
-        color: `var(--mantine-color-${parsed.color}-${parsed.shade})`,
+        color: textColor,
         border: `${rem(1)} solid transparent`,
       };
     }

@@ -1,0 +1,33 @@
+.tabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.tabsList {
+  flex-shrink: 0;
+
+  &::before {
+    border-width: 1px 0 0;
+  }
+}
+
+.tab {
+  height: 60px;
+  justify-content: center;
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.tabSection {
+  margin-inline-end: var(--mantine-spacing-sm);
+}
+
+.tabLabel {
+  flex: 0 0 auto;
+}
+
+.tabsPanel {
+  flex: 1;
+  min-height: 0;
+}

@@ -10,7 +10,6 @@ import { useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     clearInputErrorOnChange: false,
     initialValues: {
       email: '',
@@ -28,14 +27,12 @@ function Demo() {
         withAsterisk
         label="Email"
         placeholder="your@email.com"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
 
       <Checkbox
         mt="md"
         label="I agree to sell my privacy"
-        key={form.key('termsOfService')}
         {...form.getInputProps('termsOfService', { type: 'checkbox' })}
       />
 
@@ -49,7 +46,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     clearInputErrorOnChange: false,
     initialValues: {
       email: '',
@@ -67,14 +63,12 @@ function Demo() {
         withAsterisk
         label="Email"
         placeholder="your@email.com"
-        key={form.key('email')}
         {...form.getInputProps('email')}
       />
 
       <Checkbox
         mt="md"
         label="I agree to sell my privacy"
-        key={form.key('termsOfService')}
         {...form.getInputProps('termsOfService', { type: 'checkbox' })}
       />
 

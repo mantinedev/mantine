@@ -1,0 +1,11 @@
+.root {
+  min-width: 0;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+.tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}

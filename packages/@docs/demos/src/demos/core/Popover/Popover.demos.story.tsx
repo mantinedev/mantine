@@ -23,6 +23,11 @@ export const Demo_sameWidth = {
   render: renderDemo(demos.sameWidth),
 };
 
+export const Demo_group = {
+  name: '⭐ Demo: group',
+  render: renderDemo(demos.group),
+};
+
 export const Demo_inline = {
   name: '⭐ Demo: inline',
   render: renderDemo(demos.inline),
@@ -71,4 +76,9 @@ export const Demo_hideDetached = {
 export const Demo_contextMenu = {
   name: '⭐ Demo: contextMenu',
   render: renderDemo(demos.contextMenu),
+};
+
+export const Demo_scrollArea = {
+  name: '⭐ Demo: scrollArea',
+  render: renderDemo(demos.scrollArea),
 };

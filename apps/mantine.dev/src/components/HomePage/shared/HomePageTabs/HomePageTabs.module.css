@@ -1,5 +1,6 @@
 .controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
   position: relative;
 }
@@ -14,9 +15,10 @@
     background-color 100ms ease;
   font-weight: 600;
   border-radius: var(--mantine-radius-md);
+  white-space: nowrap;
 
   &[data-active] {
-    color: var(--mantine-color-blue-0);
+    color: var(--mantine-primary-color-contrast);
   }
 
   @mixin hover {
@@ -35,6 +37,28 @@
 
 .content {
   padding-top: var(--mantine-spacing-xl);
+
+  &[data-switched] {
+    animation: panel-in 200ms var(--hp-ease-out);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-name: panel-fade-in;
+      animation-duration: 150ms;
+    }
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes panel-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .indicator {

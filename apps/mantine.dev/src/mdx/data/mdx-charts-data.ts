@@ -8,7 +8,7 @@ export const MDX_CHARTS_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/charts/getting-started',
     docs: 'charts/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Charts',
   },
 
   AreaChart: {

@@ -31,9 +31,13 @@
   opacity: var(--radio-icon-opacity, 0);
   translate: -50% -50%;
   transform: var(--radio-icon-transform, scale(0.2) translateY(rem(10px)));
-  transition:
-    opacity 100ms ease,
-    transform 200ms ease;
+
+  .root:where(:hover, :focus-within) &,
+  [role='radiogroup']:where(:hover, :focus-within) & {
+    transition:
+      opacity 100ms ease,
+      transform 200ms ease;
+  }
   pointer-events: none;
   width: var(--radio-icon-size);
   height: var(--radio-icon-size);
@@ -53,21 +57,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition-property: background-color, border-color;
-  transition-timing-function: ease;
-  transition-duration: 100ms;
+
+  .root:where(:hover, :focus-within) &,
+  [role='radiogroup']:where(:hover, :focus-within) & {
+    transition:
+      background-color 100ms ease,
+      border-color 100ms ease;
+  }
   cursor: var(--mantine-cursor-type);
   -webkit-tap-highlight-color: transparent;
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border-color: var(--mantine-color-gray-4);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-    border-color: var(--mantine-color-dark-4);
-  }
+  background-color: var(--mantine-color-surface-input);
+  border-color: var(--mantine-color-border-input);
 
   &:checked {
     background-color: var(--radio-color, var(--mantine-primary-color-filled));
@@ -81,12 +82,6 @@
 
   &:disabled {
     cursor: not-allowed;
-    background-color: var(--mantine-color-disabled);
-    border-color: var(--mantine-color-disabled-border);
-
-    & + .icon {
-      --radio-icon-color: var(--mantine-color-disabled-color);
-    }
   }
 
   &:where([data-with-error-styles][data-error]) {
@@ -95,7 +90,7 @@
 }
 
 .radio--light {
-  &:checked:not(:disabled) {
+  &:checked {
     background-color: var(--radio-bg);
     border-color: transparent;
 
@@ -111,7 +106,7 @@
     --radio-icon-color: var(--radio-color);
   }
 
-  &:checked:not(:disabled) {
+  &:checked {
     background-color: transparent;
     border-color: var(--radio-color);
 

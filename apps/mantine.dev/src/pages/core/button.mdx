@@ -69,21 +69,9 @@ selectors:
 - `&:disabled` is used to style the button when the `disabled` prop is set and
   also when the button is disabled by the parent component (for example, when the `disabled` prop is set on a
   `<fieldset />` element which contains the `Button`).
-- `&[data-disabled]` is used to style the button when it is not actually disabled but should look like
-  it is (for example, `data-disabled` should be used if you need to use [Tooltip](/core/tooltip) with a disabled `Button`
-  or when the `Button` is used as a link)
+- `&[data-disabled]` styles a `Button` that should look disabled, for example when rendered as a link.
 
 <Demo data={ButtonDemos.disabledStyles} />
-
-## Disabled button with Tooltip
-
-The `onMouseLeave` event [is not triggered](https://github.com/facebook/react/issues/18753) when a `Button` is disabled, so if you need to use a
-[Tooltip](/core/tooltip) with a disabled `Button`, you need to set the `data-disabled` prop on the `Button`
-instead of `disabled`. Note that it is also required to change the `onClick` event handler to
-`(event) => event.preventDefault()` as the `Button` is not actually disabled and will still trigger the
-`onClick` event.
-
-<Demo data={ButtonDemos.disabledTooltip} />
 
 ## Loading state
 
@@ -121,10 +109,6 @@ You can customize colors for `Button` and other component variants by adding
 [variantColorResolver](/theming/colors#colors-variant-resolver) to your theme.
 
 <Demo data={ThemingDemos.variantColorsResolver} />
-
-<AutoContrast component="Button" />
-
-<Demo data={ButtonDemos.autoContrast} />
 
 ## Button.Group
 

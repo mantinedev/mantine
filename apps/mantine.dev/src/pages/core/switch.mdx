@@ -25,33 +25,6 @@ function Demo() {
 }
 ```
 
-## Uncontrolled
-
-`Switch` can be used with uncontrolled forms the same way as a native `input[type="checkbox"]`.
-Set the `name` attribute to include switch value in `FormData` object on form submission.
-To control the initial checked state in uncontrolled forms, use `defaultChecked` prop.
-
-Example usage of uncontrolled `Switch` with `FormData`:
-
-```tsx
-import { Switch } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Switch value:', !!formData.get('notifications'));
-      }}
-    >
-      <Switch label="Enable notifications" name="notifications" defaultChecked />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Read only
 
 Set `readOnly` prop to prevent the user from changing the value. The switch still
@@ -100,20 +73,20 @@ Set `refProp="rootRef"` on [Tooltip](/core/tooltip/) and other similar component
 
 ## Pointer cursor
 
-By default, the switch input and label have `cursor: default` (same as native `input[type="checkbox"]`).
-To change the cursor to pointer, set `cursorType` on the [theme](/theming/theme-object/):
+By default, the switch input and label have `cursor: pointer`.
+To use the default cursor instead, set `cursorType` on the [theme](/theming/theme-object/):
 
 ```tsx
 import { createTheme, MantineProvider, Switch } from '@mantine/core';
 
 const theme = createTheme({
-  cursorType: 'pointer',
+  cursorType: 'default',
 });
 
 function Demo() {
   return (
     <MantineProvider theme={theme}>
-      <Switch label="Pointer cursor" />
+      <Switch label="Default cursor" />
     </MantineProvider>
   );
 }
@@ -124,36 +97,6 @@ function Demo() {
 ## Switch.Group
 
 <Demo data={SwitchDemos.groupConfigurator} />
-
-## Switch.Group with uncontrolled forms
-
-`Switch.Group` can be used with uncontrolled forms, it renders a hidden input
-which joins all checked values into a single string using `hiddenInputValuesSeparator` prop.
-
-Props for usage with uncontrolled forms:
-- `name` – name attribute passed to the hidden input
-- `hiddenInputValuesSeparator` – string used to join checked values into a single string, `','` by default
-- `hiddenInputProps` – additional props passed to the hidden input
-
-```tsx
-export function UncontrolledForm() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Switch group value:', formData.get('frameworks'));
-      }}
-    >
-      <Switch.Group label="Frameworks" name="frameworks" hiddenInputValuesSeparator="|">
-        <Switch label="React" value="react" />
-        <Switch label="Angular" value="ng" />
-      </Switch.Group>
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
 
 ## maxSelectedValues
 
@@ -201,6 +144,66 @@ import { Switch } from '@mantine/core';
 function Demo() {
   const ref = useRef<HTMLInputElement>(null);
   return <Switch ref={ref} />;
+}
+```
+
+## Uncontrolled
+
+`Switch` can be used with uncontrolled forms the same way as a native `input[type="checkbox"]`.
+Set the `name` attribute to include switch value in `FormData` object on form submission.
+To control the initial checked state in uncontrolled forms, use `defaultChecked` prop.
+
+Example usage of uncontrolled `Switch` with `FormData`:
+
+```tsx
+import { Switch } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Switch value:', !!formData.get('notifications'));
+      }}
+    >
+      <Switch label="Enable notifications" name="notifications" defaultChecked />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
+## Switch.Group with uncontrolled forms
+
+`Switch.Group` can be used with uncontrolled forms, it renders a hidden input
+which joins all checked values into a single string using `hiddenInputValuesSeparator` prop.
+
+Props for usage with uncontrolled forms:
+
+- `name` – name attribute passed to the hidden input
+- `hiddenInputValuesSeparator` – string used to join checked values into a single string, `','` by default
+- `hiddenInputProps` – additional props passed to the hidden input
+
+```tsx
+import { Switch } from '@mantine/core';
+
+export function UncontrolledForm() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Switch group value:', formData.get('frameworks'));
+      }}
+    >
+      <Switch.Group label="Frameworks" name="frameworks" hiddenInputValuesSeparator="|">
+        <Switch label="React" value="react" />
+        <Switch label="Angular" value="ng" />
+      </Switch.Group>
+      <button type="submit">Submit</button>
+    </form>
+  );
 }
 ```
 

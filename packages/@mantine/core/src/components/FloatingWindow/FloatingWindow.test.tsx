@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { fireEvent } from '@testing-library/react';
+import { createRef, useState } from 'react';
+import { act, fireEvent } from '@testing-library/react';
+import { SetFloatingWindowPosition } from '@mantine/hooks';
 import { render, screen, tests } from '@mantine-tests/core';
 import { FloatingWindow, FloatingWindowProps, FloatingWindowStylesNames } from './FloatingWindow';
 
@@ -98,14 +99,12 @@ describe('@mantine/core/FloatingWindow', () => {
   });
 
   it('supports height dimensions', () => {
+    const rect = mockRootSize(200, 150);
+
     render(
       <FloatingWindow
-        dimensions={{
-          initialWidth: 200,
-          initialHeight: 150,
-          minHeight: 80,
-          maxHeight: 300,
-        }}
+        dimensions={{ initialHeight: 400, minHeight: 80, maxHeight: 300 }}
+        withinPortal={false}
       >
         <FloatingWindow.ResizeHandle>
           <div>handle</div>
@@ -113,8 +112,21 @@ describe('@mantine/core/FloatingWindow', () => {
       </FloatingWindow>
     );
 
+    const root = document.querySelector<HTMLElement>('.mantine-FloatingWindow-root')!;
+    expect(root.style.getPropertyValue('--floating-window-height')).toBe('300px');
+
     const handle = screen.getByRole('separator');
-    expect(handle).toBeInTheDocument();
+
+    fireEvent.keyDown(handle, { key: 'Home' });
+    expect(root.style.height).toBe('80px');
+
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    expect(root.style.height).toBe('90px');
+
+    fireEvent.keyDown(handle, { key: 'End' });
+    expect(root.style.height).toBe('300px');
+
+    rect.mockRestore();
   });
 
   it('calls onResizeStart and onResizeEnd when the handle is dragged', () => {
@@ -508,6 +520,300 @@ describe('@mantine/core/FloatingWindow', () => {
     expect(screen.getByTestId('position')).toHaveTextContent('120,140');
 
     fireEvent.mouseUp(document);
+  });
+
+  it('sets data-dragging while the window is dragged', () => {
+    render(<FloatingWindow withinPortal={false} data-testid="window" />);
+    const root = screen.getByTestId('window');
+    expect(root).not.toHaveAttribute('data-dragging');
+
+    fireEvent.mouseDown(root, { button: 0, clientX: 0, clientY: 0 });
+    expect(root).toHaveAttribute('data-dragging');
+
+    fireEvent.mouseUp(document);
+    expect(root).not.toHaveAttribute('data-dragging');
+  });
+
+  it('removes document move listeners after the drag ends', () => {
+    const addEventListener = jest.spyOn(document, 'addEventListener');
+    render(<FloatingWindow withinPortal={false} data-testid="window" />);
+
+    fireEvent.mouseDown(screen.getByTestId('window'), { button: 0, clientX: 0, clientY: 0 });
+    const moveListener = addEventListener.mock.calls.find(([type]) => type === 'touchmove');
+    const signal = (moveListener?.[2] as AddEventListenerOptions).signal!;
+    expect(signal.aborted).toBe(false);
+
+    fireEvent.mouseUp(document);
+    expect(signal.aborted).toBe(true);
+    addEventListener.mockRestore();
+  });
+
+  it('restricts movement to the given axis', () => {
+    const onPositionChange = jest.fn();
+    render(
+      <FloatingWindow
+        withinPortal={false}
+        axis="x"
+        initialPosition={{ top: 10, left: 10 }}
+        onPositionChange={onPositionChange}
+        data-testid="window"
+      />
+    );
+
+    fireEvent.mouseDown(screen.getByTestId('window'), { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(document, { clientX: 50, clientY: 60 });
+    expect(onPositionChange).toHaveBeenLastCalledWith({ x: 50, y: 10 });
+    fireEvent.mouseUp(document);
+  });
+
+  it('starts dragging only from dragHandleSelector and not from excludeDragHandleSelector', () => {
+    const onDragStart = jest.fn();
+    render(
+      <FloatingWindow
+        withinPortal={false}
+        dragHandleSelector="[data-handle]"
+        excludeDragHandleSelector="[data-exclude]"
+        onDragStart={onDragStart}
+      >
+        <div data-handle>
+          handle
+          <button type="button" data-exclude>
+            excluded
+          </button>
+        </div>
+        <div>body</div>
+      </FloatingWindow>
+    );
+
+    fireEvent.mouseDown(screen.getByText('body'), { button: 0 });
+    fireEvent.mouseDown(screen.getByText('excluded'), { button: 0 });
+    expect(onDragStart).not.toHaveBeenCalled();
+
+    fireEvent.mouseDown(screen.getByText('handle'), { button: 0 });
+    expect(onDragStart).toHaveBeenCalledTimes(1);
+    fireEvent.mouseUp(document);
+  });
+
+  it('sets position with setPositionRef', () => {
+    const setPositionRef =
+      createRef<SetFloatingWindowPosition>() as React.RefObject<SetFloatingWindowPosition | null>;
+    const onPositionChange = jest.fn();
+    render(
+      <FloatingWindow
+        withinPortal={false}
+        constrainToViewport={false}
+        setPositionRef={setPositionRef}
+        onPositionChange={onPositionChange}
+        data-testid="window"
+      />
+    );
+
+    act(() => setPositionRef.current!({ top: 40, left: 30 }));
+    expect(onPositionChange).toHaveBeenLastCalledWith({ x: 30, y: 40 });
+    expect(screen.getByTestId('window')).toHaveStyle({ left: '30px', top: '40px' });
+  });
+
+  it('calls onPositionChange with the initial position', () => {
+    const onPositionChange = jest.fn();
+    render(
+      <FloatingWindow
+        withinPortal={false}
+        initialPosition={{ top: 20, left: 15 }}
+        onPositionChange={onPositionChange}
+      />
+    );
+    expect(onPositionChange).toHaveBeenCalledWith({ x: 15, y: 20 });
+  });
+
+  it('moves the focused window with arrow keys', () => {
+    const onPositionChange = jest.fn();
+    render(
+      <FloatingWindow
+        withinPortal={false}
+        constrainToViewport={false}
+        initialPosition={{ top: 100, left: 100 }}
+        onPositionChange={onPositionChange}
+        data-testid="window"
+      >
+        <input aria-label="inner" />
+      </FloatingWindow>
+    );
+
+    const root = screen.getByTestId('window');
+    expect(root).toHaveAttribute('tabindex', '0');
+
+    fireEvent.keyDown(root, { key: 'ArrowRight' });
+    expect(onPositionChange).toHaveBeenLastCalledWith({ x: 110, y: 100 });
+
+    fireEvent.keyDown(root, { key: 'ArrowDown', shiftKey: true });
+    expect(onPositionChange).toHaveBeenLastCalledWith({ x: 110, y: 150 });
+
+    onPositionChange.mockClear();
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowLeft' });
+    expect(onPositionChange).not.toHaveBeenCalled();
+  });
+
+  it('is not focusable and does not move with keyboard when enabled is false', () => {
+    const onPositionChange = jest.fn();
+    render(
+      <FloatingWindow
+        withinPortal={false}
+        enabled={false}
+        onPositionChange={onPositionChange}
+        data-testid="window"
+      />
+    );
+
+    const root = screen.getByTestId('window');
+    expect(root).not.toHaveAttribute('tabindex');
+    onPositionChange.mockClear();
+    fireEvent.keyDown(root, { key: 'ArrowRight' });
+    expect(onPositionChange).not.toHaveBeenCalled();
+  });
+
+  it('applies dimension bounds without initial size', () => {
+    render(
+      <FloatingWindow
+        withinPortal={false}
+        dimensions={{ minWidth: 300, maxWidth: 500, minHeight: 100, maxHeight: 200 }}
+        data-testid="window"
+      />
+    );
+
+    const root = screen.getByTestId('window');
+    expect(root.style.getPropertyValue('--floating-window-min-width')).toBe('300px');
+    expect(root.style.getPropertyValue('--floating-window-max-width')).toBe('500px');
+    expect(root.style.getPropertyValue('--floating-window-min-height')).toBe('100px');
+    expect(root.style.getPropertyValue('--floating-window-max-height')).toBe('200px');
+  });
+
+  it('keeps dragging when the position is persisted to initialPosition', () => {
+    const onDragEnd = jest.fn();
+
+    function Wrapper() {
+      const [pos, setPos] = useState({ x: 50, y: 50 });
+      return (
+        <FloatingWindow
+          withinPortal={false}
+          initialPosition={{ left: pos.x, top: pos.y }}
+          onPositionChange={setPos}
+          onDragEnd={onDragEnd}
+          data-testid="window"
+        />
+      );
+    }
+
+    render(<Wrapper />);
+    const root = screen.getByTestId('window');
+
+    fireEvent.mouseDown(root, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(document, { clientX: 70, clientY: 50 });
+    fireEvent.mouseMove(document, { clientX: 170, clientY: 50 });
+    expect(root.style.left).toBe('170px');
+
+    fireEvent.mouseUp(document);
+    expect(root).not.toHaveAttribute('data-dragging');
+    expect(document.body.style.userSelect).toBe('');
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not move the window when initialPosition changes after mount', () => {
+    function Wrapper() {
+      const [left, setLeft] = useState(20);
+      return (
+        <>
+          <button type="button" onClick={() => setLeft(200)}>
+            move
+          </button>
+          <FloatingWindow
+            withinPortal={false}
+            initialPosition={{ left, top: 20 }}
+            data-testid="window"
+          />
+        </>
+      );
+    }
+
+    render(<Wrapper />);
+    fireEvent.click(screen.getByText('move'));
+    expect(screen.getByTestId('window').style.left).toBe('20px');
+  });
+
+  it('keeps dragging with the new axis when axis changes mid-drag', () => {
+    const onDragEnd = jest.fn();
+
+    function Wrapper() {
+      const [axis, setAxis] = useState<'x' | 'y' | undefined>(undefined);
+      return (
+        <>
+          <button type="button" onClick={() => setAxis('x')}>
+            axis
+          </button>
+          <FloatingWindow
+            withinPortal={false}
+            axis={axis}
+            initialPosition={{ left: 20, top: 20 }}
+            onDragEnd={onDragEnd}
+            data-testid="window"
+          />
+        </>
+      );
+    }
+
+    render(<Wrapper />);
+    const root = screen.getByTestId('window');
+
+    fireEvent.mouseDown(root, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.click(screen.getByText('axis'));
+    fireEvent.mouseMove(document, { clientX: 100, clientY: 100 });
+    expect(root.style.left).toBe('100px');
+    expect(root.style.top).toBe('20px');
+
+    fireEvent.mouseUp(document);
+    expect(root).not.toHaveAttribute('data-dragging');
+    expect(document.body.style.userSelect).toBe('');
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies excludeDragHandleSelector changes after mount', () => {
+    const onDragStart = jest.fn();
+
+    function Wrapper() {
+      const [exclude, setExclude] = useState<string | undefined>(undefined);
+      return (
+        <>
+          <button type="button" onClick={() => setExclude('[data-exclude]')}>
+            exclude
+          </button>
+          <FloatingWindow
+            withinPortal={false}
+            excludeDragHandleSelector={exclude}
+            onDragStart={onDragStart}
+          >
+            <span data-exclude>excluded</span>
+          </FloatingWindow>
+        </>
+      );
+    }
+
+    render(<Wrapper />);
+    fireEvent.click(screen.getByText('exclude'));
+    fireEvent.mouseDown(screen.getByText('excluded'), { button: 0 });
+    expect(onDragStart).not.toHaveBeenCalled();
+  });
+
+  it('finishes an active drag on unmount', () => {
+    const onDragEnd = jest.fn();
+    const { unmount } = render(
+      <FloatingWindow withinPortal={false} onDragEnd={onDragEnd} data-testid="window" />
+    );
+
+    fireEvent.mouseDown(screen.getByTestId('window'), { button: 0, clientX: 0, clientY: 0 });
+    expect(document.body.style.userSelect).toBe('none');
+
+    unmount();
+    expect(document.body.style.userSelect).toBe('');
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
   });
 
   it('throws error when ResizeHandle is used outside FloatingWindow', () => {

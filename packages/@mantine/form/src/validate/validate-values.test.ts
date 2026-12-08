@@ -243,4 +243,70 @@ describe('@mantine/form/validate-values', () => {
       errors: {},
     });
   });
+
+  it('calls list formRootRule once per validation', async () => {
+    const rootRule = jest.fn(() => null);
+    const asyncRootRule = jest.fn(async () => null);
+
+    validateValues({ a: { [formRootRule]: rootRule } }, { a: [{ b: 0 }, { b: 1 }] });
+    expect(rootRule).toHaveBeenCalledTimes(1);
+
+    await validateValues({ a: { [formRootRule]: asyncRootRule } }, { a: [{ b: 0 }] });
+    expect(asyncRootRule).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps errors of async rules in rule order', async () => {
+    const result = await validateValues(
+      {
+        username: async () => 'Username is taken',
+        email: () => 'Invalid email',
+        items: { name: async () => 'Required' },
+      },
+      { username: 'admin', email: '', items: [{ name: '' }] }
+    );
+
+    expect(Object.keys(result.errors)).toStrictEqual(['username', 'email', 'items.0.name']);
+  });
+
+  it('runs the root rule without running child rules for a missing object', () => {
+    const name = jest.fn(() => 'Required');
+    const root = jest.fn(() => 'Choose a person');
+    const rules = { person: { name, [formRootRule]: root } };
+    for (const person of [null, undefined]) {
+      const values: { person?: { name: string } | null } = { person };
+      expect(validateValues(rules, values)).toStrictEqual({
+        hasErrors: true,
+        errors: { person: 'Choose a person' },
+      });
+      expect(root).toHaveBeenLastCalledWith(person, values, 'person', expect.any(AbortSignal));
+    }
+    expect(root).toHaveBeenCalledTimes(2);
+    expect(name).not.toHaveBeenCalled();
+  });
+
+  it('observes sibling rejections while nested validation is pending', async () => {
+    let finish!: (result: string) => void;
+    let fail!: (reason: Error) => void;
+    const nested = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    const sibling = new Promise<string>((_, reject) => {
+      fail = reject;
+    });
+    const then = jest.spyOn(sibling, 'then');
+    const result = validateValues(
+      { nested: { name: () => nested }, sibling: () => sibling },
+      { nested: { name: '' }, sibling: '' }
+    );
+    await Promise.resolve();
+    const observed = then.mock.calls.some(([, onRejected]) => typeof onRejected === 'function');
+    fail(new Error('Taken'));
+    finish('Required');
+    const { errors } = await result;
+    expect(observed).toBe(true);
+    expect(Object.entries(errors)).toStrictEqual([
+      ['nested.name', 'Required'],
+      ['sibling', 'Taken'],
+    ]);
+  });
 });

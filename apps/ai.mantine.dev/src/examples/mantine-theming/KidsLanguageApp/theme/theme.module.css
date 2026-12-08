@@ -1,0 +1,20 @@
+.button {
+  font-weight: var(--mantine-font-weight-bold);
+  letter-spacing: 0.01em;
+}
+
+.navLabel {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.menuItem {
+  min-height: 44px;
+  font-size: var(--mantine-font-size-md);
+}
+
+.modalTitle {
+  font-family: var(--mantine-font-family-headings);
+  font-weight: var(--mantine-font-weight-bold);
+  font-size: var(--mantine-h3-font-size);
+  color: var(--mantine-color-bright);
+}

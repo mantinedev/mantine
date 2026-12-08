@@ -1,26 +1,26 @@
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import {
-  ActionIconProps,
   BoxProps,
   Factory,
   genericFactory,
   InputVariant,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
-  useStyles,
 } from '@mantine/core';
-import { useDidUpdate, useDisclosure } from '@mantine/hooks';
+import { useDidUpdate } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
-import { CalendarLevel, DatePickerType, DatePickerValue, DateStringValue } from '../../types';
-import { clampDate } from '../../utils';
+import { CalendarLevel, DatePickerValue, DateStringValue } from '../../types';
+import { clampDate, getDefaultClampedDate, toDateString } from '../../utils';
 import {
   CalendarBaseProps,
   CalendarSettings,
   CalendarStylesNames,
   pickCalendarProps,
 } from '../Calendar';
+import { clampLevel } from '../Calendar/clamp-level/clamp-level';
 import { DatePickerPreset } from '../DatePicker';
 import { useDatesContext } from '../DatesProvider';
 import {
@@ -31,17 +31,27 @@ import {
   DateInputSharedProps,
   PickerInputBase,
   PickerInputBaseStylesNames,
+  PickerInputPillsStylesNames,
 } from '../PickerInputBase';
+import { getSheetPickerProps } from '../PickerInputBase/get-sheet-picker-props/get-sheet-picker-props';
+import {
+  isIncompleteRange,
+  useDropdownDraft,
+} from '../PickerInputBase/use-dropdown-draft/use-dropdown-draft';
+import { useResolvedDropdownType } from '../PickerInputBase/use-resolved-dropdown-type/use-resolved-dropdown-type';
 import { TimePickerProps } from '../TimePicker/TimePicker';
-import classes from './DateTimePicker.module.css';
+import {
+  useDateTimePicker,
+  DateTimePickerController,
+} from './use-date-time-picker/use-date-time-picker';
 
 export type DateTimePickerStylesNames =
   | InlineDateTimePickerStylesNames
   | 'placeholder'
-  | PickerInputBaseStylesNames
+  | Exclude<PickerInputBaseStylesNames, PickerInputPillsStylesNames>
   | CalendarStylesNames;
 
-export interface DateTimePickerProps<Type extends DatePickerType = 'default'>
+export interface DateTimePickerProps<Type extends 'default' | 'range' = 'default'>
   extends
     BoxProps,
     Omit<
@@ -51,47 +61,47 @@ export interface DateTimePickerProps<Type extends DatePickerType = 'default'>
     CalendarBaseProps,
     Omit<CalendarSettings, 'onYearMouseEnter' | 'onMonthMouseEnter' | 'hasNextLevel'>,
     StylesApiProps<DateTimePickerFactory> {
-  /** Picker type: range or default @default 'default' */
+  /** Picker type: range or default @default 'default' @category state */
   type?: Type;
 
-  /** `dayjs` format for input value, or a function that receives the value as a `YYYY-MM-DD HH:mm:ss` string and returns the formatted value @default "DD/MM/YYYY HH:mm"  */
+  /** `dayjs` format for input value, or a function that receives the value as a `YYYY-MM-DD HH:mm:ss` string and returns the formatted value @default "DD/MM/YYYY HH:mm" @category appearance */
   valueFormat?: string | ((date: DateStringValue) => string);
 
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: DatePickerValue<Type>;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: DatePickerValue<Type>;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: DatePickerValue<Type, DateStringValue>) => void;
 
-  /** Default time value in HH:mm` or `HH:mm:ss` format. Assigned to time when date is selected. */
+  /** Default time value in HH:mm` or `HH:mm:ss` format. Assigned to time when date is selected. @category state */
   defaultTimeValue?: string;
 
   /** Props passed down to `TimePicker` component */
-  timePickerProps?: Omit<TimePickerProps, 'defaultValue' | 'value'>;
+  timePickerProps?: Omit<TimePickerProps, 'defaultValue' | 'value' | 'controller'>;
 
   /** Props passed down to the end time `TimePicker` component in range mode */
-  endTimePickerProps?: Omit<TimePickerProps, 'defaultValue' | 'value'>;
+  endTimePickerProps?: Omit<TimePickerProps, 'defaultValue' | 'value' | 'controller'>;
 
-  /** Props passed down to the submit button */
-  submitButtonProps?: ActionIconProps & React.ComponentProps<'button'>;
-
-  /** Determines whether the seconds input should be displayed @default false */
+  /** Determines whether the seconds input should be displayed @default false @category appearance */
   withSeconds?: boolean;
 
-  /** Max level that user can go up to @default 'decade' */
+  /** Max level that user can go up to @default 'decade' @category behavior */
   maxLevel?: CalendarLevel;
 
-  /** Presets values */
+  /** Presets values @category appearance */
   presets?: DatePickerPreset<Type>[];
 
-  /** Determines whether a single day can be selected as range, applicable only when type="range" */
+  /** Determines whether a single day can be selected as range, applicable only when type="range" @category behavior */
   allowSingleDateInRange?: Type extends 'range' ? boolean : never;
 
-  /** Separator between range values */
+  /** Separator between range values @category appearance */
   labelSeparator?: string;
+
+  /** Controller returned by the `useDateTimePicker` hook. When provided, the dropdown opened state and the displayed date and level are owned by the controller and `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange`, `defaultTimeValue`, `popoverProps.opened` and `popoverProps.onChange` props are ignored @category state */
+  controller?: DateTimePickerController;
 }
 
 export type DateTimePickerFactory = Factory<{
@@ -99,14 +109,14 @@ export type DateTimePickerFactory = Factory<{
   ref: HTMLButtonElement;
   stylesNames: DateTimePickerStylesNames;
   variant: InputVariant;
-  signature: <Type extends DatePickerType = 'default'>(
+  signature: <Type extends 'default' | 'range' = 'default'>(
     props: DateTimePickerProps<Type> & { ref?: React.Ref<HTMLButtonElement> }
   ) => React.JSX.Element;
 }>;
 
 const defaultProps = {
   type: 'default',
-  dropdownType: 'popover',
+  dropdownType: { base: 'drawer', sm: 'popover' },
   size: 'sm',
 } satisfies Partial<DateTimePickerProps>;
 
@@ -124,6 +134,8 @@ export const DateTimePicker = genericFactory<DateTimePickerFactory>((_props) => 
     timePickerProps,
     endTimePickerProps,
     submitButtonProps,
+    submitButtonLabel,
+    applyOnSubmit,
     withSeconds,
     level,
     defaultLevel,
@@ -141,21 +153,11 @@ export const DateTimePicker = genericFactory<DateTimePickerFactory>((_props) => 
     type,
     labelSeparator,
     allowSingleDateInRange,
+    controller: controllerProp,
     ...rest
   } = props;
 
   const isRange = (type as string) === 'range';
-
-  useStyles<DateTimePickerFactory>({
-    name: 'DateTimePicker',
-    classes,
-    props: props as DateTimePickerProps,
-    classNames,
-    styles,
-    unstyled,
-    attributes,
-    vars,
-  });
 
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<DateTimePickerFactory>({
     classNames,
@@ -182,8 +184,73 @@ export const DateTimePicker = genericFactory<DateTimePickerFactory>((_props) => 
     withTime: true,
   });
 
-  const [dropdownOpened, dropdownHandlers] = useDisclosure(false);
-  const [inlineKey, setInlineKey] = useState(0);
+  const minLevel = calendarProps.minLevel || 'month';
+  const initialValue = value !== undefined ? value : defaultValue;
+  const initialValueDate = Array.isArray(initialValue) ? initialValue[0] : initialValue;
+
+  const {
+    opened: popoverOpened,
+    onChange: onPopoverChange,
+    ...popoverRest
+  } = others.popoverProps || {};
+  const resolvedDropdownType = useResolvedDropdownType(dropdownType);
+  const isSheet = resolvedDropdownType === 'drawer';
+
+  const controller = useController(useDateTimePicker, controllerProp, {
+    date: calendarProps.date,
+    defaultDate: toDateString(initialValueDate) || defaultDate,
+    onDateChange: calendarProps.onDateChange,
+    level: level ? clampLevel(level, minLevel, calendarProps.maxLevel) : undefined,
+    defaultLevel: clampLevel(defaultLevel, minLevel, calendarProps.maxLevel),
+    onLevelChange: calendarProps.onLevelChange,
+    dropdownOpened: popoverOpened,
+    onDropdownOpenedChange: onPopoverChange,
+    defaultTimeValue,
+  });
+
+  const dropdownHandlers = {
+    open: controller.openDropdown,
+    close: controller.closeDropdown,
+    toggle: controller.toggleDropdown,
+    set: controller.setDropdownOpened,
+  };
+
+  const valueDate =
+    toDateString(Array.isArray(_value) ? _value[0] : _value) ||
+    (controllerProp ? null : toDateString(defaultDate)) ||
+    null;
+  const cannotOpen = !!(others.disabled || others.readOnly);
+
+  controller.registerPickerInput({
+    valueDate,
+    fallbackDate: getDefaultClampedDate({ minDate, maxDate }),
+    disabled: cannotOpen,
+  });
+
+  const dropdownOpened = controller.dropdownOpened && !cannotOpen;
+  const [openSession, setOpenSession] = useState({
+    opened: dropdownOpened,
+    key: 0,
+    timeFocusRequested: false,
+  });
+
+  if (openSession.opened !== dropdownOpened) {
+    setOpenSession({
+      opened: dropdownOpened,
+      key: dropdownOpened ? openSession.key + 1 : openSession.key,
+      timeFocusRequested: dropdownOpened && !!controller.getPendingTimeFocus(),
+    });
+  }
+
+  const draft = useDropdownDraft({
+    dropdownType: resolvedDropdownType,
+    applyOnSubmit,
+    opened: dropdownOpened,
+    type,
+    value: _value,
+    setValue,
+    closeDropdown: controller.closeDropdown,
+  });
 
   const formatDate = (v: DateStringValue | null) => {
     if (!v) {
@@ -213,16 +280,8 @@ export const DateTimePicker = genericFactory<DateTimePickerFactory>((_props) => 
 
   const formattedValue = getFormattedValue();
 
-  useDidUpdate(() => {
-    if (dropdownOpened) {
-      setInlineKey((k) => k + 1);
-    }
-  }, [dropdownOpened]);
-
-  const __stopPropagation = dropdownType === 'popover';
-
   const clearIncompleteRange = () => {
-    if (isRange && Array.isArray(_value) && _value[0] && !_value[1]) {
+    if (isIncompleteRange(type, _value)) {
       setValue([null, null] as any);
     }
   };
@@ -245,10 +304,11 @@ export const DateTimePicker = genericFactory<DateTimePickerFactory>((_props) => 
     onDropdownClose?.();
   };
 
-  const handleSubmitOrEnter = () => {
-    handleDropdownClose();
-    dropdownHandlers.close();
-  };
+  useDidUpdate(() => {
+    if (!controller.dropdownOpened) {
+      handleDropdownClose();
+    }
+  }, [controller.dropdownOpened]);
 
   const onClear = () => {
     if (isRange) {
@@ -260,15 +320,11 @@ export const DateTimePicker = genericFactory<DateTimePickerFactory>((_props) => 
 
   const shouldClear = isRange ? Array.isArray(_value) && !!_value[0] : !!_value;
 
-  const handlePresetSelect = (val: any) => {
-    setValue(val);
-  };
-
   return (
     <PickerInputBase
       formattedValue={formattedValue}
       withPresets={!!presets}
-      dropdownOpened={!rest.disabled ? dropdownOpened : false}
+      dropdownOpened={dropdownOpened}
       dropdownHandlers={dropdownHandlers}
       classNames={resolvedClassNames}
       styles={resolvedStyles}
@@ -278,54 +334,51 @@ export const DateTimePicker = genericFactory<DateTimePickerFactory>((_props) => 
       value={_value}
       size={size}
       variant={variant}
-      dropdownType={dropdownType}
       {...others}
+      dropdownType={resolvedDropdownType}
+      sheetAutofocus={!openSession.timeFocusRequested}
+      popoverProps={popoverRest}
       type={type as any}
       __staticSelector="DateTimePicker"
-      onDropdownClose={handleDropdownClose}
       withTime
       attributes={attributes}
     >
       <InlineDateTimePicker
-        key={inlineKey}
+        key={openSession.key}
         {...calendarProps}
+        controller={controller}
         fullWidth={false}
+        size={size}
+        {...(isSheet ? getSheetPickerProps(size) : null)}
         type={type as any}
-        value={_value as any}
-        onChange={setValue as any}
+        value={draft.pickerValue as any}
+        onChange={draft.onPickerChange}
         maxDate={maxDate}
         minDate={minDate}
-        size={size}
         variant={variant}
         locale={locale}
         classNames={resolvedClassNames as any}
         styles={resolvedStyles as any}
         unstyled={unstyled}
-        level={level}
-        defaultLevel={defaultLevel}
-        defaultDate={defaultDate}
         defaultTimeValue={defaultTimeValue}
         presets={presets as any}
         allowSingleDateInRange={allowSingleDateInRange}
         timePickerProps={timePickerProps}
         endTimePickerProps={endTimePickerProps}
         submitButtonProps={submitButtonProps}
+        submitButtonLabel={submitButtonLabel}
         withSeconds={withSeconds}
         valueFormat={valueFormat}
         labelSeparator={labelSeparator}
         attributes={attributes}
-        onSubmit={handleSubmitOrEnter}
-        __stopPropagation={__stopPropagation}
+        onSubmit={draft.submit}
         __staticSelector="DateTimePicker"
-        __onEnter={handleSubmitOrEnter}
-        __onPresetSelect={handlePresetSelect}
       />
     </PickerInputBase>
   );
 });
 
 DateTimePicker.classes = {
-  ...classes,
   ...PickerInputBase.classes,
   ...InlineDateTimePicker.classes,
 };

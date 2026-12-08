@@ -12,13 +12,13 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
-import { Combobox, ComboboxProps, useCombobox } from '../Combobox';
+import { Combobox, ComboboxProps, ComboboxVirtualizerProps, useCombobox } from '../Combobox';
 import { __BaseInputProps, __InputStylesNames } from '../Input';
 import { InputBase } from '../InputBase';
 import { detectQuery, isQueryInText, type ActiveMentionQuery } from './detect-query';
 import { buildHighlightSegments } from './highlight-segments';
 import { Mention, MentionProps } from './Mention';
-import type {
+import {
   MentionOccurrence,
   MentionsChangePayload,
   MentionsChangeReason,
@@ -43,7 +43,7 @@ import { getInputChangeType } from './utils/get-input-change-type';
 import { insertMention } from './utils/insert-mention';
 import { normalizeNewlines } from './utils/normalize-newlines';
 import { getSelectionStates } from './utils/selection';
-import type { MentionWalk } from './utils/walk-mentions';
+import { MentionWalk } from './utils/walk-mentions';
 import classes from './Mentions.module.css';
 
 export type MentionsStylesNames =
@@ -69,67 +69,73 @@ export interface MentionsProps
     __BaseInputProps,
     StylesApiProps<MentionsFactory>,
     ElementProps<'textarea', 'onChange' | 'value' | 'defaultValue' | 'size'> {
-  /** Controlled markup value, `\r\n` line breaks are normalized to `\n` */
+  /** Controlled markup value, `\r\n` line breaks are normalized to `\n` @category state */
   value?: string;
 
-  /** Uncontrolled markup value initial state, `\r\n` line breaks are normalized to `\n` */
+  /** Uncontrolled markup value initial state, `\r\n` line breaks are normalized to `\n` @category state */
   defaultValue?: string;
 
-  /** Called on every value change with a rich payload */
+  /** Called on every value change with a rich payload @category state */
   onChange?: (payload: MentionsChangePayload) => void;
 
-  /** `Mentions.Mention` nodes, one per trigger/data source */
+  /** `Mentions.Mention` nodes, one per trigger/data source @category appearance */
   children?: React.ReactNode;
 
-  /** If set, renders a single-line `input` instead of a `textarea` @default false */
+  /** If set, renders a single-line `input` instead of a `textarea` @default false @category appearance */
   singleLine?: boolean;
 
-  /** Minimum rows of the underlying control */
+  /** Minimum rows of the underlying control @category appearance */
   minRows?: number;
 
-  /** Maximum rows before the control scrolls */
+  /** Maximum rows before the control scrolls @category appearance */
   maxRows?: number;
 
-  /** Anchors the dropdown to the caret position or the input's left edge @default 'caret' */
+  /** Anchors the dropdown to the caret position or the input's left edge @default 'caret' @category appearance */
   anchorMode?: 'caret' | 'left';
 
-  /** Dropdown placement relative to the anchor @default 'below' */
+  /** Dropdown placement relative to the anchor @default 'below' @category appearance */
   suggestionsPlacement?: 'auto' | 'above' | 'below';
 
-  /** Displays suggestions as a dropdown list or as inline ghost text @default 'overlay' */
+  /** Displays suggestions as a dropdown list or as inline ghost text @default 'overlay' @category appearance */
   suggestionsDisplay?: 'overlay' | 'inline';
 
-  /** Called whenever the caret or selection changes (including after edits), with the mentions it overlaps (empty array when none) */
+  /** Called whenever the caret or selection changes (including after edits), with the mentions it overlaps (empty array when none) @category behavior */
   onSelectionChange?: (
     selection: { start: number; end: number },
     mentions: MentionOccurrence[]
   ) => void;
 
-  /** Local filtering of array data, `false` to disable (server-driven) */
+  /** Local filtering of array data, `false` to disable (server-driven) @category behavior */
   filter?: false | MentionsFilter;
 
-  /** Message shown when a query returns no matches */
+  /** Message shown when a query returns no matches @category appearance */
   nothingFoundMessage?: React.ReactNode;
 
-  /** Message shown while an async `data` function is pending @default 'Loading…' */
+  /** Message shown while an async `data` function is pending @default 'Loading…' @category appearance */
   loadingMessage?: React.ReactNode;
 
-  /** Message shown when an async `data` function rejects, `renderError` of `Mentions.Mention` takes precedence @default 'Failed to load suggestions' */
+  /** Message shown when an async `data` function rejects, `renderError` of `Mentions.Mention` takes precedence @default 'Failed to load suggestions' @category appearance */
   errorMessage?: React.ReactNode;
 
-  /** Function to customize how mentions are rendered in the overlay, for example to add a tooltip or a `HoverCard`. The returned content must keep the same text metrics as `display` to stay aligned. */
+  /** Function to customize how mentions are rendered in the overlay, for example to add a tooltip or a `HoverCard`. The returned content must keep the same text metrics as `display` to stay aligned. @category appearance */
   renderMention?: (input: MentionsRenderMentionInput) => React.ReactNode;
 
-  /** Dropdown `max-height` before scroll @default 220 */
+  /** Dropdown `max-height` before scroll @default 220 @category appearance */
   maxDropdownHeight?: number | string;
 
-  /** Props passed down to the underlying `Combobox` */
+  /** Component that renders visible overlay suggestions and manages dropdown scrolling @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+
+  /** `behavior` passed down to `element.scrollIntoView` when options are scrolled into view with keyboard navigation @default 'instant' @category behavior */
+  scrollBehavior?: ScrollBehavior;
+
+  /** Props passed down to the underlying `Combobox` @category appearance */
   comboboxProps?: ComboboxProps;
 
-  /** Screen-reader label for the suggestions list @default 'Suggestions' */
+  /** Screen-reader label for the suggestions list @default 'Suggestions' @category accessibility */
   a11ySuggestionsListLabel?: string;
 
-  /** `static` disables all interactions @default 'interactive' */
+  /** `static` disables all interactions @default 'interactive' @category behavior */
   mode?: 'interactive' | 'static';
 }
 
@@ -193,6 +199,8 @@ export const Mentions = factory<MentionsFactory>((_props) => {
     errorMessage,
     renderMention,
     maxDropdownHeight,
+    virtualizer,
+    scrollBehavior,
     comboboxProps,
     a11ySuggestionsListLabel,
     mode,
@@ -235,8 +243,9 @@ export const Mentions = factory<MentionsFactory>((_props) => {
 
   const [proposedQuery, setQuery] = useState<ActiveMentionQuery | null>(null);
 
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    scrollBehavior,
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const selectionApi = useMentionsSelection({
@@ -284,7 +293,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
       !!activeSource?.props.renderEmpty);
 
   const { selectedOptionId, selectNext, selectPrevious, activeDescendant } = useMentionsDropdown({
-    combobox,
+    combobox: store,
     shouldOpen: shouldOpenDropdown,
     hasOptions,
     optionsKey: `${query?.sourceIndex}\u0000${query?.query}\u0000${queryState.generation}\u0000${suggestions.map((item) => item.id).join('\u0000')}`,
@@ -438,7 +447,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
       return;
     }
 
-    if (!combobox.dropdownOpened) {
+    if (!store.dropdownOpened) {
       return;
     }
 
@@ -451,13 +460,13 @@ export const Mentions = factory<MentionsFactory>((_props) => {
       }
     } else if (
       (event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey)) &&
-      combobox.getSelectedOptionIndex() !== -1
+      store.getSelectedOptionIndex() !== -1
     ) {
       event.preventDefault();
-      combobox.clickSelectedOption();
+      store.clickSelectedOption();
     } else if (event.key === 'Escape') {
       event.preventDefault();
-      combobox.closeDropdown();
+      store.closeDropdown();
       setQuery(null);
     }
   };
@@ -535,8 +544,8 @@ export const Mentions = factory<MentionsFactory>((_props) => {
           readOnly={readOnly || mode === 'static'}
           rows={singleLine ? undefined : (minRows ?? 1)}
           interactive={interactive}
-          dropdownOpened={combobox.dropdownOpened}
-          listId={combobox.listId}
+          dropdownOpened={store.dropdownOpened}
+          listId={store.getListId()}
           activeDescendant={activeDescendant}
           popupVisible={!!inline.inlineItem}
           onChange={handleChange}
@@ -585,7 +594,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       __staticSelector="Mentions"
       classNames={resolvedClassNames}
       styles={resolvedStyles}
@@ -606,6 +615,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
       ) : null}
 
       <MentionsDropdown
+        virtualizer={virtualizer}
         query={suggestionsDisplay === 'overlay' && query ? query.query : null}
         label={a11ySuggestionsListLabel}
         maxHeight={maxDropdownHeight}

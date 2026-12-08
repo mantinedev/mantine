@@ -19,10 +19,10 @@ import { PillsInputContext } from '../PillsInput/PillsInput.context';
 import {
   PillGroup,
   PillGroupContext,
-  type PillGroupProps,
-  type PillGroupStylesNames,
-  type PillGroupCssVariables,
-  type PillGroupFactory,
+  PillGroupProps,
+  PillGroupStylesNames,
+  PillGroupCssVariables,
+  PillGroupFactory,
 } from './PillGroup/PillGroup';
 import classes from './Pill.module.css';
 export type PillStylesNames = 'root' | 'label' | 'remove';
@@ -47,7 +47,7 @@ export interface PillProps extends BoxProps, StylesApiProps<PillFactory>, Elemen
   /** Key of `theme.radius` or any valid CSS value to set border-radius. Numbers are converted to rem.  @default 'xl' */
   radius?: MantineRadius;
 
-  /** Adds disabled attribute, applies disabled styles */
+  /** Sets `data-disabled` attribute, applies disabled styles and hides the remove button */
   disabled?: boolean;
 }
 
@@ -57,7 +57,7 @@ export type PillFactory = Factory<{
   stylesNames: PillStylesNames;
   vars: PillCssVariables;
   variant: PillVariant;
-  ctx: { size: MantineSize | (string & {}) | undefined };
+  ctx: { size: MantineSize | (string & {}) | undefined; withinInput: boolean };
   staticComponents: {
     Group: typeof PillGroup;
   };
@@ -67,10 +67,10 @@ const defaultProps = {
   variant: 'default',
 } satisfies Partial<PillProps>;
 
-const varsResolver = createVarsResolver<PillFactory>((_, { radius }, { size }) => ({
+const varsResolver = createVarsResolver<PillFactory>((_, { radius }, { size, withinInput }) => ({
   root: {
-    '--pill-fz': getSize(size, 'pill-fz'),
-    '--pill-height': getSize(size, 'pill-height'),
+    '--pill-fz': withinInput ? undefined : getSize(size, 'pill-fz'),
+    '--pill-height': withinInput ? undefined : getSize(size, 'pill-height'),
     '--pill-radius': radius === undefined ? undefined : getRadius(radius),
   },
 }));
@@ -100,6 +100,8 @@ export const Pill = factory<PillFactory>((_props) => {
   const ctx = use(PillGroupContext);
   const pillsInputCtx = use(PillsInputContext);
   const _size = size || ctx?.size || undefined;
+  const _disabled = disabled || ctx?.disabled;
+  const withinInput = !!pillsInputCtx;
   const _variant = pillsInputCtx?.variant === 'filled' ? 'contrast' : variant || 'default';
 
   const getStyles = useStyles<PillFactory>({
@@ -114,7 +116,7 @@ export const Pill = factory<PillFactory>((_props) => {
     attributes,
     vars,
     varsResolver,
-    stylesCtx: { size: _size },
+    stylesCtx: { size: _size, withinInput },
   });
 
   return (
@@ -124,7 +126,11 @@ export const Pill = factory<PillFactory>((_props) => {
       size={_size}
       {...getStyles('root', { variant: _variant })}
       mod={[
-        { 'with-remove': withRemoveButton && !disabled, disabled: disabled || ctx?.disabled },
+        {
+          'with-remove': withRemoveButton && !_disabled,
+          'within-input': withinInput,
+          disabled: _disabled,
+        },
         mod,
       ]}
       {...others}
@@ -134,8 +140,7 @@ export const Pill = factory<PillFactory>((_props) => {
         <CloseButton
           variant="transparent"
           radius={radius}
-          tabIndex={-1}
-          aria-hidden
+          {...(withinInput ? { tabIndex: -1, 'aria-hidden': true } : { 'aria-label': 'Remove' })}
           unstyled={unstyled}
           {...removeButtonProps}
           {...getStyles('remove', {

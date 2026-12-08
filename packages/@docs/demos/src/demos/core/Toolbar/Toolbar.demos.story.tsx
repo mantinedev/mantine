@@ -27,8 +27,3 @@ export const Demo_autoWidth = {
   name: '⭐ Demo: autoWidth',
   render: renderDemo(demos.autoWidth),
 };
-
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
-};

@@ -1,0 +1,100 @@
+.card {
+  margin-inline: auto;
+  width: min(100%, 520px);
+  padding: 32px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: 16px;
+  background: var(--mantine-color-surface-page);
+  box-shadow: 0 12px 40px rgb(26 38 65 / 6%);
+}
+
+.headingIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: 11px;
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  color: var(--mantine-primary-color-filled);
+  letter-spacing: 0.09em;
+}
+
+.title {
+  margin: 4px 0 6px;
+  font-size: clamp(24px, 5vw, 30px);
+  line-height: 1.25;
+}
+
+.description {
+  margin-bottom: 28px;
+}
+
+.dropdown {
+  padding: 6px;
+}
+
+.option {
+  padding: 8px 10px;
+  border-radius: 7px;
+}
+
+.optionContent {
+  min-width: 0;
+}
+
+.phrase {
+  min-width: 0;
+}
+
+.optionDate,
+.distance {
+  color: var(--mantine-color-dimmed);
+}
+
+.option[data-combobox-selected] :is(.optionTitle, .optionDate, .distance) {
+  color: inherit;
+}
+
+.distance {
+  white-space: nowrap;
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--mantine-color-orange-text);
+}
+
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 24px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.jsonBlock {
+  padding: 14px 16px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: 8px;
+  margin-top: 12px;
+}
+
+.jsonBlock pre {
+  margin: 7px 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 500px) {
+  .card {
+    padding: 24px;
+  }
+}

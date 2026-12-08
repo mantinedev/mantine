@@ -12,6 +12,7 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
+import { useDatesDropdownContext } from '../PickerInputBase/DatesDropdown.context';
 import classes from './PickerControl.module.css';
 
 export type PickerControlStylesNames = 'pickerControl';
@@ -41,7 +42,7 @@ export interface PickerControlProps
   /** Assigns last in range styles */
   lastInRange?: boolean;
 
-  /** Component size */
+  /** Component size @default 'sm' */
   size?: MantineSize;
 
   /** Determines whether the control should take the full width of its cell @default false */
@@ -79,6 +80,8 @@ export const PickerControl = factory<PickerControlFactory>((_props) => {
     disabled,
     fullWidth,
     attributes,
+    tabIndex,
+    onMouseDown,
     ...others
   } = props;
 
@@ -97,6 +100,8 @@ export const PickerControl = factory<PickerControlFactory>((_props) => {
     rootSelector: 'pickerControl',
   });
 
+  const dropdown = useDatesDropdownContext();
+
   return (
     <UnstyledButton
       {...getStyles('pickerControl')}
@@ -104,12 +109,19 @@ export const PickerControl = factory<PickerControlFactory>((_props) => {
       data-picker-control
       data-full-width={fullWidth || undefined}
       data-selected={(selected && !disabled) || undefined}
+      aria-pressed={!!(selected && !disabled)}
       data-disabled={disabled || undefined}
       data-in-range={(inRange && !disabled && !selected) || undefined}
       data-first-in-range={(firstInRange && !disabled) || undefined}
       data-last-in-range={(lastInRange && !disabled) || undefined}
+      data-mantine-stop-propagation={dropdown.stopPropagation || undefined}
       disabled={disabled}
       {...others}
+      tabIndex={dropdown.preventFocus ? -1 : tabIndex}
+      onMouseDown={(event) => {
+        onMouseDown?.(event);
+        dropdown.preventFocus && event.preventDefault();
+      }}
     />
   );
 });

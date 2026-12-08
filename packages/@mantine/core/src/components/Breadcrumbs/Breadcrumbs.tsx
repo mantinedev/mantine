@@ -1,4 +1,4 @@
-import { Children, cloneElement } from 'react';
+import { Children, cloneElement, Fragment } from 'react';
 import {
   Box,
   BoxProps,
@@ -13,6 +13,10 @@ import {
   useProps,
   useStyles,
 } from '../../core';
+import type { ActionIconProps } from '../ActionIcon';
+import type { MenuProps } from '../Menu';
+import { OverflowList } from '../OverflowList';
+import { BreadcrumbsOverflow } from './BreadcrumbsOverflow';
 import classes from './Breadcrumbs.module.css';
 
 export type BreadcrumbsStylesNames = 'root' | 'separator' | 'breadcrumb';
@@ -21,26 +25,43 @@ export type BreadcrumbsCssVariables = {
 };
 
 export interface BreadcrumbsProps
-  extends BoxProps, StylesApiProps<BreadcrumbsFactory>, ElementProps<'div'> {
+  extends BoxProps, StylesApiProps<BreadcrumbsFactory>, ElementProps<'nav'> {
   /** Separator between children @default '/' */
   separator?: React.ReactNode;
 
   /** Controls spacing between separator and breadcrumb @default 'xs' */
   separatorMargin?: MantineSpacing;
 
-  /** React nodes that should be separated with `separator` */
+  /** If set, items that do not fit are displayed in an overflow menu */
+  collapse?: boolean;
+
+  /** Side of the trail that collapses first @default 'start' */
+  collapseFrom?: 'start' | 'end';
+
+  /** Minimum number of breadcrumbs to keep visible, even if they do not fit @default 0 */
+  minVisibleItems?: number;
+
+  /** Props passed to the overflow trigger */
+  overflowButtonProps?: ActionIconProps & ElementProps<'button'>;
+
+  /** Props passed to the overflow `Menu` */
+  menuProps?: Omit<MenuProps, 'children'>;
+
+  /** React nodes that should be separated with `separator`. Arrays are flattened, non-element children are wrapped with a `div`. */
   children: React.ReactNode;
 }
 
 export type BreadcrumbsFactory = Factory<{
   props: BreadcrumbsProps;
-  ref: HTMLDivElement;
+  ref: HTMLElement;
   stylesNames: BreadcrumbsStylesNames;
   vars: BreadcrumbsCssVariables;
 }>;
 
 const defaultProps = {
   separator: '/',
+  collapseFrom: 'start',
+  'aria-label': 'Breadcrumbs',
 } satisfies Partial<BreadcrumbsProps>;
 
 const varsResolver = createVarsResolver<BreadcrumbsFactory>((_, { separatorMargin }) => ({
@@ -61,6 +82,11 @@ export const Breadcrumbs = factory<BreadcrumbsFactory>((_props) => {
     children,
     separator,
     separatorMargin,
+    collapse,
+    collapseFrom,
+    minVisibleItems,
+    overflowButtonProps,
+    menuProps,
     attributes,
     ...others
   } = props;
@@ -79,34 +105,61 @@ export const Breadcrumbs = factory<BreadcrumbsFactory>((_props) => {
     varsResolver,
   });
 
-  const items = Children.toArray(children).reduce<React.ReactNode[]>((acc, child, index, array) => {
-    const item = isElement(child) ? (
+  const items = Children.toArray(children);
+  const renderBreadcrumb = (child: React.ReactNode, index: number) =>
+    isElement(child) ? (
       cloneElement(child, {
-        ...getStyles('breadcrumb', { className: (child.props as any)?.className }),
-        key: index,
+        ...getStyles('breadcrumb', {
+          className: (child.props as { className?: string })?.className,
+        }),
+        key: child.key ?? index,
       })
     ) : (
       <div {...getStyles('breadcrumb')} key={index}>
         {child}
       </div>
     );
-
-    acc.push(item);
-
-    if (index !== array.length - 1) {
-      acc.push(
-        <Box {...getStyles('separator')} key={`separator-${index}`}>
-          {separator}
-        </Box>
-      );
-    }
-
-    return acc;
-  }, []);
+  const separatorNode = (
+    <Box {...getStyles('separator')} aria-hidden>
+      {separator}
+    </Box>
+  );
 
   return (
-    <Box {...getStyles('root')} {...others}>
-      {items}
+    <Box component="nav" {...getStyles('root')} {...others}>
+      {collapse ? (
+        <OverflowList
+          w="100%"
+          gap={0}
+          style={{ flexWrap: 'nowrap', alignItems: 'center' }}
+          data={items}
+          getItemKey={(item, index) => (isElement(item) ? (item.key ?? index) : String(item))}
+          collapseFrom={collapseFrom}
+          minVisibleItems={minVisibleItems}
+          renderItem={(item, index) => (
+            <div className={classes.item}>
+              {collapseFrom === 'start' && index > 0 && separatorNode}
+              {renderBreadcrumb(item, index)}
+              {collapseFrom === 'end' && index < items.length - 1 && separatorNode}
+            </div>
+          )}
+          renderOverflow={(hidden) => (
+            <BreadcrumbsOverflow
+              items={hidden}
+              collapseFrom={collapseFrom}
+              overflowButtonProps={overflowButtonProps}
+              menuProps={menuProps}
+            />
+          )}
+        />
+      ) : (
+        items.map((item, index) => (
+          <Fragment key={isElement(item) ? item.key : index}>
+            {index > 0 && separatorNode}
+            {renderBreadcrumb(item, index)}
+          </Fragment>
+        ))
+      )}
     </Box>
   );
 });

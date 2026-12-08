@@ -13,6 +13,8 @@ export const TimePickerStylesApi: StylesApiData<TimePickerFactory> = {
     fieldsRoot: 'A wrapper element for all fieldsGroups',
     fieldsGroup: 'A wrapper element for hours/minutes/seconds/am-pm fields',
     field: 'Hours/minutes/seconds/am-pm input field',
+    fieldSizer:
+      'Wraps each field and sizes it to the wider of its placeholder and value, set font styles on it together with field',
     presetControl: 'Time preset button',
     presetsGroup: 'Wraps preset controls and label',
     presetsGroupLabel: 'Labels of the preset group',

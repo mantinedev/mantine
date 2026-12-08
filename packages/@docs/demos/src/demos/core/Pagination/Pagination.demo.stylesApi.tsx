@@ -17,6 +17,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: PaginationStylesApi,
+  selectors: ['root', 'control', 'dots'],
   component: Demo,
   code,
   centered: true,

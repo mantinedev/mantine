@@ -6,6 +6,7 @@ import classes from './use-resize-observer.demo.usage.module.css';
 const code = `
 import { Group, Table } from '@mantine/core';
 import { useResizeObserver } from '@mantine/hooks';
+import classes from './Demo.module.css';
 
 function Demo() {
   const [ref, rect] = useResizeObserver();

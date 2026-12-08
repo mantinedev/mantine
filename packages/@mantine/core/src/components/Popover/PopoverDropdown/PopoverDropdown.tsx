@@ -1,4 +1,5 @@
-import { useFocusReturn, useMergedRef } from '@mantine/hooks';
+import { FloatingNode } from '@floating-ui/react';
+import { useMergedRef } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -52,11 +53,6 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
       ? getArrowMergeDropdownStyles({ position: ctx.placement, dir })
       : undefined;
 
-  const returnFocus = useFocusReturn({
-    opened: ctx.opened,
-    shouldReturnFocus: ctx.returnFocus,
-  });
-
   const accessibleProps = ctx.withRoles
     ? {
         'aria-labelledby': ctx.getTargetId(),
@@ -91,19 +87,26 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
           <FocusTrap active={ctx.trapFocus && ctx.opened} innerRef={mergedRef}>
             <Box
               {...accessibleProps}
-              {...others}
+              {...(ctx.getFloatingProps ? ctx.getFloatingProps(others) : others)}
               variant={variant}
-              onKeyDownCapture={closeOnEscape(
-                () => {
-                  ctx.onClose?.();
-                  ctx.onDismiss?.();
-                },
-                {
-                  active: ctx.closeOnEscape,
-                  onTrigger: returnFocus,
-                  onKeyDown: onKeyDownCapture,
-                }
-              )}
+              onKeyDownCapture={
+                ctx.getFloatingProps
+                  ? (event) => {
+                      ctx.captureEscape(event);
+                      onKeyDownCapture?.(event);
+                    }
+                  : closeOnEscape(
+                      () => {
+                        ctx.onClose?.();
+                        ctx.onDismiss?.('escape-key');
+                      },
+                      {
+                        active: ctx.closeOnEscape,
+                        onTrigger: ctx.restoreFocus,
+                        onKeyDown: onKeyDownCapture,
+                      }
+                    )
+              }
               data-position={ctx.placement}
               data-fixed={ctx.floatingStrategy === 'fixed' || undefined}
               {...ctx.getStyles('dropdown', {
@@ -118,7 +121,7 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
                     zIndex: ctx.zIndex as React.CSSProperties['zIndex'],
                     top: ctx.y ?? 0,
                     left: ctx.x ?? 0,
-                    width: ctx.width === 'target' ? undefined : rem(ctx.width),
+                    width: ctx.width === 'target' ? 'var(--popover-target-width)' : rem(ctx.width),
                     ...(ctx.referenceHidden ? { display: 'none' } : null),
                   },
                   ctx.resolvedStyles?.dropdown,
@@ -127,7 +130,7 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
                 ],
               })}
             >
-              {children}
+              <FloatingNode id={ctx.nodeId}>{children}</FloatingNode>
 
               <FloatingArrow
                 ref={ctx.arrowRef}

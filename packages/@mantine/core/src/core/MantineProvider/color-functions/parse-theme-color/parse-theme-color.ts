@@ -1,4 +1,6 @@
 import type { CssVariable } from '../../../Box';
+import { getColorShadeName } from '../../get-color-shade-name';
+import { monochromeColors } from '../../monochrome-colors';
 import type { MantineColorScheme, MantineColorShade, MantineTheme } from '../../theme.types';
 import { getPrimaryShade } from '../get-primary-shade/get-primary-shade';
 import { isLightColor } from '../luminance/luminance';
@@ -44,15 +46,13 @@ export function parseThemeColor({
   }
 
   if (color === 'dimmed') {
+    const value = colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[6];
     return {
       color,
-      value: colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[7],
+      value,
       shade: undefined,
       isThemeColor: false,
-      isLight: isLightColor(
-        colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[6],
-        theme.luminanceThreshold
-      ),
+      isLight: isLightColor(value, theme.luminanceThreshold),
       variable: '--mantine-color-dimmed',
     };
   }
@@ -86,9 +86,16 @@ export function parseThemeColor({
       value: colorValue,
       shade: colorShade,
       isThemeColor,
-      isLight: isLightColor(colorValue, theme.luminanceThreshold),
+      isLight: isLightColor(
+        theme.colors[_color] === monochromeColors
+          ? colorScheme === 'dark'
+            ? theme.white
+            : theme.black
+          : colorValue,
+        theme.luminanceThreshold
+      ),
       variable: shade
-        ? `--mantine-color-${_color}-${colorShade}`
+        ? `--mantine-color-${getColorShadeName(_color)}-${colorShade}`
         : `--mantine-color-${_color}-filled`,
     };
   }

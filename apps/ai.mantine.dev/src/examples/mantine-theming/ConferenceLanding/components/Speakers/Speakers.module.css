@@ -1,0 +1,25 @@
+.root {
+  max-width: calc(var(--nb-max) + 2 * var(--nb-gutter));
+  margin-inline: auto;
+  padding: var(--nb-block) var(--nb-gutter);
+}
+
+.filters {
+  margin-top: var(--mantine-spacing-xl);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xl) var(--mantine-spacing-lg);
+  margin-top: var(--mantine-spacing-xl);
+
+  @mixin smaller-than 62em {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--mantine-spacing-lg) var(--mantine-spacing-sm);
+  }
+}

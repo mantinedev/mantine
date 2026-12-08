@@ -33,6 +33,7 @@ function pointerDown(
     pointerId: init.pointerId ?? 1,
     button: init.button ?? 0,
   });
+  Object.defineProperty(event, 'timeStamp', { value: Date.now() });
 
   el.dispatchEvent(event);
 }
@@ -44,6 +45,7 @@ function pointerMove(init: { clientX?: number; clientY?: number; pointerId?: num
     clientY: init.clientY ?? 0,
     pointerId: init.pointerId ?? 1,
   });
+  Object.defineProperty(event, 'timeStamp', { value: Date.now() });
 
   document.dispatchEvent(event);
 }
@@ -55,13 +57,19 @@ function pointerUp(init: { clientX?: number; clientY?: number; pointerId?: numbe
     clientY: init.clientY ?? 0,
     pointerId: init.pointerId ?? 1,
   });
+  Object.defineProperty(event, 'timeStamp', { value: Date.now() });
 
   document.dispatchEvent(event);
 }
 
 describe('@mantine/core/Notifications', () => {
+  beforeEach(() => {
+    jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(400);
+  });
+
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   tests.itSupportsSystemProps<NotificationsProps, NotificationsStylesNames>({
@@ -72,7 +80,430 @@ describe('@mantine/core/Notifications', () => {
     stylesApiSelectors: ['root'],
   });
 
-  it.each([140, -140])('dismisses notification when dragged horizontally (%ipx)', (distance) => {
+  describe('snackbar presentation', () => {
+    it('shows a short message and decorative icon in a polite status at the bottom center', () => {
+      const store = createNotificationsStore();
+      const { container } = render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={false}
+        />
+      );
+
+      act(() => {
+        notifications.show({ id: 'note', message: 'Note added', icon: <span>✓</span> }, store);
+      });
+
+      const status = screen.getByRole('status');
+      expect(status).toHaveTextContent('✓Note added');
+      expect(status).toHaveAttribute('data-with-icon');
+      expect(status.querySelector('[aria-hidden="true"]')).toHaveTextContent('✓');
+      expect(status.querySelector('.snackbarMessage')).toHaveTextContent('Note added');
+      expect(container.querySelector('[data-position="bottom-center"]')).toContainElement(status);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(status.querySelector('button')).toHaveAttribute('aria-label', 'Dismiss notification');
+    });
+
+    it('keeps the pill and its contents mounted at full height through auto-close exit', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={1000}
+          transitionDuration={200}
+        />
+      );
+
+      act(() => {
+        notifications.show({ id: 'note', message: 'Note added', icon: '✓' }, store);
+      });
+
+      const status = screen.getByRole('status');
+      act(() => {
+        jest.advanceTimersByTime(999);
+      });
+      expect(status).toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(1));
+
+      expect(store.getState().notifications).toHaveLength(0);
+      expect(status).toBeInTheDocument();
+      expect(status).toHaveTextContent('✓Note added');
+      expect(status.style.maxHeight).toBe('200px');
+
+      act(() => {
+        jest.advanceTimersByTime(199);
+      });
+      expect(status).toBeInTheDocument();
+      expect(status).toHaveTextContent('✓Note added');
+
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('promotes queued messages and allows the same id after dismissal', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={false}
+          transitionDuration={100}
+          limit={1}
+        />
+      );
+
+      act(() => {
+        notifications.show({ id: 'repeat', message: 'First' }, store);
+        notifications.show({ id: 'next', message: 'Second' }, store);
+      });
+
+      expect(store.getState().queue.map((item) => item.id)).toEqual(['next']);
+      expect(screen.queryByText('Second')).not.toBeInTheDocument();
+
+      act(() => {
+        notifications.hide('repeat', store);
+      });
+      expect(screen.getByText('First')).toBeInTheDocument();
+      expect(screen.getByText('Second')).toBeInTheDocument();
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+        notifications.show({ id: 'repeat', message: 'Repeated' }, store);
+      });
+      expect(store.getState().queue.map((item) => item.id)).toEqual(['repeat']);
+
+      act(() => {
+        notifications.hide('next', store);
+        jest.advanceTimersByTime(100);
+      });
+      expect(screen.getByText('Repeated')).toBeInTheDocument();
+      expect(screen.queryByText('First')).not.toBeInTheDocument();
+    });
+
+    it('keeps an exiting snackbar out of flow when a queued one enters', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={false}
+          limit={1}
+        />
+      );
+
+      act(() => {
+        notifications.show({ id: 'first', message: 'First' }, store);
+        notifications.show({ id: 'second', message: 'Second' }, store);
+      });
+      act(() => {
+        notifications.hide('first', store);
+      });
+
+      expect(screen.getByText('First').closest('[role="status"]')).toHaveStyle({
+        position: 'absolute',
+      });
+      expect(screen.getByText('Second').closest('[role="status"]')).not.toHaveStyle({
+        position: 'absolute',
+      });
+    });
+
+    it('does not transfer trackpad momentum from a dismissed snackbar to the next one', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={false}
+          transitionDuration={10}
+          limit={1}
+        />
+      );
+
+      act(() => {
+        notifications.show({ id: 'first', message: 'First' }, store);
+        notifications.show({ id: 'second', message: 'Second' }, store);
+      });
+
+      const first = screen.getByText('First').closest('[role="status"]')!;
+      fireEvent.mouseEnter(first);
+      act(() => fireEvent.wheel(first, { deltaX: 170 }));
+      act(() => jest.advanceTimersByTime(10));
+
+      const second = screen.getByText('Second').closest<HTMLElement>('[role="status"]')!;
+      fireEvent.mouseEnter(second);
+      act(() => fireEvent.wheel(second, { deltaX: 60 }));
+      expect(second.style.getPropertyValue('--notifications-swipe-offset')).toBe('0px');
+      act(() => fireEvent.wheel(second, { deltaX: 170 }));
+      expect(store.getState().notifications.map((item) => item.id)).toEqual(['second']);
+
+      act(() => jest.advanceTimersByTime(200));
+      act(() => fireEvent.wheel(second, { deltaX: 30 }));
+      expect(second.style.getPropertyValue('--notifications-swipe-offset')).toBe('0px');
+
+      act(() => jest.advanceTimersByTime(300));
+      act(() => fireEvent.wheel(second, { deltaX: 40 }));
+      expect(second.style.getPropertyValue('--notifications-swipe-offset')).toBe('-40px');
+    });
+
+    it('shows a close button by default and permits per-notification opt-out', () => {
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={false}
+        />
+      );
+      act(() => {
+        notifications.show({ id: 'first', message: 'First' }, store);
+        notifications.show({ id: 'second', message: 'Second', withCloseButton: false }, store);
+      });
+      expect(screen.getAllByRole('button', { name: 'Dismiss notification' })).toHaveLength(1);
+      expect(screen.getByText('First').closest('[role="status"]')).not.toHaveAttribute(
+        'data-with-icon'
+      );
+      expect(
+        screen.getByText('Second').closest('[role="status"]')?.querySelector('button')
+      ).toBeNull();
+    });
+
+    it('keeps Notification-only props off the snackbar element', () => {
+      const store = createNotificationsStore();
+      render(<Notifications store={store} withinPortal={false} presentation="snackbar" />);
+
+      act(() => {
+        notifications.show(
+          {
+            message: 'Saved',
+            autoContrast: true,
+            loaderProps: { size: 'sm' },
+          },
+          store
+        );
+      });
+
+      const status = screen.getByRole('status');
+      expect(status).not.toHaveAttribute('autoContrast');
+      expect(status).not.toHaveAttribute('loaderProps');
+    });
+
+    it('renders auto-close progress for snackbars when requested', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      const { container } = render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={1000}
+        />
+      );
+
+      act(() => {
+        notifications.show({ message: 'Saved', withAutoCloseProgress: true }, store);
+      });
+
+      const progress = container.querySelector<HTMLElement>('.mantine-Notifications-progress');
+      expect(screen.getByRole('status')).toContainElement(progress);
+      expect(progress).toHaveAttribute('aria-hidden', 'true');
+      expect(progress!.style.getPropertyValue('--notifications-progress-duration')).toBe('1000ms');
+    });
+
+    it('reveals stacked snackbars on hover and dismisses one without moving the others', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          layout="stacked"
+          autoClose={false}
+          transitionDuration={10}
+        />
+      );
+      act(() => {
+        notifications.show({ id: 'first', message: 'First' }, store);
+        notifications.show({ id: 'second', message: 'Second' }, store);
+        notifications.show({ id: 'third', message: 'Third' }, store);
+      });
+
+      const front = screen.getByText('Third').closest('[role="status"]')!;
+      const middle = screen.getByText('Second').closest('[role="status"]')!;
+      const group = front.parentElement!;
+      expect(middle).toHaveAttribute('inert');
+      expect(group).toHaveStyle({ minHeight: '100px' });
+      fireEvent.mouseEnter(group);
+      expect(middle).not.toHaveAttribute('inert');
+      expect(group).toHaveStyle({ minHeight: '272px' });
+      fireEvent.mouseLeave(front);
+      expect(middle).not.toHaveAttribute('inert');
+      fireEvent.mouseEnter(middle);
+      act(() => fireEvent.wheel(middle, { deltaX: 170 }));
+      act(() => jest.advanceTimersByTime(10));
+      expect(store.getState().notifications.map((item) => item.id)).toEqual(['first', 'third']);
+      expect(front).toBeInTheDocument();
+    });
+
+    it('starts a new snackbar stack collapsed after the hovered stack was closed completely', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      const { container } = render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          layout="stacked"
+          autoClose={false}
+          transitionDuration={10}
+        />
+      );
+
+      act(() => {
+        notifications.show({ id: 'first', message: 'First' }, store);
+        notifications.show({ id: 'second', message: 'Second' }, store);
+        notifications.show({ id: 'third', message: 'Third' }, store);
+      });
+
+      const group = container.querySelector('[data-position="bottom-center"]')!.firstElementChild!;
+      fireEvent.mouseEnter(group);
+      expect(screen.getByText('Second').closest('[role="status"]')).not.toHaveAttribute('inert');
+
+      for (const message of ['Third', 'Second', 'First']) {
+        fireEvent.click(
+          screen.getByText(message).closest('[role="status"]')!.querySelector('button')!
+        );
+      }
+
+      expect(store.getState().notifications).toHaveLength(0);
+      act(() => jest.advanceTimersByTime(10));
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+      act(() => {
+        notifications.show({ id: 'new-first', message: 'New first' }, store);
+        notifications.show({ id: 'new-second', message: 'New second' }, store);
+        notifications.show({ id: 'new-third', message: 'New third' }, store);
+      });
+
+      expect(screen.getByText('New second').closest('[role="status"]')).toHaveAttribute('inert');
+      fireEvent.mouseEnter(group);
+      expect(screen.getByText('New second').closest('[role="status"]')).not.toHaveAttribute(
+        'inert'
+      );
+    });
+
+    it('honors custom rendering and per-notification overrides', () => {
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={false}
+          renderNotification={(item) => <span>Custom {item.message}</span>}
+        />
+      );
+
+      act(() => {
+        notifications.show({ id: 'custom', message: 'message' }, store);
+        notifications.show({ id: 'standard', message: 'card', renderNotification: null }, store);
+      });
+      expect(screen.getByText('Custom message')).toBeInTheDocument();
+      expect(
+        screen.getByText('card').closest('.mantine-Notifications-notification')
+      ).toHaveAttribute('role', 'status');
+    });
+
+    it('leaves card notifications as the default presentation', () => {
+      const store = createNotificationsStore();
+      const { container } = render(
+        <Notifications store={store} withinPortal={false} autoClose={false} />
+      );
+
+      act(() => notifications.show({ message: 'Card notification' }, store));
+
+      expect(screen.getByRole('alert')).toHaveClass('mantine-Notification-root');
+      expect(container.querySelector('[data-position="bottom-right"]')).toContainElement(
+        screen.getByRole('alert')
+      );
+    });
+
+    it('offers an optional close button without losing its accessible name', () => {
+      const store = createNotificationsStore();
+      const onClick = jest.fn();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          presentation="snackbar"
+          autoClose={false}
+        />
+      );
+
+      act(() => {
+        notifications.show(
+          { message: 'Saved', withCloseButton: true, closeButtonProps: { onClick } },
+          store
+        );
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(store.getState().notifications).toHaveLength(0);
+    });
+
+    it('uses minimal exit duration when reduced motion is respected', () => {
+      jest.useFakeTimers();
+      const matchMedia = window.matchMedia;
+      window.matchMedia = jest.fn().mockReturnValue({
+        matches: true,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      });
+
+      try {
+        const store = createNotificationsStore();
+        render(
+          <Notifications
+            store={store}
+            withinPortal={false}
+            presentation="snackbar"
+            autoClose={false}
+            transitionDuration={500}
+          />,
+          { respectReducedMotion: true }
+        );
+
+        act(() => {
+          notifications.show({ id: 'reduced', message: 'Reduced motion' }, store);
+        });
+
+        const status = screen.getByRole('status');
+        expect(status.style.transitionDuration).toBe('1ms, 1ms, 1ms');
+
+        act(() => notifications.hide('reduced', store));
+        act(() => jest.advanceTimersByTime(1));
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      } finally {
+        window.matchMedia = matchMedia;
+      }
+    });
+  });
+
+  it.each([200, -200])('dismisses notification when dragged horizontally (%ipx)', (distance) => {
     jest.useFakeTimers();
     const store = createNotificationsStore();
 
@@ -89,6 +520,10 @@ describe('@mantine/core/Notifications', () => {
     act(() => {
       pointerDown(notification, { clientX: 0, clientY: 0 });
       pointerMove({ clientX: distance, clientY: 0 });
+    });
+
+    act(() => {
+      jest.advanceTimersByTime(150);
       pointerUp({ clientX: distance, clientY: 0 });
     });
 
@@ -163,8 +598,21 @@ describe('@mantine/core/Notifications', () => {
 
     act(() => {
       pointerDown(notification, { clientX: 0, clientY: 0 });
-      pointerMove({ clientX: 160, clientY: 0 });
-      pointerUp({ clientX: 160, clientY: 0 });
+      pointerMove({ clientX: 200, clientY: 0 });
+    });
+
+    act(() => {
+      jest.advanceTimersByTime(150);
+      pointerUp({ clientX: 200, clientY: 0 });
+    });
+
+    expect(notification.style.getPropertyValue('--notifications-swipe-offset')).toBe('440px');
+    expect(notification.style.getPropertyValue('--notifications-swipe-opacity')).toBe('0');
+    expect(notification.style.transform).toContain('var(--notifications-state-transform)');
+    expect(notification.style.transform).toContain('var(--notifications-swipe-offset)');
+    expect(notification.style.backgroundColor).toBe('red');
+
+    act(() => {
       jest.advanceTimersByTime(25);
     });
 
@@ -193,20 +641,22 @@ describe('@mantine/core/Notifications', () => {
 
     act(() => {
       pointerDown(notification, { clientX: 0, clientY: 0 });
-      pointerMove({ clientX: 40, clientY: 0 });
+      pointerMove({ clientX: 100, clientY: 0 });
     });
+
+    expect(notification.style.getPropertyValue('--notifications-swipe-offset')).toBe('100px');
 
     act(() => {
       jest.advanceTimersByTime(150);
-      pointerUp({ clientX: 40, clientY: 0 });
+      pointerUp({ clientX: 100, clientY: 0 });
+    });
+
+    act(() => {
+      jest.runAllTimers();
     });
 
     expect(store.getState().notifications).toHaveLength(1);
-
-    act(() => {
-      jest.runOnlyPendingTimers();
-    });
-
+    expect(notification.style.getPropertyValue('--notifications-swipe-offset')).toBe('0px');
     expect(screen.getByText('Stay visible')).toBeInTheDocument();
   });
 
@@ -271,7 +721,13 @@ describe('@mantine/core/Notifications', () => {
 
     expect(preventDefault).toHaveBeenCalled();
     expect(stopPropagation).toHaveBeenCalled();
+
+    act(() => {
+      jest.advanceTimersByTime(25);
+    });
+
     expect(store.getState().notifications).toHaveLength(1);
+    expect(notification.style.getPropertyValue('--notifications-swipe-offset')).toBe('-40px');
   });
 
   it('does not dismiss notification on vertical wheel scroll while hovered', () => {
@@ -571,38 +1027,6 @@ describe('@mantine/core/Notifications', () => {
 
     const roots = container.querySelectorAll('[data-layout="stacked"]');
     expect(roots.length).toBeGreaterThan(0);
-  });
-
-  it('applies stacked styles to non-first notifications', () => {
-    jest.useFakeTimers();
-    const store = createNotificationsStore();
-
-    render(
-      <Notifications
-        store={store}
-        withinPortal={false}
-        autoClose={false}
-        transitionDuration={10}
-        layout="stacked"
-      />
-    );
-
-    act(() => {
-      notifications.show({ id: 'stacked-a', message: 'First stacked' }, store);
-      notifications.show({ id: 'stacked-b', message: 'Second stacked' }, store);
-    });
-
-    act(() => {
-      jest.advanceTimersByTime(50);
-    });
-
-    const alerts = screen.getAllByRole('alert');
-    expect(alerts).toHaveLength(2);
-
-    // The newest notification is the one in front, regardless of where it sits in the DOM
-    const behind = alerts.find((alert) => alert.textContent?.includes('First stacked'))!;
-    const front = alerts.find((alert) => alert.textContent?.includes('Second stacked'))!;
-    expect(Number(behind.style.zIndex)).toBeLessThan(Number(front.style.zIndex));
   });
 
   it('keeps stacked styling while a stacked notification is exiting', () => {
@@ -984,33 +1408,6 @@ describe('@mantine/core/Notifications', () => {
     expect(store.getState().notifications).toHaveLength(0);
   });
 
-  it('marks collapsed stacked notifications as inert', () => {
-    jest.useFakeTimers();
-    const store = createNotificationsStore();
-
-    const { container } = render(
-      <Notifications
-        store={store}
-        withinPortal={false}
-        autoClose={false}
-        transitionDuration={10}
-        layout="stacked"
-      />
-    );
-
-    act(() => {
-      notifications.show({ id: 'a', message: 'First' }, store);
-      notifications.show({ id: 'b', message: 'Second' }, store);
-    });
-
-    const roots = Array.from(container.querySelectorAll('.mantine-Notification-root'));
-    expect(roots).toHaveLength(2);
-
-    // The newest notification is in front and stays interactive, the one behind it does not
-    const inertCount = roots.filter((root) => root.hasAttribute('inert')).length;
-    expect(inertCount).toBe(1);
-  });
-
   it('expands the stack when focus moves into a notification', () => {
     jest.useFakeTimers();
     const store = createNotificationsStore();
@@ -1207,6 +1604,17 @@ describe('@mantine/core/Notifications', () => {
   });
 
   it('does not expand the stack on a mouse pointer press', () => {
+    class MockPointerEvent extends MouseEvent {
+      pointerType: string;
+
+      constructor(type: string, props: MouseEventInit & { pointerType?: string } = {}) {
+        super(type, props);
+        this.pointerType = props.pointerType ?? 'mouse';
+      }
+    }
+    const originalPointerEvent = (window as any).PointerEvent;
+    (window as any).PointerEvent = MockPointerEvent;
+
     jest.useFakeTimers();
     const store = createNotificationsStore();
 
@@ -1225,15 +1633,25 @@ describe('@mantine/core/Notifications', () => {
       notifications.show({ id: 'b', message: 'Second' }, store);
     });
 
-    const front = container.querySelectorAll('.mantine-Notification-root')[1];
-    act(() => {
-      fireEvent.pointerDown(front, { pointerType: 'mouse' });
-    });
+    const getInertCount = () =>
+      Array.from(container.querySelectorAll('.mantine-Notification-root')).filter((root) =>
+        root.hasAttribute('inert')
+      ).length;
 
-    const inertCount = Array.from(container.querySelectorAll('.mantine-Notification-root')).filter(
-      (root) => root.hasAttribute('inert')
-    ).length;
-    expect(inertCount).toBe(1);
+    const front = Array.from(container.querySelectorAll('.mantine-Notification-root')).find(
+      (root) => !root.hasAttribute('inert')
+    )!;
+    expect(front).toBeDefined();
+
+    try {
+      act(() => {
+        fireEvent.pointerDown(front, { pointerType: 'mouse' });
+      });
+
+      expect(getInertCount()).toBe(1);
+    } finally {
+      (window as any).PointerEvent = originalPointerEvent;
+    }
   });
 
   it('releases the expanded stack when a focused notification is dismissed', () => {
@@ -1524,15 +1942,13 @@ describe('@mantine/core/Notifications', () => {
     // The group is dropped from the tree along with its handlers, so it never gets the
     // `mouseleave` that would release it.
     rerender(
-      <>
-        <Notifications
-          store={store}
-          withinPortal={false}
-          autoClose={1000}
-          transitionDuration={10}
-          layout="default"
-        />
-      </>
+      <Notifications
+        store={store}
+        withinPortal={false}
+        autoClose={1000}
+        transitionDuration={10}
+        layout="default"
+      />
     );
 
     act(() => {
@@ -2226,15 +2642,13 @@ describe('@mantine/core/Notifications', () => {
       });
 
       rerender(
-        <>
-          <Notifications
-            store={store}
-            withinPortal={false}
-            autoClose={1000}
-            transitionDuration={10}
-            withAutoCloseProgress={false}
-          />
-        </>
+        <Notifications
+          store={store}
+          withinPortal={false}
+          autoClose={1000}
+          transitionDuration={10}
+          withAutoCloseProgress={false}
+        />
       );
 
       expect(screen.getByRole('alert')).toBe(notification);

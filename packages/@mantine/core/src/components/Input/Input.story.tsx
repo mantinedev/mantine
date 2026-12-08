@@ -1,3 +1,8 @@
+import { Button } from '../Button';
+import { NativeSelect } from '../NativeSelect';
+import { NumberInput } from '../NumberInput';
+import { SegmentedControl } from '../SegmentedControl';
+import { Select } from '../Select';
 import { Input } from './Input';
 
 export default { title: 'Input' };
@@ -148,6 +153,55 @@ export function UnstyledInput() {
       <Input variant="unstyled" placeholder="Unstyled input" />
       <Input variant="unstyled" placeholder="With right section" rightSection="$$" />
       <Input variant="unstyled" placeholder="With left section" leftSection="$$" />
+    </div>
+  );
+}
+
+export function WithBlockChildren() {
+  return (
+    <div style={{ padding: 40, maxWidth: 400 }}>
+      <Input.Wrapper label="Display" description="How the text is edited" withBlockChildren>
+        <SegmentedControl data={['Input', 'Textarea']} />
+      </Input.Wrapper>
+
+      <Input.Wrapper
+        label="Attachment"
+        description="One file of any type"
+        error="Attachment is required"
+        withBlockChildren
+        mt="md"
+      >
+        <Button variant="default">Choose file</Button>
+      </Input.Wrapper>
+
+      <Input.Wrapper label="Without the prop" description="Control sits next to the label" mt="md">
+        <SegmentedControl data={['Input', 'Textarea']} />
+      </Input.Wrapper>
+    </div>
+  );
+}
+
+export function NestedInputs() {
+  return (
+    <div style={{ padding: 40, maxWidth: 400 }}>
+      <NumberInput
+        label="Repeat every"
+        defaultValue={2}
+        rightSectionWidth={92}
+        rightSection={<NativeSelect data={['weeks', 'months']} variant="unstyled" />}
+      />
+
+      <NumberInput
+        label="Outer input with error"
+        error="Outer error"
+        size="lg"
+        defaultValue={2}
+        rightSectionWidth={140}
+        rightSection={
+          <Select data={['weeks', 'months']} defaultValue="weeks" clearable variant="unstyled" />
+        }
+        mt="md"
+      />
     </div>
   );
 }

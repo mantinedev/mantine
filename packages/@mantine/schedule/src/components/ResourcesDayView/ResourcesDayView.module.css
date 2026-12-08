@@ -7,17 +7,10 @@
   --resources-day-view-group-label-width: 80px;
   --resources-day-view-all-day-height: 20px;
 
-  @mixin where-light {
-    --resources-day-view-border-color: var(--mantine-color-gray-3);
-    --resources-day-view-business-hours-bg: var(--mantine-color-white);
-    --resources-day-view-non-business-hours-bg: var(--mantine-color-gray-0);
-  }
+  --resources-day-view-border-color: var(--mantine-color-border);
+  --resources-day-view-business-hours-bg: var(--mantine-color-body);
 
-  @mixin where-dark {
-    --resources-day-view-border-color: var(--mantine-color-dark-4);
-    --resources-day-view-business-hours-bg: var(--mantine-color-dark-7);
-    --resources-day-view-non-business-hours-bg: var(--mantine-color-dark-6);
-  }
+  --resources-day-view-non-business-hours-bg: var(--mantine-color-surface-muted);
 
   @mixin rtl {
     --_business-hours-direction: to left;
@@ -68,7 +61,7 @@
   min-width: var(--resources-day-view-resource-label-width);
   border-inline-end: 1px solid var(--resources-day-view-border-color);
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 11;
   background-color: var(--mantine-color-body);
   display: flex;
@@ -135,7 +128,7 @@
   border-inline-end: 1px solid var(--resources-day-view-border-color);
   min-height: var(--resources-day-view-row-height);
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 11;
   background-color: var(--mantine-color-body);
   transition: box-shadow 100ms ease;
@@ -145,7 +138,7 @@
   }
 
   &:where([data-has-groups]) {
-    left: var(--resources-day-view-group-label-width);
+    inset-inline-start: var(--resources-day-view-group-label-width);
   }
 }
 
@@ -154,7 +147,7 @@
   min-width: var(--resources-day-view-group-label-width);
   min-height: var(--resources-day-view-row-height);
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 12;
   background-color: var(--mantine-color-body);
   display: flex;
@@ -185,7 +178,7 @@
   min-width: var(--resources-day-view-group-label-width);
   min-height: var(--resources-day-view-row-height);
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 12;
   background-color: var(--mantine-color-body);
   border-inline-end: 1px solid var(--resources-day-view-border-color);
@@ -208,13 +201,13 @@
 
   @mixin hover {
     background-image: none;
+    background-color: var(--mantine-color-hover);
+  }
 
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-1);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-5);
+  &:where([data-non-business-hours]) {
+    @mixin hover {
+      background-image: none;
+      background-color: var(--mantine-color-hover-strong);
     }
   }
 
@@ -247,13 +240,7 @@
   &:where([data-drop-target]) {
     background-image: none;
 
-    @mixin where-light {
-      background-color: var(--mantine-color-blue-1);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-5);
-    }
+    background-color: var(--mantine-primary-color-light);
 
     &::before {
       content: '';
@@ -318,7 +305,7 @@
   pointer-events: none;
   top: 37px;
   bottom: 0;
-  left: var(--indicator-left-offset);
+  inset-inline-start: var(--indicator-left-offset);
   width: 2px;
   z-index: 3;
 
@@ -347,13 +334,13 @@
   border-radius: 50%;
   border: 1px solid var(--mantine-color-body);
   background-color: var(--_indicator-color);
-  left: calc(-1 * (var(--_thumb-size) / 2 - 1px));
+  inset-inline-start: calc(-1 * (var(--_thumb-size) / 2 - 1px));
 }
 
 .resourcesDayViewCurrentTimeIndicatorTimeBubble {
   position: absolute;
   height: var(--_time-bubble-height);
-  width: var(--_time-bubble-width);
+  width: var(--time-bubble-width);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -367,7 +354,7 @@
   font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   top: 0;
-  left: calc(-1 * (var(--_time-bubble-width) / 2 - 1px));
+  inset-inline-start: calc(-1 * (var(--time-bubble-width) / 2 - 1px));
   z-index: 3;
 }
 
@@ -428,11 +415,11 @@
   }
 
   &:where([data-edge='start']) {
-    left: -2px;
+    inset-inline-start: -2px;
   }
 
   &:where([data-edge='end']) {
-    right: -2px;
+    inset-inline-end: -2px;
   }
 }
 
@@ -475,15 +462,20 @@
 }
 
 .resourcesDayViewBackgroundEvent {
+  &:where([data-continues-before]) > :where([data-edge='start']),
+  &:where([data-continues-after]) > :where([data-edge='end']) {
+    display: none;
+  }
+
   & .resourcesDayViewResizeHandle {
     background-color: var(--bg-event-color);
 
     &:where([data-edge='start']) {
-      left: 0;
+      inset-inline-start: 0;
     }
 
     &:where([data-edge='end']) {
-      right: 0;
+      inset-inline-end: 0;
     }
   }
 
@@ -529,7 +521,15 @@
 
   &:where([data-invalid]) {
     border-color: var(--mantine-color-error);
-    background-color: transparent;
-    opacity: 0.4;
+    background-color: var(--mantine-color-red-light);
+    opacity: 1;
+  }
+}
+
+.resourcesDayView:where([data-drop-invalid]) .resourcesDayViewRowSlot:where([data-drop-target]) {
+  background-color: var(--mantine-color-red-light);
+
+  &::before {
+    border-color: var(--mantine-color-error);
   }
 }

@@ -2,6 +2,7 @@ import { Children, cloneElement, useImperativeHandle } from 'react';
 import {
   SplitterPaneSize,
   SplitterStep,
+  useId,
   useMergedRef,
   useSplitter,
   UseSplitterRedistributeFn,
@@ -32,27 +33,6 @@ import {
 } from './SplitterPane/SplitterPane';
 import classes from './Splitter.module.css';
 
-const PX_RE = /^(-?[\d.]+)px$/;
-const REM_RE = /^(-?[\d.]+)rem$/;
-
-function isFixedPaneSize(size: SplitterPaneSize): boolean {
-  return typeof size === 'string' && (PX_RE.test(size) || REM_RE.test(size));
-}
-
-function getPaneFlexStyle(size: SplitterPaneSize, pixelMode: boolean): React.CSSProperties {
-  const magnitude = typeof size === 'number' ? size : parseFloat(size);
-
-  if (!pixelMode) {
-    return { flexBasis: `${magnitude}%` };
-  }
-
-  if (isFixedPaneSize(size)) {
-    return { flexGrow: 0, flexShrink: 1, flexBasis: size as string };
-  }
-
-  return { flexGrow: magnitude, flexShrink: 1, flexBasis: 0 };
-}
-
 export type SplitterStylesNames = 'root' | 'handle' | 'thumb' | SplitterPaneStylesNames;
 
 export type SplitterCssVariables = {
@@ -70,55 +50,55 @@ export interface SplitterHandleProps
 
 export interface SplitterProps
   extends BoxProps, StylesApiProps<SplitterFactory>, ElementProps<'div'> {
-  /** Layout direction @default 'horizontal' */
+  /** Layout direction @default 'horizontal' @category appearance */
   orientation?: 'horizontal' | 'vertical';
 
-  /** Controlled sizes, each value keeps the unit it was declared in (number/`%` flexible, `px`/`rem` fixed) */
+  /** Controlled sizes, each value keeps the unit it was declared in (number/`%` flexible, `px`/`rem` fixed) @category state */
   sizes?: SplitterPaneSize[];
 
-  /** Called during resize with updated sizes, each value keeps its declared unit */
+  /** Called during resize with updated sizes, each value keeps its declared unit @category state */
   onSizeChange?: (sizes: SplitterPaneSize[]) => void;
 
-  /** Called when drag starts */
+  /** Called when drag starts @category behavior */
   onResizeStart?: (handleIndex: number) => void;
 
-  /** Called when drag ends */
+  /** Called when drag ends @category behavior */
   onResizeEnd?: (handleIndex: number, sizes: SplitterPaneSize[]) => void;
 
-  /** Called when a panel collapses or expands */
+  /** Called when a panel collapses or expands @category behavior */
   onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
 
-  /** How to redistribute space when immediate neighbor is at its min/max */
+  /** How to redistribute space when immediate neighbor is at its min/max @category behavior */
   redistribute?: 'nearest' | 'equal' | UseSplitterRedistributeFn;
 
-  /** Keyboard step size, a `number`/`%` is a percentage, `px`/`rem` is resolved to pixels @default 1 */
+  /** Keyboard step size, a `number`/`%` is a percentage, `px`/`rem` is resolved to pixels @default 1 @category behavior */
   step?: SplitterStep;
 
-  /** Shift+arrow step size, a `number`/`%` is a percentage, `px`/`rem` is resolved to pixels @default 10 */
+  /** Shift+arrow step size, a `number`/`%` is a percentage, `px`/`rem` is resolved to pixels @default 10 @category behavior */
   shiftStep?: SplitterStep;
 
-  /** CSS value for separator line thickness between panes @default 2 */
+  /** CSS value for separator line thickness between panes @default 2 @category appearance */
   lineSize?: number | string;
 
-  /** Key of `theme.colors` or any valid CSS color for the separator line */
+  /** Key of `theme.colors` or any valid CSS color for the separator line @category appearance */
   handleColor?: MantineColor;
 
-  /** Custom icon displayed in the handle thumb, by default uses grip icon based on orientation */
+  /** Custom icon displayed in the handle thumb, by default uses grip icon based on orientation @category appearance */
   handleIcon?: React.ReactNode;
 
-  /** Determines whether the thumb with grip icon is displayed on the handle @default true */
+  /** Determines whether the thumb with grip icon is displayed on the handle @default true @category appearance */
   withHandle?: boolean;
 
-  /** Returns props for the handle between panes at `index` and `index + 1` */
-  getHandleProps?: (index: number) => SplitterHandleProps;
-
-  /** Restore the two panes adjacent to a handle to their default ratio (preserving their combined size) when the handle is double-clicked @default true */
+  /** Restore the two panes adjacent to a handle to their default ratio (preserving their combined size) when the handle is double-clicked @default true @category behavior */
   resetOnDoubleClick?: boolean;
+
+  /** A function to pass props down to handles, called with the handle index, use it to set `aria-label` on each handle @category behavior */
+  getHandleProps?: (index: number) => SplitterHandleProps;
 
   /** Ref to imperative splitter API (sizes, collapse, expand, etc.) */
   splitterRef?: React.RefObject<UseSplitterReturnValue | null>;
 
-  /** Splitter panes */
+  /** Splitter panes @category appearance */
   children?: React.ReactNode;
 }
 
@@ -162,8 +142,8 @@ export const Splitter = factory<SplitterFactory>((_props) => {
     handleColor,
     handleIcon,
     withHandle,
-    getHandleProps,
     resetOnDoubleClick,
+    getHandleProps,
     splitterRef,
     children,
     className,
@@ -179,6 +159,7 @@ export const Splitter = factory<SplitterFactory>((_props) => {
   } = props;
 
   const { dir } = useDirection();
+  const idBase = useId();
 
   const paneChildren = Children.toArray(children) as React.ReactElement<SplitterPaneProps>[];
 
@@ -207,9 +188,6 @@ export const Splitter = factory<SplitterFactory>((_props) => {
 
   useImperativeHandle(splitterRef, () => splitter, [splitter]);
 
-  const getPaneStyle = (index: number) =>
-    getPaneFlexStyle(splitter.sizes[index], splitter.pixelMode);
-
   const mergedRef = useMergedRef(ref, splitter.ref);
 
   const getStyles = useStyles<SplitterFactory>({
@@ -231,6 +209,8 @@ export const Splitter = factory<SplitterFactory>((_props) => {
 
   const items: React.ReactNode[] = [];
 
+  const getPaneId = (index: number) => paneChildren[index].props.id ?? `${idBase}-pane-${index}`;
+
   paneChildren.forEach((child, index) => {
     if (index > 0) {
       const {
@@ -250,6 +230,7 @@ export const Splitter = factory<SplitterFactory>((_props) => {
         <Box
           {...getStyles('handle', { className: handleClassName, style: handleStyle })}
           key={`handle-${index - 1}`}
+          aria-controls={getPaneId(index - 1)}
           mod={handleMod}
           {...handleOthers}
           {...handleProps}
@@ -279,6 +260,7 @@ export const Splitter = factory<SplitterFactory>((_props) => {
     items.push(
       cloneElement(child, {
         key: child.key ?? `pane-${index}`,
+        id: getPaneId(index),
         __index: index,
       })
     );
@@ -291,7 +273,7 @@ export const Splitter = factory<SplitterFactory>((_props) => {
         sizes: splitter.sizes,
         collapsed: splitter.collapsed,
         orientation: orientation!,
-        getPaneStyle,
+        getPaneStyle: splitter.getPaneStyle,
       }}
     >
       <Box ref={mergedRef} {...getStyles('root')} mod={[{ orientation }, mod]} {...others}>

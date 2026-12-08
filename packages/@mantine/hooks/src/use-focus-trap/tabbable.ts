@@ -20,8 +20,13 @@ function hidden(element: HTMLElement) {
   return element.style.display === 'none';
 }
 
+export function isInert(element: HTMLElement) {
+  return element.closest('[inert], dialog:is(:modal)')?.hasAttribute('inert') === true;
+}
+
 function visible(element: HTMLElement) {
   const isHidden =
+    isInert(element) ||
     element.getAttribute('aria-hidden') ||
     element.getAttribute('hidden') ||
     element.getAttribute('type') === 'hidden';

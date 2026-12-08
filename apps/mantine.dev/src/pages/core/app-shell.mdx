@@ -4,13 +4,18 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.AppShell);
 
+## Layout designer
+
+Use the [Layout designer](https://themes.mantine.dev/app-shell/) to configure AppShell sections,
+preview your layout at different screen widths, and copy the React code.
+
 ## Examples
 
 This page contains documentation only. All `AppShell` components have a fixed
 position; examples are included in a separate documentation section.
 
 <ExamplesButton
-  link="/app-shell?e=BasicAppShell"
+  link="/app-shell/BasicAppShell"
   label="Open AppShell examples page"
 />
 
@@ -20,7 +25,7 @@ position; examples are included in a separate documentation section.
 layout pattern. All `AppShell` components have `position: fixed` styling, so they do not scroll with
 the page.
 
-[Basic AppShell example](/app-shell?e=BasicAppShell) with header and navbar.
+[Basic AppShell example](/app-shell/BasicAppShell) with header and navbar.
 The navbar is hidden on mobile by default and can be toggled with the burger button.
 
 ```tsx
@@ -117,8 +122,35 @@ interface Configuration {
 `layout` prop controls how `AppShell.Header`/`AppShell.Footer` and `AppShell.Navbar`/`AppShell.Aside`
 are positioned relative to each other. It accepts `alt` and `default` values:
 
-- `alt` – `AppShell.Navbar`/`AppShell.Aside` extends the full viewport height, while `AppShell.Header`/`AppShell.Footer` width equals the viewport width minus the width of `AppShell.Navbar` and `AppShell.Aside` ([example](/app-shell?e=AltLayout))
-- `default` – `AppShell.Navbar`/`AppShell.Aside` height equals the viewport height minus `AppShell.Header`/`AppShell.Footer` height, and `AppShell.Header`/`AppShell.Footer` spans the full viewport width ([example](/app-shell?e=FullLayout))
+- `alt` – `AppShell.Navbar`/`AppShell.Aside` extends the full viewport height, while `AppShell.Header`/`AppShell.Footer` width equals the viewport width minus the width of `AppShell.Navbar` and `AppShell.Aside` ([example](/app-shell/AltLayout))
+- `default` – `AppShell.Navbar`/`AppShell.Aside` height equals the viewport height minus `AppShell.Header`/`AppShell.Footer` height, and `AppShell.Header`/`AppShell.Footer` spans the full viewport width ([example](/app-shell/FullLayout))
+
+## mode prop
+
+`mode` prop controls how `AppShell` sections are positioned on the page. It accepts `fixed` and
+`static` values:
+
+- `fixed` (default) – all sections have `position: fixed` and are taken out of the document flow. The shell always fills the viewport, and `AppShell.Main` is offset with paddings so that its content is not covered by the sections.
+- `static` – the shell is a CSS grid that participates in the document flow. Sections are placed in grid tracks and scroll with the page, `AppShell.Navbar`/`AppShell.Aside` become `position: sticky` above the configured breakpoint, and `header.offset`/`footer.offset` are forced to `true`.
+
+```tsx
+import { AppShell } from '@mantine/core';
+
+function Demo() {
+  return (
+    <AppShell mode="static" navbar={{ width: 300, breakpoint: 'sm' }}>
+      {/* AppShell content */}
+    </AppShell>
+  );
+}
+```
+
+Static mode is the only way to render an `AppShell` that is not attached to the viewport, for
+example inside a card, a modal or another `AppShell` ([static mode example](/app-shell/StaticMode),
+[nested AppShell example](/app-shell/NestedAppShell)).
+
+Note that in static mode `--app-shell-*` CSS variables are defined on the `AppShell` root element
+instead of `:root`, the same way as with the `resize` prop.
 
 ## Resizable sections
 
@@ -153,7 +185,7 @@ function Demo() {
 In this example, `navbar` and `header` are passed to `useAppShellResize`, so `AppShell.Navbar` and
 `AppShell.Header` render a resize handle – `AppShell.Aside` and `AppShell.Footer` keep their
 configured size even if they are used elsewhere in the same `AppShell`. See the
-[resizable app shell example](/app-shell?e=ResizableAppShell) for a full demo that includes a
+[resizable app shell example](/app-shell/ResizableAppShell) for a full demo that includes a
 reset button.
 
 Note that when the `resize` prop is set (same as with `mode="static"`), the `--app-shell-*`
@@ -465,7 +497,7 @@ whether the `AppShell.Main` component is offset by the header's height.
 This is particularly useful when you want to collapse the `AppShell.Header`
 based on scroll position. For example, you can use the [use-headroom](/hooks/use-headroom)
 hook to hide the header when the user scrolls down and show it when they
-scroll up ([example](/app-shell?e=Headroom)).
+scroll up ([example](/app-shell/Headroom)).
 
 ```tsx
 import { AppShell, rem } from '@mantine/core';
@@ -496,7 +528,7 @@ function Demo() {
 The `navbar` and `aside` props include a `collapsed` property that accepts an object with the format `{ mobile: boolean; desktop: boolean }`.
 This allows you to configure the collapsed state differently based on viewport width.
 
-[Example](/app-shell?e=CollapseDesktop) with separate collapsed states for mobile and desktop:
+[Example](/app-shell/CollapseDesktop) with separate collapsed states for mobile and desktop:
 
 ```tsx
 import { AppShell, Button } from '@mantine/core';
@@ -621,8 +653,8 @@ function Demo() {
 
 ## disabled prop
 
-Set the `disabled` prop on the `AppShell` component to prevent all sections except `AppShell.Main` from rendering.
-This is useful when you want to hide the shell on certain pages of your application.
+Set the `disabled` prop on the `AppShell` component to prevent all sections except `AppShell.Main`
+from rendering. This is useful when you want to hide the shell on certain pages of your application:
 
 ```tsx
 import { AppShell } from '@mantine/core';
@@ -631,6 +663,12 @@ function Demo() {
   return <AppShell disabled>{/* AppShell content */}</AppShell>;
 }
 ```
+
+`AppShell.Header`, `AppShell.Navbar`, `AppShell.Aside` and `AppShell.Footer` return `null` when the
+shell is disabled – they are unmounted, not hidden with styles, so their state is lost. All section
+offsets are reset to `0`, and transitions are suppressed for the duration of `transitionDuration`
+while the shell switches between the two states, so toggling `disabled` does not animate the
+remaining content.
 
 ## AppShell.Section component
 
@@ -680,6 +718,31 @@ Important: do not use a `<main>` element inside `AppShell.Main`, as only one `<m
     [<Code>AppShell.Section</Code>, <Code>div</Code>],
   ]}
 />
+
+## Accessibility
+
+`AppShell` sections render landmark elements (see the table above): `header` (`banner`), `nav`
+(`navigation`), `aside` (`complementary`), `footer` (`contentinfo`) and `main`.
+When a page contains more than one landmark of the same type – for example a second `nav` inside
+`AppShell.Main` – give each of them a unique label so that they can be told apart in the screen
+reader landmarks list:
+
+```tsx
+import { AppShell } from '@mantine/core';
+
+function Demo() {
+  return (
+    <AppShell navbar={{ width: 300, breakpoint: 'sm' }} aside={{ width: 300, breakpoint: 'sm' }}>
+      <AppShell.Navbar aria-label="Main navigation">{/* Navbar content */}</AppShell.Navbar>
+      <AppShell.Aside aria-label="Table of contents">{/* Aside content */}</AppShell.Aside>
+    </AppShell>
+  );
+}
+```
+
+Note that the `disabled` prop unmounts all sections except `AppShell.Main`, so the page loses these
+landmarks entirely – if users rely on landmark navigation, provide an alternative navigation
+region inside `AppShell.Main`.
 
 ## CSS variables
 

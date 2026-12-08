@@ -19,6 +19,11 @@ Set `type="multiple"` to allow users to pick multiple dates:
 
 <Demo data={MonthPickerInputDemos.multiple} />
 
+Set `valueDisplay="pills"` to show every selected month as a pill with a remove button,
+the same way `MultiSelect` shows its values. Backspace in the input removes the last month:
+
+<Demo data={MonthPickerInputDemos.pills} />
+
 ## Dates range
 
 Set `type="range"` to allow users to pick a date range:
@@ -35,12 +40,57 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={MonthPickerInputDemos.presetsRange} />
 
-## Open picker in modal
+## Controlling with useMonthPickerInput
 
-By default, [MonthPicker](/dates/month-picker/) is rendered inside [Popover](/core/popover/).
-You can change that to [Modal](/core/modal/) by setting `dropdownType="modal"`:
+`MonthPickerInput` component supports the [controller pattern](/guides/controllers). Use the `useMonthPickerInput` hook to manage `MonthPickerInput` state:
 
-<Demo data={MonthPickerInputDemos.modal} />
+<Demo data={MonthPickerInputDemos.controller} />
+
+Every time the dropdown opens, the displayed year is reset to the selected value (or to `defaultDate`
+when there is no value) and the level is reset to `defaultLevel` (`'year'` by default). To open on a
+different level or year, call `setLevel` or `setDate` right after `openDropdown`, as the demo above does.
+
+The controller does not own the selected value – keep using `value`/`onChange` (or your form
+library) for it. When the `controller` prop is set, the `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel`, `onLevelChange`, `popoverProps.opened` and
+`popoverProps.onChange` props are ignored – pass them to `useMonthPickerInput` instead (`dropdownOpened` and
+`onDropdownOpenedChange` replace `popoverProps.opened` and `popoverProps.onChange`).
+
+`openDropdown` does nothing while the input is `disabled` or `readOnly`. With `type="range"`, closing
+the dropdown when only the first month of the range is picked clears the value, whether the dropdown is
+closed by the user or with `closeDropdown`.
+
+If you only need the dropdown state, `popoverProps={{ opened, onChange }}` controls it without a
+controller in every dropdown type (`popover`, `modal` and `drawer`): `onChange` is called on every open and close, including the input click and the close
+after a pick, and the input keeps opening and closing the dropdown through it.
+
+The controller is typed as `PickerInputController` and its options as `PickerInputControllerOptions`,
+both exported from `@mantine/dates`. The same types are used by `DatePickerInput`, `MonthPickerInput`,
+`YearPickerInput`, `WeekPickerInput` and `QuarterPickerInput`.
+
+## Dropdown type
+
+The dropdown opens in a bottom [Drawer](/core/drawer/) below `theme.breakpoints.sm` and in a
+[Popover](/core/popover/) above. Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object
+with breakpoints:
+
+<Demo data={MonthPickerInputDemos.dropdownType} />
+
+Object keys can be `theme.breakpoints` keys or custom values in px, for example,
+`{ base: 'drawer', 600: 'popover' }`. Use `popoverProps`, `modalProps` and `drawerProps` to pass props
+down to the underlying component. If the viewport crosses a breakpoint while the dropdown is open,
+the dropdown switches to the other type and a selection that was not applied yet is discarded.
+
+## Submit button
+
+In `drawer` and `modal` dropdowns, the value is applied only when the submit button is pressed, and
+closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection:
+
+<Demo data={MonthPickerInputDemos.applyOnSubmit} />
+
+- The label is `Save` by default – change it with the `submitButtonLabel` prop or the `submitButtonLabel`
+  setting of [DatesProvider](/dates/getting-started/#datesprovider)
+- `submitButtonProps` are passed down to the [Button](/core/button/)
+- With `type="range"`, the button is disabled until both dates are selected
 
 ## Value format
 
@@ -58,17 +108,6 @@ The function is the same for all component types (`default`, `multiple` and `ran
 Example of using a custom formatter function with `type="multiple"`:
 
 <Demo data={MonthPickerInputDemos.valueFormatter} />
-
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={MonthPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={MonthPickerInputDemos.clearSectionMode} />
 
 ## Disabled state
 
@@ -122,11 +161,45 @@ The props accept a [dayjs format string](https://day.js.org/docs/en/display/form
 
 <Demo data={MonthPickerInputDemos.nativeLevelSelect} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
+prop, the clear button will not be displayed.
+
+<Demo data={MonthPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={MonthPickerInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="MonthPickerInput"
   refType="button"
   package="@mantine/dates"
 />
+
+## MonthPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected month as `YYYY-MM-DD`:
+
+```tsx
+import { MonthPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('month'));
+      }}
+    >
+      <MonthPickerInput name="month" label="Month" defaultValue="2025-05-01" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="MonthPickerInput"

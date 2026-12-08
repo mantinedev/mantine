@@ -222,3 +222,55 @@ export function WithDecimalValue() {
     </div>
   );
 }
+
+export function Variants() {
+  return (
+    <div style={{ padding: 40, maxWidth: 400 }}>
+      <Slider defaultValue={45} marks={marks} mb={40} />
+      <Slider defaultValue={45} marks={marks} variant="filled" mb={40} />
+      <Slider defaultValue={45} marks={marks} variant="white" mb={40} />
+      <RangeSlider defaultValue={[25, 65]} mb="xl" labelAlwaysOn mt={40} />
+      <RangeSlider defaultValue={[25, 65]} variant="filled" mb="xl" />
+      <RangeSlider defaultValue={[25, 65]} variant="white" mb="xl" />
+      <Slider defaultValue={45} variant="filled" color="yellow" mb="xl" />
+      <Slider defaultValue={45} variant="white" color="yellow" mb="xl" />
+      <Slider defaultValue={45} variant="filled" thumbChildren="A" thumbSize={26} mb="xl" />
+      <Slider defaultValue={45} variant="white" thumbChildren="A" thumbSize={26} mb="xl" />
+      <Slider defaultValue={45} variant="filled" disabled mb="xl" />
+    </div>
+  );
+}
+
+const contrastColors = ['blue', 'yellow', 'lime', 'orange', 'teal', 'dark'];
+
+export function AutoContrast() {
+  return (
+    <div style={{ padding: 40, maxWidth: 500 }}>
+      {[true, false].map((autoContrast) => (
+        <div key={String(autoContrast)} style={{ marginBottom: 40 }}>
+          <div style={{ marginBottom: 20 }}>autoContrast: {String(autoContrast)}</div>
+          {contrastColors.map((color) => (
+            <div key={color} style={{ marginBottom: 32 }}>
+              <Slider
+                defaultValue={45}
+                variant="filled"
+                color={color}
+                thumbChildren="A"
+                thumbSize={26}
+                autoContrast={autoContrast}
+                marks={[{ value: 20 }, { value: 80 }]}
+                mb="xl"
+              />
+              <RangeSlider
+                defaultValue={[25, 65]}
+                color={color}
+                autoContrast={autoContrast}
+                marks={[{ value: 10 }, { value: 45 }, { value: 90 }]}
+              />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

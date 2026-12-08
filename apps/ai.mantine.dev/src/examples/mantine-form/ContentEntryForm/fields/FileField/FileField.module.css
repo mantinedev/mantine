@@ -1,0 +1,12 @@
+.selected {
+  min-height: 140px;
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-default);
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

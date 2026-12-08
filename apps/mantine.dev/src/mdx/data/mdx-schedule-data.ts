@@ -8,7 +8,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/schedule/getting-started',
     docs: 'schedule/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Schedule',
   },
 
   DayView: {
@@ -140,6 +140,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
 
   RecurringEventsSchedule: {
     title: 'Recurring events',
+    searchPrefix: 'Schedule',
     package: '@mantine/schedule',
     slug: '/schedule/recurring-events',
     description: 'Recurring events guide for @mantine/schedule',
@@ -149,6 +150,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
 
   ScheduleEventsData: {
     title: 'Events data',
+    searchPrefix: 'Schedule',
     package: '@mantine/schedule',
     slug: '/schedule/events-data',
     description: 'Event data shapes and callback payloads for @mantine/schedule',

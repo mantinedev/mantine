@@ -13,12 +13,11 @@
   &:where([data-with-border]) {
     border: 1px solid transparent;
 
-    @mixin where-light {
-      border-color: var(--mantine-color-gray-3);
-    }
+    border-color: var(--mantine-color-border);
+  }
 
-    @mixin where-dark {
-      border-color: var(--mantine-color-dark-4);
-    }
+  &:where(:disabled, [data-disabled]) {
+    cursor: not-allowed;
+    opacity: var(--mantine-disabled-opacity);
   }
 }

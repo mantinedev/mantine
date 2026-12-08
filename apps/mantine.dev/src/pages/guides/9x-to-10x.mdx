@@ -1,0 +1,993 @@
+import {
+  BlockquoteDemos,
+  ColorPickerDemos,
+  DatePickerInputDemos,
+  DatesProviderDemos,
+  DateTimePickerDemos,
+  DrawerDemos,
+  SliderDemos,
+  ThemingDemos,
+  TooltipDemos,
+} from '@docs/demos';
+import { MigrationGuideButtons } from '@/components/MigrationGuideButtons/MigrationGuideButtons';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.NineToTen);
+
+# 9.x → 10.x migration guide
+
+## Migrate with LLM agents
+
+Open or copy the Markdown guide and ask your coding agent to apply it to your project.
+
+<MigrationGuideButtons href="/llms/guides-9x-to-10x.md" />
+
+## Update dependencies
+
+Update all `@mantine/*` packages to the same 10.x version.
+If you use `@mantine/charts`, update `recharts` to 3.11.0 or later.
+
+## Appearance and behavior changes
+
+Review these changes whether you migrate by hand or with a coding agent. For each component you use, decide whether to adopt the new default or keep the 9.x behavior. Agents should flag decisions that need the project owner's input, then continue with [automated migration](#changes-for-automated-migration).
+
+### New OKLCH default palettes
+
+Existing palettes keep their names and ten shades, but the color values have changed. Review custom colors that were picked to match the old defaults. To keep the previous palettes, use the [v9 opt-out](#v9-opt-out).
+
+The default dark `primaryShade` is now `7` instead of `8`. To keep the 9.x shade, set
+`primaryShade: { light: 6, dark: 8 }` in the theme.
+
+If your code reads a default palette shade such as `--mantine-color-blue-6`, do not assume it is hex. Convert the color before passing it to an API that requires hex.
+
+### autoContrast is enabled by default
+
+If you already enabled `autoContrast`, set `luminanceThreshold: 0.3` to keep the 9.x cutoff for choosing black text. The new default is `0.2`.
+
+Check filled components with light backgrounds: their text may now be black instead of white.
+To restore the 9.x behavior, disable [autoContrast](/theming/theme-object/#autocontrast) in your theme:
+
+```tsx
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  autoContrast: false,
+});
+```
+
+### Darker dark theme
+
+If a custom background should match the page, use `--mantine-color-surface-page`. The dark page moved from `dark-7` to `dark-8`. For panels, use `--mantine-color-surface-panel`, which defaults to `dark-7`.
+
+Focus rings use the `--mantine-color-focus-ring` variable instead of the primary color.
+If you override the focus ring color, override this variable.
+
+Default inputs now use `dark-7` instead of `dark-6`. To keep the 9.x shade index, override the `input` surface. Checkboxes, radios, `Dropzone` and `RichTextEditor` also use this surface:
+
+```tsx
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  surfaces: {
+    dark: {
+      input: 'var(--mantine-color-dark-6)',
+    },
+  },
+});
+```
+
+### New semantic color variables
+
+Components use semantic variables such as `--mantine-color-border` instead of `gray-N` and
+`dark-N` shades. Palette overrides keep working. To change the colors of all components at
+once, override the semantic variables, see the [colors guide](/theming/colors):
+
+```css
+:root[data-mantine-color-scheme='light'] {
+  --mantine-color-border: #d0d0d0;
+  --mantine-color-border-subtle: #e8e8e8;
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-border: #404040;
+  --mantine-color-border-subtle: #333;
+}
+```
+
+If you defined `theme.colors.neutral`, update CSS references to its numbered shades.
+For example, replace `--mantine-color-neutral-6` with `--mantine-color-neutral-palette-6`. The old name now selects a built-in neutral shade.
+Keep `color="neutral.6"` on components; it still uses your palette.
+
+### Disabled state
+
+Disabled components keep their colors and are displayed with reduced opacity instead of
+turning gray. The [v9 opt-out](#v9-opt-out) does not restore the gray styles:
+
+<Demo data={ThemingDemos.disabledOpacity} />
+
+Set `theme.disabledOpacity` to change the opacity:
+
+```tsx
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  disabledOpacity: 0.4,
+});
+```
+
+Replace the `--mantine-color-disabled-*` variables and the `disabledBody`, `disabledText` and
+`disabledBorder` keys of `vars.colors` in `@mantine/vanilla-extract` with the opacity variable:
+
+```css
+.custom-control:disabled {
+  opacity: var(--mantine-disabled-opacity);
+}
+```
+
+### Blockquote look
+
+[Blockquote](/core/blockquote) no longer has a background and rounded corners, the icon is
+displayed above the quote and is smaller:
+
+<Demo data={BlockquoteDemos.usage} />
+
+The `radius` prop and the `--bq-bg-light`, `--bq-bg-dark` and `--bq-radius` variables were
+removed. To restore the previous look, style the `root` element:
+
+```tsx
+import { Blockquote } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Blockquote
+      styles={{
+        root: {
+          backgroundColor: 'var(--mantine-color-blue-light)',
+          borderRadius: 'var(--mantine-radius-md)',
+        },
+      }}
+    >
+      Life is like an npm install – you never know what you are going to get.
+    </Blockquote>
+  );
+}
+```
+
+### Slider thumb
+
+Check custom thumb styles on [Slider](/core/slider) and `RangeSlider`. The default thumb now contrasts with the track instead of using the track color in dark mode. Set `variant="filled"` for a track-colored thumb or `variant="white"` for a white one:
+
+<Demo data={SliderDemos.variants} />
+
+### ColorPicker swatches
+
+`ColorPicker` and `ColorInput` display 10 swatches per row instead of 7 and follow
+`theme.defaultRadius`. Set `swatchesPerRow={7}` and `radius` to restore the previous layout:
+
+<Demo data={ColorPickerDemos.swatches} />
+
+### Calendars have 6 weeks in every month
+
+Every month has 6 weeks in all calendar components, so the calendar height does not change
+between months. Set `consistentWeeks: false` in `DatesProvider` settings to restore the
+previous behavior:
+
+<Demo data={DatesProviderDemos.consistentWeeksComparison} />
+
+### DateTimePicker submit button
+
+`DateTimePicker` and `InlineDateTimePicker` submit button is a `default` variant `Button`
+with a text label instead of a filled icon button. Set `submitButtonLabel` on the component
+or in `DatesProvider` settings to change the label, and `submitButtonProps` to change the variant:
+
+<Demo data={DateTimePickerDemos.usage} />
+
+### Other layout changes
+
+- Set `theme.cursorType` to `'default'` if controls such as checkboxes should keep the arrow cursor. They now use a pointer.
+- Set `withStackTransform={false}` on `Modal.Stack` or `Drawer.Stack` to keep only the top dialog visible.
+- To keep the previous active highlight and font size in `TableOfContents`, set `variant="filled"` and `size="md"`.
+- If a `Badge` needs a `leftSection`, choose a variant other than `dot`. The dot now takes its place.
+- `Grid.Col` without `span` spans all `columns` of the grid instead of 12. Set `span={12}` to keep the old width in grids with a custom `columns` value.
+- `DataList` `labelWidth` sets a fixed width of the label column instead of its minimum width, so long labels wrap. If your labels now wrap, increase `labelWidth`.
+
+### Picker inputs open in a drawer on mobile
+
+Picker inputs and `DateTimePicker` now open a bottom drawer below `sm` and a popover at larger widths. Dismissing a drawer or modal discards an unsubmitted selection:
+
+<Demo data={DatePickerInputDemos.dropdownType} />
+
+Set `dropdownType="popover"` to keep the 9.x popover on all screens. To keep the drawer but apply each selection immediately, set `applyOnSubmit={false}`. Set defaults for each picker you use:
+
+```tsx
+import { createTheme } from '@mantine/core';
+import { DatePickerInput, DateTimePicker } from '@mantine/dates';
+
+const theme = createTheme({
+  components: {
+    DatePickerInput: DatePickerInput.extend({
+      defaultProps: { dropdownType: 'popover' },
+    }),
+    DateTimePicker: DateTimePicker.extend({
+      defaultProps: { applyOnSubmit: false },
+    }),
+  },
+});
+```
+
+### Drawer swipe to dismiss
+
+[Drawer](/core/drawer#swipe-to-dismiss) is closed with a swipe gesture by default. Set the
+`data-drawer-no-swipe` attribute on draggable elements inside the drawer to keep the gesture
+away from them:
+
+<Demo data={DrawerDemos.swipe} />
+
+To disable the gesture, set `withSwipe={false}` on `Drawer` or in the theme:
+
+```tsx
+import { createTheme, Drawer } from '@mantine/core';
+
+const theme = createTheme({
+  components: {
+    Drawer: Drawer.extend({
+      defaultProps: { withSwipe: false },
+    }),
+  },
+});
+```
+
+### Nested popover dismissal
+
+Remove `withinPortal={false}` if you used it only to keep a parent popover open.
+Keep it if the dropdown should render next to its target in the DOM.
+`Escape` now dismisses the inner dropdown first. Set `escapeKeyBubbles` on the inner popover to dismiss its ancestors too.
+
+To restore 9.x dismissal throughout your application, set `dismissMode` in your theme:
+
+```tsx
+import { createTheme, Popover } from '@mantine/core';
+
+const theme = createTheme({
+  components: {
+    Popover: Popover.extend({ defaultProps: { dismissMode: 'legacy' } }),
+  },
+});
+```
+
+### Tooltip opens on focus
+
+`Tooltip` opens when the target receives keyboard focus, press Tab to focus the button in the
+demo. To restore the previous behavior, set `events={{ hover: true, focus: false, touch: false }}`:
+
+<Demo data={TooltipDemos.usage} />
+
+### Uncontrolled form mode is the default
+
+`useForm` and `useField` now default to uncontrolled mode. Typing in a subscribed Mantine input no longer rerenders the form. If you display live form values or status, [subscribe during render](#form-values-read-during-render).
+
+To keep the 9.x default instead, set `mode: 'controlled'` on the form or standalone field:
+
+```tsx
+import { useField, useForm } from '@mantine/form';
+
+const form = useForm({ mode: 'controlled', initialValues: { name: '' } });
+const field = useField({ mode: 'controlled', initialValue: '' });
+```
+
+See [form modes](/form/uncontrolled) for the differences between the two modes.
+
+### MaskInput stores raw values
+
+`MaskInput` `value` and `onChange` work with the raw value without the mask. If your application
+stores masked values, for example `(123) 456-7890`, convert them with `unformatMask` when
+loading or migrate the stored data:
+
+```tsx
+import { MaskInput } from '@mantine/core';
+
+// 9.x, value is "(123) 456-7890"
+<MaskInput mask="(999) 999-9999" onChange={(event) => setValue(event.currentTarget.value)} />
+
+// 10.x, value is "1234567890"
+<MaskInput mask="(999) 999-9999" value={value} onChange={setValue} />
+```
+
+### v9 opt-out
+
+To keep the 9.x palettes and primary shades, use `v9Theme` with `v9CssVariablesResolver`. This preset disables automatic contrast; component redesigns and behavior changes still apply. Both exports are scheduled for removal in 11.0:
+
+```tsx
+import {
+  MantineProvider,
+  v9Theme,
+  v9CssVariablesResolver,
+} from '@mantine/core';
+
+function App() {
+  return (
+    <MantineProvider
+      theme={v9Theme}
+      cssVariablesResolver={v9CssVariablesResolver}
+    >
+      {/* Your app */}
+    </MantineProvider>
+  );
+}
+```
+
+## Changes for automated migration
+
+Apply each matching change, then run the type checker and tests. Report any behavior change that needs the project owner’s decision.
+
+### Stepper.Step step, state, allowStepClick and onClick props
+
+Remove explicit step numbers and states if the steps should follow their position and the parent’s `active` prop. In 9.x the parent overwrote these props. Also check step-level click handlers and `allowStepClick`: they now take effect.
+
+```tsx
+// 9.x
+<Stepper.Step label="Payment" step={5} state="stepCompleted" />
+
+// 10.x: let Stepper determine the number and state
+<Stepper.Step label="Payment" />
+```
+
+### Timeline data-opposite attribute
+
+`Timeline` no longer sets `data-opposite` on the root element. Replace selectors that target it:
+
+```css
+/* 9.x */
+.timeline[data-opposite] {
+  /* ... */
+}
+
+/* 10.x */
+.timeline:has(.mantine-Timeline-itemOpposite) {
+  /* ... */
+}
+```
+
+### Controller hooks return a memoized object
+
+If an effect should run when the active page changes, depend on `pagination.active`. In 9.x, `usePagination` returned a new object on every render. In 10.x, unrelated rerenders keep the same object:
+
+```tsx
+// 9.x
+const pagination = usePagination({ total: 10 });
+useEffect(() => {
+  reportPageView(pagination.active);
+}, [pagination]);
+
+// 10.x
+const { active } = usePagination({ total: 10 });
+useEffect(() => {
+  reportPageView(active);
+}, [active]);
+```
+
+### Tree store prop
+
+Rename the `tree` prop on `Tree` and `FlatTreeNode` to `store`. Make the same change in `renderNode` callbacks. The public `UseTreeReturnType` still works:
+
+```tsx
+// 9.x
+const tree = useTree();
+<Tree data={data} tree={tree} renderNode={({ node, tree }) => <div onClick={() => tree.toggleExpanded(node.value)}>{node.label}</div>} />;
+
+// 10.x
+const store = useTree();
+<Tree data={data} store={store} renderNode={({ node, store }) => <div onClick={() => store.toggleExpanded(node.value)}>{node.label}</div>} />;
+```
+
+### Combobox store listId and selectedOptionIndex
+
+Replace `combobox.listId` with `combobox.getListId()` and `combobox.selectedOptionIndex` with
+`combobox.getSelectedOptionIndex()`. `useVirtualizedCombobox` still accepts the
+`selectedOptionIndex` option.
+
+```tsx
+// 9.x
+const listId = combobox.listId;
+const index = combobox.selectedOptionIndex;
+
+// 10.x
+const listId = combobox.getListId();
+const index = combobox.getSelectedOptionIndex();
+```
+
+### comboboxProps.store in Select, MultiSelect, TagsInput and Autocomplete
+
+`store` passed in `comboboxProps` is ignored. Create the store with the component hook and pass
+it to the `store` prop. The hook returns all `useCombobox` actions:
+
+```tsx
+// 9.x
+const combobox = useCombobox();
+<MultiSelect data={data} comboboxProps={{ store: combobox }} />;
+
+// 10.x
+const store = useMultiSelect();
+<MultiSelect data={data} store={store} />;
+```
+
+### Combobox.Target role and aria-expanded
+
+`Combobox.Target` sets `role="combobox"` and `aria-expanded` on the target element by default.
+Tests that query the target with `getByRole('textbox')` must query `getByRole('combobox')`
+instead. Set `withExpandedAttribute={false}` on `Combobox.Target` to restore the 9.x markup.
+
+```tsx
+// 9.x
+screen.getByRole('textbox', { name: 'City' });
+
+// 10.x
+screen.getByRole('combobox', { name: 'City' });
+```
+
+### Combobox limit counts options across groups
+
+In `Select`, `MultiSelect`, `Autocomplete` and `TagsInput` with grouped data, `limit` now counts
+options across all groups. In 9.x, a group counted as one item toward the outer limit. Increase
+`limit` if fewer options are visible after upgrading.
+
+```tsx
+const data = [
+  { group: 'Europe', items: ['Paris', 'Rome'] },
+  { group: 'Asia', items: ['Seoul'] },
+];
+
+// 9.x: shows all three cities
+<Select data={data} limit={2} />
+
+// 10.x: keep all three cities visible
+<Select data={data} limit={3} />
+```
+
+### Pagination root element
+
+`Pagination` root element is a `nav` landmark. Remove `nav` wrappers around `Pagination` to
+avoid nested landmarks. Tests that query `role="navigation"` now match the pagination root.
+
+```tsx
+// 9.x
+<nav aria-label="Results pages"><Pagination total={10} /></nav>
+
+// 10.x
+<Pagination total={10} aria-label="Results pages" />
+```
+
+### NavLink with nested links
+
+`NavLink` with children and without `href` is rendered as a `button` instead of an `a` element.
+Update tests and styles that select the parent link by tag. Set `component="a"` to keep the 9.x element.
+
+```tsx
+// 9.x
+<NavLink label="Settings"><NavLink label="Profile" href="/profile" /></NavLink>
+
+// 10.x: keep the anchor if existing styles depend on it
+<NavLink component="a" label="Settings"><NavLink label="Profile" href="/profile" /></NavLink>
+```
+
+### Portal shared node
+
+Set `reuseTargetNode={false}` on a `Portal` that needs its own `className`, `style` or `id`. The shared node no longer takes these props from the first portal. If you pass a `target`, apply them to the target element itself.
+
+```tsx
+// 9.x
+<Portal id="notifications">{content}</Portal>
+
+// 10.x
+<Portal id="notifications" reuseTargetNode={false}>{content}</Portal>
+```
+
+### Modal and Drawer returnFocus without trapFocus
+
+`Modal` and `Drawer` return focus to the previously focused element on close even with
+`trapFocus={false}`. Set `returnFocus={false}` where focus must stay where it is.
+
+```tsx
+// 9.x
+<Drawer opened={opened} onClose={close} trapFocus={false} />
+
+// 10.x
+<Drawer opened={opened} onClose={close} trapFocus={false} returnFocus={false} />
+```
+
+### ModalBase components removed
+
+Replace `ModalBase` and its parts with [Modal](/core/modal#compound-components) or `Drawer` compound components. Remove `scrollAreaComponent={NativeScrollArea}`; content renders without a scroll wrapper by default.
+
+For body, header, title and close button props, import the type from the component you use. For example, replace `ModalBaseHeaderProps` with `ModalHeaderProps` or `DrawerHeaderProps`:
+
+```tsx
+// 9.x
+import {
+  ModalBase,
+  ModalBaseBody,
+  ModalBaseCloseButton,
+  ModalBaseContent,
+  ModalBaseHeader,
+  ModalBaseOverlay,
+  ModalBaseTitle,
+} from '@mantine/core';
+
+function Demo() {
+  return (
+    <ModalBase opened={opened} onClose={close}>
+      <ModalBaseOverlay />
+      <ModalBaseContent>
+        <ModalBaseHeader>
+          <ModalBaseTitle>Title</ModalBaseTitle>
+          <ModalBaseCloseButton />
+        </ModalBaseHeader>
+        <ModalBaseBody>Content</ModalBaseBody>
+      </ModalBaseContent>
+    </ModalBase>
+  );
+}
+
+// 10.x
+import { Modal } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Modal.Root opened={opened} onClose={close}>
+      <Modal.Overlay />
+      <Modal.Content>
+        <Modal.Header>
+          <Modal.Title>Title</Modal.Title>
+          <Modal.CloseButton />
+        </Modal.Header>
+        <Modal.Body>Content</Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
+  );
+}
+```
+
+### Spotlight store registerAction and empty
+
+`registerAction` function and the `empty` field of the Spotlight store were removed. Remove
+calls to `registerAction` and reads of `empty`. `Spotlight` renders `Spotlight.Empty` with the
+`nothingFound` content itself when no actions match the query.
+
+```tsx
+// 9.x
+const { empty } = useSpotlight(store);
+<Spotlight store={store} actions={actions} nothingFound={empty ? 'No matches' : null} />
+
+// 10.x
+<Spotlight store={store} actions={actions} nothingFound="No matches" />
+```
+
+### RichTextEditor edit-link event
+
+`RichTextEditor.Link` control listens to the `edit-link` event on the editor instead of
+`window`. The event is not part of the Tiptap `EditorEvents` type:
+
+```tsx
+// 9.x
+window.dispatchEvent(new CustomEvent('edit-link'));
+
+// 10.x
+(editor as any).emit('edit-link');
+```
+
+### useMask and MaskInput separate option
+
+Remove the `separate` option from `useMask` and the `separate` prop from `MaskInput`, they no
+longer exist.
+
+```tsx
+// 9.x
+useMask({ mask: '99-99', separate: true });
+<MaskInput mask="99-99" separate />
+
+// 10.x
+useMask({ mask: '99-99' });
+<MaskInput mask="99-99" />
+```
+
+### MaskInput value format
+
+`MaskInput` `value`, `defaultValue` and `onChange` work with the raw value without the mask,
+and `onChange` receives a string instead of an event. Replace `event.currentTarget.value` reads
+in `onChange` handlers with the string argument. Masked strings are no longer parsed: `value`,
+`defaultValue` and use-form values (`initialValues`, `form.setFieldValue`, `form.reset`) must be
+raw. Convert stored masked values with `unformatMask`. `useMask` `setValue` accepts a raw value
+as well. The second argument of `onChangeRaw` contains the masked value.
+
+```tsx
+// 9.x
+const [value, setValue] = useState('12-34');
+<MaskInput mask="99-99" value={value} onChange={(event) => setValue(event.currentTarget.value)} />
+
+// 10.x
+const [value, setValue] = useState('1234');
+<MaskInput mask="99-99" value={value} onChange={setValue} />
+```
+
+### beforeMaskedStateChange removed
+
+Remove the `beforeMaskedStateChange` option from `useMask` and the prop from `MaskInput`. It
+was never called. Remove `MaskState` imports used only by that callback.
+
+```tsx
+// 9.x
+useMask({ mask: '99-99', beforeMaskedStateChange: ({ nextState }) => nextState });
+
+// 10.x
+useMask({ mask: '99-99' });
+```
+
+### PinInput value with empty inputs
+
+An empty `PinInput` input is a space in the value, so clearing one input no longer shifts the
+others. Replace `value.length` checks that detect a complete value with `isComplete()` from
+`usePinInput` or a regex:
+
+```tsx
+// 9.x: clearing the first digit leaves '23456'
+const isFilled = value.length === 6;
+
+// 10.x: clearing the first digit leaves ' 23456'
+const isFilled = /^\d{6}$/.test(value);
+```
+
+### TimeInput data-empty attribute
+
+`TimeInput` sets `data-empty` on the input element while it has no value. Rename a custom
+`data-empty` attribute passed to `TimeInput`.
+
+```tsx
+// 9.x
+<TimeInput data-empty={showPlaceholder || undefined} />
+
+// 10.x: update the matching CSS selector too
+<TimeInput data-placeholder={showPlaceholder || undefined} />
+```
+
+### RollingNumber root element
+
+`RollingNumber` renders a `span` root element instead of a `div`. Change `ref` types from
+`HTMLDivElement` to `HTMLSpanElement`.
+
+```tsx
+// 9.x
+const ref = useRef<HTMLDivElement>(null);
+
+// 10.x
+const ref = useRef<HTMLSpanElement>(null);
+```
+
+### Cascader data-active attribute
+
+Rename `[data-active]` selectors on `Cascader` column options to `[data-current]`. In tests,
+`aria-selected` on column options marks the selected value, not the option highlighted with
+the keyboard. Query `[data-current]` to find the highlighted option.
+
+```css
+/* 9.x */
+.mantine-Cascader-columnOption[data-active] { font-weight: bold; }
+
+/* 10.x */
+.mantine-Cascader-columnOption[data-current] { font-weight: bold; }
+```
+
+### Picker inputs calendar theme defaults
+
+`defaultLevel` and `defaultDate` set in theme `defaultProps` of `Calendar` or a picker component
+no longer apply to the dropdown of picker inputs. Add them to the `defaultProps` of the picker
+input:
+
+```tsx
+// 9.x
+const theme = createTheme({
+  components: {
+    Calendar: Calendar.extend({ defaultProps: { defaultLevel: 'year' } }),
+  },
+});
+
+// 10.x: add the default to the input as well
+const theme = createTheme({
+  components: {
+    Calendar: Calendar.extend({ defaultProps: { defaultLevel: 'year' } }),
+    DatePickerInput: DatePickerInput.extend({ defaultProps: { defaultLevel: 'year' } }),
+  },
+});
+```
+
+### Calendar level and list exports
+
+Use `QuarterPicker` for `QuarterLevel` and `QuarterLevelGroup`. Use `Calendar` for month, year and decade levels. Set `numberOfColumns` for a group. For selectable lists of months, quarters or years, use the corresponding picker.
+
+For example, replace `MonthLevel` with a calendar limited to the month view:
+
+```tsx
+import { Calendar } from '@mantine/dates';
+
+// 9.x: <MonthLevel month="2026-05-01" />
+export const month = <Calendar date="2026-05-01" maxLevel="month" />;
+```
+
+Replace props, factory and Styles API types imported for the removed components with types from the replacement.
+
+### DateTimePicker type
+
+Narrow `type` in wrappers around `DateTimePicker` or `InlineDateTimePicker`. The 9.x declarations accepted `multiple`, but the components only implement single values and ranges:
+
+```tsx
+// 9.x: type PickerMode = DatePickerType;
+type PickerMode = 'default' | 'range';
+```
+
+### Picker inputs popoverProps.opened
+
+`popoverProps.opened` on picker inputs and `DateTimePicker` requires `popoverProps.onChange`.
+It is called on every open and close, and the input cannot open its dropdown without it:
+
+```tsx
+// 9.x
+<DatePickerInput popoverProps={{ opened }} />
+
+// 10.x
+<DatePickerInput popoverProps={{ opened, onChange: setOpened }} />
+```
+
+With the `controller` prop, pass `dropdownOpened` and `onDropdownOpenedChange` to the controller
+hook instead, `popoverProps.opened` is ignored.
+
+### DateTimePicker submitButtonProps
+
+The submit button of `DateTimePicker` and `InlineDateTimePicker` is a `Button` instead of an
+`ActionIcon`. Remove `ActionIcon` specific props from `submitButtonProps`, for example
+`size="input-sm"`.
+
+```tsx
+// 9.x
+<DateTimePicker submitButtonProps={{ size: 'input-sm', variant: 'filled' }} />
+
+// 10.x
+<DateTimePicker submitButtonProps={{ variant: 'filled' }} />
+```
+
+### DatesProvider consistentWeeks
+
+`consistentWeeks` is `true` by default. Remove `consistentWeeks: true` from `DatesProvider`
+settings.
+
+```tsx
+// 9.x
+<DatesProvider settings={{ locale: 'fr', consistentWeeks: true }}>{children}</DatesProvider>
+
+// 10.x
+<DatesProvider settings={{ locale: 'fr' }}>{children}</DatesProvider>
+```
+
+### useMatches options argument
+
+Remove the second argument of `useMatches`. The hook always returns the `base` value on the
+server and during hydration:
+
+```tsx
+// 9.x
+const value = useMatches({ base: 'a', sm: 'b' }, { getInitialValueInEffect: false });
+
+// 10.x
+const value = useMatches({ base: 'a', sm: 'b' });
+```
+
+### Generated color formats
+
+Use `generateColorFormats` from `@mantine/colors-generator` if you need hex strings. `generateColors` now returns OKLCH strings, and `generateColorsMap` returns shades as strings instead of `chroma-js` objects:
+
+```tsx
+import { generateColorFormats } from '@mantine/colors-generator';
+
+const brand = '#228be6';
+// 9.x: const hex = generateColorsMap(brand).colors.map((shade) => shade.hex());
+const hex = generateColorFormats(brand).formats.hex;
+```
+
+### Clipboard values
+
+Convert arbitrary values to text before copying them. Strings, numbers and booleans still work directly:
+
+```tsx
+import { useClipboard } from '@mantine/hooks';
+
+function CopySettingsLink() {
+  const clipboard = useClipboard();
+
+  function copyLink() {
+    const url = new URL('/settings', location.origin);
+    // 9.x: clipboard.copy(url)
+    clipboard.copy(url.href);
+  }
+
+  return <button onClick={copyLink}>Copy link</button>;
+}
+```
+
+### useScroller dragHandlers
+
+`dragHandlers` returned from `useScroller` contains only `onMouseDown`. If the handlers are
+passed one by one, keep `onMouseDown` and remove `onMouseMove`, `onMouseUp` and `onMouseLeave`.
+Spreading `{...dragHandlers}` works as before. The hook no longer sets the cursor on the
+container, use the `isDragging` value to set it.
+
+```tsx
+// 9.x
+const { ref, dragHandlers } = useScroller();
+<div ref={ref} onMouseDown={dragHandlers.onMouseDown} onMouseMove={dragHandlers.onMouseMove}
+  onMouseUp={dragHandlers.onMouseUp} onMouseLeave={dragHandlers.onMouseLeave} />
+
+// 10.x
+const { ref, dragHandlers, isDragging } = useScroller();
+<div ref={ref} {...dragHandlers} style={{ cursor: isDragging ? 'grabbing' : 'grab' }} />
+```
+
+### useClickOutside handler event
+
+The `useClickOutside` handler receives a `FocusEvent` when the user clicks inside an iframe.
+If the handler argument is typed as `MouseEvent | TouchEvent`, add `FocusEvent` to the type:
+
+```tsx
+// 9.x
+useClickOutside((event: MouseEvent | TouchEvent) => recordDismissal(event.type));
+
+// 10.x
+useClickOutside((event: MouseEvent | TouchEvent | FocusEvent) => recordDismissal(event.type));
+```
+
+### SunburstChart endAngle
+
+`SunburstChart` `endAngle` is the angle at which the chart ends, as in `PieChart`. In 9.x the
+chart ended at `startAngle + endAngle`. If both props are set, pass the sum as `endAngle`.
+Setting only `startAngle` still draws a full circle:
+
+```tsx
+// 9.x
+<SunburstChart data={data} startAngle={90} endAngle={180} />
+
+// 10.x
+<SunburstChart data={data} startAngle={90} endAngle={270} />
+```
+
+Move `startAngle`, `endAngle` and `innerRadius` from `sunburstChartProps` to the component
+props. `textOptions` in `sunburstChartProps` is ignored because labels are drawn by Mantine.
+
+### @mantine/schedule changes
+
+- `isAfterMinDate` and `isBeforeMaxDate` are no longer exported. Compare dates with `dayjs` instead.
+- `ScheduleHeader.varsResolver` and the `ScheduleHeaderCssVariables` type are removed. The header has no CSS variables.
+- The `data-all-day-dragging` attribute is removed from `WeekView`. Use `data-event-interaction` to style the view while an event is dragged.
+- `WeekView` and `ResourcesWeekView` `weekLabelFormat` defaults to `MMM D` instead of `MMM DD`. Set `weekLabelFormat="MMM DD"` to keep zero-padded days.
+- `MobileMonthView` calls `onDateChange` when a day is selected. If `date` is controlled, update it in `onDateChange`.
+- `WeekView` highlights today by default, like the other views. Set `highlightToday={false}` to turn it off.
+
+```tsx
+// 9.x
+const allowed = isAfterMinDate(date, minDate) && isBeforeMaxDate(date, maxDate);
+<WeekView date={date} />
+
+// 10.x
+const allowed = (!minDate || !dayjs(date).isBefore(minDate, 'day'))
+  && (!maxDate || !dayjs(date).isAfter(maxDate, 'day'));
+<WeekView date={date} weekLabelFormat="MMM DD" highlightToday={false} />
+```
+
+### form.key removed
+
+Remove `key={form.key('path')}` from inputs. In lists, use a stable key stored in the list item,
+for example a `randomId()`, not the field path. `useField` no longer returns `key`, remove
+`key={field.key}` the same way. The `Key` type is no longer exported, remove its imports:
+
+```tsx
+// 9.x
+<TextInput key={form.key('name')} {...form.getInputProps('name')} />
+
+// 10.x
+<TextInput {...form.getInputProps('name')} />
+```
+
+### Form values read during render
+
+In uncontrolled mode, typing in a subscribed input does not rerender the form. In event handlers, read current values with `form.getValues()`. During render, subscribe to the state you display:
+
+- Replace `form.values.name` or `form.getValues().name` with `form.useWatchValue('name')`.
+- Replace `form.isDirty()` with `form.useDirty()`.
+- Replace `form.isTouched()` with `form.useTouched()`.
+
+```tsx
+// 9.x
+<Button disabled={!form.isDirty()}>Save</Button>
+
+// 10.x
+const dirty = form.useDirty();
+<Button disabled={!dirty}>Save</Button>
+```
+
+If the application keeps the 9.x behavior with `mode: 'controlled'`, skip this entry.
+
+### Uncontrolled form inputs receive value
+
+In uncontrolled mode `getInputProps` returns `value` and `checked` instead of `defaultValue`
+and `defaultChecked`. Change custom inputs and `enhanceGetInputProps` functions that read
+`defaultValue` to read `value`. Add an initial value for every field rendered with an input,
+otherwise React warns about an input switching from uncontrolled to controlled.
+
+If a custom input keeps state that `value` cannot express, for example a partially entered
+date, clear it with the [use-form-field](/hooks/use-form-field#onexternalwrite) hook when the
+form writes the value.
+
+```tsx
+// 9.x
+const props = form.getInputProps('name');
+<CustomInput initialText={props.defaultValue} onChange={props.onChange} />
+
+// 10.x: make the custom input accept the current text
+const props = form.getInputProps('name');
+<CustomInput text={props.value} onChange={props.onChange} />
+```
+
+### Form values are not cloned on every change
+
+Treat `form.getValues()` and `form.values` as read-only: unchanged branches are now shared between updates. Use `form.setFieldValue` to change a nested value.
+
+```tsx
+// 9.x: look for writes to objects returned by the form
+form.getValues().user.name = name;
+
+// 10.x
+form.setFieldValue('user.name', name);
+```
+
+### form.setValues clears only errors of changed fields
+
+`form.setValues` clears errors only of the fields it sets. Where all errors must disappear,
+for example after a failed submit, call `form.clearErrors()` before it:
+
+```tsx
+// 9.x
+form.setValues(data);
+
+// 10.x
+form.clearErrors();
+form.setValues(data);
+```
+
+### UseFieldReturnType type parameters
+
+Remove the third type argument of `UseFieldReturnType`:
+
+```tsx
+// 9.x
+type NameField = UseFieldReturnType<string, 'input', 'uncontrolled'>;
+
+// 10.x
+type NameField = UseFieldReturnType<string, 'input'>;
+```
+
+### Removed @mantine/form types
+
+Remove imports of `ClearFieldDirty`, `SetFieldTouched`, `SetFieldDirty` and `SetCalculatedFieldDirty`. Derive a setter's type from the form method you use. For example, `setTouched` takes a status object or updater instead of a field path and a boolean:
+
+```tsx
+// 9.x
+import type { SetFieldTouched } from '@mantine/form';
+
+function touchName(setFieldTouched: SetFieldTouched<Values>) {
+  setFieldTouched('name', true);
+}
+
+// 10.x
+import type { UseFormReturnType } from '@mantine/form';
+
+function touchName(setTouched: UseFormReturnType<Values>['setTouched']) {
+  setTouched((current) => ({ ...current, name: true }));
+}
+```

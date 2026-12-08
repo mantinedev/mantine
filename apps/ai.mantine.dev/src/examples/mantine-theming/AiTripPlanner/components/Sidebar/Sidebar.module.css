@@ -1,0 +1,52 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.top {
+  height: 60px;
+  flex-shrink: 0;
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.actions {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) var(--mantine-spacing-sm);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+}
+
+.nav {
+  padding: 0 var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+.group + .group {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.groupLabel {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.empty {
+  padding: var(--mantine-spacing-sm);
+}
+
+.footer {
+  padding: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-border);
+}
+
+.rail {
+  height: 100%;
+  padding-block: 10px var(--mantine-spacing-sm);
+}
+
+.spacer {
+  flex: 1;
+}

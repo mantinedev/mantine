@@ -33,6 +33,11 @@ export const Demo_hover = {
   render: renderDemo(demos.hover),
 };
 
+export const Demo_transition = {
+  name: '⭐ Demo: transition',
+  render: renderDemo(demos.transition),
+};
+
 export const Demo_disabled = {
   name: '⭐ Demo: disabled',
   render: renderDemo(demos.disabled),

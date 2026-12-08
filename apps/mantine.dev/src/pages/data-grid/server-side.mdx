@@ -1,0 +1,36 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridServerSide);
+
+## Server-side state
+
+When your API sorts, filters or paginates rows, enable the matching manual option in `useDataGrid`.
+Control the corresponding state, send it to your API when it changes, and pass the returned rows as `data`.
+
+<DataTable
+  head={['Operation', 'Manual option', 'State', 'Change handler']}
+  data={[
+    ['Sorting', <code>manualSorting</code>, <code>sorting</code>, <code>onSortingChange</code>],
+    ['Filtering', <code>manualFiltering</code>, <code>columnFilters</code>, <code>onColumnFiltersChange</code>],
+    ['Pagination', <code>manualPagination</code>, <code>pagination</code>, <code>onPaginationChange</code>],
+    ['Grouping', <code>tableOptions.manualGrouping</code>, <code>grouping</code>, <code>onGroupingChange</code>],
+  ]}
+/>
+
+- **Filtering:** Reset the page index to `0` when filters change. For text inputs, debounce the value you send to the API.
+- **Pagination:** Pass `rowCount` or `pageCount` from the response if the total is known. Set `getRowId` to a stable ID to preserve row selection across pages.
+- **Grouping:** Enable `withGrouping` and return grouped rows from the API.
+- **Tree expansion:** Fetch children when `expanded` changes and expose them with `getSubRows`. Use `getRowCanExpand` to show the expand button before children are loaded.
+
+Use `loadingVariant="bar"` to keep the current rows visible while the next page loads:
+
+<Demo data={DataGridDemos.fullServerSide} />
+
+## Filter options from the API
+
+With server-side pagination, `withFaceting` only sees values on the current page.
+Return the available filter values alongside the page of rows and pass them to `DataGrid.SelectFilter` with `data`:
+
+<Demo data={DataGridDemos.serverFilterOptions} />

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useMergedRef, useRadialMove, useUncontrolled } from '@mantine/hooks';
+import { normalizeRadialValue, useMergedRef, useRadialMove, useUncontrolled } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -13,7 +13,7 @@ import {
   useProps,
   useStyles,
 } from '../../core';
-import { stepRadialValue } from './step-radial-value';
+import { getLastRadialStep } from './step-radial-value';
 import classes from './AngleSlider.module.css';
 
 export type AngleSliderStylesNames = 'root' | 'thumb' | 'label' | 'marks' | 'mark';
@@ -23,46 +23,52 @@ export type AngleSliderCssVariables = {
 
 export interface AngleSliderProps
   extends BoxProps, StylesApiProps<AngleSliderFactory>, ElementProps<'div', 'onChange'> {
-  /** Step between values @default 1 */
+  /** Step between values @default 1 @category behavior */
   step?: number;
 
-  /** Controlled component value */
+  /** Number by which value is incremented/decremented on `Shift + Arrow` and `PageUp`/`PageDown` keys. Ignored when `restrictToMarks` is set @default 10 × step @category behavior */
+  largeStep?: number;
+
+  /** Controlled component value @category state */
   value?: number;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: number;
 
-  /** Called on value change */
+  /** Called on value change @category state */
   onChange?: (value: number) => void;
 
-  /** Called after the selection is finished */
+  /** Called after the selection is finished @category state */
   onChangeEnd?: (value: number) => void;
 
-  /** Called in `onMouseDown` and `onTouchStart` */
+  /** Called in `onMouseDown` and `onTouchStart` @category behavior */
   onScrubStart?: () => void;
 
-  /** Called in `onMouseUp` and `onTouchEnd` */
+  /** Called in `onMouseUp`, `onTouchEnd` and `onTouchCancel` @category behavior */
   onScrubEnd?: () => void;
 
-  /** If set, the label is displayed inside the slider @default true */
+  /** If set, the label is displayed inside the slider @default true @category appearance */
   withLabel?: boolean;
 
-  /** Array of marks displayed on the slider */
+  /** Array of marks displayed on the slider @category appearance */
   marks?: { value: number; label?: string }[];
 
-  /** Slider size in px @default 60 */
+  /** Slider size in px @default 60 @category appearance */
   size?: number;
 
-  /** Size of the thumb in px. Calculated based on the `size` value by default. */
+  /** Size of the thumb in px @default `size / 5`, but not larger than `size / 2` @category appearance */
   thumbSize?: number;
 
-  /** A function to format label based on the current value */
+  /** A function to format label based on the current value @category appearance */
   formatLabel?: (value: number) => React.ReactNode;
 
-  /** Sets `data-disabled` attribute, disables interactions */
+  /** Sets `data-disabled` attribute, disables interactions @default false @category behavior */
   disabled?: boolean;
 
-  /** If set, the selection is allowed only from the given marks array @default false */
+  /** If set, the value cannot be changed, but the slider remains focusable @default false @category behavior */
+  readOnly?: boolean;
+
+  /** If set, the selection is allowed only from the given marks array @default false @category behavior */
   restrictToMarks?: boolean;
 
   /** Props passed down to the hidden input */
@@ -84,6 +90,10 @@ const defaultProps = {
   withLabel: true,
 } satisfies Partial<AngleSliderProps>;
 
+const DECREMENT_KEYS = new Set(['ArrowLeft', 'ArrowDown', 'PageDown']);
+const INCREMENT_KEYS = new Set(['ArrowRight', 'ArrowUp', 'PageUp']);
+const KEYBOARD_KEYS = new Set([...DECREMENT_KEYS, ...INCREMENT_KEYS, 'Home', 'End']);
+
 const varsResolver = createVarsResolver<AngleSliderFactory>((_, { size, thumbSize }) => ({
   root: {
     '--slider-size': rem(size),
@@ -101,10 +111,10 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
     unstyled,
     vars,
     step,
+    largeStep,
     value,
     defaultValue,
     onChange,
-    onMouseDown,
     withLabel,
     marks,
     thumbSize,
@@ -112,7 +122,7 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
     formatLabel,
     onChangeEnd,
     disabled,
-    onTouchStart,
+    readOnly,
     name,
     hiddenInputProps,
     'aria-label': ariaLabel,
@@ -135,7 +145,7 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
   });
 
   const update = (val: number) => {
-    if (rootRef.current && !disabled) {
+    if (rootRef.current && !disabled && !readOnly) {
       const newValue =
         restrictToMarks && Array.isArray(marks)
           ? findClosestNumber(
@@ -147,6 +157,8 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
       setValue(newValue);
     }
   };
+
+  const maxValue = getLastRadialStep(step);
 
   const { ref: radialMoveRef } = useRadialMove(update, {
     step,
@@ -170,42 +182,37 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
   });
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) {
+    if (disabled || readOnly || !KEYBOARD_KEYS.has(event.key)) {
       return;
     }
 
+    event.preventDefault();
+
+    const markValues = restrictToMarks && Array.isArray(marks) ? marks.map((m) => m.value) : null;
+    const delta =
+      event.key === 'PageUp' || event.key === 'PageDown' || event.shiftKey
+        ? (largeStep ?? step * 10)
+        : step;
+
     let newValue = _value;
 
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      newValue = stepRadialValue(_value, step, -1);
-    }
-
-    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      newValue = stepRadialValue(_value, step, 1);
-    }
-
-    if (event.key === 'Home') {
+    if (DECREMENT_KEYS.has(event.key) || INCREMENT_KEYS.has(event.key)) {
+      const direction = INCREMENT_KEYS.has(event.key) ? 1 : -1;
+      const next = _value + direction * delta;
+      newValue = next < 0 ? maxValue : next >= 360 ? 0 : normalizeRadialValue(next, step);
+    } else if (event.key === 'Home') {
       newValue = 0;
+    } else if (event.key === 'End') {
+      newValue = maxValue;
     }
 
-    if (event.key === 'End') {
-      newValue = 359;
-    }
-
-    if (restrictToMarks && Array.isArray(marks)) {
-      const markValues = marks.map((mark) => mark.value);
+    if (markValues) {
       const currentIndex = markValues.indexOf(_value);
 
-      if (currentIndex !== -1) {
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
-          newValue = markValues[currentIndex === 0 ? markValues.length - 1 : currentIndex - 1];
-        } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
-          newValue = markValues[currentIndex === markValues.length - 1 ? 0 : currentIndex + 1];
-        } else {
-          newValue = findClosestNumber(newValue, markValues);
-        }
+      if (currentIndex !== -1 && DECREMENT_KEYS.has(event.key)) {
+        newValue = markValues[currentIndex === 0 ? markValues.length - 1 : currentIndex - 1];
+      } else if (currentIndex !== -1 && INCREMENT_KEYS.has(event.key)) {
+        newValue = markValues[currentIndex === markValues.length - 1 ? 0 : currentIndex + 1];
       } else {
         newValue = findClosestNumber(newValue, markValues);
       }
@@ -214,6 +221,13 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
     setValue(newValue);
     onChangeEnd?.(newValue);
   };
+
+  const label = typeof formatLabel === 'function' ? formatLabel(_value) : _value;
+  const formattedLabel =
+    typeof formatLabel === 'function' && (typeof label === 'string' || typeof label === 'number')
+      ? String(label)
+      : undefined;
+  const valueText = formattedLabel ?? marks?.find((mark) => mark.value === _value)?.label;
 
   const marksItems = marks?.map((mark, index) => (
     <div
@@ -225,25 +239,23 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
 
   return (
     <Box
-      ref={useMergedRef(ref, rootRef, radialMoveRef)}
+      ref={useMergedRef(ref, rootRef, disabled || readOnly ? null : radialMoveRef)}
       {...getStyles('root', { focusable: true })}
-      mod={[{ disabled }, mod]}
+      mod={[{ disabled, readOnly }, mod]}
       {...others}
     >
       {marksItems && marksItems.length > 0 && <div {...getStyles('marks')}>{marksItems}</div>}
 
-      {withLabel && (
-        <div {...getStyles('label')}>
-          {typeof formatLabel === 'function' ? formatLabel(_value) : _value}
-        </div>
-      )}
+      {withLabel && <div {...getStyles('label')}>{label}</div>}
       <div
         tabIndex={tabIndex ?? (disabled ? -1 : 0)}
         role="slider"
-        aria-valuemax={360}
+        aria-valuemax={maxValue}
         aria-valuemin={0}
         aria-valuenow={_value}
-        aria-disabled={disabled}
+        aria-valuetext={valueText}
+        aria-disabled={disabled || undefined}
+        aria-readonly={readOnly || undefined}
         onKeyDown={handleKeyDown}
         aria-label={ariaLabel}
         {...getStyles('thumb', { style: { transform: `rotate(${_value}deg)` } })}

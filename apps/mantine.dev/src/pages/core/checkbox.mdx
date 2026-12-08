@@ -57,42 +57,9 @@ Example of using `Checkbox` with [@mantine/form](/form/use-form):
 
 <Demo data={CheckboxDemos.withUseForm} />
 
-## Checkbox with uncontrolled forms
-
-`Checkbox` can be used with uncontrolled forms the same way as native `input[type="checkbox"]`.
-Set the `name` attribute to include checkbox value in `FormData` object on form submission.
-To control initial checked state in uncontrolled forms, use `defaultChecked` prop.
-
-Example usage of uncontrolled `Checkbox` with `FormData`:
-
-```tsx
-import { Checkbox } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Checkbox value:', !!formData.get('terms'));
-      }}
-    >
-      <Checkbox label="Accept terms and conditions" name="terms" defaultChecked />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## States
 
 <Demo data={CheckboxDemos.states} />
-
-## Light variant
-
-`Checkbox` supports `filled` (default), `outline` and `light` variants. With `variant="light"`, checked and indeterminate states have a light background and a contrasting icon. Colors of the `light` variant are resolved with [theme.variantColorResolver](/theming/colors#colors-variant-resolver), the same way as in [Button](/core/button/) – `color` can be a key of `theme.colors` or any valid CSS color:
-
-<Demo data={CheckboxDemos.lightVariant} />
 
 ## Error state
 
@@ -137,14 +104,10 @@ You can change the target element to which the tooltip is attached with `refProp
 
 ## Pointer cursor
 
-By default, checkbox input and label have `cursor: default` (same as native `input[type="checkbox"]`).
-To change the cursor to pointer, set `cursorType` on [theme](/theming/theme-object/):
+By default, checkbox input and label have `cursor: pointer`.
+To use the default cursor instead, set `cursorType: 'default'` on [theme](/theming/theme-object/):
 
 <Demo data={ThemingDemos.cursorType} />
-
-<AutoContrast component="Checkbox" />
-
-<Demo data={CheckboxDemos.autoContrast} />
 
 ## Add custom sizes
 
@@ -198,36 +161,6 @@ Example of using `Checkbox.Group` with [@mantine/form](/form/use-form):
 
 <Demo data={CheckboxDemos.groupWithUseForm} />
 
-## Checkbox.Group with uncontrolled forms
-
-`Checkbox.Group` can be used with uncontrolled forms, it renders a hidden input
-which joins all checked values into a single string using `hiddenInputValuesSeparator` prop.
-
-Props for usage with uncontrolled forms:
-- `name` – name attribute passed to the hidden input
-- `hiddenInputValuesSeparator` – string used to join checked values into a single string, `','` by default
-- `hiddenInputProps` – additional props passed to the hidden input
-
-```tsx
-export function UncontrolledForm() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Checkbox group value:', formData.get('frameworks'));
-      }}
-    >
-      <Checkbox.Group label="Frameworks" name="frameworks" hiddenInputValuesSeparator="|">
-        <Checkbox label="React" value="react" />
-        <Checkbox label="Angular" value="ng" />
-      </Checkbox.Group>
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Checkbox.Indicator
 
 `Checkbox.Indicator` looks exactly the same as the `Checkbox` component, but it does not
@@ -267,6 +200,66 @@ import { Checkbox } from '@mantine/core';
 function Demo() {
   const ref = useRef<HTMLDivElement>(null);
   return <Checkbox rootRef={ref} />;
+}
+```
+
+## Checkbox with uncontrolled forms
+
+`Checkbox` can be used with uncontrolled forms the same way as native `input[type="checkbox"]`.
+Set the `name` attribute to include checkbox value in `FormData` object on form submission.
+To control initial checked state in uncontrolled forms, use `defaultChecked` prop.
+
+Example usage of uncontrolled `Checkbox` with `FormData`:
+
+```tsx
+import { Checkbox } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Checkbox value:', !!formData.get('terms'));
+      }}
+    >
+      <Checkbox label="Accept terms and conditions" name="terms" defaultChecked />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
+## Checkbox.Group with uncontrolled forms
+
+`Checkbox.Group` can be used with uncontrolled forms, it renders a hidden input
+which joins all checked values into a single string using `hiddenInputValuesSeparator` prop.
+
+Props for usage with uncontrolled forms:
+
+- `name` – name attribute passed to the hidden input
+- `hiddenInputValuesSeparator` – string used to join checked values into a single string, `','` by default
+- `hiddenInputProps` – additional props passed to the hidden input
+
+```tsx
+import { Checkbox } from '@mantine/core';
+
+export function UncontrolledForm() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Checkbox group value:', formData.get('frameworks'));
+      }}
+    >
+      <Checkbox.Group label="Frameworks" name="frameworks" hiddenInputValuesSeparator="|">
+        <Checkbox label="React" value="react" />
+        <Checkbox label="Angular" value="ng" />
+      </Checkbox.Group>
+      <button type="submit">Submit</button>
+    </form>
+  );
 }
 ```
 
@@ -316,25 +309,16 @@ function Demo() {
 
 ## Accessibility
 
-Checkbox component is based on the native `input[type="checkbox"]` element, so it is accessible by default.
-
-Set `aria-label` or `label` prop to make the checkbox accessible for screen readers:
+Give the checkbox a visible `label`. Use `aria-label` if the surrounding content already identifies it:
 
 ```tsx
 import { Checkbox } from '@mantine/core';
 
-// Not ok, input is not labeled
-function Bad() {
-  return <Checkbox />;
+function SelectRow() {
+  return <Checkbox aria-label="Select invoice 1042" />;
 }
 
-// Ok, input is labelled by aria-label
-function GoodAriaLabel() {
-  return <Checkbox aria-label="My checkbox" />;
-}
-
-// Ok, input is labelled by label element
-function GoodLabel() {
-  return <Checkbox label="My checkbox" />;
+function EmailPreference() {
+  return <Checkbox label="Send me email updates" />;
 }
 ```

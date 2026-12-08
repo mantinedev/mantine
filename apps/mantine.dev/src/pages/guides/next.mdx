@@ -1,9 +1,14 @@
+import AgentsSetupContent from '@/components/AgentsSetup/AgentsSetupContent.mdx';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.NextJs);
 
 # Usage with Next.js
+
+## Get started with agents
+
+<AgentsSetupContent framework="next" />
 
 <GetTemplates type="next" />
 
@@ -15,6 +20,7 @@ create a new Next.js application:
 <NpmScript
   yarnScript="yarn create next-app --typescript"
   npmScript="npx create-next-app@latest --typescript"
+  pnpmScript="pnpm create next-app@latest --typescript"
 />
 
 ## Installation
@@ -30,10 +36,10 @@ Install PostCSS plugins and [postcss-preset-mantine](/styles/postcss-preset):
   dev
 />
 
-Create a `postcss.config.cjs` file at the root of your application with the following content:
+Create a `postcss.config.mjs` file at the root of your application with the following content:
 
 ```js
-module.exports = {
+export default {
   plugins: {
     'postcss-preset-mantine': {},
     'postcss-simple-vars': {

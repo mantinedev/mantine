@@ -1,4 +1,5 @@
 import { use } from 'react';
+import { useFormField } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -21,40 +22,40 @@ import { Loader, LoaderProps } from '../Loader/Loader';
 import { InputContext } from './Input.context';
 import {
   InputClearButton,
-  type InputClearButtonProps,
-  type InputClearButtonFactory,
+  InputClearButtonProps,
+  InputClearButtonFactory,
 } from './InputClearButton/InputClearButton';
 import {
   ClearSectionMode,
   InputClearSection,
-  type InputClearSectionProps,
+  InputClearSectionProps,
 } from './InputClearSection/InputClearSection';
 import {
   InputDescription,
-  type InputDescriptionProps,
-  type InputDescriptionStylesNames,
-  type InputDescriptionCssVariables,
-  type InputDescriptionFactory,
+  InputDescriptionProps,
+  InputDescriptionStylesNames,
+  InputDescriptionCssVariables,
+  InputDescriptionFactory,
 } from './InputDescription/InputDescription';
 import {
   InputError,
-  type InputErrorProps,
-  type InputErrorStylesNames,
-  type InputErrorCssVariables,
-  type InputErrorFactory,
+  InputErrorProps,
+  InputErrorStylesNames,
+  InputErrorCssVariables,
+  InputErrorFactory,
 } from './InputError/InputError';
 import {
   InputLabel,
-  type InputLabelProps,
-  type InputLabelStylesNames,
-  type InputLabelCssVariables,
-  type InputLabelFactory,
+  InputLabelProps,
+  InputLabelStylesNames,
+  InputLabelCssVariables,
+  InputLabelFactory,
 } from './InputLabel/InputLabel';
 import {
   InputPlaceholder,
-  type InputPlaceholderProps,
-  type InputPlaceholderStylesNames,
-  type InputPlaceholderFactory,
+  InputPlaceholderProps,
+  InputPlaceholderStylesNames,
+  InputPlaceholderFactory,
 } from './InputPlaceholder/InputPlaceholder';
 import { InputSuccess } from './InputSuccess/InputSuccess';
 import { InputWrapperContext } from './InputWrapper.context';
@@ -62,8 +63,8 @@ import {
   __InputWrapperProps,
   InputWrapper,
   InputWrapperStylesNames,
-  type InputWrapperProps,
-  type InputWrapperFactory,
+  InputWrapperProps,
+  InputWrapperFactory,
 } from './InputWrapper/InputWrapper';
 import classes from './Input.module.css';
 // Required to be a separate type for docgen script
@@ -87,6 +88,7 @@ export type InputCssVariables = {
     | '--input-right-section-width'
     | '--input-left-section-pointer-events'
     | '--input-right-section-pointer-events'
+    | '--input-bottom-section-pointer-events'
     | '--input-padding-y'
     | '--input-margin-top'
     | '--input-margin-bottom';
@@ -171,7 +173,10 @@ export interface __InputProps {
   __bottomSection?: React.ReactNode;
 
   /** Props passed down to the `__bottomSection` element */
-  __bottomSectionProps?: React.ComponentProps<'div'>;
+  __bottomSectionProps?: React.ComponentProps<'div'> & DataAttributes;
+
+  /** Sets `pointer-events` styles on the `__bottomSection` element @default 'none' */
+  __bottomSectionPointerEvents?: React.CSSProperties['pointerEvents'];
 }
 
 export interface InputProps extends BoxProps, __InputProps, StylesApiProps<InputFactory> {
@@ -247,6 +252,7 @@ const varsResolver = createVarsResolver<InputFactory>((_, props, ctx) => ({
     '--input-padding-y': props.multiline ? getSize(props.size, 'input-padding-y') : undefined,
     '--input-left-section-pointer-events': props.leftSectionPointerEvents,
     '--input-right-section-pointer-events': props.rightSectionPointerEvents,
+    '--input-bottom-section-pointer-events': props.__bottomSectionPointerEvents,
   },
 }));
 
@@ -295,12 +301,20 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     loaderProps,
     __bottomSection,
     __bottomSectionProps,
+    __bottomSectionPointerEvents,
     rootRef,
     dir,
     ...others
   } = props as typeof props & Pick<React.HTMLAttributes<HTMLDivElement>, 'dir'>;
 
   const { styleProps, rest } = extractStyleProps(others);
+  const input = rest as React.ComponentPropsWithoutRef<'input'>;
+  const formField = useFormField(input.onChange);
+  const fieldProps = !formField.subscribed
+    ? undefined
+    : input.type === 'checkbox' || input.type === 'radio'
+      ? { checked: formField.value ?? false }
+      : { value: formField.value ?? '' };
   const ctx = use(InputWrapperContext);
   const stylesCtx: InputStylesCtx = { offsetBottom: ctx?.offsetBottom, offsetTop: ctx?.offsetTop };
 
@@ -322,13 +336,13 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
 
   const ariaAttributes = withAria
     ? {
-        required,
         disabled,
         'aria-invalid': error ? true : undefined,
         'aria-describedby': ctx?.describedBy,
+        'aria-busy': loading || undefined,
         id: ctx?.inputId || id,
       }
-    : {};
+    : { disabled, id: ctx?.inputId ? undefined : id };
 
   const loadingIndicator = loading ? (
     <Loader
@@ -391,6 +405,7 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
         <Box
           component="input"
           {...rest}
+          {...fieldProps}
           {...ariaAttributes}
           required={required}
           mod={{

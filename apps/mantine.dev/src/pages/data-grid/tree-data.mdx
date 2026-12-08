@@ -1,0 +1,51 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridTreeData);
+
+## Basic tree data
+
+Use `getSubRows` to read a row’s children. The first visible data column displays the tree:
+
+<Demo data={DataGridDemos.treeData} />
+
+## Tree lines
+
+Set `withTreeLines={false}` to hide the guide lines:
+
+<Demo data={DataGridDemos.treeDataPlainIndent} />
+
+## Icons and custom labels
+
+The tree cell renders the output of the column `cell` renderer, use it to add icons or any
+other inline content:
+
+<Demo data={DataGridDemos.treeDataIcons} />
+
+## Filtering through tree hierarchy
+
+Set `filterFromLeafRows` to keep ancestors of matching rows. Expand them to reveal the matches:
+
+<Demo data={DataGridDemos.treeDataFiltering} />
+
+## Pagination with expanded rows
+
+By default, expanded sub-rows count toward the page size. Set `paginateExpandedRows: false`
+to count top-level rows only:
+
+<Demo data={DataGridDemos.treeDataPagination} />
+
+## Per-row expand control
+
+To load children on demand, see [server-side state](/data-grid/server-side#server-side-state).
+Use `getRowCanExpand` to control which rows can expand:
+
+<Demo data={DataGridDemos.treeDataExpandControl} />
+
+## Selection
+
+With `withRowSelection`, selecting a parent row selects its children. Set
+`enableSubRowSelection: false` to select the parent row only:
+
+<Demo data={DataGridDemos.treeDataSelection} />

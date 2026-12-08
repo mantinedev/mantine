@@ -9,6 +9,7 @@ import {
 } from '../../core';
 import { VisuallyHidden } from '../VisuallyHidden';
 import { useStatContext } from './Stat.context';
+import classes from './Stat.module.css';
 
 export type StatDiffStylesNames = 'diff' | 'diffIcon';
 
@@ -151,4 +152,5 @@ export const StatDiff = factory<StatDiffFactory>((_props) => {
   );
 });
 
+StatDiff.classes = classes;
 StatDiff.displayName = '@mantine/core/StatDiff';

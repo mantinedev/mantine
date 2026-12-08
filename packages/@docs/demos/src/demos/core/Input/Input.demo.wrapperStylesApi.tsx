@@ -27,6 +27,7 @@ function Demo(props: any) {
 export const wrapperStylesApi: MantineDemo = {
   type: 'styles-api',
   data: InputWrapperStylesApi,
+  selectors: ['root', 'label', 'required', 'description', 'error'],
   component: Demo,
   code,
   centered: true,

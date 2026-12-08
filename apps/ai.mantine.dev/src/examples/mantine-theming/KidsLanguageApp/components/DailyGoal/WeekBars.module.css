@@ -1,0 +1,76 @@
+.root {
+  --plot-height: 88px;
+}
+
+.plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  height: var(--plot-height);
+}
+
+.goalLine {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--ratio) * var(--plot-height));
+  border-top: 1px dashed var(--mantine-color-default-border);
+  pointer-events: none;
+}
+
+.goalLabel {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 2px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.column {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  border-radius: var(--mantine-radius-xs);
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.bar {
+  width: 100%;
+  max-width: 28px;
+  min-height: 4px;
+  height: calc(var(--ratio) * 100%);
+  border-radius: 4px 4px 0 0;
+  background-color: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+
+  &[data-today] {
+    background-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+  border-top: 1px solid var(--mantine-color-border);
+  padding-top: 6px;
+}
+
+.label {
+  text-align: center;
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+
+  &[data-today] {
+    font-weight: var(--mantine-font-weight-bold);
+    color: var(--mantine-color-bright);
+    text-decoration: underline 3px var(--mantine-primary-color-filled);
+    text-underline-offset: 4px;
+  }
+}

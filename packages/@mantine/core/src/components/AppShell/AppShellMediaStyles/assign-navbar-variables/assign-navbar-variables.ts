@@ -1,6 +1,7 @@
-import { getBreakpointValue, keys, MantineTheme, rem } from '../../../../core';
+import { keys, MantineTheme, rem } from '../../../../core';
 import type { AppShellProps } from '../../AppShell';
 import { getBaseSize } from '../get-base-size/get-base-size';
+import { getMobileMaxBreakpoint } from '../get-mobile-max-breakpoint/get-mobile-max-breakpoint';
 import { getResizedValue } from '../get-resized-value/get-resized-value';
 import type { CSSVariables, MediaQueryVariables } from '../get-variables/get-variables';
 import { isPrimitiveSize } from '../is-primitive-size/is-primitive-size';
@@ -32,14 +33,12 @@ export function assignNavbarVariables({
   const collapsedNavbarTransformRtl = 'translateX(var(--app-shell-navbar-width))';
 
   if (navbar?.breakpoint !== undefined && !navbar?.collapsed?.mobile) {
-    maxMediaStyles[navbar?.breakpoint] = maxMediaStyles[navbar?.breakpoint] || {};
-    maxMediaStyles[navbar?.breakpoint]['--app-shell-navbar-offset'] = '0px';
-    maxMediaStyles[navbar?.breakpoint]['--app-shell-navbar-width'] = '100%';
-    if (mode === 'static') {
-      maxMediaStyles[navbar?.breakpoint]['--app-shell-navbar-grid-width'] = '0px';
-    }
+    const breakpointValue = getMobileMaxBreakpoint(navbar.breakpoint, theme.breakpoints);
+    maxMediaStyles[breakpointValue] = maxMediaStyles[breakpointValue] || {};
+    maxMediaStyles[breakpointValue]['--app-shell-navbar-offset'] = '0px';
+    maxMediaStyles[breakpointValue]['--app-shell-navbar-width'] = '100%';
     if (resizable) {
-      maxMediaStyles[navbar.breakpoint]['--app-shell-navbar-resize-handle-display'] = 'none';
+      maxMediaStyles[breakpointValue]['--app-shell-navbar-resize-handle-display'] = 'none';
     }
   }
 
@@ -47,26 +46,17 @@ export function assignNavbarVariables({
     const resizedValue = getResizedValue(resizedSize, 'horizontal');
     baseStyles['--app-shell-navbar-width'] = resizedValue;
     baseStyles['--app-shell-navbar-offset'] = resizedValue;
-    if (mode === 'static') {
-      baseStyles['--app-shell-navbar-grid-width'] = resizedValue;
-    }
   } else {
     if (isPrimitiveSize(navbarWidth)) {
       const baseSize = rem(getBaseSize(navbarWidth));
       baseStyles['--app-shell-navbar-width'] = baseSize;
       baseStyles['--app-shell-navbar-offset'] = baseSize;
-      if (mode === 'static') {
-        baseStyles['--app-shell-navbar-grid-width'] = baseSize;
-      }
     }
 
     if (isResponsiveSize(navbarWidth)) {
       if (typeof navbarWidth.base !== 'undefined') {
         baseStyles['--app-shell-navbar-width'] = rem(navbarWidth.base);
         baseStyles['--app-shell-navbar-offset'] = rem(navbarWidth.base);
-        if (mode === 'static') {
-          baseStyles['--app-shell-navbar-grid-width'] = rem(navbarWidth.base);
-        }
       }
 
       keys(navbarWidth).forEach((key) => {
@@ -74,9 +64,6 @@ export function assignNavbarVariables({
           minMediaStyles[key] = minMediaStyles[key] || {};
           minMediaStyles[key]['--app-shell-navbar-width'] = rem(navbarWidth![key]);
           minMediaStyles[key]['--app-shell-navbar-offset'] = rem(navbarWidth![key]);
-          if (mode === 'static') {
-            minMediaStyles[key]['--app-shell-navbar-grid-width'] = rem(navbarWidth![key]);
-          }
         }
       });
     }
@@ -110,13 +97,10 @@ export function assignNavbarVariables({
   }
 
   if (navbar?.collapsed?.mobile) {
-    const breakpointValue = getBreakpointValue(navbar!.breakpoint, theme.breakpoints) - 0.1;
+    const breakpointValue = getMobileMaxBreakpoint(navbar.breakpoint, theme.breakpoints);
     maxMediaStyles[breakpointValue] = maxMediaStyles[breakpointValue] || {};
     maxMediaStyles[breakpointValue]['--app-shell-navbar-width'] = '100%';
     maxMediaStyles[breakpointValue]['--app-shell-navbar-offset'] = '0px';
-    if (mode === 'static') {
-      maxMediaStyles[breakpointValue]['--app-shell-navbar-grid-width'] = '0px';
-    }
     maxMediaStyles[breakpointValue]['--app-shell-navbar-transform'] = collapsedNavbarTransform;
     maxMediaStyles[breakpointValue]['--app-shell-navbar-transform-rtl'] =
       collapsedNavbarTransformRtl;

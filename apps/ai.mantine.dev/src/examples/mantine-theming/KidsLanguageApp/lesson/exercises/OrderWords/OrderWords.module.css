@@ -1,0 +1,97 @@
+.instruction {
+  font-weight: var(--mantine-font-weight-medium);
+  font-size: var(--mantine-font-size-lg);
+}
+
+.sentence {
+  color: var(--mantine-color-bright);
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 132px;
+  margin-top: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-sm);
+  border: 2px dashed var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+  align-content: flex-start;
+
+  &[data-result='correct'] {
+    border-style: solid;
+    border-color: var(--mantine-color-green-filled);
+  }
+
+  &[data-result='wrong'] {
+    border-style: solid;
+    border-color: var(--mantine-color-red-filled);
+  }
+}
+
+.placeholder {
+  padding-inline: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-xl);
+}
+
+.slot {
+  display: inline-flex;
+  border-radius: var(--mantine-radius-md);
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 16px;
+  border: 2px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-body);
+  box-shadow: 0 3px 0 var(--mantine-color-default-border);
+  color: var(--mantine-color-bright);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-medium);
+
+  &:focus-visible {
+    outline: 3px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+
+  &:not(:disabled):active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--mantine-color-default-border);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  /* A used tile leaves its empty place in the bank, so the numbers stay put */
+  &[data-used] {
+    color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+  }
+}
+
+.number {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-text);
+
+  .tile[data-used] & {
+    color: transparent;
+  }
+}

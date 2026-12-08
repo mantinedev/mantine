@@ -15,6 +15,7 @@ import {
   MantineColor,
   MantineRadius,
   MantineSize,
+  Primitive,
   StylesApiProps,
   useProps,
   useStyles,
@@ -23,8 +24,8 @@ import { CheckIcon } from '../Checkbox';
 import {
   ChipGroup,
   ChipGroupContext,
-  type ChipGroupProps,
-  type ChipGroupContextValue,
+  ChipGroupProps,
+  ChipGroupContextValue,
 } from './ChipGroup/ChipGroup';
 import classes from './Chip.module.css';
 
@@ -47,28 +48,28 @@ export type ChipCssVariables = {
 
 export interface ChipProps
   extends BoxProps, StylesApiProps<ChipFactory>, ElementProps<'input', 'size' | 'onChange'> {
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default 'xl' */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default 'xl' @category appearance */
   radius?: MantineRadius;
 
-  /** Controls various properties related to the component size @default 'sm' */
+  /** Controls various properties related to the component size @default 'sm' @category appearance */
   size?: MantineSize;
 
-  /** Chip input type @default 'checkbox' */
+  /** Chip input type @default 'checkbox' @category behavior */
   type?: 'radio' | 'checkbox';
 
-  /** `label` element associated with the input */
+  /** `label` element associated with the input @category appearance */
   children: React.ReactNode;
 
-  /** Controlled checked state */
+  /** Controlled checked state @category state */
   checked?: boolean;
 
-  /** Uncontrolled checked state initial value */
+  /** Uncontrolled checked state initial value @category state */
   defaultChecked?: boolean;
 
-  /** Calls when checked state changes */
+  /** Calls when checked state changes @category state */
   onChange?: (checked: boolean) => void;
 
-  /** Key of `theme.colors` or any valid CSS color. @default theme.primaryColor */
+  /** Key of `theme.colors` or any valid CSS color. @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
   /** Unique input id, generated randomly if not provided */
@@ -77,13 +78,13 @@ export interface ChipProps
   /** Props passed down to the root element */
   wrapperProps?: React.ComponentProps<'div'> & DataAttributes;
 
-  /** Any element or component to replace the default icon */
+  /** Any element or component to replace the default icon @category appearance */
   icon?: React.ReactNode;
 
   /** Assigns ref of the root element */
   rootRef?: React.Ref<HTMLDivElement>;
 
-  /** If set, adjusts text color based on the chip background color for `filled` variant */
+  /** If set, adjusts text color based on the chip background color for `filled` variant @default theme.autoContrast @category appearance */
   autoContrast?: boolean;
 }
 
@@ -121,7 +122,7 @@ const varsResolver = createVarsResolver<ChipFactory>(
         '--chip-icon-size': getSize(size, 'chip-icon-size'),
         '--chip-bg': color || variant ? colors.background : undefined,
         '--chip-hover': color || variant ? colors.hover : undefined,
-        '--chip-color': color || variant ? colors.color : undefined,
+        '--chip-color': color || variant || autoContrast !== undefined ? colors.color : undefined,
         '--chip-bd': color || variant ? colors.border : undefined,
         '--chip-spacing': getSize(size, 'chip-spacing'),
       },
@@ -185,16 +186,17 @@ export const Chip = factory<ChipFactory>((_props) => {
 
   const contextProps = ctx
     ? {
-        checked: ctx.isChipSelected(value as string),
+        checked: ctx.isChipSelected(value as Primitive),
         onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
           if (readOnly) {
             return;
           }
 
-          ctx.onChange(event);
+          ctx.onChange(value as Primitive);
           onChange?.(event.currentTarget.checked);
         },
         type: ctx.multiple ? 'checkbox' : 'radio',
+        name: ctx.multiple ? undefined : ctx.name,
       }
     : {};
 

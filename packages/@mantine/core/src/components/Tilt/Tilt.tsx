@@ -14,12 +14,7 @@ import {
   useStyles,
 } from '../../core';
 import { TiltProvider } from './Tilt.context';
-import {
-  TiltLayer,
-  type TiltLayerFactory,
-  type TiltLayerProps,
-  type TiltLayerStylesNames,
-} from './TiltLayer';
+import { TiltLayer, TiltLayerFactory, TiltLayerProps, TiltLayerStylesNames } from './TiltLayer';
 import classes from './Tilt.module.css';
 
 export type TiltStylesNames = 'root' | 'content' | 'glare' | TiltLayerStylesNames;
@@ -140,8 +135,8 @@ export const Tilt = factory<TiltFactory>((_props) => {
   return (
     <TiltProvider value={{ getStyles, roll: activeRoll, tilt: activeTilt, transition }}>
       <Box
-        ref={useMergedRef(ref, tiltRef)}
         {...getStyles('root')}
+        ref={useMergedRef(ref, tiltRef, attributes?.root?.ref)}
         mod={[{ 'track-window': trackWindow, glare: withGlare }, mod]}
         {...others}
       >

@@ -1,0 +1,119 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+.progress {
+  flex: 1;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+}
+
+.exercise {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md) var(--mantine-spacing-xl);
+}
+
+.counter {
+  font-size: var(--mantine-font-size-sm);
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+.footer {
+  border-top: 2px solid var(--mantine-color-border);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md)
+    calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
+
+  &[data-result='correct'] {
+    border-top-color: var(--mantine-color-green-filled);
+  }
+
+  &[data-result='wrong'] {
+    border-top-color: var(--mantine-color-red-filled);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .footer[data-result] {
+    animation: slide-in 200ms ease-out;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+.footerInner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--mantine-spacing-md);
+  max-width: 760px;
+  margin: 0 auto;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.hint {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+/* Keyboard hints only where there is a keyboard */
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}
+
+.action {
+  flex-shrink: 0;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    min-width: 180px;
+  }
+}
+
+.feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+
+.feedbackTexts {
+  min-width: 0;
+}
+
+.feedbackTitle {
+  font-size: var(--mantine-font-size-xl);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.solution {
+  font-size: var(--mantine-font-size-lg);
+}

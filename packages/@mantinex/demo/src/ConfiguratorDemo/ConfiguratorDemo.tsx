@@ -1,4 +1,4 @@
-import { cloneElement, useState } from 'react';
+import { cloneElement } from 'react';
 import { DemoAreaProps } from '../DemoArea';
 import { DemoCode } from '../DemoCode';
 import { DemoColumns } from '../DemoColumns';
@@ -20,6 +20,7 @@ import {
   ConfiguratorStringControlOptions,
 } from './controls';
 import { Code, getCodeArray } from './get-code-array';
+import { useConfiguratorState } from './use-configurator-state';
 
 const ControlComponents = {
   boolean: ConfiguratorBooleanControl,
@@ -57,14 +58,7 @@ export function ConfiguratorDemo({
   striped,
   overflow,
 }: ConfiguratorDemoProps) {
-  const initialState = controls.reduce<Record<string, any>>((acc, control) => {
-    acc[control.prop] = control.initialValue;
-    return acc;
-  }, {});
-
-  const [state, setState] = useState(initialState);
-  const setStateField = (field: string, value: any) =>
-    setState((current) => ({ ...current, [field]: value }));
+  const [state, setStateField] = useConfiguratorState(controls);
 
   const items = controls.map((control) => {
     const ControlComponent = ControlComponents[control.type] as any;

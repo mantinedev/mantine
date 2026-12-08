@@ -1,4 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
+import {
+  FloatingTree,
+  useDismiss,
+  useFloatingNodeId,
+  useFloatingTree,
+  useInteractions,
+} from '@floating-ui/react';
+import { getNodeChildren } from '@floating-ui/react/utils';
 import { useClickOutside, useId } from '@mantine/hooks';
 import {
   createVarsResolver,
@@ -34,6 +42,8 @@ import {
   PopoverContextMenuProps,
 } from './PopoverContextMenu/PopoverContextMenu';
 import { PopoverDropdown, PopoverDropdownProps } from './PopoverDropdown/PopoverDropdown';
+import { PopoverGroup, PopoverGroupContext, PopoverGroupProps } from './PopoverGroup/PopoverGroup';
+import { PopoverScrollArea, PopoverScrollAreaProps } from './PopoverScrollArea/PopoverScrollArea';
 import { PopoverTarget, PopoverTargetProps } from './PopoverTarget/PopoverTarget';
 import { usePopover } from './use-popover';
 import classes from './Popover.module.css';
@@ -57,7 +67,7 @@ export interface __PopoverProps {
   onClose?: () => void;
 
   /** Called when the popover is dismissed by clicking outside or by pressing escape */
-  onDismiss?: () => void;
+  onDismiss?: (reason: 'escape-key' | 'outside-press') => void;
 
   /** Called when dropdown opens */
   onOpen?: () => void;
@@ -141,39 +151,48 @@ export interface __PopoverProps {
 
   /** If set, outside click listeners are registered in the capture phase @default false */
   clickOutsideCapture?: boolean;
+
+  /** `'tree'` treats nested portaled dropdowns as inside and dismisses the innermost popover on Escape. `'legacy'` uses DOM containment and dropdown capture-phase Escape handling. @default 'tree' */
+  dismissMode?: 'tree' | 'legacy';
+
+  /** In tree mode, lets Escape dismiss ancestor popovers as well as this dropdown. @default false */
+  escapeKeyBubbles?: boolean;
 }
 
 export interface PopoverProps extends __PopoverProps, StylesApiProps<PopoverFactory> {
   __staticSelector?: string;
 
-  /** `Popover.Target` and `Popover.Dropdown` components */
+  /** `Popover.Target` and `Popover.Dropdown` components @category appearance */
   children?: React.ReactNode;
 
-  /** Initial opened state for uncontrolled component */
+  /** Initial opened state for uncontrolled component @category state */
   defaultOpened?: boolean;
 
-  /** Controlled dropdown opened state */
+  /** Controlled dropdown opened state @category state */
   opened?: boolean;
 
-  /** Called with current state when dropdown opens or closes */
+  /** Called with current state when dropdown opens or closes @category state */
   onChange?: (opened: boolean) => void;
 
-  /** Determines whether dropdown should be closed on outside clicks @default true */
+  /** Determines whether dropdown should be closed on outside clicks @default true @category behavior */
   closeOnClickOutside?: boolean;
 
-  /** Events that trigger outside clicks */
+  /** Events that trigger outside clicks @category behavior */
   clickOutsideEvents?: string[];
 
-  /** Determines whether focus should be trapped within dropdown @default false */
+  /** Determines whether focus should be trapped within dropdown @default false @category behavior */
   trapFocus?: boolean;
 
-  /** Determines whether dropdown should be closed when `Escape` key is pressed @default true */
+  /** Determines whether dropdown should be closed when `Escape` key is pressed @default true @category behavior */
   closeOnEscape?: boolean;
+
+  /** In tree mode, `document` also handles Escape when focus is outside the popover tree. @default 'tree' @category behavior */
+  escapeKeyScope?: 'tree' | 'document';
 
   /** Id base to create accessibility connections */
   id?: string;
 
-  /** Determines whether dropdown and target elements should have accessible roles @default true */
+  /** Determines whether dropdown and target elements should have accessible roles @default true @category accessibility */
   withRoles?: boolean;
 }
 
@@ -203,6 +222,7 @@ const defaultProps = {
   preventPositionChangeWhenVisible: true,
   clickOutsideEvents: ['mousedown', 'touchstart'],
   clickOutsideCapture: false,
+  dismissMode: 'tree',
   zIndex: getDefaultZIndex('popover'),
   __staticSelector: 'Popover',
   width: 'max-content',
@@ -215,7 +235,7 @@ const varsResolver = createVarsResolver<PopoverFactory>((_, { radius, shadow }) 
   },
 }));
 
-export function Popover(_props: PopoverProps) {
+function PopoverRoot(_props: PopoverProps) {
   const props = useProps('Popover', defaultProps, _props);
   const {
     children,
@@ -240,8 +260,11 @@ export function Popover(_props: PopoverProps) {
     withinPortal,
     portalProps,
     closeOnEscape,
+    escapeKeyScope,
     clickOutsideEvents,
     clickOutsideCapture,
+    dismissMode,
+    escapeKeyBubbles,
     trapFocus,
     onClose,
     onDismiss,
@@ -291,7 +314,15 @@ export function Popover(_props: PopoverProps) {
   const env = useMantineEnv();
 
   const uid = useId(id);
+  const nodeId = useFloatingNodeId();
+  const tree = useFloatingTree();
+  const legacy = dismissMode === 'legacy';
   const popover = usePopover({
+    handlesEscape: !legacy && closeOnEscape && !escapeKeyBubbles,
+    escapeKeyScope,
+    nodeId,
+    onDismiss,
+    returnFocus,
     middlewares,
     width,
     position: getFloatingPosition(dir, position),
@@ -304,23 +335,45 @@ export function Popover(_props: PopoverProps) {
     onChange,
     onOpen,
     onClose,
-    onDismiss,
     strategy: floatingStrategy,
     disabled,
     preventPositionChangeWhenVisible,
     keepMounted,
   });
 
+  const pressEvent = clickOutsideEvents?.find(
+    (event) => event === 'mousedown' || event === 'pointerdown' || event === 'click'
+  );
+  const dismiss = useDismiss(popover.floating.context, {
+    enabled: !disabled && !!dropdownNode,
+    outsidePress: !!(!legacy && closeOnClickOutside && pressEvent),
+    outsidePressEvent: pressEvent,
+    escapeKey: !legacy && closeOnEscape,
+    bubbles: { escapeKey: legacy || !closeOnEscape || escapeKeyBubbles, outsidePress: true },
+    capture: { outsidePress: clickOutsideCapture },
+  });
+  const { getFloatingProps } = useInteractions([
+    { floating: { ...dismiss.floating, onKeyDown: undefined } },
+  ]);
+
   useClickOutside(
     () => {
-      if (closeOnClickOutside) {
+      if (closeOnClickOutside && popover.opened) {
         popover.onClose();
-        onDismiss?.();
+        onDismiss?.('outside-press');
       }
     },
-    clickOutsideEvents,
-    [targetNode, dropdownNode],
-    true,
+    legacy ? clickOutsideEvents : clickOutsideEvents?.filter((event) => event !== pressEvent),
+    () => [
+      targetNode,
+      dropdownNode,
+      ...(!legacy && tree
+        ? getNodeChildren(tree.nodesRef.current, nodeId).flatMap((node) =>
+            node.context?.elements.floating ? [node.context.elements.floating] : []
+          )
+        : []),
+    ],
+    !!(popover.opened && closeOnClickOutside && !disabled),
     clickOutsideCapture
   );
 
@@ -354,7 +407,11 @@ export function Popover(_props: PopoverProps) {
   return (
     <PopoverContextProvider
       value={{
+        nodeId,
+        getFloatingProps: legacy ? undefined : getFloatingProps,
         returnFocus,
+        restoreFocus: popover.restoreFocus,
+        captureEscape: popover.captureEscape,
         disabled,
         controlled: popover.controlled,
         reference,
@@ -380,6 +437,7 @@ export function Popover(_props: PopoverProps) {
         radius,
         shadow,
         closeOnEscape,
+        escapeKeyBubbles,
         onDismiss,
         onClose: popover.onClose,
         onToggle: popover.onToggle,
@@ -403,7 +461,7 @@ export function Popover(_props: PopoverProps) {
             : false,
       }}
     >
-      {children}
+      <PopoverGroupContext value={null}>{children}</PopoverGroupContext>
       {withOverlay && (
         <Transition
           transition="fade"
@@ -428,9 +486,22 @@ export function Popover(_props: PopoverProps) {
   );
 }
 
+export function Popover(props: PopoverProps) {
+  const tree = useFloatingTree();
+  return tree ? (
+    <PopoverRoot {...props} />
+  ) : (
+    <FloatingTree>
+      <PopoverRoot {...props} />
+    </FloatingTree>
+  );
+}
+
 Popover.Target = PopoverTarget;
+Popover.Group = PopoverGroup;
 Popover.Dropdown = PopoverDropdown;
 Popover.ContextMenu = PopoverContextMenu;
+Popover.ScrollArea = PopoverScrollArea;
 Popover.varsResolver = varsResolver;
 Popover.displayName = '@mantine/core/Popover';
 Popover.extend = (input: ExtendComponent<PopoverFactory>) => input;
@@ -455,11 +526,19 @@ export namespace Popover {
     export type Props = PopoverTargetProps;
   }
 
+  export namespace Group {
+    export type Props = PopoverGroupProps;
+  }
+
   export namespace Dropdown {
     export type Props = PopoverDropdownProps;
   }
 
   export namespace ContextMenu {
     export type Props = PopoverContextMenuProps;
+  }
+
+  export namespace ScrollArea {
+    export type Props = PopoverScrollAreaProps;
   }
 }

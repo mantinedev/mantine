@@ -37,6 +37,93 @@
   }
 }
 
+.root:where([data-presentation='snackbar']) {
+  width: calc(
+    100% - max(var(--mantine-spacing-md), env(safe-area-inset-left)) -
+      max(var(--mantine-spacing-md), env(safe-area-inset-right))
+  );
+
+  &:where([data-position='bottom-center']) {
+    bottom: max(var(--mantine-spacing-md), env(safe-area-inset-bottom));
+  }
+
+  &:where([data-layout='default']) > * {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-sm);
+  }
+
+  & .notification {
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    border-radius: var(--mantine-radius-xl);
+    background: var(--mantine-color-monochrome-filled);
+    color: var(--mantine-color-monochrome-contrast);
+    box-shadow:
+      var(--mantine-shadow-md),
+      0 2px 6px rgb(0 0 0 / 12%);
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 500;
+    overflow: hidden;
+
+    &:where([data-with-icon]) {
+      padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+    }
+  }
+
+  &:where([data-layout='default']) .notification {
+    margin-top: 0;
+
+    &:where([data-reflow-exit]) {
+      position: absolute;
+      inset-inline: 0;
+    }
+  }
+
+  &:where([data-position^='top']) [data-reflow-exit] {
+    top: var(--notifications-exit-offset);
+  }
+
+  &:where([data-position^='bottom']) [data-reflow-exit] {
+    bottom: var(--notifications-exit-offset);
+  }
+
+  & .snackbarIcon {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  & .snackbarMessage {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & .snackbarCloseButton {
+    color: inherit;
+    border-radius: var(--mantine-radius-xl);
+    transition: background-color 150ms ease;
+
+    &:where(:not(:disabled, [data-disabled])) {
+      @mixin hover {
+        background-color: color-mix(in srgb, currentColor 18%, transparent);
+      }
+    }
+  }
+
+  & .progress {
+    background-color: currentColor;
+  }
+}
+
 .notification {
   &:where(& + &) {
     margin-top: var(--mantine-spacing-md);
@@ -55,9 +142,8 @@
 
 .progress {
   position: absolute;
-  bottom: 0;
-  inset-inline-start: 0;
-  width: 100%;
+  bottom: 1px;
+  inset-inline: 1px;
   height: 3px;
   background-color: var(--notification-color);
   transform: scaleX(0);
@@ -71,8 +157,12 @@
     transform-origin: right center;
   }
 
+  .notification:where(:not([data-with-icon])) & {
+    inset-inline-start: calc(var(--notification-line-size, 0px) + 1px);
+  }
+
   &:where([data-position='top']) {
-    top: 0;
+    top: 1px;
     bottom: auto;
   }
 

@@ -1,6 +1,6 @@
 .header {
   height: var(--docs-header-height);
-  border-bottom: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-5));
+  border-bottom: 1px solid var(--mantine-color-border);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -79,7 +79,7 @@
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
 
   &[data-active] {
-    border-bottom-color: light-dark(var(--mantine-color-blue-6), var(--mantine-color-blue-5));
+    border-bottom-color: light-dark(var(--mantine-primary-color-6), var(--mantine-primary-color-5));
     color: var(--mantine-color-bright);
   }
 
@@ -123,8 +123,8 @@
   height: 34px;
   gap: 7px;
   border-radius: var(--mantine-radius-md);
-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
-  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  border: 1px solid var(--mantine-color-border-input);
+  background-color: var(--mantine-color-surface-input);
   padding-inline-start: 12px;
   padding-inline-end: 7px;
   font-family: var(--mantine-font-family-monospace);

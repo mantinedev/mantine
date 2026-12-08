@@ -6,16 +6,11 @@ export default Layout(MDX_DATA.Tour);
 
 ## Usage
 
-`Tour` is a step-by-step guide for application onboarding. It highlights target elements
-one by one and displays a tooltip with navigation controls next to each of them.
-`Tour.Step` components must be direct children of `Tour`.
+Use `Tour` to guide users through a series of highlighted elements. Each `Tour.Step` must be a direct child of `Tour`.
 
 <Demo data={TourDemos.usage} />
 
 ## Complex example
-
-A dashboard onboarding tour: it starts with a centered welcome step, scrolls to targets
-inside `ScrollArea` and changes `position` and `spotlightPadding` of individual steps.
 
 <Demo data={TourDemos.complex} />
 
@@ -48,8 +43,31 @@ the tour `zIndex`, for example `comboboxProps={{ zIndex: 10001 }}`.
 
 ## Step targets
 
-`target` prop of `Tour.Step` accepts a CSS selector or a ref. Use a selector for elements
-that are mounted after the step is activated, a ref must point to an element that is already mounted.
+`target` prop of `Tour.Step` accepts a CSS selector or a ref.
+Use a selector for elements that are mounted after the step is activated.
+A ref must point to an element that is already mounted:
+
+```tsx
+import { useRef, useState } from 'react';
+import { Button, Tour } from '@mantine/core';
+
+function Demo() {
+  const targetRef = useRef<HTMLButtonElement>(null);
+  const [active, setActive] = useState(false);
+
+  return (
+    <>
+      <Button ref={targetRef}>Save document</Button>
+      <Button onClick={() => setActive(true)}>Start tour</Button>
+      <Tour active={active} onClose={() => setActive(false)}>
+        <Tour.Step target={targetRef} title="Save your work">
+          Click this button to save the document.
+        </Tour.Step>
+      </Tour>
+    </>
+  );
+}
+```
 
 ## Steps without target
 
@@ -72,9 +90,7 @@ use compound components. Compound components do not know your steps:
 
 ## Tooltip position
 
-Set `position` on `Tour.Step` to change the tooltip placement. If there is not enough
-space, the tooltip flips to the opposite side. Use `position="center"` to place the tooltip over
-the center of the target, for example, when the target is too large to fit the tooltip on any side.
+Set `position` on a step to place its tooltip. It flips if space is limited; use `"center"` to show it over the target.
 
 <Demo data={TourDemos.position} />
 
@@ -107,8 +123,12 @@ Set `withKeyboardNavigation={false}` to disable them.
 
 ## Accessibility
 
-- The tooltip has `role="dialog"`, it is labelled by the step title and described by the step body
-- Focus is moved to the tooltip when it opens and is returned to the previously focused element when the tour closes
-- Focus is trapped inside the tooltip while the overlay is displayed
-- Step counter changes are announced with `aria-live="polite"`
-- Beacons are buttons labelled with `labels.beacon` and the step title, for example `Start tour: Settings`
+Give each step a descriptive `title` so screen reader users can distinguish the steps:
+
+```tsx
+import { Tour } from '@mantine/core';
+
+<Tour.Step target="#notification-settings" title="Notification settings">
+  Choose which updates you want to receive by email.
+</Tour.Step>
+```

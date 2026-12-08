@@ -2,9 +2,10 @@ import { Frontmatter } from '@/types';
 
 export const MDX_FORM_DATA: Record<string, Frontmatter> = {
   FormPackage: {
-    title: 'Get started',
+    title: 'Getting started',
+    package: '@mantine/form',
     slug: '/form/package',
-    hideInSearch: true,
+    searchPrefix: 'Form',
     hideHeader: true,
   },
 
@@ -12,51 +13,78 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
     title: 'use-form',
     package: '@mantine/form',
     slug: '/form/use-form',
-    description: 'Manage form state',
+    description: 'use-form hook options and returned form object',
     source: '@mantine/form/src',
     license: 'MIT',
     docs: 'form/use-form.mdx',
     searchTags: 'form state, form hook, form management, mantine form, form library',
   },
 
-  createFormContext: {
-    title: 'Form context',
+  formUncontrolled: {
+    title: 'Form modes',
     package: '@mantine/form',
-    slug: '/form/create-form-context',
-    description: 'Add context support to use-form with createFormContext',
-    docs: 'form/use-form.mdx',
+    slug: '/form/uncontrolled',
+    description: 'Controlled and uncontrolled modes, what rerenders and how to read values',
+    docs: 'form/uncontrolled.mdx',
+    searchTags: 'uncontrolled mode, controlled mode, rerenders, performance',
   },
 
-  formErrors: {
-    title: 'Form errors',
+  formGetInputProps: {
+    title: 'getInputProps',
+    searchPrefix: 'Form',
     package: '@mantine/form',
-    slug: '/form/errors',
-    description: 'Manipulate form errors with use-form hook',
-    docs: 'form/errors.mdx',
+    slug: '/form/get-input-props',
+    description: 'Connect Mantine, native and custom inputs to form fields',
+    docs: 'form/get-input-props.mdx',
+    searchTags: 'inputs, custom input, enhanceGetInputProps, radio',
+  },
+
+  formValues: {
+    title: 'Form values',
+    package: '@mantine/form',
+    slug: '/form/values',
+    description: 'Set initial values, load data, update and reset values',
+    docs: 'form/values.mdx',
+    searchTags: 'initialValues, initialize, setValues, setFieldValue, reset',
+  },
+
+  formWatch: {
+    title: 'Watching values',
+    searchPrefix: 'Form',
+    package: '@mantine/form',
+    slug: '/form/watch',
+    description: 'Subscribe to form value changes with onValuesChange, watch and useWatchValue',
+    docs: 'form/watch.mdx',
+    searchTags: 'onValuesChange, watch, useWatchValue, conditional fields, subscribe',
+  },
+
+  formSubmission: {
+    title: 'Form submission',
+    package: '@mantine/form',
+    slug: '/form/submission',
+    description: 'Handle submit, transform values, async submission and server errors',
+    docs: 'form/submission.mdx',
+    searchTags:
+      'onSubmit, submitting, transformValues, getTransformedValues, onSubmitPreventDefault',
   },
 
   formNested: {
-    title: 'Nested fields',
+    title: 'Nested fields and lists',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/nested',
-    description: 'Manage nested arrays and object state with use-form hook',
+    description: 'Manage nested objects and arrays with use-form hook',
     docs: 'form/nested.mdx',
-  },
-
-  formRecipes: {
-    title: 'Recipes',
-    package: '@mantine/form',
-    slug: '/form/recipes',
-    description: 'use-form examples',
-    docs: 'form/recipes.mdx',
+    searchTags: 'nested fields, arrays, lists, insertListItem, removeListItem, reorderListItem',
   },
 
   formStatus: {
     title: 'Form status',
     package: '@mantine/form',
     slug: '/form/status',
-    description: 'Get fields and form touched, dirty and submitting statuses',
+    description: 'Touched and dirty state of fields and form',
     docs: 'form/status.mdx',
+    searchTags: 'touched, dirty, isDirty, isTouched, useDirty, useTouched',
   },
 
   formValidation: {
@@ -65,30 +93,56 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
     slug: '/form/validation',
     description: 'Validate fields with use-form hook',
     docs: 'form/validation.mdx',
+    searchTags: 'validate, validateField, isValid, async validation, validateInputOnChange',
   },
 
   formSchemaValidation: {
-    title: 'Form schema validation',
+    title: 'Schema validation',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/schema-validation',
-    description: 'use-form schema based validation with zod, yup, joi and superstruct',
+    description:
+      'use-form validation with zod, valibot, arktype and other Standard Schema libraries',
     docs: 'form/schema-validation.mdx',
+    searchTags: 'zod, valibot, arktype, standard schema, schemaResolver',
   },
 
   formValidators: {
-    title: 'Form validators',
+    title: 'Validators',
+    searchPrefix: 'Form',
     package: '@mantine/form',
     slug: '/form/validators',
     description: 'Premade validation functions',
     docs: 'form/validators.mdx',
+    searchTags: 'isNotEmpty, isEmail, matches, isInRange, hasLength, matchesField',
   },
 
-  formValues: {
-    title: 'Form values',
+  formErrors: {
+    title: 'Form errors',
     package: '@mantine/form',
-    slug: '/form/values',
-    description: 'Manipulate form values with use-form',
-    docs: 'form/values.mdx',
+    slug: '/form/errors',
+    description: 'Read, set and clear form errors',
+    docs: 'form/errors.mdx',
+    searchTags: 'errors, setErrors, setFieldError, clearErrors, FormErrors',
+  },
+
+  createFormContext: {
+    title: 'Form context',
+    package: '@mantine/form',
+    slug: '/form/create-form-context',
+    description: 'Share the form object with nested components with createFormContext',
+    docs: 'form/create-form-context.mdx',
+    searchTags: 'createFormContext, FormProvider, useFormContext',
+  },
+
+  formReusableFields: {
+    title: 'Reusable fields',
+    searchPrefix: 'Form',
+    package: '@mantine/form',
+    slug: '/form/reusable-fields',
+    description: 'Field components that work in any form and with use-field',
+    docs: 'form/reusable-fields.mdx',
+    searchTags: 'getField, UseFieldReturnType, FormPath, reusable, field component',
   },
 
   formActions: {
@@ -97,22 +151,16 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
     slug: '/form/actions',
     description: 'Change form state from anywhere in the application',
     docs: 'form/actions.mdx',
+    searchTags: 'createFormActions, form name',
   },
 
-  formGetInputProps: {
-    title: 'getInputProps',
+  formTypescript: {
+    title: 'use-form types',
     package: '@mantine/form',
-    slug: '/form/get-input-props',
-    description: 'A handler to get input props for any field in the form',
-    docs: 'form/get-input-props.mdx',
-  },
-
-  formUncontrolled: {
-    title: 'Uncontrolled mode',
-    package: '@mantine/form',
-    slug: '/form/uncontrolled',
-    description: 'use-form uncontrolled mode to improve performance',
-    docs: 'form/uncontrolled.mdx',
+    slug: '/form/typescript',
+    description: 'Form values types, generics, UseFormReturnType and TransformedValues',
+    docs: 'form/typescript.mdx',
+    searchTags: 'types, UseFormReturnType, TransformedValues, FormErrors, FormPath, generics',
   },
 
   useField: {
@@ -122,6 +170,15 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
     description: 'use-field hook – manage single field state',
     docs: 'form/use-field.mdx',
   },
+
+  formExamples: {
+    title: 'Form examples',
+    package: '@mantine/form',
+    slug: '/form/examples',
+    description: 'Complete forms built with use-form',
+    searchTags: 'recipes, login, registration, validation, dependent fields, lists, stepper',
+  },
+
   formAllInputs: {
     title: 'use-form with all inputs',
     package: '@mantine/form',

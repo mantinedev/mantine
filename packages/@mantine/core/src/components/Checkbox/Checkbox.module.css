@@ -41,21 +41,17 @@
   padding: 0;
   display: block;
   margin: 0;
-  transition:
-    border-color 100ms ease,
-    background-color 100ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition:
+      border-color 100ms ease,
+      background-color 100ms ease;
+  }
   cursor: var(--mantine-cursor-type);
   -webkit-tap-highlight-color: transparent;
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border-color: var(--mantine-color-gray-4);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-    border-color: var(--mantine-color-dark-4);
-  }
+  background-color: var(--mantine-color-surface-input);
+  border-color: var(--mantine-color-border-input);
 
   &:where([data-with-error-styles][data-error]) {
     border-color: var(--mantine-color-error);
@@ -74,12 +70,6 @@
 
   &:disabled {
     cursor: not-allowed;
-    border-color: var(--mantine-color-disabled-border);
-    background-color: var(--mantine-color-disabled);
-
-    & + .icon {
-      color: var(--mantine-color-disabled-color);
-    }
   }
 }
 
@@ -88,8 +78,8 @@
     color: var(--checkbox-color);
   }
 
-  &[data-indeterminate]:not(:disabled),
-  &:checked:not(:disabled) {
+  &[data-indeterminate],
+  &:checked {
     background-color: var(--checkbox-bg);
     border-color: transparent;
 
@@ -106,8 +96,8 @@
     color: var(--checkbox-color);
   }
 
-  &[data-indeterminate]:not(:disabled),
-  &:checked:not(:disabled) {
+  &[data-indeterminate],
+  &:checked {
     background-color: transparent;
     border-color: var(--checkbox-color);
 
@@ -128,7 +118,10 @@
   pointer-events: none;
   transform: translateY(rem(5px)) scale(0.5);
   opacity: 0;
-  transition:
-    transform 100ms ease,
-    opacity 100ms ease;
+
+  .root:where(:hover, :focus-within) & {
+    transition:
+      transform 100ms ease,
+      opacity 100ms ease;
+  }
 }

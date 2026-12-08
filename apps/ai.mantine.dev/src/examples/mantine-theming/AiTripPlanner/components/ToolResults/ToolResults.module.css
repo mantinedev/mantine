@@ -1,0 +1,13 @@
+.section {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.caption {
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+.hotelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--mantine-spacing-sm);
+}

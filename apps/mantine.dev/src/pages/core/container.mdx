@@ -4,10 +4,17 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.Container);
 
-## Grid strategy
 
-Starting from 8.2.0, `Container` supports the `strategy="grid"` prop which enables more
-features.
+
+## Usage
+
+`Container` centers content and limits its `max-width` to the value specified in the `size` prop.
+Note that the `size` prop does not make `max-width` responsive. For example,
+when it is set to `lg` it will always be `lg` regardless of screen size.
+
+<Demo data={ContainerDemos.usage} />
+
+## Grid strategy
 
 Differences from the default `strategy="block"`:
 - Uses `display: grid` instead of `display: block`
@@ -22,14 +29,6 @@ Features supported by `strategy="grid"`:
 Example of using breakout feature:
 
 <Demo data={ContainerDemos.breakout} />
-
-## Usage
-
-`Container` centers content and limits its `max-width` to the value specified in the `size` prop.
-Note that the `size` prop does not make `max-width` responsive. For example,
-when it is set to `lg` it will always be `lg` regardless of screen size.
-
-<Demo data={ContainerDemos.usage} />
 
 ## Fluid
 

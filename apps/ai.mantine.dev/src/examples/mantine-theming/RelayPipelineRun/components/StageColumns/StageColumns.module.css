@@ -1,0 +1,192 @@
+.wrapper {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(180px, 1fr));
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0 0 var(--mantine-spacing-2xs);
+  list-style: none;
+
+  @container (max-width: 599px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-md);
+  }
+}
+
+.stage {
+  min-width: 0;
+}
+
+.stageHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.stageName {
+  font-weight: var(--mantine-font-weight-semibold);
+  color: var(--mantine-color-bright);
+}
+
+.stageCount {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.jobs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.card {
+  display: block;
+  container-type: inline-size;
+  padding: 7px var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-body);
+  min-width: 0;
+
+  @mixin hover {
+    background-color: var(--mantine-color-hover);
+  }
+
+  &[data-selected] {
+    border-color: var(--mantine-primary-color-filled);
+    box-shadow: inset 0 0 0 1px var(--mantine-primary-color-filled);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+/* One line when the card has room, the duration under the name when it does not */
+.cardInner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon title meta';
+  align-items: center;
+  column-gap: var(--mantine-spacing-xs);
+
+  @container (max-width: 219px) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'icon title'
+      '. meta';
+  }
+}
+
+.cardIcon {
+  grid-area: icon;
+  display: flex;
+}
+
+.cardTitle {
+  grid-area: title;
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.cardMeta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.duration {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.attempt {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-sm);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix {
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-body);
+  padding: var(--mantine-spacing-2xs);
+  min-width: 0;
+}
+
+.matrixHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--mantine-spacing-xs);
+  padding: 2px var(--mantine-spacing-xs) var(--mantine-spacing-2xs);
+  min-width: 0;
+}
+
+.matrixCount {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.matrixName {
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.matrixRow {
+  display: block;
+  container-type: inline-size;
+  width: 100%;
+  padding: 6px var(--mantine-spacing-xs);
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  min-width: 0;
+
+  @mixin hover {
+    background-color: var(--mantine-color-hover);
+  }
+
+  &[data-selected] {
+    border-color: var(--mantine-primary-color-filled);
+    box-shadow: inset 0 0 0 1px var(--mantine-primary-color-filled);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 1px;
+  }
+}
+
+.matrixInner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon title meta';
+  align-items: center;
+  column-gap: var(--mantine-spacing-xs);
+
+  @container (max-width: 179px) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'icon title'
+      '. meta';
+  }
+}
+
+.matrixValue {
+  grid-area: title;
+}

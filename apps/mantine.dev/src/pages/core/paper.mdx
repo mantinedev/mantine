@@ -6,7 +6,21 @@ export default Layout(MDX_DATA.Paper);
 
 ## Usage
 
+`Paper` uses the page background, even inside another `Paper`. Use `withBorder` or `shadow` to separate it from its surroundings:
+
 <Demo data={PaperDemos.usage} />
+
+## Panel background
+
+To give a panel its own background, set `bg` to a [surface color](/theming/colors/#surface-colors):
+
+```tsx
+import { Paper } from '@mantine/core';
+
+function Demo() {
+  return <Paper bg="var(--mantine-color-surface-panel)" p="md">Panel content</Paper>;
+}
+```
 
 <Polymorphic
   defaultElement="div"

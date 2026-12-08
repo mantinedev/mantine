@@ -28,6 +28,7 @@ export interface UseStylesInput<Payload extends FactoryPayload> {
   name: string | (string | undefined)[];
   classes: Payload['stylesNames'] extends string ? Record<string, string> : never;
   props: Payload['props'];
+  themeProps?: Record<string, Record<string, any>>;
   stylesCtx?: Payload['ctx'];
   className?: string | undefined;
   style?: MantineStyleProp;
@@ -49,10 +50,19 @@ export type GetStylesApi<Payload extends FactoryPayload> = (
   style: CSSProperties;
 };
 
-export function useStyles<Payload extends FactoryPayload>({
+export function useStyles<Payload extends FactoryPayload>(input: UseStylesInput<Payload>) {
+  return useStylesWithThemeProps<Payload>(input);
+}
+
+export function useStylesWithThemeProps<
+  Payload extends FactoryPayload,
+  Parent extends FactoryPayload = Payload,
+>({
   name,
   classes,
   props,
+  themeProps,
+  inherited,
   stylesCtx,
   className,
   style,
@@ -64,27 +74,43 @@ export function useStyles<Payload extends FactoryPayload>({
   varsResolver,
   attributes,
   stable,
-}: UseStylesInput<Payload>): GetStylesApi<Payload> {
+}: UseStylesInput<Payload> & {
+  inherited?: Pick<UseStylesInput<Parent>, 'props' | 'classNames' | 'styles' | 'vars'>;
+}): GetStylesApi<Payload> {
   const theme = useMantineTheme();
   const classNamesPrefix = useMantineClassNamesPrefix();
   const withStaticClasses = useMantineWithStaticClasses();
   const headless = useMantineIsHeadless();
   const themeName = (Array.isArray(name) ? name : [name]).filter((n) => n) as string[];
+  const componentStyles = inherited?.styles ?? styles;
+  const componentStylesProps = inherited?.styles ? inherited.props : props;
   const { withStylesTransform, getTransformedStyles } = useStylesTransform({
     props,
+    componentStylesProps,
+    themeProps,
     stylesCtx,
     themeName,
     theme,
   });
 
-  const resolvedClassNames = resolveClassNames({ theme, classNames, props, stylesCtx });
+  const resolvedClassNames = resolveClassNames({
+    theme,
+    classNames: inherited?.classNames ?? classNames,
+    props: inherited?.classNames ? inherited.props : props,
+    stylesCtx,
+  });
   const resolvedThemeClassNames = themeName.map((n) =>
-    resolveClassNames({ theme, classNames: theme.components[n]?.classNames, props, stylesCtx })
+    resolveClassNames({
+      theme,
+      classNames: theme.components[n]?.classNames,
+      props: themeProps?.[n] ?? props,
+      stylesCtx,
+    })
   );
 
   const resolvedComponentStyles = withStylesTransform
     ? {}
-    : resolveStyles({ theme, styles, props, stylesCtx });
+    : resolveStyles({ theme, styles: componentStyles, props: componentStylesProps, stylesCtx });
 
   const resolvedThemeStyles: Record<string, any> = {};
 
@@ -93,7 +119,7 @@ export function useStyles<Payload extends FactoryPayload>({
       const resolved = resolveStyles({
         theme,
         styles: theme.components[n]?.styles,
-        props,
+        props: themeProps?.[n] ?? props,
         stylesCtx,
       });
 
@@ -105,8 +131,12 @@ export function useStyles<Payload extends FactoryPayload>({
 
   const resolvedVars = mergeVars([
     headless ? {} : varsResolver?.(theme, props, stylesCtx),
-    ...themeName.map((n) => theme.components?.[n]?.vars?.(theme, props, stylesCtx)),
-    vars?.(theme, props, stylesCtx),
+    ...themeName.map((n) =>
+      theme.components?.[n]?.vars?.(theme, themeProps?.[n] ?? props, stylesCtx)
+    ),
+    inherited?.vars
+      ? inherited.vars(theme, inherited.props, stylesCtx)
+      : vars?.(theme, props, stylesCtx),
   ]);
 
   const resolvedRootStyle = resolveStyle({ style, theme });
@@ -130,7 +160,7 @@ export function useStyles<Payload extends FactoryPayload>({
       stylesCtx,
       withStaticClasses,
       headless,
-      transformedStyles: getTransformedStyles([options?.styles, styles]),
+      transformedStyles: getTransformedStyles(options?.styles, componentStyles),
     }),
 
     style: getStyle({
@@ -154,6 +184,9 @@ export function useStyles<Payload extends FactoryPayload>({
     withStaticClasses,
     headless,
     withStylesTransform ? props : null,
+    withStylesTransform ? themeProps : null,
+    withStylesTransform ? inherited?.props : null,
+    withStylesTransform ? inherited?.styles : null,
     classes,
     unstyled,
     className,

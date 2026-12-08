@@ -12,7 +12,6 @@ function Demo() {
   const [disabled, setDisabled] = useState(false);
 
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: '', email: '' },
     enhanceGetInputProps: () => ({ disabled }),
   });
@@ -23,14 +22,12 @@ function Demo() {
         label="Your name"
         placeholder="Your name"
         {...form.getInputProps('name')}
-        key={form.key('name')}
       />
       <TextInput
         label="Your email"
         placeholder="Your email"
         mt="md"
         {...form.getInputProps('email')}
-        key={form.key('email')}
       />
       <Button mt="md" onClick={() => setDisabled((d) => !d)}>
         Toggle disabled
@@ -44,25 +41,18 @@ function Demo() {
   const [disabled, setDisabled] = useState(false);
 
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: '', email: '' },
     enhanceGetInputProps: () => ({ disabled }),
   });
 
   return (
     <form>
-      <TextInput
-        label="Your name"
-        placeholder="Your name"
-        {...form.getInputProps('name')}
-        key={form.key('name')}
-      />
+      <TextInput label="Your name" placeholder="Your name" {...form.getInputProps('name')} />
       <TextInput
         label="Your email"
         placeholder="Your email"
         mt="md"
         {...form.getInputProps('email')}
-        key={form.key('email')}
       />
       <Button mt="md" onClick={() => setDisabled((d) => !d)}>
         Toggle disabled

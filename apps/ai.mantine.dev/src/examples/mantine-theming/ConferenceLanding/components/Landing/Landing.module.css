@@ -1,0 +1,26 @@
+.root {
+  --nb-gutter: var(--mantine-spacing-3xl);
+  --nb-block: var(--mantine-spacing-5xl);
+  --nb-max: 1240px;
+
+  position: relative;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-md);
+
+  @mixin smaller-than 62em {
+    --nb-gutter: calc(var(--mantine-spacing-lg) * 1.25);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    --nb-block: calc(var(--mantine-spacing-5xl) * 0.7);
+  }
+
+  @mixin smaller-than 33em {
+    --nb-gutter: var(--mantine-spacing-md);
+  }
+
+  & :focus-visible {
+    outline-color: var(--mantine-color-aqua-6);
+  }
+}

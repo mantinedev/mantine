@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Combobox, ScrollArea, TextInput, useVirtualizedCombobox } from '@mantine/core';
+import { Combobox, TextInput, useVirtualizedCombobox } from '@mantine/core';
 
 const ITEM_HEIGHT = 36;
 
@@ -35,7 +35,7 @@ export function VirtualizedSearchableTanstack() {
     overscan: 5,
   });
 
-  const combobox = useVirtualizedCombobox({
+  const store = useVirtualizedCombobox({
     opened,
     onOpenedChange: setOpened,
     onDropdownOpen: () => {
@@ -56,7 +56,7 @@ export function VirtualizedSearchableTanstack() {
 
   useEffect(() => {
     if (opened) {
-      combobox.selectFirstOption();
+      store.selectFirstOption();
     }
   }, [filteredData]);
 
@@ -64,37 +64,37 @@ export function VirtualizedSearchableTanstack() {
     const option = filteredData[index];
     setValue(option.label);
     setSearch(option.label);
-    combobox.closeDropdown();
-    combobox.resetSelectedOption();
+    store.closeDropdown();
+    store.resetSelectedOption();
   }
 
   return (
-    <Combobox store={combobox} resetSelectionOnOptionHover={false}>
+    <Combobox store={store} resetSelectionOnOptionHover={false}>
       <Combobox.Target>
         <TextInput
           placeholder="Search options"
+          aria-label="Search options"
           value={search}
           onChange={(event) => {
             setSearch(event.currentTarget.value);
-            combobox.openDropdown();
+            store.openDropdown();
           }}
-          onFocus={() => combobox.openDropdown()}
+          onFocus={() => store.openDropdown()}
           onBlur={() => {
-            combobox.closeDropdown();
+            store.closeDropdown();
             setSearch(value);
           }}
-          onClick={() => combobox.openDropdown()}
+          onClick={() => store.openDropdown()}
         />
       </Combobox.Target>
       <Combobox.Dropdown hidden={filteredData.length === 0}>
-        <Combobox.Options>
-          <ScrollArea.Autosize
-            mah={220}
-            type="scroll"
-            scrollbarSize={4}
-            viewportRef={setScrollParent}
-            onMouseDown={(event) => event.preventDefault()}
-          >
+        <Combobox.ScrollArea
+          mah={220}
+          viewportProps={{ tabIndex: -1 }}
+          viewportRef={setScrollParent}
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <Combobox.Options>
             <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
               {virtualizer.getVirtualItems().map((virtualItem) => {
                 const item = filteredData[virtualItem.index];
@@ -102,6 +102,7 @@ export function VirtualizedSearchableTanstack() {
                   <Combobox.Option
                     value={item.value}
                     key={item.value}
+                    id={item.id}
                     active={item.label === value}
                     selected={virtualItem.index === selectedOptionIndex}
                     onClick={() => onOptionSubmit(virtualItem.index)}
@@ -119,8 +120,8 @@ export function VirtualizedSearchableTanstack() {
                 );
               })}
             </div>
-          </ScrollArea.Autosize>
-        </Combobox.Options>
+          </Combobox.Options>
+        </Combobox.ScrollArea>
       </Combobox.Dropdown>
     </Combobox>
   );

@@ -1,9 +1,11 @@
 .root {
   @mixin light {
     --line-color: var(--mantine-color-orange-8);
+    --active-dot-color: var(--mantine-color-white);
   }
 
   @mixin dark {
     --line-color: var(--mantine-color-lime-4);
+    --active-dot-color: var(--mantine-color-black);
   }
 }

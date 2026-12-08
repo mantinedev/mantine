@@ -1,8 +1,18 @@
 import { DatePickerInput } from '@mantine/dates';
 import { getSharedPickerInputDemos } from '../_shared';
 
-export const { usage, multiple, range, configurator, modal, icon, clearable, valueFormatter } =
-  getSharedPickerInputDemos(DatePickerInput);
+export const {
+  usage,
+  multiple,
+  pills,
+  range,
+  configurator,
+  dropdownType,
+  applyOnSubmit,
+  icon,
+  clearable,
+  valueFormatter,
+} = getSharedPickerInputDemos(DatePickerInput);
 
 export { clearSectionMode } from './DatePickerInput.demo.clearSectionMode';
 export { valueFormat } from './DatePickerInput.demo.valueFormat';
@@ -24,3 +34,4 @@ export { weekendDays } from './DatePickerInput.demo.weekendDays';
 export { withWeekNumbers } from './DatePickerInput.demo.withWeekNumbers';
 export { headerControlsOrder } from './DatePickerInput.demo.headerControlsOrder';
 export { nativeLevelSelect } from './DatePickerInput.demo.nativeLevelSelect';
+export { controller } from './DatePickerInput.demo.controller';

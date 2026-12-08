@@ -63,6 +63,9 @@ export function useTransition({
       typeof preHandler === 'function' && preHandler();
       typeof handler === 'function' && handler();
       setStatus(shouldMount ? 'entered' : 'exited');
+      if (!shouldMount && !reduceMotion) {
+        setTransitionDuration(duration);
+      }
     } else {
       const frame = requestAnimationFrame(() => {
         ReactDOM.flushSync(() => {

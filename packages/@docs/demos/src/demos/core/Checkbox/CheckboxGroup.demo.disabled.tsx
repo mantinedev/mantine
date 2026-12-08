@@ -2,7 +2,7 @@ import { Checkbox, Stack } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Checkbox } from '@mantine/core';
+import { Checkbox, Stack } from '@mantine/core';
 
 function Demo() {
   return (
