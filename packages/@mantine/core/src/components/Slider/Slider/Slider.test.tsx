@@ -404,6 +404,28 @@ describe('@mantine/core/Slider', () => {
     expectInputValue('5.2', container);
   });
 
+  it('keeps keyboard values within min and max that have more decimals than step', async () => {
+    const { container } = render(<Slider min={0.04} max={1.05} step={0.1} defaultValue={1} />);
+    await pressArrow('right');
+    expectInputValue('1.05', container);
+
+    await userEvent.type(screen.getByRole('slider'), '{Home}');
+    await pressArrow('right');
+    expectInputValue('0.14', container);
+
+    await pressArrow('left');
+    expectInputValue('0.04', container);
+  });
+
+  it('keeps keyboard values on the step grid that starts at min', async () => {
+    const { container } = render(<Slider min={0.25} max={10.25} step={0.5} defaultValue={0.25} />);
+    await pressArrow('right');
+    expectInputValue('0.75', container);
+
+    await pressArrow('right');
+    expectInputValue('1.25', container);
+  });
+
   it('respects explicit precision prop', async () => {
     const { container, rerender } = render(<Slider defaultValue={5} step={1} precision={2} />);
     await pressArrow('right');

@@ -269,7 +269,9 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   ];
 
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision =
+    _precision ??
+    Math.max(...[step, largeStepValue, min!, max!, domainMin, domainMax].map(getPrecision));
 
   const _setValue = (val: RangeSliderValue) => {
     setValue(val);
