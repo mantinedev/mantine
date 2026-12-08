@@ -24,6 +24,7 @@ import {
 import {
   useFocusReturn,
   useFullscreenDocument,
+  useMergedRef,
   useReducedMotion,
   useUncontrolled,
 } from '@mantine/hooks';
@@ -392,9 +393,23 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
 
   const { toggle: toggleFullscreenFn, fullscreen: isFullscreen } = useFullscreenDocument();
 
+  const contentRef = useRef<HTMLDivElement>(null);
+  const mergedContentRef = useMergedRef(ref, contentRef);
+
   const toggleThumbnails = useCallback(() => {
+    // The strip unmounts once collapsed – focus inside it would fall to the document body
+    const content = contentRef.current;
+    if (
+      thumbnailsVisible &&
+      content &&
+      document.activeElement?.closest('[data-lightbox-thumbnails]') &&
+      content.contains(document.activeElement)
+    ) {
+      content.focus({ preventScroll: true });
+    }
+
     setThumbnailsVisible((prev) => !prev);
-  }, []);
+  }, [thumbnailsVisible]);
 
   const toggleFullscreen = useCallback(() => {
     fullscreenRequestedRef.current = !isFullscreen;
@@ -663,7 +678,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
 
             <Transition mounted={opened} {...transition}>
               {(contentStyles) => (
-                <FocusTrap active={opened} innerRef={ref}>
+                <FocusTrap active={opened} innerRef={mergedContentRef}>
                   <Box
                     {...getStyles('content', {
                       className,
