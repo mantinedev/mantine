@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useFocusReturn, useId, useWindowEvent } from '@mantine/hooks';
 import { TransitionOverride } from '../Transition';
+import { isEscapeHandledElsewhere } from './is-escape-handled-elsewhere';
 import { useLockScroll } from './use-lock-scroll';
 
 interface UseModalInput {
@@ -43,10 +44,7 @@ export function useModal({
         opened &&
         !handledEscapeEvents?.has(event)
       ) {
-        const shouldTrigger = !(event.target as HTMLElement)?.closest?.(
-          '[data-mantine-stop-propagation="true"]'
-        );
-        if (shouldTrigger) {
+        if (!isEscapeHandledElsewhere(event.target)) {
           handledEscapeEvents?.add(event);
           onClose();
         }

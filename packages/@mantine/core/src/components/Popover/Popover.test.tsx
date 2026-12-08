@@ -131,6 +131,33 @@ describe('@mantine/core/Popover', () => {
     expect(modalClose).not.toHaveBeenCalled();
   });
 
+  it('closes the Modal on Escape when the Modal is rendered inside a popover dropdown', async () => {
+    const modalClose = jest.fn();
+    render(
+      <Popover defaultOpened transitionProps={{ duration: 0 }} withinPortal={false}>
+        <Popover.Target>
+          <button type="button">test-target</button>
+        </Popover.Target>
+        <Popover.Dropdown>
+          <Modal
+            opened
+            onClose={modalClose}
+            withinPortal={false}
+            transitionProps={{ duration: 0 }}
+            title="modal"
+          >
+            <input aria-label="modal-input" />
+          </Modal>
+        </Popover.Dropdown>
+      </Popover>
+    );
+    await act(async () => {});
+    act(() => screen.getByRole('textbox', { name: 'modal-input' }).focus());
+    expect(screen.getByRole('textbox', { name: 'modal-input' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(modalClose).toHaveBeenCalledTimes(1);
+  });
+
   it('closes the Modal on Escape when the popover inside it has closeOnEscape={false}', async () => {
     const modalClose = jest.fn();
     render(
