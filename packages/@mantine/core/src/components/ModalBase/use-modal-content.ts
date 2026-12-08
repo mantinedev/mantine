@@ -4,8 +4,9 @@ export function useModalContentProps() {
   const ctx = useModalBaseContext();
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-    const shouldTrigger =
-      (event.target as HTMLElement)?.getAttribute('data-mantine-stop-propagation') !== 'true';
+    const shouldTrigger = !(event.target as HTMLElement)?.closest?.(
+      '[data-mantine-stop-propagation="true"]'
+    );
     shouldTrigger && event.key === 'Escape' && ctx.closeOnEscape && ctx.onClose();
   };
 

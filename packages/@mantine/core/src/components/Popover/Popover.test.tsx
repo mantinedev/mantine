@@ -1,5 +1,6 @@
 import { act, fireEvent } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { Modal } from '../Modal';
 import { Popover, PopoverProps, PopoverStylesNames } from './Popover';
 import { PopoverContextMenu } from './PopoverContextMenu/PopoverContextMenu';
 import { PopoverDropdown } from './PopoverDropdown/PopoverDropdown';
@@ -112,6 +113,36 @@ describe('@mantine/core/Popover', () => {
     render(<TestContainer defaultOpened closeOnEscape onClose={spy} />);
     await userEvent.type(screen.getByRole('dialog'), '{Escape}');
     expect(spy).toHaveBeenCalled();
+  });
+
+  it('closes only the popover on Escape when focus is inside its dropdown within a Modal', async () => {
+    const popoverClose = jest.fn();
+    const modalClose = jest.fn();
+    render(
+      <Modal opened onClose={modalClose} transitionProps={{ duration: 0 }} title="modal">
+        <TestContainer defaultOpened onClose={popoverClose} />
+      </Modal>
+    );
+    await act(async () => {});
+    act(() => screen.getByRole('textbox', { name: '1' }).focus());
+    expect(screen.getByRole('textbox', { name: '1' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(popoverClose).toHaveBeenCalledTimes(1);
+    expect(modalClose).not.toHaveBeenCalled();
+  });
+
+  it('closes the Modal on Escape when the popover inside it has closeOnEscape={false}', async () => {
+    const modalClose = jest.fn();
+    render(
+      <Modal opened onClose={modalClose} transitionProps={{ duration: 0 }} title="modal">
+        <TestContainer defaultOpened closeOnEscape={false} />
+      </Modal>
+    );
+    await act(async () => {});
+    act(() => screen.getByRole('textbox', { name: '1' }).focus());
+    expect(screen.getByRole('textbox', { name: '1' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(modalClose).toHaveBeenCalled();
   });
 
   it('does not close when outside element stops propagation', async () => {

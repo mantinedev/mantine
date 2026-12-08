@@ -43,8 +43,9 @@ export function useModal({
         opened &&
         !handledEscapeEvents?.has(event)
       ) {
-        const shouldTrigger =
-          (event.target as HTMLElement)?.getAttribute('data-mantine-stop-propagation') !== 'true';
+        const shouldTrigger = !(event.target as HTMLElement)?.closest?.(
+          '[data-mantine-stop-propagation="true"]'
+        );
         if (shouldTrigger) {
           handledEscapeEvents?.add(event);
           onClose();

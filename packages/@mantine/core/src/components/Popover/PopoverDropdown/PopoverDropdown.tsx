@@ -105,6 +105,7 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
                 }
               )}
               data-position={ctx.placement}
+              data-mantine-stop-propagation={(ctx.opened && ctx.closeOnEscape) || undefined}
               data-fixed={ctx.floatingStrategy === 'fixed' || undefined}
               {...ctx.getStyles('dropdown', {
                 className,
