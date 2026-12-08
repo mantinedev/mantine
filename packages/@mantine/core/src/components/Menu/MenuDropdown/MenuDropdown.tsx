@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { useMergedRef } from '@mantine/hooks';
 import {
   BoxProps,
@@ -41,8 +40,8 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
     ...others
   } = useProps('MenuDropdown', null, props);
 
-  const wrapperRef = useRef<HTMLDivElement>(null);
   const ctx = useMenuContext();
+  const wrapperRef = ctx.dropdownRef;
 
   const typeAhead = useMenuTypeAhead({
     enabled: !ctx.hasSearch,
