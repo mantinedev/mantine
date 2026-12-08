@@ -86,6 +86,16 @@
   &:where([data-tabular-nums]) {
     font-variant-numeric: tabular-nums;
   }
+
+  & :where([data-size='grid-toolbar'][data-with-right-section]) {
+    --cb-size-grid-toolbar: calc(var(--input-height) - rem(4px));
+
+    &:has(> [data-position='right'] > [data-combined-clear-section]) {
+      --input-right-section-width: calc(
+        var(--cb-size-grid-toolbar) + var(--combobox-chevron-size-grid-toolbar) + rem(8px)
+      );
+    }
+  }
 }
 
 .table {
