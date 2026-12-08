@@ -201,6 +201,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     getCountryLabel,
     autoComplete,
     onKeyDown,
+    onPaste,
     ref,
     ...others
   } = props;
@@ -226,6 +227,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   const nationalPrefixConsumedRef = useRef(false);
   const nationalPrefixAmbiguousRef = useRef(false);
   const userEnteredDialCodeRef = useRef(false);
+  const pasteReplacesInputRef = useRef(false);
   const lastEmittedValueRef = useRef<string | undefined>(undefined);
   const lastEmittedResolverRef = useRef(resolveCountry);
   const lastEmittedDetectedCountryRef = useRef<string | undefined>(undefined);
@@ -415,6 +417,11 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
+    const nativeEvent = event.nativeEvent as InputEvent;
+    const pastedWholeNumber =
+      nativeEvent.inputType === 'insertFromPaste' &&
+      (pasteReplacesInputRef.current || nativeEvent.data === input.value);
+    pasteReplacesInputRef.current = false;
     const restartIndex = Math.max(input.value.lastIndexOf('+'), 0);
     const inputValue = input.value.slice(restartIndex);
     const { phoneNumber: inputNumber, extension: inputExtension } = parsePhoneValue(
@@ -528,6 +535,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       normalizeNationalPrefix,
       forceNationalPrefix,
       preferSelectedCountry,
+      pastedWholeNumber,
     });
     if (hasNationalPrefix && fullRaw !== `+${selectedCountry.dialCode}${nationalDigits}`) {
       nationalPrefixAmbiguousRef.current = false;
@@ -571,7 +579,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
             Math.min(cursorPos, inputNumber.length),
             newDisplayRaw,
             toDisplayValue(formattedNumber, country),
-            (event.nativeEvent as InputEvent).inputType?.startsWith('delete')
+            nativeEvent.inputType?.startsWith('delete')
           );
 
     emitChange(newValue, { formattedValue: newFormatted, country });
@@ -759,6 +767,14 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
             value={displayValue}
             onChange={handleInputChange}
             onKeyDown={handleInputKeyDown}
+            onPaste={(event) => {
+              onPaste?.(event);
+              const { selectionStart, selectionEnd, value: inputValue } = event.currentTarget;
+              pasteReplacesInputRef.current =
+                !event.defaultPrevented &&
+                selectionStart === 0 &&
+                selectionEnd === inputValue.length;
+            }}
             attributes={attributes}
           />
         </Combobox.EventsTarget>
