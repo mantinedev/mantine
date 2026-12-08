@@ -111,4 +111,22 @@ describe('@mantine/core/RadioGroup', () => {
     );
     expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-labelledby');
   });
+
+  it('sets aria-invalid and aria-required on the radiogroup element', () => {
+    const { rerender } = render(
+      <RadioGroup label="Group label" error="Pick one" required>
+        <Radio value="a" label="A" />
+      </RadioGroup>
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+
+    rerender(
+      <RadioGroup label="Group label" withAsterisk>
+        <Radio value="a" label="A" />
+      </RadioGroup>
+    );
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-required');
+  });
 });
