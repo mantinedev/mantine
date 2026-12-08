@@ -23,6 +23,8 @@ export interface MenuContextValue {
   searchExitClearRef: React.RefObject<(() => void) | null>;
   alignItemsLabels: 'all' | 'with-indicators' | 'none';
   checkIcon: React.ReactNode;
+  targetRef: React.RefObject<HTMLElement | null>;
+  returnFocus: boolean;
 }
 
 export const [MenuContextProvider, useMenuContext] = createSafeContext<MenuContextValue>(

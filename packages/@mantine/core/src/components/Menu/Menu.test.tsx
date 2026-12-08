@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { act, cleanup, createEvent, fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { DirectionProvider } from '../../core';
+import { Modal } from '../Modal';
 import { Menu, MenuProps } from './Menu';
 import { MenuDivider } from './MenuDivider/MenuDivider';
 import { MenuDropdown } from './MenuDropdown/MenuDropdown';
@@ -1718,5 +1719,43 @@ describe('@mantine/core/Menu', () => {
       <TestContainer onChange={onChange} onOpen={onOpen} onClose={onClose} opened={false} />
     );
     () => expect(screen.queryAllByRole('menu')).toHaveLength(1);
+  });
+
+  it('returns focus to the target when a modal opened from an item closes', async () => {
+    function MenuWithModal() {
+      const [opened, setOpened] = useState(false);
+      return (
+        <>
+          <Menu transitionProps={{ duration: 0 }}>
+            <Menu.Target>
+              <button type="button">test-target</button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item onClick={() => setOpened(true)}>open-modal</Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          <Modal
+            opened={opened}
+            onClose={() => setOpened(false)}
+            title="test-modal"
+            transitionProps={{ duration: 0 }}
+          >
+            <button type="button">modal-button</button>
+          </Modal>
+        </>
+      );
+    }
+
+    render(<MenuWithModal />);
+    await userEvent.click(getControl());
+    await userEvent.click(screen.getByRole('menuitem', { name: 'open-modal' }));
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
+    );
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(getControl()).toHaveFocus());
   });
 });

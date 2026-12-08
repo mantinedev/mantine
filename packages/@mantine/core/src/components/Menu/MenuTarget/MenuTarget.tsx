@@ -53,7 +53,7 @@ export function MenuTarget(props: MenuTargetProps) {
   });
 
   return (
-    <Popover.Target refProp={refProp} popupType="menu" {...others}>
+    <Popover.Target refProp={refProp} popupType="menu" {...others} ref={ctx.targetRef}>
       {cloneElement(child, {
         onClick,
         onMouseEnter,

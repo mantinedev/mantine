@@ -80,11 +80,25 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
     if (dataDisabled) {
       return;
     }
-    if (typeof closeMenuOnClick === 'boolean') {
-      closeMenuOnClick && ctx.closeDropdownImmediately();
-    } else {
-      ctx.closeOnItemClick && ctx.closeDropdownImmediately();
+    const shouldClose =
+      typeof closeMenuOnClick === 'boolean' ? closeMenuOnClick : ctx.closeOnItemClick;
+
+    if (!shouldClose) {
+      return;
     }
+
+    // Focus the target before anything opened by onClick (Modal, Drawer) saves the item as its return point
+    const activeElement = document.activeElement;
+    if (
+      ctx.returnFocus &&
+      (!activeElement ||
+        activeElement === document.body ||
+        activeElement.closest('[data-menu-dropdown]'))
+    ) {
+      ctx.targetRef.current?.focus({ preventScroll: true });
+    }
+
+    ctx.closeDropdownImmediately();
   });
 
   const handleMouseMove = createEventHandler<any>(_others.onMouseMove, () => {

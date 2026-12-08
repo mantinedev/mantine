@@ -170,6 +170,7 @@ export const Menu = factory<MenuFactory>((_props) => {
     onExitTransitionEnd,
     alignItemsLabels,
     checkIcon,
+    returnFocus,
     ...others
   } = props;
 
@@ -190,6 +191,7 @@ export const Menu = factory<MenuFactory>((_props) => {
     onChange,
   });
   const [openedViaClick, setOpenedViaClick] = useState(false);
+  const targetRef = useRef<HTMLElement>(null);
 
   const close = () => {
     setOpened(false);
@@ -276,11 +278,13 @@ export const Menu = factory<MenuFactory>((_props) => {
         searchExitClearRef,
         alignItemsLabels: alignItemsLabels!,
         checkIcon,
+        targetRef,
+        returnFocus: returnFocus !== false,
       }}
     >
       <Popover
-        returnFocus
         {...others}
+        returnFocus={returnFocus !== false}
         opened={_opened}
         onChange={toggleDropdown}
         defaultOpened={defaultOpened}
