@@ -1884,7 +1884,7 @@
   align-items: stretch;
   flex: none;
   max-width: 100%;
-  height: var(--dg-toolbar-control-height);
+  height: max(26px, var(--dg-toolbar-control-height));
   border: 1px dashed var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-default);
   background-color: var(--mantine-color-default);
@@ -1912,7 +1912,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
+  min-width: 24px;
   padding-inline: 8px;
   border-radius: inherit;
   font-size: inherit;
@@ -1973,7 +1973,7 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: calc(var(--dg-toolbar-control-height) - 2px);
+  aspect-ratio: 1;
   border-inline-start: 1px solid var(--mantine-color-default-border);
   font-size: inherit;
   border-start-end-radius: inherit;
