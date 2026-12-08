@@ -1849,4 +1849,30 @@ describe('@mantine/core/PhoneInput', () => {
 
     expect(onChange).toHaveBeenLastCalledWith('+77012345678', expect.anything());
   });
+
+  it('ignores a digit typed after a complete national number when international is false', () => {
+    const onChange = jest.fn();
+    render(<PhoneInput defaultCountry="kz" international={false} onChange={onChange} />);
+    const input = screen.getByRole('textbox');
+
+    fireEvent.change(input, { target: { value: '7012345678' } });
+    expect(input).toHaveValue('701 234-56-78');
+
+    fireEvent.change(input, { target: { value: '701 234-56-789' } });
+
+    expect(onChange).toHaveBeenLastCalledWith('+77012345678', expect.anything());
+    expect(input).toHaveValue('701 234-56-78');
+  });
+
+  it('removes the dial code from a number pasted over an existing one when international is false', () => {
+    const onChange = jest.fn();
+    render(<PhoneInput defaultCountry="us" international={false} onChange={onChange} />);
+    const input = screen.getByRole('textbox');
+
+    fireEvent.change(input, { target: { value: '3035551212' } });
+    fireEvent.change(input, { target: { value: '14155550100' } });
+
+    expect(onChange).toHaveBeenLastCalledWith('+14155550100', expect.anything());
+    expect(input).toHaveValue('(415) 555-0100');
+  });
 });

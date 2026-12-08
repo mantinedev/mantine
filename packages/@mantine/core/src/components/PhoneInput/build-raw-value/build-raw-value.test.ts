@@ -145,6 +145,14 @@ describe('buildRawValue', () => {
       });
       expect(result).toBe('+144207');
     });
+
+    it('removes the dial code only when the input replaces the value', () => {
+      const options = { canAutoDetect: false, international: false, selectedCountry: us };
+      expect(buildRawValue('13035551212', options)).toBe('+13035551212');
+      expect(buildRawValue('13035551212', { ...options, replacesValue: false })).toBe(
+        '+113035551212'
+      );
+    });
   });
 
   describe('without selected country', () => {

@@ -9,6 +9,7 @@ interface BuildRawValueOptions {
   normalizeNationalPrefix?: boolean;
   forceNationalPrefix?: boolean;
   preferSelectedCountry?: boolean;
+  replacesValue?: boolean;
 }
 
 export function buildRawValue(inputValue: string, options: BuildRawValueOptions): string {
@@ -19,6 +20,7 @@ export function buildRawValue(inputValue: string, options: BuildRawValueOptions)
     normalizeNationalPrefix = true,
     forceNationalPrefix = false,
     preferSelectedCountry = false,
+    replacesValue = true,
   } = options;
   const raw = getDigits(inputValue);
   const digitsOnly = raw.replace(/^\+/, '');
@@ -41,7 +43,8 @@ export function buildRawValue(inputValue: string, options: BuildRawValueOptions)
   if (!international && selectedCountry && !(canAutoDetect && raw.startsWith('+'))) {
     const hasDialCode =
       startsWithDialCode &&
-      (raw.startsWith('+') || digitsOnly.length > getMaskDigitCount(selectedCountry.format));
+      (raw.startsWith('+') ||
+        (replacesValue && digitsOnly.length > getMaskDigitCount(selectedCountry.format)));
     return `+${selectedCountry.dialCode}${stripNationalPrefix(hasDialCode ? digitsOnly.slice(selectedCountry.dialCode.length) : digitsOnly)}`;
   }
 

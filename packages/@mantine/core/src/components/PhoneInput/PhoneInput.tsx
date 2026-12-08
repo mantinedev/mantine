@@ -528,6 +528,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       normalizeNationalPrefix,
       forceNationalPrefix,
       preferSelectedCountry,
+      replacesValue: !previousDisplay || replacesValue,
     });
     if (hasNationalPrefix && fullRaw !== `+${selectedCountry.dialCode}${nationalDigits}`) {
       nationalPrefixAmbiguousRef.current = false;
