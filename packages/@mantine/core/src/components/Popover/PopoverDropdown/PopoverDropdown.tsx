@@ -47,6 +47,9 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
 
   const ctx = usePopoverContext();
   const { dir } = useDirection();
+  const hasStalePosition = !ctx.isPositioned && (ctx.x !== 0 || ctx.y !== 0);
+  const waitingForPosition =
+    ctx.opened && ctx.keepMounted && ctx.keepMountedMode === 'display-none' && hasStalePosition;
 
   const mergeStyles =
     ctx.arrowPosition === 'merge' && ctx.withArrow
@@ -89,7 +92,10 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
         }
       >
         {(transitionStyles) => (
-          <FocusTrap active={ctx.trapFocus && ctx.opened} innerRef={mergedRef}>
+          <FocusTrap
+            active={ctx.trapFocus && ctx.opened && !waitingForPosition}
+            innerRef={mergedRef}
+          >
             <Box
               {...accessibleProps}
               {...others}
@@ -122,8 +128,9 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
                     ...transitionStyles,
                     ...mergeStyles,
                     zIndex: ctx.zIndex as React.CSSProperties['zIndex'],
-                    top: ctx.y ?? 0,
-                    left: ctx.x ?? 0,
+                    ...(waitingForPosition
+                      ? { top: 0, left: 0, visibility: 'hidden' }
+                      : { top: ctx.y ?? 0, left: ctx.x ?? 0 }),
                     width: ctx.width === 'target' ? undefined : rem(ctx.width),
                     ...(ctx.referenceHidden ? { display: 'none' } : null),
                   },

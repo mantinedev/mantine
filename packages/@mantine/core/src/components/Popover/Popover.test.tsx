@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { render, renderWithAct, screen, tests, userEvent } from '@mantine-tests/core';
 import { Modal } from '../Modal';
 import { Popover, PopoverProps, PopoverStylesNames } from './Popover';
@@ -55,6 +55,32 @@ describe('@mantine/core/Popover', () => {
   it('correctly handles defaultOpened prop', () => {
     render(<TestContainer defaultOpened />);
     expect(screen.getByText('test-dropdown')).toBeInTheDocument();
+  });
+
+  it('keeps the mounted dropdown hidden at its initial position until it is positioned', async () => {
+    render(<TestContainer keepMounted keepMountedMode="display-none" width="target" />);
+    const target = screen.getByRole('button', { name: 'test-target' });
+    const dropdown = screen.getByRole('dialog', { hidden: true });
+    const targetRect = jest
+      .spyOn(target, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(80, 300, 160, 30));
+
+    await act(() => Promise.resolve());
+    expect(dropdown).toHaveStyle({ display: 'none' });
+
+    fireEvent.click(target);
+    const initialStyles = {
+      left: dropdown.style.left,
+      top: dropdown.style.top,
+      visibility: dropdown.style.visibility,
+    };
+
+    await waitFor(() => {
+      expect(dropdown).toBeVisible();
+      expect(dropdown.style.left).not.toBe('0px');
+    });
+    expect(initialStyles).toEqual({ left: '0px', top: '0px', visibility: 'hidden' });
+    targetRect.mockRestore();
   });
 
   it('calls onOpen and onClose functions when dropdown state changes', async () => {
