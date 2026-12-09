@@ -179,7 +179,11 @@ function buildDisplayValue(
   showSlots: boolean
 ): string {
   if (!showSlots) {
-    return value;
+    let end = value.length;
+    while (end > 0 && slots[end - 1]?.type === 'literal' && slots[end - 1].optional) {
+      end--;
+    }
+    return value.slice(0, end);
   }
 
   let display = value;
@@ -699,7 +703,7 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
       return;
     }
 
-    if (!opts.alwaysShowMask && !complete) {
+    if (!opts.alwaysShowMask) {
       if (extractRaw(processed, slots).length === 0) {
         input.value = '';
         processedRef.current = '';
