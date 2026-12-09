@@ -462,6 +462,19 @@ describe('@mantine/lightbox/Lightbox keyboard', () => {
     await userEvent.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps focus inside the lightbox when T hides the thumbnails while a thumbnail has focus', async () => {
+    await renderWithAct(<Lightbox {...defaultProps} withThumbnails transitionDuration={0} />);
+
+    await waitFor(() =>
+      expect(getLightbox()).toContainElement(document.activeElement as HTMLElement)
+    );
+    act(() => screen.getByLabelText('Go to slide 2').focus());
+    await userEvent.keyboard('t');
+
+    expect(screen.queryByLabelText('Go to slide 2')).not.toBeInTheDocument();
+    expect(getLightbox()).toContainElement(document.activeElement as HTMLElement);
+  });
 });
 
 describe('@mantine/lightbox/Lightbox store', () => {

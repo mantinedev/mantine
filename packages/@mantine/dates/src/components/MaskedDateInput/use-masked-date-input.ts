@@ -84,6 +84,7 @@ export function useMaskedDateInput({
 
   const emittedValueRef = useRef<string | null | undefined>(undefined);
   const wasInvalidBefore = useRef(!initialDateString.valid);
+  const editingDay = useRef(false);
 
   const [day, setDay] = useState<number | null>(initialParsed.day);
   const [month, setMonth] = useState<number | null>(initialParsed.month);
@@ -175,8 +176,9 @@ export function useMaskedDateInput({
     let clampedDay = computedDay;
     if (
       computedDay !== null &&
+      !editingDay.current &&
       !yearIncomplete &&
-      (field === 'month' || field === 'year' || field === 'day')
+      (field === 'month' || field === 'year')
     ) {
       const maxDays = getDaysInMonth(computedMonth, computedYear);
       if (computedDay > maxDays) {
@@ -245,6 +247,7 @@ export function useMaskedDateInput({
   };
 
   const onDayChange = (val: number | null) => {
+    editingDay.current = true;
     setDay(val);
     handleFieldChange('day', val);
     focus('day');
@@ -287,6 +290,7 @@ export function useMaskedDateInput({
   };
 
   const clear = () => {
+    editingDay.current = false;
     setDay(null);
     setMonth(null);
     setYear(null);
@@ -300,12 +304,21 @@ export function useMaskedDateInput({
   };
 
   const clampToRange = () => {
+    editingDay.current = false;
     if (readOnly || disabled) {
       return;
     }
 
+    const resolvedDay =
+      day !== null && month !== null && month > 0 && year !== null && year >= 1000
+        ? Math.min(day, getDaysInMonth(month, year))
+        : day;
+    if (resolvedDay !== day) {
+      setDay(resolvedDay);
+    }
+
     const current = buildDateString({
-      day,
+      day: resolvedDay,
       month,
       year,
       hours,
@@ -318,12 +331,20 @@ export function useMaskedDateInput({
       amPmLabels,
     });
 
-    if (!current.valid || !isOutOfRange(current.value)) {
+    if (!current.valid) {
+      return;
+    }
+
+    if (!isOutOfRange(current.value)) {
+      if (resolvedDay !== day) {
+        wasInvalidBefore.current = false;
+        emitChange(current.value);
+      }
       return;
     }
 
     const dateOnly = current.value.split(' ')[0];
-    const clampedDate = dayjs(dateOnly).isBefore(minDate, 'day') ? minDate! : maxDate!;
+    const clampedDate = minDate && dayjs(dateOnly).isBefore(minDate, 'day') ? minDate : maxDate!;
     const clampedParsed = parseDateString(clampedDate);
     setDay(clampedParsed.day);
     setMonth(clampedParsed.month);
@@ -350,6 +371,7 @@ export function useMaskedDateInput({
   };
 
   const setFromDateString = (dateString: string) => {
+    editingDay.current = false;
     const _parsed = parseDateString(dateString);
     setDay(_parsed.day);
     setMonth(_parsed.month);
@@ -437,6 +459,7 @@ export function useMaskedDateInput({
     });
 
     if (dateString.valid && !isOutOfRange(dateString.value)) {
+      editingDay.current = false;
       setDay(parsed.day);
       setMonth(parsed.month);
       setYear(parsed.year);
@@ -479,6 +502,7 @@ export function useMaskedDateInput({
       return;
     }
 
+    editingDay.current = false;
     if (normalizedValue === null) {
       setDay(null);
       setMonth(null);

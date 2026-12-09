@@ -40,15 +40,9 @@ export function MantineCssVariables({
 
   if (css) {
     return (
-      <style
-        data-mantine-styles
-        nonce={nonce?.()}
-        dangerouslySetInnerHTML={{
-          __html: `${css}${
-            shouldCleanVariables ? '' : getColorSchemeCssVariables(cssVariablesSelector)
-          }`,
-        }}
-      />
+      <style data-mantine-styles nonce={nonce?.()}>
+        {`${css}${shouldCleanVariables ? '' : getColorSchemeCssVariables(cssVariablesSelector)}`}
+      </style>
     );
   }
 

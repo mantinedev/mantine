@@ -458,9 +458,18 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   };
 
   const yearComplete = controller.values.year !== null && controller.values.year >= 1000;
+  const dayMax = getDaysInMonth(
+    controller.values.month,
+    yearComplete ? controller.values.year : null
+  );
 
   const currentDateValue =
-    controller.values.day !== null && controller.values.month !== null && yearComplete
+    controller.values.day !== null &&
+    controller.values.day > 0 &&
+    controller.values.day <= dayMax &&
+    controller.values.month !== null &&
+    controller.values.month > 0 &&
+    yearComplete
       ? `${String(controller.values.year).padStart(4, '0')}-${String(controller.values.month).padStart(2, '0')}-${String(controller.values.day).padStart(2, '0')}`
       : null;
 
@@ -495,11 +504,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     },
   });
 
-  const dayMax = getDaysInMonth(
-    controller.values.month,
-    yearComplete ? controller.values.year : null
-  );
-
   const dateFields: Record<string, React.ReactNode> = {
     day: (
       <SpinInput
@@ -511,9 +515,15 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           style: dayInputProps?.style,
         })}
         value={controller.values.day}
+        separator={dateSeparator}
         onChange={controller.setDay}
         min={1}
         max={dayMax}
+        typingMax={31}
+        aria-invalid={
+          (controller.values.day !== null && controller.values.day > dayMax) ||
+          dayInputProps?.['aria-invalid']
+        }
         focusable={fieldsOrder![0] === 'day'}
         step={1}
         ref={_dayRef}
@@ -542,6 +552,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           style: monthInputProps?.style,
         })}
         value={controller.values.month}
+        separator={dateSeparator}
         onChange={controller.setMonth}
         min={1}
         max={12}
@@ -573,6 +584,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           style: { width: 'calc(4ch + 0.3em)', ...yearInputProps?.style },
         })}
         value={controller.values.year}
+        separator={dateSeparator}
         onChange={controller.setYear}
         min={1}
         max={9999}
@@ -690,6 +702,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                         style: hoursInputProps?.style,
                       })}
                       value={controller.values.hours}
+                      separator={timeSeparator}
                       onChange={controller.setHours}
                       min={format === '12h' ? 1 : 0}
                       max={format === '12h' ? 12 : 23}
@@ -718,6 +731,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                         style: minutesInputProps?.style,
                       })}
                       value={controller.values.minutes}
+                      separator={timeSeparator}
                       onChange={controller.setMinutes}
                       min={0}
                       max={59}

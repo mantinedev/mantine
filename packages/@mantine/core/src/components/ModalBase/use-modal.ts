@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useFocusReturn, useId, useWindowEvent } from '@mantine/hooks';
+import { getEscapeLayer } from '../../utils/get-escape-layer';
 import { TransitionOverride } from '../Transition';
 import { useLockScroll } from './use-lock-scroll';
 
@@ -44,7 +45,8 @@ export function useModal({
         !handledEscapeEvents?.has(event)
       ) {
         const shouldTrigger =
-          (event.target as HTMLElement)?.getAttribute('data-mantine-stop-propagation') !== 'true';
+          (event.target as Element | null)?.getAttribute?.('data-mantine-stop-propagation') !==
+            'true' && !getEscapeLayer(event)?.hasAttribute('data-mantine-escape-popover');
         if (shouldTrigger) {
           handledEscapeEvents?.add(event);
           onClose();

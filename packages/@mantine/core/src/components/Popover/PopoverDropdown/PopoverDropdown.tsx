@@ -12,6 +12,7 @@ import {
   useProps,
 } from '../../../core';
 import { FloatingArrow, getArrowMergeDropdownStyles } from '../../../utils/Floating';
+import { getEscapeLayer } from '../../../utils/get-escape-layer';
 import { FocusTrap } from '../../FocusTrap';
 import { OptionalPortal } from '../../Portal';
 import { Transition } from '../../Transition';
@@ -100,16 +101,21 @@ export const PopoverDropdown = factory<PopoverDropdownFactory>((_props) => {
               {...others}
               variant={variant}
               onKeyDownCapture={closeOnEscape(
-                () => {
+                (event: React.KeyboardEvent<HTMLDivElement>) => {
+                  const layer = getEscapeLayer(event.nativeEvent);
+                  if (layer && layer !== event.currentTarget) {
+                    return;
+                  }
                   ctx.onClose?.();
                   ctx.onDismiss?.();
+                  returnFocus();
                 },
                 {
-                  active: ctx.closeOnEscape,
-                  onTrigger: returnFocus,
+                  active: ctx.opened && ctx.closeOnEscape,
                   onKeyDown: onKeyDownCapture,
                 }
               )}
+              data-mantine-escape-popover={(ctx.opened && ctx.closeOnEscape) || undefined}
               data-position={ctx.placement}
               data-fixed={ctx.floatingStrategy === 'fixed' || undefined}
               {...ctx.getStyles('dropdown', {

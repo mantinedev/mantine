@@ -23,6 +23,7 @@ import { DirectionProvider, MantineProvider } from '@mantine/core';
 import { MantineEmotionProvider } from '@mantine/emotion';
 import { useHotkeys, useLocalStorage } from '@mantine/hooks';
 import { Notifications } from '@mantine/notifications';
+import { Banner } from '@/components/Banner';
 import { GaScript } from '@/components/GaScript';
 import { HotKeysHandler } from '@/components/HotKeysHandler';
 import { MdxProvider } from '@/components/MdxProvider';
@@ -31,6 +32,7 @@ import { Search } from '@/components/Search';
 import { Shell } from '@/components/Shell';
 import { theme } from '../../theme';
 import { emotionCache } from '../emotion';
+import bannerClasses from '@/components/Banner/Banner.module.css';
 import '../styles/variables.css';
 
 const excludeShell = ['/', '/combobox', '/app-shell'];
@@ -86,6 +88,15 @@ export default function App({ Component, pageProps, router }: AppProps) {
             <CodeHighlightAdapterProvider adapter={shikiAdapter}>
               <Search />
               <Notifications />
+              <Banner id="10-0-0-alpha-release">
+                Mantine 10.0 alpha is now available!
+                <a
+                  className={bannerClasses.link}
+                  href="https://alpha.mantine.dev/changelog/10-0-0/"
+                >
+                  Read the release notes →
+                </a>
+              </Banner>
               <ModalsProviderDemo>
                 <MdxProvider>
                   <HotKeysHandler />

@@ -99,7 +99,13 @@ export const RadioGroup = genericFactory<RadioGroupFactory>(((props: RadioGroupP
         labelElement="div"
         __staticSelector="RadioGroup"
       >
-        <InputsGroupFieldset role="radiogroup">{children}</InputsGroupFieldset>
+        <InputsGroupFieldset
+          role="radiogroup"
+          invalid={!!others.error}
+          required={!!others.required}
+        >
+          {children}
+        </InputsGroupFieldset>
       </Input.Wrapper>
     </RadioGroupContext>
   );

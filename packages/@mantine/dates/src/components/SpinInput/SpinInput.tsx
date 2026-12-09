@@ -6,6 +6,7 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   value: number | null;
   min: number;
   max: number;
+  typingMax?: number;
   onChange: (value: number | null) => void;
   focusable: boolean;
   step: number;
@@ -16,6 +17,7 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   disableAutoAdvance?: boolean;
   padValue?: (value: number) => string;
   maxDigits?: number;
+  separator?: string;
 }
 
 const getMaxDigit = (max: number) => Number(max.toFixed(0)[0]);
@@ -24,6 +26,7 @@ export function SpinInput({
   value,
   min,
   max,
+  typingMax = max,
   onChange,
   focusable,
   step,
@@ -36,6 +39,7 @@ export function SpinInput({
   disableAutoAdvance = false,
   padValue,
   maxDigits,
+  separator,
   ref,
   ...others
 }: SpinInputProps) {
@@ -43,7 +47,7 @@ export function SpinInput({
   const mergedRef = useMergedRef(inputRef, ref);
   const emittedValueRef = useRef<number | null | undefined>(undefined);
   const hasMax = Number.isFinite(max);
-  const maxDigit = hasMax ? getMaxDigit(max) : Infinity;
+  const maxDigit = Number.isFinite(typingMax) ? getMaxDigit(typingMax) : Infinity;
   const arrowsMax = hasMax ? max + 1 - step : max;
 
   const emitChange = (newValue: number | null) => {
@@ -73,11 +77,11 @@ export function SpinInput({
       for (let i = 0; i < clearValue.length; i += 1) {
         const digit = clearValue.charCodeAt(i) - 48;
         const next = parsedValue * 10 + digit;
-        parsedValue = next > max ? digit : next;
+        parsedValue = next > typingMax ? digit : next;
       }
 
       const clampedValue =
-        allowTemporaryZero && parsedValue === 0 && min > 0 ? 0 : clamp(parsedValue, min, max);
+        allowTemporaryZero && parsedValue === 0 && min > 0 ? 0 : clamp(parsedValue, min, typingMax);
 
       emitChange(clampedValue);
 
@@ -94,11 +98,26 @@ export function SpinInput({
       return;
     }
 
-    if (event.key === '0' || event.key === 'Num0') {
-      const { selectionStart, selectionEnd, value: inputValue } = event.currentTarget;
-      const isEntireValueSelected =
-        inputValue.length > 0 && selectionStart === 0 && selectionEnd === inputValue.length;
+    const { selectionStart, selectionEnd, value: inputValue } = event.currentTarget;
+    const isEntireValueSelected =
+      inputValue.length > 0 && selectionStart === 0 && selectionEnd === inputValue.length;
 
+    if (
+      event.key.length === 1 &&
+      event.key === separator &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      if (value !== null && !isEntireValueSelected) {
+        onNextInput?.();
+      }
+      return;
+    }
+
+    if (event.key === '0' || event.key === 'Num0') {
       if (value === 0 && !isEntireValueSelected) {
         event.preventDefault();
         onNextInput?.();
@@ -172,7 +191,13 @@ export function SpinInput({
         event.stopPropagation();
         event.currentTarget.select();
       }}
-      onMouseDown={(event) => event.stopPropagation()}
+      onMouseDown={(event) => {
+        event.stopPropagation();
+        if (event.button === 0) {
+          event.preventDefault();
+          event.currentTarget.focus();
+        }
+      }}
       {...others}
     />
   );

@@ -1579,6 +1579,66 @@ describe('@mantine/core/PhoneInput', () => {
     );
   });
 
+  it.each(['+1 (303) 555-1212', '1 (303) 555-1212'])(
+    'accepts a pasted number with its dial code in national display mode: %s',
+    async (number) => {
+      const user = userEvent.setup();
+      const onChange = jest.fn();
+      render(<PhoneInput defaultCountry="us" international={false} onChange={onChange} />);
+      const input = screen.getByRole('textbox');
+      await user.click(input);
+      await user.paste(number);
+      expect(input).toHaveValue('(303) 555-1212');
+      expect(onChange).toHaveBeenLastCalledWith('+13035551212', expect.anything());
+    }
+  );
+
+  it('keeps the first national digit when editing a complete number', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<PhoneInput defaultCountry="kz" international={false} onChange={onChange} />);
+    const input = screen.getByRole('textbox');
+    await user.click(input);
+    await user.paste('7012345678');
+    await user.keyboard('{End}9');
+    expect(input).toHaveValue('701 234-56-78');
+    expect(onChange).toHaveBeenLastCalledWith('+77012345678', expect.anything());
+    await user.paste('9');
+    expect(input).toHaveValue('701 234-56-78');
+    expect(onChange).toHaveBeenLastCalledWith('+77012345678', expect.anything());
+  });
+
+  it('distinguishes partial and whole-number pastes when the input event omits clipboard text', () => {
+    const onChange = jest.fn();
+    render(
+      <PhoneInput
+        defaultCountry="kz"
+        defaultValue="+77019945678"
+        international={false}
+        onChange={onChange}
+      />
+    );
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    expect(input).toHaveValue('701 994-56-78');
+    input.setSelectionRange(4, 6);
+    fireEvent.paste(input);
+    fireEvent.input(input, {
+      inputType: 'insertFromPaste',
+      data: null,
+      target: { value: '701 2294-56-78' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith('+77012294567', expect.anything());
+
+    input.select();
+    fireEvent.paste(input);
+    fireEvent.input(input, {
+      inputType: 'insertFromPaste',
+      data: null,
+      target: { value: '77019945678' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith('+77019945678', expect.anything());
+  });
+
   it('keeps cursor after inserted digit when international is false', async () => {
     render(<PhoneInput {...testProps} international={false} defaultValue="+12025551234" />);
     const input = screen.getByRole('textbox') as HTMLInputElement;

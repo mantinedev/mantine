@@ -45,6 +45,10 @@ export const MDX_HOOKS_DATA: Record<string, Frontmatter> = {
   ),
 
   useCounter: hDocs('useCounter', 'Increments/decrements state within given boundaries'),
+  useCountdown: {
+    ...hDocs('useCountdown', 'Counts down to a target date or from a given duration'),
+    searchTags: 'useCountdown countdown timer sale ends resend otp cooldown remaining time',
+  },
   useDebouncedState: hDocs('useDebouncedState', 'Debounces value changes'),
   useDebouncedValue: hDocs('useDebouncedValue', 'Debounces value changes'),
 
@@ -132,6 +136,11 @@ export const MDX_HOOKS_DATA: Record<string, Frontmatter> = {
     'useMove',
     'Handles move behavior over given element, can be used to build custom sliders'
   ),
+
+  useTilt: {
+    ...hDocs('useTilt', 'Produces roll/tilt values from pointer and device orientation'),
+    searchTags: 'useTilt useParallax tilt roll parallax mouse device orientation gyroscope 3d card',
+  },
 
   useNetwork: hDocs('useNetwork', 'Returns current connection status'),
   useOs: hDocs('useOs', 'Detects user operating system'),

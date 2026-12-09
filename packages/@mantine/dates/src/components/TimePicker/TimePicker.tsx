@@ -467,6 +467,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                       : hoursInputProps?.style,
                   })}
                   value={controller.values.hours}
+                  separator=":"
                   onChange={controller.setHours}
                   onNextInput={() => controller.focus('minutes')}
                   min={format === '12h' ? 1 : 0}
@@ -503,6 +504,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                     style: minutesInputProps?.style,
                   })}
                   value={controller.values.minutes}
+                  separator=":"
                   onChange={controller.setMinutes}
                   min={0}
                   max={59}
