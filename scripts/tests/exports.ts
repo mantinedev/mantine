@@ -12,7 +12,7 @@ getPackagesBuildOrder().then((packages) => {
     // Base properties
     const main = fs.existsSync(path.join(pkg!.path, pkg!.packageJson.main!));
     const types = fs.existsSync(path.join(pkg!.path, pkg!.packageJson.types!));
-    const module = fs.existsSync(path.join(pkg!.path, pkg!.packageJson.types!));
+    const module = fs.existsSync(path.join(pkg!.path, pkg!.packageJson.module!));
 
     !main && errors.push(`Missing main for package ${pkg!.packageJson.name}`);
     !types && errors.push(`Missing types for package ${pkg!.packageJson.name}`);
