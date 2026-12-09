@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import console from 'console';
 import { Box } from '../../core';
 import { Button } from '../Button';
 import { Group } from '../Group';
