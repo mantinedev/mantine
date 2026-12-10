@@ -140,6 +140,7 @@ export const Chip = factory<ChipFactory>((_props) => {
     vars,
     id,
     checked,
+    name,
     defaultChecked,
     onChange,
     value,
@@ -212,6 +213,7 @@ export const Chip = factory<ChipFactory>((_props) => {
     >
       <input
         type={type}
+        name={name ?? (ctx?.multiple ? undefined : ctx?.name)}
         {...getStyles('input')}
         checked={_checked}
         onChange={(event) => !readOnly && setValue(event.currentTarget.checked)}
