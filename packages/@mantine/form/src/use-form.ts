@@ -6,7 +6,6 @@ import { clearChildKeys } from './lists';
 import { getPath } from './paths';
 import {
   FormErrors,
-  FormFieldSubscriber,
   FormRulesRecord,
   FocusInput,
   GetField,
@@ -15,42 +14,24 @@ import {
   GetInputPropsType,
   UseFormInput,
   UseFormReturnType,
-  UseFormStatus,
-  UseWatchValue,
   Watch,
 } from './types';
 import type { UseFieldReturnType } from './use-field';
+import { formStoreKey, useDirty, useTouched, useWatchValue } from './use-form-subscriptions';
 
 function createWatchHooks(store: FormStore) {
+  const source = { [formStoreKey]: store };
   const watch: Watch<any> = (path, callback) => {
     useEffect(() => store.subscribeWatch(String(path), callback), [path, callback]);
   };
 
-  const useWatchValue: UseWatchValue<any> = (path) => {
-    const subscribe = useCallback(
-      (listener: () => void) => {
-        const subscriber: FormFieldSubscriber<any, any> = () => listener();
-        return store.subscribeWatch(String(path), subscriber);
-      },
-      [path]
-    );
-
-    const getSnapshot = useCallback(() => getPath(path, store.getValues()), [path]);
-
-    return useSyncExternalStore(subscribe, getSnapshot, getSnapshot) as any;
+  return {
+    ...source,
+    watch,
+    useWatchValue: (path: string) => useWatchValue(source, path),
+    useDirty: (path?: string) => useDirty(source, path),
+    useTouched: (path?: string) => useTouched(source, path),
   };
-
-  const useDirty: UseFormStatus<any> = (path) => {
-    const getSnapshot = useCallback(() => store.isDirty(path), [path]);
-    return useSyncExternalStore(store.subscribeStatus, getSnapshot, getSnapshot);
-  };
-
-  const useTouched: UseFormStatus<any> = (path) => {
-    const getSnapshot = useCallback(() => store.isTouched(path), [path]);
-    return useSyncExternalStore(store.subscribeStatus, getSnapshot, getSnapshot);
-  };
-
-  return { watch, useWatchValue, useDirty, useTouched };
 }
 
 function createFieldHandle(
@@ -128,10 +109,8 @@ export function useForm<
 >(
   input: UseFormInput<Values, TransformedValues> = {}
 ): UseFormReturnType<Values, TransformedValues> {
-  const [{ store, watch, useWatchValue, useDirty, useTouched }] = useState(() => {
-    const formStore = createFormStore(input);
-    return { store: formStore, ...createWatchHooks(formStore) };
-  });
+  const [subscriptions] = useState(() => createWatchHooks(createFormStore(input)));
+  const store = subscriptions[formStoreKey];
 
   store.setOptions(input);
   useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
@@ -208,10 +187,7 @@ export function useForm<
   );
 
   const form: any = {
-    watch,
-    useWatchValue,
-    useDirty,
-    useTouched,
+    ...subscriptions,
 
     initialized,
     values,

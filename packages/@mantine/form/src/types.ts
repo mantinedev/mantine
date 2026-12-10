@@ -1,5 +1,6 @@
 import { FormArrayElement, FormPathValue, LooseKeys, Path, PathValue } from './paths.types';
 import type { UseFieldReturnType } from './use-field';
+import type { FormSubscriptionSource } from './use-form-subscriptions';
 import type { formRootRule } from './validate/validate-values';
 
 export type GetInputPropsType = 'input' | 'checkbox' | 'radio';
@@ -332,7 +333,11 @@ export interface UseFormInput<Values, TransformedValues = Values> {
   resolveValidationError?: (error: unknown) => React.ReactNode;
 }
 
-interface _UseFormReturnType<out Values, out TransformedValues = Values, Rules = any> {
+interface _UseFormReturnType<
+  out Values,
+  out TransformedValues = Values,
+  Rules = any,
+> extends FormSubscriptionSource<Values> {
   values: Values;
   submitting: boolean;
   initialized: boolean;

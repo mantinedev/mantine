@@ -1,4 +1,5 @@
 export { useForm } from './use-form.js';
+export { useDirty, useTouched, useWatchValue } from './use-form-subscriptions.js';
 export { createFormContext } from './FormProvider/FormProvider.js';
 export { createFormActions } from './actions/index.js';
 export { FORM_INDEX } from './form-index.js';
