@@ -9,6 +9,7 @@ import {
 import { render, userEvent } from '@mantine-tests/core';
 import { MantineProvider } from '../../../core';
 import { useDrawer } from '../../Drawer/use-drawer/use-drawer';
+import { Menu } from '../../Menu/Menu';
 import { Modal } from '../Modal';
 import { useModal, UseModalOptions } from './use-modal';
 
@@ -140,7 +141,7 @@ describe('@mantine/core/useModal', () => {
     expect(screen.getByText('Default opened')).toBeInTheDocument();
   });
 
-  it('removes the modal when the caller unmounts', () => {
+  it('keeps an opened modal when the caller unmounts', () => {
     function Demo() {
       const [mounted, setMounted] = useState(true);
       return (
@@ -156,8 +157,33 @@ describe('@mantine/core/useModal', () => {
     render(<Demo />);
     expect(screen.getByText('Unmount me')).toBeInTheDocument();
     fireEvent.click(screen.getByText('unmount'));
+    expect(screen.getByText('Unmount me')).toBeInTheDocument();
+
+    fireEvent.click(document.querySelector('.mantine-Modal-close')!);
     expect(screen.queryByText('Unmount me')).not.toBeInTheDocument();
-    expect(getModals()).toHaveLength(0);
+  });
+
+  it('keeps the modal opened from a menu item visible after the menu closes', () => {
+    function MenuItemCaller() {
+      const modal = useModal({ title: 'From menu' });
+      return <Menu.Item onClick={() => modal.open()}>open-from-menu</Menu.Item>;
+    }
+
+    render(
+      <Menu transitionProps={{ duration: 0 }} withinPortal={false}>
+        <Menu.Target>
+          <button type="button">menu-target</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <MenuItemCaller />
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    fireEvent.click(screen.getByText('menu-target'));
+    fireEvent.click(screen.getByText('open-from-menu'));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByText('From menu')).toBeInTheDocument();
   });
 
   it('keeps every opened modal mounted and stacks them', () => {
