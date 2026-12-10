@@ -195,6 +195,7 @@ export const Chip = factory<ChipFactory>((_props) => {
           onChange?.(event.currentTarget.checked);
         },
         type: ctx.multiple ? 'checkbox' : 'radio',
+        name: ctx.multiple ? undefined : ctx.name,
       }
     : {};
 
