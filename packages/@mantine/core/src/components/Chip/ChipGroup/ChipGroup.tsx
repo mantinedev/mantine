@@ -73,7 +73,7 @@ export interface ChipGroupContextValue<Value extends Primitive = string> {
   isChipSelected: (value: Value) => boolean;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   multiple: boolean | undefined;
-  name: string;
+  name?: string;
 }
 
 export const ChipGroupContext = createContext<ChipGroupContextValue | null>(null);
