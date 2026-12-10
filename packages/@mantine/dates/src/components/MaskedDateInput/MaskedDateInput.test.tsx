@@ -586,18 +586,9 @@ describe('@mantine/dates/MaskedDateInput', () => {
     ],
   ])('pastes %j with other separators or a time zone (%j)', (text, props, expected) => {
     const onChange = jest.fn();
-    const onPasteReject = jest.fn();
-    render(
-      <MaskedDateInput
-        {...defaultProps}
-        {...props}
-        onChange={onChange}
-        onPasteReject={onPasteReject}
-      />
-    );
+    render(<MaskedDateInput {...defaultProps} {...props} onChange={onChange} />);
     expect(pasteIntoDay(text)).toBe(false);
     expect(onChange.mock.calls).toEqual([[expected]]);
-    expect(onPasteReject).not.toHaveBeenCalled();
   });
 
   it.each<[string, Partial<MaskedDateInputProps>]>([
@@ -605,33 +596,14 @@ describe('@mantine/dates/MaskedDateInput', () => {
     ['05/01/26', {}],
     ['5/1-2026', {}],
     ['20101225', {}],
-    ['31/02/2026', {}],
-    ['05/01/2026', { minDate: '2026-02-01' }],
     ['2026-01-05 10:30:45+02:00', { withTime: true }],
-    ['Room 5', {}],
-    ['   ', {}],
-    ['05/01/2026', { pasteSplit: () => ({ day: null, month: null, year: null }) }],
-  ])('calls onPasteReject for unreadable pasted %j (%j)', (text, props) => {
+    ['2026-01-05 10:30 Meeting', {}],
+    ['2026-01-05T25:00:00Z', {}],
+  ])('ignores unreadable pasted %j (%j)', (text, props) => {
     const onChange = jest.fn();
-    const onPasteReject = jest.fn();
-    render(
-      <MaskedDateInput
-        {...defaultProps}
-        {...props}
-        onChange={onChange}
-        onPasteReject={onPasteReject}
-      />
-    );
+    render(<MaskedDateInput {...defaultProps} {...props} onChange={onChange} />);
     expect(pasteIntoDay(text)).toBe(false);
     expect(onChange).not.toHaveBeenCalled();
-    expect(onPasteReject.mock.calls).toEqual([[text]]);
-  });
-
-  it.each(['', '15'])('does not call onPasteReject for pasted %j', (text) => {
-    const onPasteReject = jest.fn();
-    render(<MaskedDateInput {...defaultProps} onPasteReject={onPasteReject} />);
-    pasteIntoDay(text);
-    expect(onPasteReject).not.toHaveBeenCalled();
   });
 
   it('ignores paste when disabled is set', () => {

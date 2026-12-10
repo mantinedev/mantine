@@ -24,7 +24,9 @@ export function parsePastedDate(input: string, options: PasteFormat): ParsedDate
     options;
   const isoDateWithZone =
     !withTime &&
-    /^\d{4}-\d{2}-\d{2}(?=[T ]\d{1,2}:[\d:.,]*[ A-Z]*([+-][\d:]{2,5})?$)/i.exec(value)?.[0];
+    /^\d{4}-\d{2}-\d{2}(?=[T ](?:[01]?\d|2[0-3])(?::[0-5]\d){1,2}(?:[.,]\d+)?(?: ?[ap]m)? ?(?:Z|UTC|GMT)?(?:[+-]\d{2}(?::?\d{2})?)?$)/i.exec(
+      value
+    )?.[0];
   if (isoDateWithZone) {
     return parseDateString(isoDateWithZone);
   }

@@ -108,27 +108,6 @@ Use `pasteSplit` to accept another format:
 
 <Demo data={MaskedDateInputDemos.pasteSplit} />
 
-A paste that cannot be read as a date does not change the input. `onPasteReject` is called
-with the pasted text, use it to display an error:
-
-```tsx
-import { useState } from 'react';
-import { MaskedDateInput } from '@mantine/dates';
-
-function Demo() {
-  const [error, setError] = useState<string | null>(null);
-
-  return (
-    <MaskedDateInput
-      label="Date"
-      error={error}
-      onChange={() => setError(null)}
-      onPasteReject={(value) => setError(`Cannot read "${value}" as a date`)}
-    />
-  );
-}
-```
-
 ## Clearable
 
 Set the `clearable` prop to display a clear button in the right section of the input.
