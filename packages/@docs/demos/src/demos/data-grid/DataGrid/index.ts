@@ -57,6 +57,8 @@ export { rowExpansionControlled } from './DataGrid.demo.rowExpansionControlled';
 export { rowExpansionConditional } from './DataGrid.demo.rowExpansionConditional';
 export { rowExpansionOnClick } from './DataGrid.demo.rowExpansionOnClick';
 export { rowEvents } from './DataGrid.demo.rowEvents';
+export { rowContextMenu } from './DataGrid.demo.rowContextMenu';
+export { rowProps } from './DataGrid.demo.rowProps';
 export { stripedHover } from './DataGrid.demo.stripedHover';
 export { virtualization } from './DataGrid.demo.virtualization';
 export { largeDataSet } from './DataGrid.demo.largeDataSet';

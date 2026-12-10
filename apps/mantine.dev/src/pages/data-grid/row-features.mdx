@@ -47,6 +47,20 @@ Use `onRowClick` and `onRowDoubleClick` for row actions:
 
 <Demo data={DataGridDemos.rowEvents} />
 
+## Per-row props
+
+Use `getRowProps` to set classes, styles, or event handlers on individual data rows.
+Read the record from `row.original`. In this example, inactive employees are highlighted; right-click a row to open its actions menu:
+
+<Demo data={DataGridDemos.rowProps} />
+
+## Row context menu
+
+Forward the [Menu.ContextMenu](/core/menu#context-menu) trigger props to data rows with `getRowProps`.
+Right-click or long-press a row to open its menu at the pointer:
+
+<Demo data={DataGridDemos.rowContextMenu} />
+
 ## Cell selection
 
 Pass `withCellSelection` to `useDataGrid` to enable spreadsheet-style cell range selection.

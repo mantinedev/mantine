@@ -298,6 +298,16 @@ export const Demo_rowEvents = {
   render: renderDemo(demos.rowEvents),
 };
 
+export const Demo_rowProps = {
+  name: '⭐ Demo: rowProps',
+  render: renderDemo(demos.rowProps),
+};
+
+export const Demo_rowContextMenu = {
+  name: '⭐ Demo: rowContextMenu',
+  render: renderDemo(demos.rowContextMenu),
+};
+
 export const Demo_stripedHover = {
   name: '⭐ Demo: stripedHover',
   render: renderDemo(demos.stripedHover),
