@@ -29,7 +29,7 @@ describe('@mantine/charts/BarsList', () => {
 
   it('formats values with valueFormatter', () => {
     const { container } = render(
-      <BarsList {...defaultProps} valueFormatter={(value) => `$${value.toLocaleString()}`} />
+      <BarsList {...defaultProps} valueFormatter={(value) => `$${value.toLocaleString('en-US')}`} />
     );
     const values = container.querySelectorAll('.mantine-BarsList-barValue');
     expect(values[0]).toHaveTextContent('$1,200,000');
