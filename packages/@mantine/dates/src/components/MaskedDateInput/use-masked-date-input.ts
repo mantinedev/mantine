@@ -22,6 +22,7 @@ interface UseMaskedDateInputInput {
   fieldsOrder: ('day' | 'month' | 'year')[];
   dateSeparator: string;
   timeSeparator: string;
+  onPasteReject?: (value: string) => void;
   pasteSplit?: (value: string) => {
     day: number | null;
     month: number | null;
@@ -65,6 +66,7 @@ export function useMaskedDateInput({
   fieldsOrder,
   dateSeparator,
   timeSeparator,
+  onPasteReject,
   pasteSplit,
   minDate,
   maxDate,
@@ -435,6 +437,7 @@ export function useMaskedDateInput({
       const fieldLength = event.target === yearRef.current ? 4 : 2;
       if (!/^\d+$/.test(pastedValue) || pastedValue.length > fieldLength) {
         event.preventDefault();
+        pastedValue && onPasteReject?.(pastedValue);
       }
       return;
     }
@@ -477,6 +480,8 @@ export function useMaskedDateInput({
       }
       wasInvalidBefore.current = false;
       emitChange(dateString.value);
+    } else {
+      onPasteReject?.(pastedValue);
     }
   };
 

@@ -217,6 +217,9 @@ export interface MaskedDateInputProps
   /** Called once when focus leaves all inputs */
   onBlur?: (event: React.FocusEvent<HTMLDivElement>) => void;
 
+  /** Called with the pasted text when it cannot be read as a date */
+  onPasteReject?: (value: string) => void;
+
   /** A function to transform pasted values */
   pasteSplit?: (value: string) => {
     day: number | null;
@@ -330,6 +333,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     size,
     label,
     labelProps,
+    onPasteReject,
     pasteSplit,
     locale,
     attributes,
@@ -379,6 +383,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     fieldsOrder: fieldsOrder!,
     dateSeparator: dateSeparator!,
     timeSeparator: timeSeparator!,
+    onPasteReject,
     pasteSplit,
     minDate: calendarProps.minDate ? dayjs(calendarProps.minDate).format('YYYY-MM-DD') : undefined,
     maxDate: calendarProps.maxDate ? dayjs(calendarProps.maxDate).format('YYYY-MM-DD') : undefined,
@@ -671,7 +676,14 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           __staticSelector="MaskedDateInput"
           {...restProps}
         >
-          <div {...getStyles('fieldsRoot')} dir="ltr">
+          <div
+            {...getStyles('fieldsRoot')}
+            dir="ltr"
+            role="presentation"
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            onClickCapture={() => setDropdownOpened(true)}
+          >
             <TimePickerProvider
               value={{
                 getStyles: getStyles as any,
@@ -683,9 +695,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                 {...getStyles('fieldsGroup')}
                 role="group"
                 aria-labelledby={label ? labelProps?.id || labelId : undefined}
-                onBlur={handleBlur}
-                onKeyDown={handleKeyDown}
-                onClickCapture={() => setDropdownOpened(true)}
               >
                 {fieldsOrder!.map((field, index) => (
                   <Fragment key={field}>
