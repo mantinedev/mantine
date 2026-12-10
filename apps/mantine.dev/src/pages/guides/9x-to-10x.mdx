@@ -898,16 +898,16 @@ for example a `randomId()`, not the field path. `useField` no longer returns `ke
 
 In uncontrolled mode, typing in a subscribed input does not rerender the form. In event handlers, read current values with `form.getValues()`. During render, subscribe to the state you display:
 
-- Replace `form.values.name` or `form.getValues().name` with `form.useWatchValue('name')`.
-- Replace `form.isDirty()` with `form.useDirty()`.
-- Replace `form.isTouched()` with `form.useTouched()`.
+- Replace `form.values.name` or `form.getValues().name` with `useWatchValue(form, 'name')`.
+- Replace `form.isDirty()` with `useDirty(form)`.
+- Replace `form.isTouched()` with `useTouched(form)`.
 
 ```tsx
 // 9.x
 <Button disabled={!form.isDirty()}>Save</Button>
 
 // 10.x
-const dirty = form.useDirty();
+const dirty = useDirty(form);
 <Button disabled={!dirty}>Save</Button>
 ```
 

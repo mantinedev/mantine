@@ -77,14 +77,12 @@ useEffect(() => {}, [form.getValues()]);
 
 ## Conditional fields
 
-Rendering a part of the form based on a field value is the most common case where
-uncontrolled mode is surprising: `form.getValues()` is read once during render and the
-condition never updates. Use [form.useWatchValue](/form/watch/#formusewatchvalue), it
-subscribes the component to a single field:
+Reading `form.getValues()` during render does not subscribe the component to changes.
+Use [useWatchValue](/form/watch/#formusewatchvalue) to rerender when a single field changes:
 
 ```tsx
 import { Checkbox, Collapse, TextInput } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { useForm, useWatchValue } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
@@ -95,7 +93,7 @@ function Demo() {
   const stale = form.getValues().shipsInternationally;
 
   // ✅ Rerenders the component when the checkbox is toggled
-  const shipsInternationally = form.useWatchValue('shipsInternationally');
+  const shipsInternationally = useWatchValue(form, 'shipsInternationally');
 
   return (
     <>
@@ -117,7 +115,7 @@ function Demo() {
 
 `form.isDirty()` and `form.isTouched()` return the current state when called, the form
 component does not rerender when it changes. To render dirty or touched state, use
-[form.useDirty and form.useTouched](/form/status/#usedirty-and-usetouched-hooks) hooks.
+[useDirty and useTouched](/form/status/#usedirty-and-usetouched-hooks) hooks.
 
 ## form.getInputProps
 

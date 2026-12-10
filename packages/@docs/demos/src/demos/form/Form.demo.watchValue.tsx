@@ -1,10 +1,10 @@
 import { Checkbox, Collapse, Stack, TextInput } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { useForm, useWatchValue } from '@mantine/form';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { Checkbox, Collapse, Stack, TextInput } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { useForm, useWatchValue } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
@@ -15,7 +15,7 @@ function Demo() {
     },
   });
 
-  const shipsInternationally = form.useWatchValue('shipsInternationally');
+  const shipsInternationally = useWatchValue(form, 'shipsInternationally');
 
   return (
     <Stack>
@@ -51,7 +51,7 @@ function Demo() {
     },
   });
 
-  const shipsInternationally = form.useWatchValue('shipsInternationally');
+  const shipsInternationally = useWatchValue(form, 'shipsInternationally');
 
   return (
     <Stack>

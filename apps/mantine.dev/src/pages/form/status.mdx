@@ -45,12 +45,11 @@ form.getDirty(); // -> { a: true }
 `form.isDirty` and `form.isTouched` return the current state when called but do not subscribe
 the component to changes. In [uncontrolled mode](/form/uncontrolled), the form component does not
 rerender when a field becomes dirty or touched, so a value read during render is not updated.
-Use `form.useDirty` and `form.useTouched` hooks to rerender the component when the state changes,
-for example to disable the submit button until the user changes something:
+Import `useDirty` and `useTouched` to rerender when the state changes. Omit the path to watch the whole form:
 
 ```tsx
 import { Button, TextInput } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { useDirty, useForm, useTouched } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
@@ -58,10 +57,10 @@ function Demo() {
   });
 
   // Rerenders the component when the form becomes dirty or clean
-  const dirty = form.useDirty();
+  const dirty = useDirty(form);
 
   // Both hooks accept a field path
-  const nameTouched = form.useTouched('name');
+  const nameTouched = useTouched(form, 'name');
 
   return (
     <form onSubmit={form.onSubmit(console.log)}>

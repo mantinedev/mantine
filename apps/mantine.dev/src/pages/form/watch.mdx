@@ -9,13 +9,14 @@ export default Layout(MDX_DATA.formWatch);
 `useForm` provides several ways to react to value changes. Pick the one that matches the task:
 
 - `form.getValues()` – read the current values in an event handler, see [Form values](/form/values/#getvalues)
-- `form.useWatchValue(path)` – render a part of the form based on a field value
+- `useWatchValue(form, path)` – render a part of the form based on a field value
 - `form.watch(path, callback)` – run an effect when a field changes
 - `onValuesChange` option – react to any change in the form, for example to save values to local storage
 
 ## form.useWatchValue
 
-Use `form.useWatchValue(path)` to rerender when that field changes:
+Import `useWatchValue` to rerender when a field changes.
+The `form.useWatchValue` method still works, but React Compiler skips components that call it:
 
 <Demo data={FormDemos.watchValue} />
 
@@ -23,7 +24,7 @@ Do not read values with `form.getValues()` during render, it does not rerender t
 
 ```tsx
 import { Collapse } from '@mantine/core';
-import { useForm } from '@mantine/form';
+import { useForm, useWatchValue } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
@@ -34,16 +35,16 @@ function Demo() {
   const staleValue = form.getValues().shipsInternationally;
 
   // ✅ Rerenders the component when the value changes
-  const shipsInternationally = form.useWatchValue('shipsInternationally');
+  const shipsInternationally = useWatchValue(form, 'shipsInternationally');
 
   return <Collapse expanded={shipsInternationally}>{/* ... */}</Collapse>;
 }
 ```
 
-`form.useWatchValue` is a hook, it cannot be called conditionally or inside loops:
+Call `useWatchValue` at the top level, outside conditions and loops:
 
 ```tsx
-import { useForm } from '@mantine/form';
+import { useForm, useWatchValue } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
@@ -52,7 +53,7 @@ function Demo() {
 
   // ❌ This will not work
   if (Math.random() > 0.5) {
-    const name = form.useWatchValue('name');
+    const name = useWatchValue(form, 'name');
   }
 }
 ```

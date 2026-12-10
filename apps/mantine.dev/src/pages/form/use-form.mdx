@@ -43,7 +43,7 @@ All options are optional. Options are read on every render, you can pass values 
 All examples below use the following form:
 
 ```tsx
-import { useForm } from '@mantine/form';
+import { useDirty, useForm, useTouched, useWatchValue } from '@mantine/form';
 
 const form = useForm({
   initialValues: {
@@ -144,7 +144,7 @@ form.getField('accepted', { type: 'checkbox' });
 form.watch('path', ({ previousValue, value, touched, dirty }) => {});
 
 // Subscribe the component to the field value, rerenders when it changes
-const value = form.useWatchValue('path');
+const value = useWatchValue(form, 'path');
 ```
 
 ### List items
@@ -253,8 +253,8 @@ form.isDirty();
 form.isDirty('path');
 
 // Subscribe the component to touched and dirty state, rerenders when it changes
-const dirty = form.useDirty();
-const touched = form.useTouched('path');
+const dirty = useDirty(form);
+const touched = useTouched(form, 'path');
 
 // Touched and dirty state of all fields
 form.getTouched();
