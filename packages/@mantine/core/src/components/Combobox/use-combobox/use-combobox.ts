@@ -21,6 +21,12 @@ export interface ComboboxStore {
   /** Selected option index ref */
   selectedOptionIndex: number;
 
+  /** Returns currently selected option id or `null` if none of the options is selected */
+  getSelectedOptionId?: () => string | null;
+
+  /** Subscribes to selected option id changes */
+  subscribeSelectedOptionId?: (listener: () => void) => () => void;
+
   /** Returns currently selected option index or `-1` if none of the options is selected */
   getSelectedOptionIndex: () => number;
 
@@ -125,6 +131,24 @@ export function useCombobox({
   const listId = useRef<string | null>(null);
   const selectedOptionIndex = useRef<number>(-1);
   const selectionVersion = useRef(0);
+  const selectedOptionId = useRef<string | null>(null);
+  const selectedOptionListeners = useRef(new Set<() => void>());
+
+  const setSelectedOptionId = useCallback((id: string | null) => {
+    if (selectedOptionId.current !== id) {
+      selectedOptionId.current = id;
+      selectedOptionListeners.current.forEach((listener) => listener());
+    }
+  }, []);
+
+  const getSelectedOptionId = useCallback(() => selectedOptionId.current, []);
+
+  const subscribeSelectedOptionId = useCallback((listener: () => void) => {
+    selectedOptionListeners.current.add(listener);
+    return () => {
+      selectedOptionListeners.current.delete(listener);
+    };
+  }, []);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
   const focusSearchTimeout = useRef<number>(-1);
@@ -177,6 +201,7 @@ export function useCombobox({
         : null;
 
       if (!items) {
+        setSelectedOptionId(null);
         return null;
       }
 
@@ -188,12 +213,15 @@ export function useCombobox({
         selectionVersion.current += 1;
         items[nextIndex].setAttribute('data-combobox-selected', 'true');
         items[nextIndex].scrollIntoView({ block: 'nearest', behavior: scrollBehavior });
-        return items[nextIndex].id;
+        const id = items[nextIndex].id || null;
+        setSelectedOptionId(id);
+        return id;
       }
 
+      setSelectedOptionId(null);
       return null;
     },
-    [scrollBehavior, clearSelectedItem]
+    [scrollBehavior, clearSelectedItem, setSelectedOptionId]
   );
 
   const selectActiveOption = useCallback(() => {
@@ -276,19 +304,23 @@ export function useCombobox({
             : highlightedIndex;
 
         selectedOptionIndex.current = index;
+        if (target === 'selected') {
+          setSelectedOptionId(items[index]?.id || null);
+        }
 
         if (options?.scrollIntoView) {
           items[index]?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior });
         }
       }, 0);
     },
-    []
+    [scrollBehavior, setSelectedOptionId]
   );
 
   const resetSelectedOption = useCallback(() => {
     selectedOptionIndex.current = -1;
     clearSelectedItem();
-  }, [clearSelectedItem]);
+    setSelectedOptionId(null);
+  }, [clearSelectedItem, setSelectedOptionId]);
 
   const clickSelectedOption = useCallback(() => {
     const root = getRootElement(targetRef.current);
@@ -330,6 +362,8 @@ export function useCombobox({
     toggleDropdown,
 
     selectedOptionIndex: selectedOptionIndex.current,
+    getSelectedOptionId,
+    subscribeSelectedOptionId,
     getSelectedOptionIndex,
     selectOption,
     selectFirstOption,
