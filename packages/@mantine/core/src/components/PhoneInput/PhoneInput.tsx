@@ -247,6 +247,8 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     [onlyCountries, excludeCountries, preferredCountries]
   );
 
+  const withCountrySelect = filteredCountries.length > 1;
+
   const findCountryByIso2 = useCallback(
     (iso2: string) => filteredCountries.find((c) => c.iso2 === iso2.toLowerCase()),
     [filteredCountries]
@@ -279,7 +281,11 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   const initialDetection = initialValue && !national ? detectCountry(initialValue) : undefined;
   const inferredFromValue = initialDetection?.country;
   const defaultCountryData = defaultCountry ? findCountryByIso2(defaultCountry) : undefined;
-  const initialCountry = inferredFromValue || defaultCountryData || null;
+  const initialCountry =
+    inferredFromValue ||
+    defaultCountryData ||
+    (withCountrySelect ? null : filteredCountries[0]) ||
+    null;
 
   const [selectedCountry, setSelectedCountry] = useState<PhoneInputCountryData | null>(
     initialCountry
@@ -775,24 +781,26 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
             data-expanded={combobox.dropdownOpened || undefined}
             data-mantine-stop-propagation={combobox.dropdownOpened || undefined}
             leftSection={
-              <UnstyledButton
-                type="button"
-                disabled={disabled || readOnly}
-                onClick={() => combobox.toggleDropdown()}
-                aria-label={countryButtonLabel}
-                aria-haspopup="listbox"
-                aria-expanded={combobox.dropdownOpened}
-                aria-controls={
-                  combobox.dropdownOpened && combobox.listId ? combobox.listId : undefined
-                }
-                {...getStyles('countryButton', { focusable: true })}
-              >
-                {countryButtonContent}
-                {withChevron && <Combobox.Chevron size={size} />}
-              </UnstyledButton>
+              withCountrySelect ? (
+                <UnstyledButton
+                  type="button"
+                  disabled={disabled || readOnly}
+                  onClick={() => combobox.toggleDropdown()}
+                  aria-label={countryButtonLabel}
+                  aria-haspopup="listbox"
+                  aria-expanded={combobox.dropdownOpened}
+                  aria-controls={
+                    combobox.dropdownOpened && combobox.listId ? combobox.listId : undefined
+                  }
+                  {...getStyles('countryButton', { focusable: true })}
+                >
+                  {countryButtonContent}
+                  {withChevron && <Combobox.Chevron size={size} />}
+                </UnstyledButton>
+              ) : undefined
             }
-            leftSectionPointerEvents="all"
-            leftSectionWidth={leftSectionWidth[size]}
+            leftSectionPointerEvents={withCountrySelect ? 'all' : undefined}
+            leftSectionWidth={withCountrySelect ? leftSectionWidth[size] : undefined}
             size={size}
             classNames={resolvedClassNames}
             styles={resolvedStyles}
@@ -816,7 +824,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
         </Combobox.EventsTarget>
       </Combobox.DropdownTarget>
 
-      <Combobox.Dropdown hidden={readOnly || disabled}>
+      <Combobox.Dropdown hidden={readOnly || disabled || !withCountrySelect}>
         {searchable && (
           <Combobox.Search
             value={search}
