@@ -103,6 +103,7 @@ export const LightboxThumbnails = factory<LightboxThumbnailsFactory>((props) => 
       expanded={ctx.thumbnailsVisible}
       transitionDuration={ctx.transitionDuration}
       keepMounted={false}
+      data-lightbox-thumbnails
       {...ctx.getStyles('thumbnails', { className, style, classNames, styles })}
       {...others}
     >

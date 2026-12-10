@@ -18,7 +18,7 @@ import { RollingNumber } from '../RollingNumber';
 import { Skeleton } from '../Skeleton';
 import { StatProvider } from './Stat.context';
 import type { StatCountdown } from './StatCountdown';
-import { StatDiff, StatDiffLabels, StatDiffStylesNames } from './StatDiff';
+import { StatDiff, StatDiffDirection, StatDiffLabels, StatDiffStylesNames } from './StatDiff';
 import { StatIcon, StatIconStylesNames } from './StatIcon';
 import { StatLabel, StatLabelStylesNames } from './StatLabel';
 import { StatValue, StatValueStylesNames } from './StatValue';
@@ -70,8 +70,11 @@ export interface StatProps
   /** A function to fully customize the value rendering, overrides `decimalScale`, separators and animation */
   formatter?: (value: number | string) => React.ReactNode;
 
-  /** Trend delta. Positive renders an up indicator, negative a down indicator, both colored. With the default formatter a delta that rounds to `0%` is neutral */
+  /** Trend delta. Positive renders an up indicator, negative a down indicator. With the default formatter a delta that rounds to `0%` is neutral */
   diff?: number;
+
+  /** Direction colored as an improvement. Set to `'none'` to keep all changes dimmed. @default 'up' */
+  positiveDirection?: StatDiffDirection;
 
   /** A function to format the rendered delta. By default the delta is rounded to at most 1 decimal and rendered as a signed percentage, for example `+12.4%` */
   diffFormatter?: (diff: number) => React.ReactNode;
@@ -187,6 +190,7 @@ export const StatBase = factory<StatFactory>((_props) => {
     suffix,
     formatter,
     diff,
+    positiveDirection,
     diffFormatter,
     diffLabels,
     withDiffIcon,
@@ -292,7 +296,7 @@ export const StatBase = factory<StatFactory>((_props) => {
   );
 
   return (
-    <StatProvider value={{ getStyles, unstyled }}>
+    <StatProvider value={{ getStyles, unstyled, positiveDirection }}>
       <Box
         {...getStyles('root')}
         mod={[{ loading }, mod]}

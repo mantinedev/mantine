@@ -70,7 +70,7 @@ export interface __InputWrapperProps {
   success?: React.ReactNode;
 
   /** Adds required attribute to the input and a red asterisk on the right side of label @default false */
-  required?: boolean;
+  required?: boolean | undefined;
 
   /** If set, the required asterisk is displayed next to the label. Overrides `required` prop. Does not add required attribute to the input. @default false */
   withAsterisk?: boolean;

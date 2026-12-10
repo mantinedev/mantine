@@ -131,6 +131,7 @@ export interface MenuProps extends __PopoverProps, StylesApiProps<MenuFactory> {
 
 const defaultProps = {
   trapFocus: true,
+  returnFocus: true,
   closeOnItemClick: true,
   withInitialFocusPlaceholder: true,
   clickOutsideEvents: ['mousedown', 'touchstart', 'keydown'],
@@ -151,6 +152,7 @@ export const Menu = factory<MenuFactory>((_props) => {
     opened,
     defaultOpened,
     trapFocus,
+    returnFocus,
     onChange,
     closeOnItemClick,
     loop,
@@ -190,6 +192,8 @@ export const Menu = factory<MenuFactory>((_props) => {
     onChange,
   });
   const [openedViaClick, setOpenedViaClick] = useState(false);
+  const targetRef = useRef<HTMLElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const close = () => {
     setOpened(false);
@@ -264,7 +268,18 @@ export const Menu = factory<MenuFactory>((_props) => {
         closeOnItemClick,
         closeDropdown: trigger === 'click' ? close : closeDropdown,
         openDropdown: trigger === 'click' ? open : openDropdown,
-        closeDropdownImmediately: close,
+        targetRef,
+        dropdownRef,
+        closeDropdownImmediately: () => {
+          const dropdown = dropdownRef.current;
+          if (returnFocus && dropdown) {
+            const root = dropdown.getRootNode() as Document | ShadowRoot;
+            if (dropdown.contains(root.activeElement)) {
+              targetRef.current?.focus({ preventScroll: true });
+            }
+          }
+          close();
+        },
         loop,
         trigger,
         unstyled,
@@ -279,7 +294,7 @@ export const Menu = factory<MenuFactory>((_props) => {
       }}
     >
       <Popover
-        returnFocus
+        returnFocus={returnFocus}
         {...others}
         opened={_opened}
         onChange={toggleDropdown}
