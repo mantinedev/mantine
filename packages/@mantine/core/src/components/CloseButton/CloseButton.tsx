@@ -32,7 +32,7 @@ export interface __CloseButtonProps {
   radius?: MantineRadius;
 
   /** Sets `disabled` attribute, assigns disabled styles */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 
   /** `X` icon `width` and `height` @default 70% */
   iconSize?: number | string;
