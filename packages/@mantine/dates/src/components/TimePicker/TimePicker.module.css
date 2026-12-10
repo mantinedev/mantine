@@ -52,7 +52,7 @@
 
 .presetControl {
   text-align: center;
-  height: 2em;
+  height: calc(2em + rem(4px));
   padding-inline: 0.5em;
   border-radius: var(--mantine-radius-default);
   font-size: var(--control-font-size, var(--mantine-font-size-sm));
@@ -84,7 +84,7 @@
 .presetsGroupLabel {
   margin-bottom: 4px;
   color: var(--mantine-color-dimmed);
-  font-size: calc(var(--control-font-size, var(--mantine-font-size-sm)) - 2px);
+  font-size: var(--control-font-size, var(--mantine-font-size-xs));
   font-weight: var(--mantine-font-weight-medium);
   display: flex;
   align-items: center;

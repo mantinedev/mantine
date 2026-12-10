@@ -1,4 +1,5 @@
-import { Box, getFontSize, GetStylesApiOptions, MantineSize } from '@mantine/core';
+import { Box, GetStylesApiOptions, MantineSize } from '@mantine/core';
+import { getPresetFontSize } from '../../../utils/get-preset-font-size/get-preset-font-size';
 import { useDatesDropdownContext } from '../../PickerInputBase/DatesDropdown.context';
 import { PresetsList, PresetsListPreset } from './PresetsList';
 import classes from './Presets.module.css';
@@ -48,7 +49,7 @@ export function Presets({
   return (
     <Box
       {...rootStyles}
-      style={{ '--preset-font-size': getFontSize(size), ...rootStyles.style }}
+      style={{ '--preset-font-size': getPresetFontSize(size), ...rootStyles.style }}
       size={size}
       data-layout={dropdown.layout}
       {...rootProps}

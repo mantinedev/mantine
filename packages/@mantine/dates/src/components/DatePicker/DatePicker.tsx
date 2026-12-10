@@ -4,7 +4,6 @@ import {
   ElementProps,
   Factory,
   genericFactory,
-  getFontSize,
   StylesApiProps,
   useController,
   useProps,
@@ -12,6 +11,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { CalendarLevel, DatePickerType, PickerBaseProps, PickerPreset } from '../../types';
+import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import {
   Calendar,
   CalendarBaseProps,
@@ -89,7 +89,7 @@ export type DatePickerFactory = Factory<{
 
 const varsResolver = createVarsResolver<DatePickerFactory>((_, { size }) => ({
   datePickerRoot: {
-    '--preset-font-size': getFontSize(size),
+    '--preset-font-size': getPresetFontSize(size),
   },
 }));
 

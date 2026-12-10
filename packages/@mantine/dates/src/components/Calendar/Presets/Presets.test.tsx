@@ -48,7 +48,9 @@ describe('@mantine/dates/Presets', () => {
     const root = container.querySelector('.cls-datePickerRoot') as HTMLElement;
     expect(root).toHaveAttribute('data-test-id', 'datePickerRoot');
     expect(root).toHaveAttribute('data-root');
-    expect(root.style.getPropertyValue('--preset-font-size')).toBe('var(--mantine-font-size-md)');
+    expect(root.style.getPropertyValue('--preset-font-size')).toContain(
+      'var(--mantine-font-size-md)'
+    );
     expect(root.style.color).toBe('red');
     expect(container.querySelector('.cls-presetsList')).toBeInTheDocument();
     expect(container.querySelectorAll('[data-preset]')).toHaveLength(2);

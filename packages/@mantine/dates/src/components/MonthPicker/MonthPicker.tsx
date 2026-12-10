@@ -4,7 +4,6 @@ import {
   ElementProps,
   Factory,
   genericFactory,
-  getFontSize,
   StylesApiProps,
   useController,
   useProps,
@@ -18,6 +17,7 @@ import {
   PickerBaseProps,
   PickerPreset,
 } from '../../types';
+import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import {
   Calendar,
   CalendarBaseProps,
@@ -100,7 +100,7 @@ export type MonthPickerFactory = Factory<{
 
 const varsResolver = createVarsResolver<MonthPickerFactory>((_, { size }) => ({
   monthPickerRoot: {
-    '--preset-font-size': getFontSize(size),
+    '--preset-font-size': getPresetFontSize(size),
   },
 }));
 

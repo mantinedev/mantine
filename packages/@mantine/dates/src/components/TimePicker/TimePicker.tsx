@@ -24,6 +24,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useId, useMergedRef } from '@mantine/hooks';
+import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import { getDatesPopoverMiddlewares } from '../PickerInputBase/get-dates-popover-middlewares/get-dates-popover-middlewares';
 import { SpinInput } from '../SpinInput';
 import { AmPmInput } from './AmPmInput/AmPmInput';
@@ -244,9 +245,9 @@ const defaultProps = {
   minHoursDigits: 2,
 } satisfies Partial<TimePickerProps>;
 
-const varsResolver = createVarsResolver<TimePickerFactory>((_theme, { size }) => ({
+const varsResolver = createVarsResolver<TimePickerFactory>((_theme, { size, presets }) => ({
   dropdown: {
-    '--control-font-size': getFontSize(size),
+    '--control-font-size': presets ? getPresetFontSize(size) : getFontSize(size),
   },
 }));
 

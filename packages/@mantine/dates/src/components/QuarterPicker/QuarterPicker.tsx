@@ -4,7 +4,6 @@ import {
   ElementProps,
   Factory,
   genericFactory,
-  getFontSize,
   MantineSize,
   StylesApiProps,
   useController,
@@ -13,6 +12,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { DatePickerType, DateStringValue, PickerBaseProps, PickerPreset } from '../../types';
+import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import { DecadeLevelBaseSettings, QuarterLevelBaseSettings } from '../Calendar';
 import { Calendar } from '../Calendar/Calendar';
 import { CalendarOptionsProvider } from '../Calendar/Calendar.context';
@@ -167,7 +167,7 @@ export type QuarterPickerFactory = Factory<{
 
 const varsResolver = createVarsResolver<QuarterPickerFactory>((_, { size }) => ({
   quarterPickerRoot: {
-    '--preset-font-size': getFontSize(size),
+    '--preset-font-size': getPresetFontSize(size),
   },
 }));
 

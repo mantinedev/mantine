@@ -6,7 +6,6 @@ import {
   ElementProps,
   Factory,
   genericFactory,
-  getFontSize,
   StylesApiProps,
   useController,
   useProps,
@@ -20,6 +19,7 @@ import {
   PickerBaseProps,
   PickerPreset,
 } from '../../types';
+import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import {
   Calendar,
   CalendarBaseProps,
@@ -106,7 +106,7 @@ export type WeekPickerFactory = Factory<{
 
 const varsResolver = createVarsResolver<WeekPickerFactory>((_, { size }) => ({
   weekPickerRoot: {
-    '--preset-font-size': getFontSize(size),
+    '--preset-font-size': getPresetFontSize(size),
   },
 }));
 
