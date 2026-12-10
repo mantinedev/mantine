@@ -67,6 +67,12 @@ An out-of-range date is clamped to the nearest valid date when the input loses f
 
 <Demo data={MaskedDateInputDemos.minMax} />
 
+## Presets
+
+Use `presets` to show predefined dates beside the calendar. With `withTime`, include a time to set both the date and time. A `null` preset clears the input:
+
+<Demo data={MaskedDateInputDemos.presets} />
+
 ## Allow deselect
 
 Set the `allowDeselect` prop to allow clearing the value by clicking the selected date in the

@@ -8,6 +8,7 @@ export { dateSeparator } from './MaskedDateInput.demo.dateSeparator';
 export { timeSeparator } from './MaskedDateInput.demo.timeSeparator';
 export { fieldsOrder } from './MaskedDateInput.demo.fieldsOrder';
 export { minMax } from './MaskedDateInput.demo.minMax';
+export { presets } from './MaskedDateInput.demo.presets';
 export { allowDeselect } from './MaskedDateInput.demo.allowDeselect';
 export { withDropdown } from './MaskedDateInput.demo.withDropdown';
 export { dropdownPosition } from './MaskedDateInput.demo.dropdownPosition';

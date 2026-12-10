@@ -53,6 +53,11 @@ export const Demo_minMax = {
   render: renderDemo(demos.minMax),
 };
 
+export const Demo_presets = {
+  name: '⭐ Demo: presets',
+  render: renderDemo(demos.presets),
+};
+
 export const Demo_allowDeselect = {
   name: '⭐ Demo: allowDeselect',
   render: renderDemo(demos.allowDeselect),
