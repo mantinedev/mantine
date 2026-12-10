@@ -416,15 +416,15 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         orientation === 'vertical'
           ? getChangeValue({
               value: rect.bottom - changePosition,
-              max,
-              min,
+              max: domainMax,
+              min: domainMin,
               step,
               containerWidth: rect.height,
             })
           : getChangeValue({
               value: changePosition - rect.left,
-              max,
-              min,
+              max: domainMax,
+              min: domainMin,
               step,
               containerWidth: rect.width,
             });
