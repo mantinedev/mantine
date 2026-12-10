@@ -27,6 +27,28 @@ describe('@mantine/core/ChipGroup', () => {
     expect(single.querySelector('input')).toHaveAttribute('type', 'radio');
   });
 
+  it('gives radio chips a shared name and leaves checkbox chips without one', () => {
+    const { container: single } = render(<ChipGroup {...defaultProps} />);
+    const names = Array.from(single.querySelectorAll('input')).map((input) =>
+      input.getAttribute('name')
+    );
+    expect(names).toHaveLength(3);
+    expect(names[0]).toBeTruthy();
+    expect(new Set(names).size).toBe(1);
+
+    const { container: multiple } = render(<ChipGroup multiple {...defaultProps} value={[]} />);
+    expect(multiple.querySelector('input')).not.toHaveAttribute('name');
+  });
+
+  it('supports name prop', () => {
+    const { container } = render(<ChipGroup {...defaultProps} name="test-name" />);
+    expect(
+      Array.from(container.querySelectorAll('input')).every(
+        (input) => input.getAttribute('name') === 'test-name'
+      )
+    ).toBe(true);
+  });
+
   it('supports uncontrolled state when multiple prop is false', async () => {
     render(<ChipGroup {...defaultProps} />);
     expect(

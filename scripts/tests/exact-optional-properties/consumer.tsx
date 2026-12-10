@@ -1,4 +1,4 @@
-import { Button, CloseButton, Input } from '@mantine/core';
+import { Button, Chip, ChipGroupContext, CloseButton, Input } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { Dropzone } from '@mantine/dropzone';
 import { Spotlight } from '@mantine/spotlight';
@@ -18,4 +18,12 @@ export const examples = (
       Drop files here
     </Dropzone.FullScreen>
   </>
+);
+
+export const chipGroupCustomProvider = (
+  <ChipGroupContext
+    value={{ multiple: false, isChipSelected: (value) => value === 'a', onChange: () => {} }}
+  >
+    <Chip value="a">A</Chip>
+  </ChipGroupContext>
 );
