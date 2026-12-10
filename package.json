@@ -62,6 +62,8 @@
     "jest": "jest",
     "jest:update": "jest --updateSnapshot",
     "typecheck": "tsc --noEmit && cd apps/mantine.dev && npm run typecheck && cd ../help.mantine.dev && npm run typecheck",
+    "typecheck:exact-optional": "tsc -p scripts/tests/exact-optional-properties",
+    "audit:exact-optional": "tsx scripts/tests/exact-optional-properties/audit.ts",
     "lint": "npm run oxlint && npm run stylelint",
     "oxlint": "npx oxlint -c oxlint.config.mjs packages apps/mantine.dev/src apps/help.mantine.dev/src scripts",
     "stylelint": "stylelint \"**/*.css\" --cache",
