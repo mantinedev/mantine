@@ -587,39 +587,14 @@ function applyConstraints(
     return redistribute({ sizes: [...sizes], panels, handleIndex, delta });
   }
 
-  if (redistribute === 'nearest' || redistribute === 'equal') {
-    const strategy = redistribute === 'nearest' ? redistributeNearest : redistributeEqual;
-    const result = strategy(sizes, panels, handleIndex, delta);
-
-    const beforeIdx = handleIndex;
-    const afterIdx = handleIndex + 1;
-    const beforePanel = panels[beforeIdx];
-    const afterPanel = panels[afterIdx];
-
-    if (
-      beforePanel.collapsible &&
-      result[beforeIdx] < getCollapseThreshold(beforePanel) &&
-      result[beforeIdx] < sizes[beforeIdx]
-    ) {
-      const freed = result[beforeIdx];
-      result[afterIdx] += freed;
-      result[beforeIdx] = 0;
-    } else if (
-      afterPanel.collapsible &&
-      result[afterIdx] < getCollapseThreshold(afterPanel) &&
-      result[afterIdx] < sizes[afterIdx]
-    ) {
-      const freed = result[afterIdx];
-      result[beforeIdx] += freed;
-      result[afterIdx] = 0;
-    }
-
-    return result;
-  }
-
   const collapsed = checkCollapse(sizes, panels, handleIndex, delta);
   if (collapsed) {
     return collapsed;
+  }
+
+  if (redistribute === 'nearest' || redistribute === 'equal') {
+    const strategy = redistribute === 'nearest' ? redistributeNearest : redistributeEqual;
+    return strategy(sizes, panels, handleIndex, delta);
   }
 
   return applyAdjacentOnly(sizes, panels, handleIndex, delta);
