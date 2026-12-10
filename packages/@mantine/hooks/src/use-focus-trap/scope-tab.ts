@@ -2,6 +2,14 @@ import { findTabbableDescendants } from './tabbable';
 
 const NATIVE_TAB_STOPS_INPUT_TYPES = ['date', 'time', 'datetime-local', 'month', 'week'];
 const NATIVE_TAB_STOPS_NODES = ['audio', 'video', 'iframe', 'object', 'embed'];
+const SELECTABLE_INPUT_TYPES = ['text', 'search', 'url', 'tel', 'password', 'email', 'number'];
+
+function isSelectableTextInput(element: HTMLElement): element is HTMLInputElement {
+  return (
+    element.tagName === 'INPUT' &&
+    SELECTABLE_INPUT_TYPES.includes((element as HTMLInputElement).type)
+  );
+}
 
 function isRadio(element: Element | null): element is HTMLInputElement {
   return !!element && element.tagName === 'INPUT' && (element as HTMLInputElement).type === 'radio';
@@ -92,6 +100,9 @@ function focusFirstAvailable(candidates: HTMLElement[], root: DocumentOrShadowRo
     candidate.focus();
 
     if (root.activeElement === candidate) {
+      if (isSelectableTextInput(candidate) && candidate.selectionStart === candidate.selectionEnd) {
+        candidate.select();
+      }
       return;
     }
   }
