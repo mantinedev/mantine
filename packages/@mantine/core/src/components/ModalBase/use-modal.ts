@@ -31,8 +31,12 @@ export function useModal({
 
   const transitionDuration =
     typeof transitionProps?.duration === 'number' ? transitionProps?.duration : 200;
+  const exitDuration =
+    typeof transitionProps?.exitDuration === 'number'
+      ? transitionProps.exitDuration
+      : transitionDuration;
 
-  const shouldLockScroll = useLockScroll({ opened, transitionDuration });
+  const shouldLockScroll = useLockScroll({ opened, transitionDuration: exitDuration });
 
   useWindowEvent(
     'keydown',
