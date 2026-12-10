@@ -78,12 +78,20 @@ function VirtualRowComponent({
   return (
     <>
       <div
-        role="row"
-        aria-rowindex={ariaRowIndex}
-        data-auto-height={autoHeight}
-        {...getRowProps(ctx, row, rowIndex, tabStop)}
-        onKeyDown={(event) => handleRowKeyDown(event, ctx)}
-        {...ctx.getStyles('virtualRow', { style: rowStyle })}
+        {...getRowProps(
+          ctx,
+          row,
+          rowIndex,
+          'virtualRow',
+          {
+            role: 'row',
+            'aria-rowindex': ariaRowIndex,
+            'data-auto-height': autoHeight,
+            onKeyDown: (event) => handleRowKeyDown(event, ctx),
+            style: rowStyle,
+          },
+          tabStop
+        )}
       >
         {columns.renderColumns((cellIndex) => (
           <VirtualCell

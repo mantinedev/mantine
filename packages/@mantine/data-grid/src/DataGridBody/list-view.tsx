@@ -14,21 +14,6 @@ import {
 } from './row-interactions';
 import { getRowSectionsCount } from './row-sections';
 
-function isExpandedPanelEvent(event: React.SyntheticEvent) {
-  return event.target instanceof Element && !!event.target.closest('[data-list-expanded]');
-}
-
-function ignoreExpandedPanelEvents(handler: ((event: React.MouseEvent) => void) | undefined) {
-  return (
-    handler &&
-    ((event: React.MouseEvent) => {
-      if (!isExpandedPanelEvent(event)) {
-        handler(event);
-      }
-    })
-  );
-}
-
 export function ListView() {
   const ctx = useDataGridContext();
   const sections = ctx.rowSections;
@@ -54,21 +39,17 @@ export function ListView() {
     const isGroupRow = ctx.withGrouping && row.getIsGrouped();
     const pinned = ctx.withRowPinning ? row.getIsPinned() : false;
     const expanded = !isGroupRow && hasExpandedPanel(ctx, row);
-    const rowProps = isGroupRow ? getGroupRowProps(ctx, row, index) : getRowProps(ctx, row, index);
+    const itemProps = {
+      role: 'listitem',
+      tabIndex: index === 0 ? 0 : -1,
+      'aria-expanded': undefined,
+      'data-pinned': pinned || undefined,
+    };
+    const rowProps = isGroupRow
+      ? { ...getGroupRowProps(ctx, row, index), ...itemProps, ...ctx.getStyles('listItem') }
+      : getRowProps(ctx, row, index, 'listItem', itemProps);
     return (
-      <div
-        key={row.id}
-        {...rowProps}
-        role="listitem"
-        tabIndex={index === 0 ? 0 : -1}
-        aria-expanded={undefined}
-        data-pinned={pinned || undefined}
-        onClick={ignoreExpandedPanelEvents(rowProps.onClick)}
-        onDoubleClick={ignoreExpandedPanelEvents(
-          'onDoubleClick' in rowProps ? rowProps.onDoubleClick : undefined
-        )}
-        {...ctx.getStyles('listItem')}
-      >
+      <div key={row.id} {...rowProps}>
         {isGroupRow ? (
           <UnstyledButton
             tabIndex={-1}

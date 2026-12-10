@@ -178,17 +178,18 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
 
   return (
     <tr
-      {...getRowProps(ctx, row, rowIndex)}
-      onKeyDown={(event) => handleRowKeyDown(event, ctx)}
-      onKeyDownCapture={canMove ? handleReorderKey : undefined}
-      aria-keyshortcuts={canMove ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
-      data-pinned={rowPinned || undefined}
-      data-drop-edge={(ctx.withRowReorder && dropEdge) || undefined}
-      onDragEnter={ctx.withRowReorder ? handleDragEnter : undefined}
-      onDragOver={ctx.withRowReorder ? handleDragOver : undefined}
-      onDragLeave={ctx.withRowReorder ? handleDragLeave : undefined}
-      onDrop={ctx.withRowReorder ? handleDrop : undefined}
-      {...ctx.getStyles('tr', { style: heightStyle })}
+      {...getRowProps(ctx, row, rowIndex, 'tr', {
+        onKeyDown: (event) => handleRowKeyDown(event, ctx),
+        onKeyDownCapture: canMove ? handleReorderKey : undefined,
+        'aria-keyshortcuts': canMove ? 'Alt+ArrowUp Alt+ArrowDown' : undefined,
+        'data-pinned': rowPinned || undefined,
+        'data-drop-edge': (ctx.withRowReorder && dropEdge) || undefined,
+        onDragEnter: ctx.withRowReorder ? handleDragEnter : undefined,
+        onDragOver: ctx.withRowReorder ? handleDragOver : undefined,
+        onDragLeave: ctx.withRowReorder ? handleDragLeave : undefined,
+        onDrop: ctx.withRowReorder ? handleDrop : undefined,
+        style: heightStyle,
+      })}
     >
       {cells}
     </tr>

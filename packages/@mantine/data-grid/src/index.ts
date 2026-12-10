@@ -12,6 +12,7 @@ export type {
   DataGridColumnMeta,
   DataGridTable,
   DataGridRow,
+  DataGridRowProps,
   DataGridCell,
   DataGridColumn,
   DataGridFilterFn,

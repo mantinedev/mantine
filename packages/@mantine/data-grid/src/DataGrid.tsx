@@ -26,7 +26,12 @@ import {
 import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from './column-cell-props';
 import { DataGridProvider } from './DataGrid.context';
-import { DataGridColumnDef, DataGridEmptyStatePayload } from './DataGrid.types';
+import {
+  DataGridColumnDef,
+  DataGridEmptyStatePayload,
+  DataGridRow,
+  DataGridRowProps,
+} from './DataGrid.types';
 import { DataGridBody } from './DataGridBody/DataGridBody';
 import { DataGridVirtualBody } from './DataGridBody/DataGridVirtualBody';
 import { ListView } from './DataGridBody/list-view';
@@ -240,6 +245,9 @@ export interface DataGridProps<TData extends RowData = any>
 
   /** Add hover highlight on rows, @default false @category appearance */
   highlightOnHover?: boolean;
+
+  /** Returns attributes and event handlers for each rendered data row @category behavior */
+  getRowProps?: (row: DataGridRow<TData>) => DataGridRowProps | undefined;
 
   /** Callback when a row is clicked @category behavior */
   onRowClick?: (row: Row<DataGridFeatures, TData>, event: React.MouseEvent) => void;
@@ -473,6 +481,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     loading,
     striped,
     highlightOnHover,
+    getRowProps,
     onRowClick,
     onRowDoubleClick,
     onCellClick,
@@ -575,6 +584,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     withTreeLines,
     getRowHeight,
     tableLayout,
+    getRowProps,
     selectOnRowClick,
     expandOnRowClick,
     !!onRowClick,
@@ -822,6 +832,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
         labels,
         renderExpandedRow,
         emptyState,
+        getRowProps,
         onRowClick,
         onRowDoubleClick,
         onCellClick,

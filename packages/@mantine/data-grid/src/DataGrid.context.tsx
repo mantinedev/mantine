@@ -1,7 +1,7 @@
 import React, { createContext, use, useState } from 'react';
 import { Cell, Column, Row, Table as ReactTable } from '@tanstack/react-table';
 import { GetStylesApi } from '@mantine/core';
-import type { DataGridFactory } from './DataGrid';
+import type { DataGridFactory, DataGridProps } from './DataGrid';
 import type { DataGridEmptyStatePayload } from './DataGrid.types';
 import type { RowSections } from './DataGridBody/row-sections';
 import type { DataGridHeaderInteractions } from './DataGridHeader/use-header-interactions';
@@ -14,6 +14,7 @@ export interface DataGridContextValue {
   store: DataGridStore;
   table: ReactTable<DataGridFeatures, any>;
   getRowHeight?: (row: Row<DataGridFeatures, any>) => number | 'auto';
+  getRowProps?: DataGridProps['getRowProps'];
   estimateRowHeight?: number;
   withSorting: boolean;
   sortedIcon: React.ReactNode | undefined;

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { HTMLAttributes, ReactNode } from 'react';
 import {
   Cell,
   Column,
@@ -11,6 +11,7 @@ import {
   SortFn,
   Table as ReactTable,
 } from '@tanstack/react-table';
+import type { DataAttributes } from '@mantine/core';
 import type { DataGridFeatures } from './table-features';
 import type { DataGridUtilityColumn } from './utility-columns/utility-columns';
 
@@ -81,6 +82,13 @@ export type DataGridTable<TData extends RowData> = ReactTable<DataGridFeatures, 
 
 /** Row bound to the feature set DataGrid registers */
 export type DataGridRow<TData extends RowData> = Row<DataGridFeatures, TData>;
+
+/** Attributes and event handlers that can be added to a data row in any layout */
+export type DataGridRowProps = Omit<
+  HTMLAttributes<HTMLElement>,
+  'children' | 'dangerouslySetInnerHTML' | 'role' | 'tabIndex'
+> &
+  DataAttributes;
 
 /** Cell bound to the feature set DataGrid registers */
 export type DataGridCell<TData extends RowData, TValue = unknown> = Cell<

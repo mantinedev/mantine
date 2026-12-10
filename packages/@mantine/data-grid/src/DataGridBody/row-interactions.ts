@@ -3,6 +3,7 @@ import { Row } from '@tanstack/react-table';
 import type { DataGridContextValue } from '../DataGrid.context';
 import { GRID_ELEMENT_SELECTOR } from '../hooks/grid-dom';
 import type { DataGridFeatures } from '../table-features';
+import { mergeRowProps, RowElementProps } from './merge-row-props';
 import { handleRowSelectionClick, toggleRowSelection } from './row-selection';
 
 type GridRow = Row<DataGridFeatures, any>;
@@ -62,31 +63,45 @@ export function getRowProps(
   ctx: DataGridContextValue,
   row: GridRow,
   rowIndex: number,
+  selector: 'tr' | 'virtualRow' | 'listItem',
+  elementProps: RowElementProps,
   tabStop = rowIndex === 0
 ) {
   const isEditing = ctx.withEditing && row.getIsEditing();
   const isSaving = isEditing && row.getIsSaving();
+  const expanded = hasExpandedPanel(ctx, row);
+  const custom = ctx.getRowProps?.(row);
 
-  return {
-    tabIndex: getRowTabIndex(ctx, tabStop),
-    'data-row-index': rowIndex,
-    'data-row-id': row.id,
-    'data-selected': row.getIsSelected() || undefined,
-    'data-striped': isRowStriped(ctx, row) || undefined,
-    'data-expanded': hasExpandedPanel(ctx, row) || undefined,
-    'data-tree-row': ctx.withTreeData || undefined,
-    'data-depth': ctx.withTreeData ? row.depth : undefined,
-    'data-leaf': (ctx.withTreeData && !row.getCanExpand()) || undefined,
-    'data-editing': isEditing || undefined,
-    'data-saving': isSaving || undefined,
-    'aria-busy': isSaving || undefined,
-    onClick: hasRowClickBehavior(ctx)
-      ? (event: React.MouseEvent) => handleRowClick(ctx, row, event)
-      : undefined,
-    onDoubleClick: ctx.onRowDoubleClick
-      ? (event: React.MouseEvent) => ctx.onRowDoubleClick!(row, event)
-      : undefined,
-  };
+  return mergeRowProps(
+    {
+      role: elementProps.role,
+      tabIndex: getRowTabIndex(ctx, tabStop),
+      'data-row-index': rowIndex,
+      'data-row-id': row.id,
+      'data-selected': row.getIsSelected() || undefined,
+      'data-striped': isRowStriped(ctx, row) || undefined,
+      'data-expanded': expanded || undefined,
+      'data-tree-row': ctx.withTreeData || undefined,
+      'data-depth': ctx.withTreeData ? row.depth : undefined,
+      'data-leaf': (ctx.withTreeData && !row.getCanExpand()) || undefined,
+      'data-editing': isEditing || undefined,
+      'data-saving': isSaving || undefined,
+      'aria-busy': isSaving || undefined,
+      onClick: hasRowClickBehavior(ctx)
+        ? (event: React.MouseEvent) => handleRowClick(ctx, row, event)
+        : undefined,
+      onDoubleClick: ctx.onRowDoubleClick
+        ? (event: React.MouseEvent) => ctx.onRowDoubleClick!(row, event)
+        : undefined,
+      ...elementProps,
+      ...ctx.getStyles(selector, {
+        className: custom?.className,
+        style: custom?.style ? { ...custom.style, ...elementProps.style } : elementProps.style,
+      }),
+    },
+    custom,
+    selector === 'listItem' && expanded
+  );
 }
 
 export function getGroupRowProps(
