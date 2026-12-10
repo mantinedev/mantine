@@ -296,6 +296,106 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByText('February 2023')).toBeInTheDocument();
   });
 
+  it('selects and clears date presets from the keyboard', async () => {
+    const onChange = jest.fn();
+    const onBlur = jest.fn();
+    const { container } = render(
+      <>
+        <MaskedDateInput
+          {...defaultProps}
+          name="start"
+          onChange={onChange}
+          onBlur={onBlur}
+          presets={[
+            { label: 'New year', value: '2027-01-01' },
+            { label: 'Clear date', value: null },
+          ]}
+        />
+        <button type="button">Next field</button>
+      </>
+    );
+
+    await userEvent.click(screen.getByLabelText('test-month'));
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'New year' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(container.querySelector('input[name="start"]')).toHaveValue('2027-01-01');
+    expect(onChange).toHaveBeenLastCalledWith('2027-01-01');
+    expect(screen.getByLabelText('test-month')).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'New year' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText('test-month'));
+    expect(screen.getByText('January 2027')).toBeInTheDocument();
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(container.querySelector('input[name="start"]')).toHaveValue('');
+    expect(screen.getByLabelText('test-year')).toHaveValue('');
+    expect(onBlur).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Next field' })).toHaveFocus();
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles blur when an outside click dismisses a focused preset immediately', async () => {
+    const onFocus = jest.fn();
+    const onBlur = jest.fn();
+    render(
+      <>
+        <MaskedDateInput
+          {...defaultProps}
+          presets={[{ label: 'New year', value: '2027-01-01' }]}
+          popoverProps={{ hideDetached: false, transitionProps: { duration: 0 } }}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+        <button type="button">Outside</button>
+      </>,
+      undefined,
+      { env: 'default' }
+    );
+
+    await userEvent.click(screen.getByLabelText('test-day'));
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'New year' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByLabelText('test-day'));
+    expect(onFocus).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['12h', '24h'] as const)(
+    'replaces the full controlled date and time in %s format',
+    async (format) => {
+      function Controlled() {
+        const [value, setValue] = useState<string | null>('2024-01-15 09:00:00');
+        return (
+          <>
+            <MaskedDateInput
+              {...defaultProps}
+              withTime
+              withSeconds
+              format={format}
+              value={value}
+              onChange={setValue}
+              presets={[{ label: 'Appointment', value: '2027-02-03 14:15:45' }]}
+            />
+            <output>{value}</output>
+          </>
+        );
+      }
+
+      render(<Controlled />);
+      await userEvent.click(screen.getByLabelText('test-hours'));
+      await userEvent.click(screen.getByRole('button', { name: 'Appointment' }));
+      expect(screen.getByRole('status')).toHaveTextContent('2027-02-03 14:15:45');
+      expect(screen.getByLabelText('test-hours')).toHaveValue(format === '12h' ? '02' : '14');
+      expect(screen.getByLabelText('test-seconds')).toHaveValue('45');
+      const period = screen.queryByLabelText<HTMLSelectElement>('test-am-pm');
+      expect(period?.value).toBe(format === '12h' ? 'PM' : undefined);
+    }
+  );
+
   it('disables all fields when disabled is set', () => {
     render(<MaskedDateInput {...defaultProps} disabled />);
 

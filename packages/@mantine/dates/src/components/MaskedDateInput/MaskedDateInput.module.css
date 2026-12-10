@@ -4,6 +4,10 @@
   flex-shrink: 0;
 }
 
+.dropdown:where([data-with-presets]) {
+  padding-inline-start: rem(4px);
+}
+
 .dropdownContent {
   --dates-dropdown-inset: rem(4px);
 

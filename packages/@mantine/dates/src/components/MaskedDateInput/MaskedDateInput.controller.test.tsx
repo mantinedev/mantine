@@ -152,6 +152,29 @@ describe('@mantine/dates/MaskedDateInput/controller', () => {
     expect(onChange).toHaveBeenLastCalledWith('2024-04-01 10:20:00');
   });
 
+  it('offers only selectable preset dates using the controller limits', async () => {
+    render(
+      <ControllerTest
+        options={{ minDate: '2024-03-01', maxDate: '2024-03-31', withTime: true }}
+        minDate="2030-01-01"
+        excludeDate={(date) => date === '2024-03-10'}
+        presets={[
+          { label: 'Too early', value: '2024-02-29' },
+          { label: 'Excluded', value: '2024-03-10' },
+          { label: 'Last evening', value: '2024-03-31 22:30:00' },
+          { label: 'Too late', value: '2024-04-01' },
+        ]}
+      />
+    );
+
+    await userEvent.click(day());
+    expect(screen.queryByText('Too early')).not.toBeInTheDocument();
+    expect(screen.queryByText('Excluded')).not.toBeInTheDocument();
+    expect(screen.queryByText('Too late')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Last evening' }));
+    expect(currentController.getValue()).toBe('2024-03-31 22:30:00');
+  });
+
   it('does not move focus when field actions are called from outside', () => {
     render(
       <>

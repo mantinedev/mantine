@@ -35,6 +35,8 @@ import {
   pickCalendarProps,
   YearLevelSettings,
 } from '../Calendar';
+import { getPresetsClasses, Presets } from '../Calendar/Presets/Presets';
+import type { DatePickerPreset } from '../DatePicker';
 import { useDatesContext } from '../DatesProvider';
 import { isSameMonth } from '../Month';
 import {
@@ -57,7 +59,7 @@ import {
 import timeFieldsClasses from '../TimePicker/TimeFields.module.css';
 import moduleClasses from './MaskedDateInput.module.css';
 
-const classes = { ...timeFieldsClasses, ...moduleClasses };
+const classes = { ...timeFieldsClasses, ...moduleClasses, ...getPresetsClasses('presetsRoot') };
 const DROPDOWN_CONTEXT: DatesDropdownContextValue = {
   preventFocus: true,
   stopPropagation: false,
@@ -72,6 +74,9 @@ export type MaskedDateInputStylesNames =
   | 'dateSeparator'
   | 'timeSeparator'
   | 'dropdown'
+  | 'presetsRoot'
+  | 'presetsList'
+  | 'presetButton'
   | CalendarStylesNames
   | __InputStylesNames;
 
@@ -126,6 +131,9 @@ export interface MaskedDateInputProps
 
   /** Determines whether the calendar dropdown is displayed when input is focused @default true @category behavior */
   withDropdown?: boolean;
+
+  /** Predefined values to pick from in the calendar dropdown @category appearance */
+  presets?: DatePickerPreset<'default'>[];
 
   /** Props passed down to Popover component */
   popoverProps?: PopoverProps;
@@ -307,6 +315,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     minutesStep,
     secondsStep,
     withDropdown,
+    presets,
     popoverProps,
     clearable,
     clearSectionMode,
@@ -420,9 +429,13 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   const dayInputId = useId();
   const labelId = `${dayInputId}-label`;
   const hasFocusRef = useRef(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const fieldsGroupRef = useRef<HTMLDivElement>(null);
+  const focusedFieldRef = useRef<HTMLElement | null>(null);
   const [dropdownOpened, setDropdownOpened] = useState(false);
 
   const handleFocus = (event: React.FocusEvent<any>) => {
+    focusedFieldRef.current = event.currentTarget;
     if (!hasFocusRef.current) {
       hasFocusRef.current = true;
       onFocus?.(event);
@@ -430,8 +443,12 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   };
 
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) {
+    if (
+      !fieldsGroupRef.current?.contains(event.relatedTarget) &&
+      !dropdownRef.current?.contains(event.relatedTarget)
+    ) {
       hasFocusRef.current = false;
+      setDropdownOpened(false);
       if (!readOnly && !disabled) {
         controller.clampToRange();
       }
@@ -443,7 +460,38 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     if (event.key === 'Escape' && dropdownOpened && popoverProps?.closeOnEscape !== false) {
       setDropdownOpened(false);
     }
+
+    if (event.key === 'Tab' && !event.shiftKey && dropdownOpened && presets?.length) {
+      const preset = dropdownRef.current?.querySelector<HTMLButtonElement>(
+        '[data-preset][tabindex="0"]'
+      );
+      if (preset) {
+        event.preventDefault();
+        preset.focus();
+      }
+    }
   };
+
+  const closeDropdown = () => {
+    if (dropdownRef.current?.contains(document.activeElement)) {
+      focusedFieldRef.current?.focus();
+    }
+    setDropdownOpened(false);
+  };
+
+  const availablePresets = presets?.filter(({ value }) => {
+    if (value === null) {
+      return true;
+    }
+
+    const date = value.split(' ')[0];
+    return (
+      (!controller.minDate || date >= controller.minDate) &&
+      (!controller.maxDate || date <= controller.maxDate) &&
+      !calendarProps.excludeDate?.(date) &&
+      !getDayProps?.(date)?.disabled
+    );
+  });
 
   const fieldsSequence: MaskedDateInputField[] = [...fieldsOrder!];
   if (controller.withTime) {
@@ -520,7 +568,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
       } else {
         controller.setValue(day);
       }
-      setDropdownOpened(false);
+      closeDropdown();
     },
   });
 
@@ -639,7 +687,11 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
       unstyled={unstyled}
       {...popoverProps}
       onChange={(opened) => {
-        setDropdownOpened(opened);
+        if (opened) {
+          setDropdownOpened(true);
+        } else {
+          closeDropdown();
+        }
         popoverProps?.onChange?.(opened);
       }}
       middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
@@ -663,7 +715,9 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
             onFocusCapture?.(event);
           }}
           onBlurCapture={(event) => {
-            setDropdownOpened(false);
+            if (!dropdownRef.current?.contains(event.relatedTarget)) {
+              setDropdownOpened(false);
+            }
             onBlurCapture?.(event);
           }}
           rightSection={rightSection}
@@ -702,6 +756,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
               }}
             >
               <div
+                ref={fieldsGroupRef}
                 {...getStyles('fieldsGroup')}
                 role="group"
                 aria-labelledby={label ? labelProps?.id || labelId : undefined}
@@ -843,33 +898,64 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           />
         </InputBase>
       </Popover.Target>
-      <Popover.Dropdown {...getStyles('dropdown')} onMouseDown={(event) => event.preventDefault()}>
+      <Popover.Dropdown
+        {...getStyles('dropdown')}
+        ref={dropdownRef}
+        data-with-presets={!!availablePresets?.length || undefined}
+        onMouseDown={(event) => event.preventDefault()}
+        onBlur={handleBlur}
+        onKeyDownCapture={(event) => {
+          if (event.key === 'Escape' && popoverProps?.closeOnEscape !== false) {
+            closeDropdown();
+          } else if (event.key === 'Tab') {
+            if (event.shiftKey) {
+              event.preventDefault();
+              focusedFieldRef.current?.focus();
+            } else {
+              closeDropdown();
+            }
+          }
+        }}
+      >
         <div className={unstyled ? undefined : classes.dropdownContent}>
           <DatesDropdownProvider value={DROPDOWN_CONTEXT}>
-            <Calendar
-              __staticSelector="MaskedDateInput"
-              {...calendarProps}
-              classNames={classNames as any}
-              styles={styles as any}
-              unstyled={unstyled}
-              minDate={controller.minDate}
-              maxDate={controller.maxDate}
-              locale={calendarProps.locale || ctx.getLocale(locale)}
-              getDayProps={_getDayProps}
+            <Presets
+              presets={availablePresets?.length ? availablePresets : undefined}
+              onPresetSelect={(preset: DateStringValue | null) => {
+                controller.setValue(preset);
+                closeDropdown();
+              }}
+              getStyles={getStyles}
+              rootSelector="presetsRoot"
               size={size as MantineSize}
-              date={calendarDate || undefined}
-              onDateChange={setCalendarDate}
-              getMonthControlProps={(date) => ({
-                selected: currentDateValue !== null ? isSameMonth(date, currentDateValue) : false,
-                ...getMonthControlProps?.(date),
-              })}
-              getYearControlProps={(date) => ({
-                selected:
-                  currentDateValue !== null ? dayjs(date).isSame(currentDateValue, 'year') : false,
-                ...getYearControlProps?.(date),
-              })}
-              attributes={attributes}
-            />
+            >
+              <Calendar
+                __staticSelector="MaskedDateInput"
+                {...calendarProps}
+                classNames={classNames as any}
+                styles={styles as any}
+                unstyled={unstyled}
+                minDate={controller.minDate}
+                maxDate={controller.maxDate}
+                locale={calendarProps.locale || ctx.getLocale(locale)}
+                getDayProps={_getDayProps}
+                size={size as MantineSize}
+                date={calendarDate || undefined}
+                onDateChange={setCalendarDate}
+                getMonthControlProps={(date) => ({
+                  selected: currentDateValue !== null ? isSameMonth(date, currentDateValue) : false,
+                  ...getMonthControlProps?.(date),
+                })}
+                getYearControlProps={(date) => ({
+                  selected:
+                    currentDateValue !== null
+                      ? dayjs(date).isSame(currentDateValue, 'year')
+                      : false,
+                  ...getYearControlProps?.(date),
+                })}
+                attributes={attributes}
+              />
+            </Presets>
           </DatesDropdownProvider>
         </div>
       </Popover.Dropdown>
