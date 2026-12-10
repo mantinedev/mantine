@@ -101,6 +101,9 @@ for each time field when using arrow keys:
 ## Paste events
 
 Paste a date in the displayed format, `YYYY-MM-DD`, or `YYYY-MM-DD HH:mm:ss`.
+Any date separator works if it is the same throughout (`05.01.2026`, `05 01 2026`), and dates
+without separators (`05012026`) are read in the displayed field order. An ISO date with a time
+zone, for example `2026-01-05T10:00:00Z`, sets only the date when `withTime` is not set.
 Use `pasteSplit` to accept another format:
 
 <Demo data={MaskedDateInputDemos.pasteSplit} />
