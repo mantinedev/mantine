@@ -33,10 +33,19 @@ export function useFetch<T>(
 
     const requestController = new AbortController();
     controller.current = requestController;
+    const requestOptions = optionsRef.current;
+    const callerSignal = requestOptions.signal;
+    const abortFromCaller = () => requestController.abort(callerSignal?.reason);
+
+    if (callerSignal?.aborted) {
+      abortFromCaller();
+    } else {
+      callerSignal?.addEventListener('abort', abortFromCaller);
+    }
 
     setLoading(true);
 
-    return fetch(url, { ...optionsRef.current, signal: requestController.signal })
+    return fetch(url, { ...requestOptions, signal: requestController.signal })
       .then((res) => {
         if (!res.ok) {
           throw new Error(`Request failed with status ${res.status}`);
@@ -61,7 +70,8 @@ export function useFetch<T>(
         }
 
         return err;
-      });
+      })
+      .finally(() => callerSignal?.removeEventListener('abort', abortFromCaller));
   }, [url, optionsRef]);
 
   const abort = useCallback(() => {
