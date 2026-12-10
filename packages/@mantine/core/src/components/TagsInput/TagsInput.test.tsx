@@ -191,6 +191,17 @@ describe('@mantine/core/TagsInput', () => {
     expect(screen.queryByText('React')).not.toBeInTheDocument();
   });
 
+  it('trims the value accepted on blur', async () => {
+    const onChange = jest.fn();
+    render(<TagsInput acceptValueOnBlur onChange={onChange} />);
+    const input = screen.getByRole('combobox');
+
+    await userEvent.type(input, '  Angular  ');
+    await userEvent.tab();
+
+    expect(onChange).toHaveBeenCalledWith(['Angular']);
+  });
+
   it('allows duplicate tags when allowDuplicates is true', async () => {
     render(<TagsInput allowDuplicates />);
     const input = screen.getByRole('combobox');
