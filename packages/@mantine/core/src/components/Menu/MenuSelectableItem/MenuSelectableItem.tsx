@@ -9,6 +9,11 @@ import {
   useMantineTheme,
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
+import {
+  createMenuItemClickHandler,
+  isMenuItemVisible,
+  MENU_ITEM_FOCUS_SELECTOR,
+} from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 
@@ -56,10 +61,7 @@ export function MenuSelectableItem({
   const closeKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const itemRef = useRef<HTMLButtonElement>(null);
 
-  const handleClick = createEventHandler<any>(others.onClick, () => {
-    if (dataDisabled) {
-      return;
-    }
+  const handleClick = createMenuItemClickHandler(dataDisabled, others.onClick, () => {
     onSelect();
     if (closeMenuOnClick) {
       ctx.closeDropdownImmediately();
@@ -111,7 +113,8 @@ export function MenuSelectableItem({
       onClick={handleClick}
       onMouseMove={handleMouseMove}
       onKeyDown={createScopedKeydownHandler({
-        siblingSelector: '[data-menu-item]:not([data-disabled])',
+        siblingSelector: MENU_ITEM_FOCUS_SELECTOR,
+        siblingFilter: isMenuItemVisible,
         parentSelector: '[data-menu-dropdown]',
         activateOnFocus: false,
         loop: ctx.loop,
