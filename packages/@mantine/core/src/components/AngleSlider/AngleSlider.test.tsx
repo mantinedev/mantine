@@ -1,10 +1,15 @@
 import { fireEvent } from '@testing-library/react';
-import { render, screen, tests } from '@mantine-tests/core';
+import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { AngleSlider, AngleSliderProps, AngleSliderStylesNames } from './AngleSlider';
 
 const defaultProps: AngleSliderProps = {
   withLabel: true,
   marks: [{ value: 0, label: 'test-mark' }],
+};
+
+const restrictedProps: AngleSliderProps = {
+  marks: [{ value: 0 }, { value: 90 }, { value: 180 }],
+  restrictToMarks: true,
 };
 
 function mockRect(element: HTMLElement) {
@@ -67,4 +72,119 @@ describe('@mantine/core/AngleSlider', () => {
     render(<AngleSlider {...defaultProps} disabled />);
     expect(screen.getByRole('slider')).toHaveAttribute('aria-disabled', 'true');
   });
+
+  it('does not call onChange and onChangeEnd when focus is moved with Tab', async () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    render(<AngleSlider defaultValue={50} onChange={onChange} onChangeEnd={onChangeEnd} />);
+
+    await userEvent.tab();
+    expect(screen.getByRole('slider')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('slider')).not.toHaveFocus();
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onChangeEnd).not.toHaveBeenCalled();
+  });
+
+  it('does not change value when focus is moved with Tab and restrictToMarks is set', async () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    render(
+      <AngleSlider
+        {...restrictedProps}
+        defaultValue={50}
+        onChange={onChange}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+
+    await userEvent.tab();
+    await userEvent.tab();
+
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onChangeEnd).not.toHaveBeenCalled();
+  });
+
+  it.each(['{Shift}', 'a'])('does not call onChange and onChangeEnd on %s key', async (key) => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    render(<AngleSlider defaultValue={50} onChange={onChange} onChangeEnd={onChangeEnd} />);
+
+    await userEvent.tab();
+    await userEvent.keyboard(key);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onChangeEnd).not.toHaveBeenCalled();
+  });
+
+  it.each(['Home', 'End'])('prevents default behavior of %s key', (key) => {
+    render(<AngleSlider defaultValue={50} />);
+    expect(fireEvent.keyDown(screen.getByRole('slider'), { key })).toBe(false);
+  });
+
+  it.each([
+    { key: 'ArrowRight', defaultValue: 50, expected: 60 },
+    { key: 'ArrowUp', defaultValue: 50, expected: 60 },
+    { key: 'ArrowLeft', defaultValue: 50, expected: 40 },
+    { key: 'ArrowDown', defaultValue: 50, expected: 40 },
+    { key: 'ArrowRight', defaultValue: 359, expected: 0 },
+    { key: 'ArrowLeft', defaultValue: 0, expected: 350 },
+    { key: 'Home', defaultValue: 50, expected: 0 },
+    { key: 'End', defaultValue: 50, expected: 359 },
+  ])(
+    'changes value from $defaultValue to $expected on $key key',
+    async ({ key, defaultValue, expected }) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      render(
+        <AngleSlider
+          step={10}
+          defaultValue={defaultValue}
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+
+      await userEvent.tab();
+      await userEvent.keyboard(`{${key}}`);
+
+      expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', `${expected}`);
+      expect(onChange.mock.calls).toEqual([[expected]]);
+      expect(onChangeEnd.mock.calls).toEqual([[expected]]);
+    }
+  );
+
+  it.each([
+    { key: 'ArrowRight', defaultValue: 90, expected: 180 },
+    { key: 'ArrowUp', defaultValue: 90, expected: 180 },
+    { key: 'ArrowLeft', defaultValue: 90, expected: 0 },
+    { key: 'ArrowDown', defaultValue: 90, expected: 0 },
+    { key: 'ArrowRight', defaultValue: 180, expected: 0 },
+    { key: 'ArrowLeft', defaultValue: 0, expected: 180 },
+    { key: 'Home', defaultValue: 90, expected: 0 },
+    { key: 'End', defaultValue: 90, expected: 180 },
+  ])(
+    'changes value from $defaultValue to $expected on $key key when restrictToMarks is set',
+    async ({ key, defaultValue, expected }) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      render(
+        <AngleSlider
+          {...restrictedProps}
+          defaultValue={defaultValue}
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+
+      await userEvent.tab();
+      await userEvent.keyboard(`{${key}}`);
+
+      expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', `${expected}`);
+      expect(onChange.mock.calls).toEqual([[expected]]);
+      expect(onChangeEnd.mock.calls).toEqual([[expected]]);
+    }
+  );
 });
