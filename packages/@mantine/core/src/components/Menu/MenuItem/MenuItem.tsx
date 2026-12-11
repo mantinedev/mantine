@@ -14,6 +14,11 @@ import {
   useProps,
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
+import {
+  createMenuItemClickHandler,
+  isMenuItemVisible,
+  MENU_ITEM_FOCUS_SELECTOR,
+} from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
@@ -76,10 +81,7 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
   const itemRef = useRef<HTMLButtonElement>(null);
   const _others: any = others;
 
-  const handleClick = createEventHandler(_others.onClick, () => {
-    if (dataDisabled) {
-      return;
-    }
+  const handleClick = createMenuItemClickHandler(dataDisabled, _others.onClick, () => {
     if (typeof closeMenuOnClick === 'boolean') {
       closeMenuOnClick && ctx.closeDropdownImmediately();
     } else {
@@ -129,7 +131,8 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
       onClick={handleClick}
       onMouseMove={handleMouseMove}
       onKeyDown={createScopedKeydownHandler({
-        siblingSelector: '[data-menu-item]:not([data-disabled])',
+        siblingSelector: MENU_ITEM_FOCUS_SELECTOR,
+        siblingFilter: isMenuItemVisible,
         parentSelector: '[data-menu-dropdown]',
         activateOnFocus: false,
         loop: ctx.loop,

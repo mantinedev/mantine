@@ -54,6 +54,9 @@ interface GetElementsSiblingsInput {
   /** Selector used to find element siblings, for example '[data-tab]' */
   siblingSelector: string;
 
+  /** Optionally limits which matching siblings can receive focus */
+  siblingFilter?: (element: HTMLElement) => boolean;
+
   /** Determines whether next/previous indices should loop */
   loop?: boolean;
 
@@ -73,6 +76,7 @@ interface GetElementsSiblingsInput {
 export function createScopedKeydownHandler({
   parentSelector,
   siblingSelector,
+  siblingFilter,
   onKeyDown,
   loop = true,
   activateOnFocus = false,
@@ -86,7 +90,10 @@ export function createScopedKeydownHandler({
       findElementAncestor(event.currentTarget, parentSelector)?.querySelectorAll<HTMLButtonElement>(
         siblingSelector
       ) || []
-    ).filter((node) => onSameLevel(event.currentTarget, node, parentSelector));
+    ).filter(
+      (node) =>
+        onSameLevel(event.currentTarget, node, parentSelector) && (siblingFilter?.(node) ?? true)
+    );
 
     const current = elements.findIndex((el) => event.currentTarget === el);
     const _nextIndex = getNextIndex(current, elements, loop);

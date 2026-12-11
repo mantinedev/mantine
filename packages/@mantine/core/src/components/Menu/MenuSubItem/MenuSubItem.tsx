@@ -15,6 +15,11 @@ import {
 } from '../../../core';
 import { AccordionChevron } from '../../Accordion';
 import { UnstyledButton } from '../../UnstyledButton';
+import {
+  createMenuItemClickHandler,
+  isMenuItemVisible,
+  MENU_ITEM_FOCUS_SELECTOR,
+} from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
@@ -82,7 +87,7 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
   const parsedThemeColor = color ? parseThemeColor({ color, theme }) : null;
 
   const handleKeydown = createEventHandler<any>(_others.onKeyDown, (event) => {
-    if (event.key === openKey) {
+    if (event.key === openKey && !dataDisabled) {
       subCtx?.open();
       subCtx?.focusFirstItem();
     }
@@ -93,8 +98,8 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
     }
   });
 
-  const handleClick = createEventHandler(_others.onClick, () => {
-    if (!dataDisabled && closeMenuOnClick) {
+  const handleClick = createMenuItemClickHandler(dataDisabled, _others.onClick, () => {
+    if (closeMenuOnClick) {
       ctx.closeDropdownImmediately();
     }
   });
@@ -140,7 +145,8 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
       onClick={handleClick}
       onMouseMove={handleMouseMove}
       onKeyDown={createScopedKeydownHandler({
-        siblingSelector: '[data-menu-item]:not([data-disabled])',
+        siblingSelector: MENU_ITEM_FOCUS_SELECTOR,
+        siblingFilter: isMenuItemVisible,
         parentSelector: '[data-menu-dropdown]',
         activateOnFocus: false,
         loop: ctx.loop,

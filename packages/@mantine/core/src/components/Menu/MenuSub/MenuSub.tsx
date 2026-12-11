@@ -15,6 +15,7 @@ import {
 } from '../../../utils/Floating';
 import { __PopoverProps, Popover } from '../../Popover';
 import { TransitionOverride } from '../../Transition';
+import { getFirstFocusableMenuItem } from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { MenuSubDropdown } from '../MenuSubDropdown/MenuSubDropdown';
 import { MenuSubItem } from '../MenuSubItem/MenuSubItem';
@@ -144,10 +145,7 @@ export function MenuSub(_props: MenuSubProps) {
 
   const focusFirstItem = () =>
     window.setTimeout(() => {
-      document
-        .getElementById(`${id}-dropdown`)
-        ?.querySelectorAll<HTMLButtonElement>('[data-menu-item]:not([data-disabled])')[0]
-        ?.focus();
+      getFirstFocusableMenuItem(document.getElementById(`${id}-dropdown`))?.focus();
     }, 16);
 
   const focusParentItem = () =>

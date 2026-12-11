@@ -211,6 +211,96 @@ describe('@mantine/core/Menu', () => {
     expect(Menu.displayName).toEqual('@mantine/core/Menu');
   });
 
+  it('includes data-disabled items in arrow key navigation and skips disabled buttons', async () => {
+    const onUnavailableClick = jest.fn();
+    render(
+      <Menu transitionProps={{ duration: 0 }} withinPortal={false}>
+        <Menu.Target>
+          <button type="button">Open menu</button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item data-disabled onClick={onUnavailableClick}>
+            Unavailable item
+          </Menu.Item>
+          <Menu.Item data-disabled style={{ display: 'none' }}>
+            Hidden item
+          </Menu.Item>
+          <Menu.Item disabled>Disabled button</Menu.Item>
+          <Menu.Item>Available item</Menu.Item>
+          <Menu.CheckboxItem data-disabled onClick={onUnavailableClick}>
+            Show grid
+          </Menu.CheckboxItem>
+          <Menu.Sub>
+            <Menu.Sub.Target>
+              <Menu.Sub.Item>Settings</Menu.Sub.Item>
+            </Menu.Sub.Target>
+            <Menu.Sub.Dropdown>
+              <div hidden>
+                <Menu.Item data-disabled>Hidden setting</Menu.Item>
+              </div>
+              <Menu.Item disabled>Disabled setting</Menu.Item>
+              <Menu.Item component="a" href="#setting" data-disabled onClick={onUnavailableClick}>
+                Unavailable setting
+              </Menu.Item>
+            </Menu.Sub.Dropdown>
+          </Menu.Sub>
+          <Menu.Sub>
+            <Menu.Sub.Target>
+              <Menu.Sub.Item data-disabled onClick={onUnavailableClick}>
+                More options
+              </Menu.Sub.Item>
+            </Menu.Sub.Target>
+            <Menu.Sub.Dropdown>
+              <Menu.Item>Nested item</Menu.Item>
+            </Menu.Sub.Dropdown>
+          </Menu.Sub>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    await waitFor(() =>
+      expect(screen.getByRole('menu')).toContainElement(document.activeElement as HTMLElement)
+    );
+    const unavailable = screen.getByRole('menuitem', { name: 'Unavailable item' });
+    const available = screen.getByRole('menuitem', { name: 'Available item' });
+    const submenu = screen.getByRole('menuitem', { name: 'More options' });
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(unavailable).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(available).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(unavailable).toHaveFocus();
+    await userEvent.keyboard('{Enter} ');
+    expect(onUnavailableClick).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Show grid' })).toHaveFocus();
+    await userEvent.keyboard('{Enter} ');
+    expect(onUnavailableClick).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Home}');
+    expect(unavailable).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowUp}');
+    expect(submenu).toHaveFocus();
+    await userEvent.keyboard('{Enter} {ArrowRight}');
+    expect(onUnavailableClick).not.toHaveBeenCalled();
+    expect(submenu).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(unavailable).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    const setting = await screen.findByRole('menuitem', { name: 'Unavailable setting' });
+    await waitFor(() => expect(setting).toHaveFocus());
+    const activation = createEvent.click(setting, { detail: 0 });
+    fireEvent(setting, activation);
+    expect(activation.defaultPrevented).toBe(true);
+    expect(onUnavailableClick).not.toHaveBeenCalled();
+  });
+
   describe('Menu.Search', () => {
     const items = ['Apple', 'Banana', 'Cherry', 'Date'];
 
