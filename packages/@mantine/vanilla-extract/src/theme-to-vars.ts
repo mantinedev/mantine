@@ -9,6 +9,7 @@ import {
 import {
   Colors,
   FontSizes,
+  FontWeights,
   Heading,
   Headings,
   LineHeights,
@@ -33,7 +34,7 @@ export function themeToVars(theme: MantineThemeOverride): MantineVars {
   const mergedTheme = mergeMantineTheme(DEFAULT_THEME, theme);
 
   const fontSizes = getSizesVariables<FontSizes>(mergedTheme, 'fontSizes', 'font-size');
-
+  const fontWeights = getSizesVariables<FontWeights>(mergedTheme, 'fontWeights', 'font-weight');
   const lineHeights = getSizesVariables<LineHeights>(mergedTheme, 'lineHeights', 'line-height');
 
   const shadows = getSizesVariables<Shadows>(mergedTheme, 'shadows', 'shadow');
@@ -100,7 +101,9 @@ export function themeToVars(theme: MantineThemeOverride): MantineVars {
       white: 'var(--mantine-color-white)',
       black: 'var(--mantine-color-black)',
       text: 'var(--mantine-color-text)',
+      bright: 'var(--mantine-color-bright)',
       body: 'var(--mantine-color-body)',
+      hover: 'var(--mantine-color-hover)',
       error: 'var(--mantine-color-error)',
       placeholder: 'var(--mantine-color-placeholder)',
       anchor: 'var(--mantine-color-anchor)',
@@ -125,6 +128,7 @@ export function themeToVars(theme: MantineThemeOverride): MantineVars {
     radiusDefault: 'var(--mantine-radius-default)',
     breakpoints: mergedTheme.breakpoints,
     fontSizes,
+    fontWeights,
     lineHeights,
     shadows,
     radius,
