@@ -111,7 +111,7 @@ export function MenuSelectableItem({
       onClick={handleClick}
       onMouseMove={handleMouseMove}
       onKeyDown={createScopedKeydownHandler({
-        siblingSelector: '[data-menu-item]:not([data-disabled])',
+        siblingSelector: '[data-menu-item]:not(:disabled)',
         parentSelector: '[data-menu-dropdown]',
         activateOnFocus: false,
         loop: ctx.loop,
