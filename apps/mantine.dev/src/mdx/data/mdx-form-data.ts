@@ -12,6 +12,7 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
   useForm: {
     title: 'use-form',
     package: '@mantine/form',
+    addedIn: '1.0.0',
     slug: '/form/use-form',
     description: 'use-form hook options and returned form object',
     source: '@mantine/form/src',
@@ -166,6 +167,7 @@ export const MDX_FORM_DATA: Record<string, Frontmatter> = {
   useField: {
     title: 'use-field',
     package: '@mantine/form',
+    addedIn: '7.9.0',
     slug: '/form/use-field',
     description: 'use-field hook – manage single field state',
     docs: 'form/use-field.mdx',

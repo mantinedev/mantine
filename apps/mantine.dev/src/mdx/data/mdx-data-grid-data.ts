@@ -1,6 +1,7 @@
 import { Frontmatter } from '@/types';
 
 const dataGridApi = {
+  addedIn: '10.0.0',
   props: ['DataGrid'],
   styles: ['DataGrid'],
   source: '@mantine/data-grid/src/DataGrid.tsx',

@@ -35,6 +35,9 @@ export interface Frontmatter {
   /** Package name to which component/hook belongs */
   package?: string;
 
+  /** First Mantine version that included the component or hook */
+  addedIn?: string;
+
   /** Component props, used to display data in props tab */
   props?: string[];
 

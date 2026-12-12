@@ -12,6 +12,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Box: {
     title: 'Box',
     package: '@mantine/core',
+    addedIn: '3.1.0',
     slug: '/core/box',
     description: 'Base component for all Mantine components',
     source: '@mantine/core/src/core/Box/Box.tsx',
@@ -22,6 +23,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Button: {
     title: 'Button',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/button',
     description: 'Button component to render button or link',
     componentPrefix: 'Button',
@@ -34,6 +36,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Loader: {
     title: 'Loader',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/loader',
     description: 'Indicate loading state',
     props: ['Loader'],
@@ -45,6 +48,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Container: {
     title: 'Container',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/container',
     description: 'Center content with padding and max-width',
     props: ['Container'],
@@ -56,6 +60,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Anchor: {
     title: 'Anchor',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/anchor',
     description: 'Display link with theme styles',
     props: ['Anchor'],
@@ -67,6 +72,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Input: {
     title: 'Input',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/input',
     description: 'Base component to create custom inputs',
     componentPrefix: 'Input',
@@ -80,6 +86,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ActionIcon: {
     title: 'ActionIcon',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/action-icon',
     description: 'Icon button',
     componentPrefix: 'ActionIcon',
@@ -93,6 +100,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ActionBar: {
     title: 'ActionBar',
     package: '@mantine/core',
+    addedIn: '9.6.0',
     slug: '/core/action-bar',
     description: 'A fixed-position bottom bar for bulk selection actions',
     props: ['ActionBar'],
@@ -103,6 +111,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   CloseButton: {
     title: 'CloseButton',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/close-button',
     description: 'Button with close icon',
     props: ['CloseButton'],
@@ -115,6 +124,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   CopyButton: {
     title: 'CopyButton',
     package: '@mantine/core',
+    addedIn: '5.0.0',
     slug: '/core/copy-button',
     description: 'Copies given text to clipboard',
     props: ['CopyButton'],
@@ -125,6 +135,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   FileButton: {
     title: 'FileButton',
     package: '@mantine/core',
+    addedIn: '5.0.0',
     slug: '/core/file-button',
     description: 'Open file picker with a button click',
     props: ['FileButton'],
@@ -135,6 +146,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   UnstyledButton: {
     title: 'UnstyledButton',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/unstyled-button',
     description: 'Unstyled polymorphic button',
     polymorphic: true,
@@ -145,6 +157,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Tabs: {
     title: 'Tabs',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/tabs',
     props: ['Tabs', 'TabsList', 'TabsTab', 'TabsPanel'],
     styles: ['Tabs'],
@@ -156,6 +169,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   BackgroundImage: {
     title: 'BackgroundImage',
     package: '@mantine/core',
+    addedIn: '4.0.0',
     slug: '/core/background-image',
     description: 'Displays image as background',
     polymorphic: true,
@@ -168,6 +182,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Blockquote: {
     title: 'Blockquote',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/blockquote',
     props: ['Blockquote'],
     styles: ['Blockquote'],
@@ -179,6 +194,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Breadcrumbs: {
     title: 'Breadcrumbs',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/breadcrumbs',
     props: ['Breadcrumbs'],
     styles: ['Breadcrumbs'],
@@ -190,6 +206,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Burger: {
     title: 'Burger',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/burger',
     props: ['Burger'],
     styles: ['Burger'],
@@ -201,6 +218,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Center: {
     title: 'Center',
     package: '@mantine/core',
+    addedIn: '1.3.0',
     slug: '/core/center',
     props: ['Center'],
     styles: ['Center'],
@@ -213,6 +231,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Code: {
     title: 'Code',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/code',
     props: ['Code'],
     styles: ['Code'],
@@ -224,6 +243,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Collapse: {
     title: 'Collapse',
     package: '@mantine/core',
+    addedIn: '2.4.0',
     slug: '/core/collapse',
     props: ['Collapse'],
     description: 'Animate presence with slide down/up transition',
@@ -234,6 +254,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ColorPicker: {
     title: 'ColorPicker',
     package: '@mantine/core',
+    addedIn: '2.3.0',
     slug: '/core/color-picker',
     props: ['ColorPicker'],
     styles: ['ColorPicker'],
@@ -245,6 +266,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ColorSwatch: {
     title: 'ColorSwatch',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/color-swatch',
     props: ['ColorSwatch'],
     styles: ['ColorSwatch'],
@@ -257,6 +279,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   FocusTrap: {
     title: 'FocusTrap',
     package: '@mantine/core',
+    addedIn: '5.0.0',
     slug: '/core/focus-trap',
     props: ['FocusTrap'],
     description: 'Trap focus at child node',
@@ -267,6 +290,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Group: {
     title: 'Group',
     package: '@mantine/core',
+    addedIn: '1.1.0',
     slug: '/core/group',
     props: ['Group'],
     styles: ['Group'],
@@ -278,6 +302,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Highlight: {
     title: 'Highlight',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/highlight',
     props: ['Highlight'],
     styles: ['Highlight'],
@@ -290,6 +315,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Kbd: {
     title: 'Kbd',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/kbd',
     props: ['Kbd'],
     styles: ['Kbd'],
@@ -301,6 +327,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Mark: {
     title: 'Mark',
     package: '@mantine/core',
+    addedIn: '2.2.0',
     slug: '/core/mark',
     props: ['Mark'],
     styles: ['Mark'],
@@ -312,6 +339,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Marquee: {
     title: 'Marquee',
     package: '@mantine/core',
+    addedIn: '9.0.0',
     slug: '/core/marquee',
     props: ['Marquee'],
     styles: ['Marquee'],
@@ -323,6 +351,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   MaskInput: {
     title: 'MaskInput',
     package: '@mantine/core',
+    addedIn: '9.1.0',
     slug: '/core/mask-input',
     props: ['MaskInput'],
     styles: ['MaskInput'],
@@ -334,6 +363,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   NativeSelect: {
     title: 'NativeSelect',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/native-select',
     props: ['NativeSelect'],
     styles: ['NativeSelect'],
@@ -345,6 +375,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Notification: {
     title: 'Notification',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/notification',
     props: ['Notification'],
     styles: ['Notification'],
@@ -356,6 +387,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Paper: {
     title: 'Paper',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/paper',
     props: ['Paper'],
     styles: ['Paper'],
@@ -368,6 +400,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Popover: {
     title: 'Popover',
     package: '@mantine/core',
+    addedIn: '1.1.0',
     slug: '/core/popover',
     componentPrefix: 'Popover',
     props: ['Popover', 'PopoverTarget', 'PopoverContextMenu', 'PopoverScrollArea'],
@@ -380,6 +413,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Portal: {
     title: 'Portal',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/portal',
     props: ['Portal'],
     description: 'Renders component outside of parent element tree',
@@ -390,6 +424,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ScrollArea: {
     title: 'ScrollArea',
     package: '@mantine/core',
+    addedIn: '3.3.0',
     slug: '/core/scroll-area',
     props: ['ScrollArea'],
     styles: ['ScrollArea'],
@@ -401,6 +436,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Scroller: {
     title: 'Scroller',
     package: '@mantine/core',
+    addedIn: '9.0.0',
     slug: '/core/scroller',
     props: ['Scroller'],
     styles: ['Scroller'],
@@ -412,6 +448,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   SegmentedControl: {
     title: 'SegmentedControl',
     package: '@mantine/core',
+    addedIn: '1.1.0',
     slug: '/core/segmented-control',
     props: ['SegmentedControl'],
     styles: ['SegmentedControl'],
@@ -423,6 +460,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Slider: {
     title: 'Slider',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/slider',
     props: ['Slider'],
     styles: ['Slider'],
@@ -434,6 +472,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   RangeSlider: {
     title: 'RangeSlider',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/range-slider',
     props: ['RangeSlider'],
     styles: ['RangeSlider'],
@@ -445,6 +484,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Stack: {
     title: 'Stack',
     package: '@mantine/core',
+    addedIn: '4.1.0',
     slug: '/core/stack',
     props: ['Stack'],
     styles: ['Stack'],
@@ -456,6 +496,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Switch: {
     title: 'Switch',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/switch',
     props: ['Switch', 'SwitchGroup'],
     styles: ['Switch'],
@@ -467,6 +508,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Table: {
     title: 'Table',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/table',
     props: ['Table', 'TableScrollContainer'],
     styles: ['Table'],
@@ -478,6 +520,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Text: {
     title: 'Text',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/text',
     props: ['Text'],
     styles: ['Text'],
@@ -489,6 +532,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   TextInput: {
     title: 'TextInput',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/text-input',
     props: ['TextInput'],
     styles: ['TextInput'],
@@ -500,6 +544,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Title: {
     title: 'Title',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/title',
     props: ['Title'],
     styles: ['Title'],
@@ -511,6 +556,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Badge: {
     title: 'Badge',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/badge',
     props: ['Badge'],
     styles: ['Badge'],
@@ -523,6 +569,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Toggle: {
     title: 'Toggle',
     package: '@mantine/core',
+    addedIn: '9.7.0',
     slug: '/core/toggle',
     props: ['Toggle'],
     styles: ['Toggle'],
@@ -533,6 +580,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Toolbar: {
     title: 'Toolbar',
     package: '@mantine/core',
+    addedIn: '9.7.0',
     slug: '/core/toolbar',
     props: ['Toolbar', 'ToolbarToggle', 'ToolbarToggleGroup', 'ToolbarToggleItem'],
     styles: ['Toolbar'],
@@ -544,6 +592,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Tour: {
     title: 'Tour',
     package: '@mantine/core',
+    addedIn: '9.7.0',
     slug: '/core/tour',
     props: ['Tour', 'TourStep', 'TourRoot', 'TourTooltip', 'TourOverlay', 'TourBeacon'],
     styles: ['Tour'],
@@ -555,6 +604,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Tooltip: {
     title: 'Tooltip',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/tooltip',
     props: ['Tooltip'],
     styles: ['Tooltip'],
@@ -566,6 +616,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Transition: {
     title: 'Transition',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/transition',
     props: ['Transition'],
     description: 'Animate presence of component with pre-made animations',
@@ -576,6 +627,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Typography: {
     title: 'Typography',
     package: '@mantine/core',
+    addedIn: '8.2.0',
     slug: '/core/typography',
     description: 'Styles provider for html content',
     source: '@mantine/core/src/components/Typography/Typography.tsx',
@@ -585,6 +637,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   VisuallyHidden: {
     title: 'VisuallyHidden',
     package: '@mantine/core',
+    addedIn: '7.0.0',
     slug: '/core/visually-hidden',
     description: 'Hide element visually but keep it accessible for screen readers',
     source: '@mantine/core/src/components/VisuallyHidden/VisuallyHidden.tsx',
@@ -594,6 +647,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   DataList: {
     title: 'DataList',
     package: '@mantine/core',
+    addedIn: '9.4.0',
     slug: '/core/data-list',
     componentPrefix: 'DataList',
     props: ['DataList', 'DataListItem', 'DataListItemLabel', 'DataListItemValue'],
@@ -605,6 +659,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   EmptyState: {
     title: 'EmptyState',
     package: '@mantine/core',
+    addedIn: '9.4.0',
     slug: '/core/empty-state',
     componentPrefix: 'EmptyState',
     props: [
@@ -623,6 +678,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Divider: {
     title: 'Divider',
     package: '@mantine/core',
+    addedIn: '1.1.0',
     slug: '/core/divider',
     props: ['Divider'],
     styles: ['Divider'],
@@ -634,6 +690,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   DownloadTrigger: {
     title: 'DownloadTrigger',
     package: '@mantine/core',
+    addedIn: '9.9.0',
     slug: '/core/download-trigger',
     props: ['DownloadTrigger'],
     description: 'Trigger a client-side file download',
@@ -644,6 +701,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Editable: {
     title: 'Editable',
     package: '@mantine/core',
+    addedIn: '10.0.0',
     slug: '/core/editable',
     props: [
       'Editable',
@@ -666,6 +724,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   AspectRatio: {
     title: 'AspectRatio',
     package: '@mantine/core',
+    addedIn: '4.0.0',
     slug: '/core/aspect-ratio',
     props: ['AspectRatio'],
     styles: ['AspectRatio'],
@@ -677,6 +736,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Overlay: {
     title: 'Overlay',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/overlay',
     props: ['Overlay'],
     styles: ['Overlay'],
@@ -689,6 +749,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Avatar: {
     title: 'Avatar',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/avatar',
     componentPrefix: 'Avatar',
     props: ['Avatar', 'AvatarGroup'],
@@ -703,6 +764,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Alert: {
     title: 'Alert',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/alert',
     props: ['Alert'],
     styles: ['Alert'],
@@ -715,6 +777,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Affix: {
     title: 'Affix',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/affix',
     props: ['Affix'],
     styles: ['Affix'],
@@ -727,6 +790,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Fieldset: {
     title: 'Fieldset',
     package: '@mantine/core',
+    addedIn: '7.0.0',
     slug: '/core/fieldset',
     props: ['Fieldset'],
     styles: ['Fieldset'],
@@ -739,6 +803,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Checkbox: {
     title: 'Checkbox',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/checkbox',
     componentPrefix: 'Checkbox',
     props: ['Checkbox', 'CheckboxGroup', 'CheckboxIndicator', 'CheckboxCard'],
@@ -752,6 +817,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Combobox: {
     title: 'Combobox',
     package: '@mantine/core',
+    addedIn: '7.0.0',
     slug: '/core/combobox',
     componentPrefix: 'Combobox',
     props: [
@@ -774,6 +840,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Modal: {
     title: 'Modal',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/modal',
     props: ['Modal'],
     styles: ['Modal'],
@@ -786,6 +853,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Drawer: {
     title: 'Drawer',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/drawer',
     props: ['Drawer'],
     styles: ['Drawer'],
@@ -799,6 +867,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Accordion: {
     title: 'Accordion',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/accordion',
     props: ['Accordion', 'AccordionItem', 'AccordionControl', 'AccordionPanel'],
     styles: ['Accordion'],
@@ -812,6 +881,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Pill: {
     title: 'Pill',
     package: '@mantine/core',
+    addedIn: '7.0.0',
     slug: '/core/pill',
     props: ['Pill', 'PillGroup'],
     styles: ['Pill', 'PillGroup'],
@@ -824,6 +894,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   PillsInput: {
     title: 'PillsInput',
     package: '@mantine/core',
+    addedIn: '7.0.0',
     slug: '/core/pills-input',
     props: ['PillsInput', 'PillsInputField'],
     styles: ['PillsInput', 'PillsInputField'],
@@ -836,6 +907,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Autocomplete: {
     title: 'Autocomplete',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/autocomplete',
     props: ['Autocomplete'],
     styles: ['Autocomplete'],
@@ -848,6 +920,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   TagsInput: {
     title: 'TagsInput',
     package: '@mantine/core',
+    addedIn: '7.0.0',
     slug: '/core/tags-input',
     props: ['TagsInput'],
     styles: ['TagsInput'],
@@ -860,6 +933,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Select: {
     title: 'Select',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/select',
     props: ['Select'],
     styles: ['Select'],
@@ -872,6 +946,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   MultiSelect: {
     title: 'MultiSelect',
     package: '@mantine/core',
+    addedIn: '2.2.0',
     slug: '/core/multi-select',
     props: ['MultiSelect'],
     styles: ['MultiSelect'],
@@ -884,6 +959,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ComboboxPopover: {
     title: 'ComboboxPopover',
     package: '@mantine/core',
+    addedIn: '9.4.0',
     slug: '/core/combobox-popover',
     props: ['ComboboxPopover'],
     styles: ['ComboboxPopover'],
@@ -895,6 +971,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Pagination: {
     title: 'Pagination',
     package: '@mantine/core',
+    addedIn: '2.5.0',
     slug: '/core/pagination',
     componentPrefix: 'Pagination',
     props: [
@@ -918,6 +995,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   AppShell: {
     title: 'AppShell',
     package: '@mantine/core',
+    addedIn: '3.1.0',
     slug: '/core/app-shell',
     props: ['AppShell', 'AppShellNavbar', 'AppShellHeader', 'AppShellAside', 'AppShellFooter'],
     styles: ['AppShell'],
@@ -932,6 +1010,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Skeleton: {
     title: 'Skeleton',
     package: '@mantine/core',
+    addedIn: '3.1.0',
     slug: '/core/skeleton',
     props: ['Skeleton'],
     styles: ['Skeleton'],
@@ -944,6 +1023,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   SimpleGrid: {
     title: 'SimpleGrid',
     package: '@mantine/core',
+    addedIn: '2.4.0',
     slug: '/core/simple-grid',
     props: ['SimpleGrid'],
     styles: ['SimpleGrid'],
@@ -956,6 +1036,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Grid: {
     title: 'Grid',
     package: '@mantine/core',
+    addedIn: '1.1.0',
     slug: '/core/grid',
     props: ['Grid', 'GridCol'],
     styles: ['Grid'],
@@ -969,6 +1050,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   HoverCard: {
     title: 'HoverCard',
     package: '@mantine/core',
+    addedIn: '5.0.0',
     slug: '/core/hover-card',
     props: ['HoverCard', 'HoverCardTarget', 'HoverCardGroup'],
     styles: ['HoverCard'],
@@ -982,6 +1064,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Menu: {
     title: 'Menu',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/menu',
     props: [
       'Menu',
@@ -1010,6 +1093,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Menubar: {
     title: 'Menubar',
     package: '@mantine/core',
+    addedIn: '9.4.0',
     slug: '/core/menubar',
     props: ['Menubar', 'MenubarMenu', 'MenubarTarget', 'MenubarDropdown'],
     styles: ['Menubar'],
@@ -1023,6 +1107,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Mentions: {
     title: 'Mentions',
     package: '@mantine/core',
+    addedIn: '9.8.0',
     slug: '/core/mentions',
     props: ['Mentions', 'Mention'],
     styles: ['Mentions'],
@@ -1036,6 +1121,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Progress: {
     title: 'Progress',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/progress',
     props: ['Progress', 'ProgressRoot', 'ProgressSection'],
     styles: ['Progress'],
@@ -1049,6 +1135,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   RingProgress: {
     title: 'RingProgress',
     package: '@mantine/core',
+    addedIn: '1.3.0',
     slug: '/core/ring-progress',
     props: ['RingProgress'],
     styles: ['RingProgress'],
@@ -1061,6 +1148,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Chip: {
     title: 'Chip',
     package: '@mantine/core',
+    addedIn: '2.5.0',
     slug: '/core/chip',
     props: ['Chip', 'ChipGroup'],
     styles: ['Chip'],
@@ -1074,6 +1162,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   PinInput: {
     title: 'PinInput',
     package: '@mantine/core',
+    addedIn: '6.0.0',
     slug: '/core/pin-input',
     props: ['PinInput'],
     styles: ['PinInput'],
@@ -1086,6 +1175,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Rating: {
     title: 'Rating',
     package: '@mantine/core',
+    addedIn: '5.6.0',
     slug: '/core/rating',
     props: ['Rating'],
     styles: ['Rating'],
@@ -1098,6 +1188,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Space: {
     title: 'Space',
     package: '@mantine/core',
+    addedIn: '3.0.0',
     slug: '/core/space',
     description: 'Add horizontal or vertical spacing from theme',
     source: '@mantine/core/src/components/Space/Space.tsx',
@@ -1108,6 +1199,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Indicator: {
     title: 'Indicator',
     package: '@mantine/core',
+    addedIn: '4.2.0',
     slug: '/core/indicator',
     props: ['Indicator'],
     styles: ['Indicator'],
@@ -1120,6 +1212,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Textarea: {
     title: 'Textarea',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/textarea',
     props: ['Textarea'],
     styles: ['Textarea'],
@@ -1132,6 +1225,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   JsonInput: {
     title: 'JsonInput',
     package: '@mantine/core',
+    addedIn: '2.0.0',
     slug: '/core/json-input',
     props: ['JsonInput'],
     styles: ['JsonInput'],
@@ -1144,6 +1238,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Image: {
     title: 'Image',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/image',
     props: ['Image'],
     styles: ['Image'],
@@ -1157,6 +1252,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ImageCropper: {
     title: 'ImageCropper',
     package: '@mantine/core',
+    addedIn: '10.0.0',
     slug: '/core/image-cropper',
     componentPrefix: 'ImageCropper',
     props: ['ImageCropper'],
@@ -1170,6 +1266,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Card: {
     title: 'Card',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/card',
     props: ['Card', 'CardSection'],
     styles: ['Card'],
@@ -1183,6 +1280,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   PasswordInput: {
     title: 'PasswordInput',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/password-input',
     props: ['PasswordInput'],
     styles: ['PasswordInput'],
@@ -1195,6 +1293,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Persona: {
     title: 'Persona',
     package: '@mantine/core',
+    addedIn: '9.9.0',
     slug: '/core/persona',
     componentPrefix: 'Persona',
     props: ['Persona', 'PersonaAvatar', 'PersonaPresence', 'PersonaText'],
@@ -1208,6 +1307,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Stat: {
     title: 'Stat',
     package: '@mantine/core',
+    addedIn: '9.9.0',
     slug: '/core/stat',
     componentPrefix: 'Stat',
     props: ['Stat', 'StatLabel', 'StatValue', 'StatDiff', 'StatIcon', 'StatCountdown'],
@@ -1221,6 +1321,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   PhoneInput: {
     title: 'PhoneInput',
     package: '@mantine/core',
+    addedIn: '9.8.0',
     slug: '/core/phone-input',
     props: ['PhoneInput'],
     styles: ['PhoneInput'],
@@ -1232,6 +1333,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   FileInput: {
     title: 'FileInput',
     package: '@mantine/core',
+    addedIn: '5.0.0',
     slug: '/core/file-input',
     props: ['FileInput'],
     styles: ['FileInput'],
@@ -1244,6 +1346,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   FileSize: {
     title: 'FileSize',
     package: '@mantine/core',
+    addedIn: '10.0.0',
     slug: '/core/file-size',
     props: ['FileSize'],
     description: 'Format bytes into a human-readable file size',
@@ -1255,6 +1358,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Splitter: {
     title: 'Splitter',
     package: '@mantine/core',
+    addedIn: '9.3.0',
     slug: '/core/splitter',
     props: ['Splitter', 'SplitterPane'],
     styles: ['Splitter'],
@@ -1267,6 +1371,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Stepper: {
     title: 'Stepper',
     package: '@mantine/core',
+    addedIn: '3.2.0',
     slug: '/core/stepper',
     props: ['Stepper', 'StepperStep'],
     styles: ['Stepper'],
@@ -1280,6 +1385,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ColorInput: {
     title: 'ColorInput',
     package: '@mantine/core',
+    addedIn: '2.3.0',
     slug: '/core/color-input',
     props: ['ColorInput'],
     styles: ['ColorInput'],
@@ -1292,6 +1398,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ThemeIcon: {
     title: 'ThemeIcon',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/theme-icon',
     props: ['ThemeIcon'],
     styles: ['ThemeIcon'],
@@ -1304,6 +1411,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   NumberInput: {
     title: 'NumberInput',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/number-input',
     props: ['NumberInput'],
     styles: ['NumberInput'],
@@ -1315,6 +1423,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   LoadingOverlay: {
     title: 'LoadingOverlay',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/loading-overlay',
     props: ['LoadingOverlay'],
     styles: ['LoadingOverlay'],
@@ -1327,6 +1436,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Radio: {
     title: 'Radio',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/radio',
     componentPrefix: 'Radio',
     props: ['Radio', 'RadioGroup', 'RadioIndicator', 'RadioCard'],
@@ -1340,6 +1450,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Timeline: {
     title: 'Timeline',
     package: '@mantine/core',
+    addedIn: '2.5.0',
     slug: '/core/timeline',
     componentPrefix: 'Timeline',
     props: ['Timeline', 'TimelineItem'],
@@ -1353,6 +1464,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Tilt: {
     title: 'Tilt',
     package: '@mantine/core',
+    addedIn: '9.9.0',
     slug: '/core/tilt',
     componentPrefix: 'Tilt',
     props: ['Tilt', 'TiltLayer'],
@@ -1366,6 +1478,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Dialog: {
     title: 'Dialog',
     package: '@mantine/core',
+    addedIn: '2.5.0',
     slug: '/core/dialog',
     props: ['Dialog'],
     styles: ['Dialog'],
@@ -1378,6 +1491,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Flex: {
     title: 'Flex',
     package: '@mantine/core',
+    addedIn: '5.7.0',
     slug: '/core/flex',
     props: ['Flex'],
     styles: ['Flex'],
@@ -1391,6 +1505,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   List: {
     title: 'List',
     package: '@mantine/core',
+    addedIn: '2.5.0',
     slug: '/core/list',
     componentPrefix: 'List',
     props: ['List', 'ListItem'],
@@ -1404,6 +1519,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Spoiler: {
     title: 'Spoiler',
     package: '@mantine/core',
+    addedIn: '1.0.0',
     slug: '/core/spoiler',
     props: ['Spoiler'],
     styles: ['Spoiler'],
@@ -1416,6 +1532,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   NavLink: {
     title: 'NavLink',
     package: '@mantine/core',
+    addedIn: '5.0.0',
     slug: '/core/nav-link',
     props: ['NavLink'],
     styles: ['NavLink'],
@@ -1429,6 +1546,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   NumberFormatter: {
     title: 'NumberFormatter',
     package: '@mantine/core',
+    addedIn: '7.2.0',
     slug: '/core/number-formatter',
     props: ['NumberFormatter'],
     description: 'Format number with thousands/decimal separators and suffix/prefix',
@@ -1440,6 +1558,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   RollingNumber: {
     title: 'RollingNumber',
     package: '@mantine/core',
+    addedIn: '9.2.0',
     slug: '/core/rolling-number',
     props: ['RollingNumber'],
     styles: ['RollingNumber'],
@@ -1451,6 +1570,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   FloatingIndicator: {
     title: 'FloatingIndicator',
     package: '@mantine/core',
+    addedIn: '7.7.0',
     slug: '/core/floating-indicator',
     props: ['FloatingIndicator'],
     styles: ['FloatingIndicator'],
@@ -1463,6 +1583,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Tree: {
     title: 'Tree',
     package: '@mantine/core',
+    addedIn: '7.9.0',
     slug: '/core/tree',
     props: ['Tree'],
     styles: ['Tree'],
@@ -1476,6 +1597,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   TreeSelect: {
     title: 'TreeSelect',
     package: '@mantine/core',
+    addedIn: '9.2.0',
     slug: '/core/tree-select',
     props: ['TreeSelect'],
     styles: ['TreeSelect'],
@@ -1487,6 +1609,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Cascader: {
     title: 'Cascader',
     package: '@mantine/core',
+    addedIn: '9.5.0',
     slug: '/core/cascader',
     props: ['Cascader'],
     styles: ['Cascader'],
@@ -1499,6 +1622,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   SemiCircleProgress: {
     title: 'SemiCircleProgress',
     package: '@mantine/core',
+    addedIn: '7.12.0',
     slug: '/core/semi-circle-progress',
     props: ['SemiCircleProgress'],
     styles: ['SemiCircleProgress'],
@@ -1511,6 +1635,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   AngleSlider: {
     title: 'AngleSlider',
     package: '@mantine/core',
+    addedIn: '7.14.0',
     slug: '/core/angle-slider',
     props: ['AngleSlider'],
     styles: ['AngleSlider'],
@@ -1523,6 +1648,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   ColorWheel: {
     title: 'ColorWheel',
     package: '@mantine/core',
+    addedIn: '9.9.0',
     slug: '/core/color-wheel',
     props: ['ColorWheel'],
     styles: ['ColorWheel'],
@@ -1535,6 +1661,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   CompareSlider: {
     title: 'CompareSlider',
     package: '@mantine/core',
+    addedIn: '9.9.0',
     slug: '/core/compare-slider',
     props: ['CompareSlider'],
     styles: ['CompareSlider'],
@@ -1547,6 +1674,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   Timer: {
     title: 'Timer',
     package: '@mantine/core',
+    addedIn: '10.0.0',
     slug: '/core/timer',
     props: ['Timer', 'TimerSegment', 'TimerSeparator', 'TimerControl'],
     styles: ['Timer'],
@@ -1560,6 +1688,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   QRCode: {
     title: 'QRCode',
     package: '@mantine/core',
+    addedIn: '9.9.0',
     slug: '/core/qr-code',
     props: ['QRCode'],
     styles: ['QRCode'],
@@ -1572,6 +1701,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   FloatingWindow: {
     title: 'FloatingWindow',
     package: '@mantine/core',
+    addedIn: '9.0.0',
     slug: '/core/floating-window',
     props: ['FloatingWindow'],
     styles: ['FloatingWindow'],
@@ -1584,6 +1714,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   TableOfContents: {
     title: 'TableOfContents',
     package: '@mantine/core',
+    addedIn: '7.16.0',
     slug: '/core/table-of-contents',
     props: ['TableOfContents'],
     styles: ['TableOfContents'],
@@ -1597,6 +1728,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   OverflowList: {
     title: 'OverflowList',
     package: '@mantine/core',
+    addedIn: '9.0.0',
     slug: '/core/overflow-list',
     props: ['OverflowList'],
     styles: ['OverflowList'],
@@ -1610,6 +1742,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   HueSlider: {
     title: 'HueSlider',
     package: '@mantine/core',
+    addedIn: '2.3.0',
     slug: '/core/hue-slider',
     props: ['HueSlider'],
     styles: ['HueSlider'],
@@ -1622,6 +1755,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
   AlphaSlider: {
     title: 'AlphaSlider',
     package: '@mantine/core',
+    addedIn: '2.3.0',
     slug: '/core/alpha-slider',
     props: ['AlphaSlider'],
     styles: ['AlphaSlider'],

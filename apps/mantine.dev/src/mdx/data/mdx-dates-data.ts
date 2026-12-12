@@ -14,6 +14,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   Calendar: {
     title: 'Calendar',
     package: '@mantine/dates',
+    addedIn: '2.0.0',
     slug: '/dates/calendar',
     description: 'Base component for custom date pickers',
     props: ['Calendar'],
@@ -26,6 +27,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   DateInput: {
     title: 'DateInput',
     package: '@mantine/dates',
+    addedIn: '6.0.0',
     slug: '/dates/date-input',
     description: 'Free form date input',
     props: ['DateInput'],
@@ -38,6 +40,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   MaskedDateInput: {
     title: 'MaskedDateInput',
     package: '@mantine/dates',
+    addedIn: '9.8.0',
     slug: '/dates/masked-date-input',
     description: 'Masked date input with individual fields for day, month and year',
     props: ['MaskedDateInput'],
@@ -49,6 +52,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   DatePicker: {
     title: 'DatePicker',
     package: '@mantine/dates',
+    addedIn: '2.0.0',
     slug: '/dates/date-picker',
     description: 'Inline date, multiple dates and dates range picker',
     props: ['DatePicker'],
@@ -61,6 +65,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   DatePickerInput: {
     title: 'DatePickerInput',
     package: '@mantine/dates',
+    addedIn: '6.0.0',
     slug: '/dates/date-picker-input',
     description: 'Date, multiple dates and dates range picker input',
     props: ['DatePickerInput'],
@@ -73,6 +78,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   WeekPicker: {
     title: 'WeekPicker',
     package: '@mantine/dates',
+    addedIn: '9.8.0',
     slug: '/dates/week-picker',
     props: ['WeekPicker'],
     styles: ['WeekPicker'],
@@ -85,6 +91,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   WeekPickerInput: {
     title: 'WeekPickerInput',
     package: '@mantine/dates',
+    addedIn: '9.8.0',
     slug: '/dates/week-picker-input',
     props: ['WeekPickerInput'],
     styles: ['WeekPickerInput'],
@@ -97,6 +104,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   DateTimePicker: {
     title: 'DateTimePicker',
     package: '@mantine/dates',
+    addedIn: '6.0.0',
     slug: '/dates/date-time-picker',
     props: ['DateTimePicker'],
     styles: ['DateTimePicker'],
@@ -109,6 +117,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   InlineDateTimePicker: {
     title: 'InlineDateTimePicker',
     package: '@mantine/dates',
+    addedIn: '9.2.0',
     slug: '/dates/inline-date-time-picker',
     props: ['InlineDateTimePicker'],
     styles: ['InlineDateTimePicker'],
@@ -120,6 +129,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   MonthPicker: {
     title: 'MonthPicker',
     package: '@mantine/dates',
+    addedIn: '6.0.0',
     slug: '/dates/month-picker',
     props: ['MonthPicker'],
     styles: ['MonthPicker'],
@@ -132,6 +142,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   MonthPickerInput: {
     title: 'MonthPickerInput',
     package: '@mantine/dates',
+    addedIn: '6.0.0',
     slug: '/dates/month-picker-input',
     props: ['MonthPickerInput'],
     styles: ['MonthPickerInput'],
@@ -144,6 +155,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   QuarterPicker: {
     title: 'QuarterPicker',
     package: '@mantine/dates',
+    addedIn: '9.8.0',
     slug: '/dates/quarter-picker',
     props: ['QuarterPicker'],
     styles: ['QuarterPicker'],
@@ -156,6 +168,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   QuarterPickerInput: {
     title: 'QuarterPickerInput',
     package: '@mantine/dates',
+    addedIn: '9.8.0',
     slug: '/dates/quarter-picker-input',
     props: ['QuarterPickerInput'],
     styles: ['QuarterPickerInput'],
@@ -168,6 +181,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   TimeInput: {
     title: 'TimeInput',
     package: '@mantine/dates',
+    addedIn: '2.0.0',
     slug: '/dates/time-input',
     props: ['TimeInput'],
     styles: ['TimeInput'],
@@ -180,6 +194,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   YearPicker: {
     title: 'YearPicker',
     package: '@mantine/dates',
+    addedIn: '6.0.0',
     slug: '/dates/year-picker',
     props: ['YearPicker'],
     styles: ['YearPicker'],
@@ -192,6 +207,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   YearPickerInput: {
     title: 'YearPickerInput',
     package: '@mantine/dates',
+    addedIn: '6.0.0',
     slug: '/dates/year-picker-input',
     props: ['YearPickerInput'],
     styles: ['YearPickerInput'],
@@ -204,6 +220,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   TimePicker: {
     title: 'TimePicker',
     package: '@mantine/dates',
+    addedIn: '8.0.0',
     slug: '/dates/time-picker',
     props: ['TimePicker'],
     styles: ['TimePicker'],
@@ -216,6 +233,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   TimeGrid: {
     title: 'TimeGrid',
     package: '@mantine/dates',
+    addedIn: '8.0.0',
     slug: '/dates/time-grid',
     props: ['TimeGrid'],
     styles: ['TimeGrid'],
@@ -228,6 +246,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   TimeValue: {
     title: 'TimeValue',
     package: '@mantine/dates',
+    addedIn: '8.0.0',
     slug: '/dates/time-value',
     props: ['TimeValue'],
     description: 'Display a formatted time value',
@@ -239,6 +258,7 @@ export const MDX_DATES_DATA: Record<string, Frontmatter> = {
   MiniCalendar: {
     title: 'MiniCalendar',
     package: '@mantine/dates',
+    addedIn: '8.3.0',
     slug: '/dates/mini-calendar',
     props: ['MiniCalendar'],
     styles: ['MiniCalendar'],

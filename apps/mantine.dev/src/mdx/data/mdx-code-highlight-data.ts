@@ -14,6 +14,7 @@ export const MDX_CODE_HIGHLIGHT_DATA: Record<string, Frontmatter> = {
   CodeHighlight: {
     title: 'CodeHighlight',
     package: '@mantine/code-highlight',
+    addedIn: '7.0.0',
     slug: '/code-highlight/code-highlight',
     props: ['CodeHighlight', 'CodeHighlightTabs', 'CodeHighlightFileTree', 'InlineCodeHighlight'],
     styles: ['CodeHighlight', 'CodeHighlightTabs', 'CodeHighlightFileTree', 'InlineCodeHighlight'],
@@ -36,6 +37,7 @@ export const MDX_CODE_HIGHLIGHT_DATA: Record<string, Frontmatter> = {
   JsonViewer: {
     title: 'JsonViewer',
     package: '@mantine/code-highlight',
+    addedIn: '9.7.0',
     slug: '/code-highlight/json-viewer',
     props: ['JsonViewer'],
     styles: ['JsonViewer'],
@@ -50,6 +52,7 @@ export const MDX_CODE_HIGHLIGHT_DATA: Record<string, Frontmatter> = {
   Diff: {
     title: 'Diff',
     package: '@mantine/code-highlight',
+    addedIn: '9.8.0',
     slug: '/code-highlight/diff',
     props: ['Diff'],
     styles: ['Diff'],

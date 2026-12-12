@@ -1,7 +1,7 @@
-import { CalendarBlankIcon, CertificateIcon, ToggleLeftIcon } from '@phosphor-icons/react';
+import { CalendarBlankIcon, CertificateIcon, TagIcon, ToggleLeftIcon } from '@phosphor-icons/react';
 import { Text, Title } from '@mantine/core';
 import { GithubIcon, NpmIcon } from '@mantinex/dev-icons';
-import { SOURCE_BASE } from '@/links';
+import { getVersionLink, SOURCE_BASE } from '@/links';
 import { Frontmatter } from '@/types';
 import { LinkItem } from './LinkItem/LinkItem';
 import classes from './MdxPageHeader.module.css';
@@ -46,6 +46,16 @@ export function MdxPageHeader({ meta }: MdxPageHeaderProps) {
             link={`${SOURCE_BASE}/${meta.source}`}
           >
             View source code
+          </LinkItem>
+        )}
+
+        {meta.addedIn && (
+          <LinkItem
+            label="Version"
+            icon={<TagIcon size={14} />}
+            link={getVersionLink(meta.addedIn)}
+          >
+            Added in v{meta.addedIn}
           </LinkItem>
         )}
 
