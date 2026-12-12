@@ -36,7 +36,7 @@ const expectOpened = () => expect(screen.getByRole('menu')).toBeInTheDocument();
 const getControl = () => screen.getByRole('button', { name: 'test-target' });
 
 describe('@mantine/core/Menu', () => {
-  tests.axe([<TestContainer opened={false} key="1" />]);
+  tests.axe([<TestContainer opened={false} key="1" />, <TestContainer opened withArrow key="2" />]);
   tests.itHasExtend({ component: Menu });
   tests.itHasClasses({ component: Menu });
   tests.itRendersChildren({ component: Menu, props: {} });
@@ -186,13 +186,13 @@ describe('@mantine/core/Menu', () => {
     expect(document.querySelectorAll('.mantine-Menu-arrow')).toHaveLength(0);
   });
 
-  it('assigns role="presentation" to non-menuitem children of role="menu" (issue #8971)', () => {
+  it('assigns allowed roles to non-menuitem children of role="menu" (issue #8971)', () => {
     render(<TestContainer defaultOpened withArrow />);
     const menu = screen.getByRole('menu');
 
     const autofocusPlaceholder = menu.querySelector('[data-autofocus]');
     expect(autofocusPlaceholder).not.toBeNull();
-    expect(autofocusPlaceholder).toHaveAttribute('role', 'presentation');
+    expect(autofocusPlaceholder).toHaveAttribute('role', 'group');
 
     const arrow = menu.querySelector('.mantine-Menu-arrow');
     expect(arrow).not.toBeNull();

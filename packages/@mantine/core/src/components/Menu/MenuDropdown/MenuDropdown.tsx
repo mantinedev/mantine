@@ -93,7 +93,7 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
     >
       {ctx.withInitialFocusPlaceholder && !ctx.hasSearch && (
         <div
-          role="presentation"
+          role="group"
           tabIndex={-1}
           data-autofocus
           data-mantine-stop-propagation
