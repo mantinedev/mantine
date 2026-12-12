@@ -122,7 +122,7 @@ export function MenuSelectableItem({
       __vars={{
         '--menu-item-color':
           parsedThemeColor?.isThemeColor && parsedThemeColor?.shade === undefined
-            ? `var(--mantine-color-${parsedThemeColor.color}-6)`
+            ? `var(--mantine-color-${parsedThemeColor.color}-text)`
             : colors?.color,
         '--menu-item-hover': colors?.hover,
       }}

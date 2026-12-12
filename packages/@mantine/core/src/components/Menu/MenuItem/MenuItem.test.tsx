@@ -68,4 +68,22 @@ describe('@mantine/core/MenuItem', () => {
     rerender(<TestContainer aria-disabled={false} />);
     expect(screen.getByRole('menuitem')).toHaveAttribute('aria-disabled', 'false');
   });
+
+  it('uses the color scheme aware text color for theme colors without a shade', () => {
+    render(<TestContainer color="red" />);
+    expect(screen.getByRole('menuitem')).toHaveStyle({
+      '--menu-item-color': 'var(--mantine-color-red-text)',
+    });
+  });
+
+  it('uses the color scheme aware text color in checkbox items', () => {
+    render(
+      <Menu opened>
+        <Menu.CheckboxItem color="red">test-checkbox-item</Menu.CheckboxItem>
+      </Menu>
+    );
+    expect(screen.getByRole('menuitemcheckbox')).toHaveStyle({
+      '--menu-item-color': 'var(--mantine-color-red-text)',
+    });
+  });
 });
