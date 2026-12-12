@@ -9,6 +9,7 @@ import {
   useProps,
 } from '../../../core';
 import { Popover } from '../../Popover';
+import { FOCUSABLE_MENU_ITEM } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
 import { useMenuTypeAhead } from '../use-menu-type-ahead';
 import classes from '../Menu.module.css';
@@ -56,9 +57,7 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
     }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
-      wrapperRef.current
-        ?.querySelectorAll<HTMLButtonElement>('[data-menu-item]:not(:disabled)')[0]
-        ?.focus();
+      wrapperRef.current?.querySelector<HTMLElement>(FOCUSABLE_MENU_ITEM)?.focus();
     }
   });
 
