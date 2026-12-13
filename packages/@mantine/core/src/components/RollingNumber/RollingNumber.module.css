@@ -41,16 +41,19 @@
 }
 
 .digitColumn {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  --rn-digit-step: 1.125em;
+
+  display: block;
+  height: var(--rn-digit-step);
   animation: mantine-rolling-number-roll var(--rn-duration) var(--rn-timing-function);
 
   & > span {
+    position: relative;
+    top: calc(var(--rn-digit-offset) * 100%);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    height: 1em;
+    height: 100%;
   }
 }
 
@@ -73,10 +76,10 @@
 
 @keyframes mantine-rolling-number-roll {
   from {
-    transform: var(--rn-roll-from);
+    transform: translateY(calc(var(--rn-roll-from) * var(--rn-digit-step)));
   }
 
   to {
-    transform: var(--rn-roll-to);
+    transform: translateY(calc(var(--rn-roll-to) * var(--rn-digit-step)));
   }
 }

@@ -4,7 +4,6 @@ import {
   BoxProps,
   CompoundStylesApiProps,
   createEventHandler,
-  createScopedKeydownHandler,
   MantineColor,
   parseThemeColor,
   polymorphicFactory,
@@ -15,11 +14,8 @@ import {
 } from '../../../core';
 import { AccordionChevron } from '../../Accordion';
 import { UnstyledButton } from '../../UnstyledButton';
-import {
-  createMenuItemClickHandler,
-  isMenuItemVisible,
-  MENU_ITEM_FOCUS_SELECTOR,
-} from '../menu-item-utils';
+import { createMenuItemKeydownHandler } from '../menu-item-keydown';
+import { createMenuItemClickHandler } from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
@@ -144,14 +140,10 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
       data-mantine-stop-propagation
       onClick={handleClick}
       onMouseMove={handleMouseMove}
-      onKeyDown={createScopedKeydownHandler({
-        siblingSelector: MENU_ITEM_FOCUS_SELECTOR,
-        siblingFilter: isMenuItemVisible,
-        parentSelector: '[data-menu-dropdown]',
-        activateOnFocus: false,
-        loop: ctx.loop,
+      onKeyDown={createMenuItemKeydownHandler({
         dir,
-        orientation: 'vertical',
+        loop: ctx.loop,
+        dataDisabled,
         onKeyDown: handleKeydown,
       })}
       __vars={{
