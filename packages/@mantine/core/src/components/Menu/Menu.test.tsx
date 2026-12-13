@@ -727,6 +727,48 @@ describe('@mantine/core/Menu', () => {
     });
   });
 
+  describe('arrow-key navigation with data-disabled items', () => {
+    it('reaches data-disabled items and skips natively disabled items', async () => {
+      const handleClick = jest.fn();
+      render(
+        <Menu transitionProps={{ duration: 0 }} withinPortal={false} defaultOpened>
+          <Menu.Target>
+            <button type="button">test-target</button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item data-disabled onClick={handleClick}>
+              Unavailable
+            </Menu.Item>
+            <Menu.Item disabled>Native disabled</Menu.Item>
+            <Menu.Item>Second item</Menu.Item>
+            <Menu.CheckboxItem data-disabled>Show grid</Menu.CheckboxItem>
+          </Menu.Dropdown>
+        </Menu>
+      );
+
+      const unavailable = screen.getByRole('menuitem', { name: 'Unavailable' });
+      const second = screen.getByRole('menuitem', { name: 'Second item' });
+      const showGrid = screen.getByRole('menuitemcheckbox', { name: 'Show grid' });
+
+      second.focus();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(unavailable).toHaveFocus();
+
+      await userEvent.keyboard('{Enter}');
+      expect(handleClick).not.toHaveBeenCalled();
+      expectOpened();
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(second).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(showGrid).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(second).toHaveFocus();
+    });
+  });
+
   describe('type-ahead navigation', () => {
     function TypeAheadMenu({ withSearch = false }: { withSearch?: boolean } = {}) {
       return (
