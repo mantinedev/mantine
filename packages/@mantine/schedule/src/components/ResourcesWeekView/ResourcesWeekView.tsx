@@ -146,6 +146,12 @@ export interface ResourcesWeekViewProps
   /** Date to scroll to on initial render in `layout="days"`, in `YYYY-MM-DD` format @category appearance */
   startScrollDate?: string;
 
+  /** Returns props for each day cell in `layout="days"` @category appearance */
+  getDayProps?: ResourcesMonthViewProps['getDayProps'];
+
+  /** Content displayed in each day cell above its events in `layout="days"` @category appearance */
+  renderDay?: ResourcesMonthViewProps['renderDay'];
+
   /** Called when a day cell is clicked in `layout="days"` @category behavior */
   onDayClick?: ResourcesMonthViewProps['onDayClick'];
 
@@ -359,6 +365,8 @@ function ResourcesWeekTimeGrid(
     layout,
     dayWidth,
     startScrollDate,
+    getDayProps,
+    renderDay,
     onDayClick,
     classNames,
     className,

@@ -170,28 +170,52 @@
   display: flex;
   position: relative;
   min-height: var(--resources-month-view-row-height);
+  isolation: isolate;
+
+  & > :where([data-day-slot]) {
+    display: flex;
+    position: relative;
+  }
 }
 
 .resourcesMonthViewCell {
+  display: flex;
   flex: 0 0 var(--resources-month-view-day-width);
   min-width: var(--resources-month-view-day-width);
   max-width: var(--resources-month-view-day-width);
   min-height: var(--resources-month-view-row-height);
   border-inline-end: 1px solid var(--resources-month-view-border-color);
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
 
-  &:where(:last-of-type) {
+  &:where([data-last]) {
     border-inline-end: none;
   }
 
-  &:where(:focus) {
-    z-index: 1;
+  &:where([data-clickable]) {
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  & > :where([data-day-content]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    pointer-events: none;
+    max-width: 100%;
+  }
+
+  &:where([data-with-events]) > :where([data-day-content]) {
+    margin-bottom: var(--resources-month-view-row-height);
   }
 
   @mixin hover {
-    &:where(:not([data-static])) {
+    &:where([data-clickable]) {
       background-color: var(--mantine-color-hover);
     }
   }
@@ -203,22 +227,12 @@
   &:where([data-drop-target]) {
     background-color: var(--mantine-primary-color-light);
 
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2;
-      border: 1px solid;
-      border-radius: 2px;
+    @mixin where-light {
+      box-shadow: inset 0 0 0 1px var(--mantine-color-blue-4);
+    }
 
-      @mixin where-light {
-        border-color: var(--mantine-color-blue-4);
-      }
-
-      @mixin where-dark {
-        border-color: var(--mantine-color-blue-6);
-      }
+    @mixin where-dark {
+      box-shadow: inset 0 0 0 1px var(--mantine-color-blue-6);
     }
   }
 
@@ -228,21 +242,12 @@
       background-color: var(--mantine-primary-color-light);
     }
 
-    &::before {
-      content: '';
-      position: absolute;
-      inset: -1px;
-      pointer-events: none;
-      z-index: 2;
-      border: 1px solid;
+    @mixin where-light {
+      box-shadow: inset 0 0 0 1px var(--mantine-primary-color-2);
+    }
 
-      @mixin where-light {
-        border-color: var(--mantine-primary-color-2);
-      }
-
-      @mixin where-dark {
-        border-color: var(--mantine-primary-color-9);
-      }
+    @mixin where-dark {
+      box-shadow: inset 0 0 0 1px var(--mantine-primary-color-9);
     }
   }
 
@@ -251,7 +256,6 @@
   }
 
   &:where([data-static]) {
-    cursor: default;
     pointer-events: none;
   }
 }
@@ -324,8 +328,5 @@
 
 .resourcesMonthView:where([data-drop-invalid]) .resourcesMonthViewCell:where([data-drop-target]) {
   background-color: var(--mantine-color-red-light);
-
-  &::before {
-    border-color: var(--mantine-color-error);
-  }
+  box-shadow: inset 0 0 0 1px var(--mantine-color-error);
 }
