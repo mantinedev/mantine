@@ -116,7 +116,7 @@ export interface MenuProps extends __PopoverProps, StylesApiProps<MenuFactory> {
   /** Set the `tabindex` on all menu items. Use `0` to allow Tab key navigation through menu items (required for navigation menus following WAI-ARIA disclosure pattern). @default -1 */
   menuItemTabIndex?: -1 | 0;
 
-  /** Adds a hidden focusable element at the start of the dropdown to prevent unexpected focus jumps when opening with keyboard. Set to false if you need custom focus management. @default true */
+  /** Focuses the dropdown instead of the first item when the menu opens without `Menu.Search`. Set to `false` for custom focus management. @default true */
   withInitialFocusPlaceholder?: boolean;
 
   /** Determines whether focus should be automatically returned to control when dropdown closes @default `true` */
