@@ -248,7 +248,7 @@ export function usePopover(options: UsePopoverOptions) {
         reason === 'escape-key' &&
         event &&
         (childEscapes.current.has(event) ||
-          getEscapeLayer(event)?.getAttribute('aria-modal') === 'true')
+          getEscapeLayer(event)?.hasAttribute('data-mantine-escape-popover') === false)
       ) {
         return;
       }

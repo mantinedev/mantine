@@ -179,6 +179,27 @@ describe('@mantine/core/Popover', () => {
     }
   );
 
+  it('dismisses only the popover when its dropdown has aria-modal="true"', async () => {
+    const onClose = jest.fn();
+    await renderWithAct(
+      <Modal opened onClose={onClose} title="Editor">
+        <Popover defaultOpened trapFocus>
+          <Popover.Target>
+            <button type="button">Pick date</button>
+          </Popover.Target>
+          <Popover.Dropdown aria-modal="true">
+            <button type="button">Today</button>
+          </Popover.Dropdown>
+        </Popover>
+      </Modal>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByText('Today')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('dismisses the popover before its modal when Escape is pressed on the trigger', async () => {
     const onClose = jest.fn();
     await renderWithAct(
