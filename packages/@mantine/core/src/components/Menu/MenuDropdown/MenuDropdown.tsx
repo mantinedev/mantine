@@ -74,6 +74,8 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
 
   return (
     <Popover.Dropdown
+      data-autofocus={(ctx.withInitialFocusPlaceholder && !ctx.hasSearch) || undefined}
+      data-mantine-stop-propagation
       {...others}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -91,15 +93,6 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
       data-menu-dropdown
       onKeyDown={handleKeyDown}
     >
-      {ctx.withInitialFocusPlaceholder && !ctx.hasSearch && (
-        <div
-          role="presentation"
-          tabIndex={-1}
-          data-autofocus
-          data-mantine-stop-propagation
-          style={{ outline: 0 }}
-        />
-      )}
       {children}
     </Popover.Dropdown>
   );

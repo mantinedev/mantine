@@ -27,7 +27,10 @@ function hasNestedActiveTrap(ref: React.RefObject<HTMLElement | null>, node: HTM
 }
 
 function focusNode(node: HTMLElement) {
-  let focusElement: HTMLElement | null = node.querySelector('[data-autofocus]');
+  let focusElement: HTMLElement | null =
+    node.hasAttribute('data-autofocus') && focusable(node)
+      ? node
+      : node.querySelector('[data-autofocus]');
 
   if (!focusElement) {
     const children = Array.from<HTMLElement>(node.querySelectorAll(FOCUS_SELECTOR));

@@ -36,7 +36,7 @@ const expectOpened = () => expect(screen.getByRole('menu')).toBeInTheDocument();
 const getControl = () => screen.getByRole('button', { name: 'test-target' });
 
 describe('@mantine/core/Menu', () => {
-  tests.axe([<TestContainer opened={false} key="1" />]);
+  tests.axe([<TestContainer opened={false} key="1" />, <TestContainer opened withArrow key="2" />]);
   tests.itHasExtend({ component: Menu });
   tests.itHasClasses({ component: Menu });
   tests.itRendersChildren({ component: Menu, props: {} });
@@ -176,9 +176,10 @@ describe('@mantine/core/Menu', () => {
     expect(screen.getByRole('menu')).toHaveStyle({ zIndex: 452 });
   });
 
-  it('correctly handles withArrow={true}', () => {
+  it('renders the arrow as a presentational element (issue #8971)', () => {
     render(<TestContainer defaultOpened withArrow />);
-    expect(document.querySelectorAll('.mantine-Menu-arrow')).toHaveLength(1);
+    const arrow = screen.getByRole('menu').querySelector('.mantine-Menu-arrow');
+    expect(arrow).toHaveAttribute('role', 'presentation');
   });
 
   it('correctly handles withArrow={false}', () => {
@@ -186,17 +187,20 @@ describe('@mantine/core/Menu', () => {
     expect(document.querySelectorAll('.mantine-Menu-arrow')).toHaveLength(0);
   });
 
-  it('assigns role="presentation" to non-menuitem children of role="menu" (issue #8971)', () => {
-    render(<TestContainer defaultOpened withArrow />);
-    const menu = screen.getByRole('menu');
+  it('focuses the dropdown until the first item is focused with ArrowDown (issue #9623)', async () => {
+    render(<TestContainer />);
+    await userEvent.click(getControl());
+    await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus());
 
-    const autofocusPlaceholder = menu.querySelector('[data-autofocus]');
-    expect(autofocusPlaceholder).not.toBeNull();
-    expect(autofocusPlaceholder).toHaveAttribute('role', 'presentation');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'test-item-1' })).toHaveFocus();
+  });
 
-    const arrow = menu.querySelector('.mantine-Menu-arrow');
-    expect(arrow).not.toBeNull();
-    expect(arrow).toHaveAttribute('role', 'presentation');
+  it('focuses the first item when withInitialFocusPlaceholder is false', async () => {
+    render(<TestContainer defaultOpened withInitialFocusPlaceholder={false} />);
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'test-item-1' })).toHaveFocus()
+    );
   });
 
   it('exposes related components as static properties', () => {
