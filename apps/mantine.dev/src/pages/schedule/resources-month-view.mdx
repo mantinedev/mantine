@@ -35,6 +35,13 @@ Set `withDragSlotSelect` to allow selecting a date range by dragging across day 
 
 <Demo data={ResourcesMonthViewDemos.eventForm} />
 
+## Custom day cells
+
+Use `getDayProps` to style a cell and `renderDay` to display content above its events.
+Both functions receive the date in `YYYY-MM-DD` format and the resource:
+
+<Demo data={ResourcesMonthViewDemos.dayCells} />
+
 ## Custom event rendering
 
 Use `renderEvent` to wrap an event in your own component:

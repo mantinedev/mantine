@@ -464,6 +464,7 @@ Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-prese
 - [DatePickerInput](/dates/date-picker-input#multiple-dates) and the other picker inputs (month, year, week, quarter) with `type="multiple"` now support `valueDisplay="pills"` to render a removable pill per selected value.
 - [MaskedDateInput](/dates/masked-date-input#presets) now supports `presets` to select predefined dates and times from the calendar dropdown.
 - Calendars now show six weeks per month, so their height stays the same between months. Set `consistentWeeks: false` in [DatesProvider](/dates/getting-started#consistent-weeks) for variable-height months.
+- Use `getDayProps` and `renderDay` to customize cells by date and resource in [ResourcesMonthView](/schedule/resources-month-view#custom-day-cells) and the `days` layout of [ResourcesWeekView](/schedule/resources-week-view#day-cells). Only clickable cells render as buttons.
 
 **Overlays and dropdowns**
 
