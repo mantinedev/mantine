@@ -28,14 +28,19 @@ export function setPath<T>(path: unknown, value: unknown, values: T): T {
   let cursor = cloned;
 
   for (let i = 0; i < splittedPath.length - 1; i += 1) {
-    const next = cursor[splittedPath[i]];
+    const key = splittedPath[i];
+    if (!Object.hasOwn(cursor, key)) {
+      return cloned;
+    }
+
+    const next = cursor[key];
 
     if (!isContainer(next)) {
       return cloned;
     }
 
-    cursor[splittedPath[i]] = shallowCopy(next);
-    cursor = cursor[splittedPath[i]];
+    cursor[key] = shallowCopy(next);
+    cursor = cursor[key];
   }
 
   cursor[splittedPath[splittedPath.length - 1]] = value;

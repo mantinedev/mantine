@@ -339,6 +339,7 @@ function PopoverRoot(_props: PopoverProps) {
     disabled,
     preventPositionChangeWhenVisible,
     keepMounted,
+    keepMountedMode,
   });
 
   const pressEvent = clickOutsideEvents?.find(
@@ -421,6 +422,7 @@ function PopoverRoot(_props: PopoverProps) {
         arrowX: popover.floating?.middlewareData?.arrow?.x,
         arrowY: popover.floating?.middlewareData?.arrow?.y,
         opened: popover.opened,
+        isPositioned: popover.isPositioned,
         arrowRef,
         transitionProps: { ...transitionProps, onExited, onEntered },
         width,

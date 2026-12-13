@@ -69,7 +69,7 @@ export interface ButtonProps extends BoxProps, StylesApiProps<ButtonFactory> {
   size?: ButtonSize;
 
   /** Key of `theme.colors` or any valid CSS color @default theme.primaryColor @category appearance */
-  color?: MantineColor;
+  color?: MantineColor | undefined;
 
   /** Sets `justify-content` of `inner` element, can be used to change distribution of sections and label @default 'center' @category appearance */
   justify?: React.CSSProperties['justifyContent'];

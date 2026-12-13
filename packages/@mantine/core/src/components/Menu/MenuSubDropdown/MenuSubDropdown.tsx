@@ -12,6 +12,7 @@ import {
 } from '../../../core';
 import { Popover } from '../../Popover';
 import { getMenuArrowKeys } from '../get-menu-arrow-keys';
+import { FOCUSABLE_MENU_ITEM } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import { useMenuTypeAhead } from '../use-menu-type-ahead';
@@ -78,7 +79,7 @@ export const MenuSubDropdown = factory<MenuSubDropdownFactory>((props) => {
     event.stopPropagation();
     const dropdown = event.currentTarget;
     const items = Array.from(
-      dropdown.querySelectorAll<HTMLButtonElement>('[data-menu-item]:not([data-disabled])')
+      dropdown.querySelectorAll<HTMLButtonElement>(FOCUSABLE_MENU_ITEM)
     ).filter((item) => item.closest('[data-menu-dropdown]') === dropdown);
     const target =
       event.key === 'ArrowUp' || event.key === 'End' ? items[items.length - 1] : items[0];

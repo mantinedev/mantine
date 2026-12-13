@@ -58,9 +58,9 @@ export function DigitColumn({
         {...columnStyles}
         style={{
           ...columnStyles.style,
-          top: `${-digitIndex}em`,
-          ['--rn-roll-from' as any]: `translateY(${digitIndex - nextRoll.startIndex}em)`,
-          ['--rn-roll-to' as any]: `translateY(${digitIndex - nextRoll.endIndex}em)`,
+          ['--rn-digit-offset' as any]: -digitIndex,
+          ['--rn-roll-from' as any]: digitIndex - nextRoll.startIndex,
+          ['--rn-roll-to' as any]: digitIndex - nextRoll.endIndex,
         }}
         data-direction={rollDirection}
         data-reduce-motion

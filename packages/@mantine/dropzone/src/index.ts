@@ -1,4 +1,3 @@
-import type { FileRejection, FileWithPath } from 'react-dropzone';
 import {
   Dropzone as _Dropzone,
   type DropzoneCssVariables,
@@ -23,6 +22,7 @@ import type {
 _Dropzone.FullScreen = DropzoneFullScreen;
 export const Dropzone = _Dropzone;
 
+export { ErrorCode, type FileRejection, type FileWithPath } from 'react-dropzone';
 export { DropzoneFullScreen };
 export {
   DropzoneAccept,
@@ -45,6 +45,4 @@ export type {
   DropzoneRejectProps,
   DropzoneIdleProps,
   DropzoneUploadingProps,
-  FileWithPath,
-  FileRejection,
 };

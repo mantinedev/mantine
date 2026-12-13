@@ -576,6 +576,19 @@ describe('@mantine/lightbox/Lightbox keyboard', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps focus inside the lightbox when T hides the thumbnails while a thumbnail has focus', async () => {
+    await renderWithAct(<Lightbox {...defaultProps} withThumbnails transitionDuration={0} />);
+
+    await waitFor(() =>
+      expect(getLightbox()).toContainElement(document.activeElement as HTMLElement)
+    );
+    act(() => screen.getByLabelText('Go to slide 2').focus());
+    await userEvent.keyboard('t');
+
+    expect(screen.queryByLabelText('Go to slide 2')).not.toBeInTheDocument();
+    expect(getLightbox()).toContainElement(document.activeElement as HTMLElement);
+  });
+
   it('does not close when Escape closes a modal opened from the lightbox', async () => {
     const onModalClose = jest.fn();
     const onLightboxClose = jest.fn();

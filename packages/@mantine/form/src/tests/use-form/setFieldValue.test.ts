@@ -56,6 +56,17 @@ function tests(mode: FormMode) {
     expect(hook.result.current.getValues()).toStrictEqual({ a: { d: 2, b: { c: 2 } } });
   });
 
+  it('does not update values through an inherited nested field', () => {
+    const defaults = { label: 'original' };
+    const meta = Object.create({ defaults });
+    const hook = renderHook(() => useForm({ mode, initialValues: { meta } }));
+
+    act(() => hook.result.current.setFieldValue('meta.defaults.label', 'updated'));
+
+    expect(defaults.label).toBe('original');
+    expect(Object.hasOwn(hook.result.current.getValues().meta, 'defaults')).toBe(false);
+  });
+
   it('clears errors of the field and its nested fields', () => {
     const hook = renderHook(() =>
       useForm({

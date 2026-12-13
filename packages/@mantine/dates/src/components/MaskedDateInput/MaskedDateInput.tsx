@@ -411,8 +411,8 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   });
 
   useEffect(
-    () => controller.registerFieldsOrder(fieldsOrder!),
-    [controller.registerFieldsOrder, fieldsOrder]
+    () => controller.registerFieldsOrder(fieldsOrder!, dateSeparator, timeSeparator),
+    [controller.registerFieldsOrder, fieldsOrder, dateSeparator, timeSeparator]
   );
 
   const format = controller.format;

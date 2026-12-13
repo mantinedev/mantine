@@ -39,8 +39,8 @@
   "peerDependencies": {
     "@mantine/core": "10.0.0-alpha.0",
     "@mantine/hooks": "10.0.0-alpha.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.26"

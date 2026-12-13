@@ -134,7 +134,7 @@ export interface DropzoneProps
   maxFiles?: number;
 
   /** Set to autofocus the root element @category behavior */
-  autoFocus?: boolean;
+  autoFocus?: boolean | undefined;
 
   /** If `false`, disables click to open the native file selection dialog @category behavior */
   activateOnClick?: boolean;

@@ -133,8 +133,8 @@ describe('@mantine/core/RollingNumber', () => {
   it('positions digit columns with top offset instead of transform', () => {
     const { container } = render(<RollingNumber value={35} />);
     const columns = container.querySelectorAll<HTMLElement>('.mantine-RollingNumber-digitColumn');
-    expect(columns[0].style.top).toBe('-3em');
-    expect(columns[1].style.top).toBe('-5em');
+    expect(columns[0].style.getPropertyValue('--rn-digit-offset')).toBe('-3');
+    expect(columns[1].style.getPropertyValue('--rn-digit-offset')).toBe('-5');
     expect(columns[0].style.transform).toBe('');
     expect(columns[1].style.transform).toBe('');
   });
@@ -159,17 +159,17 @@ describe('@mantine/core/RollingNumber', () => {
   it('uses the wraparound cell when a digit rolls forward through 9 → 0', () => {
     const { container, rerender } = render(<RollingNumber value={9} />);
     rerender(<RollingNumber value={10} />);
-    expect(getRoll(container)).toMatchObject({ from: 'translateY(-9em)', to: 'translateY(-10em)' });
+    expect(getRoll(container)).toMatchObject({ from: '-9', to: '-10' });
     const columns = container.querySelectorAll<HTMLElement>('.mantine-RollingNumber-digitColumn');
-    expect(columns[columns.length - 1].style.getPropertyValue('top')).toBe('0em');
+    expect(columns[columns.length - 1].style.getPropertyValue('--rn-digit-offset')).toBe('0');
   });
 
   it('does not use the wraparound cell on a normal forward step', () => {
     const { container, rerender } = render(<RollingNumber value={3} />);
     rerender(<RollingNumber value={5} />);
-    expect(getRoll(container)).toMatchObject({ from: 'translateY(2em)', to: 'translateY(0em)' });
+    expect(getRoll(container)).toMatchObject({ from: '2', to: '0' });
     const onesColumn = container.querySelector<HTMLElement>('.mantine-RollingNumber-digitColumn');
-    expect(onesColumn!.style.getPropertyValue('top')).toBe('-5em');
+    expect(onesColumn!.style.getPropertyValue('--rn-digit-offset')).toBe('-5');
   });
 
   it('rolls a digit one step down when the value decreases through 0 (10 → 9)', () => {
@@ -179,24 +179,24 @@ describe('@mantine/core/RollingNumber', () => {
       '.mantine-RollingNumber-digitColumn'
     )[1];
     expect(getRoll(container)).toEqual({
-      from: 'translateY(-1em)',
-      to: 'translateY(0em)',
+      from: '-1',
+      to: '0',
       direction: 'down',
     });
-    expect(onesColumn.style.getPropertyValue('top')).toBe('-9em');
+    expect(onesColumn.style.getPropertyValue('--rn-digit-offset')).toBe('-9');
   });
 
   it('rolls every changed column up when the value increases (15 → 23)', () => {
     const { container, rerender } = render(<RollingNumber value={15} />);
     rerender(<RollingNumber value={23} />);
     expect(getRoll(container, 0)).toEqual({
-      from: 'translateY(-2em)',
-      to: 'translateY(-10em)',
+      from: '-2',
+      to: '-10',
       direction: 'up',
     });
     expect(getRoll(container, 1)).toEqual({
-      from: 'translateY(1em)',
-      to: 'translateY(0em)',
+      from: '1',
+      to: '0',
       direction: 'up',
     });
   });
@@ -205,13 +205,13 @@ describe('@mantine/core/RollingNumber', () => {
     const { container, rerender } = render(<RollingNumber value={23} />);
     rerender(<RollingNumber value={15} />);
     expect(getRoll(container, 0)).toEqual({
-      from: 'translateY(-8em)',
-      to: 'translateY(0em)',
+      from: '-8',
+      to: '0',
       direction: 'down',
     });
     expect(getRoll(container, 1)).toEqual({
-      from: 'translateY(-1em)',
-      to: 'translateY(0em)',
+      from: '-1',
+      to: '0',
       direction: 'down',
     });
   });
@@ -220,8 +220,8 @@ describe('@mantine/core/RollingNumber', () => {
     const { container, rerender } = render(<RollingNumber value={-5} />);
     rerender(<RollingNumber value={-3} />);
     expect(getRoll(container)).toEqual({
-      from: 'translateY(-2em)',
-      to: 'translateY(0em)',
+      from: '-2',
+      to: '0',
       direction: 'down',
     });
   });
@@ -230,8 +230,8 @@ describe('@mantine/core/RollingNumber', () => {
     const { container, rerender } = render(<RollingNumber value={15} />);
     rerender(<RollingNumber value={18} />);
     expect(getRoll(container, 1)).toEqual({
-      from: 'translateY(0em)',
-      to: 'translateY(0em)',
+      from: '0',
+      to: '0',
       direction: null,
     });
   });
@@ -251,7 +251,7 @@ describe('@mantine/core/RollingNumber', () => {
     const { container, rerender } = render(<RollingNumber value={9} />);
     rerender(<RollingNumber value={10} />);
     const rolling = getRoll(container);
-    expect(rolling).toEqual({ from: 'translateY(-9em)', to: 'translateY(-10em)', direction: 'up' });
+    expect(rolling).toEqual({ from: '-9', to: '-10', direction: 'up' });
     rerender(<RollingNumber value={20} />);
     expect(getRoll(container)).toEqual(rolling);
     expect(getRoll(container, 1).direction).toBe('up');
@@ -263,8 +263,8 @@ describe('@mantine/core/RollingNumber', () => {
     rerender(<RollingNumber value={20} />);
     rerender(<RollingNumber value={21} />);
     expect(getRoll(container)).toEqual({
-      from: 'translateY(1em)',
-      to: 'translateY(0em)',
+      from: '1',
+      to: '0',
       direction: 'up',
     });
   });
@@ -284,7 +284,7 @@ describe('@mantine/core/RollingNumber', () => {
     rerender(<RollingNumber value={18} />);
     rerender(<RollingNumber value={18} />);
     expect(getRoll(container)).toEqual(before);
-    expect(before).toEqual({ from: 'translateY(8em)', to: 'translateY(0em)', direction: 'up' });
+    expect(before).toEqual({ from: '8', to: '0', direction: 'up' });
   });
 
   it('renders NaN values without re-render loops', () => {
@@ -299,8 +299,8 @@ describe('@mantine/core/RollingNumber', () => {
     rerender(<RollingNumber value={18} />);
     rerender(<RollingNumber value={19} />);
     expect(getRoll(container)).toEqual({
-      from: 'translateY(1em)',
-      to: 'translateY(0em)',
+      from: '1',
+      to: '0',
       direction: 'up',
     });
   });

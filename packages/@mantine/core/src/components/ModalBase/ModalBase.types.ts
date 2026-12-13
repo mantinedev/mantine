@@ -103,7 +103,7 @@ export interface ModalBaseProps extends BoxProps, ElementProps<'div', 'title'> {
   padding?: MantineSpacing;
 
   /** Controls width of the content area @default 'md' @category appearance */
-  size?: MantineSize | (string & {}) | number;
+  size?: MantineSize | (string & {}) | number | undefined;
 
   /** Props passed down to react-remove-scroll, can be used to customize scroll lock behavior */
   removeScrollProps?: RemoveScrollProps;

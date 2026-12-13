@@ -22,6 +22,7 @@ export interface PopoverContextValue {
   arrowY: number | undefined;
   arrowRef: React.RefObject<HTMLDivElement | null>;
   opened: boolean;
+  isPositioned: boolean;
   transitionProps?: TransitionOverride;
   reference: (node: HTMLElement) => void;
   floating: (node: HTMLElement) => void;

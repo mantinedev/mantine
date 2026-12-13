@@ -18,6 +18,7 @@ import {
 import { getNodeAncestors, getNodeChildren } from '@floating-ui/react/utils';
 import { useDidUpdate, useFocusReturn, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import { FloatingAxesOffsets, FloatingPosition, FloatingStrategy } from '../../utils/Floating';
+import { getEscapeLayer } from '../../utils/get-escape-layer';
 import { PopoverMiddlewares, PopoverWidth } from './Popover.types';
 import { PopoverGroupContext } from './PopoverGroup/PopoverGroup';
 
@@ -62,6 +63,7 @@ interface UsePopoverOptions {
   disabled: boolean | undefined;
   preventPositionChangeWhenVisible: boolean | undefined;
   keepMounted: boolean | undefined;
+  keepMountedMode: 'activity' | 'display-none' | undefined;
 }
 
 function getDefaultMiddlewares(middlewares: PopoverMiddlewares | undefined): PopoverMiddlewares {
@@ -149,6 +151,15 @@ function getPopoverMiddlewares(
     );
   }
 
+  if (options.keepMounted && options.keepMountedMode === 'display-none') {
+    middlewares.push({
+      name: 'dropdownDisplay',
+      fn: ({ elements }) => ({
+        data: { isDisplayNone: elements.floating.style.display === 'none' },
+      }),
+    });
+  }
+
   return middlewares;
 }
 
@@ -233,7 +244,12 @@ export function usePopover(options: UsePopoverOptions) {
     nodeId: options.nodeId,
     open: _opened && !options.disabled,
     onOpenChange: (nextOpened, event, reason) => {
-      if (reason === 'escape-key' && event && childEscapes.current.has(event)) {
+      if (
+        reason === 'escape-key' &&
+        event &&
+        (childEscapes.current.has(event) ||
+          getEscapeLayer(event)?.getAttribute('aria-modal') === 'true')
+      ) {
         return;
       }
       if (
@@ -270,6 +286,8 @@ export function usePopover(options: UsePopoverOptions) {
     ),
     whileElementsMounted: !options.keepMounted ? autoUpdate : undefined,
   });
+  const isPositioned =
+    floating.isPositioned && !floating.middlewareData.dropdownDisplay?.isDisplayNone;
 
   const placementRef = useRef(floating.placement);
   useIsomorphicEffect(() => {
@@ -320,17 +338,10 @@ export function usePopover(options: UsePopoverOptions) {
       return () => cancelAnimationFrame(frame);
     }
 
-    if (floating.isPositioned) {
+    if (isPositioned) {
       setLockedPlacement(floating.placement);
     }
-  }, [
-    lockEnabled,
-    _opened,
-    floating.isPositioned,
-    floating.placement,
-    lockedPlacement,
-    floating.update,
-  ]);
+  }, [lockEnabled, _opened, isPositioned, floating.placement, lockedPlacement, floating.update]);
 
   const previousPlacementRef = useRef(floating.placement);
   useIsomorphicEffect(() => {
@@ -356,6 +367,7 @@ export function usePopover(options: UsePopoverOptions) {
     captureEscape,
     restoreFocus,
     floating,
+    isPositioned,
     controlled: typeof options.opened === 'boolean',
     opened: _opened,
     onClose,

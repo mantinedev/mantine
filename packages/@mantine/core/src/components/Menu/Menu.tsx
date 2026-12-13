@@ -126,7 +126,7 @@ export interface MenuProps extends __PopoverProps, StylesApiProps<MenuFactory> {
   /** Set the `tabindex` on all menu items. Use `0` to allow Tab key navigation through menu items (required for navigation menus following WAI-ARIA disclosure pattern). @default -1 @category behavior */
   menuItemTabIndex?: -1 | 0;
 
-  /** Adds a hidden focusable element at the start of the dropdown to prevent unexpected focus jumps when opening with keyboard. Set to false if you need custom focus management. @default true @category behavior */
+  /** Focuses the dropdown instead of the first item when the menu opens without `Menu.Search`. Set to `false` for custom focus management. @default true @category behavior */
   withInitialFocusPlaceholder?: boolean;
 
   /** Determines whether focus should be automatically returned to control when dropdown closes @default `true` @category behavior */
@@ -141,6 +141,7 @@ export interface MenuProps extends __PopoverProps, StylesApiProps<MenuFactory> {
 
 const defaultProps = {
   trapFocus: true,
+  returnFocus: true,
   closeOnItemClick: true,
   withInitialFocusPlaceholder: true,
   clickOutsideEvents: ['mousedown', 'touchstart', 'keydown'],
@@ -161,6 +162,7 @@ export const Menu = factory<MenuFactory>((_props) => {
     opened,
     defaultOpened,
     trapFocus,
+    returnFocus,
     onChange,
     closeOnItemClick,
     loop,
@@ -201,6 +203,8 @@ export const Menu = factory<MenuFactory>((_props) => {
   });
   const [openedViaClick, setOpenedViaClick] = useState(false);
   const group = use(PopoverGroupContext);
+  const targetRef = useRef<HTMLElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const close = () => {
     clearTimeouts();
@@ -309,7 +313,18 @@ export const Menu = factory<MenuFactory>((_props) => {
         closeOnItemClick,
         closeDropdown: trigger === 'click' ? close : closeDropdown,
         openDropdown: trigger === 'click' ? open : () => openDropdown(group?.hasOpenPopover()),
-        closeDropdownImmediately: close,
+        targetRef,
+        dropdownRef,
+        closeDropdownImmediately: () => {
+          const dropdown = dropdownRef.current;
+          if (returnFocus && dropdown) {
+            const root = dropdown.getRootNode() as Document | ShadowRoot;
+            if (dropdown.contains(root.activeElement)) {
+              targetRef.current?.focus({ preventScroll: true });
+            }
+          }
+          close();
+        },
         loop,
         trigger,
         unstyled,
@@ -325,7 +340,7 @@ export const Menu = factory<MenuFactory>((_props) => {
       }}
     >
       <Popover
-        returnFocus
+        returnFocus={returnFocus}
         {...others}
         opened={_opened}
         onChange={toggleDropdown}

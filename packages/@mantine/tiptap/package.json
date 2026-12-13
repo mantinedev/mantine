@@ -47,6 +47,7 @@
     "@mantine/core": "10.0.0-alpha.0",
     "@mantine/hooks": "10.0.0-alpha.0",
     "@tiptap/extension-link": ">=3.3.0",
+    "@tiptap/pm": ">=3.3.0",
     "@tiptap/react": ">=3.3.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

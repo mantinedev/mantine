@@ -4492,8 +4492,8 @@ __metadata:
   peerDependencies:
     "@mantine/core": 10.0.0-alpha.0
     "@mantine/hooks": 10.0.0-alpha.0
-    react: ^19.0.0
-    react-dom: ^19.0.0
+    react: ^19.2.0
+    react-dom: ^19.2.0
   languageName: unknown
   linkType: soft
 
@@ -4504,6 +4504,7 @@ __metadata:
     "@mantine-tests/core": "workspace:*"
     "@mantine/core": "workspace:*"
     "@mantine/hooks": "workspace:*"
+    clsx: "npm:^2.1.1"
     csstype: "npm:^3.2.4"
     html-react-parser: "npm:^6.1.10"
     react: "npm:19.3.1"
@@ -4537,6 +4538,7 @@ __metadata:
   resolution: "@mantine/hooks@workspace:packages/@mantine/hooks"
   peerDependencies:
     react: ^19.2.0
+    react-dom: ^19.2.0
   languageName: unknown
   linkType: soft
 
@@ -4639,6 +4641,7 @@ __metadata:
     "@mantine/core": 10.0.0-alpha.0
     "@mantine/dates": 10.0.0-alpha.0
     "@mantine/hooks": 10.0.0-alpha.0
+    dayjs: ">=1.0.0"
     react: ^19.2.0
     react-dom: ^19.2.0
   languageName: unknown
@@ -4683,6 +4686,7 @@ __metadata:
     "@mantine/core": 10.0.0-alpha.0
     "@mantine/hooks": 10.0.0-alpha.0
     "@tiptap/extension-link": ">=3.3.0"
+    "@tiptap/pm": ">=3.3.0"
     "@tiptap/react": ">=3.3.0"
     react: ^19.2.0
     react-dom: ^19.2.0

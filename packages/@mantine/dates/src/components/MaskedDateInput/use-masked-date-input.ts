@@ -6,6 +6,7 @@ import { AmPm, to12Hours } from '../TimePicker/utils/convert-hours/convert-hours
 import { buildDateString } from './build-date-string/build-date-string';
 import { getDaysInMonth } from './get-days-in-month/get-days-in-month';
 import { parseDateString } from './parse-date-string/parse-date-string';
+import { parsePastedDate } from './parse-pasted-date/parse-pasted-date';
 
 export type MaskedDateInputField =
   | 'day'
@@ -62,7 +63,7 @@ export interface MaskedDateInputControllerOptions {
   /** Maximum possible date, a complete date after it is not reported to `onChange` */
   maxDate?: DateStringValue | Date;
 
-  /** A function to transform pasted values, by default dates in `YYYY-MM-DD` or `YYYY-MM-DD HH:mm:ss` format can be parsed on paste */
+  /** A function to transform pasted values. By default, dates in the displayed format, `YYYY-MM-DD` or `YYYY-MM-DD HH:mm:ss` are accepted. */
   pasteSplit?: MaskedDateInputPasteSplit;
 }
 
@@ -180,8 +181,12 @@ export interface MaskedDateInputController {
     amPm: React.RefObject<HTMLSelectElement | null>;
   };
 
-  /** Registers the order of date fields, used internally by `MaskedDateInput` to move focus to the first field on `clear` */
-  registerFieldsOrder: (fieldsOrder: ('day' | 'month' | 'year')[]) => () => void;
+  /** Registers the displayed field order and separators, used internally by `MaskedDateInput` for focus and paste handling */
+  registerFieldsOrder: (
+    fieldsOrder: ('day' | 'month' | 'year')[],
+    dateSeparator?: string,
+    timeSeparator?: string
+  ) => () => void;
 
   /** Parses pasted date strings, used internally by the fields rendered by `MaskedDateInput` */
   onPaste: (event: React.ClipboardEvent<any>) => void;
@@ -197,7 +202,11 @@ interface Fields {
   amPm: AmPm | null;
 }
 
-const DEFAULT_FIELDS_ORDER: ('day' | 'month' | 'year')[] = ['day', 'month', 'year'];
+const DEFAULT_DISPLAY_FORMAT = {
+  fieldsOrder: ['day', 'month', 'year'] as ('day' | 'month' | 'year')[],
+  dateSeparator: '/',
+  timeSeparator: ':',
+};
 
 const DEFAULT_AM_PM_LABELS: MaskedDateInputAmPmLabels = { am: 'AM', pm: 'PM' };
 
@@ -315,17 +324,21 @@ export function useMaskedDateInput(
     [refs]
   );
 
-  const fieldsOrderRef = useRef(DEFAULT_FIELDS_ORDER);
+  const displayFormatRef = useRef(DEFAULT_DISPLAY_FORMAT);
 
-  const registerFieldsOrder = useCallback((fieldsOrder: ('day' | 'month' | 'year')[]) => {
-    fieldsOrderRef.current = fieldsOrder;
+  const registerFieldsOrder = useCallback(
+    (fieldsOrder: ('day' | 'month' | 'year')[], dateSeparator = '/', timeSeparator = ':') => {
+      const displayFormat = { fieldsOrder, dateSeparator, timeSeparator };
+      displayFormatRef.current = displayFormat;
 
-    return () => {
-      if (fieldsOrderRef.current === fieldsOrder) {
-        fieldsOrderRef.current = DEFAULT_FIELDS_ORDER;
-      }
-    };
-  }, []);
+      return () => {
+        if (displayFormatRef.current === displayFormat) {
+          displayFormatRef.current = DEFAULT_DISPLAY_FORMAT;
+        }
+      };
+    },
+    []
+  );
 
   const fieldsRef = useRef<Fields>(initialFields);
 
@@ -417,7 +430,7 @@ export function useMaskedDateInput(
   const clear = useCallbackRef(() => {
     deferDayClamp.current = false;
     commit(EMPTY_FIELDS, 'always');
-    focus(fieldsOrderRef.current[0] ?? 'day');
+    focus(displayFormatRef.current.fieldsOrder[0] ?? 'day');
   });
 
   const clampToRange = useCallbackRef(() => {
@@ -471,9 +484,21 @@ export function useMaskedDateInput(
 
   const onPaste = useCallbackRef((event: React.ClipboardEvent<any>) => {
     const pastedValue = event.clipboardData.getData('text');
-    const parsed = pasteSplit ? pasteSplit(pastedValue) : parseDateString(pastedValue);
+    const parsed = pasteSplit
+      ? pasteSplit(pastedValue)
+      : parsePastedDate(pastedValue, {
+          ...displayFormatRef.current,
+          withTime,
+          withSeconds,
+          format,
+          amPmLabels,
+        });
 
-    if (parsed.day === null || parsed.month === null || parsed.year === null) {
+    if (!parsed || parsed.day === null || parsed.month === null || parsed.year === null) {
+      const fieldLength = event.target === yearRef.current ? 4 : 2;
+      if (!/^\d+$/.test(pastedValue) || pastedValue.length > fieldLength) {
+        event.preventDefault();
+      }
       return;
     }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useId, useWindowEvent } from '@mantine/hooks';
+import { getEscapeLayer } from '../../utils/get-escape-layer';
 import { TransitionOverride } from '../Transition';
 import { useLockScroll } from './use-lock-scroll';
 import { useOverlayFocusReturn } from './use-overlay-focus-return';
@@ -62,13 +63,14 @@ export function useOverlay({
         closeOnEscape &&
         !event.isComposing &&
         opened &&
-        !handledEscapeEvents?.has(event)
+        !handledEscapeEvents?.has(event) &&
+        !getEscapeLayer(event)?.hasAttribute('data-mantine-escape-popover')
       ) {
-        const shouldTrigger = !(
-          event.target instanceof Element &&
-          event.target.closest('[data-mantine-stop-propagation="true"]')
-        );
-        if (shouldTrigger) {
+        const boundary =
+          event.target instanceof Element
+            ? event.target.closest('[data-mantine-stop-propagation="true"], [aria-modal="true"]')
+            : null;
+        if (boundary?.getAttribute('data-mantine-stop-propagation') !== 'true') {
           handledEscapeEvents?.add(event);
           onClose();
         }

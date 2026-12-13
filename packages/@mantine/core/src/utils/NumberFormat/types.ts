@@ -18,7 +18,7 @@ export interface NumericFormatOptions {
   thousandSeparator?: string | boolean;
   thousandsGroupStyle?: 'thousand' | 'lakh' | 'wan' | 'none';
   allowNegative?: boolean;
-  prefix?: string;
+  prefix?: string | undefined;
   suffix?: string;
   decimalScale?: number;
   fixedDecimalScale?: boolean;

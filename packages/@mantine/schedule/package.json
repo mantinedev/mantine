@@ -38,6 +38,7 @@
     "@mantine/core": "10.0.0-alpha.0",
     "@mantine/dates": "10.0.0-alpha.0",
     "@mantine/hooks": "10.0.0-alpha.0",
+    "dayjs": ">=1.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

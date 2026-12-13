@@ -4,7 +4,6 @@ import {
   BoxProps,
   CompoundStylesApiProps,
   createEventHandler,
-  createScopedKeydownHandler,
   MantineColor,
   polymorphicFactory,
   PolymorphicFactory,
@@ -15,6 +14,7 @@ import {
 import { UnstyledButton } from '../../UnstyledButton';
 import { getMenuArrowKeys } from '../get-menu-arrow-keys';
 import { getMenuItemVars } from '../get-menu-item-vars';
+import { createMenuItemKeydownHandler } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
@@ -143,13 +143,10 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
       data-mantine-stop-propagation
       onClick={handleClick}
       onMouseMove={handleMouseMove}
-      onKeyDown={createScopedKeydownHandler({
-        siblingSelector: '[data-menu-item]:not([data-disabled])',
-        parentSelector: '[data-menu-dropdown]',
-        activateOnFocus: false,
-        loop: ctx.loop,
+      onKeyDown={createMenuItemKeydownHandler({
         dir,
-        orientation: 'vertical',
+        loop: ctx.loop,
+        dataDisabled,
         onKeyDown: handleKeydown,
       })}
       __vars={getMenuItemVars({ theme, color, variant: ctx.variant })}
