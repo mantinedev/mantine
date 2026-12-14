@@ -2,6 +2,107 @@ import { describe, expect, it } from '@jest/globals';
 import { searchFilter } from './search-filter';
 
 describe('docs Spotlight search', () => {
+  it('ranks exact titles first, then partial titles, then keyword matches', () => {
+    const badge = {
+      id: 'badge',
+      label: 'Badge',
+      description: 'Display badge, pill or tag',
+      keywords: ['pill'],
+    };
+    const chip = { id: 'chip', label: 'Chip', keywords: ['pill'] };
+    const pill = { id: 'pill', label: 'Pill' };
+    const pillsInput = { id: 'pills-input', label: 'PillsInput' };
+    const actions = [badge, chip, pillsInput, pill];
+
+    expect(searchFilter('  pILL  ', [{ group: 'core', actions }])).toEqual([
+      { group: 'core', actions: [pill, pillsInput, badge, chip] },
+    ]);
+  });
+
+  it('ranks a group with a partial title match ahead of a description match', () => {
+    const guide = { id: 'guide', label: 'Controllers and stores', description: 'Picker examples' };
+    const datePicker = { id: 'date-picker', label: 'DatePicker' };
+
+    expect(searchFilter('picker', [guide, { group: 'dates', actions: [datePicker] }])).toEqual([
+      { group: 'dates', actions: [datePicker] },
+      { group: 'Documentation', actions: [guide] },
+    ]);
+  });
+
+  it('does not promote a substring inside a package prefix as a page title', () => {
+    const sorting = { id: 'sorting', label: 'DataGrid: Sorting' };
+    const pill = { id: 'pill', label: 'Pill', keywords: ['tag'] };
+    const tagsInput = { id: 'tags-input', label: 'TagsInput' };
+
+    expect(searchFilter('tag', [sorting, pill, tagsInput])).toEqual([
+      { group: 'Documentation', actions: [tagsInput, pill, sorting] },
+    ]);
+  });
+
+  it('recognizes an exact page title after a package prefix', () => {
+    const hook = { id: 'hook', label: 'use-pagination' };
+    const page = { id: 'page', label: 'DataGrid: Pagination' };
+
+    expect(searchFilter('pagination', [hook, page])).toEqual([
+      { group: 'Documentation', actions: [page, hook] },
+    ]);
+  });
+
+  it.each([
+    ['row', 'DataGrid: Row selection', 'Group', 'Browser support'],
+    ['ss', 'SSR guide', 'Server rendering', 'CSS modules'],
+  ])('prioritizes word starts over embedded letters for "%s"', (query, title, keyword, other) => {
+    const wordStart = { id: 'title', label: title };
+    const keywordMatch = { id: 'keyword', label: keyword, keywords: [query] };
+    const embedded = { id: 'embedded', label: other };
+
+    expect(searchFilter(query, [embedded, wordStart, keywordMatch])).toEqual([
+      { group: 'Documentation', actions: [wordStart, keywordMatch, embedded] },
+    ]);
+  });
+
+  it('keeps a highly ranked title from another section when the first has seven matches', () => {
+    const datePicker = { id: 'date', label: 'DatePicker' };
+    const emojiPicker = { id: 'emoji', label: 'EmojiPicker' };
+    const otherPickers = Array.from({ length: 6 }, (_, index) => ({
+      id: `other-${index}`,
+      label: `DateTimePicker${index}`,
+    }));
+
+    expect(
+      searchFilter('picker', [
+        { group: 'dates', actions: [datePicker, ...otherPickers] },
+        { group: 'emoji', actions: [emojiPicker] },
+      ])
+    ).toEqual([
+      { group: 'dates', actions: [datePicker, ...otherPickers.slice(0, 5)] },
+      { group: 'emoji', actions: [emojiPicker] },
+    ]);
+  });
+
+  it('reserves slots for title matches before filling a section with weaker matches', () => {
+    const hook = { id: 'focus', label: 'use-focus-within' };
+    const otherHooks = Array.from({ length: 6 }, (_, index) => ({
+      id: `hook-${index}`,
+      label: `Hook ${index}`,
+      description: 'Works with inputs',
+    }));
+    const guides = ['TypeScript', 'Next.js', 'Vite', 'Jest', 'Vitest'].map((name) => ({
+      id: name,
+      label: `Usage with ${name}`,
+    }));
+
+    expect(
+      searchFilter('with', [
+        { group: 'hooks', actions: [hook, ...otherHooks] },
+        { group: 'guides', actions: guides },
+      ])
+    ).toEqual([
+      { group: 'hooks', actions: [hook, otherHooks[0]] },
+      { group: 'guides', actions: guides },
+    ]);
+  });
+
   it.each([
     { sizes: [5, 2, 5], expected: [3, 2, 2] },
     { sizes: [5, 3], expected: [4, 3] },
