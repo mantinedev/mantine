@@ -510,6 +510,56 @@ describe('@mantine/core/FloatingWindow', () => {
     fireEvent.mouseUp(document);
   });
 
+  it('finishes an active drag on unmount', () => {
+    const onDragEnd = jest.fn();
+
+    const { unmount } = render(
+      <FloatingWindow withinPortal={false} onDragEnd={onDragEnd} data-testid="window" />
+    );
+
+    fireEvent.mouseDown(screen.getByTestId('window'), { button: 0, clientX: 0, clientY: 0 });
+    expect(document.body.style.userSelect).toBe('none');
+
+    unmount();
+
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+    expect(document.body.style.userSelect).toBe('');
+  });
+
+  it('does not reset dragged position to initialPosition when constrainOffset changes', () => {
+    function Wrapper() {
+      const [offset, setOffset] = useState(0);
+      return (
+        <>
+          <button type="button" onClick={() => setOffset(10)}>
+            change offset
+          </button>
+          <FloatingWindow
+            withinPortal={false}
+            initialPosition={{ top: 20, left: 30 }}
+            constrainOffset={offset}
+            data-testid="window"
+          />
+        </>
+      );
+    }
+
+    render(<Wrapper />);
+    const win = screen.getByTestId('window');
+
+    fireEvent.mouseDown(win, { button: 0, clientX: 30, clientY: 20 });
+    fireEvent.mouseMove(document, { clientX: 140, clientY: 110 });
+    fireEvent.mouseUp(document);
+
+    expect(win.style.left).toBe('110px');
+    expect(win.style.top).toBe('90px');
+
+    fireEvent.click(screen.getByText('change offset'));
+
+    expect(win.style.left).toBe('110px');
+    expect(win.style.top).toBe('90px');
+  });
+
   it('throws error when ResizeHandle is used outside FloatingWindow', () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
