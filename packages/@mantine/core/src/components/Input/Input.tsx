@@ -123,13 +123,13 @@ export interface __InputProps {
   rightSectionPointerEvents?: React.CSSProperties['pointerEvents'];
 
   /** Sets `required` attribute on the `input` element */
-  required?: boolean;
+  required?: boolean | undefined;
 
   /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default theme.defaultRadius */
   radius?: MantineRadius;
 
   /** Sets `disabled` attribute on the `input` element */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 
   /** Controls input `height`, horizontal `padding`, and `font-size` @default 'sm' */
   size?: MantineSize | (string & {});
@@ -190,7 +190,7 @@ export interface InputProps extends BoxProps, __InputProps, StylesApiProps<Input
   multiline?: boolean;
 
   /** Input element id */
-  id?: string;
+  id?: string | undefined;
 
   /** Determines whether `aria-` and other accessibility attributes should be added to the input. Only disable when implementing custom accessibility handling. @default true */
   withAria?: boolean;

@@ -35,6 +35,7 @@ interface UsePopoverOptions {
   disabled: boolean | undefined;
   preventPositionChangeWhenVisible: boolean | undefined;
   keepMounted: boolean | undefined;
+  keepMountedMode: 'activity' | 'display-none' | undefined;
 }
 
 function getDefaultMiddlewares(middlewares: PopoverMiddlewares | undefined): PopoverMiddlewares {
@@ -126,6 +127,15 @@ function getPopoverMiddlewares(
     );
   }
 
+  if (options.keepMounted && options.keepMountedMode === 'display-none') {
+    middlewares.push({
+      name: 'dropdownDisplay',
+      fn: ({ elements }) => ({
+        data: { isDisplayNone: elements.floating.style.display === 'none' },
+      }),
+    });
+  }
+
   return middlewares;
 }
 
@@ -186,6 +196,8 @@ export function usePopover(options: UsePopoverOptions) {
     ),
     whileElementsMounted: !options.keepMounted ? autoUpdate : undefined,
   });
+  const isPositioned =
+    floating.isPositioned && !floating.middlewareData.dropdownDisplay?.isDisplayNone;
 
   const placementRef = useRef(floating.placement);
   placementRef.current = floating.placement;
@@ -233,17 +245,10 @@ export function usePopover(options: UsePopoverOptions) {
       return () => cancelAnimationFrame(frame);
     }
 
-    if (floating.isPositioned) {
+    if (isPositioned) {
       setLockedPlacement(floating.placement);
     }
-  }, [
-    lockEnabled,
-    _opened,
-    floating.isPositioned,
-    floating.placement,
-    lockedPlacement,
-    floating.update,
-  ]);
+  }, [lockEnabled, _opened, isPositioned, floating.placement, lockedPlacement, floating.update]);
 
   const previousPlacementRef = useRef(floating.placement);
   useIsomorphicEffect(() => {
@@ -267,6 +272,7 @@ export function usePopover(options: UsePopoverOptions) {
 
   return {
     floating,
+    isPositioned,
     controlled: typeof options.opened === 'boolean',
     opened: _opened,
     onClose,

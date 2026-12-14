@@ -27,10 +27,8 @@ export function InlineStyles({ deduplicate, ...props }: InlineStylesProps) {
   }
 
   return (
-    <style
-      data-mantine-styles="inline"
-      nonce={nonce?.()}
-      dangerouslySetInnerHTML={{ __html: css }}
-    />
+    <style data-mantine-styles="inline" nonce={nonce?.()}>
+      {css}
+    </style>
   );
 }

@@ -429,8 +429,9 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
             rightSection={rightSection}
             __clearSection={
               <CloseButton
+                variant="transparent"
                 {...clearButtonProps}
-                size={size}
+                size={clearButtonProps?.size ?? size ?? 'sm'}
                 onClick={(event) => {
                   controller.clear();
                   clearButtonProps?.onClick?.(event);

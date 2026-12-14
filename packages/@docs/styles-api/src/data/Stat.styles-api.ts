@@ -36,5 +36,11 @@ export const StatStylesApi: StylesApiData<StatFactory> = {
       value:
         '`up` for positive values, `down` for negative values, `none` for zero (or a delta that rounds to `0%` with the default formatter)',
     },
+    {
+      modifier: 'data-sentiment',
+      selector: 'diff',
+      value:
+        '`positive`, `negative` or `neutral`, based on the diff direction and `positiveDirection`',
+    },
   ],
 };

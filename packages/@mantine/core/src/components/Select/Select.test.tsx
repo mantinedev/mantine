@@ -122,6 +122,22 @@ describe('@mantine/core/Select', () => {
     expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('does not announce the previously highlighted option when reopened by click', async () => {
+    const user = userEvent.setup();
+    render(<Select {...defaultProps} />);
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+    await user.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: 'test-1' }).id
+    );
+    await user.keyboard('{Escape}');
+    await user.click(input);
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+  });
+
   it('keeps dropdown open when option is clicked with mouse in non-searchable select', async () => {
     const spy = jest.fn();
     render(<Select {...defaultProps} onChange={spy} />);

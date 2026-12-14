@@ -52,6 +52,12 @@
   position: absolute;
   overflow: hidden;
   white-space: nowrap;
+  cursor: var(--switch-cursor, var(--mantine-cursor-type));
+
+  &:disabled,
+  &[data-disabled] {
+    --switch-cursor: not-allowed;
+  }
 }
 
 .track {

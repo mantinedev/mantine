@@ -31,6 +31,8 @@ jobs:
         run: npm run build all
       - name: Validate esm entry points
         run: npm run test:esm-entrypoints
+      - name: Check public types with exact optional properties
+        run: npm run typecheck:exact-optional
       - name: Compile MCP documentation data
         run: npm run compile:llm && npm run compile:mcp
       - name: Run tests

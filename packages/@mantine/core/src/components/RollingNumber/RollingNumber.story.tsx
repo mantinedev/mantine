@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Group, Stack } from '../../../src';
+import { Button, Group, Stack, Text } from '../../../src';
 import { RollingNumber } from './RollingNumber';
 
 export default { title: 'RollingNumber' };
@@ -22,6 +22,33 @@ export function Usage() {
     </div>
   );
 }
+
+export function DigitBleed() {
+  const [value, setValue] = useState(9.57);
+
+  return (
+    <Stack p={40} gap="xs">
+      {[0.75, 0.8, 0.9, 1].map((zoom) => (
+        <Group key={zoom} align="flex-start" h={25}>
+          <Text size="sm" c="dimmed" w={44}>
+            {zoom * 100}%
+          </Text>
+          <Text component="div" size="sm" style={{ zoom }}>
+            Time{' '}
+            <RollingNumber value={value} decimalScale={2} fixedDecimalScale decimalSeparator=":" />
+          </Text>
+        </Group>
+      ))}
+      <Group>
+        <Button onClick={() => setValue(9.57)}>9:57</Button>
+        <Button onClick={() => setValue(9.59)}>9:59</Button>
+        <Button onClick={() => setValue(10)}>10:00</Button>
+      </Group>
+    </Stack>
+  );
+}
+
+DigitBleed.globals = { theme: 'dark' };
 
 export function DigitCountChange() {
   const [value, setValue] = useState(99);

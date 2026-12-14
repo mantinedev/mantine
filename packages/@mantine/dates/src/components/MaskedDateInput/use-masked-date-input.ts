@@ -4,6 +4,7 @@ import { useDidUpdate } from '@mantine/hooks';
 import { buildDateString } from './build-date-string/build-date-string';
 import { getDaysInMonth } from './get-days-in-month/get-days-in-month';
 import { parseDateString } from './parse-date-string/parse-date-string';
+import { parsePastedDate } from './parse-pasted-date/parse-pasted-date';
 
 interface UseMaskedDateInputInput {
   value: string | null | undefined;
@@ -19,6 +20,8 @@ interface UseMaskedDateInputInput {
   readOnly: boolean | undefined;
   disabled: boolean | undefined;
   fieldsOrder: ('day' | 'month' | 'year')[];
+  dateSeparator: string;
+  timeSeparator: string;
   pasteSplit?: (value: string) => {
     day: number | null;
     month: number | null;
@@ -60,6 +63,8 @@ export function useMaskedDateInput({
   readOnly,
   disabled,
   fieldsOrder,
+  dateSeparator,
+  timeSeparator,
   pasteSplit,
   minDate,
   maxDate,
@@ -414,22 +419,23 @@ export function useMaskedDateInput({
 
     const pastedValue = event.clipboardData.getData('text');
 
-    let parsed: {
-      day: number | null;
-      month: number | null;
-      year: number | null;
-      hours?: number | null;
-      minutes?: number | null;
-      seconds?: number | null;
-    };
+    const parsed = pasteSplit
+      ? pasteSplit(pastedValue)
+      : parsePastedDate(pastedValue, {
+          fieldsOrder,
+          dateSeparator,
+          timeSeparator,
+          withTime,
+          withSeconds,
+          format,
+          amPmLabels,
+        });
 
-    if (pasteSplit) {
-      parsed = pasteSplit(pastedValue);
-    } else {
-      parsed = parseDateString(pastedValue);
-    }
-
-    if (parsed.day === null || parsed.month === null || parsed.year === null) {
+    if (!parsed || parsed.day === null || parsed.month === null || parsed.year === null) {
+      const fieldLength = event.target === yearRef.current ? 4 : 2;
+      if (!/^\d+$/.test(pastedValue) || pastedValue.length > fieldLength) {
+        event.preventDefault();
+      }
       return;
     }
 

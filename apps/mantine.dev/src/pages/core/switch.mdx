@@ -100,20 +100,20 @@ Set `refProp="rootRef"` on [Tooltip](/core/tooltip/) and other similar component
 
 ## Pointer cursor
 
-By default, the switch input and label have `cursor: default` (same as native `input[type="checkbox"]`).
-To change the cursor to pointer, set `cursorType` on the [theme](/theming/theme-object/):
+By default, the switch input and label have `cursor: pointer`.
+To use the default cursor instead, set `cursorType` on the [theme](/theming/theme-object/):
 
 ```tsx
 import { createTheme, MantineProvider, Switch } from '@mantine/core';
 
 const theme = createTheme({
-  cursorType: 'pointer',
+  cursorType: 'default',
 });
 
 function Demo() {
   return (
     <MantineProvider theme={theme}>
-      <Switch label="Pointer cursor" />
+      <Switch label="Default cursor" />
     </MantineProvider>
   );
 }

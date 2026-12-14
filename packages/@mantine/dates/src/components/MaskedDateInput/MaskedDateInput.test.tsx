@@ -502,6 +502,68 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [{}, '05/01/2026', '2026-01-05'],
+    [{ fieldsOrder: ['year', 'day', 'month'], dateSeparator: '-' }, '2026-05-01', '2026-05-01'],
+    [{ fieldsOrder: ['year', 'day', 'month'], dateSeparator: '-' }, '2026-15-01', '2026-01-15'],
+    [
+      { fieldsOrder: ['month', 'day', 'year'], withTime: true },
+      '1/5/2026 09:30',
+      '2026-01-05 09:30:00',
+    ],
+    [
+      {
+        fieldsOrder: ['day', 'month', 'year'],
+        dateSeparator: '-',
+        timeSeparator: '.',
+        withTime: true,
+        withSeconds: true,
+        format: '12h',
+        amPmLabels: { am: 'a.m.', pm: 'p.m.' },
+      },
+      '5-1-2026 1.15.30 p.m.',
+      '2026-01-05 13:15:30',
+    ],
+  ] satisfies [MaskedDateInputProps, string, string][])(
+    'pastes a formatted or ISO date with %j',
+    async (props, pasted, expected) => {
+      const onChange = jest.fn();
+      render(<MaskedDateInput {...defaultProps} {...props} name="start" onChange={onChange} />);
+      await userEvent.click(screen.getByLabelText('test-month'));
+      await userEvent.paste(pasted);
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+      expect(document.querySelector('input[name="start"]')).toHaveValue(expected);
+    }
+  );
+
+  it('keeps invalid pastes out of individual fields but accepts a single field value', async () => {
+    const onChange = jest.fn();
+    render(<MaskedDateInput {...defaultProps} onChange={onChange} />);
+    const day = screen.getByLabelText('test-day');
+    await userEvent.click(day);
+    for (const text of ['junk 19', '31/02/2026', '05/01/2026 junk', '2026']) {
+      await userEvent.paste(text);
+      expect(day).toHaveValue('');
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.paste('15');
+    expect(day).toHaveValue('15');
+  });
+
+  it('uses the custom paste parser instead of the displayed format', async () => {
+    const onChange = jest.fn();
+    render(
+      <MaskedDateInput
+        {...defaultProps}
+        onChange={onChange}
+        pasteSplit={() => ({ day: 1, month: 5, year: 2026 })}
+      />
+    );
+    await userEvent.click(screen.getByLabelText('test-day'));
+    await userEvent.paste('05/01/2026');
+    expect(onChange).toHaveBeenCalledWith('2026-05-01');
+  });
+
   it('ignores paste when disabled is set', () => {
     const spy = jest.fn();
     render(<MaskedDateInput {...defaultProps} disabled onChange={spy} />);
