@@ -6,6 +6,7 @@ import {
 } from '../color-functions';
 import { ConvertCSSVariablesInput } from '../convert-css-variables';
 import { getColorShadeName } from '../get-color-shade-name';
+import { surfaceColors } from '../surface-colors';
 import { MantineTheme } from '../theme.types';
 import { getCSSColorVariables } from './get-css-color-variables';
 import { isVirtualColor } from './virtual-color/virtual-color';
@@ -152,22 +153,13 @@ export const defaultCssVariablesResolver: CSSVariablesResolver = (theme) => {
     },
   };
 
-  const surfaceVarNames = {
-    page: '--mantine-color-surface-page',
-    panel: '--mantine-color-surface-panel',
-    panel2: '--mantine-color-surface-panel-2',
-    sunken: '--mantine-color-surface-sunken',
-    muted: '--mantine-color-surface-muted',
-    input: '--mantine-color-surface-input',
-  } as const;
-
   (['light', 'dark'] as const).forEach((scheme) => {
     const overrides = theme.surfaces?.[scheme];
     if (overrides) {
       keys(overrides).forEach((key) => {
         const value = overrides[key];
         if (value) {
-          result[scheme][surfaceVarNames[key]] = value;
+          result[scheme][`--mantine-color-${surfaceColors[key]}`] = value;
         }
       });
     }
