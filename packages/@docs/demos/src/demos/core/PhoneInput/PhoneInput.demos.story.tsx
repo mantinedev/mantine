@@ -28,6 +28,11 @@ export const Demo_controlled = {
   render: renderDemo(demos.controlled),
 };
 
+export const Demo_nationalValues = {
+  name: '⭐ Demo: nationalValues',
+  render: renderDemo(demos.nationalValues),
+};
+
 export const Demo_extension = {
   name: '⭐ Demo: extension',
   render: renderDemo(demos.extension),
@@ -86,6 +91,11 @@ export const Demo_searchable = {
 export const Demo_countryAutoDetect = {
   name: '⭐ Demo: countryAutoDetect',
   render: renderDemo(demos.countryAutoDetect),
+};
+
+export const Demo_nationalPrefixes = {
+  name: '⭐ Demo: nationalPrefixes',
+  render: renderDemo(demos.nationalPrefixes),
 };
 
 export const Demo_localization = {

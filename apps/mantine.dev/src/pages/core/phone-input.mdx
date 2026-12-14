@@ -27,11 +27,10 @@ the selected country:
 
 ## National values
 
-Set `valueFormat="national"` to store digits without the country dial code. Set `international={false}` to hide the dial code in the input as well:
+Set `valueFormat="national"` to store the number without the country dial code.
+Set `international={false}` to also hide the dial code in the input:
 
-```tsx
-<PhoneInput defaultCountry="us" defaultValue="3035551212" valueFormat="national" international={false} />
-```
+<Demo data={PhoneInputDemos.nationalValues} />
 
 ## Phone extensions
 
@@ -47,11 +46,14 @@ Use `preferredCountries` prop to pin countries to the top of the dropdown:
 
 ## Filter countries
 
-Use `onlyCountries` to show only specific countries or `excludeCountries` to hide some of them:
+Use `onlyCountries` to limit the dropdown to specific countries.
+Set `nothingFoundMessage` to display a message when no countries match the search:
 
 <Demo data={PhoneInputDemos.onlyCountries} />
 
-<br />
+## Exclude countries
+
+Use `excludeCountries` to hide specific countries from the dropdown:
 
 <Demo data={PhoneInputDemos.excludeCountries} />
 
@@ -69,7 +71,8 @@ Use `renderFlag` to display SVG flags from [country-flag-icons](https://www.npmj
 
 ## Searchable
 
-Country search is enabled by default. Set `searchable={false}` to disable it:
+Searching for `+7` shows exact matches first within each group. Preferred countries stay pinned at the top.
+Set `searchable={false}` to disable search:
 
 <Demo data={PhoneInputDemos.searchable} />
 
@@ -97,20 +100,11 @@ Use `resolveCountry` to choose one by ISO2 code, or return `undefined` to keep t
 
 ## National prefixes
 
-`PhoneInput` removes known trunk prefixes from pasted national numbers. For example, pasting
-`8 999 123-45-67` with Russia selected produces `+79991234567`. Clearing the input emits `''`.
+By default, `PhoneInput` removes national prefixes from pasted numbers, like the `8` in `8 999 123-45-67`.
+Set `nationalPrefixBehavior="strip"` to remove the prefix as soon as you type it after a prefilled dial code.
+Use `"preserve"` to keep the prefix:
 
-In an empty international input, a typed leading trunk prefix is also removed.
-Typing an explicit dial code, such as `+7`, preserves the national digits that follow in both `"auto"` and `"strip"` modes.
-
-Ambiguous digits typed after a prefilled dial code are preserved by default. Set `nationalPrefixBehavior="strip"`
-when users should enter numbers in national form, or `"preserve"` to disable prefix removal.
-
-With `"strip"`, unprefixed numbers use the selected country. Include `+` to enter another country's dial code:
-
-```tsx
-<PhoneInput defaultCountry="ru" nationalPrefixBehavior="strip" />
-```
+<Demo data={PhoneInputDemos.nationalPrefixes} />
 
 ## Localization
 
