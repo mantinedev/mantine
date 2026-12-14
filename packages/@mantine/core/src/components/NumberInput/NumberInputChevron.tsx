@@ -25,3 +25,26 @@ export function NumberInputChevron({ direction, style, ...others }: ChevronProps
     </svg>
   );
 }
+
+interface SignProps extends React.ComponentProps<'svg'> {
+  sign: 'plus' | 'minus';
+}
+
+export function NumberInputSign({ sign, style, ...others }: SignProps) {
+  return (
+    <svg
+      style={{ width: 'var(--ni-chevron-size)', height: 'var(--ni-chevron-size)', ...style }}
+      viewBox="0 0 15 15"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      {...others}
+    >
+      <path
+        d={sign === 'plus' ? 'M7.5 3v9M3 7.5h9' : 'M3 7.5h9'}
+        stroke="currentColor"
+        strokeWidth={1.1}
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

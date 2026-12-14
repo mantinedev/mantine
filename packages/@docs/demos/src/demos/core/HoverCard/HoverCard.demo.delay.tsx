@@ -9,7 +9,7 @@ function Demo() {
     <Group justify="center">
       <HoverCard shadow="md" openDelay={1000}>
         <HoverCard.Target>
-          <Button>1000ms open delay</Button>
+          <Button variant="default">1000ms open delay</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">Opened with 1000ms delay</Text>
@@ -18,7 +18,7 @@ function Demo() {
 
       <HoverCard shadow="md" closeDelay={1000}>
         <HoverCard.Target>
-          <Button>1000ms close delay</Button>
+          <Button variant="default">1000ms close delay</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">Will close with 1000ms delay</Text>
@@ -34,7 +34,7 @@ function Demo() {
     <Group justify="center">
       <HoverCard shadow="md" openDelay={1000}>
         <HoverCard.Target>
-          <Button>1000ms open delay</Button>
+          <Button variant="default">1000ms open delay</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">Opened with 1000ms delay</Text>
@@ -43,7 +43,7 @@ function Demo() {
 
       <HoverCard shadow="md" closeDelay={1000}>
         <HoverCard.Target>
-          <Button>1000ms close delay</Button>
+          <Button variant="default">1000ms close delay</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">Will close with 1000ms delay</Text>

@@ -1,0 +1,16 @@
+.logo {
+  flex-shrink: 0;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    width: calc(248px - var(--mantine-spacing-md));
+  }
+}
+
+.search {
+  flex: 1;
+  max-width: 420px;
+}
+
+.searchPlaceholder {
+  color: var(--mantine-color-placeholder);
+}

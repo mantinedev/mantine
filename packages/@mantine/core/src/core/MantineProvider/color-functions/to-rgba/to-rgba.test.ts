@@ -1,6 +1,12 @@
 import { toRgba } from './to-rgba';
 
 describe('@mantine/core/to-rgba', () => {
+  it('converts OKLCH colors to sRGB bytes and preserves alpha', () => {
+    expect(toRgba('oklch(0.566 0.1863 255.0)')).toStrictEqual({ r: 0, g: 116, b: 224, a: 1 });
+    expect(toRgba('oklch(40% 0 none / 25%)')).toStrictEqual({ r: 72, g: 72, b: 72, a: 0.25 });
+    expect(toRgba('oklch(0.1 0 0 / 0)')).toStrictEqual({ r: 3, g: 3, b: 3, a: 0 });
+  });
+
   it('returns the correct rgba values when given a hex string', () => {
     expect(toRgba('#F03E3E')).toStrictEqual({ r: 240, g: 62, b: 62, a: 1 });
     expect(toRgba('#D6336C')).toStrictEqual({ r: 214, g: 51, b: 108, a: 1 });

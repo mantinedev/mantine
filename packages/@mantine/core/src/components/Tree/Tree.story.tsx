@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Highlight, Stack, Text, TextInput } from '../..';
@@ -58,17 +58,17 @@ const data: TreeNodeData[] = [
 ];
 
 export function Usage() {
-  const tree = useTree();
+  const store = useTree();
   return (
     <div style={{ padding: 40 }}>
-      <Tree data={data} tree={tree} />
+      <Tree data={data} store={store} />
     </div>
   );
 }
 
 export function Controller() {
   const [expandedState, setExpandedState] = useState(getTreeExpandedState(data, '*'));
-  const tree = useTree({
+  const store = useTree({
     onNodeCollapse: (value) => console.log('Node collapsed:', value),
     onNodeExpand: (value) => console.log('Node expanded:', value),
     expandedState,
@@ -79,9 +79,9 @@ export function Controller() {
 
   return (
     <div style={{ padding: 40 }}>
-      <Tree data={data} tree={tree} />
-      <Button onClick={() => tree.expandAllNodes()}>Expand all</Button>
-      <Button onClick={() => tree.collapseAllNodes()}>Collapse all</Button>
+      <Tree data={data} store={store} />
+      <Button onClick={() => store.expandAllNodes()}>Expand all</Button>
+      <Button onClick={() => store.collapseAllNodes()}>Collapse all</Button>
       <Button onClick={() => setExpandedState(getTreeExpandedState(data, '*'))}>
         Expand external
       </Button>
@@ -90,11 +90,11 @@ export function Controller() {
 }
 
 export function RenderNode() {
-  const tree = useTree();
+  const store = useTree();
   return (
     <div style={{ padding: 40 }}>
       <Tree
-        tree={tree}
+        store={store}
         data={data}
         renderNode={({ node, expanded, hasChildren, elementProps }) => (
           <Group gap="xs" {...elementProps}>
@@ -135,7 +135,7 @@ const emptyChildrenData: TreeNodeData[] = [
 ];
 
 export function EmptyChildren() {
-  const tree = useTree({ initialExpandedState: { root: true } });
+  const store = useTree({ initialExpandedState: { root: true } });
   return (
     <div style={{ padding: 40 }}>
       <Text size="sm" c="dimmed" mb="md" maw={480}>
@@ -144,7 +144,7 @@ export function EmptyChildren() {
         (Child 3), or no <code>children</code> key (Child 4) are treated as leaves.
       </Text>
       <Tree
-        tree={tree}
+        store={store}
         data={emptyChildrenData}
         renderNode={({ node, expanded, hasChildren, elementProps }) => (
           <Group gap="xs" {...elementProps}>
@@ -163,17 +163,17 @@ export function EmptyChildren() {
 }
 
 export function ExpandOnDoubleClick() {
-  const tree = useTree();
+  const store = useTree();
 
   return (
     <div style={{ padding: 40 }}>
       <Tree
-        tree={tree}
+        store={store}
         data={data}
         expandOnClick={false}
         style={{ userSelect: 'none' }}
         renderNode={({ node, expanded, hasChildren, elementProps }) => (
-          <Group gap="xs" {...elementProps} onDoubleClick={() => tree.toggleExpanded(node.value)}>
+          <Group gap="xs" {...elementProps} onDoubleClick={() => store.toggleExpanded(node.value)}>
             <span>{node.label}</span>
             {hasChildren && (
               <CaretDownIcon
@@ -189,7 +189,7 @@ export function ExpandOnDoubleClick() {
 }
 
 export function WithActivityStatePreservation() {
-  const tree = useTree({ initialExpandedState: { src: true, 'src/components': true } });
+  const store = useTree({ initialExpandedState: { src: true, 'src/components': true } });
   const [lastExpanded, setLastExpanded] = useState<string | null>(null);
 
   return (
@@ -201,7 +201,7 @@ export function WithActivityStatePreservation() {
 
       <Tree
         data={data}
-        tree={tree}
+        store={store}
         keepMounted
         renderNode={({ node, expanded, hasChildren, elementProps }) => (
           <Group
@@ -235,18 +235,18 @@ export function WithActivityStatePreservation() {
 }
 
 export function SelectOnClick() {
-  const tree = useTree();
+  const store = useTree();
 
   return (
     <div style={{ padding: 40 }}>
       <Tree
-        tree={tree}
+        store={store}
         data={data}
         selectOnClick
         expandOnSpace={false}
         clearSelectionOnOutsideClick
         renderNode={({ node, expanded, hasChildren, elementProps }) => (
-          <Group gap="xs" {...elementProps} onDoubleClick={() => tree.toggleExpanded(node.value)}>
+          <Group gap="xs" {...elementProps} onDoubleClick={() => store.toggleExpanded(node.value)}>
             <span>{node.label}</span>
             {hasChildren && (
               <CaretDownIcon
@@ -261,9 +261,25 @@ export function SelectOnClick() {
   );
 }
 
+export function MultipleSelection() {
+  const store = useTree({ multiple: true });
+
+  return (
+    <div style={{ padding: 40, maxWidth: 400 }}>
+      <Text size="sm" mb="md">
+        Click to select, Shift + click or Shift + ArrowUp/ArrowDown to select a range
+      </Text>
+      <Tree data={data} store={store} selectOnClick />
+      <Text size="sm" mt="md">
+        Selected: {store.getSelectedState().join(', ') || 'none'}
+      </Text>
+    </div>
+  );
+}
+
 export function DragDrop() {
   const [treeData, setTreeData] = useState(data);
-  const tree = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
+  const store = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
 
   const handleDragDrop = (payload: TreeDragDropPayload) => {
     setTreeData((current) => moveTreeNode(current, payload));
@@ -273,7 +289,7 @@ export function DragDrop() {
     <div style={{ padding: 40, maxWidth: 400 }}>
       <Tree
         data={treeData}
-        tree={tree}
+        store={store}
         onDragDrop={handleDragDrop}
         renderNode={({ node, expanded, hasChildren, elementProps }) => (
           <Group gap="xs" {...elementProps}>
@@ -291,9 +307,25 @@ export function DragDrop() {
   );
 }
 
+export function DragDropRtl() {
+  const [treeData, setTreeData] = useState(data);
+  const store = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
+
+  return (
+    <div dir="rtl" style={{ padding: 40, maxWidth: 400 }}>
+      <Tree
+        data={treeData}
+        store={store}
+        withLines
+        onDragDrop={(payload) => setTreeData((current) => moveTreeNode(current, payload))}
+      />
+    </div>
+  );
+}
+
 export function DragDropWithRenderNode() {
   const [treeData, setTreeData] = useState(data);
-  const tree = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
+  const store = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
 
   const handleDragDrop = (payload: TreeDragDropPayload) => {
     console.log('Drop:', payload);
@@ -302,7 +334,7 @@ export function DragDropWithRenderNode() {
 
   return (
     <div style={{ padding: 40, maxWidth: 400 }}>
-      <Tree data={treeData} tree={tree} onDragDrop={handleDragDrop} />
+      <Tree data={treeData} store={store} onDragDrop={handleDragDrop} />
     </div>
   );
 }
@@ -340,14 +372,14 @@ function generateLargeTree(count: number): TreeNodeData[] {
 const largeData = generateLargeTree(1000);
 
 export function LargeTreeNoDragDrop() {
-  const tree = useTree({ initialExpandedState: getTreeExpandedState(largeData, '*') });
+  const store = useTree({ initialExpandedState: getTreeExpandedState(largeData, '*') });
 
   return (
     <div style={{ padding: 40, maxWidth: 500, height: '100vh', overflow: 'auto' }}>
       <Text size="sm" c="dimmed" mb="md">
         1000 nodes, all expanded, no drag-and-drop
       </Text>
-      <Tree data={largeData} tree={tree} />
+      <Tree data={largeData} store={store} />
     </div>
   );
 }
@@ -367,7 +399,7 @@ export function AsyncLoading() {
     { label: 'readme.md', value: 'readme.md' },
   ]);
 
-  const tree = useTree({
+  const store = useTree({
     onLoadChildren: async (value) => {
       await new Promise((resolve) => {
         setTimeout(resolve, 1500);
@@ -389,7 +421,7 @@ export function AsyncLoading() {
     <div style={{ padding: 40, maxWidth: 400 }}>
       <Tree
         data={treeData}
-        tree={tree}
+        store={store}
         renderNode={({ node, expanded, hasChildren: hc, elementProps, isLoading }) => (
           <Group gap="xs" {...elementProps}>
             {isLoading ? (
@@ -414,6 +446,53 @@ export function AsyncLoading() {
   );
 }
 
+export function ControlledAsyncChain() {
+  const [expandedState, setExpandedState] = useState<Record<string, boolean>>({});
+  const [treeData, setTreeData] = useState<TreeNodeData[]>([
+    { label: 'Documents', value: 'documents', hasChildren: true },
+    { label: 'Images', value: 'images', hasChildren: true },
+  ]);
+
+  const store = useTree({
+    expandedState,
+    onExpandedStateChange: setExpandedState,
+    onLoadChildren: async (value) => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300);
+      });
+      setTreeData((prev) =>
+        mergeAsyncChildren(prev, value, [
+          { label: `${value}/file1.txt`, value: `${value}/file1.txt` },
+          { label: `${value}/file2.txt`, value: `${value}/file2.txt` },
+        ])
+      );
+    },
+  });
+
+  const expandPath = async () => {
+    await store.loadNode('documents');
+    await store.loadNode('images');
+    store.expand('documents');
+    await store.loadNode('documents');
+    store.expand('images');
+  };
+
+  return (
+    <div style={{ padding: 40, maxWidth: 400 }}>
+      <Group mb="md">
+        <Button onClick={expandPath}>Expand path</Button>
+        <Button variant="default" onClick={() => setExpandedState({})}>
+          Collapse all
+        </Button>
+      </Group>
+      <Tree data={treeData} store={store} />
+      <Text size="sm" mt="md" data-testid="expanded-state">
+        {JSON.stringify(expandedState)}
+      </Text>
+    </div>
+  );
+}
+
 export function AsyncLoadingDefault() {
   const [treeData, setTreeData] = useState<TreeNodeData[]>([
     { label: 'Documents', value: 'documents', hasChildren: true },
@@ -421,7 +500,7 @@ export function AsyncLoadingDefault() {
     { label: 'readme.md', value: 'readme.md' },
   ]);
 
-  const tree = useTree({
+  const store = useTree({
     onLoadChildren: async (value) => {
       await new Promise((resolve) => {
         setTimeout(resolve, 1000);
@@ -441,7 +520,7 @@ export function AsyncLoadingDefault() {
       <Text size="sm" c="dimmed" mb="md">
         Default rendering (no renderNode) with async loading
       </Text>
-      <Tree data={treeData} tree={tree} />
+      <Tree data={treeData} store={store} />
     </div>
   );
 }
@@ -453,7 +532,7 @@ export function AsyncLoadingWithError() {
     { label: 'readme.md', value: 'readme.md' },
   ]);
 
-  const tree = useTree({
+  const store = useTree({
     onLoadChildren: async (value) => {
       await new Promise((resolve) => {
         setTimeout(resolve, 1000);
@@ -475,7 +554,7 @@ export function AsyncLoadingWithError() {
     <div style={{ padding: 40, maxWidth: 400 }}>
       <Tree
         data={treeData}
-        tree={tree}
+        store={store}
         renderNode={({ node, expanded, hasChildren: hc, elementProps, isLoading, loadError }) => (
           <Group gap="xs" {...elementProps}>
             <span>{node.label}</span>
@@ -496,8 +575,8 @@ export function AsyncLoadingWithError() {
                 c="red"
                 onClick={(e) => {
                   e.stopPropagation();
-                  tree.invalidateNode(node.value);
-                  tree.loadNode(node.value);
+                  store.invalidateNode(node.value);
+                  store.loadNode(node.value);
                 }}
                 style={{ cursor: 'pointer' }}
               >
@@ -511,18 +590,20 @@ export function AsyncLoadingWithError() {
   );
 }
 
+let invalidationCounter = 0;
+
 export function AsyncLoadingWithInvalidation() {
-  let counter = 0;
   const [treeData, setTreeData] = useState<TreeNodeData[]>([
     { label: 'Dynamic folder', value: 'dynamic', hasChildren: true },
   ]);
 
-  const tree = useTree({
+  const store = useTree({
     onLoadChildren: async (value) => {
       await new Promise((resolve) => {
         setTimeout(resolve, 800);
       });
-      counter++;
+      invalidationCounter++;
+      const counter = invalidationCounter;
       setTreeData((prev) =>
         mergeAsyncChildren(prev, value, [
           { label: `item-${counter}-a`, value: `${value}/item-${counter}-a` },
@@ -536,22 +617,22 @@ export function AsyncLoadingWithInvalidation() {
     <div style={{ padding: 40, maxWidth: 400 }}>
       <Button
         onClick={() => {
-          tree.invalidateNode('dynamic');
+          store.invalidateNode('dynamic');
           setTreeData([{ label: 'Dynamic folder', value: 'dynamic', hasChildren: true }]);
-          tree.collapse('dynamic');
+          store.collapse('dynamic');
         }}
         mb="md"
       >
         Invalidate & reload
       </Button>
-      <Tree data={treeData} tree={tree} />
+      <Tree data={treeData} store={store} />
     </div>
   );
 }
 
 export function LargeTreeWithDragDrop() {
   const [treeData, setTreeData] = useState(largeData);
-  const tree = useTree({ initialExpandedState: getTreeExpandedState(largeData, '*') });
+  const store = useTree({ initialExpandedState: getTreeExpandedState(largeData, '*') });
 
   return (
     <div style={{ padding: 40, maxWidth: 500, height: '100vh', overflow: 'auto' }}>
@@ -560,7 +641,7 @@ export function LargeTreeWithDragDrop() {
       </Text>
       <Tree
         data={treeData}
-        tree={tree}
+        store={store}
         onDragDrop={(payload) => setTreeData((current) => moveTreeNode(current, payload))}
       />
     </div>
@@ -568,21 +649,21 @@ export function LargeTreeWithDragDrop() {
 }
 
 export function WithLines() {
-  const tree = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
+  const store = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
   return (
     <div style={{ padding: 40, maxWidth: 400 }}>
-      <Tree data={data} tree={tree} withLines />
+      <Tree data={data} store={store} withLines />
     </div>
   );
 }
 
 export function WithLinesCustom() {
-  const tree = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
+  const store = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
   return (
     <div style={{ padding: 40, maxWidth: 400 }}>
       <Tree
         data={data}
-        tree={tree}
+        store={store}
         withLines
         style={{
           '--tree-line-width': '2px',
@@ -594,7 +675,7 @@ export function WithLinesCustom() {
 }
 
 export function CheckStrictly() {
-  const tree = useTree({
+  const store = useTree({
     checkStrictly: true,
     initialExpandedState: getTreeExpandedState(data, '*'),
   });
@@ -606,12 +687,12 @@ export function CheckStrictly() {
       </Text>
       <Tree
         data={data}
-        tree={tree}
+        store={store}
         expandOnClick={false}
         levelOffset={23}
         renderNode={({ node, expanded, hasChildren, elementProps }) => {
-          const checked = tree.isNodeChecked(node.value);
-          const indeterminate = tree.isNodeIndeterminate(node.value);
+          const checked = store.isNodeChecked(node.value);
+          const indeterminate = store.isNodeIndeterminate(node.value);
 
           return (
             <Group gap="xs" {...elementProps}>
@@ -619,10 +700,10 @@ export function CheckStrictly() {
                 checked={checked}
                 indeterminate={indeterminate}
                 onClick={() =>
-                  checked ? tree.uncheckNode(node.value) : tree.checkNode(node.value)
+                  checked ? store.uncheckNode(node.value) : store.checkNode(node.value)
                 }
               />
-              <Group gap={5} onClick={() => tree.toggleExpanded(node.value)}>
+              <Group gap={5} onClick={() => store.toggleExpanded(node.value)}>
                 <span>{node.label}</span>
                 {hasChildren && (
                   <CaretDownIcon
@@ -636,15 +717,15 @@ export function CheckStrictly() {
         }}
       />
       <Group mt="md">
-        <Button size="xs" onClick={() => tree.checkAllNodes()}>
+        <Button size="xs" onClick={() => store.checkAllNodes()}>
           Check all
         </Button>
-        <Button size="xs" onClick={() => tree.uncheckAllNodes()}>
+        <Button size="xs" onClick={() => store.uncheckAllNodes()}>
           Uncheck all
         </Button>
       </Group>
       <Text size="xs" c="dimmed" mt="sm">
-        Checked: {tree.checkedState.join(', ') || 'none'}
+        Checked: {store.checkedState.join(', ') || 'none'}
       </Text>
     </div>
   );
@@ -663,14 +744,14 @@ function getMatchingAncestors(nodes: TreeNodeData[], query: string): string[] {
 
 export function SearchHighlight() {
   const [search, setSearch] = useState('');
-  const tree = useTree({ initialExpandedState: getTreeExpandedState(data, []) });
+  const store = useTree({ initialExpandedState: getTreeExpandedState(data, []) });
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
     if (value.trim()) {
-      tree.setExpandedState(getTreeExpandedState(data, getMatchingAncestors(data, value)));
+      store.setExpandedState(getTreeExpandedState(data, getMatchingAncestors(data, value)));
     } else {
-      tree.collapseAllNodes();
+      store.collapseAllNodes();
     }
   };
 
@@ -684,7 +765,7 @@ export function SearchHighlight() {
       />
       <Tree
         data={data}
-        tree={tree}
+        store={store}
         renderNode={({ node, elementProps }) => {
           const label = typeof node.label === 'string' ? node.label : node.value;
           return (
@@ -702,7 +783,7 @@ export function SearchHighlight() {
 
 export function SearchFilter() {
   const [search, setSearch] = useState('');
-  const tree = useTree();
+  const store = useTree();
 
   const filteredData = useMemo(() => filterTreeData(data, search), [search]);
 
@@ -710,9 +791,9 @@ export function SearchFilter() {
     setSearch(value);
     if (value.trim()) {
       const next = filterTreeData(data, value);
-      tree.setExpandedState(getTreeExpandedState(next, '*'));
+      store.setExpandedState(getTreeExpandedState(next, '*'));
     } else {
-      tree.collapseAllNodes();
+      store.collapseAllNodes();
     }
   };
 
@@ -724,7 +805,50 @@ export function SearchFilter() {
         value={search}
         onChange={(event) => handleSearchChange(event.currentTarget.value)}
       />
-      <Tree data={filteredData} tree={tree} />
+      <Tree data={filteredData} store={store} />
+    </div>
+  );
+}
+
+export function CheckedWithFilter() {
+  const [search, setSearch] = useState('');
+  const store = useTree({ initialExpandedState: getTreeExpandedState(data, '*') });
+  const filteredData = useMemo(() => filterTreeData(data, search), [search]);
+
+  return (
+    <div style={{ padding: 40, maxWidth: 400 }}>
+      <TextInput
+        placeholder="Filter, checked state is kept"
+        mb="sm"
+        value={search}
+        onChange={(event) => setSearch(event.currentTarget.value)}
+      />
+      <Tree
+        data={filteredData}
+        store={store}
+        expandOnClick={false}
+        expandOnSpace={false}
+        checkOnSpace
+        renderNode={({ node, elementProps }) => {
+          const checked = store.isNodeChecked(node.value);
+          return (
+            <Group gap="xs" {...elementProps}>
+              <Checkbox.Indicator
+                size="xs"
+                checked={checked}
+                indeterminate={store.isNodeIndeterminate(node.value)}
+                onClick={() =>
+                  checked ? store.uncheckNode(node.value) : store.checkNode(node.value)
+                }
+              />
+              <span>{node.label}</span>
+            </Group>
+          );
+        }}
+      />
+      <Text size="sm" mt="md">
+        Checked: {store.getCheckedState().join(', ') || 'none'}
+      </Text>
     </div>
   );
 }
@@ -736,7 +860,7 @@ function generateVirtualizedTreeData(count: number): TreeNodeData[] {
   let id = 0;
 
   function addChildren(parent: TreeNodeData[], depth: number, remaining: { count: number }) {
-    const childCount = depth === 0 ? 20 : Math.floor(Math.random() * 8) + 2;
+    const childCount = depth === 0 ? Infinity : Math.floor(Math.random() * 8) + 2;
 
     for (let i = 0; i < childCount && remaining.count > 0; i++) {
       id++;
@@ -763,10 +887,14 @@ function generateVirtualizedTreeData(count: number): TreeNodeData[] {
 const virtualizedData = generateVirtualizedTreeData(10000);
 
 export function Virtualized() {
-  const tree = useTree({ initialExpandedState: getTreeExpandedState(virtualizedData, '*') });
+  const store = useTree({ initialExpandedState: getTreeExpandedState(virtualizedData, '*') });
+
+  useEffect(() => {
+    store.initialize(virtualizedData);
+  }, []);
   const flatList = useMemo(
-    () => flattenTreeData(virtualizedData, tree.expandedState),
-    [tree.expandedState]
+    () => flattenTreeData(virtualizedData, store.expandedState),
+    [store.expandedState]
   );
 
   const scrollParentRef = useRef<HTMLDivElement>(null);
@@ -784,10 +912,10 @@ export function Virtualized() {
         10,000 nodes, virtualized with @tanstack/react-virtual ({flatList.length} visible)
       </Text>
       <Group mb="md">
-        <Button size="xs" onClick={() => tree.expandAllNodes()}>
+        <Button size="xs" onClick={() => store.expandAllNodes()}>
           Expand all
         </Button>
-        <Button size="xs" onClick={() => tree.collapseAllNodes()}>
+        <Button size="xs" onClick={() => store.collapseAllNodes()}>
           Collapse all
         </Button>
       </Group>
@@ -801,10 +929,11 @@ export function Virtualized() {
             <FlatTreeNode
               key={flatList[virtualItem.index].node.value}
               {...flatList[virtualItem.index]}
-              tree={tree}
+              store={store}
               expandOnClick
               selectOnClick
-              tabIndex={virtualItem.index === 0 ? 0 : -1}
+              flatData={flatList}
+              onScrollToIndex={(index) => virtualizer.scrollToIndex(index)}
               style={{
                 position: 'absolute',
                 top: 0,
@@ -816,6 +945,138 @@ export function Virtualized() {
             />
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function createDeepTreeData(): TreeNodeData[] {
+  return Array.from({ length: 20 }, (_, folderIndex) => {
+    const folder = `folder-${folderIndex + 1}`;
+    return {
+      label: folder,
+      value: folder,
+      children: [
+        {
+          label: 'level-2',
+          value: `${folder}/level-2`,
+          children: [
+            {
+              label: 'level-3',
+              value: `${folder}/level-2/level-3`,
+              children: Array.from({ length: 5 }, (__, fileIndex) => ({
+                label: `file-${fileIndex + 1}.ts`,
+                value: `${folder}/level-2/level-3/file-${fileIndex + 1}.ts`,
+              })),
+            },
+          ],
+        },
+      ],
+    };
+  });
+}
+
+export function ScrollTo() {
+  const treeData = useMemo(createDeepTreeData, []);
+  const store = useTree();
+  const [keepMounted, setKeepMounted] = useState(false);
+  const target = 'folder-17/level-2/level-3/file-4.ts';
+
+  const reveal = (value: string, autoExpand = true) => {
+    store.select(value);
+    store.scrollTo(value, { autoExpand, block: 'center', behavior: 'smooth' });
+  };
+
+  return (
+    <div style={{ padding: 40, maxWidth: 500 }}>
+      <Group mb="md">
+        <Button onClick={() => reveal(target)}>Scroll to folder-17 file-4.ts</Button>
+        <Button onClick={() => reveal('folder-2/level-2')}>Scroll to folder-2/level-2</Button>
+        <Button variant="default" onClick={() => reveal(target, false)}>
+          autoExpand: false
+        </Button>
+        <Button variant="default" onClick={() => store.collapseAllNodes()}>
+          Collapse all
+        </Button>
+        <Checkbox
+          label="keepMounted"
+          checked={keepMounted}
+          onChange={(event) => setKeepMounted(event.currentTarget.checked)}
+        />
+      </Group>
+      <Text size="sm" mb="md">
+        Path: {store.getNodePath(target)?.join(' / ')}
+      </Text>
+      <div
+        style={{
+          height: 300,
+          overflow: 'auto',
+          border: '1px solid var(--mantine-color-default-border)',
+        }}
+      >
+        <Tree data={treeData} store={store} selectOnClick keepMounted={keepMounted} />
+      </div>
+    </div>
+  );
+}
+
+export function ScrollToAsync() {
+  const [treeData, setTreeData] = useState<TreeNodeData[]>(() =>
+    Array.from({ length: 20 }, (_, index) => ({
+      label: `folder-${index + 1}`,
+      value: `folder-${index + 1}`,
+      hasChildren: true,
+    }))
+  );
+
+  const store = useTree({
+    onLoadChildren: async (value) => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 500);
+      });
+      const depth = value.split('/').length;
+      const children: TreeNodeData[] =
+        depth < 3
+          ? [
+              {
+                label: `level-${depth + 1}`,
+                value: `${value}/level-${depth + 1}`,
+                hasChildren: true,
+              },
+            ]
+          : Array.from({ length: 5 }, (__, index) => ({
+              label: `file-${index + 1}.ts`,
+              value: `${value}/file-${index + 1}.ts`,
+            }));
+      setTreeData((prev) => mergeAsyncChildren(prev, value, children));
+    },
+  });
+
+  const [loading, setLoading] = useState(false);
+
+  const revealDeepFile = async () => {
+    setLoading(true);
+    await store.loadNode('folder-18');
+    await store.loadNode('folder-18/level-2');
+    await store.loadNode('folder-18/level-2/level-3');
+    store.select('folder-18/level-2/level-3/file-5.ts');
+    store.scrollTo('folder-18/level-2/level-3/file-5.ts', { block: 'center', behavior: 'smooth' });
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ padding: 40, maxWidth: 500 }}>
+      <Button mb="md" loading={loading} onClick={revealDeepFile}>
+        Load and scroll to folder-18 file-5.ts
+      </Button>
+      <div
+        style={{
+          height: 300,
+          overflow: 'auto',
+          border: '1px solid var(--mantine-color-default-border)',
+        }}
+      >
+        <Tree data={treeData} store={store} selectOnClick />
       </div>
     </div>
   );

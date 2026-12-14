@@ -11,7 +11,7 @@ import {
   ScheduleMode,
 } from '../types';
 import { isEventPlacementAllowed } from '../utils/is-event-placement-allowed/is-event-placement-allowed';
-import { useDragState } from './use-drag-state';
+import { useDragState, UseDragStateReturn } from './use-drag-state';
 
 const DATE_TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
 
@@ -74,6 +74,9 @@ export interface UseDragDropHandlersOptions<T = any> {
 
   /** Resolves the datetime an external item would be dropped at, `null` when the target has no datetime */
   getExternalDropDateTime?: (target: T) => DateTimeStringValue | null;
+
+  /** Drag state shared with other drag-drop handlers of the same view, so an event dragged from one area is an internal drop in another */
+  dragState?: UseDragStateReturn;
 }
 
 export interface DragDropHandlers<T = any> {
@@ -120,6 +123,14 @@ export interface DragDropHandlers<T = any> {
  *
  * @template T - Type of the drop target (e.g., slot index, day string, etc.)
  */
+function getExternalDropEffect(dataTransfer: DataTransfer): DataTransfer['dropEffect'] {
+  const allowed = dataTransfer.effectAllowed;
+  if (allowed === 'move' || allowed === 'link') {
+    return allowed;
+  }
+  return allowed === 'linkMove' ? 'move' : 'copy';
+}
+
 export function useDragDropHandlers<T = any>(
   options: UseDragDropHandlersOptions<T>
 ): DragDropHandlers<T> {
@@ -141,13 +152,15 @@ export function useDragDropHandlers<T = any>(
     getExternalDropDateTime,
   } = options;
 
+  const ownDragState = useDragState();
+  const dragState = options.dragState ?? ownDragState;
+
   const stableOnEventDrop = useEffectEvent(onEventDrop || (() => {}));
   const stableOnEventPlacementRejected = useEffectEvent(onEventPlacementRejected || (() => {}));
   const stableOnEventDragStart = useEffectEvent(onEventDragStart || (() => {}));
   const stableOnEventDragEnd = useEffectEvent(onEventDragEnd || (() => {}));
   const stableOnExternalDrop = useEffectEvent(onExternalDrop || (() => {}));
 
-  const dragState = useDragState();
   const [dropTarget, setDropTarget] = useState<T | null>(null);
   const [dragPreview, setDragPreview] = useState<DragPreview<T> | null>(null);
   const [dropValid, setDropValid] = useState(true);
@@ -204,12 +217,14 @@ export function useDragDropHandlers<T = any>(
   );
 
   const handleDragEnd = useCallback(() => {
-    dragState.endDrag();
+    const wasDragging = dragState.endDrag();
     setDropTarget(null);
     setDragPreview(null);
     setDropValid(true);
-    stableOnEventDragEnd();
-  }, [dragState]);
+    if (wasDragging) {
+      stableOnEventDragEnd();
+    }
+  }, [dragState.endDrag]);
 
   const handleDragStart = useCallback(
     (event: ScheduleEventData) => {
@@ -257,7 +272,9 @@ export function useDragDropHandlers<T = any>(
       // browser end the drag with dragleave/dragend and never fire `drop`, which would stop
       // `handleDrop` from rejecting the placement and reporting it through onEventPlacementRejected.
       // Invalid targets are signalled with `data-invalid` on the drag preview instead.
-      event.dataTransfer.dropEffect = isInternalDrag ? 'move' : 'copy';
+      event.dataTransfer.dropEffect = isInternalDrag
+        ? 'move'
+        : getExternalDropEffect(event.dataTransfer);
       setDropTarget(target);
     },
     [

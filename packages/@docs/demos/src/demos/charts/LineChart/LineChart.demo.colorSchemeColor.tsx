@@ -6,10 +6,12 @@ import classes from './LineChart.demo.colorSchemeColor.module.css';
 const cssCode = `.root {
   @mixin light {
     --line-color: var(--mantine-color-orange-8);
+    --active-dot-color: var(--mantine-color-white);
   }
 
   @mixin dark {
     --line-color: var(--mantine-color-lime-4);
+    --active-dot-color: var(--mantine-color-black);
   }
 }
 `;
@@ -26,6 +28,7 @@ function Demo() {
       data={data}
       dataKey="date"
       className={classes.root}
+      activeDotProps={{ fill: 'var(--active-dot-color)' }}
       series={[{ name: 'Apples', color: 'var(--line-color)' }]}
     />
   );
@@ -39,6 +42,7 @@ function Demo() {
       data={data}
       dataKey="date"
       className={classes.root}
+      activeDotProps={{ fill: 'var(--active-dot-color)' }}
       series={[{ name: 'Apples', color: 'var(--line-color)' }]}
     />
   );

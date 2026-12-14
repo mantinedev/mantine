@@ -1,8 +1,9 @@
 import dayjs from 'dayjs';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Box,
   BoxProps,
+  createEventHandler,
   createVarsResolver,
   DataAttributes,
   ElementProps,
@@ -56,12 +57,15 @@ import {
   isAllDayEvent,
   toDateString,
 } from '../../utils';
+import { getClippedEdges } from '../../utils/clip-event-to-day/clip-event-to-day';
 import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
+import { resolveNow } from '../../utils/resolve-now/resolve-now';
 import { AgendaView, AgendaViewStylesNames } from '../AgendaView/AgendaView';
 import {
   CurrentTimeIndicator,
   CurrentTimeIndicatorStylesNames,
 } from '../CurrentTimeIndicator/CurrentTimeIndicator';
+import { getCurrentTimeFormat } from '../CurrentTimeIndicator/get-current-time-format';
 import { DragContext } from '../DragContext/DragContext';
 import { MoreEvents, MoreEventsProps, MoreEventsStylesNames } from '../MoreEvents/MoreEvents';
 import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
@@ -111,70 +115,70 @@ export interface DayViewProps
   extends BoxProps, StylesApiProps<DayViewFactory>, ElementProps<'div'> {
   __staticSelector?: string;
 
-  /** Day to display, Date object or date string in `YYYY-MM-DD` format */
+  /** Day to display, Date object or date string in `YYYY-MM-DD` format @category state */
   date: Date | DateStringValue;
 
-  /** Called when date is changed */
+  /** Called when date is changed @category state */
   onDateChange?: (date: DateStringValue) => void;
 
-  /** Events to display, must be a stable reference */
+  /** Events to display, must be a stable reference @category appearance */
   events?: ScheduleEventData[];
 
-  /** Time slots start time, in `HH:mm:ss` format @default 00:00:00 */
+  /** Time slots start time, in `HH:mm:ss` format @default 00:00:00 @category appearance */
   startTime?: string;
 
-  /** Time slots end time in `HH:mm:ss` format @default 23:59:59 */
+  /** Time slots end time in `HH:mm:ss` format @default 23:59:59 @category appearance */
   endTime?: string;
 
-  /** Number of minutes for each time slot. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours (e.g. `120`, `240`) @default 15 */
+  /** Number of minutes for each time slot. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours (e.g. `120`, `240`) @default 15 @category appearance */
   intervalMinutes?: number;
 
-  /** If set, grid lines are displayed for intervals smaller than one hour, for example 15 and 30 minutes intervals @default true */
+  /** If set, grid lines are displayed for intervals smaller than one hour, for example 15 and 30 minutes intervals @default true @category appearance */
   withSubHourGridLines?: boolean;
 
-  /** Determines how events that overlap in time are laid out: `columns` splits the available width between them, `cascade` indents each event and stacks it over the previous one @default 'columns' */
+  /** Determines how events that overlap in time are laid out: `columns` splits the available width between them, `cascade` indents each event and stacks it over the previous one @default 'columns' @category appearance */
   eventOverlapMode?: ScheduleEventOverlapMode;
 
-  /** Time in ms the pointer must rest on an event before it is raised above the events covering it, only used with `eventOverlapMode="cascade"` @default 600 */
+  /** Time in ms the pointer must rest on an event before it is raised above the events covering it, only used with `eventOverlapMode="cascade"` @default 600 @category behavior */
   eventOverlapRaiseDelay?: number;
 
-  /** If set, the all-day slot is displayed below the header @default true */
+  /** If set, the all-day slot is displayed below the header @default true @category appearance */
   withAllDaySlot?: boolean;
 
-  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` */
+  /** Locale passed down to dayjs, overrides value defined on `DatesProvider` @category appearance */
   locale?: string;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** Dayjs format for slot labels or a callback function that returns formatted value @default HH:mm  */
+  /** Dayjs format for slot labels or a callback function that returns formatted value @default HH:mm @category appearance */
   slotLabelFormat?: DateLabelFormat;
 
-  /** Interval between time labels in minutes. Must be a multiple of `intervalMinutes` that divides evenly into an hour (e.g. `15`, `30`) or is a whole number of hours. Values that do not satisfy these rules are rounded up to the nearest valid value, `60` is used for invalid values. @default 60 */
+  /** Interval between time labels in minutes. Must be a multiple of `intervalMinutes` that divides evenly into an hour (e.g. `15`, `30`) or is a whole number of hours. Values that do not satisfy these rules are rounded up to the nearest valid value, `60` is used for invalid values. @default 60 @category appearance */
   slotLabelInterval?: number;
 
-  /** Date format in the header @default MMMM D, YYYY */
+  /** Date format in the header @default MMMM D, YYYY @category appearance */
   headerFormat?: DateLabelFormat;
 
-  /** If set, displays a line indicating the current time. By default, displayed only for the current day. */
+  /** If set, displays a line indicating the current time. By default, displayed only for the current day. @category appearance */
   withCurrentTimeIndicator?: boolean;
 
-  /** If set, the time indicator displays the current time in the bubble @default true */
+  /** If set, the time indicator displays the current time in the bubble @default true @category appearance */
   withCurrentTimeBubble?: boolean;
 
-  /** A function to get the current time, called on every tick. Can be used to display the current time indicator in a different timezone. @default () => dayjs() */
+  /** A function to get the current time, called on every tick. Can be used to display the current time indicator in a different timezone. @default () => dayjs() @category appearance */
   getCurrentTime?: () => AnyDateValue;
 
-  /** If set, the header is displayed @default true */
+  /** If set, the header is displayed @default true @category appearance */
   withHeader?: boolean;
 
-  /** Called when view level select button is clicked */
+  /** Called when view level select button is clicked @category state */
   onViewChange?: (view: ScheduleViewLevel) => void;
 
-  /** Props passed to previous month control */
+  /** Props passed to previous day control */
   previousControlProps?: React.ComponentProps<'button'> & DataAttributes;
 
-  /** Props passed to next month control */
+  /** Props passed to next day control */
   nextControlProps?: React.ComponentProps<'button'> & DataAttributes;
 
   /** Props passed to today control */
@@ -183,10 +187,10 @@ export interface DayViewProps
   /** Props passed to view level select */
   viewSelectProps?: Partial<ViewSelectProps> & DataAttributes;
 
-  /** Height of 1hr slot @default 64px */
+  /** Height of 1hr slot @default 64px @category appearance */
   slotHeight?: React.CSSProperties['height'];
 
-  /** Height of all-day slot @default 44px */
+  /** Height of all-day slot @default 44px @category appearance */
   allDaySlotHeight?: React.CSSProperties['height'];
 
   /** Props passed down to the `ScrollArea.Autosize` component */
@@ -195,25 +199,25 @@ export interface DayViewProps
   /** Props passed down to `MoreEvents` component */
   moreEventsProps?: Partial<MoreEventsProps>;
 
-  /** Function to customize event body, `event` object is passed as first argument */
+  /** Function to customize event body, `event` object is passed as first argument @category appearance */
   renderEventBody?: RenderEventBody;
 
-  /** Function to fully customize event rendering, receives all props that would be passed to the root element including children */
+  /** Function to fully customize event rendering, receives all props that would be passed to the root element including children @category appearance */
   renderEvent?: RenderEvent;
 
-  /** Labels override */
+  /** Labels override @category appearance */
   labels?: ScheduleLabelsOverride;
 
-  /** If set to true, highlights business hours with white background @default false */
+  /** If set to true, highlights business hours with white background @default false @category appearance */
   highlightBusinessHours?: boolean;
 
-  /** Business hours range in `HH:mm:ss` format @default ['09:00:00', '17:00:00'] */
+  /** Business hours range in `HH:mm:ss` format @default ['09:00:00', '17:00:00'] @category appearance */
   businessHours?: [string, string];
 
-  /** If true, events can be dragged and dropped @default false */
+  /** If true, events can be dragged and dropped @default false @category behavior */
   withEventsDragAndDrop?: boolean;
 
-  /** Called when event is dropped at new time */
+  /** Called when event is dropped at new time @category behavior */
   onEventDrop?: (data: {
     eventId: string | number;
     newStart: DateTimeStringValue;
@@ -221,53 +225,53 @@ export interface DayViewProps
     event: ScheduleEventData;
   }) => void;
 
-  /** Function to determine if event can be dragged */
+  /** Function to determine if event can be dragged @category behavior */
   canDragEvent?: (event: ScheduleEventData) => boolean;
 
-  /** Snap step for moving events by drag and drop, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes */
+  /** Snap step for moving events by drag and drop, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes @category behavior */
   eventDragInterval?: number;
 
-  /** Called when any event drag starts */
+  /** Called when any event drag starts @category behavior */
   onEventDragStart?: (event: ScheduleEventData) => void;
 
-  /** Called when any event drag ends */
+  /** Called when any event drag ends @category behavior */
   onEventDragEnd?: () => void;
 
-  /** Called when time slot is clicked */
+  /** Called when time slot is clicked @category behavior */
   onTimeSlotClick?: (data: {
     slotStart: DateTimeStringValue;
     slotEnd: DateTimeStringValue;
     nativeEvent: React.MouseEvent<HTMLButtonElement>;
   }) => void;
 
-  /** Called when all-day slot is clicked */
+  /** Called when all-day slot is clicked @category behavior */
   onAllDaySlotClick?: (date: DateStringValue, event: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** Called when event is clicked */
+  /** Called when event is clicked @category behavior */
   onEventClick?: (event: ScheduleEventData, e: React.MouseEvent<HTMLButtonElement>) => void;
 
-  /** If set, background events (`display: 'background'`) can be clicked and trigger `onEventClick`. Combined with `withEventResize`, timed background events can also be resized by dragging their edges. @default false */
+  /** If set, background events (`display: 'background'`) can be clicked and trigger `onEventClick`. Combined with `withEventResize`, timed background events can also be resized by dragging their edges. @default false @category behavior */
   withInteractiveBackgroundEvents?: boolean;
 
-  /** If set, enables drag-to-select time slot ranges @default false */
+  /** If set, enables drag-to-select time slot ranges @default false @category behavior */
   withDragSlotSelect?: boolean;
 
-  /** Called when a time slot range is selected by dragging */
+  /** Called when a time slot range is selected by dragging @category behavior */
   onSlotDragEnd?: (rangeStart: DateTimeStringValue, rangeEnd: DateTimeStringValue) => void;
 
-  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @default default */
+  /** Interaction mode: 'default' allows all interactions, 'static' disables event interactions @default default @category behavior */
   mode?: ScheduleMode;
 
-  /** Time to scroll to on initial render, in `HH:mm:ss` format */
+  /** Time to scroll to on initial render, in `HH:mm:ss` format @category appearance */
   startScrollTime?: string;
 
-  /** Called when an external item is dropped onto the schedule. Receives the `DataTransfer` object and the drop target datetime. */
+  /** Called when an external item is dropped onto the schedule. Receives the `DataTransfer` object and the drop target datetime. @category behavior */
   onExternalEventDrop?: (dataTransfer: DataTransfer, dropDateTime: DateTimeStringValue) => void;
 
-  /** If true, events can be resized by dragging their edges @default false */
+  /** If true, events can be resized by dragging their edges @default false @category behavior */
   withEventResize?: boolean;
 
-  /** Called when event is resized */
+  /** Called when event is resized @category behavior */
   onEventResize?: (data: {
     eventId: string | number;
     newStart: DateTimeStringValue;
@@ -275,25 +279,25 @@ export interface DayViewProps
     event: ScheduleEventData;
   }) => void;
 
-  /** Function to determine if event can be resized */
+  /** Function to determine if event can be resized @category behavior */
   canResizeEvent?: (event: ScheduleEventData) => boolean;
 
-  /** Called while an event is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. */
+  /** Called while an event is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. @category behavior */
   canDropEvent?: (data: ScheduleCanDropEventData) => boolean;
 
-  /** Called while an external item is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. Only `dataTransfer.types` can be read while the drag is in progress. */
+  /** Called while an external item is dragged over a target to compute live feedback and again before the drop is committed, return `false` to reject the drop. Must be pure and cheap. Only `dataTransfer.types` can be read while the drag is in progress. @category behavior */
   canDropExternalEvent?: (data: ScheduleCanDropExternalEventData) => boolean;
 
-  /** Called on every pointer move while an event is resized to compute live feedback and again before the resize is committed, return `false` to reject the new size. Must be pure and cheap. */
+  /** Called on every pointer move while an event is resized to compute live feedback and again before the resize is committed, return `false` to reject the new size. Must be pure and cheap. @category behavior */
   canResizeEventTo?: (data: ScheduleCanResizeEventToData) => boolean;
 
-  /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false */
+  /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false @category behavior */
   preventEventOverlap?: PreventEventOverlap;
 
-  /** Called when a drop or resize is rejected */
+  /** Called when a drop or resize is rejected @category behavior */
   onEventPlacementRejected?: (data: ScheduleEventPlacementRejectedData) => void;
 
-  /** Snap step for resizing events, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes */
+  /** Snap step for resizing events, in minutes. Must divide evenly into an hour (e.g. `15`, `30`) or be a whole number of hours. When not set, `intervalMinutes` is used. @default intervalMinutes @category behavior */
   eventResizeInterval?: number;
 
   /** Max number of generated recurring instances per recurring series @default 2000 */
@@ -305,10 +309,10 @@ export interface DayViewProps
     end: DateTimeStringValue;
   }) => Record<string, any> | undefined;
 
-  /** If set, displays an Agenda button in the header that opens an agenda list view @default false */
+  /** If set, displays an Agenda button in the header that opens an agenda list view @default false @category appearance */
   withAgenda?: boolean;
 
-  /** Format of event start and end time in the agenda displayed with `withAgenda` @default 'HH:mm' */
+  /** Format of event start and end time in the agenda displayed with `withAgenda` @default 'HH:mm' @category appearance */
   eventTimeFormat?: DateLabelFormat;
 }
 
@@ -461,9 +465,8 @@ export const DayView = factory<DayViewFactory>((_props) => {
   };
 
   const ctx = useDatesContext();
-  const resolveNow = () => (getCurrentTime ? dayjs(getCurrentTime()) : dayjs());
   const showCurrentTimeIndicator =
-    withCurrentTimeIndicator ?? dayjs(date).isSame(resolveNow(), 'day');
+    withCurrentTimeIndicator ?? dayjs(date).isSame(resolveNow(getCurrentTime), 'day');
   const slots = getDayTimeIntervals({
     startTime,
     endTime,
@@ -569,12 +572,17 @@ export const DayView = factory<DayViewFactory>((_props) => {
     },
   });
 
-  const expandedEvents = expandRecurringEvents({
-    events,
-    rangeStart: dayjs(date).startOf('day').toDate(),
-    rangeEnd: dayjs(date).endOf('day').toDate(),
-    expansionLimit: recurrenceExpansionLimit,
-  });
+  const dayKey = dayjs(date).format('YYYY-MM-DD');
+  const expandedEvents = useMemo(
+    () =>
+      expandRecurringEvents({
+        events,
+        rangeStart: dayjs(dayKey).startOf('day').toDate(),
+        rangeEnd: dayjs(dayKey).endOf('day').toDate(),
+        expansionLimit: recurrenceExpansionLimit,
+      }),
+    [events, dayKey, recurrenceExpansionLimit]
+  );
 
   const eventsData = getDayViewEvents({
     events: expandedEvents,
@@ -695,6 +703,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
     const resizePosition = eventResize.getResizePosition(event.id);
     const eventTop = resizePosition ? resizePosition.top : event.position.top;
     const eventHeight = resizePosition ? resizePosition.height : event.position.height;
+    const clippedEdges = getClippedEdges(event, date);
 
     return (
       <ScheduleEvent
@@ -709,7 +718,9 @@ export const DayView = factory<DayViewFactory>((_props) => {
         onResizeStart={
           isResizable
             ? (edge, e) => {
-                if (timeSlotsContainerRef.current) {
+                const clippedEdge =
+                  (edge === 'top' && clippedEdges.start) || (edge === 'bottom' && clippedEdges.end);
+                if (timeSlotsContainerRef.current && !clippedEdge) {
                   eventResize.handleResizeStart({
                     event,
                     edge,
@@ -737,6 +748,8 @@ export const DayView = factory<DayViewFactory>((_props) => {
         mod={{
           cascade: eventOverlapMode === 'cascade',
           invalid: resizePosition !== null && !eventResize.resizeValid,
+          'continues-before': clippedEdges.start,
+          'continues-after': clippedEdges.end,
         }}
         style={{
           ...stylesApiProps.styles?.event,
@@ -783,8 +796,13 @@ export const DayView = factory<DayViewFactory>((_props) => {
     const isDragSelected = slotDragSelect.isSlotSelected(index, dayGroup);
     const slotStart = `${dayGroup} ${slot.startTime}` as DateTimeStringValue;
     const slotEnd = `${dayGroup} ${slot.endTime}` as DateTimeStringValue;
-    const { onClick: externalOnClick, ...externalSlotProps } =
-      getTimeSlotProps?.({ start: slotStart, end: slotEnd }) || {};
+    const {
+      onClick: externalOnClick,
+      onKeyDown: externalOnKeyDown,
+      onPointerDown: externalOnPointerDown,
+      onDragOver: externalOnDragOver,
+      ...externalSlotProps
+    } = getTimeSlotProps?.({ start: slotStart, end: slotEnd }) || {};
 
     const handleClick =
       mode === 'static'
@@ -828,15 +846,22 @@ export const DayView = factory<DayViewFactory>((_props) => {
         tabIndex={mode === 'static' ? -1 : index === 0 ? 0 : -1}
         data-drag-slot-index={withDragSlotSelect && mode !== 'static' ? index : undefined}
         data-drag-slot-group={withDragSlotSelect && mode !== 'static' ? dayGroup : undefined}
-        onKeyDown={mode === 'static' ? undefined : (e) => handleSlotKeyDown(e, index)}
-        onPointerDown={
-          withDragSlotSelect && mode !== 'static'
-            ? (e) => slotDragSelect.handleSlotPointerDown(e, index, dayGroup)
-            : undefined
-        }
-        onClick={handleClick}
-        onDragOver={withDragHandlers ? (event) => event.preventDefault() : undefined}
         {...externalSlotProps}
+        onKeyDown={createEventHandler<React.KeyboardEvent<HTMLButtonElement>>(
+          mode === 'static' ? undefined : (e) => handleSlotKeyDown(e!, index),
+          externalOnKeyDown
+        )}
+        onPointerDown={createEventHandler<React.PointerEvent<HTMLButtonElement>>(
+          withDragSlotSelect && mode !== 'static'
+            ? (e) => slotDragSelect.handleSlotPointerDown(e!, index, dayGroup)
+            : undefined,
+          externalOnPointerDown
+        )}
+        onClick={handleClick}
+        onDragOver={createEventHandler<React.DragEvent<HTMLButtonElement>>(
+          withDragHandlers ? (event) => event!.preventDefault() : undefined,
+          externalOnDragOver
+        )}
       />
     );
   });
@@ -889,7 +914,9 @@ export const DayView = factory<DayViewFactory>((_props) => {
   ));
 
   const backgroundTimedEventNodes = eventsData.backgroundTimedEvents.map((event) => {
-    const isResizable = eventResize.isResizableEvent(event);
+    const clippedEdges = getClippedEdges(event, date);
+    const isResizable =
+      !(clippedEdges.start && clippedEdges.end) && eventResize.isResizableEvent(event);
     const resizePosition = eventResize.getResizePosition(event.id);
 
     return (
@@ -908,13 +935,15 @@ export const DayView = factory<DayViewFactory>((_props) => {
               }
             : undefined
         }
+        mod={{ 'continues-before': clippedEdges.start, 'continues-after': clippedEdges.end }}
         withResize={isResizable}
         isResizing={resizePosition !== null}
         resizeHandleProps={getStyles('dayViewBackgroundEventResizeHandle')}
         onResizeStart={
           isResizable
             ? (edge, e) => {
-                if (timeSlotsContainerRef.current) {
+                const clippedEdge = edge === 'top' ? clippedEdges.start : clippedEdges.end;
+                if (timeSlotsContainerRef.current && !clippedEdge) {
                   eventResize.handleResizeStart({
                     event,
                     edge,
@@ -934,6 +963,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
               start: resizePosition ? resizePosition.top : event.position.top,
               span: resizePosition ? resizePosition.height : event.position.height,
               axis: 'vertical',
+              leadingGap: 1,
             }),
             width: '100%',
           },
@@ -949,6 +979,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
       mod={{
         static: mode === 'static',
         'slot-dragging': slotDragSelect.isDragging,
+        'drop-invalid': dragDrop.dropTarget !== null && !dragDrop.dropValid,
         'hide-sub-hour-grid-lines': !withSubHourGridLines,
         'event-interaction': eventResize.isResizing || dragDrop.dragContextValue.isDragging,
       }}
@@ -960,7 +991,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'day')),
             next: () => toDateString(dayjs(date).add(1, 'day')),
-            today: () => toDateString(resolveNow()),
+            today: () => toDateString(resolveNow(getCurrentTime)),
           }}
           control={{
             title: formatDate({ locale: ctx.getLocale(locale), date, format: headerFormat }),
@@ -1038,6 +1069,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
                     {...getStyles('dayViewSlot')}
                     mod={{ 'all-day': true, static: mode === 'static' }}
                     aria-label={`${getLabel('timeSlot', labels)} ${getLabel('allDay', labels)}`}
+                    tabIndex={mode === 'static' ? -1 : undefined}
                     onClick={
                       mode === 'static' || !onAllDaySlotClick
                         ? undefined
@@ -1112,7 +1144,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
                     endOffset="0rem"
                     topOffset="0rem"
                     timeBubbleStartOffset="calc(var(--day-view-slot-labels-width) * -1 + 30px)"
-                    currentTimeFormat={slotLabelFormat}
+                    currentTimeFormat={getCurrentTimeFormat(slotLabelFormat)}
                     withTimeBubble={withCurrentTimeBubble}
                     withThumb={!withCurrentTimeBubble}
                     locale={locale}

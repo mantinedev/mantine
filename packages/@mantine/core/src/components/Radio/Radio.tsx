@@ -1,5 +1,5 @@
 import { use } from 'react';
-import { useId } from '@mantine/hooks';
+import { useFormField, useId } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -25,28 +25,28 @@ import {
 import { InlineInput, InlineInputStylesNames } from '../../utils/InlineInput';
 import {
   RadioCard,
-  type RadioCardProps,
-  type RadioCardStylesNames,
-  type RadioCardFactory,
-  type RadioCardCssVariables,
-  type RadioCardContextValue,
+  RadioCardProps,
+  RadioCardStylesNames,
+  RadioCardFactory,
+  RadioCardCssVariables,
+  RadioCardContextValue,
 } from './RadioCard/RadioCard';
 import {
   RadioGroup,
   RadioGroupContext,
-  type RadioGroupProps,
-  type RadioGroupStylesNames,
-  type RadioGroupFactory,
-  type RadioGroupContextValue,
+  RadioGroupProps,
+  RadioGroupStylesNames,
+  RadioGroupFactory,
+  RadioGroupContextValue,
 } from './RadioGroup/RadioGroup';
 import { RadioIcon, RadioIconProps } from './RadioIcon';
 import {
   RadioIndicator,
-  type RadioIndicatorProps,
-  type RadioIndicatorStylesNames,
-  type RadioIndicatorFactory,
-  type RadioIndicatorCssVariables,
-  type RadioIndicatorVariant,
+  RadioIndicatorProps,
+  RadioIndicatorStylesNames,
+  RadioIndicatorFactory,
+  RadioIndicatorCssVariables,
+  RadioIndicatorVariant,
 } from './RadioIndicator/RadioIndicator';
 import classes from './Radio.module.css';
 
@@ -64,43 +64,43 @@ export type RadioCssVariables = {
 
 export interface RadioProps
   extends BoxProps, StylesApiProps<RadioFactory>, ElementProps<'input', 'size' | 'children'> {
-  /** Content of the `label` associated with the radio */
+  /** Content of the `label` associated with the radio @category appearance */
   label?: React.ReactNode;
 
-  /** Key of theme.colors or any valid CSS color to set radio background color in checked state @default theme.primaryColor */
+  /** Key of theme.colors or any valid CSS color to set radio background color in checked state @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
-  /** Controls size of the component @default 'sm' */
+  /** Controls size of the component @default 'sm' @category appearance */
   size?: MantineSize | (string & {});
 
-  /** A component that replaces the default radio icon (centered dot) */
+  /** A component that replaces the default radio icon (centered dot) @category appearance */
   icon?: React.FC<RadioIconProps>;
 
   /** Props passed down to the root element */
   wrapperProps?: React.ComponentProps<'div'> & DataAttributes;
 
-  /** Position of the label relative to the input @default 'right' */
+  /** Position of the label relative to the input @default 'right' @category appearance */
   labelPosition?: 'left' | 'right';
 
-  /** Description displayed below the label */
+  /** Description displayed below the label @category appearance */
   description?: React.ReactNode;
 
-  /** Error displayed below the label */
+  /** Error displayed below the label @category state */
   error?: React.ReactNode;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default 'xl' */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default 'xl' @category appearance */
   radius?: MantineRadius;
 
   /** Assigns ref of the root element */
   rootRef?: React.Ref<HTMLDivElement>;
 
-  /** Key of theme.colors or any valid CSS color to set icon color. When not set, icon color is determined automatically based on theme.autoContrast setting */
+  /** Key of theme.colors or any valid CSS color to set icon color. When not set, icon color is determined automatically based on theme.autoContrast setting @category appearance */
   iconColor?: MantineColor;
 
-  /** If set, adjusts text color based on background color for `filled` variant */
+  /** If set, adjusts text color based on background color for `filled` variant @default theme.autoContrast @category appearance */
   autoContrast?: boolean;
 
-  /** If set, applies error styles to the radio when `error` prop is set @default true */
+  /** If set, applies error styles to the radio when `error` prop is set @default true @category appearance */
   withErrorStyles?: boolean;
 }
 
@@ -125,11 +125,6 @@ const defaultProps = {
 const varsResolver = createVarsResolver<RadioFactory>(
   (theme, { size, radius, color, iconColor, variant, autoContrast }) => {
     const parsedColor = parseThemeColor({ color: color || theme.primaryColor, theme });
-    const outlineColor =
-      parsedColor.isThemeColor && parsedColor.shade === undefined
-        ? `var(--mantine-color-${parsedColor.color}-outline)`
-        : parsedColor.color;
-
     const lightColors =
       variant === 'light'
         ? theme.variantColorResolver({
@@ -141,8 +136,8 @@ const varsResolver = createVarsResolver<RadioFactory>(
         : undefined;
 
     const resolvedColor =
-      variant === 'outline'
-        ? outlineColor
+      variant === 'outline' && parsedColor.isThemeColor && parsedColor.shade === undefined
+        ? `var(--mantine-color-${parsedColor.color}-outline)`
         : lightColors
           ? lightColors.color
           : getThemeColor(color, theme);
@@ -189,6 +184,7 @@ export const Radio = factory<RadioFactory>((_props) => {
     icon: Icon = RadioIcon,
     rootRef,
     iconColor,
+    autoContrast,
     onChange,
     mod,
     attributes,
@@ -199,10 +195,15 @@ export const Radio = factory<RadioFactory>((_props) => {
     ...others
   } = props;
 
+  const ctx = use(RadioGroupContext);
+  const contextSize = ctx?.size ?? size;
+  const componentSize = props.size ? size : contextSize;
+  const resolvedProps = { ...props, size: componentSize };
+
   const getStyles = useStyles<RadioFactory>({
     name: 'Radio',
     classes,
-    props,
+    props: resolvedProps,
     className,
     style,
     classNames,
@@ -213,11 +214,6 @@ export const Radio = factory<RadioFactory>((_props) => {
     varsResolver,
   });
 
-  const ctx = use(RadioGroupContext);
-
-  const contextSize = ctx?.size ?? size;
-  const componentSize = props.size ? size : contextSize;
-
   const { styleProps, rest } = extractStyleProps(others);
   const uuid = useId(id);
   const descriptionId = description ? `${uuid}-description` : undefined;
@@ -225,7 +221,12 @@ export const Radio = factory<RadioFactory>((_props) => {
   const describedBy =
     [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
 
-  const contextChecked = ctx ? ctx.value === rest.value : undefined;
+  const formField = useFormField<boolean>(onChange);
+  const contextChecked = ctx
+    ? ctx.value === rest.value
+    : formField.subscribed
+      ? (formField.value ?? false)
+      : undefined;
 
   const withContextProps = {
     checked: contextChecked ?? checked,
@@ -245,7 +246,7 @@ export const Radio = factory<RadioFactory>((_props) => {
     <InlineInput
       {...getStyles('root')}
       __staticSelector="Radio"
-      __stylesApiProps={props}
+      __stylesApiProps={resolvedProps}
       id={uuid}
       size={componentSize}
       labelPosition={labelPosition}

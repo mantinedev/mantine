@@ -43,7 +43,7 @@ export function ConfiguratorColorControl({
   };
 
   const colors = Object.keys(DEFAULT_THEME.colors)
-    .filter((color) => color !== 'dark')
+    .filter((color) => color !== 'dark' && color !== 'gray')
     .map((color) => (
       <ColorSwatch
         color={`var(--mantine-color-${color}-filled)`}
@@ -52,7 +52,9 @@ export function ConfiguratorColorControl({
         onClick={() => onChange(color)}
         radius="sm"
         className={classes.swatch}
+        style={{ color: `var(--mantine-color-${color}-contrast)` }}
         aria-label={color}
+        aria-pressed={value === color}
       >
         {value === color && <CheckIcon className={classes.check} />}
       </ColorSwatch>

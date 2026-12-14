@@ -14,20 +14,13 @@
   cursor: var(--mantine-cursor-type);
 
   &:where([data-disabled], :disabled) {
-    color: var(--mantine-color-disabled-color);
-    opacity: 0.6;
+    opacity: var(--mantine-disabled-opacity);
     cursor: not-allowed;
   }
 
   &:where(:hover, :focus-visible, [data-expanded]) {
     &:where(:not(:disabled, [data-disabled])) {
-      @mixin where-light {
-        background-color: var(--mantine-color-gray-1);
-      }
-
-      @mixin where-dark {
-        background-color: var(--mantine-color-dark-5);
-      }
+      background-color: var(--mantine-color-hover);
     }
   }
 }

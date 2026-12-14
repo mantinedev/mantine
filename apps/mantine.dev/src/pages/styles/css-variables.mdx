@@ -632,6 +632,17 @@ For example, for the default `blue` color the following CSS variables are define
       description: 'Border color of outline variant',
       defaultValue: 'rgba(34, 139, 230, 0.05)',
     },
+    { group: 'Subtle and transparent variants' },
+    {
+      variable: '--mantine-color-blue-subtle-hover',
+      description: 'Hover background for subtle controls and colored menu items',
+      defaultValue: 'color-mix(in srgb, var(--mantine-color-blue-light-hover) 50%, transparent)',
+    },
+    {
+      variable: '--mantine-color-blue-subtle-color',
+      description: 'Text color of subtle and transparent variants, shade 4 in dark color scheme',
+      defaultValue: 'var(--mantine-color-blue-8)',
+    },
   ]}
 />
 
@@ -703,6 +714,21 @@ The following CSS variables are defined for the primary color:
       variable: '--mantine-primary-color-light-color',
       description: 'Text color of light variant',
       defaultValue: 'var(--mantine-color-{primaryColor}-light-color)',
+    },
+    {
+      variable: '--mantine-primary-color-subtle-hover',
+      description: 'Hover background of the subtle variant',
+      defaultValue: 'var(--mantine-color-{primaryColor}-subtle-hover)',
+    },
+    {
+      variable: '--mantine-primary-color-subtle-color',
+      description: 'Text color of subtle and transparent variants',
+      defaultValue: 'var(--mantine-color-{primaryColor}-subtle-color)',
+    },
+    {
+      variable: '--mantine-primary-color-text',
+      description: 'Color of primary color text and icons on surfaces',
+      defaultValue: 'var(--mantine-color-{primaryColor}-text)',
     },
   ]}
 />
@@ -790,23 +816,31 @@ are provided for the light color scheme, dark color scheme values are different.
     },
     {
       variable: '--mantine-color-default-border',
-      description: 'Border color of default variant',
+      description:
+        'Border color of default variant controls and control containers (buttons, toolbars, pagination)',
+      defaultValue: 'var(--mantine-color-gray-3)',
+    },
+    {
+      variable: '--mantine-color-border-input',
+      description:
+        'Border color of inputs and other editable fields (inputs, checkboxes, radios, dropzone, rich text editor)',
       defaultValue: 'var(--mantine-color-gray-4)',
     },
+  ]}
+/>
+
+### Disabled opacity
+
+`--mantine-disabled-opacity` controls the opacity of disabled elements in all components.
+Its value is set by `theme.disabledOpacity` (`0.5` by default) and can be overridden
+for any part of the application with a CSS rule.
+
+<CssVariablesGroup
+  data={[
     {
-      variable: '--mantine-color-disabled',
-      description: 'Background color of disabled elements',
-      defaultValue: 'var(--mantine-color-gray-2)',
-    },
-    {
-      variable: '--mantine-color-disabled-color',
-      description: 'Text color of disabled elements',
-      defaultValue: 'var(--mantine-color-gray-5)',
-    },
-    {
-      variable: '--mantine-color-disabled-border',
-      description: 'Border color of disabled elements',
-      defaultValue: 'var(--mantine-color-gray-3)',
+      variable: '--mantine-disabled-opacity',
+      description: 'Opacity of disabled elements, value of theme.disabledOpacity',
+      defaultValue: '0.5',
     },
   ]}
 />

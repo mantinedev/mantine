@@ -53,6 +53,11 @@ export const Demo_minMax = {
   render: renderDemo(demos.minMax),
 };
 
+export const Demo_presets = {
+  name: '⭐ Demo: presets',
+  render: renderDemo(demos.presets),
+};
+
 export const Demo_allowDeselect = {
   name: '⭐ Demo: allowDeselect',
   render: renderDemo(demos.allowDeselect),
@@ -101,4 +106,14 @@ export const Demo_readOnly = {
 export const Demo_configurator = {
   name: '⭐ Demo: configurator',
   render: renderDemo(demos.configurator),
+};
+
+export const Demo_controller = {
+  name: '⭐ Demo: controller',
+  render: renderDemo(demos.controller),
+};
+
+export const Demo_form = {
+  name: '⭐ Demo: form',
+  render: renderDemo(demos.form),
 };

@@ -22,5 +22,15 @@ export const NumberInputStylesApi: StylesApiData<NumberInputFactory> = {
       selector: 'control',
       value: '`up` or `down` depending on the control',
     },
+    {
+      modifier: 'data-side',
+      selector: 'controls',
+      value: '`start` or `end` when `controlsPosition="sides"` is set',
+    },
+    {
+      modifier: 'data-controls-position',
+      selector: 'root',
+      value: '`sides` when `controlsPosition="sides"` is set',
+    },
   ],
 };

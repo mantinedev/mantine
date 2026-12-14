@@ -1,4 +1,4 @@
-import type { PhoneInputCountryData } from '../phone-data';
+import { PhoneInputCountryData } from '../phone-data';
 
 export function matchesAreaCode(country: PhoneInputCountryData, inputValue: string): boolean {
   if (!country.areaCodes) {

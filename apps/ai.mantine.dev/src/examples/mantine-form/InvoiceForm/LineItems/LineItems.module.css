@@ -1,0 +1,108 @@
+.list {
+  container-type: inline-size;
+  background-color: inherit;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 36px minmax(180px, 1fr) 90px 110px 120px 120px 125px 78px;
+  gap: 8px;
+  align-items: start;
+  padding: 4px 0;
+  background-color: inherit;
+}
+
+.captions {
+  padding: 0;
+}
+
+.captionAmount,
+.amount {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  line-height: 36px;
+  white-space: nowrap;
+}
+
+.handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+.rowLabel {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+@container (max-width: 960px) {
+  .row {
+    grid-template-columns: 36px repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      'handle description description description description'
+      '. quantity unit price tax'
+      '. amount amount actions actions';
+    align-items: end;
+    padding-block: var(--mantine-spacing-sm);
+    border-bottom: 1px solid var(--mantine-color-border);
+  }
+
+  .handle {
+    grid-area: handle;
+  }
+
+  .description {
+    grid-area: description;
+  }
+
+  .quantity {
+    grid-area: quantity;
+  }
+
+  .unit {
+    grid-area: unit;
+  }
+
+  .unitPrice {
+    grid-area: price;
+  }
+
+  .taxRate {
+    grid-area: tax;
+  }
+
+  .captions {
+    display: none;
+  }
+
+  .rowLabel {
+    display: block;
+  }
+
+  .amount {
+    grid-area: amount;
+    text-align: start;
+  }
+
+  .actions {
+    grid-area: actions;
+    justify-self: end;
+  }
+}
+
+@container (max-width: 540px) {
+  .row {
+    grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'handle description description'
+      'quantity quantity unit'
+      'price price tax'
+      'amount amount actions';
+  }
+}

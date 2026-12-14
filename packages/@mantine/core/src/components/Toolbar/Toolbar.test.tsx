@@ -62,11 +62,6 @@ describe('@mantine/core/Toolbar', () => {
     selector: '.mantine-Toolbar-root',
   });
 
-  it('renders with role="toolbar"', () => {
-    render(<Toolbar {...defaultProps} />);
-    expect(screen.getByRole('toolbar')).toBeInTheDocument();
-  });
-
   it('sets aria-orientation to horizontal by default', () => {
     render(<Toolbar {...defaultProps} />);
     expect(screen.getByRole('toolbar')).toHaveAttribute('aria-orientation', 'horizontal');
@@ -288,11 +283,7 @@ describe('@mantine/core/Toolbar', () => {
     expect(getTabIndexes()).toStrictEqual([-1, -1, 0, -1]);
 
     await act(async () => {
-      rerender(
-        <>
-          <HistoryToolbar redoDisabled={false} />
-        </>
-      );
+      rerender(<HistoryToolbar redoDisabled={false} />);
     });
 
     expect(bold).toHaveFocus();
@@ -306,11 +297,7 @@ describe('@mantine/core/Toolbar', () => {
     expect(getTabIndexes()).toStrictEqual([-1, -1, -1, 0]);
 
     await act(async () => {
-      rerender(
-        <>
-          <HistoryToolbar redoDisabled />
-        </>
-      );
+      rerender(<HistoryToolbar redoDisabled />);
     });
 
     expect(italic).toHaveFocus();
@@ -324,11 +311,7 @@ describe('@mantine/core/Toolbar', () => {
     expect(getTabIndexes()).toStrictEqual([-1, 0, -1]);
 
     await act(async () => {
-      rerender(
-        <>
-          <HistoryToolbar redoDisabled={false} />
-        </>
-      );
+      rerender(<HistoryToolbar redoDisabled={false} />);
     });
 
     expect(bold).toHaveFocus();
@@ -341,11 +324,7 @@ describe('@mantine/core/Toolbar', () => {
     expect(getTabIndexes()).toStrictEqual([-1, 0, -1, -1]);
 
     await act(async () => {
-      rerender(
-        <>
-          <HistoryToolbar redoDisabled />
-        </>
-      );
+      rerender(<HistoryToolbar redoDisabled />);
     });
 
     expect(getTabIndexes()).toStrictEqual([0, -1, -1, -1]);

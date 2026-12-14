@@ -5,6 +5,7 @@ import type {
   MantineLineHeight,
   MantineSpacing,
 } from '../../MantineProvider';
+import type { SurfaceColor } from '../../MantineProvider/surface-colors';
 
 export type StyleProp<Value> = Value | Partial<Record<MantineBreakpoint | (string & {}), Value>>;
 
@@ -59,8 +60,8 @@ export interface MantineStyleProps {
   bd?: StyleProp<React.CSSProperties['border']>;
   /** BorderRadius, theme key: theme.radius */
   bdrs?: StyleProp<MantineSpacing>;
-  /** Background, theme key: theme.colors */
-  bg?: StyleProp<MantineColor>;
+  /** Background, theme keys: theme.colors, theme.surfaces */
+  bg?: StyleProp<MantineColor | SurfaceColor>;
   /** Color */
   c?: StyleProp<MantineColor>;
   opacity?: StyleProp<React.CSSProperties['opacity']>;

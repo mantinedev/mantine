@@ -1,5 +1,5 @@
 import { detectQuery } from './detect-query';
-import type { ResolvedMentionSource } from './resolve-sources';
+import { ResolvedMentionSource } from './resolve-sources';
 import { makeTriggerRegex } from './utils/make-trigger-regex';
 import { createTestConfig } from './utils/test-helpers';
 import type { MentionSpan } from './utils/walk-mentions';

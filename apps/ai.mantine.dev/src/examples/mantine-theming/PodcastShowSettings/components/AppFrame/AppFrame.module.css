@@ -1,0 +1,12 @@
+.headerActions {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.userSection {
+  border-top: 1px solid var(--mantine-color-border);
+}
+
+.main {
+  min-width: 0;
+}

@@ -23,6 +23,19 @@ describe('@mantine/core/Box/parse-style-props', () => {
     });
   });
 
+  it.each(['page', 'panel', 'panel-2', 'sunken', 'muted', 'input'])(
+    'resolves bg="surface-%s" to the corresponding CSS variable',
+    (surface) => {
+      const { inlineStyles } = parseStyleProps({
+        data: STYLE_PROPS_DATA,
+        styleProps: { bg: `surface-${surface}` },
+        theme: DEFAULT_THEME,
+      });
+
+      expect(inlineStyles.background).toBe(`var(--mantine-color-surface-${surface})`);
+    }
+  );
+
   it('parses responsive style props correctly', () => {
     expect(
       parseStyleProps({
@@ -31,6 +44,7 @@ describe('@mantine/core/Box/parse-style-props', () => {
           p: { base: '1.5rem', xs: '2rem' },
           mx: { base: 32, xs: 64 },
           c: { base: 'red.5', xs: 'red.6' },
+          bg: { base: 'surface-page', xs: 'surface-panel' },
           opacity: { base: 0.65, xs: 0.85 },
         },
         theme: DEFAULT_THEME,
@@ -42,6 +56,7 @@ describe('@mantine/core/Box/parse-style-props', () => {
         padding: '1.5rem',
         marginInline: 'calc(2rem * var(--mantine-scale))',
         color: 'var(--mantine-color-red-5)',
+        background: 'var(--mantine-color-surface-page)',
         opacity: 0.65,
       },
       media: [
@@ -51,6 +66,7 @@ describe('@mantine/core/Box/parse-style-props', () => {
             padding: '2rem',
             marginInline: 'calc(4rem * var(--mantine-scale))',
             color: 'var(--mantine-color-red-6)',
+            background: 'var(--mantine-color-surface-panel)',
             opacity: 0.85,
           },
         },

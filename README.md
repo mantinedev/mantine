@@ -23,7 +23,12 @@
 - [`@mantine/hooks`](https://mantine.dev/hooks/package/) – collection of 80+ hooks for state and UI management
 - [`@mantine/core`](https://mantine.dev/core/package/) – core components library – 100+ components
 - [`@mantine/form`](https://mantine.dev/form/use-form) – forms management library
+- [`@mantine/dates`](https://mantine.dev/dates/getting-started/) – calendars and date and time pickers
+- [`@mantine/data-grid`](https://mantine.dev/data-grid/getting-started/) – data grid with sorting, filtering, and editing
 - [`@mantine/charts`](https://mantine.dev/charts/getting-started/) – recharts based charts library
+- [`@mantine/schedule`](https://mantine.dev/schedule/getting-started/) – calendar views for scheduling events
+- [`@mantine/emoji`](https://mantine.dev/emoji/getting-started/) – emoji pickers
+- [`@mantine/lightbox`](https://mantine.dev/x/lightbox) – full-screen media viewer
 - [`@mantine/notifications`](https://mantine.dev/x/notifications) – a fully featured notifications system
 - [`@mantine/spotlight`](https://mantine.dev/x/spotlight) – `Ctrl + K` command center for your application
 - [`@mantine/code-highlight`](https://mantine.dev/code-highlight/code-highlight/) – code highlight built with [highlight.js](https://highlightjs.org/)
@@ -32,7 +37,11 @@
 - [`@mantine/carousel`](https://mantine.dev/x/carousel) – Carousel component
 - [`@mantine/nprogress`](https://mantine.dev/x/nprogress) – navigation progress
 - [`@mantine/modals`](https://mantine.dev/x/modals) – centralized modals manager
-- [`@mantine/schedule`](https://mantine.dev/x/schedule) – Schedule component for displaying events
+- [`@mantine/colors-generator`](https://mantine.dev/theming/colors#colors-generation) – generates a color palette from a single color
+- [`@mantine/emotion`](https://mantine.dev/styles/emotion) – Emotion integration for Mantine components
+- [`@mantine/vanilla-extract`](https://mantine.dev/styles/vanilla-extract) – exposes Mantine theme variables to Vanilla Extract
+- [`@mantine/store`](https://www.npmjs.com/package/@mantine/store) – shared state management for Mantine packages
+- [`@mantine/mcp-server`](https://mantine.dev/guides/llms#mcp-server) – gives AI tools access to Mantine documentation
 
 ## Getting help
 

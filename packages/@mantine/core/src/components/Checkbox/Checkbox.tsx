@@ -1,5 +1,5 @@
-import { use, useEffect, useRef } from 'react';
-import { useId, useMergedRef } from '@mantine/hooks';
+import { use, useEffect, useRef, useState } from 'react';
+import { useFormField, useId, useMergedRef } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -25,25 +25,25 @@ import {
 import { InlineInput, InlineInputClasses, InlineInputStylesNames } from '../../utils/InlineInput';
 import {
   CheckboxCard,
-  type CheckboxCardProps,
-  type CheckboxCardStylesNames,
-  type CheckboxCardCssVariables,
-  type CheckboxCardFactory,
+  CheckboxCardProps,
+  CheckboxCardStylesNames,
+  CheckboxCardCssVariables,
+  CheckboxCardFactory,
 } from './CheckboxCard/CheckboxCard';
 import {
   CheckboxGroup,
   CheckboxGroupContext,
-  type CheckboxGroupProps,
-  type CheckboxGroupStylesNames,
-  type CheckboxGroupFactory,
+  CheckboxGroupProps,
+  CheckboxGroupStylesNames,
+  CheckboxGroupFactory,
 } from './CheckboxGroup/CheckboxGroup';
 import {
   CheckboxIndicator,
-  type CheckboxIndicatorProps,
-  type CheckboxIndicatorStylesNames,
-  type CheckboxIndicatorCssVariables,
-  type CheckboxIndicatorFactory,
-  type CheckboxIndicatorVariant,
+  CheckboxIndicatorProps,
+  CheckboxIndicatorStylesNames,
+  CheckboxIndicatorCssVariables,
+  CheckboxIndicatorFactory,
+  CheckboxIndicatorVariant,
 } from './CheckboxIndicator/CheckboxIndicator';
 import { CheckboxIcon } from './CheckIcon';
 import classes from './Checkbox.module.css';
@@ -69,46 +69,46 @@ export interface CheckboxProps
   /** Unique input id */
   id?: string;
 
-  /** `label` associated with the checkbox */
+  /** `label` associated with the checkbox @category appearance */
   label?: React.ReactNode;
 
-  /** Key of `theme.colors` or any valid CSS color to set input background color in checked state @default theme.primaryColor */
+  /** Key of `theme.colors` or any valid CSS color to set input background color in checked state @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
-  /** Controls size of the component @default 'sm' */
+  /** Controls size of the component @default 'sm' @category appearance */
   size?: MantineSize | (string & {});
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
   /** Props passed down to the root element */
   wrapperProps?: React.ComponentProps<'div'> & DataAttributes;
 
-  /** Position of the label relative to the input @default 'right' */
+  /** Position of the label relative to the input @default 'right' @category appearance */
   labelPosition?: 'left' | 'right';
 
-  /** Description below the label */
+  /** Description below the label @category appearance */
   description?: React.ReactNode;
 
-  /** Error message below the label */
+  /** Error message below the label @category state */
   error?: React.ReactNode;
 
-  /** Indeterminate state of the checkbox. If set, `checked` prop is dismissed. */
+  /** Indeterminate state of the checkbox. If set, `checked` prop is dismissed. @category state */
   indeterminate?: boolean;
 
-  /** Icon for checked or indeterminate state */
+  /** Icon for checked or indeterminate state @category appearance */
   icon?: CheckboxIconComponent;
 
   /** Root element ref */
   rootRef?: React.Ref<HTMLDivElement>;
 
-  /** Key of `theme.colors` or any valid CSS color to set icon color. By default, depends on `theme.autoContrast`. */
+  /** Key of `theme.colors` or any valid CSS color to set icon color. By default, depends on `theme.autoContrast`. @category appearance */
   iconColor?: MantineColor;
 
-  /** If set, adjusts icon color based on background color for `filled` variant */
+  /** If set, adjusts icon color based on background color for `filled` variant @category appearance */
   autoContrast?: boolean;
 
-  /** If set, applies error styles to the checkbox when `error` prop is set @default true */
+  /** If set, applies error styles to the checkbox when `error` prop is set @default true @category appearance */
   withErrorStyles?: boolean;
 }
 
@@ -136,11 +136,6 @@ const defaultProps = {
 const varsResolver = createVarsResolver<CheckboxFactory>(
   (theme, { radius, color, size, iconColor, variant, autoContrast }) => {
     const parsedColor = parseThemeColor({ color: color || theme.primaryColor, theme });
-    const outlineColor =
-      parsedColor.isThemeColor && parsedColor.shade === undefined
-        ? `var(--mantine-color-${parsedColor.color}-outline)`
-        : parsedColor.color;
-
     const lightColors =
       variant === 'light'
         ? theme.variantColorResolver({
@@ -152,8 +147,8 @@ const varsResolver = createVarsResolver<CheckboxFactory>(
         : undefined;
 
     const resolvedColor =
-      variant === 'outline'
-        ? outlineColor
+      variant === 'outline' && parsedColor.isThemeColor && parsedColor.shade === undefined
+        ? `var(--mantine-color-${parsedColor.color}-outline)`
         : lightColors
           ? lightColors.color
           : getThemeColor(color, theme);
@@ -168,7 +163,7 @@ const varsResolver = createVarsResolver<CheckboxFactory>(
           ? getThemeColor(iconColor, theme)
           : lightColors
             ? lightColors.color
-            : getAutoContrastValue(autoContrast, theme)
+            : variant !== 'outline' && getAutoContrastValue(autoContrast, theme)
               ? getContrastColor({ color, theme, autoContrast })
               : undefined,
       },
@@ -215,10 +210,11 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const ctx = use(CheckboxGroupContext);
   const _size = size || ctx?.size;
+  const resolvedProps = { ...props, size: _size };
 
   const getStyles = useStyles<CheckboxFactory>({
     name: 'Checkbox',
-    props,
+    props: resolvedProps,
     classes,
     className,
     style,
@@ -237,17 +233,28 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
   const describedBy =
     [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
 
+  const formField = useFormField<boolean>(onChange);
+
   const withContextProps = {
-    checked: ctx?.value.includes(rest.value as string) ?? checked,
+    checked:
+      ctx?.value.includes(rest.value as string) ??
+      (formField.subscribed ? (formField.value ?? false) : checked),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       if (readOnly) {
         return;
+      }
+
+      if (withContextProps.checked === undefined) {
+        setUncontrolledChecked(event.currentTarget.checked);
       }
 
       ctx?.onChange(typeof rest.value === 'number' ? rest.value : event);
       onChange?.(event);
     },
   };
+
+  const isUncontrolled = withContextProps.checked === undefined;
+  const [uncontrolledChecked, setUncontrolledChecked] = useState(!!rest.defaultChecked);
 
   const isDisabledByGroup = ctx?.isDisabled?.(rest.value as string) ?? false;
   const finalDisabled = disabled || isDisabledByGroup;
@@ -268,7 +275,7 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
     <InlineInput
       {...getStyles('root')}
       __staticSelector="Checkbox"
-      __stylesApiProps={props}
+      __stylesApiProps={resolvedProps}
       id={uuid}
       size={_size}
       labelPosition={labelPosition}
@@ -279,7 +286,9 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
       classNames={classNames}
       styles={styles}
       unstyled={unstyled}
-      data-checked={withContextProps.checked || checked || undefined}
+      data-checked={
+        (isUncontrolled ? uncontrolledChecked : withContextProps.checked || checked) || undefined
+      }
       variant={variant}
       ref={rootRef}
       mod={mod}
@@ -295,6 +304,7 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
           ref={useMergedRef(inputRef, ref)}
           mod={{ error: !!error, 'with-error-styles': withErrorStyles }}
           {...getStyles('input', { focusable: true, variant })}
+          aria-invalid={!!error || undefined}
           {...rest}
           {...withContextProps}
           aria-describedby={describedBy}

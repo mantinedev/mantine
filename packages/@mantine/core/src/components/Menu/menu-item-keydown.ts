@@ -1,6 +1,7 @@
 import { createScopedKeydownHandler } from '../../core';
 
-export const FOCUSABLE_MENU_ITEM = '[data-menu-item]:not(:disabled):not([disabled])';
+export const FOCUSABLE_MENU_ITEM =
+  '[data-menu-item]:not(:disabled):not([disabled]):not([data-menu-load-more][aria-busy="true"])';
 
 interface MenuItemKeydownOptions {
   dir: 'ltr' | 'rtl';

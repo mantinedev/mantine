@@ -67,28 +67,16 @@ function Demo() {
 
 If your `valueFormat` includes time (for example, `YYYY-MM-DD HH:mm`), set the `withTime` prop
 to preserve the time part of the value. Without `withTime`, the time portion is discarded and
-always defaults to `00:00`. When using `withTime`, you will also need to provide a custom `dateParser`
-that returns a date-time string:
+always defaults to `00:00`:
 
 <Demo data={DateInputDemos.time} />
 
 ## Date parser
 
 Use the `dateParser` prop to replace the default date parser. The parser function accepts user input (string)
-and must return a `Date` object:
+and returns a `YYYY-MM-DD` date string (`YYYY-MM-DD HH:mm:ss` with `withTime`) or `null` if the input cannot be parsed. A `Date` object is also accepted:
 
 <Demo data={DateInputDemos.parser} />
-
-## Allow clear
-
-Set the `clearable` prop to allow removing the value from the input. The input will be cleared if the
-user selects the same date in the dropdown or clears the input value:
-
-<Demo data={DateInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={DateInputDemos.clearSectionMode} />
 
 ## Min and max date
 
@@ -102,17 +90,118 @@ to the last known valid date value.
 
 <Demo data={DateInputDemos.disabled} />
 
+## Controlling with useDateInput
+
+`DateInput` component supports the [controller pattern](/guides/controllers). Use the `useDateInput` hook to manage `DateInput` state:
+
+<Demo data={DateInputDemos.controller} />
+
+`useDateInput` returns the dropdown actions together with the navigation actions of
+[useCalendar](/dates/calendar/#controlling-with-usecalendar):
+
+```tsx
+import { useState } from 'react';
+import { DateInput, useDateInput } from '@mantine/dates';
+
+function Demo() {
+  const [value, setValue] = useState<string | null>(null);
+  const controller = useDateInput({
+    defaultLevel: 'month', // -> level the dropdown opens on
+    defaultDate: '2024-06-15', // -> date the dropdown displays first
+    // dropdownOpened, defaultDropdownOpened, onDropdownOpenedChange -> dropdown state
+    // date, onDateChange, level, onLevelChange -> same as on useCalendar
+  });
+
+  // Dropdown actions
+  controller.openDropdown();
+  controller.closeDropdown();
+  controller.toggleDropdown();
+
+  // Navigation actions, same as useCalendar
+  controller.setLevel('year');
+  controller.setDate('2024-08-01');
+  controller.next();
+  controller.previous();
+
+  // Queries
+  controller.isDropdownOpened(); // -> true | false
+  controller.getDate(); // -> displayed date
+  controller.getLevel(); // -> 'month' | 'year' | 'decade'
+  controller.getDisplayedDate(); // -> the date the dropdown displays
+  controller.getDisplayedLevel(); // -> level clamped to minLevel/maxLevel
+
+  return <DateInput value={value} onChange={setValue} controller={controller} />;
+}
+```
+
+The controller does not own the selected value or the typed text – keep using `value`/`onChange`
+(or your form library) for it. When the `controller` prop is set, the `date`, `defaultDate`,
+`onDateChange`, `level`, `defaultLevel` and `onLevelChange` props are ignored – pass them to
+`useDateInput` instead.
+
+Every time the dropdown opens, the level is reset to `defaultLevel`, the same as without a controller.
+The displayed date is kept between opens: it follows the typed or controlled value and stays on the
+month the user navigated to. When the controller has no displayed date yet, the dropdown opens on the
+month of the value. To open on a different level or date, call `setLevel` or `setDate` right after
+`openDropdown`, as the demo above does. A controlled `level` is not reset.
+
+`openDropdown` does nothing while the input is `disabled` or `readOnly`. Do not combine the controller
+with `popoverProps.opened`, which overrides the dropdown state the controller owns.
+
+The controller is typed as `PickerInputController` and its options as `PickerInputControllerOptions`,
+both exported from `@mantine/dates`, the same types as the
+[DatePickerInput](/dates/date-picker-input/#controlling-with-usedatepickerinput) controller.
+
 ## Input props
 
 <InputFeatures component="DateInput" element="input" />
 
 <Demo data={DateInputDemos.configurator} />
 
+## Allow clear
+
+Set the `clearable` prop to allow removing the value from the input. The input will be cleared if the
+user selects the same date in the dropdown or clears the input value:
+
+<Demo data={DateInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={DateInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="DateInput"
   refType="input"
   package="@mantine/dates"
 />
+
+## DateInput with uncontrolled forms
+
+Set `name` to submit the date as `YYYY-MM-DD`, or `YYYY-MM-DD HH:mm:ss` with `withTime`. The display format does not affect the submitted value:
+
+```tsx
+import { DateInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('birthday'));
+      }}
+    >
+      <DateInput
+        name="birthday"
+        label="Birthday"
+        valueFormat="DD/MM/YYYY"
+        defaultValue="2025-05-12"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="DateInput"

@@ -1,4 +1,4 @@
-import type { MentionDisplayTransform } from '../Mentions.types';
+import { MentionDisplayTransform } from '../Mentions.types';
 import { createMarkupSerializer } from './create-markup-serializer';
 import type { MentionConfig } from './types';
 

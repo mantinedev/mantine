@@ -1,0 +1,87 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  height: 54px;
+  flex: none;
+  padding: 0 var(--mantine-spacing-lg);
+  background: var(--clerk-surface);
+  border-bottom: 1px solid var(--mantine-color-border);
+
+  @container preset (max-width: 520px) {
+    gap: var(--mantine-spacing-sm);
+    padding: 0 var(--mantine-spacing-md);
+  }
+}
+
+.mattersButton {
+  display: none;
+
+  @container preset (max-width: 980px) {
+    display: inline-flex;
+  }
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  font-family: var(--clerk-font-doc);
+  font-weight: 600;
+  font-size: var(--mantine-h2-font-size);
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: var(--mantine-color-bright);
+}
+
+.logoMark {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1.6px solid var(--mantine-color-bright);
+  border-radius: 50%;
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.logoText {
+  @container preset (max-width: 420px) {
+    display: none;
+  }
+}
+
+.firm {
+  padding-left: var(--mantine-spacing-md);
+  border-left: 1px solid var(--mantine-color-border);
+  font-size: var(--mantine-font-size-sm);
+
+  @container preset (max-width: 980px) {
+    display: none;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.paneTabs {
+  display: none;
+
+  @container preset (max-width: 760px) {
+    display: flex;
+  }
+}
+
+.moon {
+  @mixin dark {
+    display: none;
+  }
+}
+
+.sun {
+  @mixin light {
+    display: none;
+  }
+}

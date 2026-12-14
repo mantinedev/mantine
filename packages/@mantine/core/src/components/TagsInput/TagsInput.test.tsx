@@ -3,6 +3,7 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   externalInputFill,
+  focusedAutofill,
   inputDefaultProps,
   inputStylesApiSelectors,
   render,
@@ -494,6 +495,244 @@ describe('@mantine/core/TagsInput', () => {
       expect(screen.getByRole('combobox')).toHaveValue('');
       expect(document.querySelector('input[name="test"]')).toHaveValue('new-tag');
     });
+
+    it('does not add a tag while typing without submitting', async () => {
+      render(<TagsInput {...defaultProps} name="test" />);
+      await userEvent.type(screen.getByRole('combobox'), 'new-tag');
+      expect(screen.getByRole('combobox')).toHaveValue('new-tag');
+      expect(document.querySelector('input[name="test"]')).toHaveValue('');
+    });
+  });
+
+  describe('autofill suggestion picked in the focused input', () => {
+    const autofill = (value: string, inputType?: string) =>
+      focusedAutofill(screen.getByRole('combobox'), value, inputType);
+
+    it('adds a tag from an input event without inputType (Chrome, Safari)', async () => {
+      const spy = jest.fn();
+      render(<TagsInput {...defaultProps} name="test" onChange={spy} />);
+      await autofill('user@example.com');
+      expect(spy).toHaveBeenLastCalledWith(['user@example.com']);
+      expect(screen.getByRole('combobox')).toHaveValue('');
+      expect(document.querySelector('input[name="test"]')).toHaveValue('user@example.com');
+    });
+
+    it('adds a tag from an insertReplacementText input event (Firefox, datalist)', async () => {
+      render(<TagsInput {...defaultProps} name="test" />);
+      await autofill('user@example.com', 'insertReplacementText');
+      expect(screen.getByRole('combobox')).toHaveValue('');
+      expect(document.querySelector('input[name="test"]')).toHaveValue('user@example.com');
+    });
+
+    it('splits the autofilled value with splitChars', async () => {
+      render(<TagsInput {...defaultProps} name="test" splitChars={[',', ' ']} />);
+      await autofill('a@example.com b@example.com');
+      expect(document.querySelector('input[name="test"]')).toHaveValue(
+        'a@example.com,b@example.com'
+      );
+    });
+
+    it('does not add a duplicate or exceed maxTags', async () => {
+      render(
+        <TagsInput {...defaultProps} name="test" defaultValue={['user@example.com']} maxTags={1} />
+      );
+      await autofill('other@example.com');
+      expect(document.querySelector('input[name="test"]')).toHaveValue('user@example.com');
+    });
+
+    it('does not add a tag when spellcheck replaces a word in the typed text', async () => {
+      render(<TagsInput {...defaultProps} name="test" />);
+      await userEvent.type(screen.getByRole('combobox'), 'New Yrok');
+      await autofill('New York', 'insertReplacementText');
+      expect(screen.getByRole('combobox')).toHaveValue('New York');
+      expect(document.querySelector('input[name="test"]')).toHaveValue('');
+    });
+
+    it('does not add a tag from a regular typing input event', async () => {
+      render(<TagsInput {...defaultProps} name="test" />);
+      await autofill('user@example.com', 'insertText');
+      expect(screen.getByRole('combobox')).toHaveValue('user@example.com');
+      expect(document.querySelector('input[name="test"]')).toHaveValue('');
+    });
+  });
+
+  it('passes scrollBehavior to scrollIntoView when options are navigated with keyboard', async () => {
+    const spy = jest.spyOn(window.HTMLElement.prototype, 'scrollIntoView');
+    render(<TagsInput {...defaultProps} scrollBehavior="smooth" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.keyboard('{ArrowDown}');
+    expect(spy).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'smooth' });
+    spy.mockRestore();
+  });
+
+  it('collapses values that exceed maxDisplayedValues into an overflow pill', () => {
+    const { container } = render(
+      <TagsInput
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={1}
+      />
+    );
+
+    const pills = container.querySelectorAll('.mantine-TagsInput-pill');
+    expect(pills).toHaveLength(2);
+    expect(pills[0]).toHaveTextContent('test-1');
+    expect(pills[1]).toHaveTextContent('+2 more');
+    expect(pills[1].querySelector('button')).toBeNull();
+  });
+
+  it('keeps pills on one line with wrapPills={false}', () => {
+    const { container } = render(
+      <TagsInput
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={1}
+        wrapPills={false}
+      />
+    );
+
+    expect(container.querySelector('.mantine-TagsInput-pillsList')).toHaveAttribute('data-no-wrap');
+    const pills = container.querySelectorAll('.mantine-TagsInput-pill');
+    expect(pills[0]).not.toHaveAttribute('data-overflow');
+    expect(pills[1]).toHaveAttribute('data-overflow');
+  });
+
+  it('wraps pills by default', () => {
+    const { container } = render(
+      <TagsInput {...defaultProps} defaultValue={['test-1', 'test-2']} />
+    );
+    expect(container.querySelector('.mantine-TagsInput-pillsList')).not.toHaveAttribute(
+      'data-no-wrap'
+    );
+  });
+
+  it('does not render overflow pill when values fit into maxDisplayedValues', () => {
+    const { container } = render(
+      <TagsInput {...defaultProps} defaultValue={['test-1', 'test-2']} maxDisplayedValues={2} />
+    );
+
+    expect(container.querySelectorAll('.mantine-TagsInput-pill')).toHaveLength(2);
+    expect(screen.queryByText(/more/)).not.toBeInTheDocument();
+  });
+
+  it('supports maxDisplayedValuesContent and does not call renderPill for hidden values', () => {
+    const renderPill = jest.fn(({ value }) => <span>{value}</span>);
+    const maxDisplayedValuesContent = jest.fn((overflow: number) => `and ${overflow} others`);
+    render(
+      <TagsInput
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={1}
+        maxDisplayedValuesContent={maxDisplayedValuesContent}
+        renderPill={renderPill}
+      />
+    );
+
+    expect(screen.getByText('and 2 others')).toBeInTheDocument();
+    expect(maxDisplayedValuesContent).toHaveBeenCalledWith(2);
+    expect(renderPill).toHaveBeenCalledWith(expect.objectContaining({ value: 'test-1' }));
+    expect(renderPill).not.toHaveBeenCalledWith(expect.objectContaining({ value: 'test-2' }));
+  });
+
+  it('keeps collapsed values in place when visible pills are reordered', async () => {
+    const spy = jest.fn();
+    const { container } = render(
+      <TagsInput
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={2}
+        withPillsReorder
+        onChange={spy}
+      />
+    );
+
+    const getPill = (index: number) =>
+      container.querySelector<HTMLElement>(`[data-mantine-pill-index="${index}"]`)!;
+
+    getPill(1).focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(spy).not.toHaveBeenCalled();
+
+    getPill(0).focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(spy).toHaveBeenLastCalledWith(['test-2', 'test-1', 'test-3']);
+    expect(getPill(1)).toHaveFocus();
+  });
+
+  it('sets aria-autocomplete="list" on the input', () => {
+    render(<TagsInput aria-label="Tags" />);
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-autocomplete', 'list');
+  });
+
+  it('calls onChange when tags are added and removed', async () => {
+    const spy = jest.fn();
+    render(<TagsInput aria-label="Tags" onChange={spy} />);
+    const input = screen.getByRole('combobox');
+
+    await userEvent.type(input, 'React{Enter}');
+    expect(spy).toHaveBeenLastCalledWith(['React']);
+
+    await userEvent.type(input, 'Vue{Enter}');
+    expect(spy).toHaveBeenLastCalledWith(['React', 'Vue']);
+
+    await userEvent.keyboard('{Backspace}');
+    expect(spy).toHaveBeenLastCalledWith(['React']);
+  });
+
+  it('limits pasted tags to maxTags and calls onMaxTags for the rest', async () => {
+    const onChange = jest.fn();
+    const onMaxTags = jest.fn();
+    render(
+      <TagsInput
+        aria-label="Tags"
+        defaultValue={['React']}
+        maxTags={2}
+        onChange={onChange}
+        onMaxTags={onMaxTags}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.paste('Angular,Vue,Svelte');
+
+    expect(onChange).toHaveBeenLastCalledWith(['React', 'Angular']);
+    expect(onMaxTags).toHaveBeenCalledTimes(2);
+    expect(onMaxTags).toHaveBeenCalledWith('Vue');
+    expect(onMaxTags).toHaveBeenCalledWith('Svelte');
+  });
+
+  it('rejects duplicates and respects maxTags when accepting value on blur', async () => {
+    const onChange = jest.fn();
+    const onDuplicate = jest.fn();
+    const onMaxTags = jest.fn();
+    const { rerender } = render(
+      <TagsInput
+        aria-label="Tags"
+        defaultValue={['React']}
+        onChange={onChange}
+        onDuplicate={onDuplicate}
+      />
+    );
+    const input = screen.getByRole('combobox');
+
+    await userEvent.type(input, 'react');
+    await userEvent.tab();
+    expect(onDuplicate).toHaveBeenCalledWith('react');
+    expect(onChange).not.toHaveBeenCalled();
+
+    rerender(
+      <TagsInput
+        aria-label="Tags"
+        defaultValue={['React']}
+        maxTags={1}
+        onChange={onChange}
+        onMaxTags={onMaxTags}
+      />
+    );
+    await userEvent.type(screen.getByRole('combobox'), 'Vue');
+    await userEvent.tab();
+    expect(onMaxTags).toHaveBeenCalledWith('Vue');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('links listbox to the rendered label with aria-labelledby', () => {
@@ -503,14 +742,12 @@ describe('@mantine/core/TagsInput', () => {
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');
 
     rerender(
-      <>
-        <TagsInput
-          label="Test label"
-          labelProps={{ id: 'custom-label-id' }}
-          data={['test-1', 'test-2']}
-          dropdownOpened
-        />
-      </>
+      <TagsInput
+        label="Test label"
+        labelProps={{ id: 'custom-label-id' }}
+        data={['test-1', 'test-2']}
+        dropdownOpened
+      />
     );
     expect(screen.getByRole('listbox')).toHaveAttribute('aria-labelledby', 'custom-label-id');
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');

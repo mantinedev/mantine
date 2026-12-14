@@ -1,0 +1,20 @@
+.desktop {
+  position: sticky;
+  top: calc(60px + var(--mantine-spacing-lg));
+}
+
+.mobile {
+  position: sticky;
+  top: 60px;
+  z-index: 3;
+  margin-inline: calc(var(--mantine-spacing-md) * -1);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  background-color: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+@media (min-width: $mantine-breakpoint-md) {
+  .mobile {
+    display: none;
+  }
+}

@@ -40,6 +40,23 @@ All set! You can now use all notification system features.
 
 <Demo data={NotificationsDemos.base} />
 
+## Snackbar presentation
+
+Set `presentation="snackbar"` on `Notifications` for brief confirmations. Snackbars appear at the bottom center and announce messages politely. Use the returned id with `notifications.hide` to dismiss one early:
+
+```tsx
+const id = notifications.show({ message: 'Note added', icon: '✓' });
+notifications.hide(id);
+```
+
+Snackbars have a close button by default. Set `withCloseButton: false` on a message to hide it:
+
+<Demo data={NotificationsDemos.snackbar} />
+
+Set `layout="stacked"` to show several snackbars together. Hover to expand the stack, then swipe or close an individual snackbar:
+
+<Demo data={NotificationsDemos.snackbarStacked} />
+
 ## Do not forget to import styles
 
 Have you followed the installation instructions above but something is not working

@@ -20,6 +20,33 @@ function Demo() {
 }
 ```
 
+## Read only
+
+<Demo data={RatingDemos.readOnly} />
+
+## Disabled
+
+<Demo data={RatingDemos.disabled} />
+
+## Allow clear
+
+Set `allowClear` prop to allow users to reset the rating to 0 by clicking the same rating value again.
+This is useful when you want to give users the ability to undo their rating selection:
+
+<Demo data={RatingDemos.allowClear} />
+
+## Fractions
+
+<Demo data={RatingDemos.fractions} />
+
+## Custom symbol
+
+<Demo data={RatingDemos.symbol} />
+
+## Symbols for each item
+
+<Demo data={RatingDemos.customSymbol} />
+
 ## Uncontrolled
 
 `Rating` can be used with uncontrolled forms the same way as a native input element.
@@ -47,25 +74,24 @@ function Demo() {
 }
 ```
 
-## Read only
+## Accessibility
 
-<Demo data={RatingDemos.readOnly} />
+Use `aria-label` to name an interactive rating.
+For read-only ratings, use `getSymbolLabel` to describe the score:
 
-## Allow clear
+```tsx
+import { Rating } from '@mantine/core';
 
-Set `allowClear` prop to allow users to reset the rating to 0 by clicking the same rating value again.
-This is useful when you want to give users the ability to undo their rating selection:
-
-<Demo data={RatingDemos.allowClear} />
-
-## Fractions
-
-<Demo data={RatingDemos.fractions} />
-
-## Custom symbol
-
-<Demo data={RatingDemos.symbol} />
-
-## Symbols for each item
-
-<Demo data={RatingDemos.customSymbol} />
+function Demo() {
+  return (
+    <>
+      <Rating aria-label="Product rating" />
+      <Rating
+        readOnly
+        value={4}
+        getSymbolLabel={(value) => `Rated ${value} out of 5`}
+      />
+    </>
+  );
+}
+```

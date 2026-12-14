@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import { assignRef, useId, useUncontrolled } from '@mantine/hooks';
+import { assignRef, useId } from '@mantine/hooks';
 import {
   BoxProps,
   createVarsResolver,
@@ -12,6 +11,7 @@ import {
   MantineSize,
   MantineSpacing,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -20,6 +20,7 @@ import { Group } from '../Group';
 import { Input, InputProps } from '../Input';
 import { InputBase } from '../InputBase';
 import { createPinArray } from './create-pin-array/create-pin-array';
+import { usePinInput, PinInputController } from './use-pin-input/use-pin-input';
 import classes from './PinInput.module.css';
 
 const regex = {
@@ -43,61 +44,64 @@ export interface PinInputProps
   /** Hidden input `form` attribute */
   form?: string;
 
-  /** Key of `theme.spacing` or any valid CSS value to set `gap` between inputs, numbers are converted to rem @default 'sm' */
+  /** Key of `theme.spacing` or any valid CSS value to set `gap` between inputs, numbers are converted to rem @default 'sm' @category appearance */
   gap?: MantineSpacing;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** Controls inputs `width` and `height` @default 'sm' */
+  /** Controls inputs `width` and `height` @default 'sm' @category appearance */
   size?: MantineSize;
 
-  /** If set, the first input is focused when component is mounted @default false */
+  /** If set, the first input is focused when component is mounted @default false @category behavior */
   autoFocus?: boolean;
 
-  /** Controlled component value */
+  /** Controller returned by the `usePinInput` hook. When provided, the state is owned by the controller and `value`, `defaultValue`, `onChange`, `onComplete` and `length` props are ignored @category state */
+  controller?: PinInputController;
+
+  /** Controlled component value @category state */
   value?: string;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: string;
 
-  /** Called when value changes */
+  /** Called when value changes, an empty input is represented by a space, trailing empty inputs are omitted @category state */
   onChange?: (value: string) => void;
 
-  /** Called when all inputs have value */
+  /** Called when all inputs have value @category state */
   onComplete?: (value: string) => void;
 
-  /** Inputs placeholder @default '○' */
+  /** Inputs placeholder @default '○' @category appearance */
   placeholder?: string;
 
-  /** Determines whether focus should be moved automatically to the next input once filled @default true */
+  /** Determines whether focus should be moved automatically to the next input once filled @default true @category behavior */
   manageFocus?: boolean;
 
-  /** Determines whether `autocomplete="one-time-code"` attribute should be set on all inputs @default true */
+  /** Determines whether `autocomplete="one-time-code"` attribute should be set on all inputs @default true @category behavior */
   oneTimeCode?: boolean;
 
   /** Base id used to generate unique ids for inputs */
   id?: string;
 
-  /** Adds disabled attribute to all inputs */
+  /** Adds disabled attribute to all inputs @category behavior */
   disabled?: boolean;
 
-  /** Sets `aria-invalid` attribute and applies error styles to all inputs */
+  /** Sets `aria-invalid` attribute and applies error styles to all inputs @category state */
   error?: boolean;
 
-  /** Applies success styles to all inputs */
+  /** Applies success styles to all inputs @category state */
   success?: boolean;
 
-  /** Determines which values can be entered @default 'alphanumeric' */
+  /** Determines which values can be entered @default 'alphanumeric' @category behavior */
   type?: 'alphanumeric' | 'number' | RegExp;
 
-  /** Changes input type to `"password"` @default false */
+  /** Changes input type to `"password"` @default false @category appearance */
   mask?: boolean;
 
-  /** Number of inputs @default 4 */
+  /** Number of inputs, ignored when `controller` is set @default 4 @category appearance */
   length?: number;
 
-  /** If set, the user cannot edit the value */
+  /** If set, the user cannot edit the value @category behavior */
   readOnly?: boolean;
 
   /** Inputs `type` attribute, inferred from the `type` prop if not specified */
@@ -115,7 +119,7 @@ export interface PinInputProps
     | 'search'
     | undefined;
 
-  /** `aria-label` attribute */
+  /** Base of the `aria-label` applied to every input, the input position is appended to it, for example `Code 1 of 4`. Falls back to the root `aria-label`. @default 'PinInput' @category accessibility */
   ariaLabel?: string;
 
   /** Props passed down to the hidden input */
@@ -142,7 +146,6 @@ const defaultProps = {
   oneTimeCode: true,
   placeholder: '○',
   type: 'alphanumeric',
-  ariaLabel: 'PinInput',
   size: 'sm',
 } satisfies Partial<PinInputProps>;
 
@@ -167,6 +170,7 @@ export const PinInput = factory<PinInputFactory>((props) => {
     styles,
     unstyled,
     length,
+    controller,
     onChange,
     onComplete,
     manageFocus,
@@ -215,32 +219,17 @@ export const PinInput = factory<PinInputFactory>((props) => {
     props,
   });
 
-  const [focusedIndex, setFocusedIndex] = useState(-1);
-  const inputsRef = useRef<Array<HTMLInputElement>>([]);
-  const currentLength = length ?? 4;
-
-  const completedRef = useRef(false);
-
-  const [_value, setValues] = useUncontrolled<string[]>({
-    value: value !== undefined ? createPinArray(currentLength, value) : undefined,
-    defaultValue: defaultValue?.split('').slice(0, currentLength),
-    finalValue: createPinArray(currentLength, ''),
-    onChange: (val) => {
-      const stringValue = val.join('').trim();
-      onChange?.(stringValue);
-      if (stringValue.length === currentLength && !completedRef.current) {
-        completedRef.current = true;
-        onComplete?.(stringValue);
-      } else if (stringValue.length < currentLength) {
-        completedRef.current = false;
-      }
-    },
+  const pinInput = useController(usePinInput, controller, {
+    length,
+    value,
+    defaultValue,
+    onChange,
+    onComplete,
   });
 
-  const currentValue =
-    _value.length !== currentLength ? createPinArray(currentLength, _value.join('')) : _value;
-
-  const _valueToString = currentValue.join('').trim();
+  const currentLength = pinInput.length;
+  const inputLabel = ariaLabel ?? others['aria-label'] ?? 'PinInput';
+  const currentValue = pinInput.fieldValues;
 
   const validate = (code: string) => {
     const re = type instanceof RegExp ? type : type && type in regex ? regex[type] : null;
@@ -248,28 +237,13 @@ export const PinInput = factory<PinInputFactory>((props) => {
   };
 
   const focusInputField = (dir: 'next' | 'prev', index: number) => {
-    if (!manageFocus) {
-      return;
-    }
-
-    if (dir === 'next') {
-      const nextIndex = index + 1;
-      if (nextIndex < currentLength) {
-        inputsRef.current[nextIndex]?.focus();
-      }
-    } else if (dir === 'prev') {
-      const prevIndex = index - 1;
-      if (prevIndex >= 0) {
-        inputsRef.current[prevIndex]?.focus();
-      }
+    if (manageFocus) {
+      pinInput.focus(dir === 'next' ? index + 1 : index - 1);
     }
   };
 
   const setFieldValue = (val: string, index: number) => {
-    const values = [...currentValue];
-    values[index] = val;
-    setValues(values);
-    return values;
+    pinInput.setFieldValue(index, val);
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>, index: number) => {
@@ -280,7 +254,7 @@ export const PinInput = factory<PinInputFactory>((props) => {
       if (isPaste) {
         const isValid = validate(inputValue);
         if (isValid) {
-          setValues(createPinArray(currentLength, inputValue));
+          pinInput.setValue(inputValue);
           const filledCount = Math.min(inputValue.length, currentLength);
           if (filledCount < currentLength) {
             focusInputField('next', filledCount - 1);
@@ -314,12 +288,11 @@ export const PinInput = factory<PinInputFactory>((props) => {
     const inputValue = (target as HTMLInputElement).value;
 
     if (inputMode === 'numeric') {
-      const allowedKeys = ['Backspace', 'Tab', 'Control', 'Delete', 'ArrowLeft', 'ArrowRight'];
       const isModifierShortcut = ctrlKey || metaKey;
-      const isAllowedKey =
-        allowedKeys.includes(key) || isModifierShortcut || !Number.isNaN(Number(key));
+      const isBlockedKey =
+        key.length === 1 && key !== ' ' && !/[0-9]/.test(key) && !isModifierShortcut;
 
-      if (!isAllowedKey) {
+      if (isBlockedKey) {
         event.preventDefault();
         return;
       }
@@ -360,6 +333,7 @@ export const PinInput = factory<PinInputFactory>((props) => {
       case 'Backspace':
         if (readOnly) {
           event.preventDefault();
+          focusInputField('prev', index);
         } else if (inputValue === '') {
           event.preventDefault();
           focusInputField('prev', index);
@@ -382,11 +356,11 @@ export const PinInput = factory<PinInputFactory>((props) => {
 
   const handleFocus = (event: React.FocusEvent<HTMLInputElement>, index: number) => {
     event.target.select();
-    setFocusedIndex(index);
+    pinInput.setFocusedIndex(index);
   };
 
   const handleBlur = () => {
-    setFocusedIndex(-1);
+    pinInput.setFocusedIndex(-1);
   };
 
   const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
@@ -401,13 +375,9 @@ export const PinInput = factory<PinInputFactory>((props) => {
 
     if (isValid) {
       const pasteArray = createPinArray(currentLength, pasteData);
-      setValues(pasteArray);
+      pinInput.setValue(pasteData);
       const filledCount = pasteArray.filter((val) => val !== '').length;
-      if (filledCount >= currentLength) {
-        inputsRef.current[currentLength - 1]?.focus();
-      } else {
-        inputsRef.current[filledCount]?.focus();
-      }
+      pinInput.focus(Math.min(filledCount, currentLength - 1));
     }
   };
 
@@ -456,22 +426,23 @@ export const PinInput = factory<PinInputFactory>((props) => {
             ref={(node) => {
               if (node) {
                 index === 0 && assignRef(ref, node);
-                inputsRef.current[index] = node;
               }
+
+              pinInput.registerInput(index, node);
             }}
             autoComplete={oneTimeCode ? 'one-time-code' : 'off'}
-            placeholder={focusedIndex === index ? '' : placeholder}
+            placeholder={pinInput.focusedIndex === index ? '' : placeholder}
             value={char}
             autoFocus={autoFocus && index === 0}
             unstyled={unstyled}
-            aria-label={ariaLabel}
+            aria-label={`${inputLabel} ${index + 1} of ${currentLength}`}
             readOnly={readOnly}
             {...getInputProps?.(index)}
           />
         ))}
       </Group>
 
-      <input type="hidden" name={name} form={form} value={_valueToString} {...hiddenInputProps} />
+      <input type="hidden" name={name} form={form} value={pinInput.value} {...hiddenInputProps} />
     </>
   );
 });

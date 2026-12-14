@@ -1,0 +1,63 @@
+import { UseDebouncedEffectDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.useDebouncedEffect);
+
+## Usage
+
+`use-debounced-effect` waits until its dependencies stop changing for `delay` milliseconds before running the effect:
+
+<Demo data={UseDebouncedEffectDemos.usage} />
+
+## Difference from useEffect
+
+The effect does not run immediately on mount, it runs `delay` milliseconds after the mount
+and after each dependencies change. Set the `leading` option to run it immediately.
+
+The effect may return a cleanup function. It is called before the next run and on unmount.
+
+## Options
+
+The third argument is either a `delay` number or an options object:
+
+```tsx
+import { useDebouncedEffect } from '@mantine/hooks';
+
+// Delay shorthand
+useDebouncedEffect(() => fetchResults(query), [query], 300);
+
+// Options object
+useDebouncedEffect(() => fetchResults(query), [query], {
+  delay: 300,
+  // Run the effect immediately on the first change, then ignore changes within the delay window
+  leading: true,
+  // Guarantee that the effect runs at least once every 1000ms while the deps keep changing
+  maxWait: 1000,
+});
+```
+
+## Definition
+
+```tsx
+interface UseDebouncedEffectOptions {
+  delay: number;
+  leading?: boolean;
+  maxWait?: number;
+}
+
+function useDebouncedEffect(
+  effect: React.EffectCallback,
+  deps: React.DependencyList,
+  options: number | UseDebouncedEffectOptions
+): void;
+```
+
+## Exported types
+
+`UseDebouncedEffectOptions` type is exported from the `@mantine/hooks` package,
+you can import it in your application:
+
+```tsx
+import type { UseDebouncedEffectOptions } from '@mantine/hooks';
+```

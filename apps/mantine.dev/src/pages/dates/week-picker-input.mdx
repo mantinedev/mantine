@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.WeekPickerInput);
 
 ## WeekPicker props
 
-`WeekPickerInput` supports most of the [WeekPicker](/dates/week-picker/) props.
-Read through the [WeekPicker](/dates/week-picker/) documentation to learn about all component features that are not listed on this page.
+For shared calendar options, see [WeekPicker](/dates/week-picker/).
 
 ## Usage
 
@@ -22,10 +21,13 @@ Set `type="multiple"` to allow users to pick multiple weeks:
 
 <Demo data={WeekPickerInputDemos.multiple} />
 
+Set `valueDisplay="pills"` to make each selection removable. Backspace removes the last pill:
+
+<Demo data={WeekPickerInputDemos.pills} />
+
 ## Weeks range
 
-Set `type="range"` to allow users to pick a weeks range. The label displays the range from the first day of the
-first week to the last day of the last week:
+Use `type="range"` to select whole weeks, from the first week’s start to the last week’s end:
 
 <Demo data={WeekPickerInputDemos.range} />
 
@@ -37,8 +39,7 @@ first week to the last day of the last week:
 
 ## Presets
 
-Use the `presets` prop to add custom week presets. Presets are displayed next to the calendar.
-Any date inside the week can be used as a preset value:
+Use any date within a week as its preset value:
 
 <Demo data={WeekPickerInputDemos.presets} />
 
@@ -46,46 +47,45 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={WeekPickerInputDemos.presetsRange} />
 
-## Open picker in modal
+## Controlling with useWeekPickerInput
 
-By default, [WeekPicker](/dates/week-picker/) is rendered inside [Popover](/core/popover/).
-You can change that to [Modal](/core/modal/) by setting `dropdownType="modal"`:
+Use `useWeekPickerInput` as a [controller](/guides/controllers). Pass the displayed date, level and dropdown state to the hook. Keep the selected value on the input.
 
-<Demo data={WeekPickerInputDemos.modal} />
+The dropdown resets the displayed date and level every time it opens.
+To open it on another level or date, call `setLevel` or `setDate` after `openDropdown`:
+
+<Demo data={WeekPickerInputDemos.controller} />
+
+## Dropdown type
+
+By default, the picker opens a drawer below `sm` and a popover at larger widths. Use `dropdownType` to select a different layout per breakpoint:
+
+<Demo data={WeekPickerInputDemos.dropdownType} />
+
+## Submit button
+
+Drawers and modals apply the value on submit. Set `applyOnSubmit={false}` to apply it immediately. Customize the button with `submitButtonProps` or translate `submitButtonLabel` in [DatesProvider](/dates/getting-started/#datesprovider):
+
+<Demo data={WeekPickerInputDemos.applyOnSubmit} />
 
 ## Value format
 
-`valueFormat` is a [dayjs format](https://day.js.org/docs/en/display/format) applied to both the first and the last day
-of the week. The default value is `MMM D, YYYY`:
+`valueFormat` is a [dayjs format](https://day.js.org/docs/en/display/format) applied to the first and the last day of the week:
 
 <Demo data={WeekPickerInputDemos.valueFormat} />
 
 ## Value formatter
 
-`valueFormatter` is a more powerful alternative to the `valueFormat` prop.
-It allows formatting the value label with a custom function.
-The function is the same for all component types (`default`, `multiple` and `range`)
-– you need to perform additional checks inside the function to handle different types.
-
-Example of using a custom formatter function with `type="multiple"`:
+`valueFormatter` formats the value label with a custom function.
+The same function is called for all `type` values, so check the value type inside it.
+Example with `type="multiple"`:
 
 <Demo data={WeekPickerInputDemos.valueFormatter} />
 
-`getWeekFormatter(firstDayOfWeek)` exported from `@mantine/dates` returns the default formatter.
+`getWeekFormatter` exported from `@mantine/dates` returns the default formatter.
 Use it in your own formatter, for example to add the ISO week number:
 
 <Demo data={WeekPickerInputDemos.weekNumberFormatter} />
-
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={WeekPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={WeekPickerInputDemos.clearSectionMode} />
 
 ## Disabled state
 
@@ -100,12 +100,11 @@ prop, the clear button will not be displayed.
 ## Week controls
 
 Week numbers are the only focusable elements of the calendar, days can be clicked with the mouse only.
-Use `getWeekControlProps` to change `aria-label` or disable specific weeks,
-see [WeekPicker](/dates/week-picker/) documentation for details.
+Use `getWeekControlProps` to change `aria-label` or disable specific weeks, see [WeekPicker](/dates/week-picker/#week-controls) for details.
 
 ## Max level
 
-`maxLevel` prop allows to set the maximum level that can be reached by clicking on the label in the header.
+Set `maxLevel` to limit the level that can be reached by clicking on the header label:
 
 <Demo data={WeekPickerInputDemos.maxLevel} />
 
@@ -123,11 +122,45 @@ see [WeekPicker](/dates/week-picker/) documentation for details.
 
 <Demo data={WeekPickerInputDemos.nativeLevelSelect} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section.
+The clear button is not displayed when the `rightSection` prop is set:
+
+<Demo data={WeekPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={WeekPickerInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="WeekPickerInput"
   refType="button"
   package="@mantine/dates"
 />
+
+## WeekPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected week as `YYYY-MM-DD`:
+
+```tsx
+import { WeekPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('week'));
+      }}
+    >
+      <WeekPickerInput name="week" label="Week" defaultValue="2025-05-12" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="WeekPickerInput"

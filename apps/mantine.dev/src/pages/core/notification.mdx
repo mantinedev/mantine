@@ -1,4 +1,4 @@
-import { NotificationDemos } from '@docs/demos';
+import { NotificationDemos, NotificationsDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -13,19 +13,20 @@ Build your own or use the [@mantine/notifications](/x/notifications/) package.
 
 ## Notifications system features
 
-When you use [@mantine/notifications](/x/notifications/), notifications can be dismissed by:
+With [@mantine/notifications](/x/notifications/#dismiss-interactions), drag a notification left or right to dismiss it.
+You can also swipe horizontally while hovering over it.
 
-- dragging them left or right
-- horizontal scroll swipe while hovered
+Set `allowDragDismiss={false}` or `allowScrollDismiss={false}` on `Notifications` to disable either gesture:
 
-You can disable these interactions on the `Notifications` component with
-`allowDragDismiss={false}` and `allowScrollDismiss={false}`.
-
-See the [notifications package documentation](/x/notifications/) for configuration details.
+<Demo data={NotificationsDemos.base} />
 
 ## With icon
 
 <Demo data={NotificationDemos.icon} />
+
+## Variants
+
+<Demo data={NotificationDemos.variants} />
 
 <StylesApiSelectors component="Notification" />
 

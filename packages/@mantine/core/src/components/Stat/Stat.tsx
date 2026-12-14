@@ -1,36 +1,16 @@
 import {
   StatBase,
   varsResolver,
-  type StatCssVariables,
-  type StatFactory,
-  type StatProps,
-  type StatStylesNames,
+  StatCssVariables,
+  StatFactory,
+  StatProps,
+  StatStylesNames,
 } from './StatBase';
-import { StatCountdown, type StatCountdownFactory, type StatCountdownProps } from './StatCountdown';
-import {
-  StatDiff,
-  type StatDiffFactory,
-  type StatDiffProps,
-  type StatDiffStylesNames,
-} from './StatDiff';
-import {
-  StatIcon,
-  type StatIconFactory,
-  type StatIconProps,
-  type StatIconStylesNames,
-} from './StatIcon';
-import {
-  StatLabel,
-  type StatLabelFactory,
-  type StatLabelProps,
-  type StatLabelStylesNames,
-} from './StatLabel';
-import {
-  StatValue,
-  type StatValueFactory,
-  type StatValueProps,
-  type StatValueStylesNames,
-} from './StatValue';
+import { StatCountdown, StatCountdownFactory, StatCountdownProps } from './StatCountdown';
+import { StatDiff, StatDiffFactory, StatDiffProps, StatDiffStylesNames } from './StatDiff';
+import { StatIcon, StatIconFactory, StatIconProps, StatIconStylesNames } from './StatIcon';
+import { StatLabel, StatLabelFactory, StatLabelProps, StatLabelStylesNames } from './StatLabel';
+import { StatValue, StatValueFactory, StatValueProps, StatValueStylesNames } from './StatValue';
 import classes from './Stat.module.css';
 
 export type { StatProps, StatStylesNames, StatCssVariables, StatFactory } from './StatBase';

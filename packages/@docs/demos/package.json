@@ -74,6 +74,7 @@
     "@tiptap/react": "^3.35.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "country-flag-icons": "^1.6.20",
     "dayjs": "^1.11.23",
     "embla-carousel": "^8.6.0",
     "embla-carousel-react": "^8.6.0",

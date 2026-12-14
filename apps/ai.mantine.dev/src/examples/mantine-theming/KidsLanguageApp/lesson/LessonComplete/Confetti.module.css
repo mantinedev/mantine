@@ -1,0 +1,142 @@
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.piece {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .piece {
+    animation: fall 2.6s cubic-bezier(0.25, 0.6, 0.5, 1) forwards;
+  }
+}
+
+@keyframes fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift, 30px), 95vh, 0) rotate(540deg);
+  }
+}
+
+.piece[data-color='0'] {
+  background-color: var(--mantine-color-brand-5);
+}
+
+.piece[data-color='1'] {
+  background-color: var(--mantine-color-teal-5);
+}
+
+.piece[data-color='2'] {
+  background-color: var(--mantine-color-yellow-5);
+}
+
+.piece[data-color='3'] {
+  background-color: var(--mantine-color-pink-5);
+}
+
+.piece[data-color='4'] {
+  background-color: var(--mantine-color-blue-5);
+}
+
+.piece[data-lane='0'] {
+  left: 4%;
+  --drift: 20px;
+}
+
+.piece[data-lane='1'] {
+  left: 12%;
+  --drift: -27px;
+}
+
+.piece[data-lane='2'] {
+  left: 20%;
+  --drift: 34px;
+}
+
+.piece[data-lane='3'] {
+  left: 28%;
+  --drift: -41px;
+}
+
+.piece[data-lane='4'] {
+  left: 36%;
+  --drift: 48px;
+}
+
+.piece[data-lane='5'] {
+  left: 44%;
+  --drift: -55px;
+}
+
+.piece[data-lane='6'] {
+  left: 52%;
+  --drift: 22px;
+}
+
+.piece[data-lane='7'] {
+  left: 60%;
+  --drift: -29px;
+}
+
+.piece[data-lane='8'] {
+  left: 68%;
+  --drift: 36px;
+}
+
+.piece[data-lane='9'] {
+  left: 76%;
+  --drift: -43px;
+}
+
+.piece[data-lane='10'] {
+  left: 84%;
+  --drift: 50px;
+}
+
+.piece[data-lane='11'] {
+  left: 92%;
+  --drift: -57px;
+}
+
+.piece[data-delay='0'] {
+  animation-delay: 0s;
+}
+
+.piece[data-delay='1'] {
+  animation-delay: 0.15s;
+}
+
+.piece[data-delay='2'] {
+  animation-delay: 0.3s;
+}
+
+.piece[data-delay='3'] {
+  animation-delay: 0.45s;
+}
+
+.piece[data-delay='4'] {
+  animation-delay: 0.6s;
+}
+
+.piece[data-delay='5'] {
+  animation-delay: 0.75s;
+}

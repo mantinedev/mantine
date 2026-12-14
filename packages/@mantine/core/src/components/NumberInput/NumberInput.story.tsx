@@ -14,6 +14,28 @@ import {
 
 export default { title: 'NumberInput' };
 
+export function FormBigIntWrites() {
+  const form = useForm({ initialValues: { amount: '' as string | number | bigint } });
+  const [result, setResult] = useState('');
+  return (
+    <Stack p={40} maw={400}>
+      <NumberInput label="Amount" {...form.getInputProps('amount')} />
+      <Button onClick={() => form.setFieldValue('amount', BigInt(42), { forceUpdate: false })}>
+        Set 42n
+      </Button>
+      <Button
+        onClick={() => {
+          const { amount } = form.getValues();
+          setResult(`${amount} (${typeof amount})`);
+        }}
+      >
+        Read field
+      </Button>
+      <output>{result}</output>
+    </Stack>
+  );
+}
+
 export function Usage() {
   const [value, setValue] = useState<number | string>('0.');
   return (

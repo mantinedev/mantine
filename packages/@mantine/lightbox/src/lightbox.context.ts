@@ -1,6 +1,6 @@
-import type { EmblaCarouselType } from 'embla-carousel';
+import { EmblaCarouselType } from 'embla-carousel';
 import { createSafeContext, GetStylesApi } from '@mantine/core';
-import type { LightboxLabels, LightboxSlideData } from './lightbox.types';
+import { LightboxLabels, LightboxSlideData } from './lightbox.types';
 import type { LightboxRootFactory } from './LightboxRoot/LightboxRoot';
 
 export interface LightboxContextValue {
@@ -19,15 +19,15 @@ export interface LightboxContextValue {
   withFullscreen: boolean;
   withDownload: boolean;
   thumbnailsVisible: boolean;
+  thumbnailsId: string;
   toggleThumbnails: () => void;
   isFullscreen: boolean;
   toggleFullscreen: () => void;
-  zoomState: { scale: number; isZoomed: boolean };
+  zoomed: boolean;
   toggleZoom: () => void;
   getImageZoomProps: () => Record<string, any>;
   onClose: () => void;
   loop: boolean;
-  closeOnClickOutside: boolean;
   closeOnSwipeDown: boolean;
   transitionDuration: number;
 }

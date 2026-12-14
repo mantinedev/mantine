@@ -1,5 +1,5 @@
 import { renderWithAct, screen, userEvent } from '@mantine-tests/core';
-import type { LightboxSlideData, ToolbarItem } from '../lightbox.types';
+import { LightboxSlideData, ToolbarItem } from '../lightbox.types';
 import { LightboxThumbnails } from '../LightboxThumbnails/LightboxThumbnails';
 import { LightboxWrapper } from '../test-utils';
 import { LightboxToolbar } from './LightboxToolbar';
@@ -30,15 +30,6 @@ describe('@mantine/lightbox/LightboxToolbar', () => {
       </LightboxWrapper>
     );
     expect(screen.getByLabelText('Close')).toBeInTheDocument();
-  });
-
-  it('renders thumbnails toggle when withThumbnails is enabled', async () => {
-    await renderWithAct(
-      <LightboxWrapper withThumbnails>
-        <LightboxToolbar />
-      </LightboxWrapper>
-    );
-    expect(screen.getByLabelText('Hide thumbnails')).toBeInTheDocument();
   });
 
   it('toggles thumbnails visibility with toolbar button and T shortcut', async () => {

@@ -1,8 +1,18 @@
 import { YearPickerInput } from '@mantine/dates';
 import { getSharedPickerInputDemos } from '../_shared';
 
-export const { usage, multiple, range, configurator, modal, icon, clearable, valueFormatter } =
-  getSharedPickerInputDemos(YearPickerInput);
+export const {
+  usage,
+  multiple,
+  pills,
+  range,
+  configurator,
+  dropdownType,
+  applyOnSubmit,
+  icon,
+  clearable,
+  valueFormatter,
+} = getSharedPickerInputDemos(YearPickerInput);
 
 export { clearSectionMode } from './YearPickerInput.demo.clearSectionMode';
 export { valueFormat } from './YearPickerInput.demo.valueFormat';
@@ -13,3 +23,4 @@ export { yearsListFormat } from './YearPickerInput.demo.yearsListFormat';
 export { decadeLabelFormat } from './YearPickerInput.demo.decadeLabelFormat';
 export { presets } from './YearPickerInput.demo.presets';
 export { presetsRange } from './YearPickerInput.demo.presetsRange';
+export { controller } from './YearPickerInput.demo.controller';

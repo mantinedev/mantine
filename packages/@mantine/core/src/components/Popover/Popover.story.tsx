@@ -1,11 +1,33 @@
 /* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
 import { useState } from 'react';
 import { Box, MantineThemeProvider } from '../../core';
+import { Autocomplete } from '../Autocomplete';
 import { Group } from '../Group';
 import { Tooltip } from '../Tooltip';
 import { Popover } from './Popover';
 
 export default { title: 'Popover' };
+
+export function NestedPortals() {
+  return (
+    <Group p={80}>
+      {(['tree', 'legacy'] as const).map((dismissMode) => (
+        <Popover key={dismissMode} width={280} dismissMode={dismissMode}>
+          <Popover.Target>
+            <button type="button">{dismissMode}</button>
+          </Popover.Target>
+          <Popover.Dropdown>
+            <Autocomplete
+              label="Library"
+              data={['React', 'Angular', 'Vue', 'Svelte']}
+              comboboxProps={{ dismissMode }}
+            />
+          </Popover.Dropdown>
+        </Popover>
+      ))}
+    </Group>
+  );
+}
 
 const lorem =
   'Lorem ipsum dolor sit amet consectetur adipisicing elit. Accusamus, facilis rerum molestias voluptatem, quidem sunt, omnis iste ipsa corporis itaque optio. Amet fugiat explicabo, molestias exercitationem consequatur quis dicta unde?';

@@ -1,0 +1,58 @@
+import { SubmitClickValidateOnBlur } from '@/demos/SubmitClickValidateOnBlur.demo';
+import { Layout } from '@/layout';
+
+export const meta = {
+  title:
+    'Why does the first click on the submit button not work in a form with validation on blur?',
+  description:
+    'Learn why validation on blur can swallow the submit button click and how to fix it',
+  slug: 'submit-click-lost-validate-on-blur',
+  category: 'forms',
+  tags: ['form', 'use-form', 'useForm', 'validation', 'blur', 'submit', 'click', 'focus'],
+  created_at: 'October 12, 2026',
+  last_updated_at: 'October 12, 2026',
+};
+
+export default Layout(meta);
+
+## Why the click is lost
+
+With `validateInputOnBlur`, clicking Submit can appear to do nothing when the focused input is invalid.
+
+Pressing the button blurs the input. If its error message pushes the button down, the pointer is no longer over it on release. The browser never fires the click.
+
+The same happens on touch devices: the tap is converted to mouse events after the touch ends.
+
+## Keep focus in the input while the button is pressed
+
+Call `event.preventDefault()` in the button’s `onMouseDown` handler to keep focus on the input until the click completes. `form.onSubmit` still validates every field.
+
+```tsx
+<Button type="submit" onMouseDown={(event) => event.preventDefault()}>
+  Submit
+</Button>
+```
+
+Keyboard users are not affected. `Enter` submits the form from the input, and pressing `Tab`
+to move to the button blurs the input before the button is activated.
+
+## Focus the first invalid input after a failed submit
+
+Use the second `form.onSubmit` callback to [focus the first invalid input](/q/focus-first-input-with-error):
+
+<Demo data={SubmitClickValidateOnBlur} />
+
+## Alternatives
+
+If you cannot change the submit button, use one of these options:
+
+- Reserve space for error messages under inputs (for example, with a fixed `min-height` of the
+  error element), so validation on blur does not move the button.
+- Validate on blur only inputs that the user has changed. Inputs that were focused and left
+  empty are validated on submit.
+
+## Do not disable the submit button
+
+Do not disable the submit button while the form is invalid. A disabled button does not
+explain what is wrong, cannot be focused with the keyboard and is skipped by screen readers.
+Keep the button enabled, validate on submit and focus the first invalid input.

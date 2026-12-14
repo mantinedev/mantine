@@ -6,16 +6,14 @@ export default Layout(MDX_DATA.MaskInput);
 
 ## Usage
 
-`MaskInput` is a wrapper around [useMask](/hooks/use-mask) hook. It supports all mask options
-and standard input props (label, description, error, etc.). The `mask` string defines the expected
-format, see [mask pattern syntax](#mask-pattern-syntax).
+Set `mask` to the format users should enter. See [mask pattern syntax](#mask-pattern-syntax):
 
 <Demo data={MaskInputDemos.usage} />
 
 ## Dynamic mask
 
-Use the `modify` option to change the mask based on the current input value.
-This example switches between standard and American Express credit card formats:
+Use the `modify` option to change the mask based on the current value, for example
+to switch between standard and American Express credit card formats:
 
 <Demo data={MaskInputDemos.dynamic} />
 
@@ -27,15 +25,14 @@ Override or extend the built-in token map with the `tokens` option:
 
 ## Regex array format
 
-For complex masks where built-in tokens are not enough, pass an array of
-string literals and `RegExp` objects:
+When built-in tokens are not enough, pass an array of string literals and `RegExp` objects:
 
 <Demo data={MaskInputDemos.regex} />
 
 ## Transform
 
-Use the `transform` option to convert each character before validation.
-This example auto-uppercases input so the `A` token accepts lowercase letters:
+Use the `transform` option to convert each character before validation, for example
+to uppercase letters so that the `A` token accepts lowercase input:
 
 <Demo data={MaskInputDemos.transform} />
 
@@ -51,46 +48,94 @@ This example auto-uppercases input so the `A` token accepts lowercase letters:
 
 <Demo data={MaskInputDemos.success} />
 
+## Controlled
+
+`value`, `defaultValue` and `onChange` work with the raw value without the mask, for example
+`1234567890` for `(123) 456-7890`. Use `onChangeRaw` to get both raw and masked values:
+
+```tsx
+import { useState } from 'react';
+import { MaskInput } from '@mantine/core';
+
+function Demo() {
+  const [value, setValue] = useState('');
+
+  return (
+    <MaskInput
+      mask="(999) 999-9999"
+      value={value}
+      onChange={setValue}
+      onChangeRaw={(raw, masked) => console.log(raw, masked)}
+      onComplete={(masked, raw) => console.log(masked, raw)}
+    />
+  );
+}
+```
+
 ## Reset value
 
-`MaskInput` is uncontrolled internally – setting `value` from a parent will not clear it.
-Use the `resetRef` prop to get a function that clears the input value imperatively:
+To clear a controlled input, set `value` to an empty string.
+In uncontrolled mode, use the `resetRef` prop to get a function that clears the input:
 
 <Demo data={MaskInputDemos.resetRef} />
 
 ## With use-form
 
-To use `MaskInput` with [use-form](/form/use-form), pass the initial value with `defaultValue`
-and write the raw (unmasked) value to the form state in `onChangeRaw`. In uncontrolled form mode,
-pass `{ forceUpdate: false }` to `form.setFieldValue` so the input is not remounted on every keystroke:
+With [use-form](/form/use-form), initialize and update the field with the raw, unmasked value:
 
 <Demo data={MaskInputDemos.withUseForm} />
 
 ## Mask pattern syntax
 
-Each character of the mask string is either a **token** (editable slot)
-or a **literal** (fixed character inserted automatically).
+Each token accepts one character. `MaskInput` inserts literal characters, like the hyphen in `99-99`, automatically.
 
-### Built-in tokens
+<DataTable
+  head={['Token', 'Accepts']}
+  data={[
+    [<code>9</code>, <>A digit from <code>0</code> to <code>9</code></>],
+    [<code>a</code>, <>A letter from <code>a</code> to <code>z</code>, in either case</>],
+    [<code>A</code>, <>An uppercase letter from <code>A</code> to <code>Z</code></>],
+    [<code>*</code>, 'A letter or digit from the ranges above'],
+    [<code>#</code>, <>A digit, <code>+</code> or <code>-</code></>],
+  ]}
+/>
 
-- `9` – any single digit (`[0-9]`)
-- `a` – any single letter (`[A-Za-z]`)
-- `A` – any uppercase letter (`[A-Z]`)
-- `*` – any alphanumeric character (`[A-Za-z0-9]`)
-- `#` – digit or sign (`[-+0-9]`)
-
-### Optional segments
-
-Append `?` after the last required character to mark remaining slots as optional:
+Place `?` where the optional part begins. For example, the phone number below is required, but the extension is optional.
+When the input loses focus, it hides an empty extension unless `alwaysShowMask` is set:
 
 ```tsx
-<MaskInput mask="(999) 999-9999? x9999" /> // Extension is optional
+import { MaskInput } from '@mantine/core';
+
+<MaskInput mask="(999) 999-9999? x9999" />
 ```
 
-### Escaping
-
-Prefix a token character with `\` to treat it as a literal:
+Prefix a token with `\` to insert it literally. This mask displays a fixed `A` followed by three editable digits:
 
 ```tsx
-<MaskInput mask="\A999" /> // "A" is literal, not a token
+import { MaskInput } from '@mantine/core';
+
+<MaskInput mask="\A999" />
+```
+
+## MaskInput with uncontrolled forms
+
+Set `name` to submit the displayed text, including mask characters. `defaultValue` takes the raw value:
+
+```tsx
+import { MaskInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('code'));
+      }}
+    >
+      <MaskInput name="code" label="Code" mask="99-99" defaultValue="1234" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
 ```

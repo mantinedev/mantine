@@ -8,6 +8,7 @@ import {
   useProps,
 } from '../../core';
 import { usePersonaContext } from './Persona.context';
+import classes from './Persona.module.css';
 
 export type PersonaTextStylesNames = 'text';
 
@@ -50,4 +51,5 @@ export const PersonaText = factory<PersonaTextFactory>((_props) => {
   );
 });
 
+PersonaText.classes = classes;
 PersonaText.displayName = '@mantine/core/PersonaText';

@@ -14,12 +14,9 @@ more.
 
 ## Controlled
 
-The `TimePicker` component value is a string in `hh:mm:ss` or `hh:mm` 24-hour format (for example `18:34:55`).
-An empty string is used to represent no value. The `onChange` function is called only when the entered value is valid.
-The input value is considered valid in the following cases:
-
-- All inputs are empty. In this case, `onChange` is called with an empty string.
-- All inputs are filled. For example, if the `withSeconds` prop is set and the user entered `12:34:56`, `onChange` will be called with `12:34:56`. But if the user entered `12:34`, `onChange` will not be called because the seconds value is missing.
+The `TimePicker` value is a string in `hh:mm:ss` or `hh:mm` 24-hour format (for example `18:34:55`).
+An empty string means no value. `onChange` is called with the time once all fields are filled.
+When a filled value becomes incomplete, `onChange` is called once with an empty string.
 
 ```tsx
 import { useState } from 'react';
@@ -30,6 +27,50 @@ function Demo() {
   return <TimePicker value={value} onChange={setValue} />;
 }
 ```
+
+## Controlling with useTimePicker
+
+`TimePicker` supports the [controller pattern](/guides/controllers) with the `useTimePicker` hook:
+
+<Demo data={TimePickerDemos.controller} />
+
+```tsx
+import { TimePicker, useTimePicker } from '@mantine/dates';
+
+function Demo() {
+  const controller = useTimePicker({
+    defaultValue: '12:30',
+    // value, onChange, type, format, amPmLabels, withSeconds, min, max, pasteSplit
+  });
+
+  // Actions
+  controller.setValue('14:30:00');
+  controller.setHours(14);
+  controller.setMinutes(30);
+  controller.setSeconds(0);
+  controller.setAmPm('pm'); // -> 'am' | 'pm' | null
+  controller.clear(); // -> clears all fields and focuses the hours field
+  controller.clamp(); // -> clamps the current value to min and max
+  controller.focus('minutes'); // -> 'hours' | 'minutes' | 'seconds' | 'amPm'
+
+  // Queries
+  controller.getValue(); // -> hh:mm:ss or hh:mm, '' if it is not complete
+  controller.getHours(); // -> number | null
+  controller.getMinutes(); // -> number | null
+  controller.getSeconds(); // -> number | null
+  controller.getAmPm(); // -> 'am' | 'pm' | null, always null in 24h format
+  controller.hasValue(); // -> true if at least one field has a value
+
+  return <TimePicker controller={controller} />;
+}
+```
+
+## Usage with forms
+
+To use a controller with [use-form](/form/use-form), pass the form props to `useTimePicker` in a wrapper component.
+See the [Controllers guide](/guides/controllers#usage-with-forms) for the pattern:
+
+<Demo data={TimePickerDemos.form} />
 
 ## With seconds
 
@@ -50,8 +91,8 @@ and the dropdown is disabled.
 
 ## Min hours digits
 
-Use the `minHoursDigits` prop to set the minimum number of digits displayed in the hours input.
-This prop is only applicable when `type="duration"` is set. By default, the minimum is `2`.
+Use the `minHoursDigits` prop to set the minimum number of digits the hours input is sized for: it defines
+the placeholder length and the field width. This prop is only applicable when `type="duration"` is set. By default, the minimum is `2`.
 
 <Demo data={TimePickerDemos.minHoursDigits} />
 
@@ -70,7 +111,8 @@ To change am/pm labels, use the `amPmLabels` prop. Example of changing labels to
 
 ## Min and max values
 
-Set the `min` and `max` props to limit the available time range:
+Set the `min` and `max` props to limit the available time range.
+Dropdown options and presets outside the range are disabled:
 
 <Demo data={TimePickerDemos.minMax} />
 
@@ -125,8 +167,9 @@ Set `closeDropdownOnPresetSelect` prop to close the dropdown once a value is sel
 ## Dropdown position
 
 By default, the dropdown is displayed below the input if there is enough space; otherwise it is displayed above the input.
+It is also limited to the space available in the viewport and scrolls when the content does not fit.
 You can change this behavior by setting `position` and `middlewares` props, which are passed down to the
-underlying [Popover](/core/popover) component.
+underlying [Popover](/core/popover) component, for example, `middlewares: { size: false }` disables the viewport limit.
 
 Example of dropdown that is always displayed above the input:
 
@@ -134,7 +177,7 @@ Example of dropdown that is always displayed above the input:
 
 ## Dropdown width
 
-To change dropdown width, set `width` prop in `comboboxProps`. By default,
+To change dropdown width, set `width` prop in `popoverProps`. By default,
 dropdown width is adjusted to fit all content. Example of dropdown width set
 to the input width:
 
@@ -142,10 +185,18 @@ to the input width:
 
 ## Paste events
 
-By default, `TimePicker` handles only time in 24-hour format (for example `17:33:43` or `19:22`) for paste events.
-With `pasteSplit` prop you can create a custom paste time parser:
+By default, `TimePicker` parses pasted time in 24-hour format (`17:33:43`) or with an am/pm label (`5:33 PM`).
+Use the `pasteSplit` prop to create a custom paste time parser:
 
 <Demo data={TimePickerDemos.pasteSplit} />
+
+## Disabled
+
+<Demo data={TimePickerDemos.disabled} />
+
+## Read only
+
+<Demo data={TimePickerDemos.readOnly} />
 
 ## Clearable
 
@@ -157,14 +208,6 @@ The clear button is visible when at least one of the fields has value.
 <ClearSectionMode />
 
 <Demo data={TimePickerDemos.clearSectionMode} />
-
-## Disabled
-
-<Demo data={TimePickerDemos.disabled} />
-
-## Read only
-
-<Demo data={TimePickerDemos.readOnly} />
 
 ## Input props
 
@@ -193,6 +236,29 @@ function Demo() {
       secondsRef={secondsRef}
       amPmRef={amPmRef}
     />
+  );
+}
+```
+
+## TimePicker with uncontrolled forms
+
+Set `name` to submit a 24-hour time even when the picker displays AM and PM:
+
+```tsx
+import { TimePicker } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('alarm'));
+      }}
+    >
+      <TimePicker name="alarm" label="Alarm" format="12h" defaultValue="14:30" />
+      <button type="submit">Submit</button>
+    </form>
   );
 }
 ```

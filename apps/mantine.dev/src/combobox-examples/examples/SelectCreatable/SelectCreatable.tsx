@@ -11,18 +11,22 @@ const groceries = [
 ];
 
 export function SelectCreatable() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [data, setData] = useState(groceries);
   const [value, setValue] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
-  const exactOptionMatch = data.some((item) => item === search);
-  const filteredOptions = exactOptionMatch
+  const trimmedSearch = search.trim();
+  const searchIsOptionLabel = data.some((item) => item === search);
+  const canCreate =
+    trimmedSearch.length > 0 &&
+    !data.some((item) => item.toLowerCase() === trimmedSearch.toLowerCase());
+  const filteredOptions = searchIsOptionLabel
     ? data
-    : data.filter((item) => item.toLowerCase().includes(search.toLowerCase().trim()));
+    : data.filter((item) => item.toLowerCase().includes(trimmedSearch.toLowerCase()));
 
   const options = filteredOptions.map((item) => (
     <Combobox.Option value={item} key={item}>
@@ -32,18 +36,19 @@ export function SelectCreatable() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       withinPortal={false}
       onOptionSubmit={(val) => {
         if (val === '$create') {
-          setData((current) => [...current, search]);
-          setValue(search);
+          setData((current) => [...current, trimmedSearch]);
+          setValue(trimmedSearch);
+          setSearch(trimmedSearch);
         } else {
           setValue(val);
           setSearch(val);
         }
 
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
       <Combobox.Target>
@@ -51,17 +56,18 @@ export function SelectCreatable() {
           rightSection={<Combobox.Chevron />}
           value={search}
           onChange={(event) => {
-            combobox.openDropdown();
-            combobox.updateSelectedOptionIndex();
+            store.openDropdown();
+            store.updateSelectedOptionIndex();
             setSearch(event.currentTarget.value);
           }}
-          onClick={() => combobox.openDropdown()}
-          onFocus={() => combobox.openDropdown()}
+          onClick={() => store.openDropdown()}
+          onFocus={() => store.openDropdown()}
           onBlur={() => {
-            combobox.closeDropdown();
+            store.closeDropdown();
             setSearch(value || '');
           }}
           placeholder="Search value"
+          aria-label="Search value"
           rightSectionPointerEvents="none"
         />
       </Combobox.Target>
@@ -69,9 +75,7 @@ export function SelectCreatable() {
       <Combobox.Dropdown>
         <Combobox.Options>
           {options}
-          {!exactOptionMatch && search.trim().length > 0 && (
-            <Combobox.Option value="$create">+ Create {search}</Combobox.Option>
-          )}
+          {canCreate && <Combobox.Option value="$create">+ Create {trimmedSearch}</Combobox.Option>}
         </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>

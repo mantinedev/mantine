@@ -8,7 +8,7 @@ export function MdxKeyboardEventsTable({ data }: KeyboardEventsTableProps) {
   const hasCondition = data.some((item) => item.condition);
   const rows = data.map((item, index) => (
     <Table.Tr key={index}>
-      <Table.Td>
+      <Table.Td style={{ whiteSpace: 'nowrap' }}>
         <Kbd>{item.key}</Kbd>
       </Table.Td>
       <Table.Td>{item.description}</Table.Td>

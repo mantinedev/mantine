@@ -1,0 +1,7 @@
+html {
+  scroll-padding-top: 88px;
+
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
+}

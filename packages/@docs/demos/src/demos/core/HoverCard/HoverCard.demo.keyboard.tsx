@@ -11,7 +11,7 @@ function Demo() {
 
       <HoverCard width={280} shadow="md">
         <HoverCard.Target>
-          <Button>Hover or focus me</Button>
+          <Button variant="default">Hover or focus me</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">
@@ -32,7 +32,7 @@ function Demo() {
 
       <HoverCard width={280} shadow="md">
         <HoverCard.Target>
-          <Button>Hover or focus me</Button>
+          <Button variant="default">Hover or focus me</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">

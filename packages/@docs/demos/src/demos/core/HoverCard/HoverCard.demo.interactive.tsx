@@ -9,7 +9,7 @@ function Demo() {
     <Group justify="center">
       <HoverCard width={280} shadow="md" interactive position="bottom-end" offset={40}>
         <HoverCard.Target>
-          <Button>Interactive</Button>
+          <Button variant="default">Interactive</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">
@@ -40,7 +40,7 @@ function Demo() {
     <Group justify="center">
       <HoverCard width={280} shadow="md" interactive position="bottom-end" offset={40}>
         <HoverCard.Target>
-          <Button>Interactive</Button>
+          <Button variant="default">Interactive</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">

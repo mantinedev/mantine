@@ -1,0 +1,42 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1.5px dashed var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+
+  &[data-type='party'],
+  &[data-type='lightning'] {
+    border-style: solid;
+  }
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.place {
+  flex: none;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  white-space: nowrap;
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    display: none;
+  }
+}
+
+.placeInline {
+  font-weight: var(--mantine-font-weight-medium);
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    display: none;
+  }
+}

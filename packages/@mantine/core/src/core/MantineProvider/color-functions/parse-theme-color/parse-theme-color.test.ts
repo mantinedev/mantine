@@ -67,4 +67,13 @@ describe('@mantine/core/parse-theme-color', () => {
   it('throws error if color is not string', () => {
     expect(() => parseThemeColor({ color: 1, theme: DEFAULT_THEME })).toThrow();
   });
+
+  it('resolves dimmed to the shade used by its semantic token in each scheme', () => {
+    expect(
+      parseThemeColor({ color: 'dimmed', theme: DEFAULT_THEME, colorScheme: 'light' }).value
+    ).toBe(DEFAULT_THEME.colors.gray[6]);
+    expect(
+      parseThemeColor({ color: 'dimmed', theme: DEFAULT_THEME, colorScheme: 'dark' }).value
+    ).toBe(DEFAULT_THEME.colors.dark[2]);
+  });
 });

@@ -37,4 +37,13 @@ describe('@mantine/core/darken', () => {
       'color-mix(in srgb, var(--color-primary), black 10%)'
     );
   });
+
+  it.each(['oklch(0.55 0.21 256)', 'oklch(0.55 0.21 256 / 0)'])(
+    'darkens %s preserving alpha',
+    (shade) => {
+      expect(darken(shade, 0.1)).toBe(
+        `color(from ${shade} srgb calc(r * 0.9) calc(g * 0.9) calc(b * 0.9))`
+      );
+    }
+  );
 });

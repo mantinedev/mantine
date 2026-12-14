@@ -2,12 +2,12 @@ import { useRef } from 'react';
 import { BoxProps, ElementProps, factory, Factory, StylesApiProps, useProps } from '../../core';
 import { __BaseInputProps, __InputStylesNames } from '../Input';
 import { InputBase } from '../InputBase';
-import { PillsInputContext, type PillsInputContextValue } from './PillsInput.context';
+import { PillsInputContext, PillsInputContextValue } from './PillsInput.context';
 import {
   PillsInputField,
-  type PillsInputFieldProps,
-  type PillsInputFieldFactory,
-  type PillsInputFieldStylesNames,
+  PillsInputFieldProps,
+  PillsInputFieldFactory,
+  PillsInputFieldStylesNames,
 } from './PillsInputField/PillsInputField';
 export interface PillsInputProps
   extends
@@ -40,6 +40,7 @@ export const PillsInput = factory<PillsInputFactory>((_props) => {
     onClick,
     size,
     disabled,
+    required,
     __staticSelector,
     error,
     variant,
@@ -49,13 +50,14 @@ export const PillsInput = factory<PillsInputFactory>((_props) => {
   const fieldRef = useRef<HTMLInputElement>(null);
 
   return (
-    <PillsInputContext value={{ fieldRef, size, disabled, hasError: !!error, variant }}>
+    <PillsInputContext value={{ fieldRef, size, disabled, required, hasError: !!error, variant }}>
       <InputBase
         size={size}
         error={error}
         variant={variant}
         component="div"
         data-no-overflow
+        data-pills
         onMouseDown={(event) => {
           event.preventDefault();
           onMouseDown?.(event);
@@ -72,6 +74,7 @@ export const PillsInput = factory<PillsInputFactory>((_props) => {
         {...others}
         multiline
         disabled={disabled}
+        required={required}
         __staticSelector={__staticSelector || 'PillsInput'}
         withAria={false}
       >

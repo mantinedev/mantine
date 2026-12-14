@@ -1,0 +1,194 @@
+import { ImageCropperDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.ImageCropper);
+
+## Usage
+
+Pan and zoom an image behind a fixed crop window:
+
+<Demo data={ImageCropperDemos.usage} />
+
+## Interactions
+
+- **Pan** – drag the image or focus the viewport and use the arrow keys
+- **Zoom** – pinch with two fingers, scroll the mouse wheel or use the zoom slider.
+  Press `+` or `-` to zoom when the viewport is focused. Set `minZoom` and `maxZoom` to limit zoom.
+- **Rotate and flip** – use the default controls or the controller actions
+
+Set `withControls` to display the zoom slider and rotate, flip and reset buttons
+under the viewport.
+
+## Aspect ratio
+
+Set `aspectRatio` to fix the crop window’s proportions. Otherwise it matches the viewport:
+
+<Demo data={ImageCropperDemos.aspectRatio} />
+
+## Resizable crop window
+
+Set `resizable` to drag a corner and resize the crop window while keeping its proportions.
+Drag inside the window to move it. With the viewport focused, use `[` and `]` to resize or the arrow keys to move:
+
+<Demo data={ImageCropperDemos.resizable} />
+
+## Circle crop
+
+Set `cropShape="circle"` to display a circular crop window, for example for avatars.
+The crop is always square and the exported image has a circular mask:
+
+<Demo data={ImageCropperDemos.circle} />
+
+## useImageCropper hook
+
+`ImageCropper` supports the [controller pattern](/guides/controllers) with the `useImageCropper` hook.
+
+When you pass a `controller`, configure the crop window and image transforms on the hook:
+
+```tsx
+import { useImageCropper } from '@mantine/core';
+
+function Demo() {
+  const controller = useImageCropper({ cropShape: 'circle', maxZoom: 4 });
+
+  controller.zoom; // -> number, current zoom
+  controller.rotation; // -> number, current rotation in degrees
+  controller.flip; // -> { horizontal: boolean, vertical: boolean }
+  controller.crop; // -> { x, y }, pan offset in viewport pixels relative to the center
+  controller.cropSize; // -> { width, height } of the crop window in viewport pixels, or null
+
+  controller.setZoom(2); // clamped to minZoom/maxZoom
+  controller.zoomBy(0.5);
+  controller.setRotation(90);
+  controller.rotateBy(-90);
+  controller.flipHorizontal();
+  controller.flipVertical();
+  controller.setCrop({ x: 20, y: 0 }); // constrained to keep the crop window covered
+  controller.reset(); // zoom, rotation, flip and pan back to their initial values
+
+  controller.getCropData(); // -> ImageCropperArea in natural source pixels, or null
+  controller.getCroppedImage({ type: 'image/png' }); // -> Promise<Blob | string>
+
+  return null;
+}
+```
+
+Example of using `useImageCropper` hook:
+
+<Demo data={ImageCropperDemos.controller} />
+
+## Controlled state
+
+Zoom, rotation and flip can be controlled or uncontrolled with `value`, `defaultValue` and
+`onChange` style props, both on `ImageCropper` and in `useImageCropper`:
+
+```tsx
+import { useState } from 'react';
+import { ImageCropper } from '@mantine/core';
+
+function Demo() {
+  const [zoom, setZoom] = useState(1.5);
+  const [rotation, setRotation] = useState(0);
+
+  return (
+    <ImageCropper
+      src="/image.png"
+      zoom={zoom}
+      onZoomChange={setZoom}
+      rotation={rotation}
+      onRotationChange={setRotation}
+      defaultFlip={{ horizontal: true }}
+      withControls
+    />
+  );
+}
+```
+
+The pan position cannot be controlled with props, set it with the controller `setCrop` action.
+
+## Exporting the crop
+
+`getCroppedImage` returns a promise that resolves with the cropped image as a `Blob` or a data URL.
+Use `type`, `quality` and `output` options to change the result format:
+
+<Demo data={ImageCropperDemos.exportImage} />
+
+```tsx
+const blob = await controller.getCroppedImage({ type: 'image/jpeg', quality: 0.9 });
+const dataURL = await controller.getCroppedImage({ output: 'dataURL' });
+```
+
+To export a remote image, set `crossOrigin="anonymous"` and enable CORS on the image host. Local object URLs and data URLs need no extra setup.
+
+With `cropShape="circle"`, the area outside the circle is transparent. Use `image/png` or
+`image/webp` type, with `image/jpeg` the corners are filled with an opaque color.
+
+## Server-side cropping
+
+For server-side cropping, read source-image pixel coordinates with `getCropData()` or `onCropChange`. The callback also provides percentages:
+
+```tsx
+import { ImageCropper } from '@mantine/core';
+
+function Demo() {
+  return (
+    <ImageCropper
+      src="/image.png"
+      onCropChange={({ pixels, percent }) => console.log(pixels, percent)}
+    />
+  );
+}
+```
+
+The rectangle is measured in the rotated image. Flip is not part of the crop data, get it from
+`controller.flip` or `onFlipChange`. To reproduce the crop on the server:
+
+1. Apply the flip to the source image.
+2. Rotate the flipped image by `pixels.rotation` degrees, expanding the canvas to the rotated
+   bounding box.
+3. Extract the `pixels` rectangle from the result.
+
+## Custom layout
+
+Use compound components to arrange the viewport and controls. Pass children to `ImageCropper.Controls` to replace the default buttons:
+
+<Demo data={ImageCropperDemos.customLayout} />
+
+## Disabled state
+
+Set `disabled` to make the cropper non-interactive, for example to display a preview
+of a saved crop. The default controls are disabled as well:
+
+<Demo data={ImageCropperDemos.disabled} />
+
+## Pairing with Dropzone
+
+Use [Dropzone](/x/dropzone/) to pick an image, then pass its object URL to `ImageCropper`:
+
+<Demo data={ImageCropperDemos.dropzone} />
+
+## Accessibility
+
+Set `aria-label` on `ImageCropper.Viewport` to describe what the user is cropping.
+To localize the controls, render buttons with translated labels:
+
+```tsx
+import { Button, ImageCropper, useImageCropper } from '@mantine/core';
+
+function Demo() {
+  const controller = useImageCropper();
+
+  return (
+    <ImageCropper src="/avatar.jpg" controller={controller}>
+      <ImageCropper.Viewport aria-label="Recadrer la photo de profil">
+        <ImageCropper.Image />
+      </ImageCropper.Viewport>
+      <ImageCropper.Controls>
+        <Button onClick={() => controller.rotateBy(90)}>Pivoter</Button>
+        <Button onClick={controller.reset}>Réinitialiser</Button>
+      </ImageCropper.Controls>
+    </ImageCropper>
+  );
+}
+```

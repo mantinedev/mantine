@@ -1,0 +1,111 @@
+.controls {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--tw-gutter);
+  background: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.days {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--mantine-spacing-2xs);
+}
+
+.day {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 50px;
+  padding: 0 16px;
+  border: 1.5px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default);
+  color: var(--mantine-color-text);
+
+  @mixin hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  & .dayName {
+    font-family: var(--tw-font-display);
+    font-size: calc(var(--mantine-h3-font-size) * 1.364);
+    font-weight: 900;
+    line-height: 1.667;
+    color: var(--mantine-color-bright);
+  }
+
+  & .dayDate {
+    font-size: var(--mantine-font-size-sm);
+    font-weight: var(--mantine-font-weight-medium);
+  }
+
+  &[data-active],
+  &[data-active]:hover {
+    background: var(--mantine-primary-color-filled);
+    border-color: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-contrast);
+
+    & .dayName {
+      color: var(--mantine-primary-color-contrast);
+    }
+  }
+
+  @container preset (max-width: 520px) {
+    padding: 0 10px;
+
+    & .dayName {
+      font-size: calc(var(--mantine-h3-font-size) * 1.091);
+      line-height: 2.083;
+    }
+  }
+}
+
+.dayLabel {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-2xs);
+}
+
+.search {
+  width: 220px;
+  max-width: 100%;
+
+  @container preset (max-width: 780px) {
+    width: 100%;
+    order: 3;
+  }
+}
+
+.chipContent {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.viewLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

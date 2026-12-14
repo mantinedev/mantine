@@ -1,5 +1,5 @@
 /**
- * @jest-environment ./jest.timezone-environment.ts
+ * @jest-environment <rootDir>/jest.timezone-environment.ts
  * @timezone America/New_York
  */
 import { testUtils } from '../../test-utils';

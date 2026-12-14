@@ -40,14 +40,7 @@ function Demo() {
       <RichTextEditor.Content />
     </RichTextEditor>
   );
-}
-
-export const typographyStyles: MantineDemo = {
-  type: 'code',
-  component: Demo,
-  code,
-};
-`;
+}`;
 
 function Demo() {
   const editor = useEditor({

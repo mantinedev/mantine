@@ -4,6 +4,7 @@ import {
   getDefaultZIndex,
   ScrollAreaAutosizeProps,
   useProps,
+  VisuallyHidden,
 } from '@mantine/core';
 import { useUncontrolled } from '@mantine/hooks';
 import { defaultSpotlightFilter } from './default-spotlight-filter';
@@ -13,33 +14,29 @@ import { spotlight, spotlightStore } from './spotlight.store';
 import {
   SpotlightAction,
   SpotlightActionProps,
-  type SpotlightActionStylesNames,
+  SpotlightActionStylesNames,
 } from './SpotlightAction';
 import {
   SpotlightActionsGroup,
-  type SpotlightActionsGroupProps,
-  type SpotlightActionsGroupStylesNames,
+  SpotlightActionsGroupProps,
+  SpotlightActionsGroupStylesNames,
 } from './SpotlightActionsGroup';
 import {
   SpotlightActionsList,
-  type SpotlightActionsListProps,
-  type SpotlightActionsListStylesNames,
+  SpotlightActionsListProps,
+  SpotlightActionsListStylesNames,
 } from './SpotlightActionsList';
-import {
-  SpotlightEmpty,
-  type SpotlightEmptyProps,
-  type SpotlightEmptyStylesNames,
-} from './SpotlightEmpty';
+import { SpotlightEmpty, SpotlightEmptyProps, SpotlightEmptyStylesNames } from './SpotlightEmpty';
 import {
   SpotlightFooter,
-  type SpotlightFooterProps,
-  type SpotlightFooterStylesNames,
+  SpotlightFooterProps,
+  SpotlightFooterStylesNames,
 } from './SpotlightFooter';
 import { SpotlightRoot, SpotlightRootProps, SpotlightRootStylesNames } from './SpotlightRoot';
 import {
   SpotlightSearch,
   SpotlightSearchProps,
-  type SpotlightSearchStylesNames,
+  SpotlightSearchStylesNames,
 } from './SpotlightSearch';
 import classes from './Spotlight.module.css';
 
@@ -66,23 +63,26 @@ export interface SpotlightProps extends SpotlightRootProps {
   /** Props passed down to the `Spotlight.Search` */
   searchProps?: SpotlightSearchProps;
 
-  /** Actions data, passed down to `Spotlight.Action` component */
+  /** Actions data, passed down to `Spotlight.Action` component @category appearance */
   actions: SpotlightActions[];
 
-  /** Function to filter actions data based on search query, by default actions are filtered by title, description and keywords */
+  /** Function to filter actions data based on search query, by default actions are filtered by title, description and keywords @category behavior */
   filter?: SpotlightFilterFunction;
 
-  /** Message displayed when none of the actions match given `filter` */
+  /** Message displayed when none of the actions match given `filter` @category appearance */
   nothingFound?: React.ReactNode;
 
-  /** Determines whether search query should be highlighted in action label @default false */
+  /** Determines whether search query should be highlighted in action label @default false @category appearance */
   highlightQuery?: boolean;
 
-  /** Maximum number of actions displayed at a time @default Infinity */
+  /** Maximum number of actions displayed at a time @default Infinity @category appearance */
   limit?: number;
 
   /** Props passed down to the `ScrollArea` component */
   scrollAreaProps?: Partial<ScrollAreaAutosizeProps>;
+
+  /** Returns the message announced to screen readers when the search query changes, receives the number of displayed actions @default (count) => `${count} results` @category accessibility */
+  getResultsAnnouncement?: (count: number) => string;
 }
 
 export type SpotlightFactory = Factory<{
@@ -103,6 +103,13 @@ export type SpotlightFactory = Factory<{
   };
 }>;
 
+const defaultGetResultsAnnouncement = (count: number) =>
+  count === 0 ? 'No results' : count === 1 ? '1 result' : `${count} results`;
+
+function getActionsCount(actions: SpotlightActions[]) {
+  return actions.reduce((acc, item) => acc + (isActionsGroup(item) ? item.actions.length : 1), 0);
+}
+
 const defaultProps = {
   size: 600,
   yOffset: 80,
@@ -115,6 +122,7 @@ const defaultProps = {
   clearQueryOnClose: true,
   closeOnActionTrigger: true,
   shortcut: 'mod + K',
+  getResultsAnnouncement: defaultGetResultsAnnouncement,
 } satisfies Partial<SpotlightProps>;
 
 export const Spotlight = factory<SpotlightFactory>((_props) => {
@@ -129,6 +137,7 @@ export const Spotlight = factory<SpotlightFactory>((_props) => {
     highlightQuery,
     limit,
     scrollAreaProps,
+    getResultsAnnouncement,
     ...others
   } = props;
 
@@ -139,7 +148,8 @@ export const Spotlight = factory<SpotlightFactory>((_props) => {
     onChange: onQueryChange,
   });
 
-  const filteredActions = limitActions(filter(_query, actions), limit).map((item) => {
+  const limitedActions = limitActions(filter(_query, actions), limit);
+  const filteredActions = limitedActions.map((item) => {
     if (isActionsGroup(item)) {
       const items = item.actions.map(({ id, ...actionData }) => (
         <SpotlightAction key={id} highlightQuery={highlightQuery} {...actionData} />
@@ -164,6 +174,9 @@ export const Spotlight = factory<SpotlightFactory>((_props) => {
       {filteredActions.length === 0 && nothingFound && (
         <SpotlightEmpty>{nothingFound}</SpotlightEmpty>
       )}
+      <VisuallyHidden role="status" aria-live="polite" aria-atomic>
+        {_query.trim().length > 0 ? getResultsAnnouncement(getActionsCount(limitedActions)) : ''}
+      </VisuallyHidden>
     </SpotlightRoot>
   );
 });

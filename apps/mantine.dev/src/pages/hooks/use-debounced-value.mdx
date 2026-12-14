@@ -39,7 +39,12 @@ within a second to cancel debounced value change:
 The second element of the returned tuple is a shorthand for `cancel` for backwards compatibility.
 
 ```tsx
-const [debounced, cancel, { cancel, flush }] = useDebouncedValue(value, 200);
+import { useDebouncedValue } from '@mantine/hooks';
+
+function useSearchTerm(value: string) {
+  const [debounced, cancel, { flush }] = useDebouncedValue(value, 200);
+  return { debounced, cancel, flush };
+}
 ```
 
 ## Definition

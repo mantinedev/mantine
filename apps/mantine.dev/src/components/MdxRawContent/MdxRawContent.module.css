@@ -22,6 +22,10 @@
   padding-block: var(--mantine-spacing-xl);
   max-width: 994px;
 
+  & > [data-heading]:first-child + * {
+    margin-top: 0;
+  }
+
   @mixin smaller-than 1750px {
     max-width: 914px;
   }

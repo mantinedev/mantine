@@ -57,43 +57,43 @@ export type PersonaCssVariables = {
 };
 
 export interface PersonaProps extends BoxProps, StylesApiProps<PersonaFactory> {
-  /** Primary text, usually the person name. Also drives avatar initials and color when the avatar has no image */
+  /** Primary text, usually the person name. Also drives avatar initials and color when the avatar has no image @category appearance */
   name?: string;
 
-  /** Second line of text, for example the person role */
+  /** Second line of text, for example the person role @category appearance */
   secondaryText?: React.ReactNode;
 
-  /** Third line of text, for example the person status */
+  /** Third line of text, for example the person status @category appearance */
   tertiaryText?: React.ReactNode;
 
-  /** Fourth line of text */
+  /** Fourth line of text @category appearance */
   quaternaryText?: React.ReactNode;
 
-  /** `Avatar` props (`src`, `name`, `color`, `radius`, ...) or a custom node rendered in place of the avatar. `false`, `null` and `''` render the default avatar */
+  /** `Avatar` props (`src`, `name`, `color`, `radius`, ...) or a custom node rendered in place of the avatar. `false`, `null` and `''` render the default avatar @category appearance */
   avatar?: AvatarProps | React.ReactNode;
 
-  /** Presence badge: a status string or a configuration object `{ status, outOfOffice, processing }`. Use `'none'` to hide the badge @default 'none' */
+  /** Presence badge: a status string or a configuration object `{ status, outOfOffice, processing }`. Use `'none'` to hide the badge @default 'none' @category appearance */
   presence?: PersonaPresenceValue;
 
-  /** Presence status labels announced by screen readers, for example `{ available: 'Verfügbar', outOfOffice: 'nicht im Büro' }`. Missing keys fall back to the default English labels, an empty string label renders no status text */
+  /** Presence status labels announced by screen readers, for example `{ available: 'Verfügbar', outOfOffice: 'nicht im Büro' }`. Missing keys fall back to the default English labels, an empty string label renders no status text @category accessibility */
   labels?: PersonaPresenceLabels;
 
-  /** If set, only the presence badge is displayed inline with the text, without an avatar @default false */
+  /** If set, only the presence badge is displayed inline with the text, without an avatar @default false @category appearance */
   presenceOnly?: boolean;
 
-  /** Controls avatar and text sizes @default 'md' */
+  /** Controls avatar and text sizes @default 'md' @category appearance */
   size?: MantineSize;
 
-  /** Text placement relative to the avatar @default 'after' */
+  /** Text placement relative to the avatar @default 'after' @category appearance */
   textPosition?: 'after' | 'before' | 'below';
 
-  /** Text block alignment @default 'start' */
+  /** Text block alignment @default 'start' @category appearance */
   textAlignment?: 'start' | 'center';
 
-  /** Key of `theme.radius` or any valid CSS value to set the avatar `border-radius`, `1000px` by default */
+  /** Key of `theme.radius` or any valid CSS value to set the avatar `border-radius`, `1000px` by default @category appearance */
   radius?: MantineRadius;
 
-  /** Custom content, replaces the default composition built from shorthand props */
+  /** Custom content, replaces the default composition built from shorthand props @category appearance */
   children?: React.ReactNode;
 }
 
@@ -131,10 +131,6 @@ function toPx(value: unknown): number | null {
 
   const trimmed = value.trim();
 
-  if (trimmed.endsWith('%')) {
-    return Infinity;
-  }
-
   const px = trimmed.match(/^(\d*\.?\d+)(px)?$/);
   if (px) {
     return parseFloat(px[1]);
@@ -153,11 +149,15 @@ function isRoundRadius(
     return true;
   }
 
-  const radiusPx = toPx(
+  const resolvedRadius =
     typeof radius === 'string' && Object.hasOwn(theme.radius, radius)
       ? theme.radius[radius]
-      : radius
-  );
+      : radius;
+  if (typeof resolvedRadius === 'string' && /^\d*\.?\d+%$/.test(resolvedRadius.trim())) {
+    return parseFloat(resolvedRadius) >= 50;
+  }
+
+  const radiusPx = toPx(resolvedRadius);
   const sizePx =
     typeof size === 'string' && Object.hasOwn(AVATAR_SIZES, size) ? AVATAR_SIZES[size] : toPx(size);
 
@@ -340,7 +340,7 @@ export const Persona = polymorphicFactory<PersonaFactory>(
       >
         <Box
           {...getStyles('root', { focusable: true })}
-          type={_props.component === 'button' ? 'button' : undefined}
+          type={props.component === 'button' ? 'button' : undefined}
           mod={[
             {
               'text-position': textPosition,

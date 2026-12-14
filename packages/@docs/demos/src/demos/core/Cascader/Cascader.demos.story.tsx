@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'Cascader' };
 
+export const Demo_virtualized = {
+  name: '⭐ Demo: virtualized',
+  render: renderDemo(demos.virtualized),
+};
+
 export const Demo_usage = { name: '⭐ Demo: usage', render: renderDemo(demos.usage) };
 
 export const Demo_configurator = {
@@ -86,11 +91,6 @@ export const Demo_disabledOptions = {
 export const Demo_scrollArea = {
   name: '⭐ Demo: scrollArea',
   render: renderDemo(demos.scrollArea),
-};
-
-export const Demo_withinPopover = {
-  name: '⭐ Demo: withinPopover',
-  render: renderDemo(demos.withinPopover),
 };
 
 export const Demo_dropdownPosition = {

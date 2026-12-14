@@ -1,0 +1,169 @@
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.useFormField);
+
+## Usage
+
+`use-form-field` lets a custom input subscribe through its `onChange` handler. When the field changes, only the input needs to rerender.
+
+Pass the `onChange` prop to the hook. When a field is attached, `field.subscribed` is `true`
+and the component must render `field.value`. Otherwise, keep using the `value` prop:
+
+```tsx
+import { useFormField } from '@mantine/hooks';
+
+interface CustomInputProps {
+  value?: string;
+  onChange?: (value: string) => void;
+}
+
+function CustomInput({ value, onChange }: CustomInputProps) {
+  const field = useFormField<string>(onChange);
+  const currentValue = field.subscribed ? field.value : value;
+
+  return (
+    <input
+      value={currentValue ?? ''}
+      onChange={(event) => onChange?.(event.currentTarget.value)}
+    />
+  );
+}
+```
+
+All Mantine inputs and components built with [use-uncontrolled](/hooks/use-uncontrolled/) already call this hook.
+
+## Field protocol
+
+A handler carries a field when a `FormField` object is stored on it under `Symbol.for('mantine-form-field')`.
+Any store can attach it:
+
+```tsx
+import { FormField } from '@mantine/hooks';
+
+const FORM_FIELD = Symbol.for('mantine-form-field');
+
+function attachField<Handler extends (...args: any[]) => any>(
+  handler: Handler,
+  field: FormField
+) {
+  (handler as any)[FORM_FIELD] = field;
+  return handler;
+}
+```
+
+## onExternalWrite
+
+A partially entered date and an empty date can both report `null`. The input still needs to clear its partial text when the form resets.
+
+Use `onExternalWrite` to reset internal state when the store writes a value or the input switches fields. Do not call `onChange` from it:
+
+```tsx
+import { useState } from 'react';
+import { useFormField } from '@mantine/hooks';
+
+interface ExpiryInputProps {
+  value?: string;
+  onChange?: (value: string) => void;
+}
+
+function splitExpiry(value: string | undefined) {
+  const [month = '', year = ''] = (value || '').split('/');
+  return { month, year };
+}
+
+function ExpiryInput({ value, onChange }: ExpiryInputProps) {
+  const [parts, setParts] = useState(() => splitExpiry(value));
+
+  useFormField<string>(onChange, {
+    subscribe: false,
+    onExternalWrite: (external) => setParts(splitExpiry(external)),
+  });
+
+  const handleChange = (next: { month: string; year: string }) => {
+    setParts(next);
+    const complete = next.month.length === 2 && next.year.length === 2;
+    onChange?.(complete ? `${next.month}/${next.year}` : '');
+  };
+
+  return (
+    <div>
+      <input
+        placeholder="MM"
+        value={parts.month}
+        onChange={(event) => handleChange({ ...parts, month: event.currentTarget.value })}
+      />
+      <input
+        placeholder="YY"
+        value={parts.year}
+        onChange={(event) => handleChange({ ...parts, year: event.currentTarget.value })}
+      />
+    </div>
+  );
+}
+```
+
+Set `subscribe: false` when the component renders the `value` prop instead of the subscribed value.
+The store then rerenders the component that passes `value`.
+
+## Definition
+
+```tsx
+interface UseFormFieldOptions<Value = any> {
+  /** If set, the component is subscribed to the field value and must render the returned `value` instead of the `value` prop, `true` by default */
+  subscribe?: boolean;
+
+  /** Called with the field value when the store writes it and when the component is bound to another field. Not called for changes reported by the component itself. Must not call `onChange`. */
+  onExternalWrite?: (value: Value) => void;
+}
+
+interface UseFormFieldReturnValue<Value = any> {
+  /** `true` if the handler carries a field */
+  bound: boolean;
+
+  /** `true` if the component is subscribed to the field value and must render `value` */
+  subscribed: boolean;
+
+  /** Path of the field in the store, `null` if the component is not bound */
+  path: string | null;
+
+  /** Current field value, `undefined` if the component is not subscribed */
+  value: Value | undefined;
+}
+
+function useFormField<Value = any>(
+  onChange: unknown,
+  options?: UseFormFieldOptions<Value>
+): UseFormFieldReturnValue<Value>;
+```
+
+## Exported types
+
+The `UseFormFieldOptions`, `UseFormFieldReturnValue` and `FormField` types are exported from `@mantine/hooks`:
+
+```tsx
+import type { UseFormFieldOptions, UseFormFieldReturnValue, FormField } from '@mantine/hooks';
+```
+
+## Usage with @mantine/form
+
+When using [Mantine form](/form/use-form/), pass the `onChange` from `form.getInputProps` to the hook. Form methods such as `reset` trigger `onExternalWrite`. With `subscribe: false`, the input receives a new `value` prop instead:
+
+```tsx
+import { useForm } from '@mantine/form';
+import { CustomInput } from './CustomInput';
+
+function Demo() {
+  const form = useForm({ initialValues: { name: '' } });
+
+  // CustomInput calls useFormField(onChange) and rerenders alone
+  return <CustomInput {...form.getInputProps('name')} />;
+}
+```
+
+In uncontrolled mode, bind each field path to a single input. A component that is not subscribed
+does not update while the user types in a subscribed input of the same path.
+See [one input per field path](/form/uncontrolled#one-input-per-field-path).
+
+See the [custom input](/form/examples/CustomInputSubscription) and
+[rich text](/form/examples/RichTextForm) form examples.

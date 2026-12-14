@@ -21,13 +21,7 @@
 
   @mixin hover {
     &:where(:not([data-static], [data-disabled], [data-selected], [data-in-range])) {
-      @mixin light {
-        background-color: var(--mantine-color-gray-0);
-      }
-
-      @mixin dark {
-        background-color: var(--mantine-color-dark-5);
-      }
+      background-color: var(--mantine-color-default-hover);
     }
   }
 
@@ -46,9 +40,8 @@
   }
 
   &:where(:disabled, [data-disabled]) {
-    color: var(--mantine-color-disabled-color);
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: var(--mantine-disabled-opacity);
   }
 
   &:where([data-hidden]) {
@@ -56,13 +49,7 @@
   }
 
   &:where([data-today][data-highlight-today]:not([data-selected], [data-in-range])) {
-    @mixin where-light {
-      border: 1px solid var(--mantine-color-gray-4);
-    }
-
-    @mixin where-dark {
-      border: 1px solid var(--mantine-color-dark-4);
-    }
+    border: 1px solid var(--mantine-color-default-border);
   }
 
   &:where([data-in-range]) {

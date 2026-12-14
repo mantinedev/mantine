@@ -1,0 +1,41 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 52px;
+  padding: 4px 10px;
+  border: 2px solid transparent;
+  border-radius: var(--mantine-radius-md);
+
+  &[data-me] {
+    border-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.rank {
+  width: 28px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.avatar {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.xp {
+  flex-shrink: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

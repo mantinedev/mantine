@@ -7,6 +7,7 @@ import { PageBase } from '@/components/PageBase';
 import { PropsTablesList } from '@/components/PropsTable';
 import { StylesApiTablesList } from '@/components/StylesApiTable';
 import { TableOfContents } from '@/components/TableOfContents';
+import { TableOfContentsActions } from '@/components/TableOfContents/TableOfContentsActions';
 import { Frontmatter } from '@/types';
 import classes from './MdxTabs.module.css';
 
@@ -32,9 +33,13 @@ export function MdxTabs({ children, meta }: MdxTabsProps) {
   return (
     <PageBase>
       <Tabs
-        variant="pills"
+        variant="contained"
         value={activeTab}
-        classNames={{ list: classes.tabsList, tab: classes.tab, tabSection: classes.tabSection }}
+        classNames={{
+          list: classes.tabsList,
+          tab: classes.tab,
+          panel: classes.panel,
+        }}
         keepMounted={false}
         radius="md"
         onChange={(value) => {
@@ -73,7 +78,7 @@ export function MdxTabs({ children, meta }: MdxTabsProps) {
           </Tabs.List>
         </div>
 
-        <Tabs.Panel value="docs">
+        <Tabs.Panel value="docs" tabIndex={-1}>
           <div className={classes.contentWrapper}>
             <div
               className={classes.main}
@@ -86,24 +91,25 @@ export function MdxTabs({ children, meta }: MdxTabsProps) {
 
             {!meta.hideTableOfContents && (
               <div className={classes.tableOfContents}>
-                <TableOfContents withTabs />
+                <TableOfContents withTabs meta={meta} />
               </div>
             )}
           </div>
         </Tabs.Panel>
 
-        <Tabs.Panel value="props">
+        <Tabs.Panel value="props" tabIndex={-1}>
           <div className={classes.tabContent}>
             <PropsTablesList components={meta.props!} componentPrefix={meta.componentPrefix} />
           </div>
         </Tabs.Panel>
 
-        <Tabs.Panel value="styles-api">
+        <Tabs.Panel value="styles-api" tabIndex={-1}>
           <div className={classes.tabContent}>
             <StylesApiTablesList components={meta.styles!} componentPrefix={meta.componentPrefix} />
           </div>
         </Tabs.Panel>
       </Tabs>
+      <TableOfContentsActions key={meta.slug} meta={meta} variant="footer" />
     </PageBase>
   );
 }

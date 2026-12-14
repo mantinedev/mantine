@@ -6,7 +6,9 @@ export default Layout(MDX_DATA.createFormContext);
 
 ## Usage
 
-The `createFormContext` function creates a context provider and hook to get the form object from context:
+The `createFormContext` function creates a context provider and hook to get the form object from context.
+Use it to split a large form into components without passing the `form` object as a prop to each of them.
+To change the form from a component outside of its tree, use [form actions](/form/actions/) instead:
 
 ```tsx
 import { TextInput } from '@mantine/core';
@@ -30,7 +32,6 @@ function ContextField() {
   return (
     <TextInput
       label="Your name"
-      key={form.key('name')}
       {...form.getInputProps('name')}
     />
   );
@@ -39,7 +40,6 @@ function ContextField() {
 export function Context() {
   // Create form as described in use-form documentation
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       age: 0,
       name: '',
@@ -87,7 +87,6 @@ export function NameInput() {
   return (
     <TextInput
       label="Name"
-      key={form.key('name')}
       {...form.getInputProps('name')}
     />
   );
@@ -102,7 +101,6 @@ import { NameInput } from './NameInput';
 
 function UserForm() {
   const form = useUserForm({
-    mode: 'uncontrolled',
     initialValues: {
       age: 0,
       name: '',
@@ -114,7 +112,6 @@ function UserForm() {
       <form onSubmit={form.onSubmit(() => {})}>
         <NumberInput
           label="Age"
-          key={form.key('age')}
           {...form.getInputProps('age')}
         />
         <NameInput />

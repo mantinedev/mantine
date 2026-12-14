@@ -1,0 +1,187 @@
+.root {
+  --log-bg: var(--mantine-color-body);
+}
+
+.header {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  /* The viewport is the container: the header stays the width of the visible log */
+  width: 100cqi;
+  min-height: 34px;
+  padding: 4px var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  border-bottom: 1px solid var(--mantine-color-border);
+  background-color: var(--log-bg);
+
+  @mixin hover {
+    &:not(:disabled) {
+      background-color: var(--mantine-color-hover);
+    }
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.chevron {
+  flex-shrink: 0;
+  transition: transform 120ms ease;
+
+  &[data-expanded] {
+    transform: rotate(90deg);
+  }
+
+  &[data-hidden] {
+    visibility: hidden;
+  }
+}
+
+.name {
+  flex-shrink: 0;
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+  white-space: nowrap;
+}
+
+.detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.duration {
+  margin-inline-start: auto;
+  padding-inline-start: var(--mantine-spacing-xs);
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.lines {
+  padding-block: 4px;
+  border-bottom: 1px solid var(--mantine-color-border);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.65;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  min-width: 100cqi;
+  width: max-content;
+
+  .root[data-wrap] & {
+    width: 100cqi;
+  }
+
+  &[data-level='command'] .text {
+    color: var(--mantine-color-bright);
+    font-weight: 700;
+  }
+
+  &[data-level='muted'] .text {
+    color: var(--mantine-color-dimmed);
+  }
+
+  &[data-level='warning'] {
+    background-color: color-mix(in srgb, var(--mantine-color-yellow-filled) 14%, var(--log-bg));
+
+    & .text {
+      color: light-dark(var(--mantine-color-orange-text), var(--mantine-color-yellow-text));
+    }
+  }
+
+  &[data-level='error'] {
+    background-color: color-mix(in srgb, var(--mantine-color-red-filled) 11%, var(--log-bg));
+
+    & .text {
+      color: var(--mantine-color-red-text);
+    }
+  }
+
+  &[data-selected] {
+    background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 16%, var(--log-bg));
+    box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+  }
+
+  @mixin hover {
+    &:not([data-selected]) {
+      box-shadow: inset 3px 0 0 var(--mantine-color-default-border);
+    }
+  }
+}
+
+.number {
+  position: sticky;
+  left: 0;
+  flex-shrink: 0;
+  width: 5ch;
+  padding: 0 var(--mantine-spacing-xs) 0 0;
+  margin-inline-end: var(--mantine-spacing-xs);
+  border: 0;
+  background-color: inherit;
+  font: inherit;
+  text-align: end;
+  color: var(--mantine-color-dimmed);
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    color: var(--mantine-color-anchor);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+
+  .line:not([data-level='error'], [data-level='warning'], [data-selected]) & {
+    background-color: var(--log-bg);
+  }
+}
+
+.time {
+  flex-shrink: 0;
+  margin-inline-end: var(--mantine-spacing-sm);
+  color: var(--mantine-color-dimmed);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.text {
+  white-space: pre;
+  padding-inline-end: var(--mantine-spacing-md);
+
+  .root[data-wrap] & {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.mark {
+  border-radius: 2px;
+  background-color: var(--mantine-color-yellow-3);
+  color: var(--mantine-color-black);
+
+  &[data-active] {
+    background-color: var(--mantine-color-orange-5);
+    outline: 2px solid var(--mantine-color-orange-7);
+  }
+}

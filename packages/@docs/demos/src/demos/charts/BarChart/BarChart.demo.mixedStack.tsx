@@ -13,9 +13,9 @@ function Demo() {
       data={data}
       dataKey="month"
       series={[
-        { name: 'Smartphones', color: 'violet.6', stackId: 'a' },
-        { name: 'Laptops', color: 'blue.6', stackId: 'b' },
-        { name: 'Tablets', color: 'teal.6', stackId: 'b' },
+        { name: 'Smartphones', color: 'violet.7', stackId: 'a' },
+        { name: 'Laptops', color: 'blue.7', stackId: 'b' },
+        { name: 'Tablets', color: 'teal.7', stackId: 'b' },
       ]}
     />
   );
@@ -29,9 +29,9 @@ function Demo() {
       data={mixedStackData}
       dataKey="month"
       series={[
-        { name: 'Smartphones', color: 'violet.6', stackId: 'a' },
-        { name: 'Laptops', color: 'blue.6', stackId: 'b' },
-        { name: 'Tablets', color: 'teal.6', stackId: 'b' },
+        { name: 'Smartphones', color: 'violet.7', stackId: 'a' },
+        { name: 'Laptops', color: 'blue.7', stackId: 'b' },
+        { name: 'Tablets', color: 'teal.7', stackId: 'b' },
       ]}
     />
   );

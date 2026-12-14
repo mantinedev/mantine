@@ -58,6 +58,8 @@ export const PopoverTarget = factory<PopoverTargetFactory>((props) => {
     ...forwardedProps,
     ...accessibleProps,
     ...ctx.targetProps,
+    'data-mantine-escape-popover':
+      (ctx.getFloatingProps && ctx.opened && ctx.closeOnEscape && !ctx.disabled) || undefined,
     className: cx(ctx.targetProps.className, forwardedProps.className, childProps.className),
     [refProp]: targetRef,
     ...(!ctx.controlled

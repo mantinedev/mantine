@@ -1,4 +1,4 @@
-import type { DiffRow, LineRow } from '../group-change-blocks/group-change-blocks';
+import { DiffRow, LineRow } from '../group-change-blocks/group-change-blocks';
 
 export interface ExpandMarker {
   kind: 'expand';

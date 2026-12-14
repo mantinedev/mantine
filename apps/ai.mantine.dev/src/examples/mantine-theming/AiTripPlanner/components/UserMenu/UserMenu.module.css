@@ -1,0 +1,39 @@
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+
+  @mixin hover {
+    background-color: var(--mantine-color-hover);
+  }
+}
+
+.avatarButton {
+  border-radius: 50%;
+}
+
+.texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.chevron {
+  flex-shrink: 0;
+}
+
+.menuHeader {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.planName {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

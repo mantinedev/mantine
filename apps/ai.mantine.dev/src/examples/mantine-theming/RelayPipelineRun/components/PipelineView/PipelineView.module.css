@@ -1,0 +1,46 @@
+.root {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'stages'
+    'log'
+    'side';
+  gap: var(--mantine-spacing-lg);
+
+  /* Five stage columns of 180px and the side panel fit side by side */
+  @container (min-width: 1300px) {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas:
+      'stages side'
+      'log side';
+    grid-template-rows: auto 1fr;
+  }
+}
+
+.stages {
+  grid-area: stages;
+  min-width: 0;
+}
+
+.log {
+  grid-area: log;
+  min-width: 0;
+}
+
+.side {
+  grid-area: side;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-content: start;
+  min-width: 0;
+
+  @container (min-width: 700px) and (max-width: 1299px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

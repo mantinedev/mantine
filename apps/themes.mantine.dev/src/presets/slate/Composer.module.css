@@ -1,0 +1,105 @@
+.wrap {
+  position: relative;
+  flex: none;
+  padding: var(--mantine-spacing-3xs) var(--slate-gutter, var(--mantine-spacing-md))
+    var(--mantine-spacing-md);
+}
+
+.composer {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--mantine-color-surface-panel);
+
+  &:focus-within {
+    border-color: var(--mantine-color-bright);
+    box-shadow: 0 0 0 1px var(--mantine-color-bright);
+  }
+}
+
+.toolbar {
+  display: flex;
+  gap: 2px;
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs) 0;
+}
+
+.toolbar .tool {
+  color: var(--mantine-color-dimmed);
+  font-weight: var(--mantine-font-weight-bold);
+
+  @mixin hover {
+    color: var(--mantine-color-bright);
+  }
+
+  & svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.bold {
+  font-size: var(--mantine-font-size-md);
+}
+
+.italic {
+  font-size: var(--mantine-font-size-md);
+  font-style: italic;
+
+  .toolbar & {
+    font-weight: var(--mantine-font-weight-semibold);
+  }
+}
+
+.separator {
+  width: 1px;
+  margin: var(--mantine-spacing-2xs) var(--mantine-spacing-3xs);
+  background: var(--mantine-color-border);
+}
+
+.textarea {
+  min-height: 44px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.5;
+  color: var(--mantine-color-text);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs) var(--mantine-spacing-xs);
+}
+
+.footActions {
+  display: flex;
+  gap: 2px;
+}
+
+.hint {
+  font-size: var(--mantine-font-size-xs);
+
+  @container preset (max-width: 760px) {
+    display: none;
+  }
+}
+
+.caret {
+  padding-inline: 8px;
+  box-shadow: inset 1px 0 0 var(--mantine-color-surface-panel);
+}
+
+.menuTime {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.suggestions {
+  min-width: 220px;
+}
+
+.sub {
+  margin-inline-start: auto;
+  padding-inline-start: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+}

@@ -8,15 +8,16 @@ export const MDX_CODE_HIGHLIGHT_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/code-highlight/getting-started',
     docs: 'code-highlight/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Code Highlight',
   },
 
   CodeHighlight: {
     title: 'CodeHighlight',
     package: '@mantine/code-highlight',
+    addedIn: '7.0.0',
     slug: '/code-highlight/code-highlight',
-    props: ['CodeHighlight', 'CodeHighlightTabs', 'InlineCodeHighlight'],
-    styles: ['CodeHighlight', 'CodeHighlightTabs', 'InlineCodeHighlight'],
+    props: ['CodeHighlight', 'CodeHighlightTabs', 'CodeHighlightFileTree', 'InlineCodeHighlight'],
+    styles: ['CodeHighlight', 'CodeHighlightTabs', 'CodeHighlightFileTree', 'InlineCodeHighlight'],
     description: 'Highlight code with shiki or highlight.js',
     source: '@mantine/code-highlight/src',
     license: 'MIT',
@@ -36,6 +37,7 @@ export const MDX_CODE_HIGHLIGHT_DATA: Record<string, Frontmatter> = {
   JsonViewer: {
     title: 'JsonViewer',
     package: '@mantine/code-highlight',
+    addedIn: '9.7.0',
     slug: '/code-highlight/json-viewer',
     props: ['JsonViewer'],
     styles: ['JsonViewer'],
@@ -50,6 +52,7 @@ export const MDX_CODE_HIGHLIGHT_DATA: Record<string, Frontmatter> = {
   Diff: {
     title: 'Diff',
     package: '@mantine/code-highlight',
+    addedIn: '9.8.0',
     slug: '/code-highlight/diff',
     props: ['Diff'],
     styles: ['Diff'],

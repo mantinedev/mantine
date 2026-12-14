@@ -16,7 +16,6 @@ export default { title: 'Form' };
 
 export function Usage() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       name: '',
       terms: false,
@@ -28,11 +27,8 @@ export function Usage() {
     validate: {
       name: (value) => (value.length === 0 ? 'Required' : null),
       nested: {
-        field: (value) => (value === 'test' ? 'Invalid' : null),
-        [formRootRule]: (value) => {
-          console.log('validate nested', value);
-          return 'error';
-        },
+        field: (value) => (value.length === 0 ? 'Required' : null),
+        [formRootRule]: (value) => (value.field.length === 0 ? 'Nested field is required' : null),
       },
 
       nestList: {
@@ -52,7 +48,7 @@ export function Usage() {
       <Textarea label="area" {...form.getInputProps('area')} />
       <NativeSelect
         label="native select"
-        data={['React', 'Angular']}
+        data={[{ value: '', label: 'Pick framework' }, 'React', 'Angular']}
         {...form.getInputProps('select')}
       />
 
@@ -63,7 +59,6 @@ export function Usage() {
 
 export function ErrorOnSubmit() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       email: 'a@a',
     },
@@ -111,7 +106,7 @@ export function Initialize() {
       <Textarea label="area" {...form.getInputProps('area')} />
       <NativeSelect
         label="native select"
-        data={['React', 'Angular']}
+        data={[{ value: '', label: 'Pick framework' }, 'React', 'Angular']}
         {...form.getInputProps('select')}
       />
 
@@ -133,7 +128,6 @@ export function Initialize() {
 
 export function ControlMode() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: 'initial', terms: false, area: 'test', select: 'Angular' },
     validate: {
       name: (value) => (value.length === 0 ? 'Required' : null),
@@ -148,18 +142,16 @@ export function ControlMode() {
         label="select"
         defaultDropdownOpened
         data={['React', 'Angular']}
-        key={form.key('select')}
         {...form.getInputProps('select')}
       />
 
-      <TextInput label="Name" key={form.key('name')} {...form.getInputProps('name')} />
+      <TextInput label="Name" {...form.getInputProps('name')} />
       <Checkbox
         mt="md"
         label="Accept terms of use"
-        key={form.key('terms')}
         {...form.getInputProps('terms', { type: 'checkbox' })}
       />
-      <Textarea label="area" key={form.key('area')} {...form.getInputProps('area')} />
+      <Textarea label="area" {...form.getInputProps('area')} />
       <Group mt="xl">
         <Button onClick={() => form.setFieldValue('name', 'test-name')}>Set name</Button>
         <Button
@@ -185,7 +177,6 @@ export function FocusOnError() {
   const [counter, setCounter] = useState(0);
 
   const form = useForm({
-    mode: 'uncontrolled',
     validateInputOnChange: true,
     initialValues: { name: '', terms: false, area: '', select: '', nested: { field: 'test' } },
     validate: {
@@ -221,7 +212,7 @@ export function FocusOnError() {
       <Textarea label="area" {...form.getInputProps('area')} />
       <NativeSelect
         label="native select"
-        data={['React', 'Angular']}
+        data={[{ value: '', label: 'Pick framework' }, 'React', 'Angular']}
         {...form.getInputProps('select')}
       />
 
@@ -239,7 +230,6 @@ export function ReorderWithErrors() {
   });
 
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: {
       sortable: [
         emptyObject(),
@@ -259,34 +249,24 @@ export function ReorderWithErrors() {
   });
 
   const fields = form.getValues().sortable.map((element, i) => (
-    <>
-      <Group key={element.key}>
-        <TextInput
-          placeholder="input"
-          key={form.key(`sortable.${element.key}.value1`)}
-          {...form.getInputProps(`sortable.${i}.value1`)}
-        />
-        <TextInput
-          placeholder="input"
-          key={form.key(`sortable.${element.key}.value2`)}
-          {...form.getInputProps(`sortable.${i}.value2`)}
-        />
-        <Button
-          variant="default"
-          disabled={i === 0}
-          onClick={() => form.reorderListItem('sortable', { from: i, to: i - 1 })}
-        >
-          Up
-        </Button>
-        <Button
-          variant="default"
-          disabled={i === form.getValues().sortable.length - 1}
-          onClick={() => form.reorderListItem('sortable', { from: i, to: i + 1 })}
-        >
-          Down
-        </Button>
-      </Group>
-    </>
+    <Group key={element.key}>
+      <TextInput placeholder="input" {...form.getInputProps(`sortable.${i}.value1`)} />
+      <TextInput placeholder="input" {...form.getInputProps(`sortable.${i}.value2`)} />
+      <Button
+        variant="default"
+        disabled={i === 0}
+        onClick={() => form.reorderListItem('sortable', { from: i, to: i - 1 })}
+      >
+        Up
+      </Button>
+      <Button
+        variant="default"
+        disabled={i === form.getValues().sortable.length - 1}
+        onClick={() => form.reorderListItem('sortable', { from: i, to: i + 1 })}
+      >
+        Down
+      </Button>
+    </Group>
   ));
 
   return (

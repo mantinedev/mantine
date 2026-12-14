@@ -10,3 +10,4 @@ export { highlight } from './JsonViewer.demo.highlight';
 export { allExpanded } from './JsonViewer.demo.allExpanded';
 export { lineNumbers } from './JsonViewer.demo.lineNumbers';
 export { withChevrons } from './JsonViewer.demo.withChevrons';
+export { maxDisplayLength, groupArrays } from './JsonViewer.demo.longCollections';

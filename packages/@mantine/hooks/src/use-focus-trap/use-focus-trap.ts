@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { scopeTab } from './scope-tab';
-import { FOCUS_SELECTOR, focusable, tabbable } from './tabbable';
+import { FOCUS_SELECTOR, focusable, isInert, tabbable } from './tabbable';
 
 const activeTraps = new Set<React.RefObject<HTMLElement | null>>();
 
@@ -27,14 +27,16 @@ function hasNestedActiveTrap(ref: React.RefObject<HTMLElement | null>, node: HTM
 }
 
 function focusNode(node: HTMLElement) {
-  let focusElement: HTMLElement | null =
+  let focusElement =
     node.hasAttribute('data-autofocus') && focusable(node)
       ? node
-      : node.querySelector('[data-autofocus]');
+      : Array.from(node.querySelectorAll<HTMLElement>('[data-autofocus]')).find(
+          (element) => !isInert(element)
+        );
 
   if (!focusElement) {
     const children = Array.from<HTMLElement>(node.querySelectorAll(FOCUS_SELECTOR));
-    focusElement = children.find(tabbable) || children.find(focusable) || null;
+    focusElement = children.find(tabbable) || children.find(focusable);
     if (!focusElement && focusable(node)) {
       focusElement = node;
     }

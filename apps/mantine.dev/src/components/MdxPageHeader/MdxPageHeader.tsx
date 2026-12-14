@@ -1,13 +1,7 @@
-import {
-  CalendarBlankIcon,
-  CertificateIcon,
-  PencilSimpleIcon,
-  RobotIcon,
-  ToggleLeftIcon,
-} from '@phosphor-icons/react';
+import { CalendarBlankIcon, CertificateIcon, TagIcon, ToggleLeftIcon } from '@phosphor-icons/react';
 import { Text, Title } from '@mantine/core';
 import { GithubIcon, NpmIcon } from '@mantinex/dev-icons';
-import { DOCS_BASE, SOURCE_BASE } from '@/links';
+import { getVersionLink, SOURCE_BASE } from '@/links';
 import { Frontmatter } from '@/types';
 import { LinkItem } from './LinkItem/LinkItem';
 import classes from './MdxPageHeader.module.css';
@@ -55,13 +49,13 @@ export function MdxPageHeader({ meta }: MdxPageHeaderProps) {
           </LinkItem>
         )}
 
-        {Array.isArray(meta.props) && (
+        {meta.addedIn && (
           <LinkItem
-            label="LLM docs"
-            icon={<RobotIcon size={14} />}
-            link={`/llms/${meta.slug.slice(1).replace(/\//g, '-')}.md`}
+            label="Version"
+            icon={<TagIcon size={14} />}
+            link={getVersionLink(meta.addedIn)}
           >
-            LLM documentation
+            Added in v{meta.addedIn}
           </LinkItem>
         )}
 
@@ -74,16 +68,6 @@ export function MdxPageHeader({ meta }: MdxPageHeaderProps) {
         {meta.release && (
           <LinkItem label="Source code" icon={<GithubIcon size={14} />} link={meta.release}>
             Release on GitHub
-          </LinkItem>
-        )}
-
-        {meta.docs && (
-          <LinkItem
-            label="Docs"
-            icon={<PencilSimpleIcon size={14} />}
-            link={`${DOCS_BASE}/${meta.docs}`}
-          >
-            Edit this page
           </LinkItem>
         )}
 

@@ -17,15 +17,13 @@ import '@mantine/lightbox/styles.css';
 
 ## Usage
 
-`@mantine/lightbox` is a full-screen media lightbox built on [embla carousel](https://www.embla-carousel.com/).
-Click any image to open the lightbox:
+`Lightbox` displays images, videos and custom slides in a full-screen gallery:
 
 <Demo data={LightboxDemos.usage} />
 
 ## Slide data
 
-The `slides` prop accepts an array of `LightboxSlideData` objects. There are three slide types –
-image (default), video and custom:
+The `slides` prop accepts an array of image (default), video and custom slides:
 
 ```tsx
 import type { LightboxSlideData } from '@mantine/lightbox';
@@ -67,12 +65,7 @@ const slides: LightboxSlideData[] = [
 
 ### Image loading
 
-By default, only the image of the active slide is loaded when the lightbox is opened, other images
-and thumbnails are loaded lazily. Thumbnails use `src` if `thumbSrc` is not set, set `thumbSrc`
-to a smaller image if the originals are large.
-
-Set the `loading` property on an image slide to change this, for example to preload
-the next slide:
+Images and thumbnails load lazily. Use `thumbSrc` for a smaller thumbnail, or set `loading: 'eager'` on a slide to preload its image:
 
 ```tsx
 import type { LightboxSlideData } from '@mantine/lightbox';
@@ -85,9 +78,7 @@ const slides: LightboxSlideData[] = [
 
 ## Zoom
 
-Enable image zoom with the `withZoom` prop. On desktop, click an image to zoom in, scroll wheel to
-adjust zoom level, and drag or use arrow keys to pan when zoomed. On mobile, double-tap to zoom and
-pinch to adjust. Use `zoomMaxScale` to change the maximum zoom scale (`3` by default):
+Set `withZoom` to enable zoom and pan on images. Touch users can double-tap or pinch. Use `zoomMaxScale` to limit magnification:
 
 <Demo data={LightboxDemos.zoom} />
 
@@ -100,9 +91,9 @@ with the `T` key or the toolbar button:
 
 ### Custom thumbnails
 
-By default, thumbnails are images. Set `renderThumb` on a slide to render custom thumbnail
-content instead, for example a `<video>` element. The content is placed inside a 64x64px
-button, size it with `width: 100%` and `height: 100%`:
+Set `renderThumb` on a slide to render custom thumbnail content instead of an image, for
+example a `<video>` element. The content is placed inside a square button, size it with
+`width: 100%` and `height: 100%`:
 
 ```tsx
 import type { LightboxSlideData } from '@mantine/lightbox';
@@ -126,22 +117,20 @@ const slides: LightboxSlideData[] = [
 
 ## All features
 
-Zoom, thumbnails, fullscreen and download features can be combined:
+Zoom, thumbnails, fullscreen and download features can be combined.
+The download button saves files from your own origin. Files from other origins open in a new tab:
 
 <Demo data={LightboxDemos.allFeatures} />
 
 ## Loop navigation
 
-Set `loop` to enable infinite wrapping at the ends of the slide list:
+Set `loop` to continue from the last slide to the first and back:
 
 <Demo data={LightboxDemos.loop} />
 
 ## Slide transition
 
-By default, slides are changed instantly when arrow buttons or keyboard are used.
-Set `withSlideTransition` to animate slide changes. Use `emblaOptions={{ duration: 40 }}`
-to change the animation speed. Embla duration is not in milliseconds, values between 20 and 60
-are recommended:
+Set `withSlideTransition` to animate slide changes. Adjust speed with `emblaOptions.duration` (typically 20–60, not milliseconds):
 
 <Demo data={LightboxDemos.transition} />
 
@@ -180,9 +169,9 @@ function Demo() {
 
 ## Open and close transition
 
-Use `transitionProps` to change the animation of the content, it accepts the same options
-as the [Transition](/core/transition) component. The overlay always fades. To change only
-the duration (`200` by default), use `transitionDuration`:
+Use `transitionProps` to change the open and close animation, it accepts the same options
+as the [Transition](/core/transition) component. To change only the duration, use
+`transitionDuration`:
 
 <Demo data={LightboxDemos.overlayTransition} />
 
@@ -194,22 +183,20 @@ Set `transitionProps={{ duration: 0 }}` to open and close the lightbox without a
 
 ## Swipe to close
 
-On mobile, swiping down closes the lightbox. This is enabled by default.
-Set `closeOnSwipeDown={false}` to disable:
+On mobile, swiping down closes the lightbox. Set `closeOnSwipeDown={false}` to disable it:
 
 <Demo data={LightboxDemos.swipeClose} />
 
 ## Click outside to close
 
-Set `closeOnClickOutside` to close the lightbox when the empty space around the slide
-content is clicked. It is disabled by default to prevent accidental closing:
+Set `closeOnClickOutside` to dismiss the lightbox when users click empty space. Media, controls and caption text remain interactive:
 
 <Demo data={LightboxDemos.closeOnClickOutside} />
 
 ## Store API
 
 Mount `Lightbox.Provider` once in your app and open the lightbox from anywhere
-using the static `Lightbox` methods:
+with the static `Lightbox` methods:
 
 ```tsx
 import { Lightbox } from '@mantine/lightbox';
@@ -230,9 +217,8 @@ Lightbox.setIndex(5);
 
 ## Multiple lightboxes
 
-By default, `Lightbox.Provider` and the static `Lightbox` methods use the shared `lightboxStore`.
 To use several independent lightboxes, create a separate store with `createLightbox`
-and pass it to the `store` prop:
+and pass it to the `store` prop of `Lightbox.Provider`:
 
 ```tsx
 import { Button } from '@mantine/core';
@@ -250,7 +236,7 @@ function Demo() {
 }
 ```
 
-To subscribe to the state of any lightbox store in a component, use the `useLightboxStore` hook:
+Use the `useLightboxStore` hook to subscribe to the state of a lightbox store in a component:
 
 ```tsx
 import { lightboxStore, useLightboxStore } from '@mantine/lightbox';
@@ -263,9 +249,8 @@ function Demo() {
 
 ## Video slides
 
-Set `type: 'video'` on a slide to render a `<video>` element. Videos are paused
-when the slide is changed. The `poster` image is used as the thumbnail unless
-`thumbSrc` or `renderThumb` is set:
+Set `type: 'video'` on a slide to render a `<video>` element. Videos are paused when the
+slide changes. The `poster` image is used as the thumbnail:
 
 <Demo data={LightboxDemos.video} />
 
@@ -278,25 +263,7 @@ Custom slides do not have a default thumbnail, set `renderThumb` or `thumbSrc`:
 
 ## Custom toolbar
 
-Use `toolbarItems` prop to replace the default toolbar items. It accepts an array of items
-or a function that returns it. The function is called with the lightbox state and handlers:
-
-```tsx
-interface ToolbarItemsPayload {
-  slides: LightboxSlideData[];
-  currentIndex: number;
-  setIndex: (index: number) => void;
-  next: () => void;
-  prev: () => void;
-  close: () => void;
-  thumbnailsVisible: boolean;
-  toggleThumbnails: () => void;
-  isFullscreen: boolean;
-  toggleFullscreen: () => void;
-  zoomed: boolean;
-  toggleZoom: () => void;
-}
-```
+`toolbarItems` replaces the whole toolbar, including its close button. Pass an array or a function of the current lightbox state. Give each item a descriptive `label`.
 
 Use the built-in toolbar item factories for common actions:
 
@@ -307,9 +274,9 @@ Use the built-in toolbar item factories for common actions:
 To change the layout of the lightbox, use compound components:
 
 ```tsx
-import { Lightbox } from '@mantine/lightbox';
+import { Lightbox, type LightboxRootProps } from '@mantine/lightbox';
 
-function CustomLightbox({ opened, onClose, slides }) {
+function CustomLightbox({ opened, onClose, slides }: Pick<LightboxRootProps, 'opened' | 'onClose' | 'slides'>) {
   return (
     <Lightbox.Root opened={opened} onClose={onClose} slides={slides} withZoom withThumbnails>
       <Lightbox.Toolbar />
@@ -330,8 +297,7 @@ function CustomLightbox({ opened, onClose, slides }) {
 
 ## Labels
 
-Use `labels` prop to translate the lightbox. Labels that are not set fall back
-to the default English values:
+Use `labels` prop to translate the lightbox:
 
 ```tsx
 import { Lightbox } from '@mantine/lightbox';
@@ -366,11 +332,25 @@ To change labels for all lightboxes in your application, set `labels` in
 
 ## Accessibility
 
-- Always set the `alt` property on image slides and the `label` property on video slides and custom toolbar items
-- The lightbox has `role="dialog"` and is labelled with `labels.lightboxLabel`, set `aria-label` to change the label of a single lightbox
-- Focus is trapped inside the lightbox and is returned to the previously focused element when it is closed
-- Slide changes are announced with `aria-live="polite"`
-- Inactive slides are hidden from screen readers and removed from the tab order
+Name the gallery with `aria-label`. Describe image slides with `alt` and video slides with `label`:
+
+```tsx
+import { Lightbox } from '@mantine/lightbox';
+
+function ProductGallery({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+  return (
+    <Lightbox
+      opened={opened}
+      onClose={onClose}
+      aria-label="Camera gallery"
+      slides={[
+        { src: '/camera.jpg', alt: 'Top view of the camera showing the shutter dial' },
+        { type: 'video', src: '/camera.mp4', label: 'How to adjust the shutter speed' },
+      ]}
+    />
+  );
+}
+```
 
 ## Keyboard shortcuts
 
@@ -380,12 +360,14 @@ while focus is inside an input, a video or an interactive element of a custom sl
 <KeyboardEventsTable
   data={[
     { key: 'Escape', description: 'Close lightbox' },
-    { key: 'ArrowLeft', description: 'Previous slide, pan left when zoomed' },
-    { key: 'ArrowRight', description: 'Next slide, pan right when zoomed' },
+    { key: 'ArrowLeft', description: 'Previous slide (next slide in RTL), pan left when zoomed' },
+    { key: 'ArrowRight', description: 'Next slide (previous slide in RTL), pan right when zoomed' },
     { key: 'ArrowUp', description: 'Pan up when zoomed' },
     { key: 'ArrowDown', description: 'Pan down when zoomed' },
+    { key: 'Home', description: 'First slide' },
+    { key: 'End', description: 'Last slide' },
     { key: 'F', description: 'Toggle fullscreen (requires withFullscreen)' },
     { key: 'T', description: 'Toggle thumbnails (requires withThumbnails)' },
-    { key: 'Z', description: 'Toggle zoom (requires withZoom)' },
+    { key: 'Z', description: 'Toggle zoom on image slides (requires withZoom)' },
   ]}
 />

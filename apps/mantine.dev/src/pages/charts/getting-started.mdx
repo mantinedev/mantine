@@ -1,7 +1,14 @@
+import { PackageInstallPrompt } from '@/components/AgentsSetup';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.GettingStartedCharts);
+
+## Get started with agent
+
+Paste the prompt into your coding agent to install `@mantine/charts` with `recharts` and import the chart styles.
+
+<PackageInstallPrompt pkg="charts" dependencies="recharts" />
 
 ## Installation
 
@@ -34,12 +41,8 @@ documentation, refer to the [recharts documentation](https://recharts.github.io/
 
 ## Keyboard navigation
 
-All `@mantine/charts` components include an accessibility layer that makes charts navigable with the
-keyboard. The chart surface is focusable: once it receives focus (for example, with the <kbd>Tab</kbd>
-key), the arrow keys move the active tooltip point-by-point, so users who do not use a mouse can read
-the underlying values. The feature is enabled by default on all recharts-based charts.
-
-The following keyboard interactions are supported:
+Keyboard navigation is enabled by default on all Recharts-based charts.
+Press `Tab` to focus a chart, then use the following keys to explore its data:
 
 <KeyboardEventsTable
   data={[

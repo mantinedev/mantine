@@ -6,8 +6,32 @@ export default Layout(MDX_DATA.HueSlider);
 
 ## Usage
 
-Use `HueSlider` component to allow users to select hue value of a color.
-It accepts values from `0` to `360`. `HueSlider` is a part of [ColorPicker](/core/color-picker) component,
-but can also be used separately.
+`HueSlider` selects a hue in degrees, from `0` to `360`:
 
 <Demo data={ColorPickerDemos.hueSlider} />
+
+## HueSlider with uncontrolled forms
+
+`HueSlider` does not submit a value on its own. Pair it with a named hidden input to include the value in `FormData`:
+
+```tsx
+import { useState } from 'react';
+import { HueSlider } from '@mantine/core';
+
+function Demo() {
+  const [value, setValue] = useState(180);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        console.log(new FormData(event.currentTarget).get('hue'));
+      }}
+    >
+      <HueSlider aria-label="Hue" value={value} onChange={setValue} />
+      <input type="hidden" name="hue" value={value} />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```

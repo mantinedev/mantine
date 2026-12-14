@@ -1,6 +1,7 @@
 export * from './utils/index.js';
 
 export { useActiveElement } from './use-active-element/use-active-element.js';
+export { useBroadcastChannel } from './use-broadcast-channel/use-broadcast-channel.js';
 export {
   useBrowserLanguage,
   usePreferredLanguages,
@@ -11,6 +12,7 @@ export { useClipboard } from './use-clipboard/use-clipboard.js';
 export { useColorScheme } from './use-color-scheme/use-color-scheme.js';
 export { useCounter } from './use-counter/use-counter.js';
 export { useCountdown } from './use-countdown/use-countdown.js';
+export { useDebouncedEffect } from './use-debounced-effect/use-debounced-effect.js';
 export { useDebouncedState } from './use-debounced-state/use-debounced-state.js';
 export { useDebouncedValue } from './use-debounced-value/use-debounced-value.js';
 export { useDocumentTitle } from './use-document-title/use-document-title.js';
@@ -24,10 +26,17 @@ export { useIdle } from './use-idle/use-idle.js';
 export { useInterval } from './use-interval/use-interval.js';
 export { useIsomorphicEffect } from './use-isomorphic-effect/use-isomorphic-effect.js';
 export { useListState } from './use-list-state/use-list-state.js';
-export { useLocalStorage, readLocalStorageValue } from './use-local-storage/use-local-storage.js';
+export {
+  useLocalStorage,
+  readLocalStorageValue,
+  writeLocalStorageValue,
+  removeLocalStorageValue,
+} from './use-local-storage/use-local-storage.js';
 export {
   useSessionStorage,
   readSessionStorageValue,
+  writeSessionStorageValue,
+  removeSessionStorageValue,
 } from './use-session-storage/use-session-storage.js';
 export { useMediaQuery } from './use-media-query/use-media-query.js';
 export { useMergedRef, mergeRefs, assignRef } from './use-merged-ref/use-merged-ref.js';
@@ -43,6 +52,7 @@ export { useResizeObserver, useElementSize } from './use-resize-observer/use-res
 export { useShallowEffect } from './use-shallow-effect/use-shallow-effect.js';
 export { useToggle } from './use-toggle/use-toggle.js';
 export { useUncontrolled } from './use-uncontrolled/use-uncontrolled.js';
+export { useFormField } from './use-form-field/use-form-field.js';
 export { useViewportSize } from './use-viewport-size/use-viewport-size.js';
 export { useWindowEvent } from './use-window-event/use-window-event.js';
 export { useWindowScroll } from './use-window-scroll/use-window-scroll.js';
@@ -77,6 +87,7 @@ export { useStateHistory } from './use-state-history/use-state-history.js';
 export { useMap } from './use-map/use-map.js';
 export { useSet } from './use-set/use-set.js';
 export { useThrottledCallback } from './use-throttled-callback/use-throttled-callback.js';
+export { useThrottledEffect } from './use-throttled-effect/use-throttled-effect.js';
 export { useThrottledState } from './use-throttled-state/use-throttled-state.js';
 export { useThrottledValue } from './use-throttled-value/use-throttled-value.js';
 export { useIsFirstRender } from './use-is-first-render/use-is-first-render.js';
@@ -87,6 +98,8 @@ export { useScrollSpy } from './use-scroll-spy/use-scroll-spy.js';
 export { useScroller } from './use-scroller/use-scroller.js';
 export { useFileDialog } from './use-file-dialog/use-file-dialog.js';
 export { useLongPress } from './use-long-press/use-long-press.js';
+export { useHoldRepeat } from './use-hold-repeat/use-hold-repeat.js';
+export { useHoldRepeatHandlers } from './use-hold-repeat-handlers/use-hold-repeat-handlers.js';
 export { useSelection } from './use-selection/use-selection.js';
 export { useFloatingWindow } from './use-floating-window/use-floating-window.js';
 export { useCollapse } from './use-collapse/use-collapse.js';
@@ -104,9 +117,11 @@ export { useSplitter } from './use-splitter/use-splitter.js';
 
 export type { UseMediaQueryOptions } from './use-media-query/use-media-query.js';
 export type { UseActiveElementOptions } from './use-active-element/use-active-element.js';
+export type { UseBroadcastChannelReturnValue } from './use-broadcast-channel/use-broadcast-channel.js';
 export type {
   UseClipboardInput as UseClipboardOptions,
   UseClipboardReturnValue,
+  UseClipboardCopyValue,
 } from './use-clipboard/use-clipboard.js';
 export type { UseColorSchemeValue } from './use-color-scheme/use-color-scheme.js';
 export type {
@@ -123,6 +138,7 @@ export type {
   UseDebouncedCallbackOptions,
   UseDebouncedCallbackReturnValue,
 } from './use-debounced-callback/use-debounced-callback.js';
+export type { UseDebouncedEffectOptions } from './use-debounced-effect/use-debounced-effect.js';
 export type {
   UseDebouncedStateOptions,
   UseDebouncedStateReturnValue,
@@ -173,6 +189,8 @@ export type {
 export type {
   UseStorageOptions,
   UseStorageReturnValue,
+  WriteStorageValueOptions,
+  RemoveStorageValueOptions,
 } from './use-local-storage/create-storage.js';
 export type { UseMovePosition, UseMoveHandlers, UseMoveReturnValue } from './use-move/use-move.js';
 export type { UseTiltOptions, UseTiltReturnValue, UseTiltSource } from './use-tilt/use-tilt.js';
@@ -219,6 +237,11 @@ export type {
   UseUncontrolledReturnValue,
 } from './use-uncontrolled/use-uncontrolled.js';
 export type {
+  FormField,
+  UseFormFieldOptions,
+  UseFormFieldReturnValue,
+} from './use-form-field/use-form-field.js';
+export type {
   UseValidatedStateValue,
   UseValidatedStateReturnValue,
 } from './use-validated-state/use-validated-state.js';
@@ -232,6 +255,16 @@ export type {
   UseLongPressOptions,
   UseLongPressReturnValue,
 } from './use-long-press/use-long-press.js';
+export type {
+  UseHoldRepeatInterval,
+  UseHoldRepeatOptions,
+  UseHoldRepeatReturnValue,
+} from './use-hold-repeat/use-hold-repeat.js';
+export type {
+  UseHoldRepeatEvent,
+  UseHoldRepeatHandlersOptions,
+  UseHoldRepeatHandlersReturnValue,
+} from './use-hold-repeat-handlers/use-hold-repeat-handlers.js';
 export type {
   SetFloatingWindowPosition,
   UseFloatingWindowOptions,

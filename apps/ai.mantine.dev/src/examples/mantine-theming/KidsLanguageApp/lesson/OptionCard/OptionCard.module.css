@@ -1,0 +1,114 @@
+.card {
+  --card-border: var(--mantine-color-default-border);
+  --card-depth: var(--mantine-color-default-border);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 2px solid var(--card-border);
+  border-radius: var(--mantine-radius-lg);
+  background-color: var(--mantine-color-body);
+  box-shadow: 0 4px 0 var(--card-depth);
+  color: var(--mantine-color-bright);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-medium);
+  text-align: start;
+  transition:
+    transform 100ms ease,
+    box-shadow 100ms ease;
+
+  &:focus-visible {
+    outline: 3px solid var(--mantine-primary-color-filled);
+    outline-offset: 3px;
+  }
+
+  &:not(:disabled):active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--card-depth);
+  }
+
+  &[data-state='selected'] {
+    --card-border: var(--mantine-primary-color-filled);
+    --card-depth: var(--mantine-color-brand-8);
+  }
+
+  &[data-state='correct'] {
+    --card-border: var(--mantine-color-green-filled);
+    --card-depth: var(--mantine-color-green-8);
+  }
+
+  &[data-state='wrong'] {
+    --card-border: var(--mantine-color-red-filled);
+    --card-depth: var(--mantine-color-red-8);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &[data-layout='picture'] {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 140px;
+
+    @media (min-width: $mantine-breakpoint-sm) {
+      min-height: 170px;
+    }
+  }
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-text);
+
+  .card[data-layout='picture'] & {
+    position: absolute;
+    top: 10px;
+    inset-inline-start: 10px;
+  }
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.card[data-layout='picture'] .content {
+  flex: 0;
+  font-size: 64px;
+  line-height: 1;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    font-size: 80px;
+  }
+}
+
+.mark {
+  flex-shrink: 0;
+
+  .card[data-state='correct'] & {
+    color: var(--mantine-color-green-text);
+  }
+
+  .card[data-state='wrong'] & {
+    color: var(--mantine-color-red-text);
+  }
+
+  .card[data-layout='picture'] & {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+  }
+}

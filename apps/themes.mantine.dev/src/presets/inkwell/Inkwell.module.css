@@ -1,0 +1,23 @@
+.root {
+  --inkwell-page: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-9));
+  --inkwell-column-drop: light-dark(
+    color-mix(in srgb, var(--mantine-primary-color-6) 18%, white),
+    color-mix(in srgb, var(--mantine-primary-color-5) 18%, var(--inkwell-column))
+  );
+
+  position: relative;
+  contain: layout;
+  display: flex;
+  flex-direction: column;
+  height: 820px;
+  overflow: hidden;
+  background: var(--inkwell-page);
+}
+
+.snackbarRoot[data-position] {
+  position: absolute;
+
+  &[data-position='bottom-center'] {
+    bottom: calc(var(--mantine-spacing-md) * 1.25);
+  }
+}

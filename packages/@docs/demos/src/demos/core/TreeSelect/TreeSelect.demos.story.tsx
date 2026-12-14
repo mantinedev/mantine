@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'TreeSelect' };
 
+export const Demo_virtualized = {
+  name: '⭐ Demo: virtualized',
+  render: renderDemo(demos.virtualized),
+};
+
 export const Demo_usage = {
   name: '⭐ Demo: usage',
   render: renderDemo(demos.usage),
@@ -61,6 +66,11 @@ export const Demo_maxValues = {
 export const Demo_renderNode = {
   name: '⭐ Demo: renderNode',
   render: renderDemo(demos.renderNode),
+};
+
+export const Demo_wrapPills = {
+  name: '⭐ Demo: wrapPills',
+  render: renderDemo(demos.wrapPills),
 };
 
 export const Demo_renderNodeExpand = {

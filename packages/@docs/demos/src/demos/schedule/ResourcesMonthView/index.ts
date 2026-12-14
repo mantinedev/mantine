@@ -4,6 +4,7 @@ export { radius } from './ResourcesMonthView.demo.radius';
 export { dragDrop } from './ResourcesMonthView.demo.dragDrop';
 export { eventResize } from './ResourcesMonthView.demo.eventResize';
 export { eventForm } from './ResourcesMonthView.demo.eventForm';
+export { dayCells } from './ResourcesMonthView.demo.dayCells';
 export { renderEvent } from './ResourcesMonthView.demo.renderEvent';
 export { renderResourceLabel } from './ResourcesMonthView.demo.renderResourceLabel';
 export { localization } from './ResourcesMonthView.demo.localization';

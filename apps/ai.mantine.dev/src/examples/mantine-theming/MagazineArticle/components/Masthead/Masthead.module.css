@@ -1,0 +1,235 @@
+.root {
+  --masthead-full: 64px;
+  --masthead-bar: 52px;
+
+  position: fixed;
+  z-index: 100;
+  inset: 0 0 auto;
+  height: var(--masthead-full);
+  background-color: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-border);
+  transition: height 220ms ease;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    --masthead-full: 124px;
+  }
+
+  &[data-compact] {
+    height: var(--masthead-bar);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* The page starts under the full masthead */
+.spacer {
+  height: 64px;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    height: 124px;
+  }
+}
+
+.full,
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  padding-inline: var(--mantine-spacing-md);
+  transition:
+    opacity 180ms ease,
+    transform 220ms ease;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    padding-inline: var(--mantine-spacing-xl);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.full {
+  .root[data-compact] & {
+    opacity: 0;
+    transform: translateY(-24px);
+    pointer-events: none;
+  }
+}
+
+.bar {
+  display: flex;
+
+  /* Same edges as the full masthead, whose rows are 1280px wide */
+  @media (min-width: $mantine-breakpoint-md) {
+    padding-inline: max(var(--mantine-spacing-xl), calc((100% - 1280px) / 2));
+  }
+
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  height: var(--masthead-bar);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+
+  .root[data-compact] & {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  height: 64px;
+  max-width: 1280px;
+  margin-inline: auto;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    height: 80px;
+  }
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--mantine-spacing-lg);
+  }
+}
+
+.issue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--mantine-font-size-xs);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--mantine-color-text);
+
+  @media (min-width: $mantine-breakpoint-md) {
+    font-size: var(--mantine-font-size-sm);
+  }
+}
+
+.issueTheme {
+  display: none;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    display: inline;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.search {
+  width: 220px;
+  text-align: start;
+  color: var(--mantine-color-placeholder);
+}
+
+.subscribe {
+  @media (max-width: $mantine-breakpoint-xs) {
+    padding-inline: var(--mantine-spacing-sm);
+  }
+}
+
+.sections {
+  display: none;
+  max-width: 1280px;
+  height: 43px;
+  margin-inline: auto;
+  gap: var(--mantine-spacing-xl);
+  align-items: stretch;
+  border-top: 1px solid var(--mantine-color-border);
+
+  @media (min-width: $mantine-breakpoint-md) {
+    display: flex;
+  }
+}
+
+.section {
+  display: flex;
+  align-items: center;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mantine-color-text);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+
+  @mixin hover {
+    color: var(--mantine-color-bright);
+  }
+
+  &[aria-current='page'] {
+    color: var(--mantine-color-bright);
+    border-bottom-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.barLogo {
+  display: flex;
+  color: inherit;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.barDivider {
+  width: 1px;
+  height: 20px;
+  flex-shrink: 0;
+  background-color: var(--mantine-color-border);
+}
+
+.barTitle {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-bright);
+}
+
+.barSection {
+  margin-inline-end: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-anchor);
+
+  @media (max-width: $mantine-breakpoint-xs) {
+    display: none;
+  }
+}
+
+.progress {
+  position: absolute;
+  inset: auto 0 -1px;
+  background-color: transparent;
+  opacity: 0;
+  transition: opacity 180ms ease;
+
+  .root[data-compact] & {
+    opacity: 1;
+  }
+}

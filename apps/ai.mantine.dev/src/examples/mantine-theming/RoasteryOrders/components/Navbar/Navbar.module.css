@@ -1,0 +1,23 @@
+.roastery {
+  padding: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-border);
+}
+
+.roasteryLabel {
+  display: block;
+  margin-bottom: var(--mantine-spacing-2xs);
+}
+
+.links {
+  padding: var(--mantine-spacing-sm);
+}
+
+.link {
+  border-radius: var(--mantine-radius-md);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.footer {
+  padding: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-border);
+}

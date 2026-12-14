@@ -17,7 +17,7 @@ function Demo() {
 
       <Text size="sm" mt="xl">Custom label transition</Text>
       <RangeSlider
-        defaultValue={40}
+        defaultValue={[20, 60]}
         labelTransitionProps={{
           transition: 'skew-down',
           duration: 150,

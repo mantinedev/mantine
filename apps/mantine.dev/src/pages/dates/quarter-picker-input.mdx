@@ -6,8 +6,7 @@ export default Layout(MDX_DATA.QuarterPickerInput);
 
 ## QuarterPicker props
 
-`QuarterPickerInput` supports most of the [QuarterPicker](/dates/quarter-picker/) props.
-Read through the [QuarterPicker](/dates/quarter-picker/) documentation to learn about all component features that are not listed on this page.
+For shared calendar options, see [QuarterPicker](/dates/quarter-picker/).
 
 ## Usage
 
@@ -21,6 +20,10 @@ Set `type="multiple"` to allow users to pick multiple quarters:
 
 <Demo data={QuarterPickerInputDemos.multiple} />
 
+Set `valueDisplay="pills"` to make each selection removable. Backspace removes the last pill:
+
+<Demo data={QuarterPickerInputDemos.pills} />
+
 ## Quarters range
 
 Set `type="range"` to allow users to pick a quarters range:
@@ -29,8 +32,7 @@ Set `type="range"` to allow users to pick a quarters range:
 
 ## Presets
 
-Use the `presets` prop to add custom quarter presets. Presets are displayed next to the calendar.
-Any date inside the quarter can be used as a preset value:
+Use any date within a quarter as its preset value:
 
 <Demo data={QuarterPickerInputDemos.presets} />
 
@@ -38,12 +40,26 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={QuarterPickerInputDemos.presetsRange} />
 
-## Open picker in modal
+## Controlling with useQuarterPickerInput
 
-By default, [QuarterPicker](/dates/quarter-picker/) is rendered inside [Popover](/core/popover/).
-You can change that to [Modal](/core/modal/) by setting `dropdownType="modal"`:
+Use `useQuarterPickerInput` as a [controller](/guides/controllers). Pass the displayed date, level and dropdown state to the hook. Keep the selected value on the input.
 
-<Demo data={QuarterPickerInputDemos.modal} />
+The dropdown resets the displayed date and level every time it opens.
+To open it on another level or date, call `setLevel` or `setDate` after `openDropdown`:
+
+<Demo data={QuarterPickerInputDemos.controller} />
+
+## Dropdown type
+
+By default, the picker opens a drawer below `sm` and a popover at larger widths. Use `dropdownType` to select a different layout per breakpoint:
+
+<Demo data={QuarterPickerInputDemos.dropdownType} />
+
+## Submit button
+
+Drawers and modals apply the value on submit. Set `applyOnSubmit={false}` to apply it immediately. Customize the button with `submitButtonProps` or translate `submitButtonLabel` in [DatesProvider](/dates/getting-started/#datesprovider):
+
+<Demo data={QuarterPickerInputDemos.applyOnSubmit} />
 
 ## Value format
 
@@ -54,25 +70,11 @@ The default format is `[Q]Q YYYY`, for example `Q2 2026`:
 
 ## Value formatter
 
-`valueFormatter` is a more powerful alternative to the `valueFormat` prop.
-It allows formatting the value label with a custom function.
-The function is the same for all component types (`default`, `multiple` and `range`)
-– you need to perform additional checks inside the function to handle different types.
-
-Example of using a custom formatter function with `type="multiple"`:
+`valueFormatter` formats the value label with a custom function.
+The same function is called for all `type` values, so check the value type inside it.
+Example with `type="multiple"`:
 
 <Demo data={QuarterPickerInputDemos.valueFormatter} />
-
-## Clearable
-
-Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
-prop, the clear button will not be displayed.
-
-<Demo data={QuarterPickerInputDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={QuarterPickerInputDemos.clearSectionMode} />
 
 ## Disabled state
 
@@ -80,14 +82,13 @@ prop, the clear button will not be displayed.
 
 ## Min and max dates
 
-`minDate` and `maxDate` props define the minimum and maximum dates that can be picked.
 Quarters that end before `minDate` or start after `maxDate` are disabled:
 
 <Demo data={QuarterPickerInputDemos.minMax} />
 
 ## Max level
 
-`maxLevel` prop allows to set the maximum level that can be reached by clicking on the label in the header.
+Set `maxLevel` to limit the level that can be reached by clicking on the header label:
 
 <Demo data={QuarterPickerInputDemos.maxLevel} />
 
@@ -105,11 +106,49 @@ Quarters that end before `minDate` or start after `maxDate` are disabled:
 
 <Demo data={QuarterPickerInputDemos.nativeLevelSelect} />
 
+## Clearable
+
+Set the `clearable` prop to display a clear button in the right section.
+The clear button is not displayed when the `rightSection` prop is set:
+
+<Demo data={QuarterPickerInputDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={QuarterPickerInputDemos.clearSectionMode} />
+
 <GetElementRef
   component="QuarterPickerInput"
   refType="button"
   package="@mantine/dates"
 />
+
+## QuarterPickerInput with uncontrolled forms
+
+Set `name` to submit the first day of the selected quarter as `YYYY-MM-DD`:
+
+```tsx
+import { QuarterPickerInput } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('quarter'));
+      }}
+    >
+      <QuarterPickerInput
+        name="quarter"
+        label="Quarter"
+        defaultValue="2025-04-01"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="QuarterPickerInput"

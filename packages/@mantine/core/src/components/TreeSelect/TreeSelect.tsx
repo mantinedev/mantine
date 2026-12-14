@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef } from 'react';
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { useId, useLatestRef, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
@@ -13,8 +13,15 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
-import { Combobox, ComboboxLikeStylesNames, useCombobox } from '../Combobox';
+import {
+  Combobox,
+  ComboboxLikeStylesNames,
+  ComboboxProps,
+  ComboboxVirtualizerProps,
+  useCombobox,
+} from '../Combobox';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -26,14 +33,10 @@ import { InputBase } from '../InputBase';
 import { Pill } from '../Pill';
 import { PillsInput } from '../PillsInput';
 import { ScrollArea, ScrollAreaProps } from '../ScrollArea';
-import type { TreeNodeData } from '../Tree';
+import { TreeNodeData } from '../Tree';
+import { isNodeChecked, isNodeIndeterminate } from '../Tree/checked-state/checked-state';
 import { filterTreeData } from '../Tree/filter-tree-data/filter-tree-data';
-import {
-  findTreeNode,
-  getChildrenNodesValues,
-} from '../Tree/get-children-nodes-values/get-children-nodes-values';
-import { isNodeChecked } from '../Tree/is-node-checked/is-node-checked';
-import { isNodeIndeterminate } from '../Tree/is-node-indeterminate/is-node-indeterminate';
+import { findTreeNode, getLeafValues, hasLoadedChildren } from '../Tree/tree-walk/tree-walk';
 import { getTreeExpandedState, TreeExpandedState } from '../Tree/use-tree';
 import { flattenTreeSelectData } from './flatten-tree-select-data';
 import {
@@ -41,6 +44,7 @@ import {
   checkedToValue,
   expandToLeafChecked,
 } from './get-checked-values-by-strategy';
+import { getLimitedCheckboxValues } from './get-limited-checkbox-values';
 import {
   TreeSelectChevronAriaLabels,
   TreeSelectOption,
@@ -84,94 +88,97 @@ export interface TreeSelectProps<Mode extends TreeSelectMode = 'single'>
     __BaseInputProps,
     StylesApiProps<TreeSelectFactory>,
     ElementProps<'input', 'size' | 'value' | 'defaultValue' | 'onChange'> {
-  /** Tree data */
+  /** Tree data @category appearance */
   data: TreeNodeData[];
 
-  /** Selection mode: 'single', 'multiple', or 'checkbox' (with cascade) @default 'single' */
+  /** Selection mode: 'single', 'multiple', or 'checkbox' (with cascade) @default 'single' @category state */
   mode?: Mode;
 
-  /** Controlled value */
+  /** Controlled value @category state */
   value?: TreeSelectValue<Mode>;
 
-  /** Default value */
+  /** Default value @category state */
   defaultValue?: TreeSelectValue<Mode>;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: TreeSelectValue<Mode>) => void;
 
-  /** Disables parent-child cascade in checkbox mode @default false */
+  /** Disables parent-child cascade in checkbox mode @default false @category behavior */
   checkStrictly?: boolean;
 
-  /** Controls which checked nodes appear in value/pills in checkbox mode @default 'child' */
+  /** Controls which checked nodes appear in value/pills in checkbox mode @default 'child' @category state */
   checkedStrategy?: CheckedStrategy;
 
-  /** Default expanded node values */
+  /** Default expanded node values @category state */
   defaultExpandedValues?: string[];
 
-  /** Expand all nodes by default @default false */
+  /** Expand all nodes by default @default false @category state */
   defaultExpandAll?: boolean;
 
-  /** Controlled expanded state */
+  /** Controlled expanded state @category state */
   expandedValues?: string[];
 
-  /** Called when expanded state changes */
+  /** Called when expanded state changes @category state */
   onExpandedChange?: (values: string[]) => void;
 
-  /** Also toggle expand when clicking a parent node (not just the chevron). In `single` and `multiple` modes, parent clicks only expand; only leaves can be selected. In `checkbox` mode, parent clicks both check and expand. @default false */
+  /** Also toggle expand when clicking a parent node (not just the chevron). In `single` and `multiple` modes, parent clicks only expand; only leaves can be selected. In `checkbox` mode, parent clicks both check and expand. @default false @category behavior */
   expandOnClick?: boolean;
 
-  /** Enables search filtering @default false */
+  /** Enables search filtering @default false @category behavior */
   searchable?: boolean;
 
-  /** Controlled search value */
+  /** Controlled search value @category state */
   searchValue?: string;
 
-  /** Default search value */
+  /** Default search value @category state */
   defaultSearchValue?: string;
 
-  /** Called when search changes */
+  /** Called when search changes @category state */
   onSearchChange?: (value: string) => void;
 
-  /** Custom filter function */
+  /** Custom filter function @category behavior */
   filter?: (query: string, node: TreeNodeData) => boolean;
 
-  /** Message when no nodes match search */
+  /** Message when no nodes match search @category appearance */
   nothingFoundMessage?: React.ReactNode;
 
-  /** Allows deselecting in single mode @default true */
+  /** Allows deselecting in single mode @default true @category behavior */
   allowDeselect?: boolean;
 
-  /** Shows clear button @default false */
+  /** Shows clear button @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
   /** Props for the clear button */
   clearButtonProps?: InputClearButtonProps;
 
-  /** Maximum selectable values (multiple/checkbox mode) */
+  /** Maximum selectable values (multiple/checkbox mode) @category behavior */
   maxValues?: number;
 
-  /** Maximum displayed pills before "+N more" */
+  /** Maximum displayed pills before "+N more" @category appearance */
   maxDisplayedValues?: number;
 
-  /** Content shown when values overflow maxDisplayedValues */
+  /** Content shown when values overflow maxDisplayedValues @category appearance */
   maxDisplayedValuesContent?: React.ReactNode | ((overflow: number) => React.ReactNode);
 
-  /** Called with removed value in multiple/checkbox mode */
+  /** Determines whether pills wrap to the next line when they do not fit. When `false`, the input keeps one line: pills shrink with an ellipsis, combine with `maxDisplayedValues` to collapse the rest into the `+N more` pill @default true @category appearance */
+  wrapPills?: boolean;
+
+  /** Called with removed value in multiple/checkbox mode @category behavior */
   onRemove?: (value: string) => void;
 
-  /** Called when clear button is clicked */
+  /** Called when clear button is clicked @category behavior */
   onClear?: () => void;
 
-  /** Custom node rendering in the dropdown */
+  /** Custom node rendering in the dropdown @category appearance */
   renderNode?: (payload: TreeSelectRenderNodePayload) => React.ReactNode;
 
-  /** Custom pill rendering in `multiple` and `checkbox` modes. Not called for the overflow pill displayed when `maxDisplayedValues` is exceeded. */
+  /** Custom pill rendering in `multiple` and `checkbox` modes. Not called for the overflow pill displayed when `maxDisplayedValues` is exceeded. @category appearance */
   renderPill?: (payload: TreeSelectRenderPillPayload) => React.ReactNode;
 
-  /** Show tree connection lines between parent and child nodes @default true */
+  /** Show tree connection lines between parent and child nodes @default true @category appearance */
   withLines?: boolean;
 
   /** Props for the hidden input */
@@ -183,34 +190,40 @@ export interface TreeSelectProps<Mode extends TreeSelectMode = 'single'>
   /** Props for the ScrollArea in the dropdown */
   scrollAreaProps?: ScrollAreaProps;
 
-  /** Controls the default chevron color */
+  /** `behavior` passed down to `element.scrollIntoView` when options are scrolled into view with keyboard navigation @default 'instant' @category behavior */
+  scrollBehavior?: ScrollBehavior;
+
+  /** Controls the default chevron color @category appearance */
   chevronColor?: MantineColor;
 
-  /** Max dropdown height @default 220 */
+  /** Max dropdown height @default 220 @category appearance */
   maxDropdownHeight?: number | string;
 
-  /** Controlled dropdown state */
+  /** Component that renders visible nodes and manages scrolling in place of the dropdown ScrollArea @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+
+  /** Controlled dropdown state @category state */
   dropdownOpened?: boolean;
 
-  /** Default dropdown state */
+  /** Default dropdown state @category state */
   defaultDropdownOpened?: boolean;
 
-  /** Called when dropdown opens */
+  /** Called when dropdown opens @category state */
   onDropdownOpen?: () => void;
 
-  /** Called when dropdown closes */
+  /** Called when dropdown closes @category state */
   onDropdownClose?: () => void;
 
   /** Props passed to the underlying Combobox */
-  comboboxProps?: Record<string, any>;
+  comboboxProps?: ComboboxProps;
 
-  /** Clear search on selection change @default true */
+  /** Clear search on selection change @default true @category behavior */
   clearSearchOnChange?: boolean;
 
-  /** Opens dropdown on focus (searchable mode) @default true */
+  /** Opens dropdown on focus (searchable mode) @default true @category behavior */
   openOnFocus?: boolean;
 
-  /** aria-label values for the expand/collapse chevron button */
+  /** aria-label values for the expand/collapse chevron button @category accessibility */
   chevronAriaLabels?: TreeSelectChevronAriaLabels;
 }
 
@@ -235,14 +248,6 @@ const defaultProps = {
   size: 'sm',
   withLines: true,
 } satisfies Partial<TreeSelectProps<TreeSelectMode>>;
-
-const clearSectionOffset: Record<string, number> = {
-  xs: 41,
-  sm: 50,
-  md: 60,
-  lg: 72,
-  xl: 89,
-};
 
 function getAncestorsToNode(value: string, nodes: TreeNodeData[]): string[] | null {
   for (const node of nodes) {
@@ -294,6 +299,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     maxValues,
     maxDisplayedValues,
     maxDisplayedValuesContent,
+    wrapPills,
     onRemove,
     onClear,
     renderNode,
@@ -302,8 +308,10 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     hiddenInputProps,
     hiddenInputValuesDivider,
     scrollAreaProps,
+    scrollBehavior,
     chevronColor,
     maxDropdownHeight,
+    virtualizer,
     dropdownOpened,
     defaultDropdownOpened,
     onDropdownOpen,
@@ -360,16 +368,17 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   const _id = useId(id);
   const { dir } = useDirection();
 
-  const combobox = useCombobox({
+  const store = useCombobox({
     opened: dropdownOpened,
     defaultOpened: defaultDropdownOpened,
+    scrollBehavior,
     onDropdownOpen: () => {
       onDropdownOpen?.();
-      combobox.updateSelectedOptionIndex('active', { scrollIntoView: true });
+      store.updateSelectedOptionIndex('active', { scrollIntoView: true });
     },
     onDropdownClose: () => {
       onDropdownClose?.();
-      combobox.resetSelectedOption();
+      store.resetSelectedOption();
     },
   });
 
@@ -432,15 +441,42 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
   const handleSearchChange = (val: string) => {
     setSearchValue(val);
-    combobox.resetSelectedOption();
+    store.resetSelectedOption();
   };
 
-  const [_value, setValue] = useUncontrolled({
+  const [_value, setValue, controlled] = useUncontrolled({
     value: value as any,
     defaultValue: defaultValue as any,
     finalValue: isMulti ? [] : null,
     onChange,
   });
+
+  const initialDataApplied = useRef(data.length > 0);
+
+  useEffect(() => {
+    if (initialDataApplied.current || data.length === 0) {
+      return;
+    }
+
+    initialDataApplied.current = true;
+
+    if (expandedValues === undefined && (defaultExpandAll || defaultExpandedValues)) {
+      setExpandedState(getTreeExpandedState(data, defaultExpandAll ? '*' : defaultExpandedValues!));
+    }
+
+    if (
+      mode === 'single' &&
+      typeof _value === 'string' &&
+      _value &&
+      searchValue === undefined &&
+      defaultSearchValue === undefined &&
+      _searchValue === ''
+    ) {
+      const node = findTreeNode(_value, data);
+      const label = node && typeof node.label === 'string' ? node.label : '';
+      label && setSearchValue(label);
+    }
+  }, [data]);
 
   const internalChecked = useMemo(() => {
     if (!isCheckbox || !_value || !Array.isArray(_value)) {
@@ -487,8 +523,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     [filteredData, expandedForRender]
   );
 
-  const flatNodesRef = useRef(flatNodes);
-  flatNodesRef.current = flatNodes;
+  const flatNodesRef = useLatestRef(flatNodes);
 
   const nodeLookup = useMemo(() => {
     const lookup: Record<string, TreeNodeData> = {};
@@ -533,6 +568,26 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
+  const isNodeDisabled = (nodeValue: string) => !!nodeLookup[nodeValue]?.nodeProps?.disabled;
+
+  const getEnabledChildrenValues = (nodeValue: string) =>
+    getLeafValues(nodeValue, data).filter((value) => !isNodeDisabled(value));
+
+  const getNextCheckboxValue = (val: string) => {
+    const targets = checkStrictly ? [val] : getEnabledChildrenValues(val);
+    if (targets.length === 0) {
+      return null;
+    }
+
+    const unchecking = targets.every((value) => internalChecked.includes(value));
+    const targetSet = new Set(targets);
+    const next = unchecking
+      ? internalChecked.filter((value) => !targetSet.has(value))
+      : [...new Set([...internalChecked, ...targets])];
+    const nextValue = checkedToValue(next, data, checkedStrategy!);
+    return !unchecking && nextValue.length > (maxValues ?? Infinity) ? null : nextValue;
+  };
+
   const handleOptionSubmit = (val: string) => {
     if (mode === 'single') {
       if (expandOnClick) {
@@ -544,7 +599,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
       }
       const nextValue = allowDeselect && val === _value ? null : val;
       setValue(nextValue);
-      combobox.closeDropdown();
+      store.closeDropdown();
       if (clearSearchOnChange) {
         handleSearchChange(nextValue ? getNodeLabel(nextValue) : '');
       }
@@ -569,33 +624,6 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         setSearchValue('');
       }
     } else if (mode === 'checkbox') {
-      const nodeChecked = checkStrictly
-        ? internalChecked.includes(val)
-        : isNodeChecked(val, data, internalChecked);
-
-      let newInternalChecked: string[];
-      if (checkStrictly) {
-        newInternalChecked = nodeChecked
-          ? internalChecked.filter((v) => v !== val)
-          : [...internalChecked, val];
-      } else {
-        const childLeaves = getChildrenNodesValues(val, data);
-        if (nodeChecked) {
-          newInternalChecked = internalChecked.filter((v) => !childLeaves.includes(v));
-        } else {
-          newInternalChecked = [...new Set([...internalChecked, ...childLeaves])];
-        }
-      }
-
-      const newValue = checkedToValue(newInternalChecked, data, checkedStrategy!);
-      if (!nodeChecked && newValue.length > (maxValues ?? Infinity)) {
-        return;
-      }
-      setValue(newValue);
-      if (clearSearchOnChange) {
-        setSearchValue('');
-      }
-
       if (expandOnClick) {
         const node = findTreeNode(val, data);
         if (node && Array.isArray(node.children) && node.children.length > 0) {
@@ -603,6 +631,15 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
             toggleExpand(val);
           }
         }
+      }
+
+      const newValue = getNextCheckboxValue(val);
+      if (!newValue) {
+        return;
+      }
+      setValue(newValue);
+      if (clearSearchOnChange) {
+        setSearchValue('');
       }
     }
   };
@@ -616,7 +653,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
     if (event.key === ' ' && !searchable && isMulti) {
       event.preventDefault();
-      canInteract && combobox.toggleDropdown();
+      canInteract && store.toggleDropdown();
     }
 
     if (
@@ -627,18 +664,21 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
       !readOnly
     ) {
       const arr = (_value as string[]) || [];
-      if (arr.length > 0) {
-        const removed = arr[arr.length - 1];
-        onRemove?.(removed);
-        setValue(arr.slice(0, -1));
+      let removableIndex = arr.length - 1;
+      while (removableIndex >= 0 && isNodeDisabled(arr[removableIndex])) {
+        removableIndex -= 1;
+      }
+
+      if (removableIndex !== -1) {
+        removePillValue(arr[removableIndex]);
       }
     }
 
-    if (!combobox.dropdownOpened) {
+    if (!store.dropdownOpened) {
       return;
     }
 
-    const index = combobox.getSelectedOptionIndex();
+    const index = store.getSelectedOptionIndex();
     if (index < 0 || index >= flatNodesRef.current.length) {
       return;
     }
@@ -662,26 +702,28 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
           (n) => n.node.value === currentNode.parent
         );
         if (parentIndex >= 0) {
-          combobox.selectOption(parentIndex);
+          store.selectOption(parentIndex);
         }
       }
     }
   };
 
+  const controlledValue = controlled ? _value : undefined;
+
   useEffect(() => {
     if (mode !== 'single' || !searchable) {
       return;
     }
-    if (value === null) {
+    if (controlledValue === null) {
       handleSearchChange('');
-    } else if (typeof value === 'string') {
-      handleSearchChange(getNodeLabel(value));
+    } else if (typeof controlledValue === 'string') {
+      handleSearchChange(getNodeLabel(controlledValue));
     }
-  }, [value]);
+  }, [controlledValue]);
 
   const prevDropdownOpenedRef = useRef(false);
   useEffect(() => {
-    if (combobox.dropdownOpened && !prevDropdownOpenedRef.current && searchable && _value) {
+    if (store.dropdownOpened && !prevDropdownOpenedRef.current && searchable && _value) {
       const targets = Array.isArray(_value) ? _value : [_value];
       const newExpanded = { ..._expandedState };
       let changed = false;
@@ -699,11 +741,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
       if (changed) {
         setExpandedState(newExpanded);
         requestAnimationFrame(() => {
-          combobox.updateSelectedOptionIndex('active', { scrollIntoView: true });
+          store.updateSelectedOptionIndex('active', { scrollIntoView: true });
         });
       }
     }
-    prevDropdownOpenedRef.current = combobox.dropdownOpened;
+    prevDropdownOpenedRef.current = store.dropdownOpened;
   });
 
   const clearButton = (
@@ -713,7 +755,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         onClear?.();
         setValue(isMulti ? [] : null);
         handleSearchChange('');
-        combobox.focusTarget();
+        store.focusTarget();
       }}
     />
   );
@@ -737,11 +779,6 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     return _value as string[];
   }, [isMulti, _value]);
 
-  const pillsListStyle =
-    _clearable && isMulti
-      ? { paddingInlineEnd: clearSectionOffset[size as string] ?? clearSectionOffset.sm }
-      : undefined;
-
   const visiblePills =
     maxDisplayedValues != null ? displayValues.slice(0, maxDisplayedValues) : displayValues;
 
@@ -750,7 +787,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
   const removePillValue = (item: string) => {
     if (isCheckbox) {
-      const childLeaves = checkStrictly ? [item] : getChildrenNodesValues(item, data);
+      const childLeaves = checkStrictly ? [item] : getEnabledChildrenValues(item);
       const newInternal = internalChecked.filter((v) => !childLeaves.includes(v));
       setValue(checkedToValue(newInternal, data, checkedStrategy!));
     } else {
@@ -777,7 +814,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     return (
       <Pill
         key={`${item}-${index}`}
-        withRemoveButton={!readOnly}
+        withRemoveButton={!readOnly && !isNodeDisabled(item)}
         onRemove={() => removePillValue(item)}
         unstyled={unstyled}
         disabled={disabled}
@@ -794,7 +831,13 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         ? maxDisplayedValuesContent(overflowCount)
         : maxDisplayedValuesContent || `+${overflowCount} more`;
     pills.push(
-      <Pill key="__overflow" unstyled={unstyled} disabled={disabled} {...getStyles('pill')}>
+      <Pill
+        key="__overflow"
+        unstyled={unstyled}
+        disabled={disabled}
+        mod={{ overflow: true }}
+        {...getStyles('pill')}
+      >
         {overflowContent}
       </Pill>
     );
@@ -802,20 +845,62 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
   const isEmpty = flatNodes.length === 0;
 
-  const options = flatNodes.map((flatNode) => {
-    const isSelected =
-      mode === 'single'
-        ? _value === flatNode.node.value
-        : mode === 'multiple'
-          ? ((_value as string[]) || []).includes(flatNode.node.value)
-          : false;
+  const isSelectedNode = (value: string) =>
+    mode === 'single'
+      ? _value === value
+      : mode === 'multiple'
+        ? ((_value as string[]) || []).includes(value)
+        : false;
 
-    const nodeChecked = isCheckbox
+  const isCheckedNode = (value: string) =>
+    isCheckbox
       ? checkStrictly
-        ? internalChecked.includes(flatNode.node.value)
-        : isNodeChecked(flatNode.node.value, data, internalChecked)
+        ? internalChecked.includes(value)
+        : isNodeChecked(value, data, internalChecked)
       : false;
 
+  const limitedValues = useMemo(() => {
+    const limited = new Set<string>();
+    if (!isMulti || maxValues == null || !Number.isFinite(maxValues)) {
+      return limited;
+    }
+
+    if (mode === 'checkbox') {
+      return getLimitedCheckboxValues(
+        data,
+        internalChecked,
+        checkedStrategy!,
+        !!checkStrictly,
+        maxValues
+      );
+    }
+
+    if (displayValues.length >= maxValues) {
+      const selected = new Set(displayValues);
+      for (const { node } of flatNodes) {
+        if (
+          !selected.has(node.value) &&
+          !(expandOnClick && hasLoadedChildren(nodeLookup[node.value]))
+        ) {
+          limited.add(node.value);
+        }
+      }
+    }
+    return limited;
+  }, [
+    flatNodes,
+    displayValues,
+    internalChecked,
+    data,
+    mode,
+    maxValues,
+    checkedStrategy,
+    checkStrictly,
+    expandOnClick,
+  ]);
+
+  const renderRow = (index: number, virtualProps?: VirtualRowProps) => {
+    const flatNode = flatNodes[index];
     const nodeIndeterminate =
       isCheckbox && !checkStrictly
         ? isNodeIndeterminate(flatNode.node.value, data, internalChecked)
@@ -823,13 +908,15 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
     return (
       <TreeSelectOption
+        virtualProps={virtualProps}
         key={flatNode.node.value}
         node={flatNode.node}
         level={flatNode.level}
         expanded={flatNode.expanded}
         hasChildren={flatNode.hasChildren}
-        selected={isSelected}
-        checked={nodeChecked}
+        limited={limitedValues.has(flatNode.node.value)}
+        selected={isSelectedNode(flatNode.node.value)}
+        checked={isCheckedNode(flatNode.node.value)}
         indeterminate={nodeIndeterminate}
         showCheckbox={isCheckbox}
         isLastChild={flatNode.isLastChild}
@@ -840,33 +927,52 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         chevronAriaLabels={chevronAriaLabels}
       />
     );
-  });
+  };
 
-  const dropdown = (
+  const renderDropdown = (options: React.ReactNode) => (
     <Combobox.Dropdown hidden={readOnly || disabled}>
       <Combobox.Options
         className={classes.optionsWrapper}
         aria-multiselectable={isMulti || undefined}
       >
-        <ScrollArea.Autosize
-          mah={maxDropdownHeight ?? 220}
-          type="scroll"
-          scrollbarSize="var(--combobox-padding)"
-          offsetScrollbars="y"
-          {...scrollAreaProps}
-        >
-          {options}
-        </ScrollArea.Autosize>
+        {options}
         {isEmpty && nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
       </Combobox.Options>
     </Combobox.Dropdown>
+  );
+
+  const dropdown = virtualizer ? (
+    <VirtualDropdown
+      virtualizer={virtualizer}
+      rows={flatNodes.map(({ node, hasChildren }) => ({
+        value: node.value,
+        label: getNodeLabel(node.value),
+        disabled: node.nodeProps?.disabled || (!hasChildren && limitedValues.has(node.value)),
+        active: isSelectedNode(node.value) || isCheckedNode(node.value),
+      }))}
+      renderRow={renderRow}
+    >
+      {renderDropdown}
+    </VirtualDropdown>
+  ) : (
+    renderDropdown(
+      <ScrollArea.Autosize
+        mah={maxDropdownHeight ?? 220}
+        type="scroll"
+        scrollbarSize="var(--combobox-padding)"
+        offsetScrollbars="y"
+        {...scrollAreaProps}
+      >
+        {flatNodes.map((_, index) => renderRow(index))}
+      </ScrollArea.Autosize>
+    )
   );
 
   if (isMulti) {
     return (
       <>
         <Combobox
-          store={combobox}
+          store={store}
           classNames={resolvedClassNames}
           styles={resolvedStyles}
           unstyled={unstyled}
@@ -934,20 +1040,21 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               pointer={!searchable}
               onClick={() => {
                 if (canInteract) {
-                  searchable ? combobox.openDropdown() : combobox.toggleDropdown();
+                  searchable ? store.openDropdown() : store.toggleDropdown();
                 }
               }}
-              data-expanded={combobox.dropdownOpened || undefined}
+              data-expanded={store.dropdownOpened || undefined}
               id={_id}
               required={required}
               mod={mod}
               attributes={attributes}
             >
               <Pill.Group
+                wrap={wrapPills}
                 attributes={attributes}
                 disabled={disabled}
                 unstyled={unstyled}
-                {...getStyles('pillsList', { style: pillsListStyle })}
+                {...getStyles('pillsList')}
               >
                 {pills}
                 <Combobox.EventsTarget autoComplete={autoComplete}>
@@ -961,12 +1068,12 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                     onFocus={(event) => {
                       onFocus?.(event);
                       if (openOnFocus && searchable && canInteract) {
-                        combobox.openDropdown();
+                        store.openDropdown();
                       }
                     }}
                     onBlur={(event) => {
                       onBlur?.(event);
-                      combobox.closeDropdown();
+                      store.closeDropdown();
                       handleSearchChange('');
                     }}
                     onKeyDown={handleKeyDown}
@@ -978,7 +1085,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
                       handleSearchChange(event.currentTarget.value);
                       if (searchable) {
-                        combobox.openDropdown();
+                        store.openDropdown();
                       }
                     }}
                     disabled={disabled}
@@ -1006,7 +1113,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   return (
     <>
       <Combobox
-        store={combobox}
+        store={store}
         __staticSelector="TreeSelect"
         classNames={resolvedClassNames}
         styles={resolvedStyles}
@@ -1046,24 +1153,22 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               }
 
               handleSearchChange(event.currentTarget.value);
-              combobox.openDropdown();
+              store.openDropdown();
             }}
             onFocus={(event) => {
               if (openOnFocus && searchable && canInteract) {
-                combobox.openDropdown();
+                store.openDropdown();
               }
               onFocus?.(event);
             }}
             onBlur={(event) => {
-              if (searchable) {
-                combobox.closeDropdown();
-              }
+              store.closeDropdown();
               handleSearchChange(_value ? getNodeLabel(_value as string) : '');
               onBlur?.(event);
             }}
             onClick={(event) => {
               if (canInteract) {
-                searchable ? combobox.openDropdown() : combobox.toggleDropdown();
+                searchable ? store.openDropdown() : store.toggleDropdown();
               }
               onClick?.(event);
             }}

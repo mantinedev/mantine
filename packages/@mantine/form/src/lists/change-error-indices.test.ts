@@ -1,4 +1,13 @@
-import { changeErrorIndices } from './change-error-indices';
+import { getListPathMapper, remapListState, shiftListIndices } from './remap-list-state';
+
+function changeErrorIndices(
+  path: PropertyKey,
+  index: number | undefined,
+  state: Record<string, string>,
+  change: 1 | -1
+) {
+  return remapListState(state, getListPathMapper(String(path), shiftListIndices(index, change)));
+}
 
 const TEST_ERRORS = {
   name: 'name-error',

@@ -127,6 +127,24 @@ describe('@mantine/core/Popover', () => {
     expect(spy).toHaveBeenCalled();
   });
 
+  it('closes when an iframe outside of the popover receives focus', async () => {
+    const spy = jest.fn();
+    render(
+      <>
+        <TestContainer defaultOpened onClose={spy} />
+        <iframe title="outside-frame" />
+      </>
+    );
+
+    await act(async () => {
+      screen.getByTitle('outside-frame').focus();
+      window.dispatchEvent(new FocusEvent('blur'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   it('correctly handles closeOnEscape={false}', async () => {
     const spy = jest.fn();
     render(<TestContainer defaultOpened closeOnEscape={false} onClose={spy} />);
@@ -160,6 +178,43 @@ describe('@mantine/core/Popover', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     }
   );
+
+  it('dismisses only the popover when its dropdown has aria-modal="true"', async () => {
+    const onClose = jest.fn();
+    await renderWithAct(
+      <Modal opened onClose={onClose} title="Editor">
+        <Popover defaultOpened trapFocus>
+          <Popover.Target>
+            <button type="button">Pick date</button>
+          </Popover.Target>
+          <Popover.Dropdown aria-modal="true">
+            <button type="button">Today</button>
+          </Popover.Dropdown>
+        </Popover>
+      </Modal>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByText('Today')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('dismisses the popover before its modal when Escape is pressed on the trigger', async () => {
+    const onClose = jest.fn();
+    await renderWithAct(
+      <Modal opened onClose={onClose} title="Editor">
+        <TestContainer />
+      </Modal>
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'test-target' }));
+    expect(screen.getByText('test-dropdown')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByText('test-dropdown')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 
   it.each([true, false])(
     'does not dismiss a dropdown when Escape is pressed in its nested modal (withinPortal=%s)',
@@ -232,6 +287,17 @@ describe('@mantine/core/Popover', () => {
     expect(container.querySelectorAll('.mantine-Popover-arrow')).toHaveLength(0);
   });
 
+  it('keeps the new dropdown width when a target measurement finishes after a width change', async () => {
+    const { rerender } = render(<TestContainer opened width="target" />);
+    await act(() => Promise.resolve());
+
+    window.dispatchEvent(new Event('resize'));
+    rerender(<TestContainer opened width="max-content" />);
+    await act(() => Promise.resolve());
+
+    expect(screen.getByRole('dialog')).toHaveStyle({ width: 'max-content' });
+  });
+
   it('updates dropdown placement when position prop changes while opened', async () => {
     const offsetHeight = jest
       .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
@@ -244,16 +310,56 @@ describe('@mantine/core/Popover', () => {
     await act(() => Promise.resolve());
     expect(screen.getByRole('dialog')).toHaveAttribute('data-position', 'bottom');
 
-    rerender(
-      <>
-        <TestContainer opened position="top-end" />
-      </>
-    );
+    rerender(<TestContainer opened position="top-end" />);
     await act(() => Promise.resolve());
     expect(screen.getByRole('dialog')).toHaveAttribute('data-position', 'top-end');
 
     offsetHeight.mockRestore();
     offsetWidth.mockRestore();
+  });
+
+  it('calls onDismiss on Escape and outside click', async () => {
+    const onDismiss = jest.fn();
+    render(
+      <>
+        <TestContainer defaultOpened onDismiss={onDismiss} />
+        <button type="button">outside</button>
+      </>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'outside' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('test-dropdown')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'test-target' }));
+    await userEvent.type(screen.getByRole('textbox', { name: '1' }), '{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('test-dropdown')).not.toBeInTheDocument();
+  });
+
+  it('does not call onDismiss on outside click while closed', async () => {
+    const onDismiss = jest.fn();
+    render(
+      <>
+        <TestContainer onDismiss={onDismiss} />
+        <button type="button">outside</button>
+      </>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'outside' }));
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('returns focus to the target when the dropdown closes', async () => {
+    const { rerender } = render(<TestContainer opened={false} trapFocus returnFocus />);
+    const target = screen.getByRole('button', { name: 'test-target' });
+    act(() => target.focus());
+
+    rerender(<TestContainer opened trapFocus returnFocus />);
+    await waitFor(() => expect(screen.getByRole('textbox', { name: '2' })).toHaveFocus());
+
+    rerender(<TestContainer opened={false} trapFocus returnFocus />);
+    await waitFor(() => expect(target).toHaveFocus());
   });
 
   it('keeps dropdown side locked when its content grows after opening', async () => {
@@ -397,6 +503,21 @@ describe('@mantine/core/Popover', () => {
       fireEvent.contextMenu(area, { clientX: 10, clientY: 10 });
 
       expect(screen.getByTestId('context-area')).toHaveAttribute('data-expanded', 'true');
+    });
+
+    it('connects the wrapped child with the dropdown', () => {
+      render(<ContextMenuContainer />);
+      const area = screen.getByTestId('context-area');
+      expect(area).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(area).toHaveAttribute('aria-expanded', 'false');
+      expect(area).not.toHaveAttribute('aria-controls');
+
+      fireEvent.contextMenu(area, { clientX: 10, clientY: 10 });
+
+      const dropdown = screen.getByRole('dialog');
+      expect(area).toHaveAttribute('aria-expanded', 'true');
+      expect(area).toHaveAttribute('aria-controls', dropdown.id);
+      expect(dropdown).toHaveAttribute('aria-labelledby', area.id);
     });
 
     it('does not intercept right-click when parent Popover is disabled', () => {

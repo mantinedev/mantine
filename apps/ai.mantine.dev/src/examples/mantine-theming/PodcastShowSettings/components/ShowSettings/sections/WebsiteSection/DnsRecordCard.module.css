@@ -1,0 +1,35 @@
+.card {
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-surface-sunken);
+}
+
+.type {
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+.fields {
+  margin: 0;
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--mantine-spacing-sm);
+}
+
+.label {
+  margin: 0;
+}
+
+.value {
+  margin: 0;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  overflow-wrap: anywhere;
+  color: var(--mantine-color-bright);
+}

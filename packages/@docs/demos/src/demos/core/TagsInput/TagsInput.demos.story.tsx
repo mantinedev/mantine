@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'TagsInput' };
 
+export const Demo_virtualized = {
+  name: '⭐ Demo: virtualized',
+  render: renderDemo(demos.virtualized),
+};
+
 export const Demo_usage = {
   name: '⭐ Demo: usage',
   render: renderDemo(demos.usage),
@@ -133,11 +138,6 @@ export const Demo_dropdownShadow = {
   render: renderDemo(demos.dropdownShadow),
 };
 
-export const Demo_withinPopover = {
-  name: '⭐ Demo: withinPopover',
-  render: renderDemo(demos.withinPopover),
-};
-
 export const Demo_renderOption = {
   name: '⭐ Demo: renderOption',
   render: renderDemo(demos.renderOption),
@@ -176,4 +176,19 @@ export const Demo_dragReorder = {
 export const Demo_floatingHeight = {
   name: '⭐ Demo: floatingHeight',
   render: renderDemo(demos.floatingHeight),
+};
+
+export const Demo_validation = {
+  name: '⭐ Demo: validation',
+  render: renderDemo(demos.validation),
+};
+
+export const Demo_maxDisplayedValues = {
+  name: '⭐ Demo: maxDisplayedValues',
+  render: renderDemo(demos.maxDisplayedValues),
+};
+
+export const Demo_wrapPills = {
+  name: '⭐ Demo: wrapPills',
+  render: renderDemo(demos.wrapPills),
 };

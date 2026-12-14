@@ -1,35 +1,26 @@
 import { SunburstChart } from '@mantine/charts';
 import { MantineDemo } from '@mantinex/demo';
+import { colorData as data, colorDataCode as dataCode } from './_data';
 
 const code = `
 import { SunburstChart } from '@mantine/charts';
-
-const data = [
-  { name: 'Sales', value: 500, color: 'violet.6' },
-  { name: 'Marketing', value: 300, color: 'grape.6' },
-  { name: 'Engineering', value: 400, color: 'pink.6' },
-  { name: 'Support', value: 200, color: 'red.6' },
-];
+import { data } from './data';
 
 function Demo() {
-  return <SunburstChart data={data} />;
+  return <SunburstChart data={data} valueFormatter={(value) => \`\${value} GB\`} />;
 }
 `;
 
-const data = [
-  { name: 'Sales', value: 500, color: 'violet.6' },
-  { name: 'Marketing', value: 300, color: 'grape.6' },
-  { name: 'Engineering', value: 400, color: 'pink.6' },
-  { name: 'Support', value: 200, color: 'red.6' },
-];
-
 function Demo() {
-  return <SunburstChart data={data} />;
+  return <SunburstChart data={data} valueFormatter={(value) => `${value} GB`} />;
 }
 
 export const color: MantineDemo = {
   type: 'code',
   component: Demo,
   centered: true,
-  code,
+  code: [
+    { fileName: 'Demo.tsx', code, language: 'tsx' },
+    { fileName: 'data.ts', code: dataCode, language: 'tsx' },
+  ],
 };

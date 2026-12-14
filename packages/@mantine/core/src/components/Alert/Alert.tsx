@@ -3,17 +3,24 @@ import {
   Box,
   BoxProps,
   createVarsResolver,
+  DataAttributes,
   ElementProps,
   factory,
   Factory,
   getRadius,
+  getSize,
   MantineColor,
   MantineRadius,
+  MantineSize,
+  MantineTheme,
+  parseThemeColor,
+  PartialVarsResolver,
+  rem,
   StylesApiProps,
   useProps,
   useStyles,
 } from '../../core';
-import { CloseButton } from '../CloseButton';
+import { __CloseButtonProps, CloseButton, CloseButtonFactory } from '../CloseButton';
 import classes from './Alert.module.css';
 
 export type AlertStylesNames =
@@ -27,33 +34,50 @@ export type AlertStylesNames =
   | 'closeButton';
 export type AlertVariant = 'filled' | 'light' | 'outline' | 'default' | 'transparent' | 'white';
 export type AlertCssVariables = {
-  root: '--alert-radius' | '--alert-bg' | '--alert-color' | '--alert-bd';
+  root:
+    | '--alert-radius'
+    | '--alert-bg'
+    | '--alert-color'
+    | '--alert-bd'
+    | '--alert-title-color'
+    | '--alert-icon-color'
+    | '--alert-padding'
+    | '--alert-fz'
+    | '--alert-icon-size'
+    | '--alert-gap'
+    | '--alert-close-size';
 };
 
 export interface AlertProps
   extends BoxProps, StylesApiProps<AlertFactory>, ElementProps<'div', 'title'> {
-  /** Key of `theme.radius` or any valid CSS value to set border-radius @default theme.defaultRadius */
+  /** Key of `theme.radius` or any valid CSS value to set border-radius @default theme.defaultRadius @category appearance */
   radius?: MantineRadius;
 
-  /** Key of `theme.colors` or any valid CSS color @default theme.primaryColor  */
+  /** Key of `theme.colors` or any valid CSS color @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
-  /** Alert title */
+  /** Controls padding, font-size, icon size and close button size @default 'md' @category appearance */
+  size?: MantineSize | (string & {});
+
+  /** Alert title @category appearance */
   title?: React.ReactNode;
 
-  /** Icon displayed next to the title */
+  /** Icon displayed next to the title @category appearance */
   icon?: React.ReactNode;
 
-  /** Determines whether close button should be displayed @default false */
+  /** Determines whether close button should be displayed @default false @category appearance */
   withCloseButton?: boolean;
 
-  /** Called when the close button is clicked */
+  /** Called when the close button is clicked @category behavior */
   onClose?: () => void;
 
-  /** Close button `aria-label` */
+  /** Close button `aria-label` @default 'Close' @category accessibility */
   closeButtonLabel?: string;
 
-  /** If set, adjusts text color based on background color for `filled` variant */
+  /** Props passed down to the close button */
+  closeButtonProps?: __CloseButtonProps & ElementProps<'button'> & DataAttributes;
+
+  /** If set, adjusts text color based on the background color, applied only to the `filled` variant @default false @category appearance */
   autoContrast?: boolean;
 }
 
@@ -65,28 +89,80 @@ export type AlertFactory = Factory<{
   variant: AlertVariant;
 }>;
 
+const defaultProps = {
+  closeButtonLabel: 'Close',
+} satisfies Partial<AlertProps>;
+
+const NEUTRAL_TEXT_VARIANTS = new Set(['light', 'outline', 'default', 'transparent']);
+
+const closeButtonVars: PartialVarsResolver<CloseButtonFactory> = () => ({
+  root: { '--cb-size': 'var(--alert-close-size)' },
+});
+
+function getAccentColor(color: string, theme: MantineTheme) {
+  const parsed = parseThemeColor({ color, theme });
+
+  if (parsed.isThemeColor && parsed.shade === undefined) {
+    return `var(--mantine-color-${parsed.color}-text)`;
+  }
+
+  return parsed.variable ? `var(${parsed.variable})` : parsed.color;
+}
+
 const varsResolver = createVarsResolver<AlertFactory>(
-  (theme, { radius, color, variant, autoContrast }) => {
+  (theme, { radius, color, variant, autoContrast, size }) => {
+    const resolvedColor = color || theme.primaryColor;
+    const resolvedVariant = variant || 'light';
     const colors = theme.variantColorResolver({
-      color: color || theme.primaryColor,
+      color: resolvedColor,
       theme,
-      variant: variant || 'light',
+      variant: resolvedVariant,
       autoContrast,
     });
 
-    return {
-      root: {
-        '--alert-radius': radius === undefined ? undefined : getRadius(radius),
-        '--alert-bg': color || variant ? colors.background : undefined,
-        '--alert-color': colors.color,
-        '--alert-bd': color || variant ? colors.border : undefined,
-      },
+    const vars: Record<AlertCssVariables['root'], string | undefined> = {
+      '--alert-radius': radius === undefined ? undefined : getRadius(radius),
+      '--alert-bg': colors.background,
+      '--alert-bd': colors.border,
+      '--alert-color': colors.color,
+      '--alert-title-color': colors.color,
+      '--alert-icon-color': colors.color,
+      '--alert-padding': getSize(size, 'alert-padding'),
+      '--alert-fz': getSize(size, 'alert-fz'),
+      '--alert-icon-size': getSize(size, 'alert-icon-size'),
+      '--alert-gap': getSize(size, 'alert-gap'),
+      '--alert-close-size': getSize(size, 'alert-close-size'),
     };
+
+    if (resolvedVariant === 'white') {
+      vars['--alert-color'] = 'var(--mantine-color-gray-8)';
+      vars['--alert-title-color'] = 'var(--mantine-color-black)';
+    }
+
+    if (NEUTRAL_TEXT_VARIANTS.has(resolvedVariant)) {
+      const accent = getAccentColor(resolvedColor, theme);
+
+      vars['--alert-color'] = 'var(--mantine-color-text)';
+      vars['--alert-title-color'] = 'var(--mantine-color-bright)';
+      vars['--alert-icon-color'] = accent;
+
+      if (resolvedVariant === 'light') {
+        vars['--alert-bg'] =
+          `color-mix(in srgb, ${colors.background} 60%, var(--mantine-color-body))`;
+        vars['--alert-bd'] = `${rem(1)} solid color-mix(in srgb, ${accent} 30%, transparent)`;
+      }
+
+      if (resolvedVariant === 'outline') {
+        vars['--alert-bd'] = `${rem(1)} solid color-mix(in srgb, ${accent} 60%, transparent)`;
+      }
+    }
+
+    return { root: vars };
   }
 );
 
 export const Alert = factory<AlertFactory>((_props) => {
-  const props = useProps('Alert', null, _props);
+  const props = useProps('Alert', defaultProps, _props);
   const {
     classNames,
     className,
@@ -96,6 +172,7 @@ export const Alert = factory<AlertFactory>((_props) => {
     vars,
     radius,
     color,
+    size,
     title,
     children,
     id,
@@ -103,6 +180,7 @@ export const Alert = factory<AlertFactory>((_props) => {
     withCloseButton,
     onClose,
     closeButtonLabel,
+    closeButtonProps,
     variant,
     autoContrast,
     role,
@@ -126,24 +204,29 @@ export const Alert = factory<AlertFactory>((_props) => {
 
   const rootId = useId(id);
   const titleId = (title && `${rootId}-title`) || undefined;
-  const bodyId = `${rootId}-body`;
+  const bodyId = (children && `${rootId}-body`) || undefined;
 
   return (
     <Box
       id={rootId}
       {...getStyles('root', { variant })}
       variant={variant}
+      size={size}
       {...others}
       role={role || 'alert'}
-      aria-describedby={children ? bodyId : undefined}
+      aria-describedby={bodyId}
       aria-labelledby={title ? titleId : undefined}
     >
       <div {...getStyles('wrapper')}>
-        {icon && <div {...getStyles('icon')}>{icon}</div>}
+        {icon && (
+          <div {...getStyles('icon')} aria-hidden>
+            {icon}
+          </div>
+        )}
 
         <div {...getStyles('body')}>
           {title && (
-            <div {...getStyles('title')} data-with-close-button={withCloseButton || undefined}>
+            <div {...getStyles('title')}>
               <span id={titleId} {...getStyles('label')}>
                 {title}
               </span>
@@ -151,7 +234,7 @@ export const Alert = factory<AlertFactory>((_props) => {
           )}
 
           {children && (
-            <div id={bodyId} {...getStyles('message')} data-variant={variant}>
+            <div id={bodyId} {...getStyles('message')}>
               {children}
             </div>
           )}
@@ -159,13 +242,16 @@ export const Alert = factory<AlertFactory>((_props) => {
 
         {withCloseButton && (
           <CloseButton
-            {...getStyles('closeButton')}
-            onClick={onClose}
             variant="transparent"
-            size={16}
-            iconSize={16}
+            vars={closeButtonVars}
             aria-label={closeButtonLabel}
+            {...closeButtonProps}
+            {...getStyles('closeButton')}
             unstyled={unstyled}
+            onClick={(event) => {
+              closeButtonProps?.onClick?.(event);
+              onClose?.();
+            }}
           />
         )}
       </div>

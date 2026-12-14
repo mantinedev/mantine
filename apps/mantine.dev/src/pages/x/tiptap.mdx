@@ -83,6 +83,84 @@ export function RichTextEditor({
 }
 ```
 
+## Usage with use-form
+
+The editor does not accept `value` and `onChange` props, so it cannot be bound to a
+[use-form](/form/use-form/) field directly. Create a wrapper component that reports the HTML
+content with `onChange` and subscribes to the field with the
+[use-form-field](/hooks/use-form-field/) hook: `onExternalWrite` writes the field value back into
+the editor when the form calls `form.reset` or `form.setFieldValue`, so the form does not need to
+rerender on every keystroke. Validate the content with the
+[isNotEmptyHTML](/form/validators/#isnotemptyhtml) validator:
+
+```tsx
+import { ReactNode, useEffect, useRef } from 'react';
+import { useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import { Input } from '@mantine/core';
+import { isNotEmptyHTML, useForm } from '@mantine/form';
+import { useFormField } from '@mantine/hooks';
+import { RichTextEditor } from '@mantine/tiptap';
+
+interface ContentEditorProps {
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  error?: ReactNode;
+  label?: ReactNode;
+}
+
+function ContentEditor({ value, defaultValue, onChange, error, label }: ContentEditorProps) {
+  const onChangeRef = useRef(onChange);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions: [StarterKit],
+    content: value ?? defaultValue ?? '',
+    onUpdate: ({ editor }) => onChangeRef.current?.(editor.getHTML()),
+  });
+
+  useFormField<string>(onChange, {
+    onExternalWrite: (content) => editor?.commands.setContent(content, { emitUpdate: false }),
+  });
+
+  return (
+    <Input.Wrapper label={label} error={error}>
+      <RichTextEditor editor={editor}>
+        <RichTextEditor.Toolbar>
+          <RichTextEditor.ControlsGroup>
+            <RichTextEditor.Bold />
+            <RichTextEditor.Italic />
+          </RichTextEditor.ControlsGroup>
+        </RichTextEditor.Toolbar>
+
+        <RichTextEditor.Content />
+      </RichTextEditor>
+    </Input.Wrapper>
+  );
+}
+
+function Demo() {
+  const form = useForm({
+    initialValues: { content: '' },
+    validate: { content: isNotEmptyHTML('Content is required') },
+  });
+
+  return (
+    <form onSubmit={form.onSubmit(console.log)}>
+      <ContentEditor label="Content" {...form.getInputProps('content')} />
+    </form>
+  );
+}
+```
+
+See the [rich text form example](/form/examples/RichTextForm) for a complete form with a
+placeholder and a reset button.
+
 ## Controls and extensions
 
 Some controls require installation of additional [Tiptap extensions](https://tiptap.dev/extensions).
@@ -315,9 +393,9 @@ installed.
 ## Removing the paragraph wrapper
 
 Tiptap wraps the content of some nodes in a `<p>` element by default, producing markup like
-`<td><p>Text</p></td>` for table cells or `<li><p>Text</p></li>` for list items. This is defined by
-the node schema (`content: 'block+'` for table cells, `content: 'paragraph block*'` for list items),
-not by `@mantine/tiptap` – the editor only renders the markup that the schema produces.
+`<td><p>Text</p></td>` for table cells or `<li><p>Text</p></li>` for list items.
+The node schema defines these wrappers (`content: 'block+'` for table cells, `content: 'paragraph block*'` for list items).
+`@mantine/tiptap` renders the markup the schema produces.
 
 If you prefer the text to be placed directly in the node, override its `content` to `inline*` by
 extending the corresponding extension. For table cells:
@@ -343,7 +421,7 @@ paragraphs, blockquotes or other block nodes. Keep the default block content unl
 need single-line inline nodes.
 
 The same technique applies to list items (`ListItem.extend({ content: 'inline*' })`), but be careful:
-`inline*` list items cannot hold a nested list, so **list nesting breaks** – the <kbd>Tab</kbd>
+`inline*` list items cannot hold a nested list, so **list nesting breaks** – the `Tab`
 shortcut and indent controls (like `RichTextEditor.TaskListSink`) will throw a `TransformError`. Only
 remove the wrapper from lists when you also disable nesting (for example, remove the list keyboard
 shortcuts and do not render indent controls).
@@ -751,4 +829,22 @@ export const DEFAULT_LABELS: ResolvedRichTextEditorLabels = {
   colorPickerSave: 'Save',
   colorPickerColorLabel: (color) => `Set text color ${color}`,
 };
+```
+
+## Accessibility
+
+`RichTextEditor.Toolbar` has `role="toolbar"` and is a single tab stop. Use the keyboard to move focus between controls:
+
+- `ArrowRight` / `ArrowLeft` – next / previous control
+- `Home` / `End` – first / last control
+
+Set `aria-label` on the editor content with `editorProps` so that screen readers announce it:
+
+```tsx
+import { useEditor } from '@tiptap/react';
+
+const editor = useEditor({
+  extensions: [/* ... */],
+  editorProps: { attributes: { 'aria-label': 'Post content' } },
+});
 ```

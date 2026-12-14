@@ -13,13 +13,6 @@ export default Layout(MDX_DATA.MultiSelect);
 
 <Demo data={MultiSelectDemos.usage} />
 
-## Loading state
-
-Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
-You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
-
-<Demo data={MultiSelectDemos.loading} />
-
 ## Controlled
 
 The `MultiSelect` value must be an array of strings; other types are not supported.
@@ -34,21 +27,6 @@ function Demo() {
   return <MultiSelect data={[]} value={value} onChange={setValue} />;
 }
 ```
-
-## Clearable
-
-Set the `clearable` prop to display the clear button in the right section. The button is not displayed
-when:
-
-- The component does not have a value
-- The component is disabled
-- The component is read only
-
-<Demo data={MultiSelectDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={MultiSelectDemos.clearSectionMode} />
 
 ## Searchable
 
@@ -93,10 +71,24 @@ To remove the check icon, set `withCheckIcon={false}`. To align unchecked labels
 
 ## Max selected values
 
-You can limit the number of selected values with the `maxValues` prop. This will not allow adding more values
-once the limit is reached.
+Set `maxValues` to limit the number of selected values. At the limit, unselected options are disabled until you deselect a value:
 
 <Demo data={MultiSelectDemos.maxValues} />
+
+## Max displayed values
+
+Set the `maxDisplayedValues` prop to limit the number of pills displayed in the input. The rest of the values
+are collapsed into a single `+N more` pill. Use the `maxDisplayedValuesContent` prop to change the content of that pill.
+`maxDisplayedValues` does not limit the number of values that can be selected, and `renderPill` is not called for the overflow pill.
+
+<Demo data={MultiSelectDemos.maxDisplayedValues} />
+
+## Pills on one line
+
+Set `wrapPills={false}` to keep the input on one line, for example in a toolbar next to other inputs.
+Pills shrink with an ellipsis instead of wrapping. Combine it with `maxDisplayedValues` to collapse the rest into the `+N more` pill:
+
+<Demo data={MultiSelectDemos.wrapPills} />
 
 ## Hide selected options
 
@@ -209,6 +201,8 @@ you will need to change the dropdown styles with [Styles API](/styles/styles-api
 
 <Demo data={MultiSelectDemos.scrollArea} />
 
+Set `scrollBehavior="smooth"` to animate the scroll when options are navigated with the keyboard.
+
 ## Fit dropdown to viewport height
 
 Set `floatingHeight="viewport"` to make the dropdown grow to fill the available vertical
@@ -217,6 +211,12 @@ always opens in the configured direction and is constrained to the viewport edge
 of flipping to the other side. Useful when working with large option lists:
 
 <Demo data={MultiSelectDemos.floatingHeight} />
+
+## Virtualized dropdown
+
+Pass a component to `virtualizer` to render only the visible options. This example hides each option after you pick it:
+
+<Demo data={MultiSelectDemos.virtualized} />
 
 ## Group options
 
@@ -231,12 +231,6 @@ use a controlled component and filter them out in the `onChange` function.
 <Demo data={MultiSelectDemos.disabledOptions} />
 
 <ComboboxProps component="MultiSelect" />
-
-## Inside Popover
-
-To use `MultiSelect` inside popover, you need to set `withinPortal: false`:
-
-<Demo data={MultiSelectDemos.withinPopover} />
 
 ## Control dropdown opened state
 
@@ -300,6 +294,47 @@ Set `readOnly` to make the input read-only. When `readOnly` is set,
 
 <Demo data={MultiSelectDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button in the right section. The button is not displayed
+when:
+
+- The component does not have a value
+- The component is disabled
+- The component is read only
+
+<Demo data={MultiSelectDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={MultiSelectDemos.clearSectionMode} />
+
+## Building on MultiSelect with useMultiSelect
+
+Use `useMultiSelect` to create a [store](/guides/controllers#stores) for `MultiSelect`.
+Call `store.setValue` to select all options from a button:
+
+```tsx
+import { Button, MultiSelect, useMultiSelect } from '@mantine/core';
+
+const years = [2024, 2025, 2026];
+
+function Demo() {
+  const store = useMultiSelect<number>();
+
+  return (
+    <>
+      <MultiSelect label="Years" data={years} store={store} />
+      <Button onClick={() => store.setValue(years)}>Select all years</Button>
+    </>
+  );
+}
+```
+
+Use `store.getSearch()` to offer a “Create” option when the search text does not match an existing option:
+
+<Demo data={MultiSelectDemos.creatable} />
+
 ## Disabled
 
 Set `disabled` to disable the input. When `disabled` is set,
@@ -311,6 +346,13 @@ the user cannot interact with the input and `MultiSelect` will not show suggesti
 
 <Demo data={MultiSelectDemos.error} />
 
+## Loading state
+
+Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
+You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
+
+<Demo data={MultiSelectDemos.loading} />
+
 ## Success state
 
 <Demo data={MultiSelectDemos.success} />
@@ -320,6 +362,37 @@ the user cannot interact with the input and `MultiSelect` will not show suggesti
 <Demo data={MultiSelectDemos.stylesApi} />
 
 <GetElementRef component="MultiSelect" refType="input" />
+
+## MultiSelect with uncontrolled forms
+
+Set `name` to submit the selected values as one comma-separated string. Use `hiddenInputValuesDivider` to change the separator:
+
+```tsx
+import { MultiSelect } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('languages'));
+      }}
+    >
+      <MultiSelect
+        name="languages"
+        label="Languages"
+        data={[
+          { value: 'js', label: 'JavaScript' },
+          { value: 'ts', label: 'TypeScript' },
+        ]}
+        defaultValue={['js', 'ts']}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="MultiSelect" />
 
@@ -341,7 +414,3 @@ function Demo() {
   );
 }
 ```
-
-## Backspace key
-
-When the search input is empty and the user presses the `Backspace` key, the last selected item is removed. This behavior is built-in and cannot be disabled.

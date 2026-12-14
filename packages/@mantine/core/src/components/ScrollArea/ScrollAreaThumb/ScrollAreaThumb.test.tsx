@@ -79,7 +79,7 @@ describe('@mantine/core/ScrollAreaThumb', () => {
         <TestThumb />
       </>
     );
-    fireEvent.scroll(viewport);
+    fireEvent.scroll(screen.getByTestId('viewport'));
     expect(requestFrame.mock.calls.length).toBeGreaterThan(frameCount);
   });
 });

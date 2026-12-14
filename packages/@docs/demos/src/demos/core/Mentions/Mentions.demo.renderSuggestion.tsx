@@ -22,7 +22,7 @@ function Demo() {
             <Avatar size="sm" radius="xl" name={item.display} color="initials" />
             <div>
               <Text size="sm">{item.display}</Text>
-              <Text size="xs" c="dimmed">
+              <Text size="xs" opacity={0.8}>
                 {item.email}
               </Text>
             </div>
@@ -52,7 +52,7 @@ function Demo() {
             <Avatar size="sm" radius="xl" name={item.display} color="initials" />
             <div>
               <Text size="sm">{item.display}</Text>
-              <Text size="xs" c="dimmed">
+              <Text size="xs" opacity={0.8}>
                 {item.email}
               </Text>
             </div>

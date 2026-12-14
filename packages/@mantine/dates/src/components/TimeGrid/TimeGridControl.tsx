@@ -1,6 +1,6 @@
 import cx from 'clsx';
 import { UnstyledButton, useMantineTheme } from '@mantine/core';
-import type { TimePickerAmPmLabels, TimePickerFormat } from '../TimePicker';
+import { TimePickerAmPmLabels, TimePickerFormat } from '../TimePicker';
 import { TimeValue } from '../TimeValue';
 import { useTimeGridContext } from './TimeGrid.context';
 
@@ -27,6 +27,7 @@ export function TimeGridControl({
   return (
     <UnstyledButton
       mod={[{ active }]}
+      aria-pressed={active}
       {...ctx.getStyles('control', { className: cx(theme.activeClassName, className) })}
       {...others}
     >

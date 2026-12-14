@@ -1,9 +1,14 @@
+import AgentsSetupContent from '@/components/AgentsSetup/AgentsSetupContent.mdx';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.Vite);
 
 # Usage with Vite
+
+## Get started with agents
+
+<AgentsSetupContent framework="vite" />
 
 <GetTemplates type="vite" />
 
@@ -14,6 +19,7 @@ Follow the [Vite getting started](https://vitejs.dev/guide/) guide to create a n
 <NpmScript
   yarnScript="yarn create vite"
   npmScript="npm create vite@latest"
+  pnpmScript="pnpm create vite"
 />
 
 ## Installation
@@ -29,10 +35,10 @@ Install PostCSS plugins and [postcss-preset-mantine](/styles/postcss-preset):
   dev
 />
 
-Create a `postcss.config.cjs` file at the root of your application with the following content:
+Create a `postcss.config.mjs` file at the root of your application with the following content:
 
 ```js
-module.exports = {
+export default {
   plugins: {
     'postcss-preset-mantine': {},
     'postcss-simple-vars': {

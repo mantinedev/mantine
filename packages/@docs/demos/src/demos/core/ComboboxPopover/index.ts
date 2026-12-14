@@ -1,4 +1,5 @@
 export { usage } from './ComboboxPopover.demo.usage';
+export { virtualized } from './ComboboxPopover.demo.virtualized';
 export { multiple } from './ComboboxPopover.demo.multiple';
 export { groups } from './ComboboxPopover.demo.groups';
 export { checkIcon } from './ComboboxPopover.demo.checkIcon';

@@ -1,3 +1,4 @@
+import { isColorExpression } from '../color-expression';
 import { toRgba } from '../to-rgba/to-rgba';
 
 export function rgba(color: string, alpha: number) {
@@ -5,17 +6,18 @@ export function rgba(color: string, alpha: number) {
     return 'rgba(0, 0, 0, 1)';
   }
 
+  const oklch = color.match(/^\s*oklch\(([^()/,]+?)(?:\s*\/[^()]+)?\s*\)\s*$/i);
+  if (oklch) {
+    return `oklch(${oklch[1]} / ${alpha})`;
+  }
+
+  if (isColorExpression(color) || /^\s*oklch\(/i.test(color)) {
+    return `oklab(from ${color} l a b / ${alpha})`;
+  }
+
   if (color.startsWith('var(')) {
     const mixPercentage = (1 - alpha) * 100;
     return `color-mix(in srgb, ${color}, transparent ${mixPercentage}%)`;
-  }
-
-  if (color.startsWith('oklch')) {
-    if (color.includes('/')) {
-      return color.replace(/\/\s*[\d.]+\s*\)/, `/ ${alpha})`);
-    }
-
-    return color.replace(')', ` / ${alpha})`);
   }
 
   const { r, g, b } = toRgba(color);

@@ -1,7 +1,7 @@
 import { MdxSiblings } from '@/components/MdxSiblings';
 import { PageBase } from '@/components/PageBase';
 import { TableOfContents } from '@/components/TableOfContents';
-import { DOCS_BASE } from '@/links';
+import { TableOfContentsActions } from '@/components/TableOfContents/TableOfContentsActions';
 import { Frontmatter } from '@/types';
 import classes from './MdxRawContent.module.css';
 
@@ -20,9 +20,10 @@ export function MdxRawContent({ children, meta }: MdxRawContentProps) {
         </div>
 
         <div className={classes.tableOfContents}>
-          <TableOfContents withTabs={false} editPageLink={`${DOCS_BASE}${meta.slug}.mdx`} />
+          <TableOfContents withTabs={false} meta={meta} />
         </div>
       </div>
+      <TableOfContentsActions key={meta.slug} meta={meta} variant="footer" />
     </PageBase>
   );
 }

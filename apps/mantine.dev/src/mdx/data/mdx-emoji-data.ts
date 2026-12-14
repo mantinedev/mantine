@@ -8,12 +8,13 @@ export const MDX_EMOJI_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/emoji/getting-started',
     docs: 'emoji/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Emoji',
   },
 
   EmojiPicker: {
     title: 'EmojiPicker',
     package: '@mantine/emoji',
+    addedIn: '9.8.0',
     slug: '/emoji/emoji-picker',
     props: ['EmojiPicker'],
     styles: ['EmojiPicker'],
@@ -26,6 +27,7 @@ export const MDX_EMOJI_DATA: Record<string, Frontmatter> = {
   EmojiPickerPopover: {
     title: 'EmojiPickerPopover',
     package: '@mantine/emoji',
+    addedIn: '9.8.0',
     slug: '/emoji/emoji-picker-popover',
     props: ['EmojiPickerPopover'],
     description: 'EmojiPicker in a popover dropdown',
@@ -37,6 +39,7 @@ export const MDX_EMOJI_DATA: Record<string, Frontmatter> = {
   EmojiPickerInput: {
     title: 'EmojiPickerInput',
     package: '@mantine/emoji',
+    addedIn: '9.8.0',
     slug: '/emoji/emoji-picker-input',
     props: ['EmojiPickerInput'],
     styles: ['EmojiPickerInput'],

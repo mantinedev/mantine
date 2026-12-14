@@ -1,6 +1,13 @@
+import { useState } from 'react';
+import DE from 'country-flag-icons/react/3x2/DE';
+import FR from 'country-flag-icons/react/3x2/FR';
+import GB from 'country-flag-icons/react/3x2/GB';
+import US from 'country-flag-icons/react/3x2/US';
 import {
+  CheckIcon,
   ColorInput,
   FileInput,
+  Group,
   Input,
   MultiSelect,
   NumberInput,
@@ -16,6 +23,18 @@ const inputProps = {
   size: 'lg' as const,
   radius: 'md',
 };
+
+const countryFlags: Record<string, typeof FR> = {
+  Germany: DE,
+  France: FR,
+  'United Kingdom': GB,
+  'United States of America': US,
+};
+
+function CountryFlag({ country }: { country: string }) {
+  const Flag = countryFlags[country];
+  return <Flag aria-hidden style={{ width: 24 }} />;
+}
 
 const treeSelectData = [
   {
@@ -39,6 +58,8 @@ const treeSelectData = [
 ];
 
 export function HomePageInputsDemo() {
+  const [country, setCountry] = useState<string | null>('France');
+
   return (
     <div>
       <SimpleGrid cols={{ md: 3 }} spacing="xl" verticalSpacing={25}>
@@ -82,8 +103,19 @@ export function HomePageInputsDemo() {
           placeholder="Pick one option"
           {...inputProps}
           checkIconPosition="right"
-          defaultValue="🇫🇷 France"
-          data={['🇩🇪 Germany', '🇫🇷 France', '🇬🇧 United Kingdom', '🇺🇸 United States of America']}
+          value={country}
+          onChange={setCountry}
+          leftSection={country && <CountryFlag country={country} />}
+          data={Object.keys(countryFlags)}
+          renderOption={({ option, checked }) => (
+            <>
+              <Group gap="xs" wrap="nowrap">
+                <CountryFlag country={option.value} />
+                {option.label}
+              </Group>
+              {checked && <CheckIcon size={14} />}
+            </>
+          )}
         />
 
         <MultiSelect

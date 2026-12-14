@@ -22,7 +22,8 @@ import {
   parseColor,
 } from '../ColorPicker';
 import { ColorSwatch } from '../ColorSwatch';
-import { __BaseInputProps, __InputStylesNames, Input, InputVariant, useInputProps } from '../Input';
+import { __BaseInputProps, __InputStylesNames, Input, InputVariant } from '../Input';
+import { splitInputProps } from '../Input/use-input-props';
 import { InputBase } from '../InputBase';
 import { Popover, PopoverProps } from '../Popover';
 import { EyeDropperIcon } from './EyeDropperIcon';
@@ -49,25 +50,25 @@ export interface ColorInputProps
     __ColorPickerProps,
     StylesApiProps<ColorInputFactory>,
     ElementProps<'input', 'size' | 'onChange' | 'value' | 'defaultValue'> {
-  /** If input is not allowed, the user can only pick value with color picker and swatches */
+  /** If input is not allowed, the user can only pick value with color picker and swatches @category behavior */
   disallowInput?: boolean;
 
-  /** If set, the input value resets to the last known valid value when the input loses focus @default true */
+  /** If set, the input value resets to the last known valid value when the input loses focus @default true @category behavior */
   fixOnBlur?: boolean;
 
   /** Props passed down to the `Popover` component */
   popoverProps?: PopoverProps;
 
-  /** If set, the preview color swatch is displayed in the left section of the input @default true */
+  /** If set, the preview color swatch is displayed in the left section of the input @default true @category appearance */
   withPreview?: boolean;
 
-  /** If set, the eye dropper button is displayed in the right section @default true */
+  /** If set, the eye dropper button is displayed in the right section @default true @category appearance */
   withEyeDropper?: boolean;
 
-  /** An icon to replace the default eye dropper icon */
+  /** An icon to replace the default eye dropper icon @category appearance */
   eyeDropperIcon?: React.ReactNode;
 
-  /** If set, the dropdown is closed when one of the color swatches is clicked @default false */
+  /** If set, the dropdown is closed when one of the color swatches is clicked @default false @category behavior */
   closeOnColorSwatchClick?: boolean;
 
   /** Props passed down to the eye dropper button */
@@ -86,7 +87,7 @@ const defaultProps = {
   format: 'hex',
   fixOnBlur: true,
   withPreview: true,
-  swatchesPerRow: 7,
+  swatchesPerRow: 10,
   withPicker: true,
   popoverProps: { transitionProps: { transition: 'fade', duration: 0 } },
   withEyeDropper: true,
@@ -141,7 +142,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     swatchesPerRow,
     fullWidth,
     ...others
-  } = useInputProps('ColorInput', defaultProps, _props);
+  } = splitInputProps(props);
 
   const getStyles = useStyles<ColorInputFactory>({
     name: 'ColorInput',
@@ -174,6 +175,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
 
   const eyeDropper = (
     <ActionIcon
+      aria-label="Pick color with eye dropper"
       {...eyeDropperButtonProps}
       {...getStyles('eyeDropperButton', {
         className: eyeDropperButtonProps?.className,
@@ -240,6 +242,10 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
         opened={dropdownOpened}
         width={fullWidth ? 'target' : undefined}
         {...popoverProps}
+        onChange={(opened) => {
+          setDropdownOpened(opened);
+          popoverProps?.onChange?.(opened);
+        }}
         classNames={resolvedClassNames}
         styles={resolvedStyles}
         unstyled={unstyled}

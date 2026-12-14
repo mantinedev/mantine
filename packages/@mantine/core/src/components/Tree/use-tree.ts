@@ -1,45 +1,90 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useUncontrolled } from '@mantine/hooks';
+import { useCallbackRef, useLatestRef, useUncontrolled } from '@mantine/hooks';
 import {
   CheckedNodeStatus,
   getAllCheckedNodes,
-} from './get-all-checked-nodes/get-all-checked-nodes';
+  getNormalizedCheckedState,
+  isNodeChecked as getIsNodeChecked,
+  isNodeIndeterminate as getIsNodeIndeterminate,
+  normalizeCheckedState,
+} from './checked-state/checked-state';
+import type { TreeNodeData } from './Tree';
+import { isVisibleTreeItem } from './tree-item';
 import {
   findTreeNode,
-  getAllChildrenNodes,
-  getChildrenNodesValues,
-} from './get-children-nodes-values/get-children-nodes-values';
-import { memoizedIsNodeChecked } from './is-node-checked/is-node-checked';
-import { memoizedIsNodeIndeterminate } from './is-node-indeterminate/is-node-indeterminate';
-import type { TreeNodeData } from './Tree';
+  getAllLeafValues,
+  getAllNodeValues,
+  getLeafValues,
+  nodeHasChildren,
+} from './tree-walk/tree-walk';
 
 export type TreeExpandedState = Record<string, boolean>;
 
 function getInitialTreeExpandedState(
-  initialState: TreeExpandedState,
-  data: TreeNodeData[],
-  value: string | string[] | undefined,
-  acc: TreeExpandedState = {}
-) {
-  data.forEach((node) => {
-    acc[node.value] = node.value in initialState ? initialState[node.value] : node.value === value;
+  current: TreeExpandedState,
+  data: TreeNodeData[]
+): TreeExpandedState {
+  let next: TreeExpandedState | null = null;
 
-    if (Array.isArray(node.children)) {
-      getInitialTreeExpandedState(initialState, node.children, value, acc);
+  const visit = (nodes: TreeNodeData[]) => {
+    for (const node of nodes) {
+      if (!(node.value in current)) {
+        next = next || { ...current };
+        next[node.value] = false;
+      }
+
+      if (Array.isArray(node.children)) {
+        visit(node.children);
+      }
     }
-  });
+  };
 
-  return acc;
+  visit(data);
+  return next || current;
+}
+
+function isSameTreeShape(a: TreeNodeData[], b: TreeNodeData[]): boolean {
+  if (a === b) {
+    return true;
+  }
+
+  if (a.length !== b.length) {
+    return false;
+  }
+
+  for (let i = 0; i < a.length; i++) {
+    const left = a[i];
+    const right = b[i];
+
+    if (left.value !== right.value || !!left.hasChildren !== !!right.hasChildren) {
+      return false;
+    }
+
+    const leftChildren = Array.isArray(left.children);
+    if (leftChildren !== Array.isArray(right.children)) {
+      return false;
+    }
+
+    if (leftChildren && !isSameTreeShape(left.children!, right.children!)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function isSameArray(a: string[], b: string[]) {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
 }
 
 export function getTreeExpandedState(
   data: TreeNodeData[],
   expandedNodesValues: string[] | '*'
-): Record<string, boolean> {
-  const state = getInitialTreeExpandedState({}, data, []);
+): TreeExpandedState {
+  const state = { ...getInitialTreeExpandedState({}, data) };
 
   if (expandedNodesValues === '*') {
-    const result: Record<string, boolean> = {};
+    const result: TreeExpandedState = {};
     const keys = Object.keys(state);
     for (let i = 0; i < keys.length; i++) {
       result[keys[i]] = true;
@@ -54,31 +99,39 @@ export function getTreeExpandedState(
   return state;
 }
 
-function getInitialCheckedState(
-  initialState: string[],
-  data: TreeNodeData[],
-  checkStrictly: boolean
-) {
-  if (checkStrictly) {
-    return initialState;
+function findNodePath(value: string, data: TreeNodeData[], path: string[]): string[] | null {
+  for (const node of data) {
+    path.push(node.value);
+
+    if (node.value === value) {
+      return path;
+    }
+
+    if (Array.isArray(node.children) && findNodePath(value, node.children, path)) {
+      return path;
+    }
+
+    path.pop();
   }
 
-  const acc: string[] = [];
-
-  initialState.forEach((node) => acc.push(...getChildrenNodesValues(node, data)));
-
-  return Array.from(new Set(acc));
+  return null;
 }
 
-function getAllNodeValues(data: TreeNodeData[]): string[] {
-  const acc: string[] = [];
-  for (const node of data) {
-    acc.push(node.value);
-    if (Array.isArray(node.children) && node.children.length > 0) {
-      acc.push(...getAllNodeValues(node.children));
-    }
-  }
-  return acc;
+export interface TreeScrollToOptions {
+  /** If set, collapsed ancestors of the node are expanded before scrolling @default true */
+  autoExpand?: boolean;
+
+  /** Vertical alignment of the node, passed to `scrollIntoView` @default 'nearest' */
+  block?: ScrollLogicalPosition;
+
+  /** Scroll behavior, passed to `scrollIntoView` @default 'auto' */
+  behavior?: ScrollBehavior;
+}
+
+interface PendingTreeScroll {
+  value: string;
+  options: TreeScrollToOptions;
+  waitForData: boolean;
 }
 
 export interface UseTreeInput {
@@ -130,10 +183,10 @@ export interface UseTreeInput {
 }
 
 export interface UseTreeReturnType {
-  /** When `true`, each node's checked state is independent (no parent-child cascading) */
+  /** Value of the `checkStrictly` option. Tree parts do not read it, the store's check actions and queries read the option directly. Exposed for `renderNode` implementations. */
   checkStrictly: boolean;
 
-  /** Determines whether multiple node can be selected at a time */
+  /** Value of the `multiple` option. Read by `Tree` for `aria-multiselectable` and by tree nodes to allow `Shift` range selection. */
   multiple: boolean;
 
   /** A record of `node.value` and boolean values that represent nodes expanded state */
@@ -150,7 +203,21 @@ export interface UseTreeReturnType {
    */
   anchorNode: string | null;
 
-  /** Initializes tree state based on provided data, called automatically by the Tree component */
+  /** Returns a record of `node.value` and boolean values that represent nodes expanded state */
+  getExpandedState: () => TreeExpandedState;
+
+  /** Returns an array of selected nodes values */
+  getSelectedState: () => string[];
+
+  /** Returns an array of checked nodes values */
+  getCheckedState: () => string[];
+
+  /** Returns the value of the node that was last clicked, `null` if there is none */
+  getAnchorNode: () => string | null;
+
+  /** Initializes tree state based on provided data, called automatically by the Tree component.
+   * When nodes are rendered with `FlatTreeNode`, call it with the tree data in an effect.
+   */
   initialize: (data: TreeNodeData[]) => void;
 
   /** Toggles expanded state of the node with provided value */
@@ -219,17 +286,36 @@ export interface UseTreeReturnType {
   /** Programmatically triggers loading of a node's children */
   loadNode: (value: string) => Promise<void>;
 
-  /** Clears the loaded cache for a node, causing it to re-fetch on next expand */
+  /** Clears the loaded cache and load error of a node, so the next expand loads its children again */
   invalidateNode: (value: string) => void;
+
+  /** Returns values of the nodes from the root down to and including the node with provided value,
+   * `null` if the node is not in the tree data */
+  getNodePath: (value: string) => string[] | null;
+
+  /** Expands all ancestors of the node with provided value, the node itself keeps its expanded state */
+  expandParents: (value: string) => void;
+
+  /** Scrolls the node with provided value into view. With `autoExpand` (default), collapsed ancestors
+   * are expanded first and the scroll happens after they are rendered. If the node is not in the
+   * tree data yet, the scroll waits for the next data update (for example, children loaded with `loadNode`).
+   * Works only for nodes rendered by the `Tree` component. */
+  scrollTo: (value: string, options?: TreeScrollToOptions) => void;
+
+  /** Registers the root element of the associated `Tree`, used internally by `Tree` as a ref callback */
+  registerRoot: (node: HTMLElement | null) => () => void;
+
+  /** Scrolls to the node requested with `scrollTo` once it is rendered, called by `Tree` after every render */
+  applyPendingScroll: () => void;
 }
 
 export function useTree({
   initialSelectedState = [],
-  expandedState,
+  expandedState: expandedStateProp,
   initialCheckedState = [],
-  checkedState,
+  checkedState: checkedStateProp,
   initialExpandedState = {},
-  selectedState,
+  selectedState: selectedStateProp,
   multiple = false,
   onNodeCollapse,
   onNodeExpand,
@@ -240,291 +326,500 @@ export function useTree({
   checkStrictly = false,
 }: UseTreeInput = {}): UseTreeReturnType {
   const [data, setData] = useState<TreeNodeData[]>([]);
-  const [_expandedState, setExpandedState] = useUncontrolled({
-    value: expandedState,
+  const [_expandedState, setExpandedStateInternal] = useUncontrolled({
+    value: expandedStateProp,
     defaultValue: initialExpandedState,
     finalValue: {},
     onChange: onExpandedStateChange,
   });
 
-  const [_selectedState, setSelectedState] = useUncontrolled({
-    value: selectedState,
+  const [_selectedState, setSelectedStateInternal] = useUncontrolled({
+    value: selectedStateProp,
     defaultValue: initialSelectedState,
     finalValue: [],
     onChange: onSelectedStateChange,
   });
 
-  const [_checkedState, setCheckedState] = useUncontrolled({
-    value: checkedState,
+  const [_checkedState, setCheckedStateInternal] = useUncontrolled({
+    value: checkedStateProp,
     defaultValue: initialCheckedState,
     finalValue: [],
     onChange: onCheckedStateChange,
   });
 
-  const [anchorNode, setAnchorNode] = useState<string | null>(null);
+  const [anchorNode, setAnchorNodeInternal] = useState<string | null>(null);
 
+  const rootRef = useRef<HTMLElement | null>(null);
+  const pendingScrollRef = useRef<PendingTreeScroll | null>(null);
   const loadingNodesRef = useRef(new Set<string>());
   const loadedNodesRef = useRef(new Set<string>());
+  const invalidatedNodesRef = useRef(new Set<string>());
   const [loadingNodes, setLoadingNodes] = useState<string[]>([]);
   const [loadErrors, setLoadErrors] = useState<Record<string, Error>>({});
 
-  const initialize = useCallback(
-    (_data: TreeNodeData[]) => {
-      setExpandedState(getInitialTreeExpandedState(_expandedState, _data, _selectedState));
-      setCheckedState(getInitialCheckedState(_checkedState, _data, checkStrictly));
+  const handleNodeExpand = useCallbackRef(onNodeExpand);
+  const handleNodeCollapse = useCallbackRef(onNodeCollapse);
+
+  const latest = useLatestRef({
+    data,
+    expandedState: _expandedState,
+    selectedState: _selectedState,
+    checkedState: _checkedState,
+    anchorNode,
+    loadErrors,
+    multiple,
+    checkStrictly,
+    onLoadChildren,
+  });
+
+  const [, setRenderCount] = useState(0);
+  const requestRender = () => setRenderCount((count) => count + 1);
+
+  const setExpandedState = useCallbackRef((next: TreeExpandedState) => {
+    latest.current.expandedState = next;
+    setExpandedStateInternal(next);
+    requestRender();
+  });
+
+  const setSelectedState = useCallbackRef((next: string[]) => {
+    latest.current.selectedState = next;
+    setSelectedStateInternal(next);
+    requestRender();
+  });
+
+  const writeCheckedState = useCallbackRef((next: string[]) => {
+    latest.current.checkedState = next;
+    setCheckedStateInternal(next);
+    requestRender();
+  });
+
+  const setCheckedState = useCallbackRef((next: string[]) => {
+    writeCheckedState(
+      latest.current.checkStrictly ? next : normalizeCheckedState(next, latest.current.data)
+    );
+  });
+
+  const getNormalizedChecked = useCallback(
+    () => getNormalizedCheckedState(latest.current.checkedState, latest.current.data),
+    []
+  );
+
+  const setAnchorNode = useCallback((next: string | null) => {
+    latest.current.anchorNode = next;
+    setAnchorNodeInternal(next);
+  }, []);
+
+  const syncLoadingNodes = useCallback(() => {
+    setLoadingNodes(Array.from(loadingNodesRef.current));
+  }, []);
+
+  const setLoadError = useCallback((value: string, error: Error | null) => {
+    const current = latest.current.loadErrors;
+
+    if (!error && !(value in current)) {
+      return;
+    }
+
+    const next = { ...current };
+
+    if (error) {
+      next[value] = error;
+    } else {
+      delete next[value];
+    }
+
+    latest.current.loadErrors = next;
+    setLoadErrors(next);
+  }, []);
+
+  const initialize = useCallback((_data: TreeNodeData[]) => {
+    if (!isSameTreeShape(latest.current.data, _data)) {
+      latest.current.data = _data;
       setData(_data);
-    },
-    [_selectedState, _checkedState, _expandedState, checkStrictly]
-  );
+    }
 
-  const loadNodeImpl = useCallback(
-    async (value: string) => {
-      if (!onLoadChildren) {
-        return;
+    const currentExpandedState = latest.current.expandedState;
+    const nextExpandedState = getInitialTreeExpandedState(currentExpandedState, _data);
+    if (nextExpandedState !== currentExpandedState) {
+      setExpandedState(nextExpandedState);
+    }
+
+    if (!latest.current.checkStrictly) {
+      const currentCheckedState = latest.current.checkedState;
+      const nextCheckedState = normalizeCheckedState(currentCheckedState, _data);
+      if (!isSameArray(nextCheckedState, currentCheckedState)) {
+        writeCheckedState(nextCheckedState);
       }
+    }
 
-      if (loadingNodesRef.current.has(value) || loadedNodesRef.current.has(value)) {
-        return;
+    const pending = pendingScrollRef.current;
+    if (pending?.waitForData) {
+      pendingScrollRef.current = null;
+      if (findNodePath(pending.value, _data, [])) {
+        revealNode(pending.value, pending.options);
       }
+    }
+  }, []);
 
-      loadingNodesRef.current.add(value);
-      setLoadingNodes(Array.from(loadingNodesRef.current));
-      setLoadErrors((prev) => {
-        if (!(value in prev)) {
-          return prev;
-        }
+  const loadNode = useCallback(async (value: string) => {
+    if (!latest.current.onLoadChildren) {
+      return;
+    }
 
-        const next = { ...prev };
-        delete next[value];
-        return next;
-      });
+    if (loadingNodesRef.current.has(value) || loadedNodesRef.current.has(value)) {
+      return;
+    }
 
-      try {
-        await onLoadChildren(value);
+    loadingNodesRef.current.add(value);
+    invalidatedNodesRef.current.delete(value);
+    syncLoadingNodes();
+    setLoadError(value, null);
+
+    try {
+      await latest.current.onLoadChildren(value);
+      if (!invalidatedNodesRef.current.has(value)) {
         loadedNodesRef.current.add(value);
-      } catch (error) {
-        const err = error instanceof Error ? error : new Error(String(error));
-        setLoadErrors((prev) => ({ ...prev, [value]: err }));
-      } finally {
-        loadingNodesRef.current.delete(value);
-        setLoadingNodes(Array.from(loadingNodesRef.current));
       }
-    },
-    [onLoadChildren]
-  );
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      setLoadError(value, err);
+    } finally {
+      loadingNodesRef.current.delete(value);
+      syncLoadingNodes();
+    }
+  }, []);
 
   const tryLoadAsync = useCallback(
     (value: string) => {
-      if (!onLoadChildren) {
+      if (!latest.current.onLoadChildren) {
         return;
       }
 
-      const node = findTreeNode(value, data);
-      if (node && node.hasChildren && !Array.isArray(node.children)) {
-        loadNodeImpl(value);
+      const node = findTreeNode(value, latest.current.data);
+      if (
+        node &&
+        (invalidatedNodesRef.current.has(value) ||
+          (node.hasChildren && !Array.isArray(node.children)))
+      ) {
+        loadNode(value);
       }
     },
-    [onLoadChildren, data, loadNodeImpl]
+    [loadNode]
   );
 
   const toggleExpanded = useCallback(
     (value: string) => {
-      const nextState = { ..._expandedState, [value]: !_expandedState[value] };
-      nextState[value] ? onNodeExpand?.(value) : onNodeCollapse?.(value);
+      const current = latest.current.expandedState;
+      const nextState = { ...current, [value]: !current[value] };
+      nextState[value] ? handleNodeExpand(value) : handleNodeCollapse(value);
       if (nextState[value]) {
         tryLoadAsync(value);
       }
       setExpandedState(nextState);
     },
-    [onNodeCollapse, onNodeExpand, _expandedState, tryLoadAsync]
+    [tryLoadAsync]
   );
 
-  const collapse = useCallback(
-    (value: string) => {
-      if (_expandedState[value] !== false) {
-        onNodeCollapse?.(value);
-      }
+  const collapse = useCallback((value: string) => {
+    const current = latest.current.expandedState;
 
-      setExpandedState({ ..._expandedState, [value]: false });
-    },
-    [onNodeCollapse, _expandedState]
-  );
+    if (current[value] !== false) {
+      handleNodeCollapse(value);
+    }
+
+    setExpandedState({ ...current, [value]: false });
+  }, []);
 
   const expand = useCallback(
     (value: string) => {
-      if (_expandedState[value] !== true) {
-        onNodeExpand?.(value);
+      const current = latest.current.expandedState;
+
+      if (current[value] !== true) {
+        handleNodeExpand(value);
       }
 
       tryLoadAsync(value);
-      setExpandedState({ ..._expandedState, [value]: true });
+      setExpandedState({ ...current, [value]: true });
     },
-    [onNodeExpand, _expandedState, tryLoadAsync]
+    [tryLoadAsync]
   );
 
   const expandAllNodes = useCallback(() => {
-    const nextState = { ..._expandedState };
+    const nextState = { ...latest.current.expandedState };
     Object.keys(nextState).forEach((key) => {
       nextState[key] = true;
       tryLoadAsync(key);
     });
 
     setExpandedState(nextState);
-  }, [_expandedState, tryLoadAsync]);
+  }, [tryLoadAsync]);
 
   const collapseAllNodes = useCallback(() => {
-    const nextState = { ..._expandedState };
+    const nextState = { ...latest.current.expandedState };
     Object.keys(nextState).forEach((key) => {
       nextState[key] = false;
     });
 
     setExpandedState(nextState);
-  }, [_expandedState]);
+  }, []);
 
-  const toggleSelected = useCallback(
-    (value: string) => {
-      if (!multiple) {
-        if (_selectedState.includes(value)) {
-          setAnchorNode(null);
-          return [];
-        }
+  const toggleSelected = useCallback((value: string) => {
+    const current = latest.current.selectedState;
 
-        setAnchorNode(value);
-        return [value];
-      }
-
-      if (_selectedState.includes(value)) {
+    if (!latest.current.multiple) {
+      if (current.includes(value)) {
         setAnchorNode(null);
-        return _selectedState.filter((item) => item !== value);
+        setSelectedState([]);
+        return;
       }
 
       setAnchorNode(value);
-      setSelectedState([..._selectedState, value]);
-    },
-    [_selectedState]
-  );
+      setSelectedState([value]);
+      return;
+    }
 
-  const select = useCallback(
-    (value: string) => {
-      setAnchorNode(value);
-      setSelectedState(
-        multiple
-          ? _selectedState.includes(value)
-            ? _selectedState
-            : [..._selectedState, value]
-          : [value]
-      );
-    },
-    [_selectedState]
-  );
+    if (current.includes(value)) {
+      setAnchorNode(null);
+      setSelectedState(current.filter((item) => item !== value));
+      return;
+    }
 
-  const deselect = useCallback(
-    (value: string) => {
-      anchorNode === value && setAnchorNode(null);
-      setSelectedState(_selectedState.filter((item) => item !== value));
-    },
-    [_selectedState]
-  );
+    setAnchorNode(value);
+    setSelectedState([...current, value]);
+  }, []);
+
+  const select = useCallback((value: string) => {
+    const current = latest.current.selectedState;
+    setAnchorNode(value);
+    setSelectedState(
+      latest.current.multiple ? (current.includes(value) ? current : [...current, value]) : [value]
+    );
+  }, []);
+
+  const deselect = useCallback((value: string) => {
+    if (latest.current.anchorNode === value) {
+      setAnchorNode(null);
+    }
+    setSelectedState(latest.current.selectedState.filter((item) => item !== value));
+  }, []);
 
   const clearSelected = useCallback(() => {
     setSelectedState([]);
     setAnchorNode(null);
   }, []);
 
-  const checkNode = useCallback(
-    (value: string) => {
-      if (checkStrictly) {
-        if (!_checkedState.includes(value)) {
-          setCheckedState([..._checkedState, value]);
-        }
-      } else {
-        const checkedNodes = getChildrenNodesValues(value, data);
-        setCheckedState(Array.from(new Set([..._checkedState, ...checkedNodes])));
-      }
-    },
-    [data, _checkedState, checkStrictly]
-  );
+  const checkNode = useCallback((value: string) => {
+    const current = latest.current.checkedState;
 
-  const uncheckNode = useCallback(
-    (value: string) => {
-      if (checkStrictly) {
-        setCheckedState(_checkedState.filter((item) => item !== value));
-      } else {
-        const checkedNodes = getChildrenNodesValues(value, data);
-        setCheckedState(_checkedState.filter((item) => !checkedNodes.includes(item)));
+    if (latest.current.checkStrictly) {
+      if (!current.includes(value)) {
+        writeCheckedState([...current, value]);
       }
-    },
-    [data, _checkedState, checkStrictly]
-  );
+    } else {
+      const checkedNodes = getLeafValues(value, latest.current.data);
+      writeCheckedState(Array.from(new Set([...getNormalizedChecked(), ...checkedNodes])));
+    }
+  }, []);
+
+  const uncheckNode = useCallback((value: string) => {
+    const current = latest.current.checkedState;
+
+    if (latest.current.checkStrictly) {
+      writeCheckedState(current.filter((item) => item !== value));
+    } else {
+      const uncheckedNodes = new Set([value, ...getLeafValues(value, latest.current.data)]);
+      writeCheckedState(getNormalizedChecked().filter((item) => !uncheckedNodes.has(item)));
+    }
+  }, []);
 
   const checkAllNodes = useCallback(() => {
-    if (checkStrictly) {
-      setCheckedState(getAllNodeValues(data));
+    if (latest.current.checkStrictly) {
+      writeCheckedState(getAllNodeValues(latest.current.data));
     } else {
-      setCheckedState(getAllChildrenNodes(data));
+      writeCheckedState(getAllLeafValues(latest.current.data));
     }
-  }, [data, checkStrictly]);
+  }, []);
 
   const uncheckAllNodes = useCallback(() => {
-    setCheckedState([]);
+    writeCheckedState([]);
   }, []);
 
   const getCheckedNodes = useCallback((): CheckedNodeStatus[] => {
-    if (checkStrictly) {
-      return _checkedState.map((value) => {
-        const node = findTreeNode(value, data);
+    if (latest.current.checkStrictly) {
+      return latest.current.checkedState.map((value) => {
+        const node = findTreeNode(value, latest.current.data);
         return {
           checked: true,
           indeterminate: false,
           value,
-          hasChildren: node
-            ? (Array.isArray(node.children) && node.children.length > 0) || !!node.hasChildren
-            : false,
+          hasChildren: node ? nodeHasChildren(node) : false,
         };
       });
     }
-    return getAllCheckedNodes(data, _checkedState).result;
-  }, [checkStrictly, _checkedState, data]);
+    return getAllCheckedNodes(latest.current.data, getNormalizedChecked());
+  }, []);
 
-  const isNodeChecked = useCallback(
-    (value: string) => {
-      if (checkStrictly) {
-        return _checkedState.includes(value);
-      }
-      return memoizedIsNodeChecked(value, data, _checkedState);
-    },
-    [checkStrictly, _checkedState, data]
+  const isNodeChecked = useCallback((value: string) => {
+    if (latest.current.checkStrictly) {
+      return latest.current.checkedState.includes(value);
+    }
+    return getIsNodeChecked(value, latest.current.data, getNormalizedChecked());
+  }, []);
+
+  const isNodeIndeterminate = useCallback((value: string) => {
+    if (latest.current.checkStrictly) {
+      return false;
+    }
+    return getIsNodeIndeterminate(value, latest.current.data, getNormalizedChecked());
+  }, []);
+
+  const isNodeLoading = useCallback((value: string) => loadingNodesRef.current.has(value), []);
+
+  const getNodeLoadError = useCallback(
+    (value: string) => latest.current.loadErrors[value] || null,
+    []
   );
-
-  const isNodeIndeterminate = useCallback(
-    (value: string) => {
-      if (checkStrictly) {
-        return false;
-      }
-      return memoizedIsNodeIndeterminate(value, data, _checkedState);
-    },
-    [checkStrictly, _checkedState, data]
-  );
-
-  const isNodeLoading = useCallback(
-    (value: string) => loadingNodes.includes(value),
-    [loadingNodes]
-  );
-
-  const getNodeLoadError = useCallback((value: string) => loadErrors[value] || null, [loadErrors]);
 
   const invalidateNode = useCallback((value: string) => {
     loadedNodesRef.current.delete(value);
-    setLoadErrors((prev) => {
-      if (!(value in prev)) {
-        return prev;
+    invalidatedNodesRef.current.add(value);
+    setLoadError(value, null);
+  }, []);
+
+  const getNodePath = useCallback(
+    (value: string) => findNodePath(value, latest.current.data, []),
+    []
+  );
+
+  const expandParents = useCallback(
+    (value: string) => {
+      const path = getNodePath(value);
+
+      if (!path) {
+        return;
       }
 
-      const next = { ...prev };
-      delete next[value];
-      return next;
-    });
+      const current = latest.current.expandedState;
+      const collapsedParents = path.slice(0, -1).filter((parent) => current[parent] !== true);
+
+      if (collapsedParents.length === 0) {
+        return;
+      }
+
+      const nextState = { ...current };
+      collapsedParents.forEach((parent) => {
+        nextState[parent] = true;
+        handleNodeExpand(parent);
+        tryLoadAsync(parent);
+      });
+
+      setExpandedState(nextState);
+    },
+    [tryLoadAsync]
+  );
+
+  const registerRoot = useCallback((node: HTMLElement | null) => {
+    rootRef.current = node;
+
+    return () => {
+      if (rootRef.current === node) {
+        rootRef.current = null;
+      }
+    };
   }, []);
+
+  const scrollNodeIntoView = useCallback((value: string, options: TreeScrollToOptions) => {
+    const root = rootRef.current;
+
+    if (!root) {
+      return false;
+    }
+
+    const item = Array.from(root.querySelectorAll<HTMLElement>('[role="treeitem"]')).find(
+      (element) => element.dataset.value === value
+    );
+
+    if (!item || !isVisibleTreeItem(item, root)) {
+      return false;
+    }
+
+    const label = Array.from(item.children).find(
+      (child): child is HTMLElement => child instanceof HTMLElement && child.dataset.value === value
+    );
+
+    (label || item).scrollIntoView({
+      block: options.block ?? 'nearest',
+      behavior: options.behavior ?? 'auto',
+    });
+
+    return true;
+  }, []);
+
+  const revealNode = useCallback(
+    (value: string, options: TreeScrollToOptions) => {
+      const path = getNodePath(value);
+
+      if (!path) {
+        return;
+      }
+
+      const expandedState = latest.current.expandedState;
+      const parentsExpanded = path.slice(0, -1).every((parent) => expandedState[parent] === true);
+
+      if (parentsExpanded) {
+        if (!scrollNodeIntoView(value, options)) {
+          pendingScrollRef.current = { value, options, waitForData: false };
+        }
+        return;
+      }
+
+      if (options.autoExpand !== false) {
+        pendingScrollRef.current = { value, options, waitForData: false };
+        expandParents(value);
+      }
+    },
+    [expandParents]
+  );
+
+  const scrollTo = useCallback(
+    (value: string, options: TreeScrollToOptions = {}) => {
+      pendingScrollRef.current = null;
+
+      if (getNodePath(value)) {
+        revealNode(value, options);
+      } else if (options.autoExpand !== false) {
+        pendingScrollRef.current = { value, options, waitForData: true };
+      }
+    },
+    [revealNode]
+  );
+
+  const applyPendingScroll = useCallback(() => {
+    const pending = pendingScrollRef.current;
+
+    if (!pending || pending.waitForData) {
+      return;
+    }
+
+    if (scrollNodeIntoView(pending.value, pending.options)) {
+      pendingScrollRef.current = null;
+      return;
+    }
+
+    const path = getNodePath(pending.value);
+    const expandedState = latest.current.expandedState;
+    const waitingForExpansion =
+      !!path && path.slice(0, -1).some((parent) => expandedState[parent] !== true);
+
+    if (!waitingForExpansion) {
+      pendingScrollRef.current = null;
+    }
+  }, []);
+
+  const getExpandedState = useCallback(() => latest.current.expandedState, []);
+  const getSelectedState = useCallback(() => latest.current.selectedState, []);
+  const getCheckedState = useCallback(() => latest.current.checkedState, []);
+  const getAnchorNode = useCallback(() => latest.current.anchorNode, []);
 
   return useMemo(
     () => ({
@@ -535,6 +830,10 @@ export function useTree({
       checkedState: _checkedState,
       anchorNode,
       initialize,
+      getExpandedState,
+      getSelectedState,
+      getCheckedState,
+      getAnchorNode,
 
       toggleExpanded,
       collapse,
@@ -561,8 +860,14 @@ export function useTree({
 
       isNodeLoading,
       getNodeLoadError,
-      loadNode: loadNodeImpl,
+      loadNode,
       invalidateNode,
+
+      getNodePath,
+      expandParents,
+      scrollTo,
+      registerRoot,
+      applyPendingScroll,
     }),
     [
       checkStrictly,
@@ -571,32 +876,11 @@ export function useTree({
       _selectedState,
       _checkedState,
       anchorNode,
-      initialize,
-      toggleExpanded,
-      collapse,
-      expand,
-      expandAllNodes,
-      collapseAllNodes,
-      setExpandedState,
-      checkNode,
-      uncheckNode,
-      checkAllNodes,
-      uncheckAllNodes,
-      setCheckedState,
-      toggleSelected,
-      select,
-      deselect,
-      clearSelected,
-      setSelectedState,
-      getCheckedNodes,
-      isNodeChecked,
-      isNodeIndeterminate,
-      isNodeLoading,
-      getNodeLoadError,
-      loadNodeImpl,
-      invalidateNode,
+      data,
+      loadingNodes,
+      loadErrors,
     ]
   );
 }
 
-export type TreeController = ReturnType<typeof useTree>;
+export type TreeStore = UseTreeReturnType;

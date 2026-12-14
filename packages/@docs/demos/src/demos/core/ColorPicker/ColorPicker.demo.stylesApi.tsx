@@ -1,6 +1,7 @@
 import { ColorPicker } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { ColorPickerStylesApi } from '@docs/styles-api';
+import { colorPickerOverlaySelectors } from '../../../shared/styles-api';
 
 const code = `
 import { ColorPicker } from '@mantine/core';
@@ -26,6 +27,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: ColorPickerStylesApi,
+  overlaySelectors: colorPickerOverlaySelectors,
   component: Demo,
   centered: true,
   code,

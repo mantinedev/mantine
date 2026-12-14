@@ -8,6 +8,7 @@ import {
   useProps,
 } from '../../core';
 import { useStatContext } from './Stat.context';
+import classes from './Stat.module.css';
 
 export type StatValueStylesNames = 'value' | 'prefix' | 'suffix';
 
@@ -49,4 +50,5 @@ export const StatValue = factory<StatValueFactory>((_props) => {
   );
 });
 
+StatValue.classes = classes;
 StatValue.displayName = '@mantine/core/StatValue';

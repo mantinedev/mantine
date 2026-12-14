@@ -1,0 +1,372 @@
+.root {
+  position: relative;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-3xl) var(--mantine-spacing-xl)
+    calc(var(--mantine-spacing-lg) * 1.5);
+  text-align: center;
+
+  @container preset (max-width: 780px) {
+    padding-inline: var(--mantine-spacing-lg);
+  }
+
+  @container preset (max-width: 520px) {
+    align-items: flex-start;
+    padding: calc(var(--mantine-spacing-lg) * 1.25) var(--mantine-spacing-md)
+      calc(var(--mantine-spacing-lg) * 1.5);
+    text-align: left;
+  }
+}
+
+.kicker {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.headline {
+  max-width: 15ch;
+  letter-spacing: -0.01em;
+
+  @container preset (max-width: 980px) {
+    font-size: calc(var(--mantine-h1-font-size) * 0.867);
+  }
+
+  @container preset (max-width: 780px) {
+    font-size: calc(var(--mantine-h2-font-size) * 1.467);
+  }
+
+  @container preset (max-width: 520px) {
+    font-size: calc(var(--mantine-h2-font-size) * 1.2);
+  }
+}
+
+.standfirst {
+  max-width: 34em;
+  margin: 0;
+  font-family: var(--lt-font-read);
+  font-size: calc(var(--mantine-font-size-xl) * 1.105);
+  line-height: 1.5;
+  text-wrap: pretty;
+
+  @container preset (max-width: 780px) {
+    font-size: var(--mantine-font-size-xl);
+  }
+}
+
+.byline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-2xs);
+  font-size: var(--mantine-font-size-sm);
+
+  & b {
+    font-weight: var(--mantine-font-weight-bold);
+    color: var(--mantine-color-bright);
+  }
+
+  @container preset (max-width: 520px) {
+    justify-content: flex-start;
+  }
+}
+
+.bylineSeparator {
+  width: 1px;
+  height: 18px;
+  background: var(--mantine-color-border-input);
+}
+
+.hero {
+  margin: 0 var(--mantine-spacing-xl);
+
+  @container preset (max-width: 780px) {
+    margin-inline: var(--mantine-spacing-lg);
+  }
+
+  @container preset (max-width: 520px) {
+    margin-inline: 0;
+
+    & .caption {
+      padding-inline: var(--mantine-spacing-md);
+    }
+  }
+}
+
+.heroSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--mantine-radius-md);
+
+  & text {
+    font-family: var(--mantine-font-family);
+    font-size: var(--mantine-font-size-xs);
+    font-weight: var(--mantine-font-weight-medium);
+    fill: var(--mantine-color-bright);
+  }
+
+  & .heroOnSea {
+    fill: light-dark(var(--mantine-color-white), var(--mantine-color-black));
+  }
+
+  @container preset (max-width: 520px) {
+    border-radius: 0;
+  }
+}
+
+.caption {
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.45;
+
+  & b {
+    font-weight: var(--mantine-font-weight-bold);
+    color: var(--mantine-color-bright);
+  }
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-surface-muted);
+
+  & text {
+    font-family: var(--mantine-font-family);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    fill: var(--mantine-color-gray-7);
+
+    @mixin dark {
+      fill: var(--mantine-color-dark-2);
+    }
+  }
+
+  & .chartStrong {
+    font-weight: var(--mantine-font-weight-bold);
+    fill: var(--mantine-color-bright);
+  }
+
+  & .surveyBand {
+    fill: light-dark(
+      var(--mantine-primary-color-1),
+      color-mix(in srgb, var(--mantine-primary-color-6) 23%, var(--mantine-color-dark-7))
+    );
+  }
+}
+
+.after {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 66ch);
+  justify-content: center;
+  gap: var(--mantine-spacing-3xl);
+  padding: 0 var(--mantine-spacing-xl) var(--mantine-spacing-2xl);
+
+  @container preset (max-width: 980px) {
+    grid-template-columns: minmax(0, 66ch);
+    gap: 0;
+  }
+
+  @container preset (max-width: 780px) {
+    padding-inline: var(--mantine-spacing-lg);
+  }
+
+  @container preset (max-width: 520px) {
+    padding-inline: var(--mantine-spacing-md);
+  }
+}
+
+.afterMain {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--mantine-spacing-lg) * 1.25);
+  min-width: 0;
+
+  @container preset (max-width: 980px) {
+    grid-column: 1;
+  }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.tags .tag {
+  --button-height: 32px;
+  --button-padding-x: var(--mantine-spacing-sm);
+
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-text);
+}
+
+.authorCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--mantine-spacing-2xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-lg) 0;
+  border-block: 1px solid var(--mantine-color-border);
+}
+
+.authorAvatar {
+  grid-row: 1 / 4;
+}
+
+.authorCard .authorInitials {
+  font-family: var(--mantine-font-family-headings);
+  font-size: calc(var(--mantine-font-size-xl) * 1.053);
+  font-weight: 400;
+}
+
+.authorName {
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-h3-font-size);
+  line-height: 1.2;
+  color: var(--mantine-color-bright);
+}
+
+.authorBio {
+  font-family: var(--lt-font-read);
+  font-size: calc(var(--mantine-font-size-lg) * 0.941);
+  line-height: 1.6;
+}
+
+.authorLinks {
+  display: flex;
+  gap: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-2xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.related {
+  padding: var(--mantine-spacing-2xl) var(--mantine-spacing-xl);
+
+  @container preset (max-width: 780px) {
+    padding-inline: var(--mantine-spacing-lg);
+  }
+
+  @container preset (max-width: 520px) {
+    padding-inline: var(--mantine-spacing-md);
+  }
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: calc(var(--mantine-spacing-md) * 1.25);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--mantine-spacing-lg) * 1.25);
+
+  @container preset (max-width: 780px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & .card:nth-child(3) {
+      display: none;
+    }
+  }
+
+  @container preset (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    & .card:nth-child(3) {
+      display: flex;
+    }
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  color: inherit;
+  text-decoration: none;
+
+  @mixin hover {
+    & .cardTitle {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+  }
+}
+
+.thumb {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+
+  & svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.cardSection {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-anchor);
+}
+
+.cardDescription {
+  margin: 0;
+  font-family: var(--lt-font-read);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.55;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-md);
+  padding: calc(var(--mantine-spacing-lg) * 1.25) var(--mantine-spacing-xl);
+  border-top: 1px solid var(--mantine-color-border);
+  font-size: var(--mantine-font-size-sm);
+
+  & nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mantine-spacing-md);
+  }
+
+  & a {
+    color: inherit;
+    text-decoration: none;
+
+    @mixin hover {
+      text-decoration: underline;
+    }
+  }
+
+  @container preset (max-width: 780px) {
+    padding-inline: var(--mantine-spacing-lg);
+  }
+
+  @container preset (max-width: 520px) {
+    padding-inline: var(--mantine-spacing-md);
+  }
+}
+
+.snackbarRoot[data-position='bottom-center'] {
+  bottom: calc(var(--mantine-spacing-lg) + env(safe-area-inset-bottom, 0px));
+}

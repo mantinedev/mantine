@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'Theming' };
 
+export const Demo_monochrome = {
+  name: '⭐ Demo: monochrome',
+  render: renderDemo(demos.monochrome),
+};
+
 export const Demo_focusRing = {
   name: '⭐ Demo: focusRing',
   render: renderDemo(demos.focusRing),
@@ -108,9 +113,19 @@ export const Demo_cursorType = {
   render: renderDemo(demos.cursorType),
 };
 
+export const Demo_disabledOpacity = {
+  name: '⭐ Demo: disabledOpacity',
+  render: renderDemo(demos.disabledOpacity),
+};
+
 export const Demo_autoContrast = {
   name: '⭐ Demo: autoContrast',
   render: renderDemo(demos.autoContrast),
+};
+
+export const Demo_autoContrastDisabled = {
+  name: '⭐ Demo: autoContrastDisabled',
+  render: renderDemo(demos.autoContrastDisabled),
 };
 
 export const Demo_luminanceThreshold = {

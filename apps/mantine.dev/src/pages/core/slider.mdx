@@ -8,6 +8,19 @@ export default Layout(MDX_DATA.Slider);
 
 <Demo data={SliderDemos.configurator} />
 
+## Variants
+
+`Slider` and `RangeSlider` support three thumb styles set with the `variant` prop:
+
+- `default` – white thumb with a border in the slider color
+- `filled` – thumb filled with the slider color with a white border
+- `white` – white thumb with a shadow, the slider color is used only for the track
+
+In all variants the thumb size is based on the `size` prop (14px for `xs`, 18px for `md`,
+26px for `xl`), use `thumbSize` prop to override it:
+
+<Demo data={SliderDemos.variants} />
+
 ## Controlled
 
 ```tsx
@@ -17,33 +30,6 @@ import { Slider } from '@mantine/core';
 function Demo() {
   const [value, setValue] = useState(40);
   return <Slider value={value} onChange={setValue} />;
-}
-```
-
-## Uncontrolled
-
-`Slider` can be used in uncontrolled forms the same way as a native input element.
-Set the `name` attribute to include the slider value in the `FormData` object on form submission.
-To set the initial value in uncontrolled mode, use the `defaultValue` prop.
-
-Example usage of uncontrolled `Slider` with `FormData`:
-
-```tsx
-import { Slider } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Slider value:', formData.get('volume'));
-      }}
-    >
-      <Slider name="volume" defaultValue={40} min={0} max={100} />
-      <button type="submit">Submit</button>
-    </form>
-  );
 }
 ```
 
@@ -80,8 +66,8 @@ The focused thumb moves by `step` when the arrow keys are pressed. Set the `larg
 - **`Shift` + Arrow** and **`PageUp`/`PageDown`** – move by `largeStep`
 - **Arrow keys without modifiers** – move by `step`
 
-`largeStep` is ignored when [`restrictToMarks`](#restrict-selection-to-marks) is set, keyboard
-navigation stays mark-to-mark. The same `largeStep` logic applies to both `Slider` and `RangeSlider`
+When you [restrict selection to marks](#restrict-selection-to-marks), keyboard navigation stays mark-to-mark and ignores `largeStep`.
+The same `largeStep` logic applies to both `Slider` and `RangeSlider`
 (in `RangeSlider` it moves the currently focused thumb):
 
 <Demo data={SliderDemos.largeStep} />
@@ -186,28 +172,46 @@ If the `Slider` component does not meet your requirements, you can build a custo
 
 <Demo data={SliderDemos.customSlider} />
 
-## Accessibility
+## Uncontrolled
 
-`Slider` component is accessible by default:
+`Slider` can be used in uncontrolled forms the same way as a native input element.
+Set the `name` attribute to include the slider value in the `FormData` object on form submission.
+To set the initial value in uncontrolled mode, use the `defaultValue` prop.
 
-- Thumbs are focusable
-- When the user uses the mouse to interact with the slider, focus is moved to the slider track; when the user presses arrows, focus is moved to the thumb
-- The value can be changed with arrows with step increment/decrement
-
-To label the component for screen readers, add labels to thumbs:
+Example usage of uncontrolled `Slider` with `FormData`:
 
 ```tsx
 import { Slider } from '@mantine/core';
 
 function Demo() {
-  return <Slider thumbLabel="Thumb aria-label" />;
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Slider value:', formData.get('volume'));
+      }}
+    >
+      <Slider name="volume" defaultValue={40} min={0} max={100} />
+      <button type="submit">Submit</button>
+    </form>
+  );
 }
 ```
 
-When `scale` is used or the displayed value is formatted (for example as a currency or
-percentage), set `thumbValueText` to provide a human-readable value for screen readers.
-It is rendered as `aria-valuetext` on the thumb. When a function is provided, it receives
-the scaled value:
+## Accessibility
+
+Set `thumbLabel` to describe what the slider changes:
+
+```tsx
+import { Slider } from '@mantine/core';
+
+function Demo() {
+  return <Slider thumbLabel="Volume" />;
+}
+```
+
+Use `thumbValueText` to include units when screen readers announce the scaled value:
 
 ```tsx
 import { Slider } from '@mantine/core';
@@ -215,6 +219,7 @@ import { Slider } from '@mantine/core';
 function Demo() {
   return (
     <Slider
+      thumbLabel="Budget"
       scale={(v) => v * 10}
       thumbValueText={(value) => `$${value}`}
     />
@@ -233,6 +238,10 @@ function Demo() {
     {
       key: 'ArrowLeft/ArrowDown',
       description: 'Decreases the slider value by one step',
+    },
+    {
+      key: 'Shift + Arrow, PageUp/PageDown',
+      description: 'Increases or decreases the slider value by largeStep',
     },
     { key: 'Home', description: 'Sets the slider value to min value' },
     { key: 'End', description: 'Sets the slider value to max value' },

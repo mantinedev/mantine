@@ -1,0 +1,10 @@
+html {
+  /* Keeps focused fields and section headings clear of the header and the save bar */
+  scroll-padding-top: 84px;
+  scroll-padding-bottom: 96px;
+
+  /* Below md the section select sticks under the header as well */
+  @media (max-width: $mantine-breakpoint-md) {
+    scroll-padding-top: 140px;
+  }
+}

@@ -3,6 +3,7 @@ import 'dayjs/locale/ru';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { useState } from 'react';
 import { Button, Group, TextInput } from '@mantine/core';
+import { useForm } from '@mantine/form';
 import { DateStringValue } from '../../types';
 import { DatePickerInput } from '../DatePickerInput';
 import { DatesProvider } from '../DatesProvider';
@@ -11,6 +12,19 @@ import { DateInput } from './DateInput';
 dayjs.extend(customParseFormat);
 
 export default { title: 'DateInput' };
+
+export function FormDraftWrites() {
+  const form = useForm({ initialValues: { date: null as string | null } });
+  return (
+    <div style={{ padding: 40, maxWidth: 400 }}>
+      <Group mb="md" onMouseDown={(event) => event.preventDefault()}>
+        <Button onClick={() => form.setFieldValue('date', '2024-03-10')}>Set date</Button>
+        <Button onClick={() => form.reset()}>Reset</Button>
+      </Group>
+      <DateInput label="Date" fixOnBlur={false} {...form.getInputProps('date')} />
+    </div>
+  );
+}
 
 export function Usage() {
   return (

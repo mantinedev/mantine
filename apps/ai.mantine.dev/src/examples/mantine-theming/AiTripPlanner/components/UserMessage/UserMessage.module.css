@@ -1,0 +1,64 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin-inline-start: 15%;
+}
+
+.bubble {
+  max-width: 100%;
+  padding: 10px var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  border-end-end-radius: var(--mantine-radius-xs);
+  background-color: light-dark(
+    var(--mantine-color-surface-sunken),
+    var(--mantine-color-surface-panel-2)
+  );
+  color: var(--mantine-color-bright);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-xs);
+}
+
+.image {
+  width: 240px;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.file {
+  max-width: 280px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  box-shadow: var(--mantine-shadow-sm);
+  background-color: var(--mantine-color-surface-panel);
+}
+
+.fileTexts {
+  min-width: 0;
+}
+
+/* The time shows on hover and keyboard focus; touch screens always show it. */
+.time {
+  opacity: 0;
+  transition: opacity 150ms ease;
+  white-space: nowrap;
+
+  .root:hover &,
+  .root:focus-within & {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}

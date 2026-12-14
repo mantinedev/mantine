@@ -1,8 +1,18 @@
 import { MonthPickerInput } from '@mantine/dates';
 import { getSharedPickerInputDemos } from '../_shared';
 
-export const { usage, multiple, range, configurator, modal, icon, clearable, valueFormatter } =
-  getSharedPickerInputDemos(MonthPickerInput);
+export const {
+  usage,
+  multiple,
+  pills,
+  range,
+  configurator,
+  dropdownType,
+  applyOnSubmit,
+  icon,
+  clearable,
+  valueFormatter,
+} = getSharedPickerInputDemos(MonthPickerInput);
 
 export { clearSectionMode } from './MonthPickerInput.demo.clearSectionMode';
 export { valueFormat } from './MonthPickerInput.demo.valueFormat';
@@ -15,3 +25,4 @@ export { maxLevel } from './MonthPickerInput.demo.maxLevel';
 export { presets } from './MonthPickerInput.demo.presets';
 export { presetsRange } from './MonthPickerInput.demo.presetsRange';
 export { nativeLevelSelect } from './MonthPickerInput.demo.nativeLevelSelect';
+export { controller } from './MonthPickerInput.demo.controller';

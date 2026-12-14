@@ -1,0 +1,35 @@
+.root {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.heart {
+  color: var(--mantine-color-red-filled);
+  transition: color 200ms ease;
+
+  &[data-lost] {
+    color: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heart[data-lost] {
+    animation: lose 400ms ease-out;
+  }
+}
+
+@keyframes lose {
+  0% {
+    transform: scale(1.3);
+    color: var(--mantine-color-red-filled);
+  }
+
+  40% {
+    transform: scale(0.8) rotate(-12deg);
+  }
+
+  100% {
+    transform: none;
+  }
+}

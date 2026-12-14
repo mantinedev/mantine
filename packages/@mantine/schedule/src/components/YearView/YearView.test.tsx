@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { DateStringValue, ScheduleEventData } from '../../types';
@@ -69,47 +70,6 @@ describe('@mantine/schedule/YearView', () => {
     expect(days[1]).toHaveAttribute('data-weekend'); // Dec 31, 2024 (Tuesday)
     expect(days[2]).not.toHaveAttribute('data-weekend'); // Jan 1, 2025 (Wednesday)
     expect(days[days.length - 1]).not.toHaveAttribute('data-weekend'); // Feb 9, 2025 (Sunday)
-  });
-
-  it('renders multi-day events that started in the previous year', () => {
-    const events: ScheduleEventData[] = [
-      {
-        id: 1,
-        title: 'New Year Trip',
-        start: '2026-12-28 09:00:00',
-        end: '2027-01-03 18:00:00',
-        color: 'blue',
-        payload: {},
-      },
-    ];
-
-    render(<YearView date="2027-01-15 00:00:00" events={events} />);
-
-    const getVisibleDayButton = (name: string) => {
-      const buttons = screen.getAllByRole('button', { name });
-      return buttons.find((button) => !button.hasAttribute('data-outside')) || buttons[0];
-    };
-
-    expect(
-      getVisibleDayButton('January 1, 2027').querySelectorAll(
-        '.mantine-YearView-yearViewDayIndicator'
-      )
-    ).toHaveLength(1);
-    expect(
-      getVisibleDayButton('January 2, 2027').querySelectorAll(
-        '.mantine-YearView-yearViewDayIndicator'
-      )
-    ).toHaveLength(1);
-    expect(
-      getVisibleDayButton('January 3, 2027').querySelectorAll(
-        '.mantine-YearView-yearViewDayIndicator'
-      )
-    ).toHaveLength(1);
-    expect(
-      getVisibleDayButton('January 4, 2027').querySelectorAll(
-        '.mantine-YearView-yearViewDayIndicator'
-      )
-    ).toHaveLength(0);
   });
 
   describe('withWeekendDays', () => {
@@ -318,24 +278,6 @@ describe('@mantine/schedule/YearView', () => {
     expect(spy).toHaveBeenCalledWith('2025-01-01', expect.any(Object));
   });
 
-  it('calls onViewChange and onDateChange when month is clicked with both handlers', async () => {
-    const dateSpy = jest.fn();
-    const viewSpy = jest.fn();
-    render(
-      <YearView
-        {...defaultProps}
-        onDateChange={dateSpy}
-        onMonthClick={(date) => {
-          dateSpy(date);
-          viewSpy('month');
-        }}
-      />
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'March' }));
-    expect(dateSpy).toHaveBeenCalledWith('2025-03-01');
-    expect(viewSpy).toHaveBeenCalledWith('month');
-  });
-
   it('supports onWeekNumberClick prop', async () => {
     const spy = jest.fn();
     render(<YearView {...defaultProps} withWeekNumbers onWeekNumberClick={spy} />);
@@ -521,18 +463,25 @@ describe('@mantine/schedule/YearView', () => {
         payload: {},
       },
     ];
-    const { container } = render(<YearView {...defaultProps} events={events} />);
-    const indicators = container.querySelectorAll('.mantine-YearView-yearViewDayIndicator');
-    expect(indicators.length).toBeGreaterThan(0);
+    render(<YearView {...defaultProps} events={events} />);
+    const getIndicators = (name: string) =>
+      screen
+        .getAllByRole('button', { name })
+        .find((btn) => !btn.hasAttribute('data-outside'))!
+        .querySelectorAll('.mantine-YearView-yearViewDayIndicator');
+
+    expect(getIndicators('November 5, 2025')).toHaveLength(2);
+    expect(getIndicators('November 10, 2025')).toHaveLength(1);
+    expect(getIndicators('November 6, 2025')).toHaveLength(0);
   });
 
-  it('renders indicator for each day a multiday event spans', () => {
+  it('renders indicator for each day a multiday event spans, end at midnight is exclusive', () => {
     const events = [
       {
         id: '1',
         title: 'Conference',
         start: '2025-11-05',
-        end: '2025-11-08',
+        end: '2025-11-07',
         color: 'blue',
         payload: {},
       },
@@ -548,9 +497,7 @@ describe('@mantine/schedule/YearView', () => {
 
     const nov7Button = screen.getAllByRole('button', { name: 'November 7, 2025' })[0];
     const nov7Indicators = nov7Button.querySelectorAll('.mantine-YearView-yearViewDayIndicator');
-    expect(nov7Indicators).toHaveLength(1);
-    const nov8Button = screen.getAllByRole('button', { name: 'November 8, 2025' })[0];
-    expect(nov8Button.querySelectorAll('.mantine-YearView-yearViewDayIndicator')).toHaveLength(0);
+    expect(nov7Indicators).toHaveLength(0);
   });
 
   it('shows maximum 3 indicators per day when multiple events exist', () => {
@@ -745,54 +692,6 @@ describe('@mantine/schedule/YearView', () => {
       expect(outsideOct27).toHaveAttribute('tabIndex', '-1');
     });
 
-    it('supports ArrowRight key to move focus to next day', async () => {
-      render(<YearView {...defaultProps} />);
-      const nov1 = getInsideDayButton('November 1, 2025');
-
-      nov1.focus();
-      expect(document.activeElement).toBe(nov1);
-
-      await userEvent.keyboard('{ArrowRight}');
-      const nov2 = getInsideDayButton('November 2, 2025');
-      expect(document.activeElement).toBe(nov2);
-    });
-
-    it('supports ArrowLeft key to move focus to previous day', async () => {
-      render(<YearView {...defaultProps} />);
-      const nov2 = getInsideDayButton('November 2, 2025');
-
-      nov2.focus();
-      expect(document.activeElement).toBe(nov2);
-
-      await userEvent.keyboard('{ArrowLeft}');
-      const nov1 = getInsideDayButton('November 1, 2025');
-      expect(document.activeElement).toBe(nov1);
-    });
-
-    it('supports ArrowDown key to move focus to same day in next week', async () => {
-      render(<YearView {...defaultProps} />);
-      const nov3 = getInsideDayButton('November 3, 2025');
-
-      nov3.focus();
-      expect(document.activeElement).toBe(nov3);
-
-      await userEvent.keyboard('{ArrowDown}');
-      const nov10 = getInsideDayButton('November 10, 2025');
-      expect(document.activeElement).toBe(nov10);
-    });
-
-    it('supports ArrowUp key to move focus to same day in previous week', async () => {
-      render(<YearView {...defaultProps} />);
-      const nov10 = getInsideDayButton('November 10, 2025');
-
-      nov10.focus();
-      expect(document.activeElement).toBe(nov10);
-
-      await userEvent.keyboard('{ArrowUp}');
-      const nov3 = getInsideDayButton('November 3, 2025');
-      expect(document.activeElement).toBe(nov3);
-    });
-
     it('ArrowRight at end of week moves to first day of next week', async () => {
       render(<YearView {...defaultProps} />);
       const nov9 = getInsideDayButton('November 9, 2025');
@@ -873,5 +772,134 @@ describe('@mantine/schedule/YearView', () => {
       await userEvent.keyboard('{ArrowUp}');
       expect(getInsideDayButton('November 15, 2025')).toHaveFocus();
     });
+  });
+
+  it('uses labels.weekNumber for week number buttons', () => {
+    render(
+      <YearView
+        {...defaultProps}
+        withWeekNumbers
+        labels={{ weekNumber: (weekNumber) => `Semaine ${weekNumber}` }}
+      />
+    );
+
+    const week3 = screen.getAllByRole('button', { name: 'Semaine 3' })[0];
+    expect(week3).toHaveAttribute('title', 'Semaine 3');
+    expect(screen.queryByRole('button', { name: /^Week / })).not.toBeInTheDocument();
+  });
+
+  it('renders a hidden placeholder instead of a week number for weeks without visible days', () => {
+    const { container } = render(
+      <YearView date="2021-01-01" withWeekNumbers withOutsideDays={false} />
+    );
+
+    const february = container.querySelectorAll('.mantine-YearView-yearViewMonth')[1];
+    const weekNumbers = february.querySelectorAll('.mantine-YearView-yearViewWeekNumber');
+    expect(weekNumbers).toHaveLength(6);
+    expect(Array.from(weekNumbers).filter((node) => node.hasAttribute('data-hidden'))).toHaveLength(
+      2
+    );
+    expect(weekNumbers[5]).toHaveAttribute('aria-hidden');
+    expect(weekNumbers[5].tagName).toBe('DIV');
+  });
+
+  describe('keyboard navigation without outside days', () => {
+    it('ArrowLeft and ArrowRight cross month boundaries', async () => {
+      render(<YearView date="2025-01-01" withOutsideDays={false} />);
+
+      screen.getByRole('button', { name: 'February 1, 2025' }).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'January 31, 2025' })).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowRight}');
+      expect(screen.getByRole('button', { name: 'February 1, 2025' })).toHaveFocus();
+    });
+
+    it('ArrowUp and ArrowDown cross month boundaries', async () => {
+      render(<YearView date="2025-01-01" withOutsideDays={false} />);
+
+      screen.getByRole('button', { name: 'February 1, 2025' }).focus();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(screen.getByRole('button', { name: 'January 31, 2025' })).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'February 7, 2025' })).toHaveFocus();
+    });
+
+    it('stays on the first and last day of the year', async () => {
+      render(<YearView date="2025-01-01" withOutsideDays={false} />);
+
+      screen.getByRole('button', { name: 'January 1, 2025' }).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'January 1, 2025' })).toHaveFocus();
+
+      screen.getByRole('button', { name: 'December 31, 2025' }).focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(screen.getByRole('button', { name: 'December 31, 2025' })).toHaveFocus();
+    });
+
+    it('crosses months when weekend days are hidden', async () => {
+      render(<YearView date="2025-01-01" withOutsideDays={false} withWeekendDays={false} />);
+
+      screen.getByRole('button', { name: 'March 3, 2025' }).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'February 28, 2025' })).toHaveFocus();
+    });
+  });
+});
+
+describe('@mantine/schedule/YearView events on outside days of other years', () => {
+  const getOutsideIndicators = (container: HTMLElement, name: string) =>
+    Array.from(container.querySelectorAll<HTMLButtonElement>(`[aria-label="${name}"]`))
+      .find((button) => button.hasAttribute('data-outside'))!
+      .querySelectorAll('.mantine-YearView-yearViewDayIndicator');
+
+  const events = [
+    {
+      id: 'prev',
+      title: 'Previous year',
+      start: '2025-12-29 10:00:00',
+      end: '2025-12-29 11:00:00',
+      color: 'blue',
+    },
+    {
+      id: 'weekly',
+      title: 'Weekly',
+      start: '2025-12-02 10:00:00',
+      end: '2025-12-02 11:00:00',
+      color: 'red',
+      recurrence: { rrule: 'FREQ=WEEKLY;COUNT=70' },
+    },
+  ];
+
+  it('renders indicators on outside days of the previous and next year', () => {
+    const { container } = render(
+      <YearView date="2026-06-01" firstDayOfWeek={1} withOutsideDays events={events} />
+    );
+    expect(getOutsideIndicators(container, 'December 29, 2025')).toHaveLength(1);
+    expect(getOutsideIndicators(container, 'December 30, 2025')).toHaveLength(1);
+    expect(getOutsideIndicators(container, 'January 5, 2027')).toHaveLength(1);
+    expect(getOutsideIndicators(container, 'January 6, 2027')).toHaveLength(0);
+  });
+});
+
+describe('@mantine/schedule/YearView RTL arrow keys', () => {
+  it('mirrors ArrowLeft and ArrowRight', async () => {
+    render(
+      <DirectionProvider initialDirection="rtl">
+        <YearView {...defaultProps} />
+      </DirectionProvider>
+    );
+
+    const getVisibleDayButton = (name: string) => {
+      const buttons = screen.getAllByRole('button', { name });
+      return buttons.find((button) => !button.hasAttribute('data-outside')) || buttons[0];
+    };
+
+    getVisibleDayButton('November 12, 2025').focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(getVisibleDayButton('November 13, 2025')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(getVisibleDayButton('November 11, 2025')).toHaveFocus();
   });
 });

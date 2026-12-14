@@ -3,8 +3,8 @@ import { Combobox, Input, InputBase, useCombobox } from '@mantine/core';
 import classes from './SelectGroupsStyles.module.css';
 
 export function SelectGroupsStyles() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -12,20 +12,22 @@ export function SelectGroupsStyles() {
   return (
     <Combobox
       classNames={classes}
-      store={combobox}
+      store={store}
       withinPortal={false}
       onOptionSubmit={(val) => {
         setValue(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
       <Combobox.Target targetType="button">
         <InputBase
           component="button"
           type="button"
+          aria-label="Pick value"
           pointer
           rightSection={<Combobox.Chevron />}
-          onClick={() => combobox.toggleDropdown()}
+          onClick={() => store.toggleDropdown()}
+          onBlur={() => store.closeDropdown()}
           rightSectionPointerEvents="none"
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}

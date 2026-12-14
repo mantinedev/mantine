@@ -24,6 +24,8 @@ export const InputStylesApi: StylesApiData<InputFactory> = {
       '--input-radius': '`border-radius` of the input element',
       '--input-left-section-pointer-events': 'Controls `pointer-events` of the left section',
       '--input-right-section-pointer-events': 'Controls `pointer-events` of the right section',
+      '--input-bottom-section-pointer-events':
+        'Controls `pointer-events` of the bottom section, `none` by default',
     },
   },
 
@@ -54,6 +56,7 @@ export const InputStylesApi: StylesApiData<InputFactory> = {
 export const InputWrapperStylesApi: StylesApiData<InputWrapperFactory> = {
   selectors: {
     root: 'Root element',
+    childrenWrapper: 'Container of `children`, rendered only when `withBlockChildren` prop is set',
     label: 'Label element',
     required: 'Required asterisk element, rendered inside label',
     description: 'Description element',

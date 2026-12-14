@@ -1,4 +1,5 @@
 export { usage } from './Cascader.demo.usage';
+export { virtualized } from './Cascader.demo.virtualized';
 export { configurator } from './Cascader.demo.configurator';
 export { changeOnSelect } from './Cascader.demo.changeOnSelect';
 export { closeOnSelect } from './Cascader.demo.closeOnSelect';
@@ -18,7 +19,6 @@ export { renderOption } from './Cascader.demo.renderOption';
 export { columnWidth } from './Cascader.demo.columnWidth';
 export { disabledOptions } from './Cascader.demo.disabledOptions';
 export { scrollArea } from './Cascader.demo.scrollArea';
-export { withinPopover } from './Cascader.demo.withinPopover';
 export { dropdownPosition } from './Cascader.demo.dropdownPosition';
 export { dropdownWidth } from './Cascader.demo.dropdownWidth';
 export { dropdownOffset } from './Cascader.demo.dropdownOffset';

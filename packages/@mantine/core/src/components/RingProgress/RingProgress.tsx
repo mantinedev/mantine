@@ -52,17 +52,23 @@ export interface RingProgressProps
    */
   sections: RingProgressSection[];
 
-  /** Color of the unfilled portion of the ring (background). Defaults to gray-2 in light mode, dark-4 in dark mode */
+  /** Color of the unfilled portion of the ring (background) @default var(--mantine-color-track) */
   rootColor?: MantineColor;
 
   /** Transition duration in milliseconds for section value and color changes @default 0 */
   transitionDuration?: number;
 
-  /** Gap between sections in degrees. Reduces the visual size of each section @default 0 */
+  /** Gap between sections in degrees. Reduces the visual size of each section @default 0, 4 or less when `segments` is set */
   sectionGap?: number;
+
+  /** Divides the ring into the given number of equal segments separated by `sectionGap`. Each section fills the segments it covers, the other segments use `rootColor` @category appearance */
+  segments?: number;
 
   /** Starting angle in degrees. 0 = right, 90 = bottom, 180 = left, 270 = top @default 270 */
   startAngle?: number;
+
+  /** Determines whether `role="progressbar"` and `aria-*` value attributes should be added to section curves @default true */
+  withAria?: boolean;
 }
 
 export type RingProgressFactory = Factory<{
@@ -76,13 +82,14 @@ const defaultProps = {
   size: 120,
   thickness: 12,
   startAngle: 270,
+  withAria: true,
 } satisfies Partial<RingProgressProps>;
 
 const varsResolver = createVarsResolver<RingProgressFactory>(
   (_, { size, thickness, transitionDuration, startAngle }) => ({
     root: {
       '--rp-size': rem(size),
-      '--rp-label-offset': rem(thickness! * 2),
+      '--rp-label-offset': rem(getClampedThickness(thickness!, size!) * 2),
       '--rp-transition-duration': transitionDuration ? `${transitionDuration}ms` : undefined,
     },
     svg: {
@@ -108,7 +115,9 @@ export const RingProgress = factory<RingProgressFactory>((_props) => {
     rootColor,
     transitionDuration,
     sectionGap,
+    segments,
     startAngle,
+    withAria,
     attributes,
     ...others
   } = props;
@@ -129,13 +138,47 @@ export const RingProgress = factory<RingProgressFactory>((_props) => {
 
   const clampedThickness = getClampedThickness(thickness, size);
 
+  const sectionsWithAria = withAria
+    ? sections.map((section) => {
+        const ariaValue = Math.min(Math.max(section.value, 0), 100);
+        return {
+          role: 'progressbar',
+          'aria-valuemin': 0,
+          'aria-valuemax': 100,
+          'aria-valuenow': ariaValue,
+          'aria-valuetext': `${ariaValue}%`,
+          ...section,
+        };
+      })
+    : sections;
+
+  const withSegments = !!segments && segments > 0;
+  const total = Math.min(
+    Math.max(
+      sections.reduce((acc, section) => acc + section.value, 0),
+      0
+    ),
+    100
+  );
+  const rootAria =
+    withAria && withSegments
+      ? {
+          role: 'progressbar',
+          'aria-valuemin': 0,
+          'aria-valuemax': 100,
+          'aria-valuenow': total,
+          'aria-valuetext': `${Math.round(total)}%`,
+        }
+      : undefined;
+
   const curves = getCurves({
     size,
     thickness: clampedThickness,
-    sections,
+    sections: withSegments ? sections : sectionsWithAria,
     renderRoundedLineCaps: roundCaps,
     rootColor,
-    sectionGap,
+    sectionGap: withSegments ? (sectionGap ?? Math.min(4, 90 / segments)) : sectionGap,
+    segments,
   }).map(({ data, sum, root, lineRoundCaps, offset }, index) => (
     <Curve
       {...data}
@@ -152,7 +195,7 @@ export const RingProgress = factory<RingProgressFactory>((_props) => {
   ));
 
   return (
-    <Box {...getStyles('root')} size={size} {...others}>
+    <Box {...getStyles('root')} size={size} {...rootAria} {...others}>
       <svg {...getStyles('svg')} viewBox={`0 0 ${size} ${size}`}>
         {curves}
       </svg>

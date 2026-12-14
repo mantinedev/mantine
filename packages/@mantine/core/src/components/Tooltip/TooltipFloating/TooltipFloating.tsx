@@ -5,6 +5,7 @@ import {
   createVarsResolver,
   factory,
   Factory,
+  getContrastColor,
   getDefaultZIndex,
   getRadius,
   getRefProp,
@@ -47,7 +48,7 @@ const varsResolver = createVarsResolver<TooltipFloatingFactory>((theme, { radius
   tooltip: {
     '--tooltip-radius': radius === undefined ? undefined : getRadius(radius),
     '--tooltip-bg': color ? getThemeColor(color, theme) : undefined,
-    '--tooltip-color': color ? 'var(--mantine-color-white)' : undefined,
+    '--tooltip-color': color ? getContrastColor({ color, theme }) : undefined,
   },
 }));
 

@@ -1,0 +1,22 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+
+.tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-dimmed);
+}
+
+.grid {
+  min-width: 0;
+}

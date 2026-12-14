@@ -7,12 +7,12 @@ import { FunnelChart } from '@mantine/charts';
 import { data } from './data';
 
 function Demo() {
-  return <FunnelChart{{props}} data={data} />;
+  return <FunnelChart{{props}} data={data} withLabels labelsPosition="inside" />;
 }
 `;
 
 function Wrapper(props: any) {
-  return <FunnelChart {...props} data={data} />;
+  return <FunnelChart {...props} data={data} withLabels labelsPosition="inside" />;
 }
 
 export const strokeWidth: MantineDemo = {

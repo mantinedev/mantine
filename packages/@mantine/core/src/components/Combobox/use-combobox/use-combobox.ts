@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { useUncontrolled } from '@mantine/hooks';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallbackRef, useLatestRef, useUncontrolled } from '@mantine/hooks';
 import { findElementBySelector, findElementsBySelector, getRootElement } from '../../../core/utils';
-import { getFirstIndex, getNextIndex, getPreviousIndex } from './get-index/get-index';
+import { getFirstIndex, getLastIndex, getNextIndex, getPreviousIndex } from './get-index/get-index';
+import { getNavigationItems, virtualOptions } from './virtual-options';
 
 export type ComboboxDropdownEventSource = 'keyboard' | 'mouse' | 'unknown';
 
 export interface ComboboxStore {
   /** Current dropdown opened state */
   dropdownOpened: boolean;
+
+  /** Returns current dropdown opened state */
+  isDropdownOpened: () => boolean;
 
   /** Opens dropdown */
   openDropdown: (eventSource?: ComboboxDropdownEventSource) => void;
@@ -17,9 +21,6 @@ export interface ComboboxStore {
 
   /** Toggles dropdown opened state */
   toggleDropdown: (eventSource?: ComboboxDropdownEventSource) => void;
-
-  /** Selected option index ref */
-  selectedOptionIndex: number;
 
   /** Returns currently selected option index or `-1` if none of the options is selected */
   getSelectedOptionIndex: () => number;
@@ -36,6 +37,11 @@ export interface ComboboxStore {
    *  If there are no such options, the function does nothing.
    * */
   selectFirstOption: () => string | null;
+
+  /** Selects last `Combobox.Option` that is not disabled.
+   *  If there are no such options, the function does nothing.
+   * */
+  selectLastOption: () => string | null;
 
   /** Selects next `Combobox.Option` that is not disabled.
    *  If the current option is the last one, the function selects first option, if `loop` is true.
@@ -61,11 +67,17 @@ export interface ComboboxStore {
    */
   updateSelectedOptionIndex: (
     target?: 'active' | 'selected' | number,
-    options?: { scrollIntoView?: boolean }
+    options?: { scrollIntoView?: boolean; skipIfPending?: boolean }
   ) => void;
 
-  /** List id, used for `aria-*` attributes */
-  listId: string | null;
+  /** Returns id of the currently selected (highlighted) option element or `null`, used for `aria-activedescendant` */
+  getSelectedOptionId: () => string | null;
+
+  /** Subscribes to selected option id changes, returns unsubscribe function */
+  subscribeToSelectedOptionId: (listener: () => void) => () => void;
+
+  /** Returns list id, used for `aria-*` attributes */
+  getListId: () => string | null;
 
   /** Sets list id */
   setListId: (id: string) => void;
@@ -99,10 +111,10 @@ export interface UseComboboxOptions {
   /** Called when dropdown opens with event source: keyboard, mouse or unknown. Useful for analytics or side effects on dropdown opening */
   onDropdownOpen?: (eventSource: ComboboxDropdownEventSource) => void;
 
-  /** Determines whether arrow key presses should loop through items (first to last and last to first). Defaults to `true` */
+  /** Determines whether arrow key presses should loop through items (first to last and last to first) @default true */
   loop?: boolean;
 
-  /** `behavior` passed down to `element.scrollIntoView`. Controls the scrolling animation when options are scrolled into view. Defaults to `'instant'` */
+  /** `behavior` passed down to `element.scrollIntoView`. Controls the scrolling animation when options are scrolled into view @default 'instant' */
   scrollBehavior?: ScrollBehavior;
 }
 
@@ -127,76 +139,129 @@ export function useCombobox({
   const selectionVersion = useRef(0);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
+  const dropdownOpenedRef = useLatestRef(dropdownOpened);
+  const settings = useLatestRef({ loop, scrollBehavior });
+  const handleDropdownOpen = useCallbackRef(onDropdownOpen);
+  const handleDropdownClose = useCallbackRef(onDropdownClose);
+
+  const isDropdownOpened = useCallback(() => dropdownOpenedRef.current, []);
+  const getListId = useCallback(() => listId.current, []);
   const focusSearchTimeout = useRef<number>(-1);
   const focusTargetTimeout = useRef<number>(-1);
   const selectedIndexUpdateTimeout = useRef<number>(-1);
+  const selectedOptionId = useRef<string | null>(null);
+  const selectedOptionIdListeners = useRef(new Set<() => void>());
 
-  const openDropdown: ComboboxStore['openDropdown'] = useCallback(
-    (eventSource = 'unknown') => {
-      if (!dropdownOpened) {
-        setDropdownOpened(true);
-        onDropdownOpen?.(eventSource);
-      }
-    },
-    [setDropdownOpened, onDropdownOpen, dropdownOpened]
-  );
+  const setSelectedOptionId = useCallback((id: string | null) => {
+    if (selectedOptionId.current !== id) {
+      selectedOptionId.current = id;
+      selectedOptionIdListeners.current.forEach((listener) => listener());
+    }
+  }, []);
 
-  const closeDropdown: ComboboxStore['closeDropdown'] = useCallback(
-    (eventSource = 'unknown') => {
-      if (dropdownOpened) {
-        setDropdownOpened(false);
-        onDropdownClose?.(eventSource);
-      }
-    },
-    [setDropdownOpened, onDropdownClose, dropdownOpened]
-  );
+  const getSelectedOptionId = useCallback(() => selectedOptionId.current, []);
 
-  const toggleDropdown: ComboboxStore['toggleDropdown'] = useCallback(
-    (eventSource = 'unknown') => {
-      if (dropdownOpened) {
-        closeDropdown(eventSource);
-      } else {
-        openDropdown(eventSource);
-      }
-    },
-    [closeDropdown, openDropdown, dropdownOpened]
-  );
+  const subscribeToSelectedOptionId = useCallback((listener: () => void) => {
+    selectedOptionIdListeners.current.add(listener);
+    return () => {
+      selectedOptionIdListeners.current.delete(listener);
+    };
+  }, []);
+
+  const writeDropdownOpened = useCallbackRef((next: boolean) => {
+    if (opened === undefined) {
+      dropdownOpenedRef.current = next;
+    }
+
+    setDropdownOpened(next);
+  });
+
+  const openDropdown: ComboboxStore['openDropdown'] = useCallback((eventSource = 'unknown') => {
+    if (!dropdownOpenedRef.current) {
+      writeDropdownOpened(true);
+      handleDropdownOpen(eventSource);
+    }
+  }, []);
+
+  const closeDropdown: ComboboxStore['closeDropdown'] = useCallback((eventSource = 'unknown') => {
+    if (dropdownOpenedRef.current) {
+      writeDropdownOpened(false);
+      handleDropdownClose(eventSource);
+    }
+  }, []);
+
+  const toggleDropdown: ComboboxStore['toggleDropdown'] = useCallback((eventSource = 'unknown') => {
+    if (dropdownOpenedRef.current) {
+      closeDropdown(eventSource);
+    } else {
+      openDropdown(eventSource);
+    }
+  }, []);
 
   const clearSelectedItem = useCallback(() => {
+    if (virtualOptions.has(targetRef)) {
+      setSelectedOptionId(null);
+      return;
+    }
     const root = getRootElement(targetRef.current);
     const selected = findElementBySelector(`#${listId.current} [data-combobox-selected]`, root);
     selected?.removeAttribute('data-combobox-selected');
+    setSelectedOptionId(null);
   }, []);
 
   const selectOption = useCallback(
     (index: number) => {
+      const virtual = virtualOptions.get(targetRef);
+      if (virtual) {
+        const count = virtual.items.length;
+        const next = index >= count ? 0 : index < 0 ? count - 1 : index;
+        const item = virtual.items[next];
+        if (!item || item.disabled) {
+          return null;
+        }
+        selectedOptionIndex.current = next;
+        const id = virtual.getId(next);
+        setSelectedOptionId(id);
+        return id;
+      }
       const root = getRootElement(targetRef.current);
       const list = findElementBySelector(`#${listId.current!}`, root);
       const items = list
         ? findElementsBySelector<HTMLDivElement>('[data-combobox-option]', list)
         : null;
 
-      if (!items) {
+      if (!items || items.length === 0) {
+        selectedOptionIndex.current = -1;
+        clearSelectedItem();
         return null;
       }
 
-      const nextIndex = index >= items!.length ? 0 : index < 0 ? items!.length - 1 : index;
+      const nextIndex = index >= items.length ? 0 : index < 0 ? items.length - 1 : index;
       selectedOptionIndex.current = nextIndex;
 
       if (items?.[nextIndex] && !items[nextIndex].hasAttribute('data-combobox-disabled')) {
         clearSelectedItem();
         selectionVersion.current += 1;
         items[nextIndex].setAttribute('data-combobox-selected', 'true');
-        items[nextIndex].scrollIntoView({ block: 'nearest', behavior: scrollBehavior });
+        items[nextIndex].scrollIntoView({
+          block: 'nearest',
+          behavior: settings.current.scrollBehavior,
+        });
+        setSelectedOptionId(items[nextIndex].id || null);
         return items[nextIndex].id;
       }
 
       return null;
     },
-    [scrollBehavior, clearSelectedItem]
+    [clearSelectedItem]
   );
 
   const selectActiveOption = useCallback(() => {
+    const virtual = virtualOptions.get(targetRef);
+    if (virtual) {
+      const active = virtual.items.findIndex((item) => item.active && !item.disabled);
+      return selectOption(active < 0 ? virtual.items.findIndex((item) => !item.disabled) : active);
+    }
     const root = getRootElement(targetRef.current);
     const activeOption = findElementBySelector<HTMLDivElement>(
       `#${listId.current} [data-combobox-active]`,
@@ -215,35 +280,45 @@ export function useCombobox({
     return selectOption(0);
   }, [selectOption]);
 
-  const selectNextOption = useCallback(() => {
-    const root = getRootElement(targetRef.current);
-    const items = findElementsBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-option]`,
-      root
-    );
-    return selectOption(getNextIndex(selectedOptionIndex.current, items, loop));
-  }, [selectOption, loop]);
+  const getNavigationOptions = () => ({
+    ...getNavigationItems(targetRef, listId.current),
+    currentIndex: selectedOptionIndex.current,
+    loop: settings.current.loop,
+  });
 
-  const selectPreviousOption = useCallback(() => {
-    const root = getRootElement(targetRef.current);
-    const items = findElementsBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-option]`,
-      root
-    );
-    return selectOption(getPreviousIndex(selectedOptionIndex.current, items, loop));
-  }, [selectOption, loop]);
-
-  const selectFirstOption = useCallback(() => {
-    const root = getRootElement(targetRef.current);
-    const items = findElementsBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-option]`,
-      root
-    );
-    return selectOption(getFirstIndex(items));
-  }, [selectOption]);
+  const selectNextOption = useCallback(
+    () => selectOption(getNextIndex(getNavigationOptions())),
+    []
+  );
+  const selectPreviousOption = useCallback(
+    () => selectOption(getPreviousIndex(getNavigationOptions())),
+    []
+  );
+  const selectFirstOption = useCallback(
+    () => selectOption(getFirstIndex(getNavigationOptions())),
+    []
+  );
+  const selectLastOption = useCallback(
+    () => selectOption(getLastIndex(getNavigationOptions())),
+    []
+  );
 
   const updateSelectedOptionIndex: ComboboxStore['updateSelectedOptionIndex'] = useCallback(
     (target = 'selected', options) => {
+      const virtual = virtualOptions.get(targetRef);
+      if (virtual) {
+        const index =
+          typeof target === 'number'
+            ? target
+            : target === 'active'
+              ? virtual.items.findIndex((item) => item.active && !item.disabled)
+              : virtual.getIndex(selectedOptionId.current);
+        selectedOptionIndex.current = index >= 0 && index < virtual.items.length ? index : -1;
+        if (options?.scrollIntoView && selectedOptionIndex.current >= 0) {
+          selectOption(selectedOptionIndex.current);
+        }
+        return;
+      }
       if (typeof target === 'number') {
         selectedOptionIndex.current = target;
         const root = getRootElement(targetRef.current);
@@ -254,13 +329,25 @@ export function useCombobox({
         );
 
         if (options?.scrollIntoView) {
-          items[target]?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior });
+          items[target]?.scrollIntoView({
+            block: 'nearest',
+            behavior: settings.current.scrollBehavior,
+          });
         }
         return;
       }
 
+      if (options?.skipIfPending && selectedIndexUpdateTimeout.current !== -1) {
+        return;
+      }
+
+      window.clearTimeout(selectedIndexUpdateTimeout.current);
       const version = selectionVersion.current;
       selectedIndexUpdateTimeout.current = window.setTimeout(() => {
+        selectedIndexUpdateTimeout.current = -1;
+        if (virtualOptions.has(targetRef)) {
+          return;
+        }
         const root = getRootElement(targetRef.current);
         const items = findElementsBySelector<HTMLDivElement>(
           `#${listId.current} [data-combobox-option]`,
@@ -277,8 +364,20 @@ export function useCombobox({
 
         selectedOptionIndex.current = index;
 
+        if (target === 'selected') {
+          setSelectedOptionId(items[index]?.id || null);
+        } else if (
+          selectedOptionId.current &&
+          !items.some((item) => item.id === selectedOptionId.current)
+        ) {
+          setSelectedOptionId(null);
+        }
+
         if (options?.scrollIntoView) {
-          items[index]?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior });
+          items[index]?.scrollIntoView({
+            block: 'nearest',
+            behavior: settings.current.scrollBehavior,
+          });
         }
       }, 0);
     },
@@ -291,6 +390,14 @@ export function useCombobox({
   }, [clearSelectedItem]);
 
   const clickSelectedOption = useCallback(() => {
+    const virtual = virtualOptions.get(targetRef);
+    if (virtual) {
+      const index = selectedOptionIndex.current;
+      if (virtual.items[index] && !virtual.items[index].disabled) {
+        virtual.submit(index);
+      }
+      return;
+    }
     const root = getRootElement(targetRef.current);
     const items = findElementsBySelector<HTMLDivElement>(
       `#${listId.current} [data-combobox-option]`,
@@ -319,34 +426,42 @@ export function useCombobox({
       window.clearTimeout(focusSearchTimeout.current);
       window.clearTimeout(focusTargetTimeout.current);
       window.clearTimeout(selectedIndexUpdateTimeout.current);
+      selectedIndexUpdateTimeout.current = -1;
     },
     []
   );
 
-  return {
-    dropdownOpened,
-    openDropdown,
-    closeDropdown,
-    toggleDropdown,
+  return useMemo(
+    () => ({
+      dropdownOpened,
+      isDropdownOpened,
+      openDropdown,
+      closeDropdown,
+      toggleDropdown,
 
-    selectedOptionIndex: selectedOptionIndex.current,
-    getSelectedOptionIndex,
-    selectOption,
-    selectFirstOption,
-    selectActiveOption,
-    selectNextOption,
-    selectPreviousOption,
-    resetSelectedOption,
-    updateSelectedOptionIndex,
+      getSelectedOptionIndex,
+      selectOption,
+      selectFirstOption,
+      selectLastOption,
+      selectActiveOption,
+      selectNextOption,
+      selectPreviousOption,
+      resetSelectedOption,
+      updateSelectedOptionIndex,
 
-    listId: listId.current,
-    setListId,
-    clickSelectedOption,
+      getSelectedOptionId,
+      subscribeToSelectedOptionId,
 
-    searchRef,
-    focusSearchInput,
+      getListId,
+      setListId,
+      clickSelectedOption,
 
-    targetRef,
-    focusTarget,
-  };
+      searchRef,
+      focusSearchInput,
+
+      targetRef,
+      focusTarget,
+    }),
+    [dropdownOpened]
+  );
 }

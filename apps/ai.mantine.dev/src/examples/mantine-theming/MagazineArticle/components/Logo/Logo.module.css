@@ -1,0 +1,30 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32em;
+  font-family: var(--margins-font-display);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: var(--mantine-color-bright);
+  white-space: nowrap;
+
+  &[data-size='lg'] {
+    font-size: 28px;
+
+    @media (min-width: $mantine-breakpoint-md) {
+      font-size: 36px;
+    }
+  }
+
+  &[data-size='sm'] {
+    font-size: 22px;
+  }
+}
+
+.bar {
+  width: 0.14em;
+  height: 0.9em;
+  background-color: var(--mantine-primary-color-filled);
+}

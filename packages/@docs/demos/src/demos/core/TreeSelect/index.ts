@@ -1,4 +1,5 @@
 export { usage } from './TreeSelect.demo.usage';
+export { virtualized } from './TreeSelect.demo.virtualized';
 export { multiple } from './TreeSelect.demo.multiple';
 export { checkbox } from './TreeSelect.demo.checkbox';
 export { searchable } from './TreeSelect.demo.searchable';
@@ -9,6 +10,7 @@ export { checkedStrategy } from './TreeSelect.demo.checkedStrategy';
 export { withLines } from './TreeSelect.demo.withLines';
 export { nothingFound } from './TreeSelect.demo.nothingFound';
 export { maxValues } from './TreeSelect.demo.maxValues';
+export { wrapPills } from './TreeSelect.demo.wrapPills';
 export { renderNode } from './TreeSelect.demo.renderNode';
 export { renderNodeExpand } from './TreeSelect.demo.renderNodeExpand';
 export { renderPill } from './TreeSelect.demo.renderPill';

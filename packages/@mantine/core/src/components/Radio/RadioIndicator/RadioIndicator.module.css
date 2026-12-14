@@ -23,24 +23,22 @@
   height: var(--radio-size);
   min-height: var(--radio-size);
   border-radius: var(--radio-radius, 10000px);
-  transition:
-    border-color 100ms ease,
-    background-color 100ms ease;
+
+  &:where(:hover, :focus-within),
+  [role='radio']:where(:hover, :focus-within) &,
+  [role='radiogroup']:where(:hover, :focus-within) & {
+    transition:
+      border-color 100ms ease,
+      background-color 100ms ease;
+  }
   cursor: var(--mantine-cursor-type);
   -webkit-tap-highlight-color: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border-color: var(--mantine-color-gray-4);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-    border-color: var(--mantine-color-dark-4);
-  }
+  background-color: var(--mantine-color-surface-input);
+  border-color: var(--mantine-color-border-input);
 
   &[data-checked] {
     background-color: var(--radio-color);
@@ -55,17 +53,12 @@
 
   &[data-disabled] {
     cursor: not-allowed;
-    background-color: var(--mantine-color-disabled);
-    border-color: var(--mantine-color-disabled-border);
-
-    &[data-checked] > .icon {
-      color: var(--mantine-color-disabled-color);
-    }
+    opacity: var(--mantine-disabled-opacity);
   }
 }
 
 .indicator--light {
-  &[data-checked]:not([data-disabled]) {
+  &[data-checked] {
     background-color: var(--radio-bg);
     border-color: transparent;
 
@@ -78,7 +71,7 @@
 }
 
 .indicator--outline {
-  &[data-checked]:not([data-disabled]) {
+  &[data-checked] {
     background-color: transparent;
     border-color: var(--radio-color);
 
@@ -98,7 +91,12 @@
   pointer-events: none;
   transform: translateY(rem(5px)) scale(0.5);
   opacity: 1;
-  transition:
-    transform 100ms ease,
-    opacity 100ms ease;
+
+  .indicator:where(:hover, :focus-within) &,
+  [role='radio']:where(:hover, :focus-within) &,
+  [role='radiogroup']:where(:hover, :focus-within) & {
+    transition:
+      transform 100ms ease,
+      opacity 100ms ease;
+  }
 }

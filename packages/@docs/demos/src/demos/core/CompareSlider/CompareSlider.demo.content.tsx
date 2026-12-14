@@ -4,7 +4,12 @@ import { MantineDemo } from '@mantinex/demo';
 const code = `
 import { Box, Center, CompareSlider, Stack, Text, Title } from '@mantine/core';
 
-function Panel({ background, color, label, title }) {
+function Panel({ background, color, label, title }: {
+  background: string;
+  color: string;
+  label: string;
+  title: string;
+}) {
   return (
     <Box h="100%" w="100%" bg={background} c={color}>
       <Center h="100%">

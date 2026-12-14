@@ -19,7 +19,7 @@ function Demo() {
         h={180}
         data={data}
         dataKey="month"
-        series={[{ name: 'Smartphones', color: 'violet.6' }]}
+        series={[{ name: 'Smartphones', color: 'violet.7' }]}
         barChartProps={{ syncId: 'tech' }}
       />
 
@@ -32,7 +32,7 @@ function Demo() {
         data={data}
         dataKey="month"
         barChartProps={{ syncId: 'tech' }}
-        series={[{ name: 'Laptops', color: 'teal.6' }]}
+        series={[{ name: 'Laptops', color: 'teal.7' }]}
       />
     </>
   );
@@ -50,7 +50,7 @@ function Demo() {
         h={180}
         data={data}
         dataKey="month"
-        series={[{ name: 'Smartphones', color: 'violet.6' }]}
+        series={[{ name: 'Smartphones', color: 'violet.7' }]}
         barChartProps={{ syncId: 'tech' }}
       />
 
@@ -63,7 +63,7 @@ function Demo() {
         data={data}
         dataKey="month"
         barChartProps={{ syncId: 'tech' }}
-        series={[{ name: 'Laptops', color: 'teal.6' }]}
+        series={[{ name: 'Laptops', color: 'teal.7' }]}
       />
     </>
   );

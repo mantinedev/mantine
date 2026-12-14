@@ -1,0 +1,13 @@
+.target {
+  border-radius: 50%;
+  display: flex;
+}
+
+.identity {
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
+}
+
+.name {
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}

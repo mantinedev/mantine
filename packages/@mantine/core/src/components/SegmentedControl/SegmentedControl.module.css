@@ -32,12 +32,15 @@
     }
   }
 
-  @mixin where-light {
-    background-color: var(--mantine-color-gray-1);
-  }
+  background-color: var(--mantine-color-surface-sunken);
 
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-8);
+  fieldset:disabled &,
+  &:where([data-disabled]) {
+    opacity: var(--mantine-disabled-opacity);
+
+    & > * {
+      --mantine-disabled-opacity: 1;
+    }
   }
 }
 
@@ -50,14 +53,14 @@
     calc(var(--sc-radius, var(--mantine-radius-default)) / 4)
   );
 
+  background-color: var(--sc-color, var(--mantine-color-surface-panel-2));
+
   @mixin where-light {
     box-shadow: var(--sc-shadow, none);
-    background-color: var(--sc-color, var(--mantine-color-white));
   }
 
   @mixin where-dark {
     box-shadow: none;
-    background-color: var(--sc-color, var(--mantine-color-dark-5));
   }
 }
 
@@ -78,14 +81,7 @@
 
   /* outline is controlled by .input */
   outline: var(--segmented-control-outline, none);
-
-  @mixin where-light {
-    color: var(--mantine-color-gray-7);
-  }
-
-  @mixin where-dark {
-    color: var(--mantine-color-dark-1);
-  }
+  color: var(--mantine-color-subtle-color);
 
   &:where([data-read-only]) {
     cursor: default;
@@ -94,7 +90,7 @@
   fieldset:disabled &,
   &:where([data-disabled]) {
     cursor: not-allowed;
-    color: var(--mantine-color-disabled-color);
+    opacity: var(--mantine-disabled-opacity);
   }
 
   &:where([data-active]) {
@@ -116,19 +112,19 @@
       position: absolute;
       border-radius: calc(var(--sc-radius, var(--mantine-radius-default)) - 4px);
 
+      background-color: var(--sc-color, var(--mantine-color-surface-panel-2));
+
       @mixin where-light {
         box-shadow: var(--sc-shadow, none);
-        background-color: var(--sc-color, var(--mantine-color-white));
       }
 
       @mixin where-dark {
         box-shadow: none;
-        background-color: var(--sc-color, var(--mantine-color-dark-5));
       }
     }
   }
 
-  &:where(:not([data-disabled], [data-active], [data-read-only])) {
+  &:where(:not([data-disabled], [data-active], [data-read-only], fieldset:disabled *)) {
     @mixin hover {
       @mixin where-light {
         color: var(--mantine-color-black);
@@ -137,12 +133,6 @@
       @mixin where-dark {
         color: var(--mantine-color-white);
       }
-    }
-  }
-
-  fieldset:disabled & {
-    @mixin hover {
-      color: var(--mantine-color-disabled-color) !important;
     }
   }
 }
@@ -158,7 +148,7 @@
   &[data-focus-ring='auto'] {
     &:focus:focus-visible {
       & + .label {
-        --segmented-control-outline: 2px solid var(--mantine-primary-color-filled);
+        --segmented-control-outline: 2px solid var(--mantine-color-focus-ring);
       }
     }
   }
@@ -166,7 +156,7 @@
   &[data-focus-ring='always'] {
     &:focus {
       & + .label {
-        --segmented-control-outline: 2px solid var(--mantine-primary-color-filled);
+        --segmented-control-outline: 2px solid var(--mantine-color-focus-ring);
       }
     }
   }
@@ -199,13 +189,7 @@
     }
   }
 
-  @mixin where-light {
-    --separator-color: var(--mantine-color-gray-3);
-  }
-
-  @mixin where-dark {
-    --separator-color: var(--mantine-color-dark-4);
-  }
+  --separator-color: var(--mantine-color-border);
 
   &:first-of-type {
     &::before {
@@ -228,4 +212,11 @@
 .innerLabel {
   position: relative;
   z-index: 2;
+
+  &:where(:has(> *)) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    column-gap: 0.3em;
+  }
 }

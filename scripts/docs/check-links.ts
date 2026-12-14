@@ -2,59 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import fg from 'fast-glob';
 import GithubSlugger from 'github-slugger';
-import { getPath } from '../utils/get-path';
-
-interface Site {
-  name: string;
-  origin: string;
-  pagesDir: string;
-  sharedContentDir?: string;
-}
+import { getSiteRoutes, normalizeRoute, Site, SITES } from './site-routes';
 
 interface BrokenLink {
   file: string;
   line: number;
   link: string;
   reason: string;
-}
-
-const SITES: Site[] = [
-  {
-    name: 'mantine.dev',
-    origin: 'https://mantine.dev',
-    pagesDir: getPath('apps/mantine.dev/src/pages'),
-    sharedContentDir: getPath('apps/mantine.dev/src/components/MdxProvider/MdxSharedContent'),
-  },
-  {
-    name: 'help.mantine.dev',
-    origin: 'https://help.mantine.dev',
-    pagesDir: getPath('apps/help.mantine.dev/src/pages'),
-  },
-];
-
-const IGNORED_PAGES = new Set(['_app', '_document', '404']);
-
-function normalizeRoute(route: string) {
-  const trimmed = route.replace(/\/+$/, '');
-  return trimmed === '' ? '/' : trimmed;
-}
-
-function getRoutes(pagesDir: string) {
-  const files = fg.sync(['**/*.{mdx,tsx}'], { cwd: pagesDir });
-  const routes = new Map<string, string>();
-
-  for (const file of files) {
-    const withoutExt = file.replace(/\.(mdx|tsx)$/, '');
-    const base = path.posix.basename(withoutExt);
-    if (IGNORED_PAGES.has(base)) {
-      continue;
-    }
-
-    const route = base === 'index' ? path.posix.dirname(withoutExt) : withoutExt;
-    routes.set(normalizeRoute(route === '.' ? '/' : `/${route}`), path.posix.join(pagesDir, file));
-  }
-
-  return routes;
 }
 
 function stripFencedCode(source: string) {
@@ -143,11 +97,38 @@ interface SiteIndex {
 }
 
 function indexSite(site: Site): SiteIndex {
-  const routes = getRoutes(site.pagesDir);
+  const routes = getSiteRoutes(site.pagesDir);
   const sharedAnchors = getSharedContentAnchors(site.sharedContentDir);
   const anchors = new Map<string, Set<string>>();
   routes.forEach((file, route) => anchors.set(route, getAnchors(file, sharedAnchors)));
   return { site, routes, anchors };
+}
+
+function matchRoute(routes: Map<string, string>, route: string) {
+  if (routes.has(route)) {
+    return route;
+  }
+
+  const segments = route.split('/');
+
+  for (const candidate of routes.keys()) {
+    if (!candidate.includes('[')) {
+      continue;
+    }
+
+    const candidateSegments = candidate.split('/');
+    const matches =
+      candidateSegments.length === segments.length &&
+      candidateSegments.every(
+        (segment, index) => segment.startsWith('[') || segment === segments[index]
+      );
+
+    if (matches) {
+      return candidate;
+    }
+  }
+
+  return null;
 }
 
 const LINK_PATTERN = /(?:\]\(|href=["'])([^\s)"']+)/g;
@@ -189,11 +170,17 @@ function checkLink(
     return null;
   }
 
-  if (!index.routes.has(route)) {
+  const matched = matchRoute(index.routes, route);
+
+  if (!matched) {
     return `page ${index.site.origin}${route} does not exist`;
   }
 
-  if (hash && index.routes.get(route)!.endsWith('.mdx') && !index.anchors.get(route)!.has(hash)) {
+  if (
+    hash &&
+    index.routes.get(matched)!.endsWith('.mdx') &&
+    !index.anchors.get(matched)!.has(hash)
+  ) {
     return `anchor #${hash} not found on ${index.site.origin}${route}`;
   }
 

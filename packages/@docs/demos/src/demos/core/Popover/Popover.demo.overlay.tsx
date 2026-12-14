@@ -2,7 +2,7 @@ import { Anchor, Avatar, Group, Popover, Stack, Text, UnstyledButton } from '@ma
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Popover, Avatar, Text, Group, Anchor, Stack } from '@mantine/core';
+import { Anchor, Avatar, Group, Popover, Stack, Text, UnstyledButton } from '@mantine/core';
 
 function Demo() {
   return (

@@ -21,12 +21,12 @@ however users are not limited to suggestions and can type anything.
 
 <Demo data={AutocompleteDemos.usage} />
 
-## Loading state
+## Open on focus
 
-Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
-You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
+By default, the dropdown opens when the input receives focus. Clicking or typing in either input opens its dropdown.
+Try clicking the first input, then pressing Tab. The second dropdown stays closed because `openOnFocus={false}`:
 
-<Demo data={AutocompleteDemos.loading} />
+<Demo data={AutocompleteDemos.openOnFocus} />
 
 ## Controlled
 
@@ -40,39 +40,6 @@ import { Autocomplete } from '@mantine/core';
 function Demo() {
   const [value, setValue] = useState('');
   return <Autocomplete data={[]} value={value} onChange={setValue} />;
-}
-```
-
-## Uncontrolled
-
-`Autocomplete` can be used with uncontrolled forms the same way as a native `input` element.
-Set the `name` attribute to include autocomplete value in `FormData` object on form submission.
-To control the initial value in uncontrolled forms, use the `defaultValue` prop.
-
-Example usage of uncontrolled `Autocomplete` with `FormData`:
-
-```tsx
-import { Autocomplete } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Autocomplete value:', formData.get('country'));
-      }}
-    >
-      <Autocomplete
-        label="Select your country"
-        placeholder="Pick one"
-        name="country"
-        data={['United States', 'Canada', 'Mexico']}
-        defaultValue="United States"
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
 }
 ```
 
@@ -97,6 +64,25 @@ To see this feature in action: select an option with the up/down arrows, then cl
 
 <Demo data={AutocompleteDemos.search} />
 
+## Building on Autocomplete with useAutocomplete
+
+`Autocomplete` component supports the [store pattern](/guides/controllers#stores). Use the `useAutocomplete` hook to build your own component on top of `Autocomplete`.
+
+The example below builds a `TabCompleteAutocomplete` that completes the highlighted option (or the first
+one when nothing is highlighted) when Tab is pressed and keeps focus in the input:
+
+<Demo data={AutocompleteDemos.store} />
+
+The store exposes the following actions and queries:
+
+- `getValue()` – current value, the text displayed in the input
+- `setValue(value)` – set the value and call `onChange`
+
+The Autocomplete store is also a [Combobox store](/core/combobox#usecombobox-hook): `Autocomplete` passes it to the
+underlying `Combobox`, so it includes every `useCombobox` action and query as well – for example,
+`openDropdown()`, `closeDropdown()`, `isDropdownOpened()`, `getSelectedOptionIndex()`, `selectFirstOption()` and
+`clickSelectedOption()`. A `store` passed in `comboboxProps` is always ignored, pass the store to the `store` prop instead.
+
 ## Sort options
 
 By default, options are sorted by their position in the data array. You can change this behavior
@@ -117,6 +103,14 @@ even with typos or partial matches:
 
 <Demo data={AutocompleteDemos.limit} />
 
+## Virtualized dropdown
+
+Pass a component to `virtualizer` to replace the dropdown scroll area with your own viewport.
+Use the filtered row count (including group labels) and `renderRow` to render visible rows.
+Keep `selectedRowIndex` mounted for screen readers and scroll it into view during keyboard navigation:
+
+<Demo data={AutocompleteDemos.virtualized} />
+
 ## renderOption
 
 The `renderOption` callback allows you to customize option rendering. It is called with an option object.
@@ -135,12 +129,14 @@ component instead. To learn more about the differences between `Autocomplete` an
 ## Scrollable dropdown
 
 By default, the options list is wrapped with [ScrollArea.Autosize](/core/scroll-area).
-You can control the dropdown max-height with the `maxDropdownHeight` prop if you do not change the default settings.
+You can control the dropdown max-height with the `maxDropdownHeight` prop (`220` by default) if you do not change the default settings.
 
 If you want to use native scrollbars, set `withScrollArea={false}`. Note that in this case,
 you will need to change the dropdown styles with [Styles API](/styles/styles-api).
 
 <Demo data={AutocompleteDemos.scrollArea} />
+
+Set `scrollBehavior="smooth"` to animate the scroll when options are navigated with the keyboard.
 
 ## Fit dropdown to viewport height
 
@@ -162,27 +158,6 @@ When an option is disabled, it cannot be selected and is ignored in keyboard nav
 <Demo data={AutocompleteDemos.disabledOptions} />
 
 <ComboboxProps component="Autocomplete" />
-
-## Inside Popover
-
-To use `Autocomplete` inside popover, you need to set `withinPortal: false`:
-
-<Demo data={AutocompleteDemos.withinPopover} />
-
-## Clearable
-
-Set the `clearable` prop to display the clear button in the right section. The button is not displayed
-when:
-
-- The component does not have a value
-- The component is disabled
-- The component is read only
-
-<Demo data={AutocompleteDemos.clearable} />
-
-<ClearSectionMode />
-
-<Demo data={AutocompleteDemos.clearSectionMode} />
 
 ## Control dropdown opened state
 
@@ -233,6 +208,21 @@ Set `readOnly` to make the input read only. When `readOnly` is set,
 
 <Demo data={AutocompleteDemos.readOnly} />
 
+## Clearable
+
+Set the `clearable` prop to display the clear button in the right section. The button is not displayed
+when:
+
+- The component does not have a value
+- The component is disabled
+- The component is read only
+
+<Demo data={AutocompleteDemos.clearable} />
+
+<ClearSectionMode />
+
+<Demo data={AutocompleteDemos.clearSectionMode} />
+
 ## Disabled
 
 Set `disabled` to disable the input. When `disabled` is set,
@@ -244,6 +234,14 @@ users cannot interact with the input and `Autocomplete` will not show suggestion
 
 <Demo data={AutocompleteDemos.error} />
 
+## Loading state
+
+Set the `loading` prop to display a loading indicator while an async operation – an API call, a
+search or a validation – is in progress. The loader is displayed in the right section of the input;
+set `loadingPosition="left"` to display it in the left section instead:
+
+<Demo data={AutocompleteDemos.loading} />
+
 ## Success state
 
 <Demo data={AutocompleteDemos.success} />
@@ -253,5 +251,38 @@ users cannot interact with the input and `Autocomplete` will not show suggestion
 <Demo data={AutocompleteDemos.stylesApi} />
 
 <GetElementRef component="Autocomplete" refType="input" />
+
+## Uncontrolled
+
+`Autocomplete` can be used with uncontrolled forms the same way as a native `input` element.
+Set the `name` attribute to include autocomplete value in `FormData` object on form submission.
+To control the initial value in uncontrolled forms, use the `defaultValue` prop.
+
+Example usage of uncontrolled `Autocomplete` with `FormData`:
+
+```tsx
+import { Autocomplete } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Autocomplete value:', formData.get('country'));
+      }}
+    >
+      <Autocomplete
+        label="Select your country"
+        placeholder="Pick one"
+        name="country"
+        data={['United States', 'Canada', 'Mexico']}
+        defaultValue="United States"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="Autocomplete" />

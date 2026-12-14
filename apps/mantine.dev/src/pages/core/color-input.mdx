@@ -10,13 +10,6 @@ export default Layout(MDX_DATA.ColorInput);
 
 <Demo data={ColorInputDemos.usage} />
 
-## Loading state
-
-Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
-You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
-
-<Demo data={ColorInputDemos.loading} />
-
 ## Controlled
 
 ```tsx
@@ -62,7 +55,7 @@ You can add any amount of predefined color swatches:
 
 <Demo data={ColorInputDemos.swatches} />
 
-By default, there will be 7 swatches per row. You can change this with the `swatchesPerRow` prop,
+By default, there will be 10 swatches per row. You can change this with the `swatchesPerRow` prop,
 like in the [ColorPicker](/core/color-picker/) component:
 
 <Demo data={ColorPickerDemos.swatchesConfigurator} />
@@ -110,6 +103,13 @@ and `rightSection` props:
 
 <Demo data={ColorInputDemos.error} />
 
+## Loading state
+
+Set `loading` prop to display a loading indicator. By default, the loader is displayed on the right side of the input.
+You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
+
+<Demo data={ColorInputDemos.loading} />
+
 ## Success state
 
 <Demo data={ColorInputDemos.success} />
@@ -127,5 +127,28 @@ and `rightSection` props:
 <Demo data={ColorInputDemos.stylesApi} />
 
 <GetElementRef component="ColorInput" refType="input" />
+
+## ColorInput with uncontrolled forms
+
+Set `name` to submit the color string shown in the input:
+
+```tsx
+import { ColorInput } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('color'));
+      }}
+    >
+      <ColorInput name="color" label="Color" defaultValue="#228be6" />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility component="ColorInput" />

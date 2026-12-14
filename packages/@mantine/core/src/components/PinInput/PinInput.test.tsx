@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { render, tests } from '@mantine-tests/core';
+import { FormMode, useForm, UseFormReturnType } from '@mantine/form';
+import { render, screen, tests } from '@mantine-tests/core';
 import { PinInput, PinInputProps, PinInputStylesNames } from './PinInput';
 
 const defaultProps: PinInputProps = {};
@@ -57,24 +59,9 @@ describe('@mantine/core/PinInput', () => {
   });
 
   it('display only one character in an input', () => {
-    const { container } = render(<PinInput length={6} />);
-    expect(getInputs(container)[0].value.length).toBeLessThan(2);
-  });
-
-  it('display only one character in an input with `defaultValue` property', () => {
-    const { container } = render(<PinInput length={6} defaultValue="123456" />);
-    expect(getInputs(container)[2].value.length).toBe(1);
-  });
-
-  it('onChange is called after typing', () => {
-    const spy = jest.fn();
-    const { container } = render(<PinInput type="number" length={6} onChange={spy} />);
-
-    fireEvent.input(getInputs(container)[1], {
-      target: { value: '1' },
-    });
-
-    expect(spy).toHaveBeenCalled();
+    const { container } = render(<PinInput length={6} defaultValue="1" />);
+    fireEvent.change(getInputs(container)[0], { target: { value: '12' } });
+    expect(getInputs(container)[0].value).toBe('2');
   });
 
   it('onChange is called with full value string', () => {
@@ -86,27 +73,6 @@ describe('@mantine/core/PinInput', () => {
 
     fireEvent.change(getInputs(container)[1], { target: { value: 'b' } });
     expect(spy).toHaveBeenLastCalledWith('ab');
-  });
-
-  it('onChange trims whitespace from value', () => {
-    const spy = jest.fn();
-    const { container } = render(<PinInput length={4} onChange={spy} defaultValue="12" />);
-
-    fireEvent.change(getInputs(container)[2], { target: { value: '3' } });
-    expect(spy).toHaveBeenLastCalledWith('123');
-  });
-
-  it('onComplete is called on last input', () => {
-    const spy = jest.fn();
-    const { container } = render(<PinInput {...defaultProps} onComplete={spy} />);
-
-    expect(getInputs(container)).toHaveLength(4);
-
-    getInputs(container).forEach((element) => {
-      fireEvent.change(element, { target: { value: '1' } });
-    });
-
-    expect(spy).toHaveBeenCalledWith('1111');
   });
 
   it('onComplete is called only once when all inputs are filled', () => {
@@ -193,6 +159,26 @@ describe('@mantine/core/PinInput', () => {
     expect(getInputs(container)[0]).toHaveFocus();
   });
 
+  it('does not change values with Backspace, Delete and paste when readOnly is set', async () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <PinInput {...defaultProps} length={4} defaultValue="1234" readOnly onChange={onChange} />
+    );
+    const inputs = getInputs(container);
+
+    await userEvent.click(inputs[3]);
+    await userEvent.keyboard('{Backspace}');
+    expect(getInputValues(container)).toStrictEqual(['1', '2', '3', '4']);
+    expect(inputs[2]).toHaveFocus();
+
+    await userEvent.keyboard('{Delete}');
+    expect(getInputValues(container)).toStrictEqual(['1', '2', '3', '4']);
+
+    fireEvent.paste(inputs[0], { clipboardData: { getData: () => '5678' } });
+    expect(getInputValues(container)).toStrictEqual(['1', '2', '3', '4']);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('backspace on first input does not throw', async () => {
     const { container } = render(<PinInput length={4} />);
     const inputs = getInputs(container);
@@ -251,6 +237,65 @@ describe('@mantine/core/PinInput', () => {
     await userEvent.keyboard('{Delete}');
 
     expect(getInputValues(container)).toEqual(['1', '', '3', '4']);
+  });
+
+  it('Backspace on the first of filled inputs clears only that input', async () => {
+    const spy = jest.fn();
+    const { container } = render(<PinInput length={6} defaultValue="123456" onChange={spy} />);
+    const inputs = getInputs(container);
+
+    await userEvent.click(inputs[0]);
+    await userEvent.keyboard('{Backspace}');
+
+    expect(getInputValues(container)).toEqual(['', '2', '3', '4', '5', '6']);
+    expect(spy).toHaveBeenLastCalledWith(' 23456');
+    expect(inputs[0]).toHaveFocus();
+
+    await userEvent.keyboard('9');
+    expect(getInputValues(container)).toEqual(['9', '2', '3', '4', '5', '6']);
+    expect(inputs[1]).toHaveFocus();
+  });
+
+  it('Backspace in a filled controlled input clears only that input', async () => {
+    function Controlled() {
+      const [value, setValue] = useState('123456');
+      return <PinInput length={6} value={value} onChange={setValue} />;
+    }
+
+    const { container } = render(<Controlled />);
+    const inputs = getInputs(container);
+
+    await userEvent.click(inputs[2]);
+    await userEvent.keyboard('{Backspace}');
+    expect(getInputValues(container)).toEqual(['1', '2', '', '4', '5', '6']);
+
+    await userEvent.click(inputs[0]);
+    await userEvent.keyboard('{Delete}');
+    expect(getInputValues(container)).toEqual(['', '2', '', '4', '5', '6']);
+  });
+
+  it('Backspace in a filled input clears only that input with use-form', async () => {
+    const onComplete = jest.fn();
+    let form: UseFormReturnType<{ code: string }>;
+
+    function Form() {
+      form = useForm({ initialValues: { code: '123456' } });
+      return <PinInput length={6} onComplete={onComplete} {...form.getInputProps('code')} />;
+    }
+
+    const { container } = render(<Form />);
+    const inputs = getInputs(container);
+
+    await userEvent.click(inputs[0]);
+    await userEvent.keyboard('{Backspace}');
+
+    expect(getInputValues(container)).toEqual(['', '2', '3', '4', '5', '6']);
+    expect(form!.getValues().code).toBe(' 23456');
+    expect(onComplete).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('7');
+    expect(form!.getValues().code).toBe('723456');
+    expect(onComplete).toHaveBeenLastCalledWith('723456');
   });
 
   it('Space key moves focus to next input', async () => {
@@ -563,5 +608,164 @@ describe('@mantine/core/PinInput', () => {
 
     // The focus should move to next input when pressing same key
     expect(inputs[1]).toHaveFocus();
+  });
+
+  it('labels the group with aria-label and inputs with their position', () => {
+    const { container } = render(<PinInput length={3} aria-label="Verification code" />);
+    expect(screen.getByRole('group')).toHaveAttribute('aria-label', 'Verification code');
+    expect(
+      Array.from(getInputs(container)).map((input) => input.getAttribute('aria-label'))
+    ).toEqual(['Verification code 1 of 3', 'Verification code 2 of 3', 'Verification code 3 of 3']);
+  });
+
+  it('uses ariaLabel as base of input labels', () => {
+    const { container, rerender } = render(
+      <PinInput length={2} aria-label="Group" ariaLabel="Digit" />
+    );
+    expect(getInputs(container)[1]).toHaveAttribute('aria-label', 'Digit 2 of 2');
+
+    rerender(<PinInput length={2} />);
+    expect(getInputs(container)[0]).toHaveAttribute('aria-label', 'PinInput 1 of 2');
+  });
+
+  it('blocks non-digit characters but allows other keys with inputMode="numeric"', () => {
+    const { container } = render(<PinInput length={4} inputMode="numeric" />);
+    const input = getInputs(container)[0];
+
+    expect(fireEvent.keyDown(input, { key: 'a' })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: '-' })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: '1' })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: 'Home' })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: 'End' })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: 'v', ctrlKey: true })).toBe(true);
+  });
+
+  it('allows Backspace with inputMode="numeric"', async () => {
+    const { container } = render(<PinInput length={4} inputMode="numeric" defaultValue="12" />);
+    const inputs = getInputs(container);
+
+    await userEvent.click(inputs[1]);
+    await userEvent.keyboard('{Backspace}');
+    expect(getInputValues(container)).toEqual(['1', '', '', '']);
+  });
+
+  it('submits parent form with Enter when inputMode="numeric"', async () => {
+    const onSubmit = jest.fn((event: React.FormEvent) => event.preventDefault());
+    const { container } = render(
+      <form onSubmit={onSubmit}>
+        <PinInput length={2} inputMode="numeric" />
+        <button type="submit">Submit</button>
+      </form>
+    );
+
+    await userEvent.click(getInputs(container)[0]);
+    await userEvent.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not move focus with arrow keys when manageFocus is false', async () => {
+    const { container } = render(<PinInput length={4} manageFocus={false} />);
+    const inputs = getInputs(container);
+
+    await userEvent.click(inputs[1]);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(inputs[1]).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(inputs[1]).toHaveFocus();
+  });
+
+  describe.each(['controlled', 'uncontrolled'] as const)('with @mantine/form (%s)', (mode) => {
+    function setup(initialPin = '') {
+      let form!: UseFormReturnType<{ pin: string }>;
+      const onComplete = jest.fn();
+
+      function TestForm({ formMode }: { formMode: FormMode }) {
+        form = useForm({ mode: formMode, initialValues: { pin: initialPin } });
+        return <PinInput length={4} onComplete={onComplete} {...form.getInputProps('pin')} />;
+      }
+
+      const { container } = render(<TestForm formMode={mode} />);
+      const paste = (value: string) =>
+        fireEvent.paste(getInputs(container)[0], { clipboardData: { getData: () => value } });
+
+      return { getForm: () => form, onComplete, container, paste };
+    }
+
+    it('calls onComplete again after form.reset', () => {
+      const { getForm, onComplete, container, paste } = setup();
+      paste('1234');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+
+      act(() => getForm().reset());
+      expect(getInputValues(container)).toEqual(['', '', '', '']);
+
+      paste('5678');
+      expect(onComplete).toHaveBeenCalledTimes(2);
+      expect(onComplete).toHaveBeenLastCalledWith('5678');
+      expect(getForm().getValues().pin).toBe('5678');
+    });
+
+    it('calls onComplete again after the form writes the value', () => {
+      const { getForm, onComplete, container, paste } = setup();
+      paste('1234');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+
+      act(() => getForm().setFieldValue('pin', '9999'));
+      expect(getInputValues(container)).toEqual(['9', '9', '9', '9']);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+
+      paste('5678');
+      expect(onComplete).toHaveBeenCalledTimes(2);
+    });
+
+    it('replaces a partial entry on form.reset and form.setFieldValue', async () => {
+      const { getForm, container } = setup('12');
+      await userEvent.click(getInputs(container)[2]);
+      await userEvent.keyboard('3');
+      expect(getInputValues(container)).toEqual(['1', '2', '3', '']);
+
+      act(() => getForm().reset());
+      expect(getInputValues(container)).toEqual(['1', '2', '', '']);
+
+      await userEvent.click(getInputs(container)[2]);
+      await userEvent.keyboard('7');
+      act(() => getForm().setFieldValue('pin', '4'));
+      expect(getInputValues(container)).toEqual(['4', '', '', '']);
+      expect(getForm().getValues().pin).toBe('4');
+    });
+
+    it('keeps row values after list reindexing with stable keys', () => {
+      let form!: UseFormReturnType<{ rows: { id: string; pin: string }[] }>;
+
+      function ListForm() {
+        form = useForm({
+          mode,
+          initialValues: {
+            rows: [
+              { id: 'a', pin: '1111' },
+              { id: 'b', pin: '22' },
+            ],
+          },
+        });
+
+        return form.getValues().rows.map((row, index) => (
+          <div key={row.id} data-row={row.id}>
+            <PinInput length={4} {...form.getInputProps(`rows.${index}.pin`)} />
+          </div>
+        ));
+      }
+
+      const { container } = render(<ListForm />);
+      const getRow = (id: string) => container.querySelector<HTMLElement>(`[data-row="${id}"]`)!;
+
+      act(() => form.removeListItem('rows', 0));
+      expect(getInputValues(getRow('b'))).toEqual(['2', '2', '', '']);
+
+      act(() => form.insertListItem('rows', { id: 'c', pin: '3' }, 0));
+      expect(getInputValues(getRow('b'))).toEqual(['2', '2', '', '']);
+      expect(getInputValues(getRow('c'))).toEqual(['3', '', '', '']);
+    });
   });
 });

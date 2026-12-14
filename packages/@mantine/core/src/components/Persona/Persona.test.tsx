@@ -35,17 +35,30 @@ describe('@mantine/core/Persona', () => {
   });
 
   describe('layout and reading order', () => {
+    it('uses a non-submitting button when the root component comes from the theme', () => {
+      render(
+        <MantineProvider
+          theme={{
+            components: { Persona: Persona.extend({ defaultProps: { component: 'button' } }) },
+          }}
+        >
+          <form>
+            <Persona name="Jane" />
+          </form>
+        </MantineProvider>
+      );
+      expect((screen.getByRole('button', { name: 'Jane' }) as HTMLButtonElement).type).toBe(
+        'button'
+      );
+    });
+
     it('sets data-text-position and data-text-alignment attributes on root', () => {
       const { container, rerender } = render(<Persona name="John Doe" />);
       const root = container.querySelector('.mantine-Persona-root');
       expect(root).toHaveAttribute('data-text-position', 'after');
       expect(root).toHaveAttribute('data-text-alignment', 'start');
 
-      rerender(
-        <>
-          <Persona name="John Doe" textPosition="below" textAlignment="center" />
-        </>
-      );
+      rerender(<Persona name="John Doe" textPosition="below" textAlignment="center" />);
       expect(container.querySelector('.mantine-Persona-root')).toHaveAttribute(
         'data-text-position',
         'below'
@@ -117,6 +130,8 @@ describe('@mantine/core/Persona', () => {
           <Persona name="John Doe" presence="available" avatar={{ radius: 0 }} />
           <Persona name="John Doe" presence="available" avatar={{ radius: 'md' }} radius="xl" />
           <Persona name="John Doe" presence="available" radius="10px" />
+          <Persona name="John Doe" presence="available" radius="0%" />
+          <Persona name="John Doe" presence="available" radius="25%" />
         </>
       );
       container.querySelectorAll('.mantine-Persona-root').forEach((root) => {
@@ -670,5 +685,15 @@ describe('@mantine/core/Persona', () => {
       render(<Persona component="button" name="John Doe" />);
       expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
     });
+  });
+});
+
+describe('@mantine/core/Persona compound classes', () => {
+  it('exposes the classes used by Persona.Text and Persona.Presence', () => {
+    const { container } = render(<Persona name="Jane" presence="available" />);
+    expect(screen.getByText('Jane')).toHaveClass(Persona.Text.classes.text);
+    expect(container.querySelector('.mantine-Persona-presence')).toHaveClass(
+      Persona.Presence.classes.presence
+    );
   });
 });

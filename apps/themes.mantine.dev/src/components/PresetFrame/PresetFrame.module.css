@@ -1,0 +1,9 @@
+.root {
+  container: preset / inline-size;
+  position: relative;
+  overflow: clip;
+}
+
+:global(:root[data-embedded]) {
+  overflow: hidden;
+}

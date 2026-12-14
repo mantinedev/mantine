@@ -1,17 +1,15 @@
-import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
+import { LockIcon, LockOpenIcon } from '@phosphor-icons/react';
 import { PasswordInput } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { PasswordInput } from '@mantine/core';
-import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
+import { LockIcon, LockOpenIcon } from '@phosphor-icons/react';
 
-const VisibilityToggleIcon = ({ reveal }: { reveal: boolean }) =>
-  reveal ? (
-    <EyeSlashIcon style={{ width: 'var(--psi-icon-size)', height: 'var(--psi-icon-size)' }} />
-  ) : (
-    <EyeIcon style={{ width: 'var(--psi-icon-size)', height: 'var(--psi-icon-size)' }} />
-  );
+function VisibilityToggleIcon({ reveal }: { reveal: boolean }) {
+  const Icon = reveal ? LockOpenIcon : LockIcon;
+  return <Icon style={{ width: 'var(--psi-icon-size)', height: 'var(--psi-icon-size)' }} />;
+}
 
 function Demo() {
   return (
@@ -27,12 +25,10 @@ function Demo() {
 }
 `;
 
-const VisibilityToggleIcon = ({ reveal }: { reveal: boolean }) =>
-  reveal ? (
-    <EyeSlashIcon style={{ width: 'var(--psi-icon-size)', height: 'var(--psi-icon-size)' }} />
-  ) : (
-    <EyeIcon style={{ width: 'var(--psi-icon-size)', height: 'var(--psi-icon-size)' }} />
-  );
+function VisibilityToggleIcon({ reveal }: { reveal: boolean }) {
+  const Icon = reveal ? LockOpenIcon : LockIcon;
+  return <Icon style={{ width: 'var(--psi-icon-size)', height: 'var(--psi-icon-size)' }} />;
+}
 
 function Demo() {
   return (

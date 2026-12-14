@@ -11,6 +11,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
   Notifications: {
     title: 'Notifications system',
     package: '@mantine/notifications',
+    addedIn: '1.0.0',
     slug: '/x/notifications',
     props: ['Notifications'],
     styles: ['Notifications'],
@@ -24,6 +25,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
   Spotlight: {
     title: 'Spotlight',
     package: '@mantine/spotlight',
+    addedIn: '4.0.0',
     slug: '/x/spotlight',
     props: [
       'Spotlight',
@@ -44,6 +46,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
   Carousel: {
     title: 'Carousel',
     package: '@mantine/carousel',
+    addedIn: '5.0.0',
     slug: '/x/carousel',
     props: ['Carousel'],
     styles: ['Carousel'],
@@ -57,6 +60,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
   Dropzone: {
     title: 'Dropzone',
     package: '@mantine/dropzone',
+    addedIn: '3.0.0',
     slug: '/x/dropzone',
     props: ['Dropzone'],
     styles: ['Dropzone'],
@@ -70,6 +74,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
   Nprogress: {
     title: 'NavigationProgress',
     package: '@mantine/nprogress',
+    addedIn: '5.0.0',
     slug: '/x/nprogress',
     props: ['NavigationProgress'],
     description: 'Navigation progress bar',
@@ -82,6 +87,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
   Modals: {
     title: 'Modals manager',
     package: '@mantine/modals',
+    addedIn: '3.2.0',
     slug: '/x/modals',
     props: ['ModalsProvider'],
     description: 'Centralized modals manager with option to handle state of multi-step modals',
@@ -95,6 +101,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
   Lightbox: {
     title: 'Lightbox',
     package: '@mantine/lightbox',
+    addedIn: '9.6.0',
     slug: '/x/lightbox',
     props: [
       'Lightbox',
@@ -106,7 +113,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
       'LightboxNavigation',
       'LightboxCaption',
       'LightboxCloseButton',
-      'LightboxProviderComponent',
+      'LightboxProvider',
     ],
     styles: ['Lightbox'],
     description: 'Full-screen media lightbox with carousel navigation',
@@ -119,6 +126,7 @@ export const MDX_OTHERS_DATA: Record<string, Frontmatter> = {
   TipTap: {
     title: 'Rich text editor',
     package: '@mantine/tiptap',
+    addedIn: '5.8.0',
     slug: '/x/tiptap',
     props: ['RichTextEditor'],
     styles: ['RichTextEditor'],

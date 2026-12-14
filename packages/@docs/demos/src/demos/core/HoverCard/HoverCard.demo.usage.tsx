@@ -9,7 +9,7 @@ function Demo() {
     <Group justify="center">
       <HoverCard width={280} shadow="md">
         <HoverCard.Target>
-          <Button>Hover to reveal the card</Button>
+          <Button variant="default">Hover to reveal the card</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">
@@ -29,7 +29,7 @@ function Demo() {
     <Group justify="center">
       <HoverCard width={280} shadow="md">
         <HoverCard.Target>
-          <Button>Hover to reveal the card</Button>
+          <Button variant="default">Hover to reveal the card</Button>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Text size="sm">

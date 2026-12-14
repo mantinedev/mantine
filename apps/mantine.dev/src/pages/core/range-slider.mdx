@@ -20,38 +20,6 @@ function Demo() {
 }
 ```
 
-## Uncontrolled
-
-`RangeSlider` can be used with uncontrolled forms the same way as a native input element.
-Set the `name` attribute to include range slider value in `FormData` object on form submission.
-To control the initial value in uncontrolled forms, use the `defaultValue` prop.
-
-Example usage of uncontrolled `RangeSlider` with `FormData`:
-
-```tsx
-import { RangeSlider } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Range slider value:', formData.get('range'));
-      }}
-    >
-      <RangeSlider
-        name="range"
-        defaultValue={[20, 80]}
-        min={0}
-        max={100}
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Disabled
 
 <Demo data={RangeSliderDemos.disabled} />
@@ -67,6 +35,9 @@ To change the label behavior and appearance, set the following props:
 <Demo data={RangeSliderDemos.label} />
 
 ## Min, max and step
+
+Set `largeStep` to change how far the focused thumb moves with Shift + Arrow or PageUp/PageDown.
+See [keyboard stepping](/core/slider#keyboard-stepping) for an example.
 
 <Demo data={RangeSliderDemos.step} />
 
@@ -144,15 +115,42 @@ you don't want to show to the user. Use this feature together with `restrictToMa
 
 <Demo data={RangeSliderDemos.hiddenMarks} />
 
+## Uncontrolled
+
+`RangeSlider` can be used with uncontrolled forms the same way as a native input element.
+Set `name` to submit both endpoints. With `name="range"`, read `range_from` and `range_to`.
+To control the initial value in uncontrolled forms, use the `defaultValue` prop.
+
+Example usage of uncontrolled `RangeSlider` with `FormData`:
+
+```tsx
+import { RangeSlider } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('From:', formData.get('range_from'));
+        console.log('To:', formData.get('range_to'));
+      }}
+    >
+      <RangeSlider
+        name="range"
+        defaultValue={[20, 80]}
+        min={0}
+        max={100}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
+
 ## Accessibility
 
-`RangeSlider` component is accessible by default:
-
-- Thumbs are focusable
-- When the user uses mouse to interact with the slider, focus is moved to the slider track, when the user presses arrows focus is moved to the thumb
-- Value can be changed with arrows with step increment/decrement
-
-To label component for screen readers, add labels to thumbs:
+Give each thumb a distinct label so users can tell which end of the range they are adjusting:
 
 ```tsx
 import { RangeSlider } from '@mantine/core';
@@ -160,17 +158,14 @@ import { RangeSlider } from '@mantine/core';
 function Demo() {
   return (
     <RangeSlider
-      thumbFromLabel="First thumb aria-label"
-      thumbToLabel="Second thumb aria-label"
+      thumbFromLabel="Minimum price"
+      thumbToLabel="Maximum price"
     />
   );
 }
 ```
 
-When `scale` is used or the displayed value is formatted (for example as a currency or
-percentage), set `thumbValueText` to provide a human-readable value for screen readers.
-It is rendered as `aria-valuetext` on both thumbs. When a function is provided, it receives
-the scaled value of the corresponding thumb:
+Use `thumbValueText` to include units when screen readers announce each thumb's scaled value:
 
 ```tsx
 import { RangeSlider } from '@mantine/core';
@@ -178,8 +173,10 @@ import { RangeSlider } from '@mantine/core';
 function Demo() {
   return (
     <RangeSlider
+      thumbFromLabel="Minimum price"
+      thumbToLabel="Maximum price"
       scale={(v) => v * 10}
-      thumbValueText={(value) => `${value}%`}
+      thumbValueText={(value) => `$${value}`}
     />
   );
 }
@@ -196,6 +193,18 @@ function Demo() {
     {
       key: 'ArrowLeft/ArrowDown',
       description: 'Decreases slider value by one step',
+    },
+    {
+      key: 'Shift + Arrow, PageUp/PageDown',
+      description: 'Increases or decreases focused thumb value by largeStep',
+    },
+    {
+      key: 'Home',
+      description: 'Moves focused thumb to the lowest value allowed by min and minRange',
+    },
+    {
+      key: 'End',
+      description: 'Moves focused thumb to the highest value allowed by max and minRange',
     },
   ]}
 />

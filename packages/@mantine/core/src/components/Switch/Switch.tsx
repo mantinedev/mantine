@@ -1,5 +1,5 @@
 import { use } from 'react';
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { useFormField, useId, useUncontrolled } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -11,6 +11,7 @@ import {
   Factory,
   getRadius,
   getSize,
+  getContrastColor,
   getThemeColor,
   MantineColor,
   MantineRadius,
@@ -23,10 +24,10 @@ import { InlineInput, InlineInputClasses, InlineInputStylesNames } from '../../u
 import {
   SwitchGroup,
   SwitchGroupContext,
-  type SwitchGroupProps,
-  type SwitchGroupStylesNames,
-  type SwitchGroupFactory,
-  type SwitchGroupContextValue,
+  SwitchGroupProps,
+  SwitchGroupStylesNames,
+  SwitchGroupFactory,
+  SwitchGroupContextValue,
 } from './SwitchGroup/SwitchGroup';
 import classes from './Switch.module.css';
 export type SwitchStylesNames =
@@ -45,7 +46,8 @@ export type SwitchCssVariables = {
     | '--switch-thumb-size'
     | '--switch-label-font-size'
     | '--switch-track-label-padding'
-    | '--switch-color';
+    | '--switch-color'
+    | '--switch-contrast-color';
 };
 
 export interface SwitchProps
@@ -53,44 +55,50 @@ export interface SwitchProps
   /** Id used to bind input and label, if not passed, unique id will be generated instead */
   id?: string;
 
-  /** Content of the label associated with the switch */
+  /** Content of the label associated with the switch @category appearance */
   label?: React.ReactNode;
 
-  /** Inner label when the `Switch` is in unchecked state */
+  /** Inner label when the `Switch` is in unchecked state @category appearance */
   offLabel?: React.ReactNode;
 
-  /** Inner label when the `Switch` is in checked state */
+  /** Inner label when the `Switch` is in checked state @category appearance */
   onLabel?: React.ReactNode;
 
-  /** Key of `theme.colors` or any valid CSS color to set input color in checked state @default theme.primaryColor */
+  /** Key of `theme.colors` or any valid CSS color to set input color in checked state @default theme.primaryColor @category appearance */
   color?: MantineColor;
 
-  /** Controls size of all elements */
+  /** If set, adjusts colors of the thumb and inner labels based on the track color in checked state @default theme.autoContrast @category appearance */
+  autoContrast?: boolean;
+
+  /** Controls size of all elements @category appearance */
   size?: MantineSize | (string & {});
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default 'xl' */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius` @default 'xl' @category appearance */
   radius?: MantineRadius;
 
   /** Props passed down to the root element */
   wrapperProps?: React.ComponentProps<'div'> & DataAttributes;
 
-  /** Icon inside the thumb of the switch */
+  /** Icon inside the thumb of the switch @category appearance */
   thumbIcon?: React.ReactNode;
 
-  /** Position of the label relative to the input @default 'right' */
+  /** Position of the label relative to the input @default 'right' @category appearance */
   labelPosition?: 'left' | 'right';
 
-  /** Description displayed below the label */
+  /** Description displayed below the label @category appearance */
   description?: React.ReactNode;
 
-  /** Error displayed below the label */
+  /** Error displayed below the label @category state */
   error?: React.ReactNode;
 
   /** Assigns ref of the root element */
   rootRef?: React.Ref<HTMLDivElement>;
 
-  /** If set, displays a colored dot inside the thumb that matches the track background color @default true */
+  /** If set, displays a colored dot inside the thumb that matches the track background color @default true @category appearance */
   withThumbIndicator?: boolean;
+
+  /** If set, the checked state cannot be changed by the user @default false @category behavior */
+  readOnly?: boolean;
 }
 
 export type SwitchFactory = Factory<{
@@ -108,17 +116,23 @@ const defaultProps = {
   withThumbIndicator: true,
 } satisfies Partial<SwitchProps>;
 
-const varsResolver = createVarsResolver<SwitchFactory>((theme, { radius, color, size }) => ({
-  root: {
-    '--switch-radius': radius === undefined ? undefined : getRadius(radius),
-    '--switch-height': getSize(size, 'switch-height'),
-    '--switch-width': getSize(size, 'switch-width'),
-    '--switch-thumb-size': getSize(size, 'switch-thumb-size'),
-    '--switch-label-font-size': getSize(size, 'switch-label-font-size'),
-    '--switch-track-label-padding': getSize(size, 'switch-track-label-padding'),
-    '--switch-color': color ? getThemeColor(color, theme) : undefined,
-  },
-}));
+const varsResolver = createVarsResolver<SwitchFactory>(
+  (theme, { radius, color, size, autoContrast }) => ({
+    root: {
+      '--switch-radius': radius === undefined ? undefined : getRadius(radius),
+      '--switch-height': getSize(size, 'switch-height'),
+      '--switch-width': getSize(size, 'switch-width'),
+      '--switch-thumb-size': getSize(size, 'switch-thumb-size'),
+      '--switch-label-font-size': getSize(size, 'switch-label-font-size'),
+      '--switch-track-label-padding': getSize(size, 'switch-track-label-padding'),
+      '--switch-color': color ? getThemeColor(color, theme) : undefined,
+      '--switch-contrast-color':
+        color || autoContrast !== undefined
+          ? getContrastColor({ color, theme, autoContrast })
+          : undefined,
+    },
+  })
+);
 
 export const Switch = factory<SwitchFactory>((_props) => {
   const props = useProps('Switch', defaultProps, _props);
@@ -150,15 +164,18 @@ export const Switch = factory<SwitchFactory>((_props) => {
     mod,
     withThumbIndicator,
     attributes,
+    readOnly,
+    autoContrast,
     ...others
   } = props;
 
   const ctx = use(SwitchGroupContext);
   const _size = size || ctx?.size;
+  const resolvedProps = { ...props, size: _size };
 
   const getStyles = useStyles<SwitchFactory>({
     name: 'Switch',
-    props,
+    props: resolvedProps,
     classes,
     className,
     style,
@@ -177,9 +194,17 @@ export const Switch = factory<SwitchFactory>((_props) => {
   const describedBy =
     [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
 
+  const formField = useFormField<boolean>(onChange);
+
   const withContextProps = {
-    checked: ctx?.value.includes(rest.value as string) ?? checked,
+    checked:
+      ctx?.value.includes(rest.value as string) ??
+      (formField.subscribed ? (formField.value ?? defaultChecked ?? false) : checked),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (readOnly) {
+        return;
+      }
+
       ctx?.onChange(event);
       onChange?.(event);
     },
@@ -197,7 +222,7 @@ export const Switch = factory<SwitchFactory>((_props) => {
     <InlineInput
       {...getStyles('root')}
       __staticSelector="Switch"
-      __stylesApiProps={props}
+      __stylesApiProps={resolvedProps}
       id={uuid}
       size={_size}
       labelPosition={labelPosition}
@@ -210,7 +235,7 @@ export const Switch = factory<SwitchFactory>((_props) => {
       classNames={classNames}
       styles={styles}
       unstyled={unstyled}
-      data-checked={withContextProps.checked}
+      data-checked={_checked || undefined}
       variant={variant}
       ref={rootRef}
       mod={mod}
@@ -220,13 +245,16 @@ export const Switch = factory<SwitchFactory>((_props) => {
       {...wrapperProps}
     >
       <input
+        aria-invalid={!!error || undefined}
         {...rest}
         {...withContextProps}
         disabled={_disabled}
+        readOnly={readOnly}
+        aria-readonly={readOnly || undefined}
         checked={_checked}
-        data-checked={withContextProps.checked}
+        data-checked={_checked || undefined}
         onChange={(event) => {
-          if (rest.readOnly) {
+          if (readOnly) {
             return;
           }
 
@@ -244,7 +272,11 @@ export const Switch = factory<SwitchFactory>((_props) => {
       <Box
         aria-hidden="true"
         component="span"
-        mod={{ error, 'label-position': labelPosition, 'without-labels': !onLabel && !offLabel }}
+        mod={{
+          error: !!error,
+          'label-position': labelPosition,
+          'without-labels': !onLabel && !offLabel,
+        }}
         {...getStyles('track')}
       >
         <Box

@@ -8,6 +8,7 @@ import {
   useProps,
 } from '../../core';
 import { useStatContext } from './Stat.context';
+import classes from './Stat.module.css';
 
 export type StatLabelStylesNames = 'label';
 
@@ -38,4 +39,5 @@ export const StatLabel = factory<StatLabelFactory>((_props) => {
   );
 });
 
+StatLabel.classes = classes;
 StatLabel.displayName = '@mantine/core/StatLabel';

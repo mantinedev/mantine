@@ -2,6 +2,7 @@ import { AtIcon } from '@phosphor-icons/react';
 import { JsonInput } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { JsonInputStylesApi } from '@docs/styles-api';
+import { inputSelectors } from '../../../shared/styles-api';
 
 const code = `
 import { AtIcon } from '@phosphor-icons/react';
@@ -41,6 +42,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: JsonInputStylesApi,
+  selectors: inputSelectors,
   component: Demo,
   code,
   centered: true,

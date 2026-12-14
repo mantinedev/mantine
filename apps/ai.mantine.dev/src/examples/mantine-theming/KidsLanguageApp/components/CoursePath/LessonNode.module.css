@@ -1,0 +1,98 @@
+.wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.node {
+  --node-size: 72px;
+  --node-depth: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--node-size);
+  height: var(--node-size);
+  border-radius: 50%;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+
+  &:focus-visible {
+    outline: 3px solid var(--mantine-primary-color-filled);
+    outline-offset: 4px;
+  }
+
+  &:active {
+    transform: translateY(3px);
+  }
+
+  &[data-status='done'] {
+    background-color: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-contrast);
+    box-shadow: 0 var(--node-depth) 0 var(--mantine-color-brand-8);
+  }
+
+  &[data-status='current'] {
+    --node-size: 92px;
+    background-color: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-contrast);
+    box-shadow:
+      0 var(--node-depth) 0 var(--mantine-color-brand-8),
+      0 0 0 6px var(--mantine-color-body),
+      0 0 0 10px var(--mantine-primary-color-filled);
+  }
+
+  &[data-status='locked'] {
+    background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+    color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+    box-shadow: 0 var(--node-depth) 0
+      light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-7));
+  }
+}
+
+.wrapper[data-status='current'] {
+  padding-top: 40px;
+}
+
+.tag {
+  position: absolute;
+  top: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wrapper[data-status='current'] {
+    animation: bounce 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.stars {
+  margin-top: 6px;
+}
+
+.popoverEyebrow {
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.popoverTitle {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: var(--mantine-font-weight-bold);
+  color: var(--mantine-color-bright);
+}
+
+.lockIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}

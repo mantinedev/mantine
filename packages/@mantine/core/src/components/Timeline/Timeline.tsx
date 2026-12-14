@@ -1,4 +1,4 @@
-import { Children, cloneElement } from 'react';
+import { Children, cloneElement, isValidElement } from 'react';
 import {
   Box,
   BoxProps,
@@ -6,7 +6,6 @@ import {
   ElementProps,
   factory,
   Factory,
-  getAutoContrastValue,
   getContrastColor,
   getRadius,
   getThemeColor,
@@ -21,8 +20,8 @@ import { TimelineProvider } from './Timeline.context';
 import {
   TimelineItem,
   TimelineItemStylesNames,
-  type TimelineItemProps,
-  type TimelineItemFactory,
+  TimelineItemProps,
+  TimelineItemFactory,
 } from './TimelineItem/TimelineItem';
 import classes from './Timeline.module.css';
 export type TimelineStylesNames = 'root' | TimelineItemStylesNames;
@@ -41,7 +40,7 @@ export interface TimelineProps
   /** Key of `theme.colors` or any valid CSS color to control active item colors @default theme.primaryColor */
   color?: MantineColor;
 
-  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default 'xl' */
+  /** Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem @default '1000px' */
   radius?: MantineRadius;
 
   /** Size of the bullet @default 20 */
@@ -50,13 +49,13 @@ export interface TimelineProps
   /** Position of content relative to the bullet @default 'left' */
   align?: 'right' | 'left';
 
-  /** Control width of the line */
+  /** Control width of the line @default 4 */
   lineWidth?: number | string;
 
   /** If set, the active items direction is reversed without reversing items order @default false */
   reverseActive?: boolean;
 
-  /** If set, adjusts text color based on background color for `filled` variant */
+  /** If set, adjusts text color based on background color for `filled` variant @default theme.autoContrast */
   autoContrast?: boolean;
 }
 
@@ -82,9 +81,8 @@ const varsResolver = createVarsResolver<TimelineFactory>(
       '--tl-line-width': rem(lineWidth),
       '--tl-radius': radius === undefined ? undefined : getRadius(radius),
       '--tl-color': color ? getThemeColor(color, theme) : undefined,
-      '--tl-icon-color': getAutoContrastValue(autoContrast, theme)
-        ? getContrastColor({ color, theme, autoContrast })
-        : undefined,
+      '--tl-icon-color': undefined,
+      '--tl-contrast-color': getContrastColor({ color, theme, autoContrast }),
     },
   })
 );
@@ -126,24 +124,26 @@ export const Timeline = factory<TimelineFactory>((_props) => {
     varsResolver,
   });
 
-  const _children = Children.toArray(children);
-  const hasOpposite = _children.some((item: any) => item.props?.opposite != null);
-  const items = _children.map((item: any, index) =>
-    cloneElement(item, {
-      unstyled,
-      __align: align,
-      __active:
-        item.props?.active ||
-        (reverseActive ? active >= _children.length - index - 1 : active >= index),
-      __lineActive:
-        item.props?.lineActive ||
-        (reverseActive ? active >= _children.length - index - 1 : active - 1 >= index),
-    })
+  const activeIndex = active ?? -1;
+  const _children = Children.toArray(children).filter(
+    isValidElement
+  ) as React.ReactElement<TimelineItemProps>[];
+  const items = _children.map((item, index) =>
+    cloneElement(item, { index: item.props.index ?? index })
   );
 
   return (
-    <TimelineProvider value={{ getStyles }}>
-      <Box {...getStyles('root')} mod={[{ align, opposite: hasOpposite }, mod]} {...others}>
+    <TimelineProvider
+      value={{
+        getStyles,
+        active: activeIndex,
+        itemsCount: _children.length,
+        reverseActive,
+        align,
+        autoContrast,
+      }}
+    >
+      <Box {...getStyles('root')} mod={[{ align }, mod]} role="list" {...others}>
         {items}
       </Box>
     </TimelineProvider>

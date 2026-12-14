@@ -14,14 +14,23 @@ describe('@mantine/core/LoadingOverlay', () => {
     stylesApiSelectors: ['root', 'loader', 'overlay'],
   });
 
-  it('renders when visible prop is true', () => {
-    const { container } = render(<LoadingOverlay visible />);
+  it('renders only when visible prop is true', () => {
+    const { container, rerender } = render(<LoadingOverlay visible />);
     expect(container.querySelector('.mantine-LoadingOverlay-root')).toBeInTheDocument();
+
+    rerender(<LoadingOverlay visible={false} />);
+    expect(container.querySelector('.mantine-LoadingOverlay-root')).not.toBeInTheDocument();
   });
 
-  it('does not render when visible prop is false', () => {
-    const { container } = render(<LoadingOverlay visible={false} />);
-    expect(container.querySelector('.mantine-LoadingOverlay-root')).not.toBeInTheDocument();
+  it('announces the loading state with role="status"', () => {
+    const { rerender } = render(<LoadingOverlay visible={false} />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    rerender(<LoadingOverlay visible />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+
+    rerender(<LoadingOverlay visible loadingLabel="Saving form" />);
+    expect(screen.getByRole('status')).toHaveTextContent('Saving form');
   });
 
   it('passes loaderProps to Loader component', () => {
