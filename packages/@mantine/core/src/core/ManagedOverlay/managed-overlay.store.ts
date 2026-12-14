@@ -7,12 +7,14 @@ export interface ManagedOverlayEntry<Props extends Record<string, any>> {
   props: Props;
   overrides: Partial<Props> | null;
   onClose: () => void;
+  detached?: boolean;
 }
 
 type Listener = () => void;
 
 export interface ManagedOverlayStore<Props extends Record<string, any>> {
   setEntry: (entry: ManagedOverlayEntry<Props>) => void;
+  updateEntry: (id: string, partial: Partial<ManagedOverlayEntry<Props>>) => void;
   removeEntry: (id: string) => void;
   registerExplicitOutlet: (outletId: string) => () => void;
   subscribeIds: (listener: Listener) => () => void;
@@ -49,6 +51,15 @@ export function createManagedOverlayStore<
       }
 
       entryListeners.get(entry.id)?.forEach((listener) => listener());
+    },
+
+    updateEntry(id, partial) {
+      const entry = entries.get(id);
+
+      if (entry) {
+        entries.set(id, { ...entry, ...partial });
+        entryListeners.get(id)?.forEach((listener) => listener());
+      }
     },
 
     removeEntry(id) {

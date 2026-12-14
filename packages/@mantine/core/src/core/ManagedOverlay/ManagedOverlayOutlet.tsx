@@ -44,7 +44,7 @@ function ManagedOverlay({
   id,
 }: ConfigProps & { store: ManagedOverlayStore<any>; id: string }) {
   const entry = useManagedOverlayEntry(store, id);
-  const { keepMounted, children } = useProps(config.name, null, {
+  const { keepMounted, children, onExitTransitionEnd } = useProps(config.name, null, {
     ...entry?.props,
     ...entry?.overrides,
   });
@@ -68,6 +68,12 @@ function ManagedOverlay({
         stackId={entry.id}
         opened={entry.opened}
         onClose={entry.onClose}
+        onExitTransitionEnd={() => {
+          onExitTransitionEnd?.();
+          if (entry.detached && !entry.opened) {
+            store.removeEntry(id);
+          }
+        }}
       >
         {keepMounted ? children : <Fragment key={entry.openCount}>{children}</Fragment>}
       </Component>

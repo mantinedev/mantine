@@ -114,7 +114,7 @@ describe('@mantine/core/useDrawer', () => {
     expect(screen.getByTestId('explicit').querySelector('.mantine-Drawer-root')).not.toBeNull();
   });
 
-  it('removes the drawer when the caller unmounts', () => {
+  it('keeps an opened drawer when the caller unmounts', () => {
     function Demo() {
       const [mounted, setMounted] = useState(true);
       return (
@@ -130,7 +130,10 @@ describe('@mantine/core/useDrawer', () => {
     render(<Demo />);
     expect(screen.getByText('Unmount me')).toBeInTheDocument();
     fireEvent.click(screen.getByText('unmount'));
-    expect(getDrawers()).toHaveLength(0);
+    expect(screen.getByText('Unmount me')).toBeInTheDocument();
+
+    fireEvent.click(document.querySelector('.mantine-Drawer-close')!);
+    expect(screen.queryByText('Unmount me')).not.toBeInTheDocument();
   });
 
   it('uses separate stores for modals and drawers', () => {

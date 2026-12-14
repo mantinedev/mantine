@@ -52,10 +52,14 @@ export function useManagedOverlay<Props extends Record<string, any>>(
   const id = options.id || generatedId;
   const scope = useProviderOutletsScope();
   const store = useManagedOverlayOutletStore<Props>(config);
-  const [opened, setOpened] = useState(options.defaultOpened || false);
-  const [overrides, setOverrides] = useState<Partial<Props> | null>(null);
+  const detachedEntry = store.getEntry(id);
+  const adoptedEntry = detachedEntry?.detached && detachedEntry.opened ? detachedEntry : undefined;
+  const [opened, setOpened] = useState(options.defaultOpened || !!adoptedEntry);
+  const [overrides, setOverrides] = useState<Partial<Props> | null>(
+    adoptedEntry?.overrides ?? null
+  );
   const openedRef = useRef(opened);
-  const openCountRef = useRef(0);
+  const openCountRef = useRef(adoptedEntry?.openCount ?? 0);
   const optionsRef = useLatestRef(options);
   const syncedRef = useRef<{ id: string; opened: boolean; keepMounted: boolean } | null>(null);
   openedRef.current = opened;
@@ -80,8 +84,9 @@ export function useManagedOverlay<Props extends Record<string, any>>(
 
     openedRef.current = false;
     setOpened(false);
+    store.updateEntry(id, { opened: false });
     optionsRef.current.onClose?.();
-  }, []);
+  }, [store, id]);
 
   const toggle = useCallback(() => {
     openedRef.current ? close() : open();
@@ -104,6 +109,7 @@ export function useManagedOverlay<Props extends Record<string, any>>(
         props: props as unknown as Props,
         overrides,
         onClose: close,
+        detached: false,
       });
       syncedRef.current = { id, opened, keepMounted };
     }
@@ -112,7 +118,11 @@ export function useManagedOverlay<Props extends Record<string, any>>(
   useEffect(() => {
     registerProviderOutlet(scope, config.storeKey, <ManagedOverlayAutoOutlet config={config} />);
     return () => {
-      store.removeEntry(id);
+      if (openedRef.current) {
+        store.updateEntry(id, { detached: true });
+      } else {
+        store.removeEntry(id);
+      }
       syncedRef.current = null;
     };
   }, [scope, store, config, id]);
