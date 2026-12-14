@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useId, useWindowEvent } from '@mantine/hooks';
+import { useId, useIsomorphicEffect } from '@mantine/hooks';
 import { getEscapeLayer } from '../../utils/get-escape-layer';
 import { TransitionOverride } from '../Transition';
 import { useLockScroll } from './use-lock-scroll';
@@ -55,14 +55,15 @@ export function useOverlay({
 
   const shouldLockScroll = useLockScroll(opened, transitionProps);
 
-  useWindowEvent(
-    'keydown',
-    (event) => {
+  useIsomorphicEffect(() => {
+    if (!opened || !closeOnEscape) {
+      return undefined;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.key === 'Escape' &&
-        closeOnEscape &&
         !event.isComposing &&
-        opened &&
         !handledEscapeEvents?.has(event) &&
         !getEscapeLayer(event)?.hasAttribute('data-mantine-escape-popover')
       ) {
@@ -75,9 +76,11 @@ export function useOverlay({
           onClose();
         }
       }
-    },
-    { capture: true }
-  );
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [opened, closeOnEscape, handledEscapeEvents, onClose]);
 
   const shouldReturnFocus = !!returnFocus;
   const focusTrapActive = !!(opened && trapFocus && stackActive);

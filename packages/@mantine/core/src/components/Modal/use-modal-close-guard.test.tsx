@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { waitFor } from '@testing-library/react';
+import { flushSync } from 'react-dom';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { Drawer } from '../Drawer';
 import { useDrawerCloseGuard } from '../Drawer/use-drawer-close-guard';
@@ -74,6 +75,47 @@ describe('@mantine/core/useModalCloseGuard', () => {
 
     resolve(true);
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps a confirmation opened by a close guard until the next Escape', async () => {
+    const onClose = jest.fn();
+
+    function Content() {
+      const [confirm, setConfirm] = useState<((allow: boolean) => void) | null>(null);
+      useModalCloseGuard(
+        () =>
+          new Promise<boolean>((resolve) => {
+            flushSync(() => setConfirm(() => resolve));
+          })
+      );
+
+      return (
+        <Modal
+          title="Discard changes?"
+          opened={!!confirm}
+          transitionProps={{ duration: 0 }}
+          onClose={() => {
+            confirm?.(false);
+            setConfirm(null);
+          }}
+        />
+      );
+    }
+
+    render(
+      <Modal opened onClose={onClose} title="Editor">
+        <Content />
+      </Modal>,
+      undefined,
+      { env: 'default' }
+    );
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('drops a pending async guard when the modal is closed programmatically', async () => {
