@@ -23,6 +23,16 @@ export const Demo_presenceOnly = {
   render: renderDemo(demos.presenceOnly),
 };
 
+export const Demo_textLines = {
+  name: '⭐ Demo: textLines',
+  render: renderDemo(demos.textLines),
+};
+
+export const Demo_textAlignment = {
+  name: '⭐ Demo: textAlignment',
+  render: renderDemo(demos.textAlignment),
+};
+
 export const Demo_radius = {
   name: '⭐ Demo: radius',
   render: renderDemo(demos.radius),

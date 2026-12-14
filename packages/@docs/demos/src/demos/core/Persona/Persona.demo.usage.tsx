@@ -54,16 +54,6 @@ export const usage: MantineDemo = {
       libraryValue: 'after',
     },
     {
-      prop: 'textAlignment',
-      type: 'segmented',
-      data: [
-        { value: 'start', label: 'Start' },
-        { value: 'center', label: 'Center' },
-      ],
-      initialValue: 'start',
-      libraryValue: 'start',
-    },
-    {
       prop: 'presence',
       type: 'select',
       data: [

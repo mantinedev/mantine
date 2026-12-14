@@ -12,40 +12,10 @@ export default Layout(MDX_DATA.Persona);
 
 ## Avatar
 
-`avatar` prop accepts [Avatar](/core/avatar) props or a custom React node. When it is not set,
-initials generated from the `name` prop are displayed. To render `Persona` without an avatar,
-use the [presenceOnly](#presence-only) prop:
+`avatar` prop accepts [Avatar](/core/avatar) props or a custom React node.
+If you omit `avatar`, `Persona` displays initials generated from the `name` prop:
 
 <Demo data={PersonaDemos.initials} />
-
-By default, the avatar color is generated from the `name` prop. Set `color` in the `avatar`
-prop to override it:
-
-```tsx
-import { Avatar, Persona } from '@mantine/core';
-
-function Demo() {
-  return (
-    <>
-      {/* Avatar with an image */}
-      <Persona name="Jane Doe" avatar={{ src: 'https://example.com/avatar.png' }} />
-
-      {/* Avatar with initials and a custom color */}
-      <Persona name="Jane Doe" avatar={{ color: 'blue' }} />
-
-      {/* Custom avatar node, aria-hidden because the name is rendered next to it */}
-      <Persona
-        name="Jane Doe"
-        avatar={
-          <Avatar color="grape" aria-hidden>
-            JD
-          </Avatar>
-        }
-      />
-    </>
-  );
-}
-```
 
 ## Presence
 
@@ -53,20 +23,6 @@ Set `presence` prop to display a status badge on the avatar. It accepts a status
 an object with `outOfOffice` and `processing` modifiers:
 
 <Demo data={PersonaDemos.presence} />
-
-```tsx
-import { Persona } from '@mantine/core';
-
-function Demo() {
-  return (
-    <>
-      <Persona name="Jane Doe" presence="available" />
-      <Persona name="Jane Doe" presence={{ status: 'available', outOfOffice: true }} />
-      <Persona name="Jane Doe" presence={{ status: 'available', processing: true }} />
-    </>
-  );
-}
-```
 
 ## Presence only
 
@@ -79,20 +35,13 @@ avatar:
 
 `Persona` renders up to four text lines. Long lines are truncated with an ellipsis:
 
-```tsx
-import { Persona } from '@mantine/core';
+<Demo data={PersonaDemos.textLines} />
 
-function Demo() {
-  return (
-    <Persona
-      name="Vitaly Rtishchev"
-      secondaryText="Creator of Mantine"
-      tertiaryText="Remote, Berlin"
-      quaternaryText="Local time 4:32 PM"
-    />
-  );
-}
-```
+## Text alignment
+
+When `textPosition="below"`, use `textAlignment` to align the avatar and text:
+
+<Demo data={PersonaDemos.textAlignment} />
 
 ## Radius
 
