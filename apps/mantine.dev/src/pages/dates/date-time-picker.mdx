@@ -171,11 +171,19 @@ closing the dropdown discards the selection. Set `applyOnSubmit={false}` to appl
 
 ## Mobile time input
 
-In the `drawer` dropdown, time is entered with a native `<input type="time" />` ([TimeInput](/dates/time-input/))
-instead of [TimePicker](/dates/time-picker/). With `withSeconds` (as a prop or in `timePickerProps`),
-[TimePicker](/dates/time-picker/) is used in all dropdown types. `disabled`, `readOnly`, `aria-label`,
-`aria-describedby`, `id`, `name`, `className` and `style` from `timePickerProps` (and from
-`endTimePickerProps` for the end time input) are applied to the native input as well.
+The `drawer` dropdown uses a native [TimeInput](/dates/time-input/) by default. The browser chooses the
+time format. `valueFormat` controls the value label, not the native input.
+
+Set `timePickerProps.format` to `'12h'` or `'24h'` to use [TimePicker](/dates/time-picker/) in the drawer.
+In range mode, setting `format` in either `timePickerProps` or `endTimePickerProps` switches both inputs to `TimePicker`.
+Enabling `withSeconds` on `DateTimePicker` or in `timePickerProps` also switches to `TimePicker`.
+
+The native input accepts these props from `timePickerProps` and `endTimePickerProps`:
+
+- `disabled` and `readOnly`
+- `aria-label` and `aria-describedby`
+- `id` and `name`
+- `className` and `style`
 
 ## Native level select
 

@@ -258,7 +258,11 @@ export const InlineDateTimePicker = genericFactory<InlineDateTimePickerFactory>(
   );
 
   const isSheet = dropdown.layout === 'sheet';
-  const withNativeTimeInput = isSheet && !_withSeconds;
+  const withNativeTimeInput =
+    isSheet &&
+    !_withSeconds &&
+    !timePickerProps?.format &&
+    !(isRange && endTimePickerProps?.format);
 
   const handleDefaultDateChange = (date: DateValue) => {
     if (date) {

@@ -708,6 +708,43 @@ describe('@mantine/dates/DateTimePicker responsive dropdownType', () => {
     expect(screen.getByLabelText('test-time-picker-hours')).toBeInTheDocument();
   });
 
+  it.each(['12h', '24h'] as const)('respects the %s time format in drawer mode', async (format) => {
+    const { container } = render(
+      <DateTimePicker
+        {...defaultProps}
+        dropdownType="drawer"
+        drawerProps={{ withinPortal: false, transitionProps: { duration: 0 } }}
+        defaultValue="2022-04-11 14:44:00"
+        timePickerProps={{ ...defaultProps.timePickerProps, format }}
+      />
+    );
+
+    await clickInput(container);
+    expect(getTimePicker()).toHaveValue(format === '12h' ? '02' : '14');
+  });
+
+  it('respects a format set only on the end time in drawer mode', async () => {
+    const { container } = render(
+      <DateTimePicker
+        type="range"
+        dropdownType="drawer"
+        drawerProps={{ withinPortal: false, transitionProps: { duration: 0 } }}
+        defaultValue={['2022-04-11 13:00:00', '2022-04-12 14:44:00']}
+        timePickerProps={{ hoursInputLabel: 'start-hours' }}
+        endTimePickerProps={{
+          format: '12h',
+          hoursInputLabel: 'end-hours',
+          amPmInputLabel: 'end-am-pm',
+        }}
+      />
+    );
+
+    await clickInput(container);
+    expect(screen.getByLabelText('start-hours')).toHaveValue('13');
+    expect(screen.getByLabelText('end-hours')).toHaveValue('02');
+    expect(screen.getByLabelText('end-am-pm')).toHaveValue('PM');
+  });
+
   it('applies time entered in the native time input in drawer mode', async () => {
     media = mockMatchMedia(false, { filter: (query) => query.includes('min-width') });
     const onChange = jest.fn();
