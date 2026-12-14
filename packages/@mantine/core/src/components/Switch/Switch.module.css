@@ -132,14 +132,13 @@
 
   &:where([data-with-thumb-indicator])::before {
     content: '';
-    width: 40%;
-    height: 40%;
-    background-color: var(--switch-bg);
     position: absolute;
-    border-radius: var(--switch-radius);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    inset: 0;
+    background: radial-gradient(
+      closest-side,
+      var(--switch-bg) calc(40% - 0.5px),
+      transparent calc(40% + 0.5px)
+    );
   }
 
   & > * {
