@@ -43,6 +43,20 @@ export interface DataGridFacetedValue {
   label: string;
 }
 
+export interface DataGridRowCounts {
+  /** Rows before filtering, including child rows, or the server's `rowCount` with manual pagination. `null` if unknown. */
+  total: number | null;
+
+  /** Rows after filtering and before pagination. With manual pagination, equals `total`. */
+  filtered: number | null;
+
+  /** Selected row IDs, including rows hidden by filters or on other pages */
+  selected: number;
+
+  /** Top-level rows in the current `data` array */
+  loaded: number;
+}
+
 export interface DataGridStore<TData extends RowData = any> {
   /** @internal Registers whether a mounted grid renders detail panels in the span model. */
   [registerPanelSpanView]?: RegisterPanelSpanView;
@@ -223,6 +237,9 @@ export interface DataGridStore<TData extends RowData = any> {
 
   /** Returns current row selection state */
   getRowSelection: () => RowSelectionState;
+
+  /** Returns total, filtered, selected and loaded row counts */
+  getRowCounts: () => DataGridRowCounts;
 
   /** Returns current expanded state */
   getExpanded: () => ExpandedState;

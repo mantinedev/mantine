@@ -366,6 +366,20 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
       expect(container.querySelector('.mantine-DataGrid-rowCount')!.textContent).toBe('1 row');
     });
 
+    it.each([
+      [123, '123 rows'],
+      [undefined, '2+ rows'],
+    ] as const)('renders the manual pagination count for rowCount=%s', (rowCount, expected) => {
+      render(
+        <Grid storeOptions={{ data: data.slice(0, 2), manualPagination: true, rowCount }}>
+          <DataGrid.Toolbar>
+            <DataGrid.RowCount />
+          </DataGrid.Toolbar>
+        </Grid>
+      );
+      expect(screen.getByText(expected)).toBeInTheDocument();
+    });
+
     it('never renders the selected count', () => {
       const { container } = render(
         <Grid storeOptions={{ withRowSelection: true }}>

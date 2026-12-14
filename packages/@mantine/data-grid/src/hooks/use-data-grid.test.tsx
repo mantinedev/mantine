@@ -72,6 +72,109 @@ describe('@mantine/data-grid/use-data-grid getters', () => {
     expect(hook.result.current.getCellSelection).toBe(initial.getCellSelection);
   });
 
+  it('updates row counts before pagination and includes selections hidden by filters', () => {
+    const hook = renderHook(() => {
+      const store = useDataGrid({
+        data,
+        columns,
+        pageSize: 1,
+        withGlobalFilter: true,
+        withRowSelection: true,
+      });
+      return { store, counts: store.getRowCounts() };
+    });
+
+    expect(hook.result.current.counts).toEqual({ total: 2, filtered: 2, selected: 0, loaded: 2 });
+    act(() => {
+      hook.result.current.store.table.setRowSelection({ '0': true });
+      expect(hook.result.current.store.getRowCounts().selected).toBe(1);
+    });
+    act(() => hook.result.current.store.setGlobalFilter('Bob'));
+    expect(hook.result.current.counts).toEqual({ total: 2, filtered: 1, selected: 1, loaded: 2 });
+  });
+
+  it('counts child rows before and after filtering a collapsed tree', () => {
+    const roots = [data[0]];
+    const hook = renderHook(() =>
+      useDataGrid({
+        data: roots,
+        columns,
+        getSubRows: (row) => (row === data[0] ? [data[1]] : undefined),
+        withGlobalFilter: true,
+        withRowSelection: true,
+      })
+    );
+    const store = hook.result.current;
+    act(() => store.table.getCoreRowModel().rows[0].toggleSelected());
+    expect(store.getRowCounts()).toEqual({ total: 2, filtered: 2, selected: 2, loaded: 1 });
+    act(() => store.setGlobalFilter('Alice'));
+    expect(store.getRowCounts()).toEqual({ total: 2, filtered: 1, selected: 2, loaded: 1 });
+  });
+
+  it('recognizes manual pagination configured through tableOptions', () => {
+    const hook = renderHook(() =>
+      useDataGrid({ data, columns, tableOptions: { manualPagination: true, rowCount: 123 } })
+    );
+    expect(hook.result.current.getRowCounts()).toEqual({
+      total: 123,
+      filtered: 123,
+      selected: 0,
+      loaded: 2,
+    });
+  });
+
+  it('uses client counts when tableOptions resets manual pagination', () => {
+    const hook = renderHook(() =>
+      useDataGrid({
+        data,
+        columns,
+        manualPagination: true,
+        rowCount: 123,
+        tableOptions: { manualPagination: undefined },
+        globalFilter: 'Bob',
+      })
+    );
+    expect(hook.result.current.getRowCounts()).toEqual({
+      total: 2,
+      filtered: 1,
+      selected: 0,
+      loaded: 2,
+    });
+  });
+
+  it('reads the latest server total and counts selected IDs across pages', () => {
+    const hook = renderHook(
+      (rowCount: number | undefined) =>
+        useDataGrid({
+          data,
+          columns,
+          manualPagination: true,
+          pageCount: 12,
+          rowCount,
+          rowSelection: { '0': true, '37': true },
+        }),
+      { initialProps: 120 }
+    );
+    const { getRowCounts } = hook.result.current;
+    expect(getRowCounts()).toEqual({ total: 120, filtered: 120, selected: 2, loaded: 2 });
+
+    hook.rerender(undefined);
+    expect(hook.result.current.getRowCounts).toBe(getRowCounts);
+    expect(getRowCounts()).toEqual({ total: null, filtered: null, selected: 2, loaded: 2 });
+  });
+
+  it('distinguishes an empty server result from an unknown total', () => {
+    const hook = renderHook(() =>
+      useDataGrid({ data: [], columns, manualPagination: true, rowCount: 0 })
+    );
+    expect(hook.result.current.getRowCounts()).toEqual({
+      total: 0,
+      filtered: 0,
+      selected: 0,
+      loaded: 0,
+    });
+  });
+
   it('keeps scrollToRow and scrollToColumn stable between renders', () => {
     const hook = renderHook(() => useDataGrid({ data, columns, withSorting: true }));
     const initial = hook.result.current;

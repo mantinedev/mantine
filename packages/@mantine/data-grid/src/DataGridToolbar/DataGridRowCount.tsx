@@ -31,8 +31,8 @@ export const DataGridRowCount = factory<DataGridRowCountFactory>((props) => {
   );
 
   const ctx = useDataGridContext();
-  const count = ctx.table.getCoreRowModel().rows.length;
-  const filtered = ctx.table.getFilteredRowModel().rows.length;
+  const { total, filtered, loaded } = ctx.store.getRowCounts();
+  const count = total ?? `${loaded}+`;
 
   return (
     <Box
@@ -40,9 +40,9 @@ export const DataGridRowCount = factory<DataGridRowCountFactory>((props) => {
       {...ctx.getStyles('rowCount', { className, classNames, style, styles })}
       {...others}
     >
-      {filtered === count
-        ? formatLabel(count === 1 ? ctx.labels.rowCountOne : ctx.labels.rowCount, { count })
-        : formatLabel(ctx.labels.rowCountFiltered, { filtered, count })}
+      {filtered !== null && filtered !== total
+        ? formatLabel(ctx.labels.rowCountFiltered, { filtered, count })
+        : formatLabel(count === 1 ? ctx.labels.rowCountOne : ctx.labels.rowCount, { count })}
     </Box>
   );
 });

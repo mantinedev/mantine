@@ -6,6 +6,7 @@ import { getOrderedVisibleColumns } from '../column-cell-props';
 import { DATA_GRID_SIZES, getControlSize as resolveControlSize } from '../data-grid-sizes';
 import type { DataGridColumnDef, DataGridTable } from '../DataGrid.types';
 import { isEmptyFilterValue } from '../filters/is-empty-filter-value';
+import { getSelectedCount } from '../get-selected-count';
 import { hasUnknownPageCount } from '../has-unknown-page-count';
 import {
   buildTableOptions,
@@ -19,6 +20,7 @@ import { collectAggregatedColumnIds, prepareColumns } from './prepare-columns';
 import { getRowScroller } from './row-scroller';
 import type {
   DataGridFacetedValue,
+  DataGridRowCounts,
   DataGridStore,
   UseDataGridOptions,
 } from './use-data-grid.types';
@@ -162,6 +164,9 @@ export function useDataGrid<TData extends RowData>(
     controlSize,
     dir,
     withColumnPinning,
+    manualPagination: withPagination
+      ? table.options.manualPagination
+      : options.tableOptions?.manualPagination,
   });
 
   const scrollToRow = useCallback((index: number) => {
@@ -281,6 +286,24 @@ export function useDataGrid<TData extends RowData>(
   const getRowPinning = useCallback(() => latestState.current.state.rowPinning, []);
   const getCellSelection = useCallback(() => latestState.current.state.cellSelection, []);
 
+  const getRowCounts = useCallback((): DataGridRowCounts => {
+    const currentTable = tableRef.current!;
+    const loaded = currentTable.options.data.length;
+    const selected = getSelectedCount(currentTable.store.state.rowSelection);
+
+    if (latestState.current.manualPagination) {
+      const total = currentTable.options.rowCount ?? null;
+      return { total, filtered: total, selected, loaded };
+    }
+
+    return {
+      total: currentTable.getCoreRowModel().flatRows.length,
+      filtered: currentTable.getFilteredRowModel().flatRows.length,
+      selected,
+      loaded,
+    };
+  }, []);
+
   const getScrollPosition = useCallback(() => {
     const container = scrollContainerRef.current;
     if (!container) {
@@ -350,6 +373,7 @@ export function useDataGrid<TData extends RowData>(
     getColumnVisibility,
     getColumnOrder,
     getRowSelection,
+    getRowCounts,
     getExpanded,
     getGrouping,
     getRowPinning,
