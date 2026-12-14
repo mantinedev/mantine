@@ -6,6 +6,8 @@ export type {
   DataGridCssVariables,
 } from './DataGrid.js';
 
+export { useDataGridContext } from './DataGrid.context.js';
+
 export { createDataGridColumnHelper } from './DataGrid.types.js';
 export type {
   DataGridColumnDef,

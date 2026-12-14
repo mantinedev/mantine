@@ -42,6 +42,7 @@ const RUNTIME_EXPORTS = [
   'textFilterFn',
   'useDataGrid',
   'useDataGridColumnFilter',
+  'useDataGridContext',
   'useDataGridState',
 ];
 
