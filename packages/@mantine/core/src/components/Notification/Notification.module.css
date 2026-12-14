@@ -42,12 +42,6 @@
   &:where([data-with-border]) {
     border: 1px solid var(--mantine-color-border);
   }
-
-  @mixin dark {
-    &:where(:not([data-with-border])) {
-      border: 1px solid var(--mantine-color-border);
-    }
-  }
 }
 
 .icon {
