@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFormActions } from './actions';
 import { getInputOnChange } from './get-input-on-change';
 import { useFormErrors } from './hooks/use-form-errors/use-form-errors';
-import { useFormList } from './hooks/use-form-list/use-form-list';
+import { useFormList, ValidationTimers } from './hooks/use-form-list/use-form-list';
 import { useFormStatus } from './hooks/use-form-status/use-form-status';
 import { useFormValidating } from './hooks/use-form-validating/use-form-validating';
 import { useFormValues } from './hooks/use-form-values/use-form-values';
@@ -81,17 +81,23 @@ export function useForm<
   const $values = useFormValues<Values>({ initialValues, onValuesChange, mode });
   const $status = useFormStatus<Values>({ initialDirty, initialTouched, $values, mode });
   const $watch = useFormWatch<Values>({ $values, $status, cascadeUpdates });
-  const $list = useFormList<Values>({ $values, $errors, $status, $watch });
+  const timers = useRef<ValidationTimers>({});
+  const $list = useFormList<Values>({
+    $values,
+    $errors,
+    $status,
+    $watch,
+    validationTimers: timers,
+  });
   const $validating = useFormValidating();
   const [formKey, setFormKey] = useState(0);
   const [fieldKeys, setFieldKeys] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
   const validateGeneration = useRef(0);
-  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   useEffect(() => {
     return () => {
-      Object.values(timers.current).forEach(clearTimeout);
+      Object.values(timers.current).forEach((timer) => clearTimeout(timer.timeout));
     };
   }, []);
 
@@ -161,9 +167,16 @@ export function useForm<
     };
 
     return (path: string) => {
-      clearTimeout(timers.current[path]);
+      clearTimeout(timers.current[path]?.timeout);
       if (validateDebounce > 0) {
-        timers.current[path] = setTimeout(() => handleValidation(path), validateDebounce);
+        const timer = {
+          path,
+          timeout: setTimeout(() => {
+            delete timers.current[timer.path];
+            handleValidation(timer.path);
+          }, validateDebounce),
+        };
+        timers.current[path] = timer;
       } else {
         handleValidation(path);
       }
