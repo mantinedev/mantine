@@ -393,9 +393,9 @@ installed.
 ## Removing the paragraph wrapper
 
 Tiptap wraps the content of some nodes in a `<p>` element by default, producing markup like
-`<td><p>Text</p></td>` for table cells or `<li><p>Text</p></li>` for list items. This is defined by
-the node schema (`content: 'block+'` for table cells, `content: 'paragraph block*'` for list items),
-not by `@mantine/tiptap` – the editor only renders the markup that the schema produces.
+`<td><p>Text</p></td>` for table cells or `<li><p>Text</p></li>` for list items.
+The node schema defines these wrappers (`content: 'block+'` for table cells, `content: 'paragraph block*'` for list items).
+`@mantine/tiptap` renders the markup the schema produces.
 
 If you prefer the text to be placed directly in the node, override its `content` to `inline*` by
 extending the corresponding extension. For table cells:
@@ -421,7 +421,7 @@ paragraphs, blockquotes or other block nodes. Keep the default block content unl
 need single-line inline nodes.
 
 The same technique applies to list items (`ListItem.extend({ content: 'inline*' })`), but be careful:
-`inline*` list items cannot hold a nested list, so **list nesting breaks** – the <kbd>Tab</kbd>
+`inline*` list items cannot hold a nested list, so **list nesting breaks** – the `Tab`
 shortcut and indent controls (like `RichTextEditor.TaskListSink`) will throw a `TransformError`. Only
 remove the wrapper from lists when you also disable nesting (for example, remove the list keyboard
 shortcuts and do not render indent controls).
