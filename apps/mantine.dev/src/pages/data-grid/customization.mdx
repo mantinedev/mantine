@@ -97,6 +97,14 @@ An empty `DataGrid.Toolbar` shows controls for enabled features. Pass children t
 
 <Demo data={DataGridDemos.toolbarComposed} />
 
+## Row counts outside the grid
+
+Use `store.getRowCounts()` to display row counts outside the grid.
+`filtered` counts matches across all pages, and `selected` includes rows hidden by filters.
+This example shows the selection count next to the total in a heading:
+
+<Demo data={DataGridDemos.rowCounts} />
+
 ## Export button
 
 `DataGrid.ExportButton` opens a menu with CSV, Excel, print and copy to clipboard items:

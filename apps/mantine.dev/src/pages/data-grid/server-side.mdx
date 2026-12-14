@@ -28,6 +28,12 @@ Use `loadingVariant="bar"` to keep the current rows visible while the next page 
 
 <Demo data={DataGridDemos.fullServerSide} />
 
+## Row counts
+
+With `manualPagination`, `store.getRowCounts()` returns the server's `rowCount` for both `total` and `filtered`.
+If you omit `rowCount`, both values are `null`, even when you provide `pageCount`.
+`loaded` counts rows on the current page. When the total is unknown, `DataGrid.RowCount` displays this number followed by `+`, for example `50+ rows`.
+
 ## Filter options from the API
 
 With server-side pagination, `withFaceting` only sees values on the current page.

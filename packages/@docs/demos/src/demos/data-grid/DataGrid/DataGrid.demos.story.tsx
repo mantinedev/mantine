@@ -468,6 +468,11 @@ export const Demo_toolbarComposed = {
   render: renderDemo(demos.toolbarComposed),
 };
 
+export const Demo_rowCounts = {
+  name: '⭐ Demo: rowCounts',
+  render: renderDemo(demos.rowCounts),
+};
+
 export const Demo_exportButton = {
   name: '⭐ Demo: exportButton',
   render: renderDemo(demos.exportButton),

@@ -91,6 +91,7 @@ export { filterComponents } from './DataGrid.demo.filterComponents';
 export { customFilterChip } from './DataGrid.demo.customFilterChip';
 export { sizeToggle } from './DataGrid.demo.sizeToggle';
 export { toolbarComposed } from './DataGrid.demo.toolbarComposed';
+export { rowCounts } from './DataGrid.demo.rowCounts';
 export { exportButton } from './DataGrid.demo.exportButton';
 export { selectionBar } from './DataGrid.demo.selectionBar';
 export { selectionBarFloating } from './DataGrid.demo.selectionBarFloating';
