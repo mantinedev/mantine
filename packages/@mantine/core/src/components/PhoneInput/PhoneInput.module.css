@@ -17,16 +17,21 @@
     height: 12px;
   }
 
+  &:where([data-read-only]) {
+    cursor: default;
+  }
+
+  fieldset:disabled &:disabled,
+  &:where([data-disabled]) {
+    cursor: not-allowed;
+    opacity: var(--mantine-disabled-opacity);
+  }
+
   @mixin hover {
     &:where(:not(:disabled)) {
       background-color: var(--mantine-color-default-hover);
     }
   }
-}
-
-.countryButton:disabled {
-  cursor: not-allowed;
-  opacity: var(--mantine-disabled-opacity);
 }
 
 .countryButtonFlag {

@@ -820,6 +820,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
               <UnstyledButton
                 type="button"
                 disabled={disabled || readOnly}
+                mod={{ disabled, 'read-only': readOnly }}
                 onClick={() => store.toggleDropdown()}
                 aria-label={countryButtonLabel}
                 aria-haspopup="listbox"
