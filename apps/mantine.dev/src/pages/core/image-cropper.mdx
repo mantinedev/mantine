@@ -42,41 +42,17 @@ The crop is always square and the exported image has a circular mask:
 
 ## useImageCropper hook
 
-`ImageCropper` supports the [controller pattern](/guides/controllers) with the `useImageCropper` hook.
-
-When you pass a `controller`, configure the crop window and image transforms on the hook:
-
-```tsx
-import { useImageCropper } from '@mantine/core';
-
-function Demo() {
-  const controller = useImageCropper({ cropShape: 'circle', maxZoom: 4 });
-
-  controller.zoom; // -> number, current zoom
-  controller.rotation; // -> number, current rotation in degrees
-  controller.flip; // -> { horizontal: boolean, vertical: boolean }
-  controller.crop; // -> { x, y }, pan offset in viewport pixels relative to the center
-  controller.cropSize; // -> { width, height } of the crop window in viewport pixels, or null
-
-  controller.setZoom(2); // clamped to minZoom/maxZoom
-  controller.zoomBy(0.5);
-  controller.setRotation(90);
-  controller.rotateBy(-90);
-  controller.flipHorizontal();
-  controller.flipVertical();
-  controller.setCrop({ x: 20, y: 0 }); // constrained to keep the crop window covered
-  controller.reset(); // zoom, rotation, flip and pan back to their initial values
-
-  controller.getCropData(); // -> ImageCropperArea in natural source pixels, or null
-  controller.getCroppedImage({ type: 'image/png' }); // -> Promise<Blob | string>
-
-  return null;
-}
-```
-
-Example of using `useImageCropper` hook:
+Use `useImageCropper` as a [controller](/guides/controllers) to build custom zoom, rotation and flip controls:
 
 <Demo data={ImageCropperDemos.controller} />
+
+To position the image, pass an offset from the center of the viewport in pixels:
+
+```ts
+controller.setZoom(2);
+controller.setRotation(90);
+controller.setCrop({ x: 20, y: 0 });
+```
 
 ## Controlled state
 
@@ -104,8 +80,6 @@ function Demo() {
   );
 }
 ```
-
-The pan position cannot be controlled with props, set it with the controller `setCrop` action.
 
 ## Exporting the crop
 

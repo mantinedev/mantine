@@ -67,14 +67,9 @@ you can add 20 years to the current date value:
 
 ## Controlling with useCalendar
 
-`YearPicker` accepts the same controller as [Calendar](/dates/calendar/#controlling-with-usecalendar):
-create it with the `useCalendar` hook and pass it with the `controller` prop to drive the displayed
-date and level from outside, for example from a toolbar. The controller does not own the selected
-value – keep using `value`/`onChange` for it:
+Use `useCalendar` as a [controller](/guides/controllers) to change the displayed decade. Keep the selected year on the picker:
 
 <Demo data={YearPickerDemos.controller} />
-
-When the `controller` prop is set, the `date`, `defaultDate` and `onDateChange` props are ignored – pass them to `useCalendar` instead.
 
 ## Min and max date
 

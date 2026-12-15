@@ -98,23 +98,22 @@ with `Cmd`/`Ctrl` + `Enter` or on blur. Set `autosize` to grow the field with it
 
 ## useEditable hook
 
-`Editable` supports the [controller pattern](/guides/controllers) with the `useEditable` hook:
+Use `useEditable` as a [controller](/guides/controllers) to change the value outside edit mode:
 
 ```tsx
-import { useEditable } from '@mantine/core';
+import { Button, Editable, useEditable } from '@mantine/core';
 
 function Demo() {
   const controller = useEditable({ defaultValue: 'Project name' });
 
-  controller.getValue(); // -> current value
-  controller.isEditing(); // -> boolean, true while the field is in edit mode
-
-  controller.edit(); // enters edit mode
-  controller.submit(); // commits the edit, calls onValueCommit
-  controller.cancel(); // reverts the value to the one it had when editing started, calls onValueRevert
-  controller.setValue('New value'); // updates the value
-
-  return null;
+  return (
+    <>
+      <Editable controller={controller} aria-label="Project name" />
+      <Button disabled={controller.isEditing()} onClick={() => controller.setValue('Untitled')}>
+        Reset name
+      </Button>
+    </>
+  );
 }
 ```
 
@@ -167,11 +166,8 @@ interface EditableControllerOptions {
 
 ## Controlling with useEditable
 
-Pass the controller to the `controller` prop. The options accepted by `useEditable` are then
-ignored on `Editable`, pass them to the hook instead.
-
-Buttons outside of `Editable` that call `submit` or `cancel` must call `event.preventDefault()`
-in `onMouseDown`, otherwise blur commits the edit before the click is handled:
+On external submit and cancel buttons, call `event.preventDefault()` in `onMouseDown`.
+Otherwise, the input loses focus and submits the edit before the click:
 
 <Demo data={EditableDemos.controller} />
 

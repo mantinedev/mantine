@@ -69,47 +69,21 @@ Control the open menu by index, or use `null` to close all menus. For an initial
 
 ## Controlling with useMenubar
 
-Use `useMenubar` as a [controller](/guides/controllers). A button outside the bar can open a menu and focus its first item:
+Use `useMenubar` as a [controller](/guides/controllers) to open a menu and focus an item from an external button:
 
 <Demo data={MenubarDemos.controller} />
 
-`useMenubar` returns the current state, actions and queries:
+`focusNextMenu()` skips disabled menus. If a menu is open, it also opens the next menu:
 
-```tsx
-import { Menubar, useMenubar } from '@mantine/core';
+```ts
+controller.openMenu(0);
+controller.focusNextMenu();
+controller.getActiveIndex(); // 1
+controller.getOpenIndex(); // 1
 
-function Demo() {
-  const controller = useMenubar({
-    defaultOpenIndex: 0, // -> uncontrolled initial value
-    loop: false, // -> same as the loop prop of Menubar
-    // openIndex, onOpenChange -> controlled state, same as on Menubar
-  });
-
-  // Actions
-  controller.openMenu(1); // -> opens the menu and moves the tab stop to it
-  controller.openMenu(1, 'hover'); // -> same, recorded as opened by hover
-  controller.closeMenu();
-  controller.toggleMenu(1);
-  controller.setOpenIndex(1); // -> sets the index directly, null closes all menus
-
-  // Focus actions
-  controller.focusMenu(1); // -> focuses the target, switches the open menu if one is open
-  controller.focusNextMenu(); // -> next enabled menu, respects loop
-  controller.focusPreviousMenu();
-  controller.focusFirstMenu();
-  controller.focusLastMenu();
-  controller.focusMenuItem(1, 'first'); // -> focuses the first item of the opened menu, call after openMenu
-
-  // Queries
-  controller.getOpenIndex(); // -> index of the opened menu, null when all menus are closed
-  controller.getActiveIndex(); // -> index of the menu that holds the menubar tab stop
-  controller.isMenuOpen(1); // -> boolean
-  controller.getMenuCount(); // -> number of Menubar.Menu components rendered by Menubar
-  controller.getEnabledIndexes(); // -> indexes of the menus that are not disabled
-  controller.getOpenSource(); // -> 'click' | 'hover' | null
-
-  return <Menubar controller={controller}>{/* menus */}</Menubar>;
-}
+controller.closeMenu();
+controller.getOpenIndex(); // null
+controller.getActiveIndex(); // 1
 ```
 
 ## Position

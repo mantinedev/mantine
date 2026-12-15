@@ -14,59 +14,23 @@ update it in `onStepClick`. To let `Stepper` manage the state, use `defaultActiv
 
 ## Controlling with useStepper
 
-`Stepper` component supports the [controller pattern](/guides/controllers). Use the `useStepper` hook to manage `Stepper` state:
+Use `useStepper` as a [controller](/guides/controllers) to navigate between steps:
 
 <Demo data={StepperDemos.controller} />
 
-`useStepper` accepts the state options that `Stepper` accepts as props, and returns the current
-state, actions and queries:
+`last()` selects the last step. `complete()` moves past it to `Stepper.Completed`:
 
-```tsx
-import { Stepper, useStepper } from '@mantine/core';
+```ts
+controller.getStepCount(); // 3
 
-function Demo() {
-  const controller = useStepper({
-    defaultActive: 1, // -> uncontrolled initial value
-    // active, onActiveChange -> controlled state, same as on Stepper
-  });
+controller.last();
+controller.getActive(); // 2
+controller.isCompleted(2); // false
 
-  // Actions
-  controller.next(); // -> next step, stops at the last step or at Stepper.Completed
-  controller.previous(); // -> previous step, stops at the first step
-  controller.first();
-  controller.last();
-  controller.complete(); // -> moves past the last step, renders Stepper.Completed
-  controller.setActive(2); // -> sets the index directly, the value is not clamped
-
-  // Queries
-  controller.getActive(); // -> index of the active step
-  controller.isCompleted(0); // -> boolean, true if the step has been passed
-  controller.isFirst(); // -> boolean
-  controller.isLast(); // -> boolean
-  controller.getStepCount(); // -> number of Stepper.Step components rendered by Stepper
-
-  return (
-    <Stepper controller={controller}>
-      <Stepper.Step label="First step" />
-      <Stepper.Step label="Second step" />
-    </Stepper>
-  );
-}
+controller.complete();
+controller.getActive(); // 3
+controller.isCompleted(2); // true
 ```
-
-The controller owns the state, so when the `controller` prop is set, the `active`, `defaultActive`
-and `onActiveChange` props of `Stepper` are ignored – pass them to `useStepper` instead.
-
-`next`, `last`, `complete`, `isLast` and `getStepCount` need the step count, which the associated
-`Stepper` reports after it renders. They are no-op (`isLast` returns `false`, `getStepCount` returns
-`0`) while no `Stepper` is mounted with the controller, and `getStepCount` is a function rather than
-a field because the step count is not reactive – reading it does not re-render the component that
-owns the controller. One controller drives one `Stepper`: registration is replaced rather than
-accumulated, so two `Stepper` components sharing a controller report only the step count of the one
-that rendered last.
-
-The controller is typed as `StepperController` and its options as `StepperControllerOptions`, both
-exported from `@mantine/core`.
 
 ## Allow step select
 

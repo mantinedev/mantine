@@ -1,4 +1,4 @@
-import { PinInputDemos, TimePickerDemos } from '@docs/demos';
+import { AccordionDemos, PinInputDemos, TimePickerDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -15,37 +15,10 @@ Both are optional. You can still use [controlled or uncontrolled props](/guides/
 
 ## Controllers
 
-Pass state options to the hook and its result to the `controller` prop:
+Pass the hook result to the `controller` prop of a [supported component](#components-with-controllers).
+For example, `useAccordion` lets a button outside the accordion expand all mounted items:
 
-```tsx
-import { Accordion, Button, useAccordion } from '@mantine/core';
-
-function Demo() {
-  const controller = useAccordion({ multiple: true, defaultValue: ['first'] });
-
-  return (
-    <>
-      <Button onClick={controller.expandAll}>Expand all</Button>
-      <Button onClick={controller.collapseAll}>Collapse all</Button>
-
-      <Accordion controller={controller}>
-        <Accordion.Item value="first">{/* ... */}</Accordion.Item>
-        <Accordion.Item value="second">{/* ... */}</Accordion.Item>
-      </Accordion>
-    </>
-  );
-}
-```
-
-Use a controller when props are not enough:
-
-- To call an action that depends on state the component owns internally, for example `expandAll()`
-  needs the list of mounted items.
-- To drive the component from outside its subtree, for example from a toolbar or a keyboard
-  shortcut handler.
-- To read state that `onChange` does not report, for example `isExpanded(item)` or `getItems()`.
-
-See [components with controllers](#components-with-controllers) for available actions and queries.
+<Demo data={AccordionDemos.controller} />
 
 ## Stores
 
@@ -80,26 +53,21 @@ well, see the [list of components](#components-with-stores) below.
 
 ## Controller and props
 
-When the `controller` prop is set, the controller owns the state and the state props of the
-component are ignored. Pass them to the hook instead:
+Pass state options to the hook and display props to the component. The `controller` or `store` entry in the props table lists which props the component ignores:
 
 ```tsx
-import { Accordion, useAccordion } from '@mantine/core';
+import { PinInput, usePinInput } from '@mantine/core';
 
-// ✅ State options go to the hook
-const controller = useAccordion({ multiple: true, defaultValue: ['first'] });
-<Accordion controller={controller} />;
+function Demo() {
+  const controller = usePinInput({ length: 6, defaultValue: '12' });
 
-// ❌ multiple and defaultValue are ignored, the controller already owns them
-const controller = useAccordion();
-<Accordion controller={controller} multiple defaultValue={['first']} />;
+  return <PinInput controller={controller} type="number" mask />;
+}
 ```
-
-Check the `controller` or `store` entry in the component’s props table to see which props move to the hook.
 
 ## Usage with forms
 
-If the component owns the selected value, spread `form.getInputProps()` on it to [connect it to the form](/form/use-form). For example, `useDateInput` controls the calendar, but the selected date stays on `DateInput`:
+Pass `form.getInputProps()` to the component that owns the value. For example, `useDateInput` controls the calendar, so the selected date stays on `DateInput`:
 
 ```tsx
 import { DateInput, useDateInput } from '@mantine/dates';
@@ -109,26 +77,20 @@ function Demo() {
   const form = useForm({ initialValues: { date: null } });
   const controller = useDateInput();
 
-  return (
-    <DateInput controller={controller} {...form.getInputProps('date')} />
-  );
+  return <DateInput controller={controller} {...form.getInputProps('date')} />;
 }
 ```
 
-`usePinInput`, `useTimePicker` and `useMaskedDateInput` own the value. To use them with a form, create a wrapper:
-
-- Pass every option the controller owns to the hook, including options like `length` for `PinInput` or `format` for `TimePicker`.
-- Keep `error`, `onFocus` and `onBlur` on the component.
-- Pass `onChange` to the hook as is, so that `form.reset()` clears a partially entered value.
+`usePinInput`, `useTimePicker` and `useMaskedDateInput` own the value. Use a wrapper to pass the value and `onChange` directly to the hook.
+Keep errors and focus handlers on the component:
 
 <Demo data={PinInputDemos.form} />
 
-The form treats an incomplete time as empty. Inside the wrapper, use `controller.hasValue()` to tell whether the user has started typing:
+An incomplete time looks empty to the form. Use `controller.hasValue()` to check whether the user started typing:
 
 <Demo data={TimePickerDemos.form} />
 
-The same component works with other form libraries. With
-[react-hook-form](https://react-hook-form.com/), pass the `field` props of `Controller`:
+With [react-hook-form](https://react-hook-form.com/), pass the field props to the same `PinField` wrapper:
 
 ```tsx
 import { Controller, useForm } from 'react-hook-form';
@@ -141,10 +103,11 @@ function Demo() {
       <Controller
         name="code"
         control={control}
-        rules={{ minLength: 6 }}
+        rules={{ required: true, pattern: /^\d{6}$/ }}
         render={({ field, fieldState }) => (
           <PinField
             length={6}
+            type="number"
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
@@ -152,6 +115,7 @@ function Demo() {
           />
         )}
       />
+      <button type="submit">Submit</button>
     </form>
   );
 }
@@ -159,60 +123,23 @@ function Demo() {
 
 ## Reading state
 
-The component that called the hook rerenders when the state changes, so queries can be used during render:
+Call actions in event handlers. Use queries during render to display the current state:
 
 ```tsx
-import { Accordion, Button, Text, useAccordion } from '@mantine/core';
-
-function Demo() {
-  const controller = useAccordion({ multiple: true });
-  const expanded = controller.getExpandedItems();
-
-  return (
-    <>
-      <Text>{expanded.length} items expanded</Text>
-      <Button disabled={expanded.length === 0} onClick={controller.collapseAll}>
-        Collapse all
-      </Button>
-      <Accordion controller={controller}>{/* items */}</Accordion>
-    </>
-  );
-}
+<Button
+  disabled={controller.getExpandedItems().length === 0}
+  onClick={controller.collapseAll}
+>
+  Collapse all ({controller.getExpandedItems().length})
+</Button>
 ```
 
-Actions and queries keep the same reference for the lifetime of the controller.
-They are safe as effect dependencies and as props of memoized components, and queries always return the latest value:
-
-```tsx
-import { useEffect } from 'react';
-import { useStepper } from '@mantine/core';
-
-function Demo() {
-  const controller = useStepper();
-
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') {
-        controller.next();
-      }
-    };
-
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [controller.next]);
-
-  return null;
-}
-```
-
-Queries that depend on rendered children, for example `getItems()` on `Accordion` or
-`getStepCount()` on `Stepper`, return an empty result before the component is rendered.
-Stores work the same way, except `useDataGrid`, which returns a new object on every render.
+Queries that depend on children, like `getItems()`, return an empty result until the component mounts.
+Controller actions and queries have stable references, so you can use them as effect dependencies.
 
 ## TypeScript
 
-Controller and store types are named after the component and exported from the same package as
-the hook. Use them to type a controller that is created in one component and passed to another:
+Import controller and store types from the same package as the hook. With `multiple: true`, `getValue()` returns `string[]`:
 
 ```tsx
 import { Accordion, useAccordion } from '@mantine/core';
@@ -234,19 +161,6 @@ function Demo() {
   const controller = useSettingsAccordion({ defaultValue: ['profile'] });
   return <SettingsAccordion controller={controller} />;
 }
-```
-
-When the state type depends on an option, the type is inferred from the options
-passed to the hook:
-
-```tsx
-import { useAccordion } from '@mantine/core';
-
-const single = useAccordion();
-single.getValue(); // -> string | null
-
-const multiple = useAccordion({ multiple: true });
-multiple.getValue(); // -> string[]
 ```
 
 ## Components with controllers

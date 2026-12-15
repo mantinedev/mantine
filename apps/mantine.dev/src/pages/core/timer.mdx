@@ -70,26 +70,20 @@ set with the `action` prop:
 
 ## useTimer hook
 
-Use `useTimer` as a [controller](/guides/controllers) to read the timer state and call its actions:
+Use `useTimer` as a [controller](/guides/controllers) to build a custom countdown:
 
 ```tsx
-import { useTimer } from '@mantine/core';
+import { Button, useTimer } from '@mantine/core';
 
 function Demo() {
   const controller = useTimer({ countdown: true, startMs: 60 * 1000 });
+  const seconds = Math.ceil(controller.getValue().totalMs / 1000);
 
-  controller.getValue(); // -> { totalMs, days, hours, minutes, seconds, milliseconds }
-  controller.isRunning(); // -> boolean, true while the timer is counting
-  controller.isPaused(); // -> boolean, true when the timer is started and then paused
-  controller.getProgress(); // -> number from 0 to 1 when the boundary is set
-
-  controller.start(); // starts from the current value, or from startMs after the timer has completed
-  controller.pause();
-  controller.resume();
-  controller.reset(); // stops and resets the value to startMs
-  controller.restart(); // resets and starts again
-
-  return null;
+  return (
+    <Button onClick={controller.isRunning() ? controller.pause : controller.start}>
+      {controller.isRunning() ? 'Pause' : 'Start'} ({seconds}s)
+    </Button>
+  );
 }
 ```
 

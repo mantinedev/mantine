@@ -30,45 +30,24 @@ function Demo() {
 
 ## Controlling with useTimePicker
 
-`TimePicker` supports the [controller pattern](/guides/controllers) with the `useTimePicker` hook:
+Use `useTimePicker` as a [controller](/guides/controllers) to fill, clear or focus individual fields:
 
 <Demo data={TimePickerDemos.controller} />
 
-```tsx
-import { TimePicker, useTimePicker } from '@mantine/dates';
+`getValue()` returns an empty string until the time is complete. You can still read individual fields:
 
-function Demo() {
-  const controller = useTimePicker({
-    defaultValue: '12:30',
-    // value, onChange, type, format, amPmLabels, withSeconds, min, max, pasteSplit
-  });
+```ts
+controller.setValue('09:30:00');
+controller.setMinutes(null);
 
-  // Actions
-  controller.setValue('14:30:00');
-  controller.setHours(14);
-  controller.setMinutes(30);
-  controller.setSeconds(0);
-  controller.setAmPm('pm'); // -> 'am' | 'pm' | null
-  controller.clear(); // -> clears all fields and focuses the hours field
-  controller.clamp(); // -> clamps the current value to min and max
-  controller.focus('minutes'); // -> 'hours' | 'minutes' | 'seconds' | 'amPm'
-
-  // Queries
-  controller.getValue(); // -> hh:mm:ss or hh:mm, '' if it is not complete
-  controller.getHours(); // -> number | null
-  controller.getMinutes(); // -> number | null
-  controller.getSeconds(); // -> number | null
-  controller.getAmPm(); // -> 'am' | 'pm' | null, always null in 24h format
-  controller.hasValue(); // -> true if at least one field has a value
-
-  return <TimePicker controller={controller} />;
-}
+controller.getValue(); // ''
+controller.hasValue(); // true
+controller.getHours(); // 9
 ```
 
 ## Usage with forms
 
-To use a controller with [use-form](/form/use-form), pass the form props to `useTimePicker` in a wrapper component.
-See the [Controllers guide](/guides/controllers#usage-with-forms) for the pattern:
+Use `hasValue()` in a [wrapper component](/guides/controllers#usage-with-forms) to show different errors for empty and incomplete times:
 
 <Demo data={TimePickerDemos.form} />
 

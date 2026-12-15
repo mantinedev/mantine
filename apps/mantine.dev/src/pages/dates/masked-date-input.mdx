@@ -107,53 +107,25 @@ Use `pasteSplit` to accept another format:
 
 ## Controlling with useMaskedDateInput
 
-Use `useMaskedDateInput` as a [controller](/guides/controllers). Pass value, time, format and date limits to the hook instead of the component:
+Use `useMaskedDateInput` as a [controller](/guides/controllers) to fill, clear or focus individual fields:
 
 <Demo data={MaskedDateInputDemos.controller} />
 
-The hook returns these actions and queries:
+`getValue()` returns `null` for incomplete dates and dates outside the allowed range. You can still read individual fields:
 
-```tsx
-import { MaskedDateInput, useMaskedDateInput } from '@mantine/dates';
+```ts
+controller.setValue('1990-06-15');
+controller.setYear(null);
 
-function Demo() {
-  const controller = useMaskedDateInput({
-    defaultValue: '2024-03-15', // -> uncontrolled initial value
-    // value, onChange -> controlled state, same as on MaskedDateInput
-    // withTime, withSeconds, format, amPmLabels, minDate, maxDate, pasteSplit -> same as on MaskedDateInput
-  });
-
-  // Actions
-  controller.setValue('2024-03-15'); // -> sets all fields, a date without time keeps the time fields
-  controller.setValue(null); // -> clears all fields
-  controller.setDay(15);
-  controller.setMonth(3); // -> 1-12
-  controller.setYear(2024);
-  controller.setHours(14);
-  controller.setMinutes(30);
-  controller.setSeconds(0);
-  controller.setAmPm('pm'); // -> 'am' | 'pm' | null
-  controller.clear(); // -> clears all fields and focuses the first field of fieldsOrder
-  controller.focus('year'); // -> 'day' | 'month' | 'year' | 'hours' | 'minutes' | 'seconds' | 'amPm'
-
-  // Queries
-  controller.getValue(); // -> complete value, null if it is not complete or outside of minDate/maxDate
-  controller.getDay(); // -> number | null
-  controller.getMonth(); // -> number | null
-  controller.getYear(); // -> number | null
-  controller.getHours(); // -> number | null
-  controller.getMinutes(); // -> number | null
-  controller.getSeconds(); // -> number | null
-  controller.getAmPm(); // -> 'am' | 'pm' | null, always null in 24h format
-  controller.hasValue(); // -> boolean, true if at least one field has a value
-
-  return <MaskedDateInput controller={controller} />;
-}
+controller.getValue(); // null
+controller.hasValue(); // true
+controller.getMonth(); // 6
+controller.getDay(); // 15
 ```
 
 ## Usage with forms
 
-Bind the form to a [wrapper that owns the controller](/guides/controllers#usage-with-forms). An incomplete date reports `null`; use `controller.hasValue()` to distinguish it from an empty input:
+Use `hasValue()` in a [wrapper component](/guides/controllers#usage-with-forms) to show different errors for empty and incomplete dates:
 
 <Demo data={MaskedDateInputDemos.form} />
 
