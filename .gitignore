@@ -73,12 +73,20 @@ apps/help.mantine.dev/next-env.d.ts
 !/.agents/skills/
 !/.agents/skills/commit/
 !/.agents/skills/commit/SKILL.md
+!/.agents/skills/trello/
+!/.agents/skills/trello/SKILL.md
 !/.agents/skills/verify/
 !/.agents/skills/verify/SKILL.md
 !/.agents/skills/worktree/
 !/.agents/skills/worktree/SKILL.md
 !/.agents/skills/worktree/scripts/
 !/.agents/skills/worktree/scripts/*.sh
+!/.agents/skills/write-documentation/
+!/.agents/skills/write-documentation/SKILL.md
+!/.agents/skills/write-documentation/references/
+!/.agents/skills/write-documentation/references/changelog.md
+!/.agents/skills/write-documentation/scripts/
+!/.agents/skills/write-documentation/scripts/check_docs.py
 /docs
 /CONTEXT.md
 /codex
@@ -93,8 +101,10 @@ claude/
 /.claude/settings.local.json
 /.claude/skills/*
 !/.claude/skills/commit
+!/.claude/skills/trello
 !/.claude/skills/verify
 !/.claude/skills/worktree
+!/.claude/skills/write-documentation
 /.playwright-mcp
 
 apps/ai.mantine.dev/out
