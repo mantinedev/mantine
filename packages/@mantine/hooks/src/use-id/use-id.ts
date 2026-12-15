@@ -8,7 +8,7 @@ export function useId(staticId?: string) {
   const hasInitializedRef = useRef(false);
 
   useIsomorphicEffect(() => {
-    if (hasInitializedRef.current) {
+    if (hasInitializedRef.current || typeof staticId === 'string') {
       return;
     }
     hasInitializedRef.current = true;

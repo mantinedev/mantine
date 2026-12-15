@@ -1,4 +1,5 @@
-import { inputDefaultProps, inputStylesApiSelectors, tests } from '@mantine-tests/core';
+import { Profiler } from 'react';
+import { inputDefaultProps, inputStylesApiSelectors, render, tests } from '@mantine-tests/core';
 import { __InputStylesNames } from '../Input';
 import { TextInput, TextInputProps } from './TextInput';
 
@@ -32,5 +33,15 @@ describe('@mantine/core/TextInput', () => {
     component: TextInput,
     props: defaultProps,
     componentName: 'TextInput',
+  });
+
+  it('commits once at mount with static id', () => {
+    const phases: string[] = [];
+    render(
+      <Profiler id="text-input" onRender={(_id, phase) => phases.push(phase)}>
+        <TextInput label="Label" id="static-id" />
+      </Profiler>
+    );
+    expect(phases).toEqual(['mount']);
   });
 });

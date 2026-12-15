@@ -46,4 +46,16 @@ describe('use-id', () => {
 
     expect(holder.id).toBe(initialId);
   });
+
+  it('renders once at mount with static id', () => {
+    let renders = 0;
+    function Counter() {
+      renders += 1;
+      useId('static-id');
+      return null;
+    }
+
+    render(<Counter />);
+    expect(renders).toBe(1);
+  });
 });
