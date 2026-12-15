@@ -44,7 +44,10 @@ const pressTab = (target: Element, init: KeyboardEventInit = {}) => {
 describe('@mantine/hooks/use-focus-trap', () => {
   describe('initial focus', () => {
     beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
 
     it('focuses the trap itself when it is focusable and has data-autofocus', () => {
       const { getByRole } = render(
@@ -133,6 +136,30 @@ describe('@mantine/hooks/use-focus-trap', () => {
       act(() => jest.runOnlyPendingTimers());
 
       expect(focus).not.toHaveBeenCalled();
+    });
+
+    it('does not move focus back when it already moved inside the trap before a scheduled focus ran', () => {
+      const scheduled: (() => void)[] = [];
+      jest.spyOn(window, 'setTimeout').mockImplementation(((run: () => void) => {
+        scheduled.push(run);
+        return scheduled.length;
+      }) as unknown as typeof setTimeout);
+      const { getByRole } = render(
+        <Trap>
+          <button type="button" data-autofocus>
+            First
+          </button>
+          <button type="button">Last</button>
+        </Trap>
+      );
+      const [first, ...later] = scheduled;
+      act(() => first());
+      expect(getByRole('button', { name: 'First' })).toHaveFocus();
+
+      getByRole('button', { name: 'Last' }).focus();
+      act(() => later.forEach((run) => run()));
+
+      expect(getByRole('button', { name: 'Last' })).toHaveFocus();
     });
 
     it('focuses an active trap when its ref is attached after mount', () => {

@@ -26,6 +26,11 @@ function hasNestedActiveTrap(ref: React.RefObject<HTMLElement | null>, node: HTM
   return false;
 }
 
+function containsFocus(node: HTMLElement) {
+  const activeElement = (node.getRootNode() as unknown as DocumentOrShadowRoot).activeElement;
+  return !!activeElement && node.contains(activeElement);
+}
+
 function focusNode(node: HTMLElement) {
   let focusElement: HTMLElement | null =
     node.hasAttribute('data-autofocus') && focusable(node)
@@ -61,7 +66,7 @@ export function useFocusTrap(active = true): React.RefCallback<HTMLElement | nul
       scheduleFocus(node: HTMLElement) {
         const timeout = setTimeout(() => {
           timeouts.delete(timeout);
-          if (ref.current === node && node.isConnected) {
+          if (ref.current === node && node.isConnected && !containsFocus(node)) {
             focusNode(node);
           }
         });
