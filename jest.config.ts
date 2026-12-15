@@ -1,6 +1,7 @@
 export default {
   testTimeout: 30_000,
   testEnvironment: 'jest-environment-jsdom',
+  ...(!process.env.CI && { maxWorkers: 2 }),
   workerIdleMemoryLimit: '512MB',
   transform: {
     '^.+\\.tsx?$': 'esbuild-jest',

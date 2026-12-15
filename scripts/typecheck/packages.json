@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "exclude": [
+    "../../node_modules",
+    "../../packages/@docs",
+    "../../packages/@mantine/core",
+    "../../packages/@mantine/dates",
+    "../../packages/@mantine/form",
+    "../../packages/@mantine/hooks",
+    "../../packages/@mantine-tests"
+  ]
+}

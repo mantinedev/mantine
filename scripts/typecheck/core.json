@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": [
+    "../../@types",
+    "../../packages/@mantine/core/src",
+    "../../packages/@mantine/dates/src",
+    "../../packages/@mantine/form/src",
+    "../../packages/@mantine/hooks/src",
+    "../../packages/@mantine-tests/*/src"
+  ]
+}

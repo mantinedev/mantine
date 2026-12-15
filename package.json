@@ -73,7 +73,7 @@
     "jest": "jest",
     "jest:update": "jest --updateSnapshot",
     "knip": "knip --no-config-hints",
-    "typecheck": "tsc --noEmit && cd apps/mantine.dev && npm run typecheck && cd ../help.mantine.dev && npm run typecheck && cd ../ai.mantine.dev && npm run typecheck && cd ../themes.mantine.dev && npm run typecheck",
+    "typecheck": "tsx scripts/typecheck",
     "typecheck:exact-optional": "tsc -p scripts/tests/exact-optional-properties",
     "audit:exact-optional": "tsx scripts/tests/exact-optional-properties/audit.ts",
     "lint": "npm run oxlint && npm run stylelint",
