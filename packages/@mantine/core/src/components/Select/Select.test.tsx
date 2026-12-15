@@ -686,4 +686,14 @@ describe('@mantine/core/Select', () => {
     expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-labelledby');
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Test aria-label');
   });
+
+  it('connects label, combobox and listbox with static id', async () => {
+    render(<Select label="Test label" id="static-id" data={['test-1', 'test-2']} />);
+    await userEvent.click(screen.getByText('Test label'));
+    const combobox = screen.getByRole('combobox');
+    expect(combobox).toHaveAttribute('id', 'static-id');
+    expect(combobox).toHaveFocus();
+    expect(combobox).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');
+  });
 });

@@ -1,4 +1,4 @@
-import { Activity } from 'react';
+import { Activity, StrictMode } from 'react';
 import { render, renderHook } from '@testing-library/react';
 import { useId } from './use-id';
 
@@ -57,5 +57,23 @@ describe('use-id', () => {
 
     render(<Counter />);
     expect(renders).toBe(1);
+  });
+
+  it('returns static id in StrictMode', () => {
+    const view = renderHook(() => useId('test-id'), { wrapper: StrictMode });
+    expect(view.result.current).toBe('test-id');
+  });
+
+  it('follows static id changes after mount', () => {
+    const view = renderHook(({ id }: { id?: string }) => useId(id), {
+      initialProps: { id: 'test-id' } as { id?: string },
+    });
+    expect(view.result.current).toBe('test-id');
+
+    view.rerender({ id: undefined });
+    expect(view.result.current).toMatch(/^mantine-/);
+
+    view.rerender({ id: 'test-id-2' });
+    expect(view.result.current).toBe('test-id-2');
   });
 });

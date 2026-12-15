@@ -1,5 +1,12 @@
 import { Profiler } from 'react';
-import { inputDefaultProps, inputStylesApiSelectors, render, tests } from '@mantine-tests/core';
+import {
+  inputDefaultProps,
+  inputStylesApiSelectors,
+  render,
+  screen,
+  tests,
+  userEvent,
+} from '@mantine-tests/core';
 import { __InputStylesNames } from '../Input';
 import { TextInput, TextInputProps } from './TextInput';
 
@@ -43,5 +50,46 @@ describe('@mantine/core/TextInput', () => {
       </Profiler>
     );
     expect(phases).toEqual(['mount']);
+  });
+
+  it('focuses input when label is clicked with static id', async () => {
+    render(<TextInput label="Label" id="static-id" />);
+    expect(screen.getByText('Label')).toHaveAttribute('for', 'static-id');
+    await userEvent.click(screen.getByText('Label'));
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it('references rendered description and error in aria-describedby with static id', () => {
+    const { container } = render(
+      <TextInput label="Label" description="Description" error="Error" id="static-id" />
+    );
+    const ids = screen
+      .getByRole('textbox')
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .filter(Boolean);
+    expect(ids).toHaveLength(2);
+    ids.forEach((id) => expect(container.querySelector(`#${id}`)).toBeInTheDocument());
+  });
+
+  it('updates input id and label for when id changes after mount', () => {
+    const { rerender } = render(<TextInput label="Label" id="id-a" />);
+    rerender(<TextInput label="Label" id="id-b" />);
+    expect(screen.getByRole('textbox')).toHaveAttribute('id', 'id-b');
+    expect(screen.getByText('Label')).toHaveAttribute('for', 'id-b');
+  });
+
+  it('generates unique connected ids for inputs without id', () => {
+    render(
+      <>
+        <TextInput label="First" />
+        <TextInput label="Second" />
+      </>
+    );
+    const first = screen.getByLabelText('First');
+    const second = screen.getByLabelText('Second');
+    expect(first.id).toMatch(/^mantine-/);
+    expect(second.id).toMatch(/^mantine-/);
+    expect(first.id).not.toBe(second.id);
   });
 });
