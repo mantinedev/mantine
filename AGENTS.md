@@ -3,10 +3,19 @@
 ## Agent skills
 
 - [verify](.agents/skills/verify/SKILL.md) – Check every change after edits and before handoff or push.
-- [trello](.agents/skills/trello/SKILL.md) – Find, create, update or implement tickets. Trello is the only work tracker.
+- [trello](.agents/skills/trello/SKILL.md) – Track work in Trello. Find, create, update or implement tickets.
 - [worktree](.agents/skills/worktree/SKILL.md) – Develop a feature in isolation or export it to the main checkout on request.
 - [write-documentation](.agents/skills/write-documentation/SKILL.md) – Follow before writing or reviewing docs, demos, changelogs or migration guides.
 - [commit](.agents/skills/commit/SKILL.md) – Follow before drafting commit messages or committing changes.
+
+## Reviews and releases
+
+- [cycle-review](.agents/skills/cycle-review/SKILL.md) – Review and fix a feature or package in rounds, starting in the browser.
+- [resolve-issue](.agents/skills/resolve-issue/SKILL.md) – Reproduce GitHub issues, review linked PRs or ship a fix when there is no PR.
+- [merge-verified](.agents/skills/merge-verified/SKILL.md) – Plan or merge verified GitHub PRs into `master`.
+- [new-release](.agents/skills/new-release/SKILL.md) – Start a minor or major release branch and changelog on GitHub.
+- [sync-versions](.agents/skills/sync-versions/SKILL.md) – Update the versions list from published GitHub releases.
+- [update-dependencies](.agents/skills/update-dependencies/SKILL.md) – Update workspace dependencies and GitHub Actions.
 
 ## Code style
 
