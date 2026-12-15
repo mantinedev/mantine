@@ -1,1 +1,0 @@
-/Users/vitalyrtishchev/github/mantine-docs/CONTEXT.md
