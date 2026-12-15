@@ -69,11 +69,21 @@ apps/mantine.dev/public/mcp
 apps/help.mantine.dev/next-env.d.ts
 
 /claude/
-.agents/
+**/.agents/**
+!/.agents/skills/
+!/.agents/skills/commit/
+!/.agents/skills/commit/SKILL.md
+!/.agents/skills/verify/
+!/.agents/skills/verify/SKILL.md
+!/.agents/skills/worktree/
+!/.agents/skills/worktree/SKILL.md
+!/.agents/skills/worktree/scripts/
+!/.agents/skills/worktree/scripts/*.sh
 /docs
 /CONTEXT.md
 /codex
 /.claude/worktrees
+/.worktrees/
 /.playwright-mcp/
 claude/
 .superpowers/
@@ -81,7 +91,10 @@ claude/
 /.impeccable/
 /.claude/scheduled_tasks.lock
 /.claude/settings.local.json
-/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/commit
+!/.claude/skills/verify
+!/.claude/skills/worktree
 /.playwright-mcp
 
 apps/ai.mantine.dev/out

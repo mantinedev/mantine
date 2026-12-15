@@ -9,10 +9,11 @@ export default {
   },
   transformIgnorePatterns: ['/node_modules/(?!@tanstack/|nuqs/)'],
   testMatch: ['**/__tests__/**/*.ts?(x)', '**/?(*.)+(spec|test).ts?(x)'],
-  modulePathIgnorePatterns: ['<rootDir>/.claude/'],
+  modulePathIgnorePatterns: ['<rootDir>/\\.claude/', '<rootDir>/\\.worktrees/'],
   testPathIgnorePatterns: [
     '/node_modules/',
-    '<rootDir>/.claude/',
+    '<rootDir>/\\.claude/',
+    '<rootDir>/\\.worktrees/',
     '<rootDir>/apps/ai.mantine.dev/',
   ],
   setupFilesAfterEnv: ['./jsdom.mocks.ts', './jest.react.ts'],

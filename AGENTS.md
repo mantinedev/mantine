@@ -1,33 +1,6 @@
-## Links
+## Verification
 
-## Finalizing Your Work
-
-Run these after every edit cycle — they take seconds:
-
-```bash
-npx oxlint -c oxlint.config.mjs path/to/changed/files
-npm run format:write:files path/to/changed/files
-
-# Run tests for specific path related to your changes
-npm run jest @mantine/charts
-npm run jest path/to/changed/file.test.ts
-```
-
-Run these **once**, before pushing or handing the work back — not after every commit:
-
-```bash
-npm run build       # ~5-20s
-
-# Run stylelint only if you have made changes to styles or CSS files
-npm run stylelint
-
-# Run this script if you've changed dependencies in any package.json
-npm run syncpack
-```
-
-When a task produces several commits, build once at the end. Skip the full repository typecheck during routine local validation.
-
-After running the commands above, check if `codex` CLI is available (`command -v codex`). If it is, run `/codex-code-review` to get an automated code review of unstaged changes and apply fixes.
+Use the [verify](.agents/skills/verify/SKILL.md) skill for every change, in the main checkout and in worktrees. Follow its per-edit checks and final verification before handing work back or pushing.
 
 ## Code Style
 
@@ -57,26 +30,15 @@ Rules that break the page when ignored, for tools that cannot load the skill:
 
 **`StrictMode` does not double-invoke effects** in the jest environment, so a test that relies on it to reproduce a double-mount bug will pass whether or not the bug is fixed.
 
-## Commit conventions
-
-Mantine is a monorepo, thus it is important to write correct commit messages to keep the git history clean and consistent. All commits made in this repository are divided into 3 groups:
-
-- package commits – Related to any particular package.
-- docs commits – Related to the documentation.
-- core commits – Only related to repository tooling and not associated with any package.
-
-Commit messages consists of 3 parts:
-```
-[area] Optional title: Message
-```
-
-Examples:
-- `[core] Fix documentation deployment script` – Change made in repository script, it is not related to documentation or any package
-- `[mantine.dev] Update report issues link` – Change related to documentation website
-- `[@mantine/core] Button: Add theme focus styles` – Change in @mantine/core package at Button component
-- `[@mantine/hooks] use-list-state: Add remove handler` – Change in @mantine/hooks package at use-list-state hook
-
 ## Agent skills
+
+### Commits
+
+Use the [commit](.agents/skills/commit/SKILL.md) skill before drafting commit messages or committing changes.
+
+### Worktrees
+
+Use the [worktree](.agents/skills/worktree/SKILL.md) skill when asked to develop a feature in isolation or export a feature worktree into the main checkout.
 
 ### Issue tracker
 
