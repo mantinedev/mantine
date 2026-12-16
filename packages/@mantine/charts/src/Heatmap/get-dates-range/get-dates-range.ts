@@ -58,8 +58,16 @@ export function getDatesRange({
   const defaultStartLocal = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
   const defaultEndLocal = now;
 
-  const start = startDate ? toUtcMidnight(startDate) : toUtcMidnight(defaultStartLocal);
-  const end = endDate ? toUtcMidnight(endDate) : toUtcMidnight(defaultEndLocal);
+  const parsedStart = startDate ? toUtcMidnight(startDate) : null;
+  const parsedEnd = endDate ? toUtcMidnight(endDate) : null;
+
+  const start =
+    parsedStart && !Number.isNaN(parsedStart.getTime())
+      ? parsedStart
+      : toUtcMidnight(defaultStartLocal);
+
+  const end =
+    parsedEnd && !Number.isNaN(parsedEnd.getTime()) ? parsedEnd : toUtcMidnight(defaultEndLocal);
 
   const startWeek = startOfWeekUtc(start, firstDayOfWeek);
   const endWeek = endOfWeekUtc(end, firstDayOfWeek);
