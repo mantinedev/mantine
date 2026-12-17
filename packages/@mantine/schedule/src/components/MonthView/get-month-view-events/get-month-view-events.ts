@@ -38,8 +38,8 @@ export function getMonthViewEvents({
 
   for (const event of events) {
     if (
-      dayjs(event.end).isAfter(range.start, 'day') ||
-      dayjs(event.start).isBefore(range.end, 'day')
+      !dayjs(event.end).isBefore(range.start, 'day') &&
+      !dayjs(event.start).isAfter(range.end, 'day')
     ) {
       filteredEvents.push(validateEvent(event));
 
