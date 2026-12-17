@@ -67,4 +67,14 @@ describe('@mantine/core/parse-theme-color', () => {
   it('throws error if color is not string', () => {
     expect(() => parseThemeColor({ color: 1, theme: DEFAULT_THEME })).toThrow();
   });
+
+  it('throws a descriptive error for out-of-range theme shades', () => {
+    expect(() => parseThemeColor({ color: 'red.10', theme: DEFAULT_THEME })).toThrow(
+      '[@mantine/core] Failed to parse color. "red.10" is not a valid theme color shade. Expected a shade from 0 to 9.'
+    );
+
+    expect(() => parseThemeColor({ color: 'red.foo', theme: DEFAULT_THEME })).toThrow(
+      '[@mantine/core] Failed to parse color. "red.foo" is not a valid theme color shade. Expected a shade from 0 to 9.'
+    );
+  });
 });
