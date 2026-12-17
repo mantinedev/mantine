@@ -51,4 +51,21 @@ describe('flattenEmojiData', () => {
     const header = result[0] as Extract<FlattenedRowItem, { type: 'header' }>;
     expect(header.label).toBe('Custom Label');
   });
+
+  it('treats non-positive and fractional column counts as one column', () => {
+    for (const columns of [0, -1, 0.5, Number.NaN]) {
+      const result = flattenEmojiData(testData, columns);
+      expect(result).toEqual([
+        { type: 'header', categoryId: 'people', label: 'Smileys' },
+        { type: 'row', emojis: [testData.emojis.a] },
+        { type: 'row', emojis: [testData.emojis.b] },
+        { type: 'row', emojis: [testData.emojis.c] },
+        { type: 'row', emojis: [testData.emojis.d] },
+        { type: 'row', emojis: [testData.emojis.e] },
+        { type: 'header', categoryId: 'nature', label: 'Nature' },
+        { type: 'row', emojis: [testData.emojis.f] },
+        { type: 'row', emojis: [testData.emojis.g] },
+      ]);
+    }
+  });
 });
