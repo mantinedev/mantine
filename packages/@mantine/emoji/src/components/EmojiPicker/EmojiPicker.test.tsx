@@ -521,6 +521,27 @@ describe('@mantine/emoji/EmojiPicker', () => {
     );
   });
 
+  it('calls scrollAreaProps viewport handlers', () => {
+    const onMouseMove = jest.fn();
+    const onClick = jest.fn();
+    const onKeyDown = jest.fn();
+    const { container } = render(
+      <EmojiPicker
+        data={boundaryData}
+        scrollAreaProps={{ viewportProps: { onMouseMove, onClick, onKeyDown } }}
+      />
+    );
+
+    const grid = container.querySelector<HTMLElement>('[role="grid"]')!;
+    fireEvent.mouseMove(grid, { clientX: 10, clientY: 10 });
+    fireEvent.click(grid);
+    fireEvent.keyDown(grid, { key: 'ArrowRight' });
+
+    expect(onMouseMove).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
+
   it('renders empty search content inside the scroll area', async () => {
     const { container } = render(
       <EmojiPicker data={boundaryData} scrollAreaProps={{ style: { height: 500 } }} />
