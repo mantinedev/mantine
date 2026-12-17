@@ -45,6 +45,25 @@ describe('@mantine/schedule/expand-recurring-events', () => {
     expect(result.find((event) => event.start === '2026-02-17 09:00:00')).toBeUndefined();
   });
 
+  it('applies date-only exdate exclusions to every occurrence on that date', () => {
+    const result = expandRecurringEvents({
+      events: [
+        {
+          ...recurringEvent,
+          recurrence: {
+            rrule: 'FREQ=DAILY;COUNT=3',
+            exdate: ['2026-02-17'],
+          },
+        },
+      ],
+      rangeStart: '2026-02-16 00:00:00',
+      rangeEnd: '2026-02-19 00:00:00',
+    });
+
+    expect(result).toHaveLength(2);
+    expect(result.find((event) => event.start === '2026-02-17 09:00:00')).toBeUndefined();
+  });
+
   it('replaces generated occurrence with override', () => {
     const overrideEvent: ScheduleEventData = {
       id: 'override-1',
