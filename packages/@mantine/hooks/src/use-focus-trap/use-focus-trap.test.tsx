@@ -80,6 +80,52 @@ describe('@mantine/hooks/use-focus-trap', () => {
       expect(getByRole('textbox')).toHaveFocus();
     });
 
+    it('does not reset focus after tabbing away from the initial target', () => {
+      const { getByRole } = render(
+        <Trap>
+          <input data-autofocus />
+          <button type="button">Next</button>
+        </Trap>
+      );
+      const input = getByRole('textbox');
+      input.addEventListener('focus', () => pressTab(input), { once: true });
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(getByRole('button')).toHaveFocus();
+    });
+
+    it('preserves focus moved into the trap before initial focus runs', () => {
+      const { getByRole } = render(
+        <Trap>
+          <input data-autofocus />
+          <button type="button">Next</button>
+        </Trap>
+      );
+      const button = getByRole('button');
+      button.focus();
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(button).toHaveFocus();
+    });
+
+    it('honors data-autofocus when focus was already inside the trap at activation', () => {
+      const { getByRole, rerender } = render(
+        <Trap active={false}>
+          <button type="button">Edit</button>
+        </Trap>
+      );
+      getByRole('button').focus();
+      rerender(
+        <Trap>
+          <button type="button">Edit</button>
+          <input data-autofocus />
+        </Trap>
+      );
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(getByRole('textbox')).toHaveFocus();
+    });
+
     it('does not focus a still-mounted trap after deactivation', () => {
       const { getByRole, rerender } = render(<Targets target="first" />);
       const outside = getByRole('button', { name: 'Outside' });
@@ -93,7 +139,7 @@ describe('@mantine/hooks/use-focus-trap', () => {
       expect(outside).toHaveFocus();
     });
 
-    it('cancels both scheduled focus attempts when the ref moves to another node', () => {
+    it('cancels pending focus when the ref moves to another node', () => {
       const { getByRole, rerender } = render(<Targets target="first" />);
       const outside = getByRole('button', { name: 'Outside' });
       outside.focus();
