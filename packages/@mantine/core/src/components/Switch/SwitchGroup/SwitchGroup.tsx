@@ -4,6 +4,7 @@ import {
   DataAttributes,
   Factory,
   genericFactory,
+  isPrimitive,
   MantineSize,
   Primitive,
   useProps,
@@ -13,12 +14,12 @@ import { Input, InputWrapperProps, InputWrapperStylesNames } from '../../Input';
 
 export interface SwitchGroupContextValue<Value extends Primitive = string> {
   value: Value[];
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange: (event: React.ChangeEvent<HTMLInputElement> | Value) => void;
   size: MantineSize | (string & {}) | undefined;
   isDisabled?: (value: Value) => boolean;
 }
 
-export const SwitchGroupContext = createContext<SwitchGroupContextValue | null>(null);
+export const SwitchGroupContext = createContext<SwitchGroupContextValue<Primitive> | null>(null);
 
 export type SwitchGroupStylesNames = InputWrapperStylesNames;
 
@@ -77,7 +78,7 @@ const defaultProps = {
 } satisfies Partial<SwitchGroupProps>;
 
 export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
-  props: SwitchGroupProps<string>
+  props: SwitchGroupProps<Primitive>
 ) => {
   const {
     value,
@@ -102,8 +103,8 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
     onChange,
   });
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const itemValue = event.currentTarget.value;
+  const handleChange: SwitchGroupContextValue<Primitive>['onChange'] = (event) => {
+    const itemValue = isPrimitive(event) ? event : event.currentTarget.value;
 
     if (readOnly) {
       return;
@@ -120,7 +121,7 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
     );
   };
 
-  const isDisabled = (switchValue: string) => {
+  const isDisabled = (switchValue: Primitive) => {
     if (disabled) {
       return true;
     }

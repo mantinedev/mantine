@@ -19,6 +19,7 @@ import {
   MantineRadius,
   MantineSize,
   parseThemeColor,
+  Primitive,
   StylesApiProps,
   useMantineIsHeadless,
   useProps,
@@ -239,7 +240,7 @@ export const Radio = factory<RadioFactory>((_props) => {
         return;
       }
 
-      ctx?.onChange(event);
+      ctx?.onChange(typeof rest.value === 'number' ? rest.value : event);
       onChange?.(event);
     },
     disabled: ctx?.disabled ?? disabled,
@@ -316,7 +317,7 @@ export namespace Radio {
     export type Props = RadioGroupProps;
     export type StylesNames = RadioGroupStylesNames;
     export type Factory = RadioGroupFactory;
-    export type ContextValue = RadioGroupContextValue;
+    export type ContextValue<Value extends Primitive = Primitive> = RadioGroupContextValue<Value>;
   }
 
   export namespace Card {

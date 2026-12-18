@@ -4,6 +4,7 @@ import {
   DataAttributes,
   Factory,
   genericFactory,
+  isPrimitive,
   MantineSize,
   Primitive,
   useProps,
@@ -14,12 +15,12 @@ import { Input, InputWrapperProps, InputWrapperStylesNames } from '../../Input';
 export interface RadioGroupContextValue<Value extends Primitive = string> {
   size: MantineSize | undefined;
   value: Value | null;
-  onChange: (event: React.ChangeEvent<HTMLInputElement> | string) => void;
+  onChange: (event: React.ChangeEvent<HTMLInputElement> | Value) => void;
   name: string;
   disabled: boolean | undefined;
 }
 
-export const RadioGroupContext = createContext<RadioGroupContextValue | null>(null);
+export const RadioGroupContext = createContext<RadioGroupContextValue<Primitive> | null>(null);
 
 export type RadioGroupStylesNames = InputWrapperStylesNames;
 
@@ -62,7 +63,9 @@ export type RadioGroupFactory = Factory<{
   signature: <Value extends Primitive = string>(props: RadioGroupProps<Value>) => React.JSX.Element;
 }>;
 
-export const RadioGroup = genericFactory<RadioGroupFactory>(((props: RadioGroupProps<string>) => {
+export const RadioGroup = genericFactory<RadioGroupFactory>(((
+  props: RadioGroupProps<Primitive>
+) => {
   const {
     value,
     defaultValue,
@@ -78,15 +81,15 @@ export const RadioGroup = genericFactory<RadioGroupFactory>(((props: RadioGroupP
 
   const _name = useId(name);
 
-  const [_value, setValue] = useUncontrolled<string | null>({
+  const [_value, setValue] = useUncontrolled<Primitive | null>({
     value,
     defaultValue,
     finalValue: '',
     onChange: onChange as any,
   });
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement> | string) =>
-    !readOnly && setValue(typeof event === 'string' ? event : event.currentTarget.value);
+  const handleChange: RadioGroupContextValue<Primitive>['onChange'] = (event) =>
+    !readOnly && setValue(isPrimitive(event) ? event : event.currentTarget.value);
 
   return (
     <RadioGroupContext

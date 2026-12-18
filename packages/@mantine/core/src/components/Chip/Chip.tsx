@@ -15,6 +15,7 @@ import {
   MantineColor,
   MantineRadius,
   MantineSize,
+  Primitive,
   StylesApiProps,
   useProps,
   useStyles,
@@ -192,7 +193,7 @@ export const Chip = factory<ChipFactory>((_props) => {
             return;
           }
 
-          ctx.onChange(event);
+          ctx.onChange(typeof value === 'number' ? value : event);
           onChange?.(event.currentTarget.checked);
         },
         type: ctx.multiple ? 'checkbox' : 'radio',
@@ -257,9 +258,9 @@ export namespace Chip {
   export namespace Group {
     export type Props<
       Multiple extends boolean = false,
-      Value extends string = string,
+      Value extends Primitive = string,
     > = ChipGroupProps<Multiple, Value>;
 
-    export type ContextValue<Value extends string = string> = ChipGroupContextValue<Value>;
+    export type ContextValue<Value extends Primitive = Primitive> = ChipGroupContextValue<Value>;
   }
 }

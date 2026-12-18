@@ -1,6 +1,12 @@
+import { use } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Radio } from '../Radio';
-import { RadioGroup, RadioGroupProps, RadioGroupStylesNames } from './RadioGroup';
+import {
+  RadioGroup,
+  RadioGroupContext,
+  RadioGroupProps,
+  RadioGroupStylesNames,
+} from './RadioGroup';
 
 const defaultProps: RadioGroupProps = {
   label: 'test-label',
@@ -46,6 +52,34 @@ describe('@mantine/core/RadioGroup', () => {
     expect(screen.getAllByRole('radio')[1]).toBeChecked();
     expect(screen.getAllByRole('radio')[0]).not.toBeChecked();
     expect(spy).toHaveBeenCalledWith('test-value-1');
+  });
+
+  it('preserves primitive values from custom controls and numeric radios', async () => {
+    function CustomControl() {
+      const ctx = use(RadioGroupContext);
+      return (
+        <button type="button" onClick={() => ctx?.onChange(false)}>
+          Select false
+        </button>
+      );
+    }
+
+    const onChange = jest.fn();
+    render(
+      <RadioGroup<number | boolean> defaultValue={1} onChange={onChange}>
+        <Radio value={1} label="One" />
+        <Radio value={2} label="Two" />
+        <CustomControl />
+      </RadioGroup>
+    );
+
+    expect(screen.getByRole('radio', { name: 'One' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Two' }));
+    expect(onChange).toHaveBeenLastCalledWith(2);
+    expect(screen.getByRole('radio', { name: 'Two' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'One' })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Select false' }));
+    expect(onChange).toHaveBeenLastCalledWith(false);
   });
 
   it('sets given name to all radio inputs', () => {

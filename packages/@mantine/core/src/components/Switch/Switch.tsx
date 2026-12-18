@@ -15,6 +15,7 @@ import {
   MantineColor,
   MantineRadius,
   MantineSize,
+  Primitive,
   StylesApiProps,
   useProps,
   useStyles,
@@ -180,7 +181,7 @@ export const Switch = factory<SwitchFactory>((_props) => {
   const withContextProps = {
     checked: ctx?.value.includes(rest.value as string) ?? checked,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-      ctx?.onChange(event);
+      ctx?.onChange(typeof rest.value === 'number' ? rest.value : event);
       onChange?.(event);
     },
   };
@@ -275,6 +276,6 @@ export namespace Switch {
     export type Props = SwitchGroupProps;
     export type StylesNames = SwitchGroupStylesNames;
     export type Factory = SwitchGroupFactory;
-    export type Context = SwitchGroupContextValue;
+    export type Context<Value extends Primitive = Primitive> = SwitchGroupContextValue<Value>;
   }
 }

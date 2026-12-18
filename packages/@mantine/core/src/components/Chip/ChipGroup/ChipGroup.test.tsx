@@ -1,3 +1,4 @@
+import { use } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Chip } from '../Chip';
 import { ChipGroup, ChipGroupContext } from './ChipGroup';
@@ -123,5 +124,48 @@ describe('@mantine/core/ChipGroup', () => {
     expect(spy).toHaveBeenLastCalledWith([]);
     await clickChip(2, 'checkbox');
     expect(spy).toHaveBeenLastCalledWith(['test-2', 'test-3']);
+  });
+
+  it('preserves numeric values in single-select groups', async () => {
+    const onChange = jest.fn();
+    render(
+      <ChipGroup<false, number> defaultValue={1} onChange={onChange}>
+        <Chip value={1}>One</Chip>
+        <Chip value={2}>Two</Chip>
+      </ChipGroup>
+    );
+
+    expect(screen.getByRole('radio', { name: 'One' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Two' }));
+    expect(onChange).toHaveBeenLastCalledWith(2);
+    expect(screen.getByRole('radio', { name: 'Two' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'One' })).not.toBeChecked();
+  });
+
+  it('preserves primitive values from custom controls and numeric chips', async () => {
+    function CustomControl() {
+      const ctx = use(ChipGroupContext);
+      return (
+        <button type="button" onClick={() => ctx?.onChange(false)}>
+          Toggle false
+        </button>
+      );
+    }
+
+    const onChange = jest.fn();
+    render(
+      <ChipGroup multiple defaultValue={[1]} onChange={onChange}>
+        <Chip value={2}>Two</Chip>
+        <CustomControl />
+      </ChipGroup>
+    );
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Two' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, 2]);
+    expect(screen.getByRole('checkbox', { name: 'Two' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle false' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, 2, false]);
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle false' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, 2]);
   });
 });
