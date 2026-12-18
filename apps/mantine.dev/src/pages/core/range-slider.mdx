@@ -72,9 +72,11 @@ To change the label behavior and appearance, set the following props:
 
 ## Domain
 
-By default, `min` and `max` values define the possible range of values.
-The `domain` prop allows setting the possible range of values independently of the
-`min` and `max` values:
+By default, `min` and `max` values define both the range displayed on the track and
+the possible range of values. The `domain` prop allows setting the range displayed on
+the track independently, while `min` and `max` still limit the values that can be selected.
+In the example below, the track displays from 0 to 100 (`domain`), but the thumbs
+can only be dragged between 10 and 90 (`min`/`max`):
 
 <Demo data={RangeSliderDemos.domain} />
 
