@@ -13,8 +13,12 @@ Use `usePagination` as a [controller](/guides/controllers) to change pages and r
 `getRange()` returns page numbers and `'dots'` for skipped pages:
 
 ```ts
-controller.setPage(10);
-controller.getRange(); // [1, 'dots', 8, 9, 10, 11, 12, 'dots', 20]
+import type { UsePaginationReturnValue } from '@mantine/hooks';
+
+function goToPageTen(controller: UsePaginationReturnValue) {
+  controller.setPage(10);
+  return controller.getRange(); // [1, 'dots', 8, 9, 10, 11, 12, 'dots', 20]
+}
 ```
 
 ## Controlled
@@ -116,7 +120,7 @@ export interface UsePaginationReturnValue {
   last: () => void;
 }
 
-function usePagination(settings: UsePaginationOptions): UsePaginationReturnValue;
+declare function usePagination(settings: UsePaginationOptions): UsePaginationReturnValue;
 ```
 
 ## Exported types

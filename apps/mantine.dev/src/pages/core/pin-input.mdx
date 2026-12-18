@@ -29,14 +29,18 @@ Use `usePinInput` as a [controller](/guides/controllers) to fill, clear or focus
 Check `isComplete()` instead of the string length. `getValue()` uses a space for each gap:
 
 ```ts
-controller.setValue('123456');
-controller.setFieldValue(2, '');
+import type { PinInputController } from '@mantine/core';
 
-controller.getValue(); // '12 456'
-controller.isComplete(); // false
+function focusGap(controller: PinInputController) {
+  controller.setValue('123456');
+  controller.setFieldValue(2, '');
 
-const fields = controller.getFieldValues(); // ['1', '2', '', '4', '5', '6']
-controller.focus(fields.indexOf(''));
+  controller.getValue(); // '12 456'
+  controller.isComplete(); // false
+
+  const fields = controller.getFieldValues(); // ['1', '2', '', '4', '5', '6']
+  controller.focus(fields.indexOf(''));
+}
 ```
 
 ## Usage with forms

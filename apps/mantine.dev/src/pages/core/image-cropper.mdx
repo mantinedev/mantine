@@ -49,9 +49,13 @@ Use `useImageCropper` as a [controller](/guides/controllers) to build custom zoo
 To position the image, pass an offset from the center of the viewport in pixels:
 
 ```ts
-controller.setZoom(2);
-controller.setRotation(90);
-controller.setCrop({ x: 20, y: 0 });
+import type { ImageCropperController } from '@mantine/core';
+
+function positionImage(controller: ImageCropperController) {
+  controller.setZoom(2);
+  controller.setRotation(90);
+  controller.setCrop({ x: 20, y: 0 });
+}
 ```
 
 ## Controlled state

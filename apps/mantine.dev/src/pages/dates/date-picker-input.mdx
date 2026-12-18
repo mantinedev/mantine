@@ -74,7 +74,13 @@ function Demo() {
 Without a controller, use `popoverProps` for all dropdown types:
 
 ```tsx
-<DatePickerInput label="Pick date" popoverProps={{ opened, onChange: setOpened }} />
+import { useState } from 'react';
+import { DatePickerInput } from '@mantine/dates';
+
+function Demo() {
+  const [opened, setOpened] = useState(false);
+  return <DatePickerInput label="Pick date" popoverProps={{ opened, onChange: setOpened }} />;
+}
 ```
 
 ## Dropdown type

@@ -40,9 +40,13 @@ Use `useInlineDateTimePicker` as a [controller](/guides/controllers) for the cal
 With `type="range"`, set the start and end times separately:
 
 ```ts
-controller.setTime('09:00');
-controller.setEndTime('18:00');
-controller.focusEndTime('minutes');
+import type { InlineDateTimePickerController } from '@mantine/dates';
+
+function setWorkingHours(controller: InlineDateTimePickerController) {
+  controller.setTime('09:00');
+  controller.setEndTime('18:00');
+  controller.focusEndTime('minutes');
+}
 ```
 
 ## Value format

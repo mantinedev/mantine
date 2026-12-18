@@ -47,7 +47,9 @@ Use `useDateTimePicker` as a [controller](/guides/controllers) for the dropdown,
 Call `setTime()` after `openDropdown()` to open at a specific time. If a date is already selected, this also updates its time:
 
 ```ts
-function openAtNine() {
+import type { DateTimePickerController } from '@mantine/dates';
+
+function openAtNine(controller: DateTimePickerController) {
   controller.openDropdown();
   controller.setTime('09:00');
   controller.focusTime('minutes');
@@ -57,8 +59,12 @@ function openAtNine() {
 With `type="range"`, you can also set and focus the end time:
 
 ```ts
-controller.setEndTime('18:00');
-controller.focusEndTime('minutes');
+import type { DateTimePickerController } from '@mantine/dates';
+
+function setEndTime(controller: DateTimePickerController) {
+  controller.setEndTime('18:00');
+  controller.focusEndTime('minutes');
+}
 ```
 
 ## Value format

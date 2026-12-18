@@ -26,13 +26,17 @@ Use `useAccordion` as a [controller](/guides/controllers) to expand or collapse 
 With `multiple: true`, use `setValue()` to expand a group of items or `expandAll()` to expand all mounted items:
 
 ```ts
-controller.setValue(['Apples', 'Bananas']);
-controller.collapse('Apples');
-controller.expand('Broccoli');
+import type { AccordionController } from '@mantine/core';
 
-controller.isExpanded('Apples'); // false
-controller.getValue(); // ['Bananas', 'Broccoli']
-controller.getItems(); // ['Apples', 'Bananas', 'Broccoli']
+function updateItems(controller: AccordionController<true>) {
+  controller.setValue(['Apples', 'Bananas']);
+  controller.collapse('Apples');
+  controller.expand('Broccoli');
+
+  controller.isExpanded('Apples'); // false
+  controller.getValue(); // ['Bananas', 'Broccoli']
+  controller.getItems(); // ['Apples', 'Bananas', 'Broccoli']
+}
 ```
 
 ## Change chevron

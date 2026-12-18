@@ -114,13 +114,17 @@ Use `useMaskedDateInput` as a [controller](/guides/controllers) to fill, clear o
 `getValue()` returns `null` for incomplete dates and dates outside the allowed range. You can still read individual fields:
 
 ```ts
-controller.setValue('1990-06-15');
-controller.setYear(null);
+import type { MaskedDateInputController } from '@mantine/dates';
 
-controller.getValue(); // null
-controller.hasValue(); // true
-controller.getMonth(); // 6
-controller.getDay(); // 15
+function clearYear(controller: MaskedDateInputController) {
+  controller.setValue('1990-06-15');
+  controller.setYear(null);
+
+  controller.getValue(); // null
+  controller.hasValue(); // true
+  controller.getMonth(); // 6
+  controller.getDay(); // 15
+}
 ```
 
 ## Usage with forms

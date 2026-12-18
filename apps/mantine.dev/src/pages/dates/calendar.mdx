@@ -24,15 +24,19 @@ Use `useCalendar` as a [controller](/guides/controllers) to change the displayed
 `next()` and `previous()` follow the displayed level. To move by a specific unit, use methods like `nextMonth()`:
 
 ```ts
-controller.setDate('2024-06-15');
-controller.setLevel('year');
+import type { CalendarController } from '@mantine/dates';
 
-controller.next();
-controller.getDisplayedDate(); // '2025-06-15'
+function navigateCalendar(controller: CalendarController) {
+  controller.setDate('2024-06-15');
+  controller.setLevel('year');
 
-controller.nextMonth();
-controller.getDisplayedDate(); // '2025-07-15'
-controller.getDisplayedLevel(); // 'year'
+  controller.next();
+  controller.getDisplayedDate(); // '2025-06-15'
+
+  controller.nextMonth();
+  controller.getDisplayedDate(); // '2025-07-15'
+  controller.getDisplayedLevel(); // 'year'
+}
 ```
 
 ## Custom date pickers

@@ -37,12 +37,16 @@ Use `useTimePicker` as a [controller](/guides/controllers) to fill, clear or foc
 `getValue()` returns an empty string until the time is complete. You can still read individual fields:
 
 ```ts
-controller.setValue('09:30:00');
-controller.setMinutes(null);
+import type { TimePickerController } from '@mantine/dates';
 
-controller.getValue(); // ''
-controller.hasValue(); // true
-controller.getHours(); // 9
+function clearMinutes(controller: TimePickerController) {
+  controller.setValue('09:30:00');
+  controller.setMinutes(null);
+
+  controller.getValue(); // ''
+  controller.hasValue(); // true
+  controller.getHours(); // 9
+}
 ```
 
 ## Usage with forms

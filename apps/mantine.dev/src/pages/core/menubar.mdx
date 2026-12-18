@@ -76,14 +76,18 @@ Use `useMenubar` as a [controller](/guides/controllers) to open a menu and focus
 `focusNextMenu()` skips disabled menus. If a menu is open, it also opens the next menu:
 
 ```ts
-controller.openMenu(0);
-controller.focusNextMenu();
-controller.getActiveIndex(); // 1
-controller.getOpenIndex(); // 1
+import type { MenubarController } from '@mantine/core';
 
-controller.closeMenu();
-controller.getOpenIndex(); // null
-controller.getActiveIndex(); // 1
+function navigateMenus(controller: MenubarController) {
+  controller.openMenu(0);
+  controller.focusNextMenu();
+  controller.getActiveIndex(); // 1
+  controller.getOpenIndex(); // 1
+
+  controller.closeMenu();
+  controller.getOpenIndex(); // null
+  controller.getActiveIndex(); // 1
+}
 ```
 
 ## Position

@@ -126,12 +126,17 @@ function Demo() {
 Call actions in event handlers. Use queries during render to display the current state:
 
 ```tsx
-<Button
-  disabled={controller.getExpandedItems().length === 0}
-  onClick={controller.collapseAll}
->
-  Collapse all ({controller.getExpandedItems().length})
-</Button>
+import { Button, type AccordionController } from '@mantine/core';
+
+function CollapseAllButton({ controller }: { controller: AccordionController<true> }) {
+  const count = controller.getExpandedItems().length;
+
+  return (
+    <Button disabled={count === 0} onClick={controller.collapseAll}>
+      Collapse all ({count})
+    </Button>
+  );
+}
 ```
 
 Queries that depend on children, like `getItems()`, return an empty result until the component mounts.

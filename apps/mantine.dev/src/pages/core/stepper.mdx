@@ -21,15 +21,19 @@ Use `useStepper` as a [controller](/guides/controllers) to navigate between step
 `last()` selects the last step. `complete()` moves past it to `Stepper.Completed`:
 
 ```ts
-controller.getStepCount(); // 3
+import type { StepperController } from '@mantine/core';
 
-controller.last();
-controller.getActive(); // 2
-controller.isCompleted(2); // false
+function finishSteps(controller: StepperController) {
+  controller.getStepCount(); // 3
 
-controller.complete();
-controller.getActive(); // 3
-controller.isCompleted(2); // true
+  controller.last();
+  controller.getActive(); // 2
+  controller.isCompleted(2); // false
+
+  controller.complete();
+  controller.getActive(); // 3
+  controller.isCompleted(2); // true
+}
 ```
 
 ## Allow step select
