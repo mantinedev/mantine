@@ -100,7 +100,7 @@ def review(model, prompt):
             )
         output = run(
             "opencode", "run", "--standalone", "--archived", "--agent", "mantine-review",
-            "--model", model, prompt=prompt, timeout=600,
+            "--title", f"Mantine review: {model}", "--model", model, prompt=prompt, timeout=600,
         ).strip()
         if structured:
             return parse_deepseek_review(output)
