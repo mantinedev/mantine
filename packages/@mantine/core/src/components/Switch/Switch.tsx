@@ -15,6 +15,7 @@ import {
   MantineColor,
   MantineRadius,
   MantineSize,
+  Primitive,
   StylesApiProps,
   useProps,
   useStyles,
@@ -275,6 +276,6 @@ export namespace Switch {
     export type Props = SwitchGroupProps;
     export type StylesNames = SwitchGroupStylesNames;
     export type Factory = SwitchGroupFactory;
-    export type Context = SwitchGroupContextValue;
+    export type Context<Value extends Primitive = Primitive> = SwitchGroupContextValue<Value>;
   }
 }

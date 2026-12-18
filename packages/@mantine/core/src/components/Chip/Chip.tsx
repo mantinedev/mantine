@@ -261,6 +261,6 @@ export namespace Chip {
       Value extends Primitive = string,
     > = ChipGroupProps<Multiple, Value>;
 
-    export type ContextValue<Value extends Primitive = string> = ChipGroupContextValue<Value>;
+    export type ContextValue<Value extends Primitive = Primitive> = ChipGroupContextValue<Value>;
   }
 }
