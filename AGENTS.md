@@ -12,6 +12,7 @@
 
 ## Reviews and releases
 
+- [parallel-review](.agents/skills/parallel-review/SKILL.md) – Run independent reviews once at final verification when enabled locally.
 - [cycle-review](.agents/skills/cycle-review/SKILL.md) – Review and fix a feature or package in rounds, starting in the browser.
 - [release-review](.agents/skills/release-review/SKILL.md) – Review a release branch against its base, test changed demos across browsers and fix confirmed regressions.
 - [resolve-issue](.agents/skills/resolve-issue/SKILL.md) – Maintainers only: review linked PRs or ship a fix when there is no PR.

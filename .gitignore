@@ -76,6 +76,7 @@ apps/help.mantine.dev/next-env.d.ts
 !/.agents/skills/cycle-review/
 !/.agents/skills/merge-verified/
 !/.agents/skills/new-release/
+!/.agents/skills/parallel-review/
 !/.agents/skills/release-review/
 !/.agents/skills/resolve-issue/
 !/.agents/skills/sync-versions/
@@ -110,6 +111,7 @@ claude/
 !/.claude/skills/cycle-review
 !/.claude/skills/merge-verified
 !/.claude/skills/new-release
+!/.claude/skills/parallel-review
 !/.claude/skills/release-review
 !/.claude/skills/resolve-issue
 !/.claude/skills/sync-versions

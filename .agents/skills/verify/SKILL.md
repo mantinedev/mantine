@@ -34,6 +34,6 @@ For UI changes, exercise normal and edge cases with Playwright MCP or Chrome Dev
 1. Run `npm run build` once after final edits. Reuse current results across commits and site checks.
 2. Styles: `npm run stylelint`. Dependencies: `npm run syncpack`. MDX or demos: [documentation checker](../write-documentation/SKILL.md#check-your-changes).
 3. Full verification only: `npm run typecheck` after building. A passing `npm test` covers typecheck, syncpack and stylelint.
-4. If `command -v codex` succeeds, run `/codex-code-review` or `codex review --uncommitted` before committing. Fix confirmed findings and rerun affected checks.
+4. If `git config --local --bool --get mantine.parallelReview` prints `true`, follow [parallel-review](../parallel-review/SKILL.md) once before final commit or handoff, never during intermediate steps. Otherwise, if `command -v codex` succeeds, run `/codex-code-review` or `codex review --uncommitted` before committing. Fix confirmed findings and rerun affected checks.
 
 Report actual checks, browser scenarios, failures and gaps.
