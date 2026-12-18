@@ -1,6 +1,6 @@
 {
   "name": "@mantine/carousel",
-  "version": "10.0.0-alpha.0",
+  "version": "10.0.0-alpha.1",
   "description": "Embla based carousel",
   "homepage": "https://mantine.dev/x/carousel/",
   "license": "MIT",
@@ -44,8 +44,8 @@
     "directory": "packages/@mantine/carousel"
   },
   "peerDependencies": {
-    "@mantine/core": "10.0.0-alpha.0",
-    "@mantine/hooks": "10.0.0-alpha.0",
+    "@mantine/core": "10.0.0-alpha.1",
+    "@mantine/hooks": "10.0.0-alpha.1",
     "embla-carousel": ">=8.0.0",
     "embla-carousel-react": ">=8.0.0",
     "react": "^19.2.0",
