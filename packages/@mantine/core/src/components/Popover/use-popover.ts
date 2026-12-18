@@ -196,8 +196,16 @@ export function usePopover(options: UsePopoverOptions) {
     ),
     whileElementsMounted: !options.keepMounted ? autoUpdate : undefined,
   });
-  const isPositioned =
-    floating.isPositioned && !floating.middlewareData.dropdownDisplay?.isDisplayNone;
+  const { dropdownDisplay, hide: hideData } = floating.middlewareData;
+  const isPositioned = floating.isPositioned && !dropdownDisplay?.isDisplayNone;
+  const needsRemeasure =
+    floating.isPositioned && dropdownDisplay?.isDisplayNone && !hideData?.referenceHidden;
+
+  useIsomorphicEffect(() => {
+    if (needsRemeasure && floating.elements.floating?.style.display !== 'none') {
+      floating.update();
+    }
+  }, [needsRemeasure, floating.elements.floating, floating.update]);
 
   const placementRef = useRef(floating.placement);
   placementRef.current = floating.placement;
