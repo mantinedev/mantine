@@ -180,7 +180,7 @@ export const Switch = factory<SwitchFactory>((_props) => {
   const withContextProps = {
     checked: ctx?.value.includes(rest.value as string) ?? checked,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-      ctx?.onChange(event);
+      ctx?.onChange(typeof rest.value === 'number' ? rest.value : event);
       onChange?.(event);
     },
   };

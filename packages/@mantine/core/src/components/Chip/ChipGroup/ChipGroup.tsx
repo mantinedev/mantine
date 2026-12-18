@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 import { useId, useUncontrolled } from '@mantine/hooks';
-import { Factory, genericFactory, Primitive, useProps } from '../../../core';
+import { Factory, genericFactory, isPrimitive, Primitive, useProps } from '../../../core';
 
 export interface ChipGroupProps<
   Multiple extends boolean = false,
@@ -18,7 +18,7 @@ export interface ChipGroupProps<
   /** Uncontrolled component initial value */
   defaultValue?: Multiple extends true ? Value[] : Value | null;
 
-  /** Called when value changes. If `multiple` prop is set, called with an array of selected values. If not, called with a string value of selected chip. */
+  /** Called when value changes. If `multiple` prop is set, called with an array of selected values. If not, called with the selected chip value. */
   onChange?: (value: Multiple extends true ? Value[] : Value) => void;
 
   /** `Chip` components and any other elements */
@@ -47,11 +47,11 @@ export const ChipGroup = genericFactory<ChipGroupFactory>((props) => {
     onChange: onChange as any,
   });
 
-  const isChipSelected = (val: string) =>
+  const isChipSelected = (val: Primitive) =>
     Array.isArray(_value) ? _value.includes(val) : val === _value;
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const val = event.currentTarget.value;
+  const handleChange: ChipGroupContextValue<Primitive>['onChange'] = (event) => {
+    const val = isPrimitive(event) ? event : event.currentTarget.value;
     if (Array.isArray(_value)) {
       setValue(_value.includes(val) ? _value.filter((v) => v !== val) : [..._value, val]);
     } else {
@@ -70,9 +70,9 @@ ChipGroup.displayName = '@mantine/core/ChipGroup';
 
 export interface ChipGroupContextValue<Value extends Primitive = string> {
   isChipSelected: (value: Value) => boolean;
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange: (event: React.ChangeEvent<HTMLInputElement> | Value) => void;
   multiple: boolean | undefined;
   name?: string;
 }
 
-export const ChipGroupContext = createContext<ChipGroupContextValue | null>(null);
+export const ChipGroupContext = createContext<ChipGroupContextValue<Primitive> | null>(null);

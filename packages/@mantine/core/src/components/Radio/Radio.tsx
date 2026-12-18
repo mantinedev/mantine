@@ -239,7 +239,7 @@ export const Radio = factory<RadioFactory>((_props) => {
         return;
       }
 
-      ctx?.onChange(event);
+      ctx?.onChange(typeof rest.value === 'number' ? rest.value : event);
       onChange?.(event);
     },
     disabled: ctx?.disabled ?? disabled,

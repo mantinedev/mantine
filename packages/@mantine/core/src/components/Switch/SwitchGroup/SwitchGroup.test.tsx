@@ -1,6 +1,12 @@
+import { use } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Switch } from '../Switch';
-import { SwitchGroup, SwitchGroupProps, SwitchGroupStylesNames } from './SwitchGroup';
+import {
+  SwitchGroup,
+  SwitchGroupContext,
+  SwitchGroupProps,
+  SwitchGroupStylesNames,
+} from './SwitchGroup';
 
 const defaultProps: SwitchGroupProps = {
   label: 'test-label',
@@ -46,6 +52,33 @@ describe('@mantine/core/SwitchGroup', () => {
     expect(screen.getAllByRole('switch')[1]).toBeChecked();
     expect(screen.getAllByRole('switch')[0]).not.toBeChecked();
     expect(spy).toHaveBeenCalledWith(['test-value-2', 'test-value-1']);
+  });
+
+  it('preserves primitive values from custom controls and numeric switches', async () => {
+    function CustomControl() {
+      const ctx = use(SwitchGroupContext);
+      return (
+        <button type="button" onClick={() => ctx?.onChange(false)}>
+          Toggle false
+        </button>
+      );
+    }
+
+    const onChange = jest.fn();
+    render(
+      <SwitchGroup<number | boolean> defaultValue={[1]} onChange={onChange}>
+        <Switch value={2} label="Two" />
+        <CustomControl />
+      </SwitchGroup>
+    );
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Two' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, 2]);
+    expect(screen.getByRole('switch', { name: 'Two' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle false' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, 2, false]);
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle false' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, 2]);
   });
 
   it('supports maxSelectedValues prop', async () => {
