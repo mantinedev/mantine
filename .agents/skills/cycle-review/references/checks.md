@@ -2,20 +2,21 @@
 
 ## Browser baseline and replay
 
-Use an isolated tab with `http://127.0.0.1:<port>/iframe.html?id=<id>&viewMode=story`. Keep the source stable while measuring. Start at 1200 × 1000 and DPR 1. Record the viewport, story arguments, exact inputs and key sequence alongside each measurement.
+Open `http://127.0.0.1:<port>/iframe.html?id=<id>&viewMode=story` in an isolated tab at 1200×1000, DPR 1. Freeze source. Log viewport, story arguments, inputs and key sequence.
 
-- **Render every story.** Check for content, error overlays, layout defects and console output. Reload stale bundles and periodically reload during long demo runs to rule out Storybook or Shiki failures.
-- **Exercise each demo.** Compare it to the docs and displayed sample. Operate every control. Check actual values, order, counts, exported data and geometry. Try partial input, boundaries and nearby cases.
-- **Measure behavior.** Record dimensions, offsets, stacking and focus before and after each interaction. Hit-test handles and buttons with `document.elementFromPoint`. Check keyboard entry and exit, focus return and clicks outside the component.
-- **Record evidence.** For failures, include story ID, steps, expected and actual results, console text and a screenshot. Recheck all stories of touched components against their numbers after each fix.
+- **Stories:** Check content, error overlays, layout and console. Reload stale bundles and periodically refresh long runs to exclude Storybook or Shiki failures.
+- **Demos:** Compare docs and sample to every control's output. Check values, order, counts and exports with partial, boundary and nearby inputs.
+- **Interactions:** Compare dimensions, offsets, stacking and focus before and after. Hit-test controls with `document.elementFromPoint`. Check keyboard entry and exit, focus return and outside clicks.
+- **Failures:** Record ID, steps, expected vs actual, console and screenshot. Replay all stories of touched components against baseline measurements.
 
 ## Code review
 
-- **Correctness:** Check documented combinations, controlled and uncontrolled values, realistic data, empty states, async updates and public types. Check escaping, URLs and handling of untrusted data.
-- **Accessibility:** Compare semantics, accessible names, relationships, focus and keyboard behavior with the relevant [APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/). Check that docs explain any required consumer props.
-- **Tests and docs:** Check public JSDoc, defaults, samples and component-specific behavior. Account for shared `@mantine-tests/core` helpers. Use a browser for layout and styling; CSS module fallbacks can supply intentional defaults.
-- **Structure:** Flag misleading abstractions, conflicting state ownership and duplicated logic that causes real defects. File size and style preferences alone are low priority.
+Review your scope read-only. Return `file:line`, severity, supported input, expected vs actual behavior and reproduction. Flag uncertain claims separately.
 
-For lifecycle changes, exercise applicable cases: repeated effect setup and cleanup, `Activity` hide/show, remount with a retained controller, wrapped children, child layout effects before parent effects, same-tick calls, controlled parents rejecting updates, late timers and clock jumps. Use `env: 'default'` for transition timing. Test server output with `renderToString` followed by `hydrateRoot` and check the hydrated DOM.
+- **Correctness:** Trace documented combinations, controlled/uncontrolled values, realistic and empty data, async updates, public types, escaping, URLs and untrusted input.
+- **Lifecycle:** Repeat effect setup/cleanup, `Activity` hide/show, remount with retained controller, wrapped children, child-before-parent layout effects, same-tick calls, rejected updates, late timers and clock jumps. Check transitions with `env: 'default'` and hydration with `renderToString`, `hydrateRoot` and DOM assertions.
+- **Accessibility:** Compare semantics, names, relationships, focus and keyboard behavior with [APG](https://www.w3.org/WAI/ARIA/apg/patterns/). Check required props are documented.
+- **Tests and docs:** Compare JSDoc, defaults, samples and component tests including `@mantine-tests/core` helpers. Check layout in a browser; CSS fallbacks may be intentional.
+- **Structure:** Show how abstractions, state ownership or duplication cause a defect.
 
-**High:** Broken documented behavior, crashes, lost data or blocked access. **Medium:** Reachable incorrect behavior, misleading documentation, a broken demo or significant slowdown. Defer cosmetic or contrived cases. Treat regressions caused by this review as a priority.
+**High:** Broken documented behavior, crashes, lost data or blocked access. **Medium:** Reachable incorrect behavior, misleading docs, broken demos or significant slowdown. Prioritize review-induced regressions. Defer cosmetic or contrived cases.

@@ -5,37 +5,32 @@ description: Use when asked to develop Mantine features in isolation or in paral
 
 # Mantine worktrees
 
-Use one worktree per feature. Leave the main checkout untouched until the user requests an export. For an existing worktree, resume at the requested step.
+Use one worktree per feature. Run both helpers from the main checkout. Resume existing worktrees at the requested step.
 
 ## Create
 
-From the main checkout, check `git branch --show-current` for the target release. Tell the user the short kebab-case slug you chose, then run:
+Confirm the target with `git branch --show-current`. Announce a short kebab-case slug.
 
 ```bash
 .agents/skills/worktree/scripts/new-worktree.sh <slug>
 ```
 
-Work in `.worktrees/<slug>` on `wt/<slug>`. The branch starts at the main checkout's `HEAD`, without uncommitted changes.
-
-The worktree shares third-party dependencies but uses its own workspace packages and caches. The script copies `.docgen` when available.
-
-**Do not run Yarn, install dependencies or rebuild `node_modules` in the worktree.** If a dependency is missing, ask the user to install it in the main checkout before recreating the worktree.
+Work only in `.worktrees/<slug>` on `wt/<slug>` from committed `HEAD`. Workspace packages and caches are private; `.docgen` is copied if available. Third-party dependencies are shared. **Never run Yarn, install or rebuild `node_modules` there.** Ask for missing dependencies in the main checkout before recreating.
 
 ## Implement and report
 
-1. Follow the worktree's `AGENTS.md`. Keep shared registry edits minimal and sorted. Use [write-documentation](../write-documentation/SKILL.md) for docs and demos.
-2. Leave the changelog page for export. Prepare the MDX entry in chat, including demo names when applicable.
-3. Run [verify](../verify/SKILL.md) in the worktree. Use [commit](../commit/SKILL.md) to commit the feature on `wt/<slug>` and check that the worktree is clean.
-4. Report the path, branch, commit, changes, API defaults, checks, browser results and follow-ups. Include the changelog entry and wait for an export request.
+1. Follow the worktree's `AGENTS.md` and [docs rules](../write-documentation/SKILL.md). Keep registry edits minimal and sorted. Reserve changelog edits for export.
+2. [Verify](../verify/SKILL.md) and [commit](../commit/SKILL.md) on `wt/<slug>`. Confirm clean status.
+3. Report path, branch, commit, changes, defaults, checks, browser results and follow-ups. Draft the changelog MDX with demo names in chat. Wait for an export request.
 
 ## Export on request
 
-Use Git 2.38+ and a clean worktree. The main branch must contain the worktree's original base commit. From the **main checkout**, run:
+Require Git 2.38+, a clean worktree and the original base in the main branch's history.
 
 ```bash
 .agents/skills/worktree/scripts/export-worktree.sh <slug>
 ```
 
-- **Success:** The script applies a three-way merge as unstaged changes, removes the worktree and keeps the branch. Add the agreed changelog entry, check `git status --short` and report the files and cleanup status. Leave changes unstaged.
-- **Blocked or conflicted:** The worktree stays in place. Inspect overlaps or conflicts in the main checkout.
-- **Cleanup failed:** Inspect the worktree before retrying removal. Do not export the same changes again.
+- **Applied:** The three-way merge stays unstaged. Add the agreed changelog entry unstaged. Report `git status --short` and confirm worktree removal and branch retention.
+- **Blocked or conflicted:** Keep the worktree. Inspect main checkout overlaps or conflicts.
+- **Applied but cleanup failed:** Inspect before retrying removal. Never re-export.

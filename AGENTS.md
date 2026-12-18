@@ -7,6 +7,7 @@
 - [trello](.agents/skills/trello/SKILL.md) – Track work in Trello. Find, create, update or implement tickets.
 - [worktree](.agents/skills/worktree/SKILL.md) – Develop a feature in isolation or export it to the main checkout on request.
 - [write-documentation](.agents/skills/write-documentation/SKILL.md) – Follow before writing or reviewing docs, demos, changelogs or migration guides.
+- [write-skill](.agents/skills/write-skill/SKILL.md) – Create or compact Mantine development skills and check that their workflows still work.
 - [commit](.agents/skills/commit/SKILL.md) – Follow before drafting commit messages or committing changes.
 
 ## Reviews and releases

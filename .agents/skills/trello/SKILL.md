@@ -5,32 +5,24 @@ description: Use to find, create, update or implement Mantine tasks and numbered
 
 # Track work in Trello
 
-Use the [Mantine board](https://trello.com/b/gVKkeDwD/mantine) for all work tracking. Connect through the [official Trello MCP](https://mcp.trello.com/v1). If it is unavailable, report the blocker.
-
-Get the board and list ARIs with `trelloReadBoard` (`get`). If `listsHasMore` is true, page through `trelloReadList` (`list_by_board`).
+Use the [Mantine board](https://trello.com/b/gVKkeDwD/mantine) via [Trello MCP](https://mcp.trello.com/v1). Report unavailable access. Resolve ARIs with `trelloReadBoard` (`get`), then `trelloReadList` (`list_by_board`) if `listsHasMore`. Follow pagination.
 
 ## Find a ticket
 
-1. Use `trelloSearch` (`search_cards`) with the board ARI in `boardIds`. Search for the ticket number, e.g. `2801`. Add `is:archived` for archived cards.
-2. If search misses a card, page through `trelloReadCard` (`list_by_board`, `filter: "all"`).
-3. Confirm the board and number with `trelloReadCard` (`get`). Use `idShort` or the number in `/c/<shortLink>/<number>-<slug>`. A mention in the title or description alone is not a match.
-4. If the number is missing, ambiguous or conflicts with the title, ask before making changes. Use the returned card ARI for writes and read back the result.
+1. Search the number with `trelloSearch` (`search_cards`, board ARI in `boardIds`). Add `is:archived` for archived cards. On a miss use `trelloReadCard` (`list_by_board`, `filter: "all"`).
+2. Confirm board and `idShort` or `/c/<shortLink>/<number>-<slug>` via `trelloReadCard` (`get`). Ask before editing if missing, ambiguous or inconsistent with the title.
+3. Write by card ARI and read back changes. Check the board before retrying a timeout.
 
 ## Create a card
 
-1. Find the open **AI tickets** list. Check for duplicates and link an existing card if it already covers the request.
-2. Write a short title, such as `Button: Fix loading indicator alignment`. Describe the problem, expected behavior and acceptance criteria. Include relevant files, links and reproduction steps.
-3. Use `trelloWriteCard` (`create`) with the list ARI, unnumbered `name`, `desc` and `pos: "bottom"`. For an ordered batch, use positions `1`, `2`, `3`, etc.
-4. Read the assigned number and use `trelloWriteCard` (`update`) to set `#<number> <title>`. Verify the list, title, description and open state. Return the number, title and URL.
-
-If a write times out, check the board before retrying. Repair the same card if numbering fails. Filing a ticket ends here.
+1. Find the open **AI tickets** list. Return an existing duplicate's URL instead of creating another.
+2. `trelloWriteCard` (`create`): list ARI, short unnumbered `name`, `pos: "bottom"` (ordered batch: `1`, `2`, …). Put problem, expected behavior, reproduction, files, links and acceptance criteria in `desc`.
+3. `trelloWriteCard` (`update`): prefix the title with Trello's assigned `#<number>`. Repair numbering on the same card. Verify list, title, description and open state. Return numbered title and URL. Stop here for filing.
 
 ## Implement a ticket
 
-Only follow these steps when asked to work on a ticket.
-
-1. Read the description, checklists, comments and relevant attachments. Follow pagination for truncated results. Confirm before resuming work on an archived card.
-2. Check the acceptance criteria against the current code. Reproduce reported defects and implement the requested behavior.
-3. Run full [verification](../verify/SKILL.md). Recheck the card for changed requirements. Leave it open if work or required checks are incomplete. If someone already archived it, stop and report its status.
-4. Summarize the outcome and checks with `trelloWriteCard` (`add_comment`). Mark only verified checklist items complete with `trelloWriteChecklist` (`update_item`).
-5. After the updates succeed, archive the card with `trelloWriteCard` (`archive`). Confirm `closed: true` and report the card link, results and archive status.
+1. On request, read description, checklists, comments and relevant attachments. Confirm before resuming archived work.
+2. Compare criteria with current code, reproduce defects, implement and run full [verification](../verify/SKILL.md).
+3. Reread the card. Stop and report any changed requirements, incomplete work, failed checks or prior archiving.
+4. Summarize results with `trelloWriteCard` (`add_comment`). Complete only verified items via `trelloWriteChecklist` (`update_item`).
+5. After all applicable updates succeed, `trelloWriteCard` (`archive`). Confirm `closed: true`. Report URL, checks and status.

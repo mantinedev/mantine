@@ -84,6 +84,7 @@ apps/help.mantine.dev/next-env.d.ts
 !/.agents/skills/verify/
 !/.agents/skills/worktree/
 !/.agents/skills/write-documentation/
+!/.agents/skills/write-skill/
 !/.agents/skills/*/SKILL.md
 !/.agents/skills/*/references/
 !/.agents/skills/*/references/*.md
@@ -117,6 +118,7 @@ claude/
 !/.claude/skills/verify
 !/.claude/skills/worktree
 !/.claude/skills/write-documentation
+!/.claude/skills/write-skill
 /.playwright-mcp
 
 apps/ai.mantine.dev/out

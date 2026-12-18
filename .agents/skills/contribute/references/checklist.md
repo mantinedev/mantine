@@ -1,30 +1,30 @@
 # Look for regressions
 
-Use the sections that match the diff. For each changed assumption, find a case where the old behavior was correct. Run it before and after the change. Test the public component, not a copy of its logic.
+For each changed assumption, replay a working case through the public API before and after the change. Choose relevant checks below.
 
 ## State and lifecycle
 
-- Try controlled and uncontrolled values. Have a parent reject, delay or normalize an update. Rerender with fresh inline data and with reordered data. Confirm the test updates the same instance and check callback counts, order and payloads.
-- Change props during an interaction. For example, lower a slider's maximum during a drag, then release without moving. Compare the thumb, submitted value and `onChangeEnd`.
-- Remove a supplied prop after mount. Hide and reveal with `Activity`, then unmount and remount. Check stable IDs, refs, subscriptions and late timers. Try a second instance and a target that appears late or changes.
-- Render on the server, hydrate in a browser and check the first consumer effect as well as the final DOM. Check hydration warnings, IDs and label associations.
+- Try controlled and uncontrolled updates. Reject, delay or normalize in the parent. Rerender the same instance with fresh or reordered data. Compare callback counts, order and payloads.
+- Lower a slider's maximum mid-drag. Release without moving. Compare thumb, submitted value and `onChangeEnd`.
+- Remove a supplied prop, hide/reveal with `Activity`, then remount. Check IDs, refs, subscriptions and late timers. Try two instances and late or replaced targets.
+- Hydrate server output in a browser. Check warnings, IDs and label associations at the first consumer effect and in the final DOM.
 
 ## Keyboard, focus and overlays
 
-- Reverse the nesting: a Popover inside a Modal, then a Modal inside a Popover. Try portals on and off, `keepMounted` and `closeOnEscape={false}`. Press Escape once, check which `onClose` fired, then reopen. Did a dismissed layer return?
-- Try pointer input, `Tab` and `Shift+Tab`. Check where focus returns if the trigger disappears. Preserve a consumer's `preventDefault()`, explicit focus destination or partial text selection.
-- Compare `disabled`, `data-disabled` and `readOnly`. Test navigation separately from activation with `Enter`, `Space` and clicks. Include polymorphic elements and submenus.
-- Put an action inside a clickable row or a form. Check which handlers run when the event bubbles, then try `stopPropagation()` and `preventDefault()` separately. Watch for double activation or an unintended submit.
-- Open a Select in a form, filter, close and reopen. Try a controlled search that trims spaces. Compare the highlight, `aria-activedescendant`, the option committed by `Enter` and the form submit count. Also test a custom Combobox that retains selection instead of resetting it.
+- Nest Popover and Modal both ways. Toggle portals, `keepMounted` and `closeOnEscape`. Press Escape once: which `onClose` fired? Reopen and check for dismissed layers.
+- Try pointer, `Tab` and `Shift+Tab`. Remove the trigger before focus returns. Respect `preventDefault()`, explicit focus and partial selections.
+- Compare `disabled`, `data-disabled` and `readOnly` on polymorphic elements and submenus. Check navigation separately from `Enter`, `Space` and click activation.
+- In a clickable row or form, compare bubbling, `stopPropagation()` and `preventDefault()`. Count activations and submits.
+- Filter Select with a controlled search that trims spaces. Close and reopen. Compare highlight, `aria-activedescendant`, `Enter` selection and submit count. Repeat with a custom Combobox retaining selection.
 
 ## Inputs and forms
 
-- Compare typing, pasting, overwriting a selection and editing a full value. Check the caret and focus after each step. After pasting a complete national phone number, type one more digit. Did the first digit disappear?
-- Overwrite February 2027 with a leap date in 2028. Change the field order so the year precedes the month. Try a custom separator and unrelated punctuation. Check visible text, `onChange` and `FormData` after blur.
-- Reorder a list, edit an unrelated field and restore individual rows. Check dirty state, errors and submitted values for both the list and its children. Try empty, zero, `false`, invalid and boundary inputs.
+- Check caret and focus after typing, pasting, overwriting selections and editing full values. Paste a complete national phone number, then type another digit. Did the first disappear?
+- Overwrite February 2027 with February 29, 2028. Try year-first fields, custom separators and stray punctuation. Compare text, `onChange` and `FormData` after blur.
+- Reorder rows, edit another field and restore individual rows. Compare list and child dirty state, errors and submission. Try empty, zero, `false`, invalid and boundary inputs.
 
 ## Public APIs and layout
 
-- Follow a shared hook or utility into another consumer. Compile an existing consumer and exercise it at runtime. Check inferred generics, omitted props and explicit `undefined`. For exported contexts, test both a real provider with a child and an existing custom provider.
-- Check accessible names and relationships in the rendered DOM. Verify that every referenced ID points to the intended element after updates.
-- Test both directions, including `dir="ltr"` inside an RTL page. Measure at narrow and wide breakpoints, fractional zoom and extreme dimensions. For example, try a safe-area inset taller than the footer and scroll to the last item.
+- Compile and run a second consumer of shared logic. Check inferred generics, omitted props and explicit `undefined`. Test exported contexts with real children and existing custom providers.
+- Recheck accessible names and referenced IDs after DOM updates.
+- Measure both directions, including `dir="ltr"` inside RTL, narrow and wide breakpoints, fractional zoom and extreme sizes. With a safe-area inset taller than the footer, can you scroll to the last item?

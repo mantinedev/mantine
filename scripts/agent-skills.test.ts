@@ -32,6 +32,28 @@ describeSkills('agent skills', () => {
     fs.rmSync(cwd, { force: true, recursive: true });
   });
 
+  it('requires an open issue, matching reference and skill version before publishing', () => {
+    const checkIssue = path.resolve('.agents/skills/contribute/scripts/check-issue.sh');
+    const body = path.join(cwd, 'pr.md');
+    const footer = 'Prepared with the Mantine `contribute` skill (v1).';
+    mockGitHub(`
+      case "$*" in
+        'issue view 12 --repo mantinedev/mantine '*) echo https://github.com/mantinedev/mantine/issues/12 ;;
+        'issue view 13 '*) echo https://github.com/mantinedev/mantine/pull/13 ;;
+        'issue view 14 '*) exit 0 ;;
+        *) exit 1 ;;
+      esac`);
+
+    expect(() => run(checkIssue, '13')).toThrow('Expected an open issue');
+    expect(() => run(checkIssue, '14')).toThrow('Expected an open issue');
+    fs.writeFileSync(body, `Fixes #123\n\n${footer}\n`);
+    expect(() => run(checkIssue, '12', body)).toThrow('Expected Fixes #12');
+    fs.writeFileSync(body, 'Refs #12\n');
+    expect(() => run(checkIssue, '12', body)).toThrow('version footer');
+    fs.appendFileSync(body, `\n${footer}\n`);
+    expect(() => run(checkIssue, '12', body)).not.toThrow();
+  });
+
   describe('release review', () => {
     const story = 'packages/@docs/demos/src/demos/core/Button/Button.demos.story.tsx';
 
