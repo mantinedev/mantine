@@ -59,7 +59,7 @@ def reviewers():
 
     deepseek = latest(models, r"opencode-go/deepseek-v\d+(?:\.\d+)*-flash")
     if deepseek == "opencode-go/deepseek-v4.1-flash":
-        deepseek += "#low"
+        deepseek += "#mantine-review"
 
     return {
         "Codex Astra (primary)": latest(astra, r"gpt-\d+(?:\.\d+)*-astra"),
@@ -69,6 +69,21 @@ def reviewers():
     }
 
 
+def parse_deepseek_review(output):
+    try:
+        report = json.loads(output)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"Invalid DeepSeek review: {error}") from error
+    if not isinstance(report, dict) or report.get("status") != "REVIEW_COMPLETE":
+        raise RuntimeError(f"Incomplete DeepSeek review: {output}")
+    findings = report.get("findings")
+    if not isinstance(findings, list) or len(findings) > 5 or not all(
+        isinstance(item, str) and item.strip() for item in findings
+    ):
+        raise RuntimeError("Invalid DeepSeek findings")
+    return "\n".join(findings) or "No findings"
+
+
 def review(model, prompt):
     if model.startswith("gpt-"):
         output = run(
@@ -76,10 +91,19 @@ def review(model, prompt):
             "-m", model, "-c", f"review_model={model}", timeout=600,
         )
     else:
+        structured = model.endswith("#mantine-review")
+        if structured:
+            prompt += (
+                '\n\nEnd of diff. Review all changes above. Return only a JSON object with "findings" '
+                '(zero to five short strings, each with severity, file:line, trigger and impact) and '
+                '"status" ("REVIEW_COMPLETE" if you reviewed the entire diff or "REVIEW_INCOMPLETE" otherwise).'
+            )
         output = run(
             "opencode", "run", "--standalone", "--archived", "--agent", "mantine-review",
             "--model", model, prompt=prompt, timeout=600,
         ).strip()
+        if structured:
+            return parse_deepseek_review(output)
         body, _, status = output.rpartition("\n")
         if status.strip() != "REVIEW_COMPLETE":
             raise RuntimeError(output or "empty review")

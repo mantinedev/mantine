@@ -15,6 +15,6 @@ python3 .agents/skills/parallel-review/scripts/review.py
 
 Run from the repository root. Keep the checkout still until all reviewers finish. Codex Astra (primary) reviews staged, unstaged and untracked changes. Three reviewers inspect a shared diff in parallel without tools: Claude Sonnet (GitHub Copilot), Kimi and DeepSeek Flash (both OpenCode Go).
 
-Use `--dry-run` to see the latest matching models. DeepSeek V4.1 Flash uses low reasoning to limit review time. Don't switch providers on failure. Exit 1 means incomplete coverage, including a skip for changed environment or `.npmrc` files.
+Use `--dry-run` to see the latest matching models. DeepSeek V4.1 Flash uses the [review variant](../../../.opencode/opencode.json) with reasoning off, a 1,600-token output limit and up to five findings. Don't switch providers on failure. Exit 1 means incomplete coverage, including a skip for changed environment or `.npmrc` files.
 
 As the implementation model, merge duplicate findings, attribute them to reviewers and summarize by severity. Check each against the code and requested behavior, including disagreements and single-reviewer findings. Fix confirmed in-scope issues yourself and rerun affected [checks](../verify/SKILL.md) without restarting review. Report fixes, unresolved issues and any skipped, failed or incomplete reviews. Partial coverage is not a clean result.
