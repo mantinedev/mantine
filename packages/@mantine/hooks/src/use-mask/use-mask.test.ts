@@ -814,6 +814,19 @@ describe('@mantine/hooks/use-mask', () => {
         expect(toRegExp().test('a123')).toBe(false);
       }
     );
+
+    it.each(['full', 'full-inexact'] as const)(
+      'generates %s pattern that does not require literals of optional segments',
+      (mode) => {
+        const pattern = generatePattern(mode, { mask: '(999) 999-9999? x9999' });
+        const regExp = new RegExp(`^(?:${pattern})$`, 'v');
+
+        expect(regExp.test('(123) 456-7890')).toBe(true);
+        expect(regExp.test('(123) 456-7890 x12')).toBe(true);
+        expect(regExp.test('(123) 456-7890 x1234')).toBe(true);
+        expect(regExp.test('(123) 456-789')).toBe(false);
+      }
+    );
   });
 
   describe('mask parsing', () => {

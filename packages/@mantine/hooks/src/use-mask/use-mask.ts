@@ -337,7 +337,8 @@ export function generatePattern(mode: 'full' | 'full-inexact', options: UseMaskO
 
   for (const slot of slots) {
     if (slot.type === 'literal') {
-      pattern += slot.char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const escaped = slot.char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      pattern += slot.optional ? `(?:${escaped})?` : escaped;
     } else {
       const src = slot.pattern!.source;
       if (mode === 'full-inexact') {
