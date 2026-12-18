@@ -5,62 +5,84 @@ export default Layout(MDX_DATA.Contribute);
 
 # Contributing to Mantine
 
-First of all, thank you for showing interest in contributing to Mantine! All your contributions are extremely valuable to the project!
-
 ## Ways to contribute
 
-- **Improve documentation:** Fix incomplete or missing docs, bad wording, examples or explanations.
-- **Give feedback:** We are constantly working on making Mantine better. Please share how you use Mantine, what features are missing and what is done well via [GitHub Discussions](https://github.com/mantinedev/mantine/discussions/new) or [Discord](https://discord.gg/wbH82zuWMN).
-- **Share Mantine:** Share links to the Mantine docs with everyone who might be interested! [Share Mantine on X here](https://x.com/intent/tweet?text=Mantine%20%E2%80%93%20new%20React%20library%20with%20100%2B%20components%20and%20hooks.%20It%20has%20native%20dark%20theme%20support%20and%20focuses%20on%20accessibility%20and%20usability.%0A%0Ahttp%3A%2F%2Fmantine.dev%0A%0A%23reactjs%20).
-- **Contribute to the codebase:** Propose new features via [GitHub Issues](https://github.com/mantinedev/mantine/issues/new), or find an [existing issue](https://github.com/mantinedev/mantine/labels/help%20wanted) that you are interested in and work on it!
-- **Give us a code review:** Help us identify problems with the [source code](https://github.com/mantinedev/mantine/tree/master/packages) or make Mantine more performant.
+- [Report a bug](https://github.com/mantinedev/mantine/issues/new/choose) with a minimal reproduction.
+- Fix a bug or improve a documentation example.
+- Review a pull request or share Mantine with other developers.
+- Discuss new features and changes to existing defaults with a maintainer on [GitHub Discussions](https://github.com/mantinedev/mantine/discussions/new) or [Discord](https://discord.gg/wbH82zuWMN) before writing code.
 
-## Contributing workflow
+## Before you open a pull request
 
-- Decide on what you want to contribute.
-- If you would like to implement a new feature, discuss it with the maintainer ([GitHub Discussions](https://github.com/mantinedev/mantine/discussions/new) or [Discord](https://discord.gg/wbH82zuWMN)) before jumping into coding.
-- After finalizing issue details, you can begin working on the code.
-- Run tests with `npm test` and submit a PR once all tests have passed.
-- Get a code review and fix all issues noticed by the maintainer.
-- If you cannot finish your task or if you change your mind – that's totally fine! Just let us know in the GitHub issue that you created during the first step of this process. The Mantine community is friendly – we won't judge or ask any questions if you decide to cancel your submission.
-- Your PR is merged. You are awesome ❤️!
+**Every pull request needs an open GitHub issue**, including documentation changes and agreed features. [Search Mantine issues](https://github.com/mantinedev/mantine/issues) and check for an existing PR. If nobody has reported the problem, [open an issue](https://github.com/mantinedev/mantine/issues/new/choose) first.
+
+Describe the problem in the issue so maintainers can still fix it if the PR cannot be merged. For bugs, include a minimal reproduction and the expected and actual behavior.
+
+Link the issue in the PR description with `Fixes #1234` if the change resolves it, or `Refs #1234` otherwise.
+
+## Contribute with a coding agent
+
+After you [set up Mantine locally](#get-started-with-mantine-locally), configure these tools for your coding agent:
+
+- Connect [Playwright MCP](https://github.com/microsoft/playwright-mcp) and [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp). Mantine's `verify` skill uses them to test interactions, inspect the page and check the browser console.
+- Install the [GitHub CLI](https://cli.github.com/) and run `gh auth login` with the account that owns your fork. The agent uses `gh` to publish the pull request.
+
+Ask your agent to use the [contribute skill](https://github.com/mantinedev/mantine/tree/master/.agents/skills/contribute). Replace `1234` with the issue number:
+
+```md
+Use the contribute skill to fix #1234 and publish a PR.
+```
+
+The agent reproduces the bug, adds a regression test and checks the fix with `verify` and `npm run test`. It also tests related behavior. For example, a fix for `Escape` inside a Popover nested in a Modal should also work with the nesting reversed.
+
+Once the checks pass, the agent pushes the fix to your fork and opens a PR linked to the issue. The PR description includes the `contribute` skill version, the behavior before and after the fix, and the verification results.
+
+## What happens after submission
+
+- **`Verified`:** The reviewed commit passed the maintainer's checks. Leave the branch unchanged unless a maintainer asks for an update.
+- **`?`:** A maintainer found an incomplete fix or a regression. Expect a label rather than a review comment.
+
+Maintainers may finish fixes submitted with the `contribute` skill and keep you credited for your work. Only these PRs are eligible. Using the skill does not guarantee a merge.
 
 ## Get started with Mantine locally
 
-- Install the [editorconfig](https://editorconfig.org/) extension for your editor.
-- Fork the [repository](https://github.com/mantinedev/mantine), then clone or download your fork.
-- Run `nvm use` to switch to the Node version specified in `.nvmrc` file ([install nvm](https://github.com/nvm-sh/nvm)).
-- Install [Corepack](https://github.com/nodejs/corepack) and enable it to use the Yarn version specified in `package.json` – `npm install -g corepack && corepack enable`
-- Install dependencies with yarn – `yarn`
-- Setup project – `npm run setup`
-- Build local version of all packages – `npm run build`
-- To start storybook – `npm run storybook`
-- To start docs – `npm run docs`
-- To rebuild props descriptions – `npm run docs:docgen`
+Fork the [repository](https://github.com/mantinedev/mantine), clone your fork and open its directory. Add the original repository as `upstream` if needed. Replace `fix-1234` with your branch name:
 
-## npm scripts
+```bash
+git remote add upstream https://github.com/mantinedev/mantine.git
+git fetch upstream
+git switch --no-track -c fix-1234 upstream/master
+```
 
-All npm scripts are located at [main package.json](https://github.com/mantinedev/mantine/blob/master/package.json).
-Individual packages do not have dedicated scripts.
+Use [nvm](https://github.com/nvm-sh/nvm) to select the project's Node.js version and Corepack to install the correct Yarn version:
 
-### Development scripts
+```bash
+nvm install
+npm install -g corepack
+corepack enable
+yarn install --immutable
+npm run setup
+npm run build
+```
 
-- `storybook` – Starts the storybook development server. To start storybook for a specific component, use the `COMPONENT=Tooltip npm run storybook` command.
-- `docs` – Starts the docs development server.
+## Development scripts
 
-### Testing scripts
+- `npm run storybook` – Start Storybook. To load a single component, run `COMPONENT=Tooltip npm run storybook`.
+- `npm run docs` – Start the docs development server.
 
-- `syncpack` – runs [syncpack](https://www.npmjs.com/package/syncpack)
-- `typecheck` – runs TypeScript typechecking with `tsc --noEmit` on all packages and docs
-- `lint` – runs oxlint and stylelint on the codebase
-- `jest` – runs tests with jest
-- `test` – runs all above testing scripts
+## Testing scripts
 
-### Docs scripts
+- `npm run syncpack` – Check dependency versions with [Syncpack](https://www.npmjs.com/package/syncpack).
+- `npm run typecheck` – Check TypeScript types across packages and docs.
+- `npm run lint` – Run Oxlint and Stylelint.
+- `npm run jest` – Run Jest tests.
+- `npm run test` – Check formatting, dependencies, types, lint rules and documentation links, then run Jest.
 
-- `docs:docgen` – generates components types information with [docgen script](https://github.com/mantinedev/mantine/blob/master/scripts/docgen/index.ts)
-- `docs:build` – builds docs for production
-- `docs:deploy` – builds and deploys docs to the GitHub Pages
-- `docs:deploy:alpha` – builds and deploys docs to Cloudflare Pages `alpha-mantine-dev` project
-- `docs:deploy:v7` – builds and deploys docs to Cloudflare Pages `v7-mantine-docs` project
-- `docs:deploy:v8` – builds and deploys docs to Cloudflare Pages `v8-mantine-docs` project
+## Docs scripts
+
+- `npm run docs:docgen` – Generate component type information with the [docgen script](https://github.com/mantinedev/mantine/blob/master/scripts/docgen/index.ts).
+- `npm run docs:build` – Build the docs for production.
+- `npm run docs:deploy` – Build and deploy the docs to GitHub Pages.
+- `npm run docs:deploy:alpha` – Deploy the alpha docs to the `alpha-mantine-dev` Cloudflare Pages project.
+- `npm run docs:deploy:v7` – Deploy the v7 docs to the `v7-mantine-docs` Cloudflare Pages project.
+- `npm run docs:deploy:v9` – Deploy the v9 docs to the `v9-mantine-dev` Cloudflare Pages project.
