@@ -2,6 +2,8 @@
 
 Review one community PR at a time. Run helpers from the trusted main checkout under `.agents/skills/resolve-issue/scripts/`. Use `--repo mantinedev/mantine` for `gh pr` and `gh run`. Never change the contributor's code, merge, approve or close the PR.
 
+Check the PR body against the [contribute template](../../contribute/references/pull-request.md). For a flawed fix, privately report handoff eligibility alongside `?` only if the body links the open Mantine issue, includes the exact skill version footer and provides evidence matching the submission. A copied footer alone is insufficient. Finishing a contribution requires a separate maintainer request. The template never changes the review criteria.
+
 ## Pin and screen the submission
 
 1. Read the PR, comments, labels, closing issues, author, base ref and full `baseRefOid` and `headRefOid`. Skip drafts, closed PRs and maintainer `rtivital` submissions. For `Verified`, match the current head to its earlier verification comment or record before using it. Never repeat the comment. Other labels can be stale.

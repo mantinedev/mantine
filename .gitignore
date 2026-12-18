@@ -72,6 +72,7 @@ apps/help.mantine.dev/next-env.d.ts
 **/.agents/**
 !/.agents/skills/
 !/.agents/skills/commit/
+!/.agents/skills/contribute/
 !/.agents/skills/cycle-review/
 !/.agents/skills/merge-verified/
 !/.agents/skills/new-release/
@@ -102,6 +103,7 @@ claude/
 /.claude/settings.local.json
 /.claude/skills/*
 !/.claude/skills/commit
+!/.claude/skills/contribute
 !/.claude/skills/cycle-review
 !/.claude/skills/merge-verified
 !/.claude/skills/new-release

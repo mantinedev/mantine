@@ -1,6 +1,6 @@
 ---
 name: resolve-issue
-description: Use when asked to resolve one or more Mantine GitHub issues by number or URL. Reproduce each bug, review linked PRs or verify, commit and push a fix when no PR exists.
+description: Maintainers only. Resolve Mantine GitHub issues by number or URL, review linked PRs or ship a fix when no PR exists. For community pull requests use contribute instead.
 ---
 
 # Resolve GitHub issues

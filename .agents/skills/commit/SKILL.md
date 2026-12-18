@@ -23,7 +23,7 @@ Append the associated GitHub issue as `(#1234)`. Use the GitHub PR number only i
 
 ## Commit
 
-Commit only when asked. Explicit [resolve-issue](../resolve-issue/SKILL.md) runs include validated maintainer fixes. The [worktree](../worktree/SKILL.md) workflow uses scratch commits on `wt/<slug>`.
+Commit only when asked. Explicit [contribute](../contribute/SKILL.md) runs include verified changes for a fork PR. Explicit [resolve-issue](../resolve-issue/SKILL.md) runs include validated maintainer fixes. The [worktree](../worktree/SKILL.md) workflow uses scratch commits on `wt/<slug>`.
 
 1. Complete [verification](../verify/SKILL.md).
 2. Stage only the intended paths or hunks. Preserve unrelated staged work and review `git diff --cached`.
