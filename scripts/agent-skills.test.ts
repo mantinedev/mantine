@@ -7,6 +7,7 @@ import path from 'node:path';
 const describeSkills = process.platform === 'win32' ? describe.skip : describe;
 const syncVersions = path.resolve('.agents/skills/sync-versions/scripts/sync_versions.py');
 const approveCI = path.resolve('.agents/skills/resolve-issue/scripts/approve-fork-ci.sh');
+const releaseReview = path.resolve('.agents/skills/release-review/scripts');
 let cwd: string;
 
 function run(command: string, ...args: string[]) {
@@ -29,6 +30,149 @@ describeSkills('agent skills', () => {
 
   afterEach(() => {
     fs.rmSync(cwd, { force: true, recursive: true });
+  });
+
+  describe('release review', () => {
+    const story = 'packages/@docs/demos/src/demos/core/Button/Button.demos.story.tsx';
+
+    beforeEach(() => {
+      run('git', 'init', '-b', 'previous');
+      run('git', 'config', 'user.name', 'Fixture');
+      run('git', 'config', 'user.email', 'fixture@example.invalid');
+      fs.mkdirSync(path.dirname(path.join(cwd, story)), { recursive: true });
+      fs.writeFileSync(
+        path.join(cwd, story),
+        "export default { title: 'Demos/Button' };\nexport const Demo_existing = {};\n"
+      );
+      run('git', 'add', story);
+      run('git', 'commit', '-m', 'Base');
+      run('git', 'switch', '-c', 'release');
+    });
+
+    it('includes every demo in a folder when only story registrations change', () => {
+      fs.appendFileSync(path.join(cwd, story), 'export const Demo_added = {};\n');
+      run('git', 'commit', '-am', 'Register another demo');
+      run(path.join(releaseReview, 'changed-demos.sh'), 'previous', '--port', '1', '--out', 'ids');
+      expect(fs.readFileSync(path.join(cwd, 'ids'), 'utf8').trim().split('\n')).toEqual([
+        'demos-button--demo-added',
+        'demos-button--demo-existing',
+      ]);
+    });
+
+    it('includes sibling demos sharing a stylesheet named after one demo', () => {
+      const folder = path.dirname(path.join(cwd, story));
+      const css = path.join(folder, 'Button.demo.existing.module.css');
+      fs.writeFileSync(css, '.button { color: red; }\n');
+      for (const name of ['existing', 'group']) {
+        fs.writeFileSync(
+          path.join(folder, `Button.demo.${name}.tsx`),
+          "import './Button.demo.existing.module.css';\n"
+        );
+      }
+      fs.appendFileSync(path.join(cwd, story), 'export const Demo_group = {};\n');
+      run('git', 'add', 'packages');
+      run('git', 'commit', '-m', 'Add shared stylesheet');
+      fs.writeFileSync(css, '.button { color: blue; }\n');
+      run('git', 'commit', '-am', 'Update button styles');
+
+      run(path.join(releaseReview, 'changed-demos.sh'), 'HEAD~1', '--port', '1', '--out', 'ids');
+      expect(fs.readFileSync(path.join(cwd, 'ids'), 'utf8')).toContain('demos-button--demo-group');
+    });
+
+    it('refuses to use uncommitted story registrations for a committed release', () => {
+      fs.appendFileSync(path.join(cwd, story), 'export const Demo_added = {};\n');
+      run('git', 'commit', '-am', 'Register another demo');
+      fs.writeFileSync(path.join(cwd, story), 'export const Demo_local = {};\n');
+      expect(() =>
+        run(path.join(releaseReview, 'changed-demos.sh'), 'previous', '--port', '1', '--out', 'ids')
+      ).toThrow('Uncommitted');
+      expect(fs.existsSync(path.join(cwd, 'ids'))).toBe(false);
+    });
+
+    it('finds multiple demos and aliases when only their shared implementation changes', () => {
+      const folder = path.dirname(path.join(cwd, story));
+      const source = path.join(folder, 'Button.demo.examples.tsx');
+      fs.writeFileSync(source, 'export const first = {}, second = {};\n');
+      fs.writeFileSync(
+        path.join(folder, 'index.ts'),
+        "export { first, second as another } from './Button.demo.examples';\n"
+      );
+      fs.appendFileSync(
+        path.join(cwd, story),
+        'export const Demo_first = {};\nexport const Demo_another = {};\n'
+      );
+      run('git', 'add', 'packages');
+      run('git', 'commit', '-m', 'Register shared demos');
+      fs.appendFileSync(source, 'export const styles = {};\n');
+      run('git', 'commit', '-am', 'Change the shared source');
+
+      run(path.join(releaseReview, 'changed-demos.sh'), 'HEAD~1', '--port', '1', '--out', 'ids');
+      expect(fs.readFileSync(path.join(cwd, 'ids'), 'utf8').trim().split('\n')).toEqual([
+        'demos-button--demo-another',
+        'demos-button--demo-first',
+      ]);
+    });
+
+    it('reports docs-only releases and earlier decisions relative to the selected base', () => {
+      const history = path.join(releaseReview, 'prior-decisions.sh');
+      const report = () => run(history, '--base', 'previous', '--all');
+      expect(report()).toBe('');
+      for (const change of ['Review fix: first', 'Fix second issue found in cycle review']) {
+        fs.appendFileSync(path.join(cwd, 'guide.mdx'), `${change}\n`);
+        run('git', 'add', 'guide.mdx');
+        run('git', 'commit', '-m', change);
+      }
+
+      const scope = run(path.join(releaseReview, 'scope.sh'), 'previous');
+      expect(scope).toContain(run('git', 'rev-parse', 'HEAD').trim());
+      expect(scope).toContain('Fix second issue found in cycle review');
+      expect(report()).toMatch(/2\s+guide\.mdx/);
+      expect(run(history, '--base', 'HEAD~1', 'guide.mdx', 'second')).toContain('[REVIEW FIX]');
+      expect(run(history, '--base', 'HEAD~1', 'guide.mdx')).not.toContain('Review fix: first');
+    });
+
+    it('recognizes prior review decisions in commit bodies when checking a file', () => {
+      fs.appendFileSync(path.join(cwd, story), 'export const Demo_added = {};\n');
+      run('git', 'commit', '-am', 'Register another demo', '-m', 'Review fix: missing demo');
+      const history = path.join(releaseReview, 'prior-decisions.sh');
+      const report = run(history, '--base', 'previous', story, 'Demo_added');
+      expect(report.match(/\[REVIEW FIX\] .*Register another demo/g)).toHaveLength(2);
+      expect(report).not.toContain('missing demo');
+    });
+
+    it('reports page failures and continues the browser sweep after setup and cleanup errors', () => {
+      const script = `
+        const { sweep } = await import(process.argv[1]);
+        const ids = ['open', 'close', 'working'];
+        let index = 0;
+        await sweep({ ids, browser: 'fixture', out: '.', tabs: 0 }, '1', async () => {
+          const id = ids[index++];
+          if (id === 'open') throw new Error('Page unavailable');
+          return {
+            goto() {},
+            evaluate: () => ({ size: '200x100', controls: 0 }),
+            screenshot() {},
+            async close() {
+              if (id === 'close') throw new Error('Page crashed');
+            },
+          };
+        });
+      `;
+      expect(() =>
+        run(
+          process.execPath,
+          '--input-type=module',
+          '-e',
+          script,
+          path.join(releaseReview, 'sweep.mjs')
+        )
+      ).toThrow();
+      const report = fs.readFileSync(path.join(cwd, 'fixture.md'), 'utf8');
+      expect(report).toContain('3 stories, 2 with issues');
+      expect(report).toContain('Page unavailable');
+      expect(report).toContain('Page crashed');
+      expect(report).toContain('working: OK');
+    });
   });
 
   it('previews and syncs published releases across pages without losing existing metadata', () => {
