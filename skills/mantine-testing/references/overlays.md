@@ -1,7 +1,6 @@
 # Overlays
 
-Modals, drawers, popovers, menus and notifications render in portals at the end of `document.body`.
-`screen` queries see them; scope with `within`.
+Query overlays with `screen` and scope with `within`. `env="test"` renders `OptionalPortal` children inline. To verify a portal, use `env="default"` and check the overlay is inside its target and outside the render container.
 
 ## Modals and drawers (`useModal`, `useDrawer`, `Modal`)
 
@@ -17,8 +16,8 @@ expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
 - With `env="test"` the dialog is in the DOM right after the click; no `findBy` needed for
   opening, but use `waitFor`/`findBy` for closing when the close follows an async submit.
-- The close button is `getByRole('button', { name: 'Close' })` (or the `closeButtonProps['aria-label']`).
-- `Escape` closes: `await user.keyboard('{Escape}')`; click outside: `await user.click(document.body)`.
+- Query the close button by its accessible name, e.g. `closeButtonProps={{ 'aria-label': 'Close' }}`.
+- Test `await user.keyboard('{Escape}')` or click the modal overlay when outside clicks should close the dialog.
 - A modal rendered with `useModal` needs no `Modal.Outlet` in tests; the provider renders it.
 - A close blocked by `useModalCloseGuard` keeps the dialog in the DOM right after Escape or the
   close button click; a guard that resolves asynchronously closes later, so `waitFor` the dialog
@@ -46,9 +45,7 @@ next. A notification with `autoClose: false` stays until closed.
 
 ## Popovers, menus, tooltips, hover cards
 
-- `Popover`/`Menu`: click the target, then query `screen.getByRole('menu')` /
-  `getByRole('dialog')`; items are `menuitem`.
-- `Tooltip`: `await user.hover(target)` then `screen.getByRole('tooltip')`; with `env="test"`
-  there is no open delay.
+- Click the target. Query `dialog` for `Popover`, `menu` and `menuitem` for `Menu`.
+- `Tooltip`: `await user.hover(target)` then `await screen.findByRole('tooltip')`. A configured open delay still applies.
 - `Combobox`-based inputs (`Select`, `Autocomplete`): options are `role="option"` inside a
   `listbox`; `aria-selected` marks the active one.

@@ -25,13 +25,11 @@ export { render } from './render';
 export { userEvent };
 ```
 
-`env="test"` turns off transitions and portals' delays, so overlays appear synchronously. Import
-`render` from the helper everywhere, never from `@testing-library/react` directly.
+`env="test"` skips `Transition` animations and renders `OptionalPortal` children inline. Use the shared helper for ordinary tests. For real portal placement or transition timing, render under `env="default"` and await the result.
 
 ## jsdom stubs
 
-jsdom lacks APIs Mantine components use. Put these in the test setup file (`jest.setup.ts`, or
-`vitest.setup.mjs` with `vi.fn` and `@testing-library/jest-dom/vitest`):
+Put missing APIs in `jest.setup.ts` or `vitest.setup.ts` (with `vi.fn` and `@testing-library/jest-dom/vitest`):
 
 ```ts
 import '@testing-library/jest-dom';
@@ -69,10 +67,7 @@ if (!document.fonts) {
 }
 ```
 
-- `matchMedia` returning `matches: false` means every responsive component takes its `base`
-  branch: picker inputs open a drawer, `hiddenFrom`/`visibleFrom` hide the desktop variant.
-  Mock it per test (`jest.spyOn(window, 'matchMedia')` returning `matches: true` for
-  `min-width` queries) when the desktop behavior is under test.
+- `matches: false` selects the base picker layout. For desktop behavior, match the relevant `min-width` query before rendering. Check CSS visibility (`hiddenFrom`/`visibleFrom`) in a browser.
 - `document.fonts` is needed by `Textarea autosize`; keep the stub `configurable` so a test can
   override it.
 - `RichTextEditor` (tiptap/ProseMirror) measures the selection with layout APIs jsdom lacks; add
@@ -81,10 +76,7 @@ if (!document.fonts) {
   `Element.prototype.getClientRects = () => []` when the component renders an editor.
 - `URL.createObjectURL` / `revokeObjectURL` are stubbed when a component previews files
   (Node's implementation rejects jsdom `File` objects).
-- `structuredClone` does not exist in jest's jsdom environment (it does in vitest). Code that
-  clones fixtures with it fails silently inside a promise and the component never finishes
-  loading: add `globalThis.structuredClone ??= (value) => JSON.parse(JSON.stringify(value))` to
-  the jest setup, or clone with the spread operator in the component.
+- If `structuredClone` is missing, provide a compatible polyfill. A JSON round trip loses dates and `undefined`.
 - Never put these stubs inside a test file: they belong to the setup file, once.
 
 ## Runners

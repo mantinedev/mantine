@@ -11,7 +11,7 @@ brand palette (they come from `gray`, `dark` and the semantic surface variables)
    script with `--url`. It reproduces the site's palettes and neutral ramps exactly, including
    the generator options in the link.
 2. **Only a brand color.** For the primary color, write an editor link with the color pinned to
-   the primary shade (`?colors=brand:%23<hex>:6.97.40.10.55.0&primary=brand`, see
+   the base theme's shades (`?colors=brand:%23<hex>:6.97.40.10.55.0&primary=brand&shade-dark=7` for `generic`, see
    [Wire it into the theme](#wire-it-into-the-theme)) and run the script with `--url`; add
    `gray=` and `dark=` when you also need neutral ramps. `--light` (and `--dark` for a separate
    dark scheme color) is for extra colors that are not primary. The user can tune the palette
@@ -22,10 +22,7 @@ brand palette (they come from `gray`, `dark` and the semantic surface variables)
 
 ## Script
 
-`scripts/generate-palette.mjs` needs `@mantine/colors-generator` 10.x installed in the target
-project (the same major as `@mantine/core`) for palettes; gray and dark ramps need nothing. Versions
-before 10 use a different algorithm and do not match the site; the script stops with an error on
-them. Run it from the project directory:
+Install `@mantine/colors-generator` 10.x in the target project for palettes. Gray and dark ramps need no dependency. Run from the project directory:
 
 ```sh
 node <skill folder>/scripts/generate-palette.mjs --light '#176d75' --dark '#5ce1d1' --name brand
@@ -69,12 +66,11 @@ export const theme = createTheme({
     dark: [/* neutrals.dark.colors */],
   },
   primaryColor: 'brand',
-  primaryShade: { light: 6, dark: 4 }, // light.baseShade (pinned to 5-7), a lighter dark shade
+  primaryShade: { light: 6, dark: 7 },
 });
 ```
 
-With one palette: `colors: { brand: palette }` and `primaryShade` set for both schemes (the base
-shade in light; check that shade on dark surfaces before reusing it). `primaryShade` picks the
+With one palette: `colors: { brand: palette }`. Set `shade-dark` explicitly in the editor URL or it defaults to the palette's base shade. `primaryShade` picks the
 filled, outline and text shade of every color, not only the primary one: keep the light value at
 5-7 by pinning the brand color's shade (`--url` with `<name>:<value>:6.97.40.10.55.0`, a lower
 `darkest` for dark colors) rather than moving `primaryShade` to wherever the color lands.

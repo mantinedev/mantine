@@ -783,7 +783,7 @@ with explicit widths keeps columns stable while the user types; `Table.ScrollCon
 narrow screens:
 
 ```tsx
-function InvoiceItemsTable({ form }: { form: UseFormReturnType<{ items: InvoiceItem[] }> }) {
+function InvoiceItemsTable<Payload>({ form }: { form: UseFormReturnType<{ items: InvoiceItem[] }, Payload> }) {
   const items = form.useWatchValue('items');
 
   const rows = items.map((item, index) => (
@@ -831,7 +831,7 @@ function InvoiceItemsTable({ form }: { form: UseFormReturnType<{ items: InvoiceI
 }
 ```
 
-`UseFormReturnType<{ items: InvoiceItem[] }>` accepts any form whose values contain `items`.
+`Payload` lets the parent transform submitted values without changing the table.
 
 ---
 
@@ -1114,8 +1114,7 @@ const openEditor = (user: User | null) => {
 
 Handlers passed through `open()` are captured at click time: update through functional `setState`
 or form list handlers, never through the list variable of that render. Validation that depends on
-the other items (a unique email) receives them as a prop computed at open time. With an inline
-`<Modal>` (9.x), put `key={user.id}` on the form component so it remounts per record.
+the other items (a unique email) receives them as a prop computed at open time.
 
 A form owned by the component that calls `useModal` (needed when the page reads the form while
 the modal is open) is reset when the modal opens, `onOpen: form.reset`, never in `onClose`: a

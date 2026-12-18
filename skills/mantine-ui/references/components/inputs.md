@@ -20,7 +20,7 @@ Pick the component made for the data. A plain `TextInput` is for free text only.
 | Password | `PasswordInput` |
 | Yes/no | `Switch` for settings that apply immediately, `Checkbox` for form consent and options |
 
-Rules:
+## Rules
 
 - Every input has a `placeholder`: the label text (`placeholder="Company"`), or a format example
   when it helps more (`you@example.com`, `YYYY`, `https://linkedin.com/in/you`).
@@ -68,12 +68,6 @@ an input:
   <SegmentedControl data={DISPLAY_OPTIONS} {...form.getInputProps('textDisplay', { withError: false })} />
 </Input.Wrapper>
 ```
-
-Check the installed version by its types, not by the version string of a tarball or lockfile: when
-`withBlockChildren` is in `node_modules/@mantine/core/lib/components/Input/InputWrapper/InputWrapper.d.ts`,
-use the prop. Only when it is missing (9.x) wrap the control in a `div` with
-`margin-top: calc(var(--mantine-spacing-xs) / 2)` when a description is present (and the same
-`margin-bottom` before an error).
 
 ## Switch contrast on raised surfaces
 
@@ -175,8 +169,7 @@ attendees) shows what was collected inside the input, as compactly as the input 
 
 - Several dates: `DatePickerInput type="multiple" valueDisplay="pills"`. The selected dates are
   pills inside the input with a remove button each, Backspace removes the last one, the calendar
-  adds more. Nothing to build. (When `valueDisplay` is missing from the installed `DatePickerInput` types, 9.x,
-  render `Pill.Group mt="xs"` under the picker instead.)
+  adds more.
 - Several keys, tags or entries picked elsewhere: a `PillsInput`-based input, see
   [custom inputs](#custom-inputs-that-open-a-picker).
 - A `PillsInput` has no `leftSection` icon (no search icon in front of the pills): the pills

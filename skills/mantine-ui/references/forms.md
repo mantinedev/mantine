@@ -27,9 +27,7 @@ A count people step through rather than type (tickets, guests, seats, rooms, up 
 `NumberInput controlsPosition="sides"` with `min`, `max` and `allowDecimal={false}`: the
 decrement button on the left, the increment button on the right and the value centered. The
 stacked chevrons of the default controls are small targets for a value that changes by one.
-Values people type (amounts, years, percentages) set `hideControls`. 9.x: `controlsPosition`
-does not exist; build the same with `hideControls`, `handlersRef` and an `ActionIcon` in each
-section. See [number-input](components/number-input.md).
+Values people type (amounts, years, percentages) set `hideControls`. See [number-input](components/number-input.md).
 
 ### A value and its unit are one input
 
@@ -94,8 +92,7 @@ would be unassociated. See [inputs](components/inputs.md#non-input-controls-unde
 
 `Input.Wrapper` around anything that is not an input gets `withBlockChildren` (`Dropzone`,
 `SegmentedControl`, `RichTextEditor`, a button with pills under it): without it the child sticks
-to the description. Decide by the installed types, not a version string: only when the prop is
-missing (9.x) wrap the child in a `div` with the margin instead.
+to the description.
 
 ### Every control says what it does
 
@@ -173,8 +170,7 @@ In a toolbar or filter row, a `MultiSelect`, `TagsInput` or `TreeSelect` gets
 `wrapPills={false}` and `maxDisplayedValues={1}`: the pills stay on one line, shrink with an
 ellipsis, and further values collapse into a `+N more` pill. Pills wrapping to a second line
 make the input taller than its neighbors and break the row. Give the input room for one short
-pill and the `+N more` pill (about 240px). 9.x: `wrapPills` and `maxDisplayedValues` do not
-exist; show the count as text instead. A pill input alone in a form column may wrap.
+pill and the `+N more` pill (about 240px). A pill input alone in a form column may wrap.
 
 ### Nested form content follows the form's text rhythm
 

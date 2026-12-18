@@ -601,18 +601,18 @@ function deleteSeries(events: ScheduleEventData[], seriesId: string | number) {
 
 ## Resources: rooms, people, machines
 
-Rows are resources, events carry `resourceId`. Callbacks in resources views receive one object
-with the row's `resourceId`.
+This planner accepts one-off bookings and moves in the future. An ongoing booking can change its end time. Adjacent slots are free. For recurring bookings, [expand occurrences](#recurring-events) before checking.
 
 ```tsx
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { Group, Text } from '@mantine/core';
 import {
+  isEventsOverlap,
   ResourcesWeekView,
-  ScheduleEventData,
-  ScheduleResourceData,
-  ScheduleResourceGroup,
+  type ScheduleSingleEventData,
+  type ScheduleResourceData,
+  type ScheduleResourceGroup,
 } from '@mantine/schedule';
 
 const resources: ScheduleResourceData[] = [
@@ -626,65 +626,72 @@ const groups: ScheduleResourceGroup[] = [
   { label: 'Floor 2', resourceIds: ['r-201'] },
 ];
 
-function RoomPlanner({ initialEvents }: { initialEvents: ScheduleEventData[] }) {
+function RoomPlanner({ initialEvents }: { initialEvents: ScheduleSingleEventData[] }) {
   const [date, setDate] = useState(dayjs().format('YYYY-MM-DD'));
-  const [events, setEvents] = useState(initialEvents);
+  const [{ events, message }, setPlan] = useState({ events: initialEvents, message: '' });
+  const occupied = 'This room is already booked.';
+  const past = 'Choose a time in the future.';
+  const reject = (message: string) => setPlan((current) => ({ ...current, message }));
 
   const book = (resourceId: string | number | undefined, start: string, end: string) => {
-    if (resourceId === undefined) {
-      return;
-    }
+    if (resourceId === undefined) return reject('Choose a room.');
+    if (dayjs(start).isBefore(dayjs())) return reject(past);
 
-    setEvents((current) => [
-      ...current,
-      { id: crypto.randomUUID(), title: 'Booked', start, end, color: 'blue', resourceId },
-    ]);
+    const booking = { id: crypto.randomUUID(), title: 'Booked', start, end, color: 'blue', resourceId };
+    setPlan(({ events }) =>
+      events.some((event) => event.resourceId === resourceId && isEventsOverlap(event, booking))
+        ? { events, message: occupied }
+        : { events: [...events, booking], message: '' }
+    );
   };
 
+  const move = (id: string | number, start: string, end: string, resourceId?: string | number) =>
+    setPlan(({ events }) => ({
+      message: '',
+      events: events.map((event) =>
+        event.id === id ? { ...event, start, end, resourceId: resourceId ?? event.resourceId } : event
+      ),
+    }));
+
   return (
-    <ResourcesWeekView
-      date={date}
-      onDateChange={setDate}
-      resources={resources}
-      groups={groups}
-      events={events}
-      startTime="08:00:00"
-      endTime="20:00:00"
-      intervalMinutes={30}
-      withWeekendDays={false}
-      highlightBusinessHours
-      renderResourceLabel={(resource) => (
-        <Group gap={4} wrap="nowrap">
-          <Text size="sm">{resource.label}</Text>
-          <Text size="xs">{resource.payload?.seats} seats</Text>
-        </Group>
-      )}
-      withDragSlotSelect
-      onSlotDragEnd={({ rangeStart, rangeEnd, resourceId }) => book(resourceId, rangeStart, rangeEnd)}
-      onTimeSlotClick={({ slotStart, slotEnd, resourceId }) => book(resourceId, slotStart, slotEnd)}
-      withEventsDragAndDrop
-      withEventResize
-      preventEventOverlap
-      onEventDrop={({ eventId, newStart, newEnd, resourceId }) =>
-        setEvents((current) =>
-          current.map((event) =>
-            event.id === eventId ? { ...event, start: newStart, end: newEnd, resourceId } : event
-          )
-        )
-      }
-      onEventResize={({ eventId, newStart, newEnd }) =>
-        setEvents((current) =>
-          current.map((event) => (event.id === eventId ? { ...event, start: newStart, end: newEnd } : event))
-        )
-      }
-    />
+    <>
+      <Text role="status" c="red">{message}</Text>
+      <ResourcesWeekView
+        date={date}
+        onDateChange={setDate}
+        resources={resources}
+        groups={groups}
+        events={events}
+        startTime="08:00:00"
+        endTime="20:00:00"
+        intervalMinutes={30}
+        withWeekendDays={false}
+        highlightBusinessHours
+        renderResourceLabel={(resource) => (
+          <Group w="100%" gap={4} wrap="nowrap">
+            <Text size="sm">{resource.label}</Text>
+            <Text size="xs">{resource.payload?.seats} seats</Text>
+          </Group>
+        )}
+        withDragSlotSelect
+        onSlotDragEnd={({ rangeStart, rangeEnd, resourceId }) => book(resourceId, rangeStart, rangeEnd)}
+        onTimeSlotClick={({ slotStart, slotEnd, resourceId }) => book(resourceId, slotStart, slotEnd)}
+        withEventsDragAndDrop
+        withEventResize
+        preventEventOverlap
+        canDropEvent={({ start }) => !dayjs(start).isBefore(dayjs())}
+        canResizeEventTo={({ edge, start, end }) => !dayjs(edge === 'start' ? start : end).isBefore(dayjs())}
+        onEventPlacementRejected={({ reason }) => reject(reason === 'overlap' ? occupied : past)}
+        onEventDrop={({ eventId, newStart, newEnd, resourceId }) => move(eventId, newStart, newEnd, resourceId)}
+        onEventResize={({ eventId, newStart, newEnd }) => move(eventId, newStart, newEnd)}
+      />
+    </>
   );
 }
 ```
 
 - Write `resourceId` from `onEventDrop` back to the event, or the event jumps back to its old row.
-- `preventEventOverlap` checks the target row only, which is what double-booking prevention needs.
-  Use `canDropEvent` with `resourceId` for rules per row (seat count, skills of a person).
+- `preventEventOverlap` checks the target row on drop and resize. Use `canDropEvent` with `resourceId` for rules per row. Validate every write atomically on the server to handle concurrent bookings.
 - `groups` reorders rows: grouped resources come first in group order, the rest after.
 - For a team rota by day, `ResourcesMonthView` shows people as rows and days as columns
   (`dayWidth`, `startScrollDate`, `onDayClick({ date, resourceId })`). `ResourcesSchedule` switches
@@ -770,8 +777,8 @@ function ClinicWeek({ appointments }: { appointments: ScheduleEventData[] }) {
       startTime="08:00:00"
       endTime="18:00:00"
       withEventsDragAndDrop
-      canDropEvent={({ start, end }) =>
-        !blocked.some((block) => isEventsOverlap({ start, end } as ScheduleEventData, block))
+      canDropEvent={({ event, start, end }) =>
+        !blocked.some((block) => isEventsOverlap({ ...event, start, end }, block))
       }
       onEventDrop={({ eventId, newStart, newEnd }) =>
         setEvents((current) =>
@@ -1064,7 +1071,7 @@ function ResponsiveCalendar({ events, onCreate, onEdit }: {
 
 - `MobileMonthView` can be used alone: `date`/`onDateChange` for the month,
   `selectedDate`/`onSelectedDateChange` for the day whose events are listed (selecting a day also
-  calls `onDateChange` in 10.x).
+  calls `onDateChange`).
 - Year view stays available on small screens; the mobile header's year button switches to it.
 - On narrow containers the day, week and month views hide labels and reduce paddings by
   themselves; no media queries are needed.

@@ -1,7 +1,6 @@
 # Testing forms built with @mantine/form
 
-Test the form through its inputs, never through `form.values`. The list below is the checklist
-for a form; each line is at least one test.
+Test the form through its inputs, never through `form.values`. Pick the behaviors the form promises.
 
 ## Checklist
 
@@ -16,8 +15,7 @@ for a form; each line is at least one test.
 6. **Lists**: add, remove, minimum count error and where it is shown, that a new row has no
    errors before the user typed, and that removing the last row behaves as specified.
 7. **Navigation keeps values**: go back and forward, values are still there.
-8. **Submit payload**: pass an `onSubmit` spy and assert the exact object with `toMatchObject`;
-   numbers are numbers, dates are `YYYY-MM-DD` strings, lists are in display order.
+8. **Submit payload**: assert the exact first argument with `expect(onSubmit.mock.calls[0][0]).toStrictEqual(expected)`. Check omitted keys, number types, date formats and list order.
 9. **After submit**: notification, reset, form stays — whichever the spec says.
 10. **Async checks**: loader visible while pending, result applied, submit disabled while
     checking.

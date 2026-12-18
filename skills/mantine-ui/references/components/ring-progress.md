@@ -9,9 +9,7 @@
   lessons of a unit, steps of a setup, up to about 24), set `segments` to the total so people
   can count the filled parts: `segments={15}` with `sections={[{ value: (8 / 15) * 100, color }]}`.
   Leave `roundCaps` off with segments: on a short segment the rounded ends meet and the
-  segments turn into dots. Percentages and large totals stay continuous. 9.x: `segments` does
-  not exist; build the same with one section per segment, `sectionGap` and
-  `rootColor="transparent"`.
+  segments turn into dots. Percentages and large totals stay continuous.
 - Give the ring an `aria-label` that says what it measures and the value in words (`Daily goal:
   8 of 15 minutes`).
 - Keep `thickness` at about a tenth of `size`; a thicker ring leaves no room for the value.

@@ -371,68 +371,74 @@ const exactMatch = data.some((item) => item.toLowerCase() === search.trim().toLo
 
 ## Async search
 
-Keep the request state next to the search value. Highlight the first option in an effect when
-results arrive, hide the dropdown for an empty query with `hidden`, and keep focus in the input
-when the user clicks Retry.
+Define `searchUsers` outside the component or stabilize it with `useCallback` so rendering results does not restart the request. Clear old options immediately and ignore late responses during the debounce. Highlight the first enabled result or Retry so Enter works without moving focus.
 
 ```tsx
 const [search, setSearch] = useState('');
-const [debounced] = useDebouncedValue(search, 300);
-const [state, setState] = useState<{ status: 'idle' | 'loading' | 'error' | 'done'; items: User[] }>({
-  status: 'idle',
-  items: [],
-});
-const requestId = useRef(0);
+const query = search.trim();
+const [debounced] = useDebouncedValue(query, 300);
+const [retry, setRetry] = useState(0);
+const [items, setItems] = useState<User[]>([]);
+const [status, setStatus] = useState<'loading' | 'error' | 'done'>('done');
 
-const load = (query: string) => {
-  const id = ++requestId.current;
-  setState((current) => ({ ...current, status: 'loading' }));
+useEffect(() => {
+  if (!query || query !== debounced) return;
+
+  let current = true;
+  setItems([]);
+  setStatus('loading');
   searchUsers(query).then(
-    (items) => id === requestId.current && setState({ status: 'done', items }),
-    () => id === requestId.current && setState({ status: 'error', items: [] })
+    (users) => {
+      if (!current) return;
+      setItems(users);
+      setStatus('done');
+    },
+    () => current && setStatus('error')
   );
-};
+  return () => { current = false; };
+}, [query, debounced, retry, searchUsers]);
 
 useEffect(() => {
-  if (debounced.trim()) {
-    load(debounced);
+  if (combobox.dropdownOpened && (status === 'error' || (status === 'done' && items.length))) {
+    combobox.selectFirstOption();
+  } else {
+    combobox.resetSelectedOption();
   }
-}, [debounced]);
+}, [combobox, items, status]);
 
-useEffect(() => {
-  combobox.selectFirstOption(); // after results render; skips disabled options
-}, [state.items]);
-
-<Combobox store={combobox} onOptionSubmit={handleSubmit}>
+<Combobox
+  store={combobox}
+  onOptionSubmit={status === 'error' ? () => setRetry((n) => n + 1) : handleSubmit}
+>
   <Combobox.Target>
     <TextInput
+      label="User"
+      placeholder="Search by name"
       value={search}
-      rightSection={state.status === 'loading' ? <Loader size="xs" /> : null}
+      rightSection={status === 'loading' ? <Loader size="xs" /> : null}
       onChange={(event) => {
-        setSearch(event.currentTarget.value);
-        combobox.openDropdown();
+        const next = event.currentTarget.value;
+        setSearch(next);
+        if (next.trim() !== query) {
+          setItems([]);
+          setStatus(next.trim() ? 'loading' : 'done');
+        }
+        if (next.trim()) combobox.openDropdown();
+        else combobox.closeDropdown();
       }}
+      onFocus={() => query && combobox.openDropdown()}
       onBlur={() => combobox.closeDropdown()}
     />
   </Combobox.Target>
 
-  <Combobox.Dropdown hidden={search.trim() === '' || state.status === 'idle'}>
+  <Combobox.Dropdown hidden={!query || status === 'loading'}>
     <Combobox.Options>
-      {state.status === 'error' ? (
-        <Combobox.Empty>
-          Could not load users{' '}
-          <Anchor
-            component="button"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => load(debounced)}
-          >
-            Retry
-          </Anchor>
-        </Combobox.Empty>
-      ) : state.status === 'done' && state.items.length === 0 ? (
+      {status === 'error' ? (
+        <Combobox.Option value="retry">Could not load users. Retry</Combobox.Option>
+      ) : items.length === 0 ? (
         <Combobox.Empty>No users found</Combobox.Empty>
       ) : (
-        state.items.map((user) => (
+        items.map((user) => (
           <Combobox.Option value={user.id} key={user.id} disabled={!user.active}>
             {user.name}
           </Combobox.Option>
@@ -603,7 +609,6 @@ are overriding.
 .option {
   border-radius: 8px;
 
-  /* keyboard highlight: replace the default primary background (9.x: light-dark(gray-1, dark-5)) */
   &[data-combobox-selected] {
     background-color: var(--mantine-color-hover-strong);
     color: inherit;
@@ -734,7 +739,6 @@ function Demo({ data }: { data: { value: string; label: string }[] }) {
 }
 ```
 
-- 9.x: no `Combobox.ScrollArea`, use `<ScrollArea.Autosize mah={220} type="scroll" viewportRef={setScrollParent}>` inside `Combobox.Options`.
 - `keepMounted` keeps the scroll element in the DOM so a selected value can be revealed when the dropdown opens.
 - For a virtualized grid, calculate `top` and `bottom` from the cell's row index, row height and
   any grid padding. Compare those bounds with `viewport.scrollTop` and `viewport.clientHeight`;
@@ -823,7 +827,6 @@ Spread the remaining props onto the trigger: `getInputProps` also passes `data-p
 
 `useUncontrolled` subscribes the component to its form field, so it updates after
 `form.setFieldValue` and `form.reset` and rerenders alone in the default uncontrolled form mode.
-9.x: add `key={form.key('country')}` so the form can remount the input on reset.
 
 `Combobox.Target` can also wrap a small button inside the `leftSection` of a `TextInput` (a country
 code picker in a phone input): the dropdown is positioned relative to that button.
@@ -888,8 +891,9 @@ const options = data
 </Combobox>
 ```
 
-If no custom option markup is needed, `<ComboboxPopover searchable data={data} />` does the same
-without any of this code.
+For extra controls, wrap one container around search, controls and options inside `<FocusTrap active={combobox.dropdownOpened}>`. Keep search mounted during loading. Use `onPointerDownCapture` and `onKeyDownCapture` to distinguish pointer changes from keyboard changes: refocus search only after a pointer change.
+
+For default option markup use `ComboboxPopover` with `searchable`.
 
 ---
 
@@ -907,8 +911,6 @@ For long lists, let the dropdown take the available viewport height and scroll i
   </Combobox.Dropdown>
 </Combobox>
 ```
-
-9.x: `<ScrollArea.Autosize mah="var(--combobox-floating-options-max-height)" type="scroll">` inside `Combobox.Options`.
 
 ---
 

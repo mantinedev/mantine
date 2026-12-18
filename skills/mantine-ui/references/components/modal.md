@@ -78,8 +78,7 @@ const openEditor = (field: ModelField | null) => {
   Handlers passed through `open()` are captured by the render that handled the click. They
   update through `form` list handlers and `form.getValues()`, or through functional
   `setItems((current) => …)`, never through the `items` variable of that render. Do not keep
-  the "current item" in state, a `key` counter or an empty item object in the list component;
-  with an inline `<Modal>` (9.x), `key={item.id}` on the content does the remount instead.
+  the "current item" in state, a `key` counter or an empty item object in the list component.
 - Loading an item on open: the editor receives the id, fetches in an effect and calls
   `form.initialize(record)`; inputs are `readOnly` until `form.initialized`. Saving: the Save
   button is `loading={form.submitting}`, Cancel is disabled, a failed request is an

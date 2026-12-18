@@ -1,7 +1,7 @@
 # Mantine Skills for AI Agents
 
 A collection of [Claude Code skills](https://docs.anthropic.com/en/docs/claude-code/skills) for building with [Mantine](https://mantine.dev/).
-Compatible with other agents as well via [skills.sh](https://skills.sh/).
+These skills target Mantine 10.x. Other agents can install them via [skills.sh](https://skills.sh/).
 
 ## Claude Code Plugin
 
@@ -191,7 +191,7 @@ For initial setup, add a write-enabled SSH deploy key to `mantinedev/skills` and
 
 - Each skill is a folder with `SKILL.md` (frontmatter `name` and `description`, then the instructions) and `references/` with the API summary and the patterns the skill links to.
 - Skills describe the public API of the published packages only. They are installed by users who do not have this repository, so never reference monorepo paths, Storybook or internal tooling.
-- Skills target the version on the current branch. Keep a short `9.x:` note only where the behaviour differs, so the skill still works for users on the previous major.
+- Target only the latest Mantine version. Update examples and references together. Omit compatibility notes and workarounds for older releases.
 - Validate changes with example prompts from this README in a clean project that has only the skill installed, then review the output.
 - The folder name `skills/` is not read by Claude Code (`.claude/skills/`) or Codex (`.codex/skills/`, `.agents/skills/`), so the skills are not loaded automatically while working on this repository.
 - Scripts are referenced as `${CLAUDE_SKILL_DIR}/scripts/...` in `SKILL.md` (Claude Code substitutes the skill's folder, other agents are told what it means) and as `<skill folder>/scripts/...` in reference files. A bare `scripts/...` path breaks when the skill is installed as a plugin, because the agent runs scripts from the project directory.

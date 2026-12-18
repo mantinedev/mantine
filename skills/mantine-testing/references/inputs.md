@@ -20,11 +20,12 @@ element, so exact names match the label text without it.
 | `YearPickerInput type="range"` | open, click the two year buttons by name (`'2021'`, `'2024'`), press `Save` when the drawer is open | button text `'2021 – 2024'` |
 | `PhoneInput` | `await user.type(field, '2025550123')` with `defaultCountry` set | `toHaveValue('+1 (202) 555-0123')`; `onChange` receives the raw `+12025550123` |
 | `PinInput` | `await user.type(screen.getAllByRole('textbox')[0], '1234')` — typing moves to the next cell | each cell's value |
-| `Slider`, `Rating` | `user.keyboard('{ArrowRight}')` on the focused thumb/star | `aria-valuenow` |
+| `Slider` | `await user.keyboard('{ArrowRight}')` on the focused thumb | `aria-valuenow` |
+| `Rating` | Select a radio by its `getSymbolLabel` name | `toBeChecked()` |
 
 ## Picker inputs and the drawer
 
-jsdom matches no media query, so `DatePickerInput`, `MonthPickerInput`, `YearPickerInput` and
+With the [setup stub](setup.md#jsdom-stubs) no media query matches, so `DatePickerInput`, `MonthPickerInput`, `YearPickerInput` and
 `DateTimePicker` open their mobile **drawer** (`dropdownType={{ base: 'drawer', sm: 'popover' }}`).
 In the drawer the value is a draft until `Save` is pressed (`applyOnSubmit`):
 

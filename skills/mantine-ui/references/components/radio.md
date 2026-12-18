@@ -8,11 +8,10 @@
 - A stacked group never shares a `SimpleGrid` row with a single input: it is two to three
   inputs tall, and the row's other column hangs at the top next to an empty space. Give it a
   row of its own or pair it with another stacked group.
-- Set `withBlockChildren` on a stacked `Checkbox.Group` / `Radio.Group` (10.0): the options are
+- Set `withBlockChildren` on a stacked `Checkbox.Group` / `Radio.Group`: the options are
   block children, and the prop keeps the xs/2 gap between the last option and the error, and
   between the description and the first option. Do not add `mt` to the options `Stack` when the
-  group has a label but no description: it doubles the normal input label-to-control gap. In 9.x
-  give the options `Stack` an `mb="xs"` when the group can show an error.
+  group has a label but no description: it doubles the normal input label-to-control gap.
 - A row is for exactly two options (`Yes / No`, `Personal / Company`). Weekdays, permissions, categories: seven or five checkboxes in a row read as a sentence and wrap; stack them, or use `Chip.Group multiple` when the options are one short word each and a horizontal row is the point (weekday pickers).
 - When the options are short words and there are 2 to 5 of them, `SegmentedControl` is the
   compact horizontal alternative (`fullWidth` under a label, inside `Input.Wrapper

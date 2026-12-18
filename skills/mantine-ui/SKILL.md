@@ -10,112 +10,31 @@ description: >
   (7) modals and drawers, or (8) reviewing generated UI for consistency with the Mantine look.
 ---
 
-# Mantine UI Skill
+# Design a Mantine 10 interface
 
-Written for Mantine 10.x. The principles below apply to every component you render. The details
-live in reference files: read the topic file and the component file before you write that part
-of the UI. Two steps at the end are not optional: the checker and the review pass.
+Read the linked topic and component notes for the parts you are building. Use Mantine props and the theme before writing CSS.
+
+## Choose the component
+
+- **[Actions](references/components/button.md):** One filled primary action per view. Use `variant="default"` for other buttons and [icon actions](references/components/action-icon.md). Give each icon button an accessible name. Use an [ActionBar](references/components/action-bar.md) for selection or unsaved changes.
+- **[Visual hierarchy](references/visual.md):** Important [text](references/components/text.md) uses `var(--mantine-color-bright)` and outweighs labels, even in dialogs. Hints use `sm` or `xs`, never `c="dimmed"`. Keep dates, times and values with units on one line. Align trailing values.
+- **Color:** Use primary plus meaningful status or category colors. Warnings yellow, errors red. Mark selection with a check, border or filled color. Avoid `light` and `subtle` variants and their CSS variables on all components.
+- **Surfaces:** White page and regions in light mode. Use bordered [Paper](references/components/surface.md), `--mantine-color-border` and `Divider`. Check the same boundaries and highlights in dark mode. Reserve space with [Skeleton](references/components/skeleton.md) during loading.
+- **Data:** [Badge](references/components/badge.md) for status or count, `Stat` for metrics, [ThemeIcon](references/components/theme-icon.md) for categories, `Avatar` with initials for people. Segment [RingProgress](references/components/ring-progress.md) for small totals. Use `DataGrid` for interactive records.
+- **[Layout](references/layout.md):** Use `NavLink variant="rail"` for app navigation and `Input component="button"` for a search trigger. Scroll regions with `ScrollArea`, not the page horizontally. Inside fixed bars set `floatingStrategy="fixed"` on dropdowns. Check [modals and drawers](references/components/modal.md) retain content through [exit transitions](references/components/transitions.md).
+
+## Build the form
+
+Follow [form layout](references/forms.md) and [input selection](references/components/inputs.md). Use a red asterisk for required fields, no optional marker and helpful placeholders. Validate on submit; let users submit to see [errors](references/components/alert.md).
+
+- [NumberInput](references/components/number-input.md): `controlsPosition="sides"` for small counts, `hideControls` for typed amounts.
+- [Select](references/components/select.md) for long lists, [radio or segmented controls](references/components/radio.md) for short choices. Use [PhoneInput](references/components/phone-input.md) for phone numbers and [date pickers](references/components/date-pickers.md) for dates and periods.
+- Choose [Textarea](references/components/textarea.md) for plain text, [RichTextEditor](references/components/rich-text-editor.md) for formatted content and [Dropzone](references/components/dropzone.md) for files.
+- Match sizes and descriptions across each row. Trigger an error: neighboring controls must stay aligned. Keep related fields closer than groups, `xl` between sections. Use [Fieldset](references/components/fieldset.md) for a group, never a pair.
+- [Repeated rows](references/forms.md#lists-of-rows) form a grid with one `Input.Label labelElement="div"` per column and an `aria-label` on each input.
 
 ## Before you hand back
 
-1. **Run the checker** from the project root and fix what it reports:
-   `node ${CLAUDE_SKILL_DIR}/scripts/check.mjs src`, where `${CLAUDE_SKILL_DIR}` is this skill's
-   folder, the folder this `SKILL.md` was loaded from. It reads the code
-   for the rules that can be checked mechanically. Fix every error and every warning that
-   applies, then run it again.
-2. **Do the review pass** in [references/review.md](references/review.md): screenshots of every
-   section and every state in light, dark and at 390px, reviewed against its checklist, by a
-   fresh subagent when you can start one. Checking that features work is not this pass.
-
-## Principles
-
-- **Use the component made for the thing.** Status words and counts are `Badge`s, metrics are
-  `Stat`s, status marks and category icons are `ThemeIcon`s, separators are `Divider`s, people
-  are `Avatar`s with an initials fallback, small counts are `NumberInput controlsPosition="sides"`,
-  progress toward a small total is a segmented `RingProgress`,
-  tables of records are `DataGrid`s, app navigation is `NavLink variant="rail"`, a search trigger
-  is `Input component="button"`. Never rebuild one of them from a `div` or `span` and CSS: the
-  copy misses the theme's case, sizes, radius and dark colors, and the page gets two styles of
-  one thing.
-- **Configure components, do not restyle their insides.** Change a component with its props and
-  the theme. Never set `display`, `height` or `padding` on a component's root through a class to
-  change how it lays out its content; show and hide it with `hiddenFrom` / `visibleFrom`. See
-  [code](references/code.md#show-and-hide-with-hiddenfrom-and-visiblefrom).
-- **One filled action, everything else default.** One primary action per view is the default
-  `filled` button. Every other action is `variant="default"`. The `light` and `subtle` variants
-  are never used, on any component: not on buttons, badges, action icons, theme icons or
-  navigation, and not through their CSS variables either (`--mantine-primary-color-light`,
-  `--mantine-color-<name>-light`, `-light-color`, `-light-hover`): a selected or current item is
-  marked with a check icon, a border or the filled color, never a light tint.
-- **Hierarchy by size and weight.** Secondary text (hints, captions, summary labels) is smaller
-  (`size="sm"` or `size="xs"`), never `c="dimmed"`. Important values (titles, headline numbers)
-  use `var(--mantine-color-bright)`. Every title outweighs the labels under it, dialog titles
-  included. See [visual](references/visual.md#text).
-- **Little color, and only with meaning.** The primary color plus color where it tells the user
-  something (a status, an error, a category). Warnings are yellow, errors red. See
-  [visual](references/visual.md#color).
-- **A white light page and one border color.** In the light scheme the page
-  and every region of it are white; cards are bordered `Paper` containers;
-  hand-built boxes use `--mantine-color-border`. Anything highlighted in the light scheme
-  stays visible in the dark one. See [visual](references/visual.md#surfaces-borders-and-separators).
-- **Things in one row line up.** Controls in a row share one size. Inputs in a row share their
-  anatomy: all with a `description` or none, including descriptions that appear only for some
-  values. Errors grow downward and never move neighbors. See
-  [forms](references/forms.md#rows-and-spacing).
-- **Forms ask only what they need and say only what helps.** Required fields have the red
-  asterisk and optional fields have no marker. Every input has a placeholder. Validation runs on
-  submit, and the submit button is never disabled. A `Fieldset` holds a group, never a pair. See
-  [forms](references/forms.md).
-- **Rows of one shape are a grid.** Repeated rows with the same fields (line items, attendees,
-  conditions) are one grid: a caption row of `Input.Label labelElement="div"` per column, then
-  unlabeled inputs with `aria-label`s. See [forms](references/forms.md#lists-of-rows).
-- **Spacing groups things.** Fields of a group sit closer than the groups; a page header sits
-  close to what it introduces; `xl` separates sections. See [forms](references/forms.md#rows-and-spacing).
-- **Values read whole.** Dates, times, durations and counts with units never break across lines;
-  trailing values in repeated rows align at the end. See [visual](references/visual.md#text).
-- **Small screens are designed, not squeezed.** Every layout is checked at 390px and nothing
-  scrolls the page sideways. Regions scroll in `ScrollArea`s; dropdowns of elements inside fixed
-  bars use `floatingStrategy="fixed"`. See [layout](references/layout.md).
-- **Code keeps the theme.** Styles live in one CSS module per component; spacing uses theme
-  values; props that repeat a default are left out. See [code](references/code.md).
-- **Demo data stays current.** Dates in mock data are computed from today, so the demo never
-  expires; photos load from real URLs and the people without one show the placeholder. See
-  [code](references/code.md#mock-data-is-relative-to-today).
-
-## References: read when
-
-- [forms](references/forms.md): before writing any form, a field, a group of fields or a list
-  of rows; choosing an input for a piece of data.
-- [layout](references/layout.md): app shell, navigation, page headers, data display (stats,
-  tables, card columns), overlays, notifications, scrolling and small screens.
-- [visual](references/visual.md): text styles, surfaces, borders, separators, color, badges,
-  icons, avatars and sizes.
-- [code](references/code.md): CSS modules, responsive rules, showing and hiding, default props,
-  mock data.
-- [review](references/review.md): the review pass and its checklist, at the end of the work.
-
-One file per component, read before using that component:
-
-- [inputs](references/components/inputs.md): which input for which data, placeholders, labels, custom inputs, collected values
-- [select](references/components/select.md): when searchable, deselect, options
-- [radio](references/components/radio.md): vertical options, SegmentedControl, coupled fields
-- [number-input](references/components/number-input.md): small counts, controls, prefix, separators, clamping
-- [phone-input](references/components/phone-input.md): `defaultCountry`, value format
-- [date-pickers](references/components/date-pickers.md): `DateInput`, `DatePickerInput`,
-  `YearPickerInput`, `MonthPickerInput`, `TimeInput`, ranges, limits
-- [textarea](references/components/textarea.md): autosize, limits, counters
-- [rich-text-editor](references/components/rich-text-editor.md): placeholder, toolbar, required, form wiring
-- [button](references/components/button.md): variants, loading, groups
-- [action-icon](references/components/action-icon.md): row actions, drag handles, destructive icons
-- [theme-icon](references/components/theme-icon.md): category icons with colors
-- [badge](references/components/badge.md): when a badge is right, variants, case
-- [action-bar](references/components/action-bar.md): one unsaved-changes bar for a page, selection actions
-- [alert](references/components/alert.md): error summary for long forms, server errors
-- [Paper](references/components/surface.md): panel backgrounds, borders, cards and list rows
-- [skeleton](references/components/skeleton.md): loading states that keep the layout
-- [ring-progress](references/components/ring-progress.md): value-only labels, segments for small totals
-- [fieldset](references/components/fieldset.md): when a legend works and when it does not
-- [dropzone](references/components/dropzone.md): size, texts, accepted files, previews
-- [modal](references/components/modal.md): `useModal`, forms in modals, titles, one modal for many items, close guard, closing
-- [transitions](references/components/transitions.md): exiting elements keep their content
-- [text](references/components/text.md): hierarchy, secondary text, values, required markers
+1. Check [code](references/code.md): one CSS module per component, theme spacing, no redundant defaults. Use `hiddenFrom`/`visibleFrom` instead of overriding root layout. Make demo dates relative to today and verify image fallbacks.
+2. From the project root run `node "${CLAUDE_SKILL_DIR}/scripts/check.mjs" src`. `${CLAUDE_SKILL_DIR}` is this skill's folder. Fix errors and applicable warnings, then rerun.
+3. Complete the [visual review](references/review.md) separately from interaction tests. Capture every section and state in light and dark schemes, including 390px wide. Use a fresh reviewer when available. Fix issues and recapture affected states.

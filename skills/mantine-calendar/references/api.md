@@ -38,9 +38,7 @@ Controller hooks: `useCalendar`, `useDatePickerInput`, `useWeekPickerInput`,
 `useMonthPickerInput`, `useQuarterPickerInput`, `useYearPickerInput`, `useDateInput`,
 `useMaskedDateInput`, `useDateTimePicker`, `useInlineDateTimePicker`, `useTimePicker`.
 
-Not exported in 10.x (were in 9.x): `MonthLevel`, `YearLevel`, `DecadeLevel`,
-`MonthLevelGroup`, `YearLevelGroup`, `DecadeLevelGroup`, `LevelsGroup`, `MonthsList`,
-`YearsList`. The `useDatesState` selection logic of the pickers is internal.
+For custom selection use `Calendar`. The pickers' `useDatesState` hook is internal.
 
 ## Types
 

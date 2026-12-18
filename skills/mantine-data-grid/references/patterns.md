@@ -30,6 +30,12 @@ the state types from `@tanstack/react-table`, and a row type with an `id: string
 The API sorts, filters and paginates. The grid gets one page of rows plus the total count.
 
 ```tsx
+import { useEffect, useState } from 'react';
+import { Alert, Button, Select, TextInput } from '@mantine/core';
+import { DataGrid, useDataGrid, type DataGridColumnDef } from '@mantine/data-grid';
+import { useDebouncedValue } from '@mantine/hooks';
+import type { ColumnFiltersState, PaginationState, SortingState } from '@tanstack/react-table';
+
 interface Customer {
   id: string;
   name: string;
@@ -60,28 +66,28 @@ function CustomersGrid() {
   const [debouncedFilters] = useDebouncedValue(columnFilters, 300);
   const [response, setResponse] = useState<CustomersResponse>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
     setLoading(true);
-    fetchCustomers({ sorting, columnFilters: debouncedFilters, pagination, signal: controller.signal })
+    setFailed(false);
+    if (columnFilters !== debouncedFilters) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetchCustomers({ sorting, columnFilters, pagination, signal })
       .then((result) => {
-        setResponse(result);
-        setError(null);
+        if (!signal.aborted) setResponse(result);
       })
-      .catch((reason) => {
-        if (!controller.signal.aborted) {
-          setError(String(reason));
-        }
+      .catch(() => {
+        if (!signal.aborted) setFailed(true);
       })
       .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [sorting, debouncedFilters, pagination]);
+  }, [sorting, columnFilters, debouncedFilters, pagination, retry]);
 
   const resetPage = () => setPagination((current) => ({ ...current, pageIndex: 0 }));
 
@@ -112,28 +118,35 @@ function CustomersGrid() {
       store={store}
       loading={loading}
       loadingVariant="bar"
-      emptyState={({ isFiltered }) => (
-        <Stack align="center" gap={4} py="xl">
-          <Text fw={500}>{error ? 'Could not load customers' : isFiltered ? 'No customers match the filters' : 'No customers yet'}</Text>
-          {error && <Text size="sm">{error}</Text>}
-        </Stack>
-      )}
+      emptyState={({ isFiltered }) =>
+        failed ? null : isFiltered ? 'No customers match the filters' : 'No customers yet'
+      }
     >
       <DataGrid.Toolbar>
         <TextInput
           size={store.getControlSize()}
+          aria-label="Search by name"
           placeholder="Search by name"
           value={(store.getColumnFilterValue('name') as string) ?? ''}
           onChange={(event) => store.setColumnFilter('name', event.currentTarget.value)}
         />
         <Select
           size={store.getControlSize()}
+          aria-label="Plan"
           placeholder="Any plan"
           clearable
           data={PLANS}
           value={(store.getColumnFilterValue('plan') as string) ?? null}
           onChange={(value) => store.setColumnFilter('plan', value)}
         />
+        {failed && (
+          <Alert color="red">
+            Could not load customers.{' '}
+            <Button variant="default" size={store.getControlSize()} onClick={() => setRetry((n) => n + 1)}>
+              Retry
+            </Button>
+          </Alert>
+        )}
       </DataGrid.Toolbar>
       <DataGrid.Footer />
     </DataGrid>
@@ -145,7 +158,7 @@ function CustomersGrid() {
 - The debounce sits between the state and the request; the input itself updates immediately.
 - Filter options come from the API or constants: `withFaceting` would only see the current page.
 - With a query library, pass `query.data?.rows ?? EMPTY.rows` and `loading={query.isFetching}`.
-- To keep the state in the URL, derive `sorting`, `columnFilters` and `pagination` from search params and write them back in the change handlers; resolve updaters with `typeof updater === 'function' ? updater(current) : updater`.
+- For URL state, memoize parsed sorting, filters and pagination by the query string. Fresh arrays on each render prevent `columnFilters === debouncedFilters`. Write changes back with `typeof updater === 'function' ? updater(current) : updater`.
 
 ---
 

@@ -419,7 +419,7 @@ The same holds for `vars` in the theme and in props: a key that is `undefined` k
 `getSize(undefined)` returns `undefined`, but `getRadius(undefined)` returns `'var(--mantine-radius-default)'`:
 use `radius === undefined ? undefined : getRadius(radius)` when the CSS has its own fallback.
 
-`theme.colors.blue[6]` and the `--mantine-color-*` variables are `oklch()` strings (9.x: hex). Use
+Default palette entries like `theme.colors.blue[6]` are `oklch()` strings. Use
 them as CSS values; to derive a color call `alpha(color, 0.5)`, `darken` or `lighten` from
 `@mantine/core`, which accept `oklch()` and `var()` input. Do not parse them as hex.
 
@@ -553,12 +553,9 @@ Semantic variables follow the color scheme by themselves, prefer them to `gray-N
 `--mantine-color-neutral-0` to `--mantine-color-neutral-9` (a gray ladder that flips with the scheme),
 `--mantine-color-default-border`, `--mantine-primary-color-filled`, `--mantine-primary-color-light`,
 `--mantine-color-{name}-filled`, `--mantine-color-{name}-light`, `--mantine-color-{name}-light-color`.
-9.x: only the last five and `--mantine-color-body`, `--mantine-color-text`, `--mantine-color-dimmed`
-exist; use `light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4))` pairs instead.
 
 Disabled elements keep their colors and get `opacity: var(--mantine-disabled-opacity)`
-(`theme.disabledOpacity`). 9.x: `--mantine-color-disabled` background and
-`--mantine-color-disabled-color` text, both removed in 10.x.
+(`theme.disabledOpacity`).
 
 Use `Paper` as the root of a container that supports `radius`, `shadow` and `withBorder`:
 `<Paper {...getStyles('root')} {...others} />`. It uses the page background; set
