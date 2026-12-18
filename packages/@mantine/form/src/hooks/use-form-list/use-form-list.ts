@@ -29,16 +29,19 @@ export function useFormList<Values extends Record<string, any>>({
 
   const reorderListItem: ReorderListItem<Values> = useCallback((path, payload) => {
     $errors.setErrors((errs) => reorderErrors(path, payload, errs));
+    $status.setTouched((touched) => reorderErrors(path, payload, touched));
     setListValues(path, reorderPath(path, payload, $values.refValues.current));
   }, []);
 
   const removeListItem: RemoveListItem<Values> = useCallback((path, index) => {
     $errors.setErrors((errs) => changeErrorIndices(path, index, errs, -1));
+    $status.setTouched((touched) => changeErrorIndices(path, index, touched, -1));
     setListValues(path, removePath(path, index, $values.refValues.current));
   }, []);
 
   const insertListItem: InsertListItem<Values> = useCallback((path, item, index) => {
     $errors.setErrors((errs) => changeErrorIndices(path, index, errs, 1));
+    $status.setTouched((touched) => changeErrorIndices(path, index, touched, 1));
     setListValues(path, insertPath(path, item, index, $values.refValues.current));
   }, []);
 
