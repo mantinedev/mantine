@@ -46,7 +46,7 @@ export function parseThemeColor({
   if (color === 'dimmed') {
     return {
       color,
-      value: colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[7],
+      value: colorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.gray[6],
       shade: undefined,
       isThemeColor: false,
       isLight: isLightColor(
