@@ -76,8 +76,9 @@ export function useFloatingWindow<T extends HTMLElement>(
   const offset = useRef({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const isDraggingRef = useRef(false);
-  const initialized = useRef(false);
-  const enabledRef = useRefValue(options.enabled);
+  const initializedElementRef = useRef<T | null>(null);
+  const endDragRef = useRef<(() => void) | null>(null);
+  const optionsRef = useRefValue(options);
   const onPositionChangeRef = useRefValue(options.onPositionChange);
   const onDragStartRef = useRefValue(options.onDragStart);
   const onDragEndRef = useRefValue(options.onDragEnd);
@@ -99,27 +100,38 @@ export function useFloatingWindow<T extends HTMLElement>(
 
   useEffect(() => {
     const el = ref.current;
-    if (!initialized.current && el) {
-      initialized.current = true;
-      pos.current = calculateInitialPosition(el, options);
+    if (!el) {
+      initializedElementRef.current = null;
+      return;
+    }
+
+    if (initializedElementRef.current !== el) {
+      initializedElementRef.current = el;
+      pos.current = calculateInitialPosition(el, optionsRef.current);
       el.style.left = `${pos.current.x}px`;
       el.style.top = `${pos.current.y}px`;
       el.style.right = 'unset';
       el.style.bottom = 'unset';
     }
+  }, [element]);
 
-    return () => {
-      initialized.current = false;
-    };
-  }, [
-    element,
-    options.constrainOffset,
-    options.initialPosition?.top,
-    options.initialPosition?.left,
-    options.initialPosition?.right,
-    options.initialPosition?.bottom,
-    options.constrainToViewport,
-  ]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || initializedElementRef.current !== el || !options.constrainToViewport) {
+      return;
+    }
+
+    const constrained = getConstrainedPosition(el, pos.current, options);
+    pos.current = constrained;
+    el.style.left = `${constrained.x}px`;
+    el.style.top = `${constrained.y}px`;
+  }, [element, options.constrainToViewport, options.constrainOffset]);
+
+  useEffect(() => {
+    if (options.enabled === false) {
+      endDragRef.current?.();
+    }
+  }, [options.enabled]);
 
   useEffect(() => {
     const el = ref.current;
@@ -129,58 +141,50 @@ export function useFloatingWindow<T extends HTMLElement>(
 
     const controller = new AbortController();
     const signal = controller.signal;
+    let dragController: AbortController | null = null;
 
-    const onStart = (e: MouseEvent | TouchEvent) => {
-      if (enabledRef.current === false) {
-        return;
+    const onEnd = () => {
+      dragController?.abort();
+      dragController = null;
+
+      if (isDraggingRef.current) {
+        setDragging(false);
+        document.body.style.userSelect = '';
+        document.body.style.webkitUserSelect = '';
+        onDragEndRef.current?.();
       }
-
-      const point = 'touches' in e ? e.touches[0] : e;
-
-      if ('button' in e && e.button !== 0) {
-        return;
-      }
-
-      if (!getHandle(el, e.target, options)) {
-        return;
-      }
-
-      setDragging(true);
-      document.body.style.userSelect = 'none';
-      document.body.style.webkitUserSelect = 'none';
-
-      const rect = el.getBoundingClientRect();
-
-      offset.current = {
-        x: point.clientX - rect.left,
-        y: point.clientY - rect.top,
-      };
-
-      onDragStartRef.current?.();
-
-      document.addEventListener('mousemove', onMove, { signal });
-      document.addEventListener('mouseup', onEnd, { signal });
-      document.addEventListener('touchmove', onMove, { signal, passive: false });
-      document.addEventListener('touchend', onEnd, { signal });
-      document.addEventListener('touchcancel', onEnd, { signal });
     };
 
+    endDragRef.current = onEnd;
+
     const onMove = (e: MouseEvent | TouchEvent) => {
+      const currentOptions = optionsRef.current;
       if (!isDraggingRef.current) {
         return;
       }
 
+      if (currentOptions.enabled === false) {
+        onEnd();
+        return;
+      }
+
       const point = 'touches' in e ? e.touches[0] : e;
-      e.preventDefault();
+      if (!point) {
+        return;
+      }
+
+      if (e.cancelable) {
+        e.preventDefault();
+      }
 
       let x = point.clientX - offset.current.x;
       let y = point.clientY - offset.current.y;
 
-      const constrained = getConstrainedPosition(el, { x, y }, options);
-      if (options.axis === 'x') {
+      const constrained = getConstrainedPosition(el, { x, y }, currentOptions);
+      if (currentOptions.axis === 'x') {
         x = constrained.x;
         y = pos.current.y;
-      } else if (options.axis === 'y') {
+      } else if (currentOptions.axis === 'y') {
         x = pos.current.x;
         y = constrained.y;
       } else {
@@ -198,32 +202,58 @@ export function useFloatingWindow<T extends HTMLElement>(
       onPositionChangeRef.current?.({ x, y });
     };
 
-    const onEnd = () => {
-      if (isDraggingRef.current) {
-        setDragging(false);
-        document.body.style.userSelect = '';
-        document.body.style.webkitUserSelect = '';
-        onDragEndRef.current?.();
+    const onStart = (e: MouseEvent | TouchEvent) => {
+      const currentOptions = optionsRef.current;
+      if (isDraggingRef.current || currentOptions.enabled === false) {
+        return;
       }
+
+      const point = 'touches' in e ? e.touches[0] : e;
+      if (!point) {
+        return;
+      }
+
+      if ('button' in e && e.button !== 0) {
+        return;
+      }
+
+      if (!getHandle(el, e.target, currentOptions)) {
+        return;
+      }
+
+      dragController?.abort();
+      dragController = new AbortController();
+      const dragSignal = dragController.signal;
+
+      setDragging(true);
+      document.body.style.userSelect = 'none';
+      document.body.style.webkitUserSelect = 'none';
+
+      const rect = el.getBoundingClientRect();
+
+      offset.current = {
+        x: point.clientX - rect.left,
+        y: point.clientY - rect.top,
+      };
+
+      onDragStartRef.current?.();
+
+      document.addEventListener('mousemove', onMove, { signal: dragSignal });
+      document.addEventListener('mouseup', onEnd, { signal: dragSignal });
+      document.addEventListener('touchmove', onMove, { signal: dragSignal, passive: false });
+      document.addEventListener('touchend', onEnd, { signal: dragSignal });
+      document.addEventListener('touchcancel', onEnd, { signal: dragSignal });
     };
 
     el.addEventListener('mousedown', onStart, { signal });
     el.addEventListener('touchstart', onStart, { signal, passive: false });
 
     return () => {
+      onEnd();
+      endDragRef.current = null;
       controller.abort();
     };
-  }, [
-    options.constrainToViewport,
-    options.constrainOffset,
-    options.dragHandleSelector,
-    options.axis,
-    options.initialPosition?.top,
-    options.initialPosition?.left,
-    options.initialPosition?.right,
-    options.initialPosition?.bottom,
-    element,
-  ]);
+  }, [element, setDragging]);
 
   useEffect(() => {
     const el = ref.current;
@@ -232,8 +262,12 @@ export function useFloatingWindow<T extends HTMLElement>(
     }
 
     const observer = new ResizeObserver(() => {
-      // Re-clamp current position if element size changes
-      const constrained = getConstrainedPosition(el, pos.current, options);
+      const currentOptions = optionsRef.current;
+      if (!currentOptions.constrainToViewport) {
+        return;
+      }
+
+      const constrained = getConstrainedPosition(el, pos.current, currentOptions);
       pos.current = constrained;
       el.style.left = `${constrained.x}px`;
       el.style.top = `${constrained.y}px`;
@@ -244,49 +278,47 @@ export function useFloatingWindow<T extends HTMLElement>(
     return () => {
       observer.disconnect();
     };
-  }, [options.constrainToViewport, options.constrainOffset]);
+  }, [element]);
 
-  const setPosition = useCallback(
-    (position: FloatingWindowPositionConfig) => {
-      const el = ref.current;
-      if (!el) {
-        return;
-      }
+  const setPosition = useCallback((position: FloatingWindowPositionConfig) => {
+    const el = ref.current;
+    if (!el) {
+      return;
+    }
 
-      const offset = options.constrainOffset ?? 0;
-      const rect = el.getBoundingClientRect();
+    const currentOptions = optionsRef.current;
+    const offsetValue = currentOptions.constrainOffset ?? 0;
+    const rect = el.getBoundingClientRect();
 
-      let x: number | undefined;
-      let y: number | undefined;
+    let x: number | undefined;
+    let y: number | undefined;
 
-      if (position.left != null) {
-        x = position.left;
-      } else if (position.right != null) {
-        x = window.innerWidth - rect.width - position.right;
-      }
+    if (position.left != null) {
+      x = position.left;
+    } else if (position.right != null) {
+      x = window.innerWidth - rect.width - position.right;
+    }
 
-      if (position.top != null) {
-        y = position.top;
-      } else if (position.bottom != null) {
-        y = window.innerHeight - rect.height - position.bottom;
-      }
+    if (position.top != null) {
+      y = position.top;
+    } else if (position.bottom != null) {
+      y = window.innerHeight - rect.height - position.bottom;
+    }
 
-      x = x ?? pos.current.x;
-      y = y ?? pos.current.y;
+    x = x ?? pos.current.x;
+    y = y ?? pos.current.y;
 
-      if (options.constrainToViewport) {
-        const clamped = clampToViewport(x, y, el, offset);
-        x = clamped.x;
-        y = clamped.y;
-      }
+    if (currentOptions.constrainToViewport) {
+      const clamped = clampToViewport(x, y, el, offsetValue);
+      x = clamped.x;
+      y = clamped.y;
+    }
 
-      pos.current = { x, y };
-      el.style.left = `${x}px`;
-      el.style.top = `${y}px`;
-      onPositionChangeRef.current?.({ x, y });
-    },
-    [options.constrainToViewport, options.constrainOffset]
-  );
+    pos.current = { x, y };
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    onPositionChangeRef.current?.({ x, y });
+  }, []);
 
   return {
     ref: assignRef,
