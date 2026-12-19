@@ -258,29 +258,34 @@ describe('@mantine/core/Tour', () => {
   });
 
   it('animates the tooltip position only while moving to another step target', async () => {
-    stubRect(document.getElementById('target-1')!, visibleRect);
-    stubRect(document.getElementById('target-2')!, { ...visibleRect, top: 200 });
-    const { rerender } = await renderWithAct(
-      <DefaultTour step={0} stepTransitionDuration={50} withOverlay />
-    );
-    await act(async () => {
-      await wait(20);
-    });
-    expect(screen.getByRole('dialog').style.transition).not.toContain('top');
-
-    await act(async () => {
-      rerender(
-        <>
-          <DefaultTour step={1} stepTransitionDuration={50} withOverlay />
-        </>
+    jest.useFakeTimers();
+    try {
+      stubRect(document.getElementById('target-1')!, visibleRect);
+      stubRect(document.getElementById('target-2')!, { ...visibleRect, top: 200 });
+      const { rerender } = await renderWithAct(
+        <DefaultTour step={0} stepTransitionDuration={50} withOverlay />
       );
-    });
-    expect(screen.getByRole('dialog').style.transition).toContain('top 50ms');
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+      });
+      expect(screen.getByRole('dialog').style.transition).not.toContain('top');
 
-    await act(async () => {
-      await wait(80);
-    });
-    expect(screen.getByRole('dialog').style.transition).not.toContain('top');
+      await act(async () => {
+        rerender(
+          <>
+            <DefaultTour step={1} stepTransitionDuration={50} withOverlay />
+          </>
+        );
+      });
+      expect(screen.getByRole('dialog').style.transition).toContain('top 50ms');
+
+      await act(async () => {
+        jest.advanceTimersByTime(80);
+      });
+      expect(screen.getByRole('dialog').style.transition).not.toContain('top');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('does not animate the tooltip position when the next step target has to be scrolled into view', async () => {
