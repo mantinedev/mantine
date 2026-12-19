@@ -12,6 +12,7 @@ import { LooseKeys } from './paths.types';
 import {
   FormErrors,
   FormRulesRecord,
+  FormValidationResult,
   GetInputNode,
   GetInputProps,
   GetTransformedValues,
@@ -86,6 +87,9 @@ export function useForm<
   const [formKey, setFormKey] = useState(0);
   const [fieldKeys, setFieldKeys] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
+  const latestValidation = useRef<FormValidationResult | Promise<FormValidationResult> | null>(
+    null
+  );
   const validateGeneration = useRef(0);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
@@ -212,11 +216,12 @@ export function useForm<
 
   const validate = useCallback(() => {
     const generation = ++validateGeneration.current;
+    latestValidation.current = null;
     const signal = $validating.getAbortSignal('__form__');
 
-    const handleResult = (results: { hasErrors: boolean; errors: Record<string, any> }) => {
+    const handleResult = (results: FormValidationResult) => {
       if (generation !== validateGeneration.current) {
-        return { hasErrors: false, errors: {} };
+        return latestValidation.current ?? results;
       }
       $errors.setErrors(results.errors);
       return results;
@@ -232,9 +237,12 @@ export function useForm<
 
     if (result instanceof Promise) {
       $validating.setFormValidating(true);
-      return result.then(handleResult).finally(cleanup);
+      const pending = result.then(handleResult).finally(cleanup);
+      latestValidation.current = pending;
+      return pending;
     }
 
+    latestValidation.current = result;
     return handleResult(result);
   }, [rules, resolveValidationError]);
 

@@ -296,6 +296,82 @@ function tests(mode: FormMode) {
     void _typeCheck;
   });
 
+  it('validate() superseded by a newer call resolves with the result of the newer validation', async () => {
+    const hook = renderHook(() =>
+      useForm({
+        mode,
+        initialValues: { a: '' },
+        validate: {
+          a: async (value) => (value === '' ? 'required' : null),
+        },
+      })
+    );
+
+    let first: any;
+    let second: any;
+    act(() => {
+      first = hook.result.current.validate();
+      second = hook.result.current.validate();
+    });
+
+    const [firstResult, secondResult] = await act(() => Promise.all([first, second]));
+    expect(firstResult.hasErrors).toBe(true);
+    expect(firstResult.errors).toStrictEqual({ a: 'required' });
+    expect(secondResult.hasErrors).toBe(true);
+    expect(hook.result.current.errors).toStrictEqual({ a: 'required' });
+  });
+
+  it('does not call the submit handler when a superseded validation fails', async () => {
+    const handleSubmit = jest.fn();
+    const handleFailure = jest.fn();
+    const hook = renderHook(() =>
+      useForm({
+        mode,
+        initialValues: { a: '' },
+        validate: {
+          a: async (value) => (value === '' ? 'required' : null),
+        },
+      })
+    );
+
+    const submit = hook.result.current.onSubmit(handleSubmit, handleFailure);
+    await act(async () => {
+      submit();
+      submit();
+    });
+
+    expect(handleSubmit).not.toHaveBeenCalled();
+    expect(handleFailure).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.submitting).toBe(false);
+  });
+
+  it('validate() superseded by a call that throws resolves with its own result', async () => {
+    const hook = renderHook(() =>
+      useForm({
+        mode,
+        initialValues: { a: '' },
+        validate: {
+          a: (value: string): any => {
+            if (value === 'throw') {
+              throw new Error('sync error');
+            }
+            return Promise.resolve(value === '' ? 'required' : null);
+          },
+        },
+      })
+    );
+
+    let first: any;
+    act(() => {
+      first = hook.result.current.validate();
+    });
+    act(() => hook.result.current.setFieldValue('a', 'throw'));
+    expect(() => hook.result.current.validate()).toThrow('sync error');
+
+    const result = await act(() => first);
+    expect(result).toStrictEqual({ hasErrors: true, errors: { a: 'required' } });
+  });
+
   it('onSubmit calls failure handler with sync validation errors', () => {
     const handleSubmit = jest.fn();
     const handleFailure = jest.fn();
