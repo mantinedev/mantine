@@ -1,4 +1,4 @@
-import { Children, useCallback, useEffect, useState } from 'react';
+import { Children, useCallback, useEffect, useRef, useState } from 'react';
 import type { EmblaCarouselType, EmblaOptionsType, EmblaPluginType } from 'embla-carousel';
 import useEmblaCarousel from 'embla-carousel-react';
 import {
@@ -236,6 +236,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
   );
 
   const [selected, setSelected] = useState(0);
+  const selectedRef = useRef(0);
   const [slidesCount, setSlidesCount] = useState(0);
 
   const handleScroll = useCallback((index: number) => embla && embla.scrollTo(index), [embla]);
@@ -245,9 +246,12 @@ export const Carousel = factory<CarouselFactory>((_props) => {
       return;
     }
     const slide = embla.selectedScrollSnap();
+    if (slide !== selectedRef.current) {
+      selectedRef.current = slide;
+      onSlideChange?.(slide);
+    }
     setSelected(slide);
-    slide !== selected && onSlideChange?.(slide);
-  }, [embla, setSelected, onSlideChange, selected]);
+  }, [embla, onSlideChange]);
 
   const handlePrevious = useCallback(() => {
     embla?.scrollPrev();
@@ -305,9 +309,9 @@ export const Carousel = factory<CarouselFactory>((_props) => {
     if (embla) {
       embla.reInit();
       setSlidesCount(embla.scrollSnapList().length);
-      setSelected((currentSelected) =>
-        clamp(currentSelected, 0, Children.toArray(children).length - 1)
-      );
+      const clamped = clamp(selectedRef.current, 0, Children.toArray(children).length - 1);
+      selectedRef.current = clamped;
+      setSelected(clamped);
     }
   }, [Children.toArray(children).length, emblaOptions?.slidesToScroll]);
 
