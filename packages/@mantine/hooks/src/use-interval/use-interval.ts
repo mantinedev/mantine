@@ -65,8 +65,19 @@ export function useInterval(
   }, []);
 
   useEffect(() => {
-    active && start();
-    return stop;
+    if (active) {
+      if (!intervalRef.current) {
+        intervalRef.current = window.setInterval(handleCallback, intervalValueRef.current);
+      }
+      return () => {
+        if (intervalRef.current) {
+          window.clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+      };
+    }
+
+    return undefined;
   }, [active, interval]);
 
   useEffect(() => {
