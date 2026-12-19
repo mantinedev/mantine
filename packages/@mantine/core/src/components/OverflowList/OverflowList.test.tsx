@@ -1,3 +1,4 @@
+import { act } from '@testing-library/react';
 import { render, screen, tests } from '@mantine-tests/core';
 import { OverflowList, OverflowListProps, OverflowListStylesNames } from './OverflowList';
 
@@ -12,6 +13,7 @@ const CONTAINER_WIDTH = 100;
 const ROW_HEIGHT = 20;
 const OVERFLOW_WIDTH = 20;
 const ITEM_WIDTHS: Record<string, number> = { A: 10, B: 10, C: 10, D: 10, LONG: 95 };
+let containerWidth = CONTAINER_WIDTH;
 
 function makeRect(left: number, top: number, width: number, height: number): DOMRect {
   return {
@@ -48,7 +50,7 @@ function isMockedRoot(el: HTMLElement | null): boolean {
 
 function simulatedRect(el: HTMLElement): DOMRect {
   if (isMockedRoot(el)) {
-    return makeRect(0, 0, CONTAINER_WIDTH, ROW_HEIGHT);
+    return makeRect(0, 0, containerWidth, ROW_HEIGHT);
   }
 
   const parent = el.parentElement;
@@ -63,7 +65,7 @@ function simulatedRect(el: HTMLElement): DOMRect {
 
   for (const child of children) {
     const w = widthOf(child);
-    if (x > 0 && x + w > CONTAINER_WIDTH) {
+    if (x > 0 && x + w > containerWidth) {
       row += 1;
       x = 0;
     }
@@ -125,6 +127,7 @@ describe('@mantine/core/OverflowList', () => {
     let rectSpy: jest.SpyInstance;
 
     beforeEach(() => {
+      containerWidth = CONTAINER_WIDTH;
       rectSpy = jest
         .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
         .mockImplementation(function getRect(this: HTMLElement) {
@@ -240,6 +243,57 @@ describe('@mantine/core/OverflowList', () => {
       );
 
       expect(await screen.findByText('+1')).toBeInTheDocument();
+    });
+
+    it('recomputes synchronously when the container shrinks, without waiting for an animation frame', async () => {
+      let resizeCallback: ResizeObserverCallback | null = null;
+      const originalResizeObserver = window.ResizeObserver;
+
+      class MockResizeObserver {
+        constructor(callback: ResizeObserverCallback) {
+          resizeCallback = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+      window.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+
+      try {
+        render(
+          <OverflowList
+            className={ROOT_CLASS}
+            maxRows={1}
+            gap={0}
+            data={['A', 'B', 'C', 'D', 'LONG']}
+            renderItem={(item: string) => <div>{item}</div>}
+            renderOverflow={(items: string[]) => <div>{`+${items.length}`}</div>}
+          />
+        );
+
+        expect(await screen.findByText('+1')).toBeInTheDocument();
+        expect(screen.getByText('D')).toBeInTheDocument();
+        expect(resizeCallback).not.toBeNull();
+
+        containerWidth = 50;
+        act(() => {
+          resizeCallback!(
+            [
+              {
+                borderBoxSize: [{ inlineSize: 50, blockSize: ROW_HEIGHT }],
+                contentRect: { width: 50, height: ROW_HEIGHT },
+                target: document.createElement('div'),
+              } as unknown as ResizeObserverEntry,
+            ],
+            {} as ResizeObserver
+          );
+        });
+
+        expect(screen.getByText('+2')).toBeInTheDocument();
+        expect(screen.queryByText('D')).not.toBeInTheDocument();
+      } finally {
+        window.ResizeObserver = originalResizeObserver;
+      }
     });
   });
 });
