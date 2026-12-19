@@ -5,6 +5,7 @@ import {
   ElementProps,
   extractStyleProps,
   factory,
+  findElementBySelector,
   Factory,
   Primitive,
   StylesApiProps,
@@ -370,7 +371,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     if (event.key === 'Enter' && length > 0 && !event.nativeEvent.isComposing) {
       event.preventDefault();
 
-      const hasActiveSelection = !!document.querySelector<HTMLDivElement>(
+      const hasActiveSelection = !!findElementBySelector<HTMLDivElement>(
         `#${combobox.listId} [data-combobox-option][data-combobox-selected]`
       );
 
