@@ -137,6 +137,25 @@ describe('@mantine/core/RangeSlider', () => {
     expectInputValue('60', container, 1);
   });
 
+  it('keeps keyboard values within min and max that have more decimals than step', async () => {
+    const { container } = render(
+      <RangeSlider min={0.04} max={1.05} step={0.1} minRange={0.1} defaultValue={[0.14, 1]} />
+    );
+
+    const sliders = getSliders();
+    await act(async () => {
+      sliders[0].focus();
+    });
+    await userEvent.keyboard('{ArrowLeft}');
+    expectInputValue('0.04', container, 0);
+
+    await act(async () => {
+      sliders[1].focus();
+    });
+    await userEvent.keyboard('{ArrowRight}');
+    expectInputValue('1.05', container, 1);
+  });
+
   it('prevents overlap when pushOnOverlap is false', async () => {
     const { container } = render(
       <RangeSlider defaultValue={[30, 50]} pushOnOverlap={false} minRange={10} step={10} />

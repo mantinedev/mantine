@@ -247,7 +247,9 @@ export const Slider = factory<SliderFactory>((_props) => {
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision =
+    _precision ??
+    Math.max(...[step, largeStepValue, min!, max!, domainMin, domainMax].map(getPrecision));
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
   const startPosition = hasStartPoint
