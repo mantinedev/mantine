@@ -16,8 +16,7 @@ import { CodeHighlightProvider } from '@/components/CodeHighlightProvider';
 import { Shell } from '@/components/Shell';
 import { theme } from '@/theme';
 
-const socialPreview =
-  'https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/social-preview.png';
+const socialPreview = 'https://ai.mantine.dev/social-image.png';
 
 export const metadata: Metadata = {
   title: 'Mantine AI examples',
