@@ -1013,9 +1013,9 @@ class MantineLLMCompiler {
 
     // Now replace each demo placeholder with the actual demo code
     for (const demo of demosToInclude) {
+      const placeholder = `DEMOPLACEHOLDER::${demo.name}::END`;
       if (await this.isStylesApiDemo(demo.name)) {
-        const placeholder = `DEMOPLACEHOLDER::${demo.name}::END`;
-        result = result.replace(placeholder, `REMOVESTYLESAPIDEMO::${demo.name}::END`);
+        result = this.removeStylesApiDemo(result, placeholder);
         continue;
       }
 
@@ -1037,11 +1037,9 @@ class MantineLLMCompiler {
           demoSection = ['```tsx', demoCode, '```', ''].join('\n');
         }
 
-        const placeholder = `DEMOPLACEHOLDER::${demo.name}::END`;
         result = this.replaceAllLiteral(result, placeholder, demoSection);
       } else {
-        // If we can't find the demo, remove the placeholder
-        result = this.replaceAllLiteral(result, `DEMOPLACEHOLDER::${demo.name}::END`, '');
+        result = this.replaceAllLiteral(result, placeholder, '');
       }
     }
 
@@ -1060,7 +1058,6 @@ class MantineLLMCompiler {
       }
     }
 
-    result = this.removeSectionsWithPlaceholder(result, 'REMOVESTYLESAPIDEMO::');
     result = this.removeSectionsByTitle(result, ['Migrate with LLM agents']);
     result = this.replaceAllLiteral(result, '{packageJson.version}', rootPackageJson.version);
 
@@ -1234,29 +1231,17 @@ import '${trimmedPkg}/styles.css';`;
     return lines.join('\n');
   }
 
-  private removeSectionsWithPlaceholder(content: string, placeholderPrefix: string): string {
-    const lines = content.split('\n');
-    let idx = lines.findIndex((line) => line.includes(placeholderPrefix));
+  private removeStylesApiDemo(content: string, placeholder: string): string {
+    return content
+      .split(/(?=^## )/m)
+      .map((section) => {
+        if (section.startsWith('## Styles API\n') && section.includes(placeholder)) {
+          return '';
+        }
 
-    while (idx !== -1) {
-      let start = idx;
-      while (start > 0 && !lines[start].match(/^##\s+/)) {
-        start -= 1;
-      }
-      if (!lines[start].match(/^##\s+/)) {
-        start = idx;
-      }
-
-      let end = idx + 1;
-      while (end < lines.length && !lines[end].match(/^##\s+/)) {
-        end += 1;
-      }
-
-      lines.splice(start, end - start);
-      idx = lines.findIndex((line) => line.includes(placeholderPrefix));
-    }
-
-    return lines.filter((line) => !line.includes(placeholderPrefix)).join('\n');
+        return this.replaceAllLiteral(section, placeholder, '');
+      })
+      .join('');
   }
 
   private removeSectionsByTitle(content: string, titles: string[]): string {
