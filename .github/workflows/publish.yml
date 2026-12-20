@@ -216,7 +216,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: yarn wrangler pages deploy apps/mantine.dev/out --branch master --project-name alpha-mantine-dev
 
-  help_changes:
+  site_changes:
     needs: prepare
     if: >-
       (needs.prepare.outputs.release_type == 'patch' ||
@@ -225,7 +225,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      changed: ${{ steps.detect.outputs.changed }}
+      sites: ${{ steps.detect.outputs.sites }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -233,37 +233,51 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           filter: blob:none
-      - name: Detect help.mantine.dev changes since previous release
+      - name: Detect companion site changes since the previous stable release
         id: detect
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
-          PREVIOUS=$(git tag --merged HEAD | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$VERSION" | sort -V | tail -1 || true)
-          if [ -z "$PREVIOUS" ]; then
-            echo "No previous release tag found, deploying help.mantine.dev"
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          CHANGED_FILES=$(git diff --name-only "$PREVIOUS" HEAD -- apps/help.mantine.dev)
-          if [ -n "$CHANGED_FILES" ]; then
-            echo "help.mantine.dev changed since $PREVIOUS:"
-            echo "$CHANGED_FILES"
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "help.mantine.dev unchanged since $PREVIOUS, skipping deploy"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
+          PREVIOUS=$(
+            { echo "$VERSION"; git tag --merged HEAD; } | sort -V | awk -v version="$VERSION" '
+              $0 == version { reached = 1 }
+              !reached && /^[0-9]+\.[0-9]+\.[0-9]+$/ { previous = $0 }
+              END { print previous }'
+          )
+          SITES='[]'
+          for SITE in help themes ai; do
+            if [ -z "$PREVIOUS" ]; then
+              echo "No previous release tag found, deploying $SITE.mantine.dev"
+            else
+              CHANGED_FILES=$(git diff --name-only --no-renames "$PREVIOUS" HEAD -- "apps/$SITE.mantine.dev")
+              if [ -z "$CHANGED_FILES" ]; then
+                echo "$SITE.mantine.dev unchanged since $PREVIOUS, skipping deploy"
+                continue
+              fi
+              echo "$SITE.mantine.dev changed since $PREVIOUS"
+            fi
+            SITES=$(jq -c --arg site "$SITE" '. + [$site]' <<< "$SITES")
+          done
+          echo "sites=$SITES" >> "$GITHUB_OUTPUT"
 
-  help:
-    needs: [prepare, publish, help_changes]
+  deploy_sites:
+    needs: [publish, site_changes]
     if: >-
       needs.publish.result == 'success' &&
-      needs.help_changes.outputs.changed == 'true' && !inputs.package
+      needs.site_changes.outputs.sites && needs.site_changes.outputs.sites != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(needs.site_changes.outputs.sites) }}
     permissions:
       contents: read
-    uses: ./.github/workflows/deploy-help-mantine-dev.yml
-    secrets: inherit
+    uses: ./.github/workflows/deploy-site.yml
+    with:
+      site: ${{ matrix.site }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   announce:
     needs: [prepare, publish]
