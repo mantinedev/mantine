@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import path from 'node:path';
 import fs from 'fs-extra';
+import type { DocSection } from '../sections';
 
 const MCP_DIR = path.join(process.cwd(), 'apps/mantine.dev/public/mcp');
 const MCP_DATA_EXISTS = fs.pathExistsSync(path.join(MCP_DIR, 'index.json'));
@@ -57,6 +58,14 @@ describeCompiled('compiled MCP data (skipped: run npm run compile:mcp first)', (
     // outline mode has nothing to return.
     const emptyNonFaq = index.filter((i) => i.kind !== 'faq' && i.headings.length === 0);
     expect(emptyNonFaq.map((i) => i.id)).toEqual([]);
+  });
+
+  it('keeps examples on both sides of an interactive Styles API demo', async () => {
+    const { sections } = await fs.readJSON(path.join(MCP_DIR, 'docs/core-stepper.json'));
+    const body = sections.find((section: DocSection) => section.slug === 'loading-state')?.body;
+    expect(body).toContain('loading />');
+    expect(body).toContain('**Stepper selectors**');
+    expect(body).toContain('function StyledStepper');
   });
 
   it('carries searchTags into searchText', () => {

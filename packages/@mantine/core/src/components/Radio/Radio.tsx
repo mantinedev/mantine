@@ -14,11 +14,13 @@ import {
   getRadius,
   getSize,
   getThemeColor,
+  isNumberLike,
   MantineColor,
   MantineRadius,
   MantineSize,
   parseThemeColor,
   StylesApiProps,
+  useMantineIsHeadless,
   useProps,
   useStyles,
 } from '../../core';
@@ -156,6 +158,7 @@ const varsResolver = createVarsResolver<RadioFactory>(
               ? getContrastColor({ color, theme, autoContrast })
               : undefined,
         '--radio-icon-size': getSize(size, 'radio-icon-size'),
+        '--radio-icon-padding': isNumberLike(size) ? '0px' : getSize(size, 'radio-icon-padding'),
       },
     };
   }
@@ -196,6 +199,7 @@ export const Radio = factory<RadioFactory>((_props) => {
   } = props;
 
   const ctx = use(RadioGroupContext);
+  const headless = useMantineIsHeadless();
   const contextSize = ctx?.size ?? size;
   const componentSize = props.size ? size : contextSize;
   const resolvedProps = { ...props, size: componentSize };
@@ -284,7 +288,13 @@ export const Radio = factory<RadioFactory>((_props) => {
             onClick?.(event);
           }}
         />
-        <Icon {...getStyles('icon')} aria-hidden />
+        {Icon === RadioIcon && !unstyled && !headless ? (
+          <span data-radio-dot>
+            <RadioIcon {...getStyles('icon')} aria-hidden />
+          </span>
+        ) : (
+          <Icon {...getStyles('icon')} aria-hidden />
+        )}
       </Box>
     </InlineInput>
   );
