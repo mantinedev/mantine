@@ -320,6 +320,41 @@ the user cannot interact with the input and `Select` will not show suggestions.
 
 <Demo data={SelectDemos.error} />
 
+### Announce validation errors
+
+`Select` only renders its error message when `error` is set. To make validation
+updates available for polite announcements, keep a separate live region mounted
+and update its text. Keep passing the message to `error` so the visible error
+stays associated with the input. Test announcements with the screen readers and
+browsers you support:
+
+```tsx
+import { useState } from 'react';
+import { Select, VisuallyHidden } from '@mantine/core';
+
+function Demo() {
+  const [value, setValue] = useState<string | null>(null);
+  const [error, setError] = useState('');
+
+  return (
+    <>
+      <Select
+        label="Bank"
+        data={['Bank A', 'Bank B']}
+        value={value}
+        error={error}
+        onBlur={() => setError(value === null ? 'Select a bank' : '')}
+        onChange={(nextValue) => {
+          setValue(nextValue);
+          setError('');
+        }}
+      />
+      <VisuallyHidden role="status">{error}</VisuallyHidden>
+    </>
+  );
+}
+```
+
 ## Success state
 
 <Demo data={SelectDemos.success} />
