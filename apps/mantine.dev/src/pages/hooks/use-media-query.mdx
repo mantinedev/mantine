@@ -17,19 +17,23 @@ Resize the browser window to trigger the `window.matchMedia` event:
 
 ## Server-Side Rendering
 
-During server-side rendering, the hook will always return `false` as the `window.matchMedia` API is not available.
-If that is not the desired behavior, you can override the initial value:
+During server-side rendering, `window.matchMedia` is not available. With the default options,
+the hook returns `false` on the server unless you supply an initial value as the second argument.
+The initial client render uses the same value, and the hook then reads the actual match in an effect.
 
 ```tsx
 import { useMediaQuery } from '@mantine/hooks';
 
 function Demo() {
-  // Set the initial value in the second argument and getInitialValueInEffect option to false
-  const matches = useMediaQuery('(max-width: 40em)', true, {
-    getInitialValueInEffect: false,
-  });
+  const matches = useMediaQuery('(max-width: 40em)', true);
+  return <span>{matches ? 'Narrow' : 'Wide'}</span>;
 }
 ```
+
+Set `getInitialValueInEffect` to `false` only when you want to read the browser match
+on the first client render. In that mode the initial value argument is not used,
+so render output that depends on the match can differ between the server and the
+first client render.
 
 ## Definition
 
