@@ -13,6 +13,13 @@
   --radio-icon-size-xl: 16px;
   --radio-icon-size: var(--radio-icon-size-sm);
   --radio-icon-color: var(--mantine-color-white);
+
+  --radio-icon-padding-xs: 5px;
+  --radio-icon-padding-sm: 6px;
+  --radio-icon-padding-md: 7px;
+  --radio-icon-padding-lg: 8px;
+  --radio-icon-padding-xl: 10px;
+  --radio-icon-padding: var(--radio-icon-padding-sm);
 }
 
 .inner {
@@ -44,6 +51,35 @@
   position: absolute;
   top: 50%;
   left: 50%;
+
+  :where([data-radio-dot]) > & {
+    position: static;
+    flex: none;
+    translate: none;
+
+    @media screen and (forced-colors: none) {
+      --padding: var(--radio-icon-padding, 0px);
+
+      box-sizing: content-box;
+      padding: var(--padding);
+      margin: calc((var(--radio-size) - var(--radio-icon-size)) / 2 - var(--padding));
+      width: stretch;
+      height: stretch;
+      background-image: radial-gradient(
+        circle closest-side,
+        currentColor calc(100% - var(--padding) - 0.5px),
+        transparent calc(100% - var(--padding) + 0.5px)
+      );
+
+      & > :where(circle) {
+        display: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      color: CanvasText;
+    }
+  }
 }
 
 .radio {
@@ -70,11 +106,21 @@
   background-color: var(--mantine-color-surface-input);
   border-color: var(--mantine-color-border-input);
 
+  & + :where([data-radio-dot]) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: clip;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   &:checked {
     background-color: var(--radio-color, var(--mantine-primary-color-filled));
     border-color: var(--radio-color, var(--mantine-primary-color-filled));
 
-    & + .icon {
+    & + :is(.icon, [data-radio-dot]) {
       --radio-icon-opacity: 1;
       --radio-icon-transform: scale(1);
     }
@@ -94,7 +140,7 @@
     background-color: var(--radio-bg);
     border-color: transparent;
 
-    & + .icon {
+    & + :is(.icon, [data-radio-dot]) {
       --radio-icon-opacity: 1;
       --radio-icon-transform: none;
     }
@@ -102,7 +148,7 @@
 }
 
 .radio--outline {
-  & + .icon {
+  & + :is(.icon, [data-radio-dot]) {
     --radio-icon-color: var(--radio-color);
   }
 
@@ -110,7 +156,7 @@
     background-color: transparent;
     border-color: var(--radio-color);
 
-    & + .icon {
+    & + :is(.icon, [data-radio-dot]) {
       --radio-icon-color: var(--radio-color);
       --radio-icon-opacity: 1;
       --radio-icon-transform: none;
