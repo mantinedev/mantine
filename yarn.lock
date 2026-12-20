@@ -15584,6 +15584,7 @@ __metadata:
     react-transition-group: "npm:4.4.5"
     react-virtuoso: "npm:^4.18.24"
     recharts: "npm:^3.11.0"
+    remark-gfm: "npm:^4.0.1"
     remark-mdx: "npm:^3.1.1"
     remark-parse: "npm:^11.0.0"
     remark-stringify: "npm:^11.0.0"
