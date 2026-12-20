@@ -83,7 +83,7 @@ function dropOnWeekRow(source: HTMLElement, employee: string, day: number, time:
 
 /** Month view: drop on the employee's cell of the given day of November 2026 */
 function dropOnMonthCell(source: HTMLElement, employee: string, dayOfMonth: number) {
-  const cells = screen.getAllByRole('button', {
+  const cells = screen.getAllByRole('gridcell', {
     name: new RegExp(`^${employee} November \\d+, 2026$`),
   });
   layOutCells(cells);
