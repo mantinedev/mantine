@@ -28,7 +28,7 @@ You can immediately update the value with the first call using `{ leading: true 
 ## Cancel and flush
 
 The hook returns a third element with `cancel` and `flush` handlers.
-`cancel` discards the pending update, `flush` applies it immediately.
+`cancel` discards the pending update. `flush` applies a pending update immediately; after cancellation, there is nothing left to flush.
 Updates cancel automatically on component unmount.
 
 In this example, type in some text and click the cancel button
@@ -39,7 +39,7 @@ within a second to cancel debounced value change:
 The second element of the returned tuple is a shorthand for `cancel` for backwards compatibility.
 
 ```tsx
-const [debounced, cancel, { cancel, flush }] = useDebouncedValue(value, 200);
+const [debounced, , { cancel, flush }] = useDebouncedValue(value, 200);
 ```
 
 ## Definition
