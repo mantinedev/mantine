@@ -7,10 +7,10 @@ export interface UseListStateHandlers<T> {
   insert: (index: number, ...items: T[]) => void;
   pop: () => void;
   shift: () => void;
-  apply: (fn: (item: T, index?: number) => T) => void;
+  apply: (fn: (item: T, index: number) => T) => void;
   applyWhere: (
     condition: (item: T, index: number) => boolean,
-    fn: (item: T, index?: number) => T
+    fn: (item: T, index: number) => T
   ) => void;
   remove: (...indices: number[]) => void;
   reorder: ({ from, to }: { from: number; to: number }) => void;
@@ -36,7 +36,7 @@ export function useListState<T>(initialValue: T[] | (() => T[]) = []): UseListSt
   );
 
   const apply = useCallback(
-    (fn: (item: T, index?: number) => T) =>
+    (fn: (item: T, index: number) => T) =>
       setState((current) => current.map((item, index) => fn(item, index))),
     []
   );
@@ -117,7 +117,7 @@ export function useListState<T>(initialValue: T[] | (() => T[]) = []): UseListSt
   );
 
   const applyWhere = useCallback(
-    (condition: (item: T, index: number) => boolean, fn: (item: T, index?: number) => T) =>
+    (condition: (item: T, index: number) => boolean, fn: (item: T, index: number) => T) =>
       setState((current) =>
         current.map((item, index) => (condition(item, index) ? fn(item, index) : item))
       ),
