@@ -490,6 +490,7 @@ Set `presentation="snackbar"` on [Notifications](/x/notifications#snackbar-prese
 - [use-hold-repeat](/hooks/use-hold-repeat) repeats an action while a control is held. [use-hold-repeat-handlers](/hooks/use-hold-repeat-handlers) adds pointer and keyboard controls.
 - [use-debounced-effect](/hooks/use-debounced-effect) waits until changes stop. [use-throttled-effect](/hooks/use-throttled-effect) runs at most once per interval while changes continue.
 - [use-clipboard](/hooks/use-clipboard) now copies images and other binary data from a `Blob`, `ClipboardItem` or `ClipboardItem[]`. Check `supported` before offering to copy an image.
+- [use-hotkeys](/hooks/use-hotkeys#supported-formats) now matches macOS Option shortcuts, non-Latin layouts and digit row keys. `mod` is `⌘` on macOS and `Ctrl` elsewhere, see the [migration guide](/guides/9x-to-10x).
 - [use-broadcast-channel](/hooks/use-broadcast-channel) exchanges messages between tabs, windows, frames and workers on the same origin.
 - [useMatches](/styles/responsive/#use-matches-hook) now accepts breakpoint values like `1200px` alongside named theme breakpoints.
 - Use `writeLocalStorageValue` and `removeLocalStorageValue` outside React to update storage and notify [useLocalStorage](/hooks/use-local-storage#write-value-without-rerender) subscribers.

@@ -224,3 +224,175 @@ describe('@mantine/hooks/use-hot-key/get-hotkey-handler', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 });
+
+describe('@mantine/hooks/use-hot-key/key-matching', () => {
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
+  const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
+
+  const mockUserAgent = (userAgent: string) =>
+    jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+
+  const matches = (hotkey: string, init: KeyboardEventInit) =>
+    getHotkeyMatcher(hotkey)(new KeyboardEvent('keydown', init));
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('treats mod as Meta on macOS', () => {
+    mockUserAgent(MAC);
+    expect(matches('mod+S', { metaKey: true, key: 's', code: 'KeyS' })).toBe(true);
+    expect(matches('mod+S', { ctrlKey: true, key: 's', code: 'KeyS' })).toBe(false);
+    expect(matches('mod+S', { ctrlKey: true, metaKey: true, key: 's', code: 'KeyS' })).toBe(false);
+    expect(matches('ctrl+S', { ctrlKey: true, key: 's', code: 'KeyS' })).toBe(true);
+  });
+
+  it('treats mod as Ctrl on other platforms', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches('mod+S', { ctrlKey: true, key: 's', code: 'KeyS' })).toBe(true);
+    expect(matches('mod+S', { metaKey: true, key: 's', code: 'KeyS' })).toBe(false);
+    expect(matches('mod+S', { ctrlKey: true, metaKey: true, key: 's', code: 'KeyS' })).toBe(false);
+    expect(matches('meta+S', { metaKey: true, key: 's', code: 'KeyS' })).toBe(true);
+  });
+
+  it('matches letters that macOS Option replaces with another character', () => {
+    mockUserAgent(MAC);
+    expect(matches('alt+S', { altKey: true, key: 'ß', code: 'KeyS' })).toBe(true);
+    expect(matches('shift+alt+L', { altKey: true, shiftKey: true, key: 'Ò', code: 'KeyL' })).toBe(
+      true
+    );
+    expect(matches('alt+S', { altKey: true, shiftKey: true, key: 'Í', code: 'KeyS' })).toBe(false);
+  });
+
+  it('matches dead keys by their position', () => {
+    mockUserAgent(MAC);
+    expect(matches('alt+E', { altKey: true, key: 'Dead', code: 'KeyE' })).toBe(true);
+    expect(matches('alt+N', { altKey: true, key: 'Dead', code: 'KeyE' })).toBe(false);
+  });
+
+  it('matches letters of non-Latin layouts by their position', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches('mod+A', { ctrlKey: true, key: 'ф', code: 'KeyA' })).toBe(true);
+    expect(matches('ctrl+K', { ctrlKey: true, key: 'κ', code: 'KeyK' })).toBe(true);
+    expect(matches('mod+S', { ctrlKey: true, key: 'ф', code: 'KeyA' })).toBe(false);
+  });
+
+  it('does not match Latin letters by their position', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches('mod+Q', { ctrlKey: true, key: 'a', code: 'KeyQ' })).toBe(false);
+    expect(matches('mod+A', { ctrlKey: true, key: 'a', code: 'KeyQ' })).toBe(true);
+    expect(matches('[', { key: 'ü', code: 'BracketLeft' })).toBe(false);
+    expect(matches('ctrl+alt+S', { ctrlKey: true, altKey: true, key: 'ś', code: 'KeyS' })).toBe(
+      false
+    );
+  });
+
+  it('matches punctuation keys by their position', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches('mod+,', { ctrlKey: true, key: 'б', code: 'Comma' })).toBe(true);
+    expect(matches('mod+[', { ctrlKey: true, key: 'х', code: 'BracketLeft' })).toBe(true);
+    expect(matches('mod+.', { ctrlKey: true, key: 'б', code: 'Comma' })).toBe(false);
+    mockUserAgent(MAC);
+    expect(matches('alt+,', { altKey: true, key: '≤', code: 'Comma' })).toBe(true);
+    expect(matches('alt+`', { altKey: true, key: 'Dead', code: 'Backquote' })).toBe(true);
+  });
+
+  it('keeps shift optional for digits typed with shift', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches('1', { shiftKey: true, key: '1', code: 'Digit1' })).toBe(true);
+  });
+
+  it('matches digit row keys by their position', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches('shift+1', { shiftKey: true, key: '!', code: 'Digit1' })).toBe(true);
+    expect(matches('mod+1', { ctrlKey: true, key: '&', code: 'Digit1' })).toBe(true);
+    expect(matches('1', { shiftKey: true, key: '!', code: 'Digit1' })).toBe(false);
+    expect(matches('mod+6', { ctrlKey: true, key: '-', code: 'Digit6' })).toBe(false);
+  });
+
+  it('does not require shift for symbols typed with shift', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches('?', { shiftKey: true, key: '?', code: 'Slash' })).toBe(true);
+    expect(matches('shift+?', { shiftKey: true, key: '?', code: 'Slash' })).toBe(true);
+    expect(matches('mod+[plus]', { ctrlKey: true, shiftKey: true, key: '+', code: 'Equal' })).toBe(
+      true
+    );
+    expect(matches('?', { key: '/', code: 'Slash' })).toBe(false);
+  });
+
+  it('requires exact shift for letters and named keys', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches('א', { shiftKey: true, key: 'א', code: 'KeyT' })).toBe(false);
+    expect(matches('S', { shiftKey: true, key: 'S', code: 'KeyS' })).toBe(false);
+    expect(matches('space', { shiftKey: true, key: ' ', code: 'Space' })).toBe(false);
+    expect(matches('Enter', { shiftKey: true, key: 'Enter', code: 'Enter' })).toBe(false);
+    expect(matches('shift+S', { key: 's', code: 'KeyS' })).toBe(false);
+  });
+
+  it('treats shift as a modifier when macOS Command keeps the unshifted symbol', () => {
+    mockUserAgent(MAC);
+    const slash = { metaKey: true, shiftKey: true, key: '/', code: 'Slash' };
+    expect(matches('mod+/', slash)).toBe(false);
+    expect(matches('mod+shift+/', slash)).toBe(true);
+    expect(matches('mod+?', slash)).toBe(true);
+    expect(matches('mod+shift+?', slash)).toBe(true);
+    expect(matches('mod+,', { metaKey: true, shiftKey: true, key: ',', code: 'Comma' })).toBe(
+      false
+    );
+    expect(matches('mod+[plus]', { metaKey: true, shiftKey: true, key: '=', code: 'Equal' })).toBe(
+      true
+    );
+    expect(matches('mod+>', { metaKey: true, shiftKey: true, key: '.', code: 'Period' })).toBe(
+      false
+    );
+  });
+
+  it('keeps optional shift for symbols that are not in their US position', () => {
+    mockUserAgent(MAC);
+    expect(matches('mod+/', { metaKey: true, shiftKey: true, key: '/', code: 'Period' })).toBe(
+      true
+    );
+    expect(matches('mod+?', { metaKey: true, shiftKey: true, key: '?', code: 'Slash' })).toBe(true);
+    expect(matches('?', { shiftKey: true, key: '/', code: 'Slash' })).toBe(false);
+  });
+
+  it('does not match characters typed with AltGr by their position', () => {
+    mockUserAgent(WINDOWS);
+    const altGraph = { ctrlKey: true, altKey: true, modifierAltGraph: true };
+    expect(matches('ctrl+alt+7', { ...altGraph, key: '{', code: 'Digit7' })).toBe(false);
+    expect(matches('ctrl+alt+0', { ...altGraph, key: '@', code: 'Digit0' })).toBe(false);
+    expect(matches('ctrl+alt+E', { ...altGraph, key: 'Dead', code: 'KeyE' })).toBe(false);
+    expect(
+      getHotkeyMatcher(
+        'ctrl+alt+Q',
+        true
+      )(new KeyboardEvent('keydown', { ...altGraph, key: '@', code: 'KeyQ' }))
+    ).toBe(false);
+  });
+
+  it('matches AltGr presses that type the plain key', () => {
+    mockUserAgent(WINDOWS);
+    const altGraph = { ctrlKey: true, altKey: true, modifierAltGraph: true };
+    expect(matches('ctrl+alt+F', { ...altGraph, key: 'f', code: 'KeyF' })).toBe(true);
+    expect(matches('ctrl+alt+Home', { ...altGraph, key: 'Home', code: 'Home' })).toBe(true);
+    expect(
+      getHotkeyMatcher(
+        'ctrl+alt+F',
+        true
+      )(new KeyboardEvent('keydown', { ...altGraph, key: 'f', code: 'KeyF' }))
+    ).toBe(true);
+  });
+
+  it('does not treat macOS Option as AltGr', () => {
+    mockUserAgent(MAC);
+    expect(matches('alt+S', { altKey: true, modifierAltGraph: true, key: 'ß', code: 'KeyS' })).toBe(
+      true
+    );
+  });
+
+  it('ignores keys pressed during IME composition', () => {
+    expect(matches('Enter', { key: 'Enter', code: 'Enter', isComposing: true })).toBe(false);
+    expect(matches('Enter', { key: 'Enter', code: 'Enter', keyCode: 229 })).toBe(false);
+    expect(matches('Enter', { key: 'Enter', code: 'Enter', keyCode: 13 })).toBe(true);
+  });
+});

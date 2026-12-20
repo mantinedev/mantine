@@ -135,6 +135,23 @@ describe('@mantine/hooks/use-hotkey', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores events from inputs inside shadow root', () => {
+    const handler = jest.fn();
+    const host = document.createElement('div');
+    const input = document.createElement('input');
+    host.attachShadow({ mode: 'open' }).appendChild(input);
+    document.body.appendChild(host);
+
+    renderHook(() => useHotkeys([['K', handler]]));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true, composed: true }));
+    expect(handler).not.toHaveBeenCalled();
+
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true, composed: true }));
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    document.body.removeChild(host);
+  });
+
   it('removes the listener on unmount', () => {
     const handler = jest.fn();
     const { unmount } = renderHook(() => useHotkeys([['ctrl+S', handler]]));
