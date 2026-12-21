@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Badge,
   Box,
@@ -1657,6 +1657,109 @@ export function TreeData() {
       <Text fw={600}>virtual body</Text>
       <DataGrid store={store} virtualize="rows" height={260} />
     </Stack>
+  );
+}
+
+interface FlatTreeEmployee extends Employee {
+  parentId: string | null;
+}
+
+const flatTreeEmployees: FlatTreeEmployee[] = [
+  { ...employees[0], parentId: null },
+  { ...employees[5], parentId: '1' },
+  { ...employees[10], parentId: '6' },
+  { ...employees[15], parentId: '6' },
+  { ...employees[1], parentId: '1' },
+  { ...employees[6], parentId: '2' },
+  { ...employees[11], parentId: '1' },
+  { ...employees[4], parentId: null },
+  { ...employees[9], parentId: '5' },
+  { ...employees[14], parentId: '5' },
+  { ...employees[19], parentId: '5' },
+  { ...employees[3], parentId: null },
+];
+
+const flatTreeColumns: DataGridColumnDef<FlatTreeEmployee>[] = [
+  { accessorKey: 'firstName', header: 'Name' },
+  { accessorKey: 'department', header: 'Department' },
+  {
+    accessorKey: 'salary',
+    header: 'Salary',
+    meta: { align: 'end' },
+    cell: (info) => `$${info.getValue<number>().toLocaleString()}`,
+  },
+];
+
+const largeFlatTree: FlatTreeEmployee[] = Array.from({ length: 10000 }, (_, i) => ({
+  id: String(i),
+  parentId:
+    i < 100
+      ? null
+      : i < 1000
+        ? String(Math.floor((i - 100) / 9))
+        : String(100 + Math.floor((i - 1000) / 10)),
+  firstName: `First${i}`,
+  lastName: `Last${i}`,
+  email: `user${i}@example.com`,
+  department: ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance'][i % 5],
+  salary: 30000 + (i % 100) * 1000,
+  status: i % 3 === 0 ? ('inactive' as const) : ('active' as const),
+}));
+
+function FlatTreeGrid({
+  initialData,
+  virtual,
+}: {
+  initialData: FlatTreeEmployee[];
+  virtual?: boolean;
+}) {
+  const [data, setData] = useState(initialData);
+  const childrenByParent = useMemo(() => {
+    const map = new Map<string | null, FlatTreeEmployee[]>();
+    data.forEach((row) => {
+      const siblings = map.get(row.parentId);
+      if (siblings) {
+        siblings.push(row);
+      } else {
+        map.set(row.parentId, [row]);
+      }
+    });
+    return map;
+  }, [data]);
+  const store = useDataGrid({
+    data: childrenByParent.get(null) ?? [],
+    columns: flatTreeColumns,
+    getRowId: (row) => row.id,
+    getSubRows: (row) => childrenByParent.get(row.id),
+    withRowSelection: true,
+    withRowNumbers: true,
+    editingMode: 'cell',
+    editTrigger: 'click', // use `click` if you want XLSX experience
+    onEditSave: ({ newRow }) => {
+      setData((prev) => prev.map((item) => (item.id === newRow.id ? newRow : item)));
+    },
+    tableOptions: { initialState: { expanded: true } },
+  });
+  return virtual ? (
+    <DataGrid store={store} virtualize="rows" height={500} />
+  ) : (
+    <DataGrid store={store} />
+  );
+}
+
+export function EditableTreeData() {
+  return (
+    <Box p="md">
+      <FlatTreeGrid initialData={flatTreeEmployees} />
+    </Box>
+  );
+}
+
+export function EditableTreeDataVirtualized() {
+  return (
+    <Box p="md">
+      <FlatTreeGrid initialData={largeFlatTree} virtual />
+    </Box>
   );
 }
 
