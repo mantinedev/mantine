@@ -69,7 +69,13 @@ The following skills are available:
 
 ## @mantine/data-grid package
 
-The new [@mantine/data-grid](/data-grid/getting-started) package adds an interactive table built on TanStack Table. It supports inline editing, virtualized rows and server-side data. Try sorting the orders by customer, then filter them with the search field:
+The new [@mantine/data-grid](/data-grid/getting-started) package adds an interactive table built on TanStack Table. It supports inline editing, virtualized rows and server-side data.
+
+Use the `debounceDelay` prop on `DataGrid.GlobalFilter` to
+[delay global search](/data-grid/filtering#debounced-global-search)
+until the user stops typing.
+
+Try sorting the orders by customer, then filter them with the search field:
 
 <Demo data={DataGridDemos.usage} demoProps={{ defaultExpanded: false }} />
 
