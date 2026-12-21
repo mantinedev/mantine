@@ -85,7 +85,7 @@ function isExactHotkey(
   hotkey: Hotkey,
   event: KeyboardEvent,
   usePhysicalKeys?: boolean,
-  skipPositionFallback?: boolean
+  minPrecision = 0
 ): boolean {
   const { alt, ctrl, meta, mod, shift, key } = hotkey;
   const { altKey, ctrlKey, metaKey, shiftKey } = event;
@@ -131,20 +131,20 @@ function isExactHotkey(
     key !== '>' &&
     normalizeKey(US_SHIFTED_SYMBOLS[usSymbolIndex]) === expectedKey
   ) {
-    return true;
+    return shift || minPrecision < 2;
   }
 
   if (normalizeKey(pressedKey) === expectedKey) {
     const isSymbol = /^[^\p{L}\s]$/u.test(pressedKey);
 
-    return isExactShift || (!shift && isSymbol && !isShiftIgnoredByCommand);
+    return isExactShift || (minPrecision < 2 && !shift && isSymbol && !isShiftIgnoredByCommand);
   }
 
   const physicalKey =
     usSymbolIndex > -1 ? US_SYMBOLS[usSymbolIndex] : pressedCode.replace(/^Digit/, '');
 
   if (
-    skipPositionFallback ||
+    minPrecision > 0 ||
     isTypedWithAltGraph ||
     !isExactShift ||
     normalizeKey(physicalKey) !== expectedKey
@@ -156,7 +156,9 @@ function isExactHotkey(
   const isNonLatinLetter = /[^\P{L}\p{Script=Latin}]/u.test(pressedKey);
   const isMacOptionCharacter = isMac && altKey && /[^\0-\x7f]/.test(pressedKey);
 
-  return pressedKey === 'Dead' || isDigitRow || isNonLatinLetter || isMacOptionCharacter;
+  const isModifiedDeadKey = pressedKey === 'Dead' && (altKey || ctrlKey || metaKey);
+
+  return isModifiedDeadKey || isDigitRow || isNonLatinLetter || isMacOptionCharacter;
 }
 
 export function getHotkeyMatcher(hotkey: string, usePhysicalKeys?: boolean): CheckHotkeyMatch {
@@ -171,13 +173,17 @@ export interface HotkeyItemOptions {
 type HotkeyItem = [string, (event: any) => void, HotkeyItemOptions?];
 
 export function getMatchingHotkeys<T extends HotkeyItem>(hotkeys: T[], event: KeyboardEvent): T[] {
-  const getMatches = (skipPositionFallback?: boolean) =>
-    hotkeys.filter(([hotkey, , options]) =>
-      isExactHotkey(parseHotkey(hotkey), event, options?.usePhysicalKeys, skipPositionFallback)
+  for (const minPrecision of [2, 1, 0]) {
+    const matches = hotkeys.filter(([hotkey, , options]) =>
+      isExactHotkey(parseHotkey(hotkey), event, options?.usePhysicalKeys, minPrecision)
     );
 
-  const characterMatches = getMatches(true);
-  return characterMatches.length > 0 ? characterMatches : getMatches();
+    if (matches.length > 0) {
+      return matches;
+    }
+  }
+
+  return [];
 }
 
 export function getHotkeyHandler(hotkeys: HotkeyItem[]) {

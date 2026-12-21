@@ -407,6 +407,33 @@ describe('@mantine/hooks/use-hot-key/key-matching', () => {
     expect(position).toHaveBeenCalledTimes(1);
   });
 
+  it('prefers a hotkey with exact shift over one with optional shift', () => {
+    mockUserAgent(WINDOWS);
+    const getFired = (hotkeys: string[], init: KeyboardEventInit) => {
+      const fired: string[] = [];
+      getHotkeyHandler(hotkeys.map((hotkey) => [hotkey, () => fired.push(hotkey)]))(
+        new KeyboardEvent('keydown', init)
+      );
+      return fired;
+    };
+    const shiftEqual = { shiftKey: true, key: '+', code: 'Equal' };
+
+    expect(getFired(['[plus]', 'shift+[plus]'], shiftEqual)).toEqual(['shift+[plus]']);
+    expect(getFired(['[plus]'], shiftEqual)).toEqual(['[plus]']);
+    expect(getFired(['[plus]', 'shift+[plus]'], { key: '+', code: 'NumpadAdd' })).toEqual([
+      '[plus]',
+    ]);
+    expect(getFired(['?', 'shift+?'], { shiftKey: true, key: '?', code: 'Slash' })).toEqual([
+      'shift+?',
+    ]);
+  });
+
+  it('does not match dead keys pressed without a modifier', () => {
+    mockUserAgent(WINDOWS);
+    expect(matches("'", { key: 'Dead', code: 'Quote' })).toBe(false);
+    expect(matches("ctrl+'", { ctrlKey: true, key: 'Dead', code: 'Quote' })).toBe(true);
+  });
+
   it('ignores keys pressed during IME composition', () => {
     expect(matches('Enter', { key: 'Enter', code: 'Enter', isComposing: true })).toBe(false);
     expect(matches('Enter', { key: 'Enter', code: 'Enter', keyCode: 229 })).toBe(false);
