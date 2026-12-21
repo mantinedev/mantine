@@ -1,7 +1,7 @@
-import { createRef } from 'react';
+import React, { createRef, useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
 import { UseSplitterReturnValue } from '@mantine/hooks';
-import { render, screen, tests } from '@mantine-tests/core';
+import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Splitter, SplitterProps, SplitterStylesNames } from './Splitter';
 
 const defaultProps: SplitterProps = {
@@ -131,7 +131,6 @@ describe('@mantine/core/Splitter', () => {
     const { rerender } = render(<Splitter sizes={[20, 30, 50]}>{panes}</Splitter>);
     const transcript = screen.getByRole('textbox');
     fireEvent.change(transcript, { target: { value: 'Updated transcript' } });
-
     rerender(
       <>
         <Splitter sizes={[40, 60]}>{panes.slice(1)}</Splitter>
@@ -139,6 +138,43 @@ describe('@mantine/core/Splitter', () => {
     );
     expect(screen.getByRole('textbox')).toBe(transcript);
     expect(transcript).toHaveValue('Updated transcript');
+  });
+
+  it('applies sizes to panes added after the initial render in uncontrolled mode', async () => {
+    const ref = createRef<UseSplitterReturnValue>();
+    function PanesProbe() {
+      const [count, setCount] = useState(2);
+      return (
+        <div>
+          <button type="button" onClick={() => setCount(count + 1)}>
+            add
+          </button>
+          <Splitter splitterRef={ref}>
+            {[
+              <Splitter.Pane key="a" defaultSize={20}>
+                Left
+              </Splitter.Pane>,
+              <Splitter.Pane key="b" defaultSize={50}>
+                Right
+              </Splitter.Pane>,
+              count > 2 ? (
+                <Splitter.Pane key="c" defaultSize={30}>
+                  Extra
+                </Splitter.Pane>
+              ) : null,
+            ]}
+          </Splitter>
+        </div>
+      );
+    }
+    const { getByText } = render(<PanesProbe />);
+    expect(getByText('Left')).toHaveStyle({ flexBasis: '20%' });
+
+    await userEvent.click(screen.getByRole('button', { name: /add/ }));
+
+    expect(getByText('Extra')).toHaveStyle({ flexBasis: '30%' });
+    expect(getByText('Left')).toHaveStyle({ flexBasis: '20%' });
+    expect(getByText('Right')).toHaveStyle({ flexBasis: '50%' });
   });
 
   it('sets vertical orientation on handles', () => {
