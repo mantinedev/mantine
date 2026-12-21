@@ -11,6 +11,7 @@ function Demo() {
       shadow="md"
       withArrow
       withOverlay
+      withinPortal={false}
       overlayProps={{ zIndex: 10000, blur: '8px' }}
       zIndex={10001}
     >
@@ -58,6 +59,7 @@ function Demo() {
       shadow="md"
       withArrow
       withOverlay
+      withinPortal={false}
       overlayProps={{ zIndex: 10000, blur: '8px' }}
       zIndex={10001}
     >

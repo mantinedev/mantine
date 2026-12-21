@@ -7,4 +7,8 @@
   border-bottom: 1px solid var(--mantine-color-border);
   display: flex;
   flex-direction: column;
+
+  &:has(:global(.mantine-Popover-overlay)) {
+    z-index: auto;
+  }
 }
