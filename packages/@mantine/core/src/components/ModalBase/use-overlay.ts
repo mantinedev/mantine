@@ -71,7 +71,11 @@ export function useOverlay({
           event.target instanceof Element
             ? event.target.closest('[data-mantine-stop-propagation="true"], [aria-modal="true"]')
             : null;
-        if (boundary?.getAttribute('data-mantine-stop-propagation') !== 'true') {
+        const owner = boundary?.getAttribute('data-mantine-overlay-opened');
+        if (
+          (!owner || owner === _id) &&
+          boundary?.getAttribute('data-mantine-stop-propagation') !== 'true'
+        ) {
           handledEscapeEvents?.add(event);
           onClose();
         }
@@ -80,7 +84,7 @@ export function useOverlay({
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [opened, closeOnEscape, handledEscapeEvents, onClose]);
+  }, [_id, opened, closeOnEscape, handledEscapeEvents, onClose]);
 
   const shouldReturnFocus = !!returnFocus;
   const focusTrapActive = !!(opened && trapFocus && stackActive);
