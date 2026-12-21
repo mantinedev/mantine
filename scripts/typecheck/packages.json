@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.json",
   "exclude": [
     "../../node_modules",
+    "../../scripts/tests/nodenext",
     "../../packages/@docs",
     "../../packages/@mantine/core",
     "../../packages/@mantine/dates",
