@@ -1,4 +1,5 @@
 import { act } from 'react';
+import { fireEvent } from '@testing-library/react';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import {
   DataGrid,
@@ -129,6 +130,141 @@ describe('@mantine/data-grid/DataGridToolbar', () => {
       );
       await userEvent.type(screen.getByRole('textbox'), 'Person 1');
       expect(lastStore!.globalFilter).toBe('Person 1');
+    });
+
+    describe('debounceDelay', () => {
+      beforeEach(() => {
+        jest.useFakeTimers();
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('updates the input immediately and applies only the last change after the delay', () => {
+        const onChange = jest.fn();
+        const onGlobalFilterChange = jest.fn();
+        render(
+          <Grid storeOptions={{ globalFilter: '', onGlobalFilterChange, manualFiltering: true }}>
+            <DataGrid.GlobalFilter debounceDelay={300} textInputProps={{ onChange }} />
+          </Grid>
+        );
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'P' } });
+        expect(input).toHaveValue('P');
+        act(() => jest.advanceTimersByTime(200));
+        fireEvent.change(input, { target: { value: 'Pe' } });
+        expect(input).toHaveValue('Pe');
+        expect(onChange).toHaveBeenCalledTimes(2);
+        act(() => jest.advanceTimersByTime(299));
+        expect(onGlobalFilterChange).not.toHaveBeenCalled();
+        act(() => jest.advanceTimersByTime(1));
+        expect(onGlobalFilterChange).toHaveBeenCalledTimes(1);
+        expect(onGlobalFilterChange).toHaveBeenCalledWith('Pe');
+        expect(input).toHaveValue('');
+      });
+
+      it('keeps a pending change across unrelated store updates', () => {
+        render(
+          <Grid storeOptions={{ withGlobalFilter: true }}>
+            <DataGrid.GlobalFilter debounceDelay={300} />
+          </Grid>
+        );
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'Person 1' } });
+        act(() => lastStore!.setSize('lg'));
+        expect(input).toHaveValue('Person 1');
+        expect(lastStore!.globalFilter).toBeFalsy();
+        act(() => jest.advanceTimersByTime(300));
+        expect(lastStore!.globalFilter).toBe('Person 1');
+      });
+
+      it('keeps typing that follows a filter update in the same batch', () => {
+        render(
+          <Grid storeOptions={{ withGlobalFilter: true }}>
+            <DataGrid.GlobalFilter debounceDelay={300} />
+          </Grid>
+        );
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'P' } });
+        act(() => {
+          jest.advanceTimersByTime(300);
+          fireEvent.change(input, { target: { value: 'Pe' } });
+        });
+        expect(input).toHaveValue('Pe');
+        expect(lastStore!.globalFilter).toBe('P');
+        act(() => jest.advanceTimersByTime(300));
+        expect(lastStore!.globalFilter).toBe('Pe');
+      });
+
+      it('reschedules a pending change when the delay changes and applies it when disabled', () => {
+        const onGlobalFilterChange = jest.fn();
+        const grid = (debounceDelay: number) => (
+          <Grid storeOptions={{ globalFilter: '', onGlobalFilterChange }}>
+            <DataGrid.GlobalFilter debounceDelay={debounceDelay} />
+          </Grid>
+        );
+        const { rerender } = render(grid(300));
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'Person' } });
+        rerender(grid(500));
+        act(() => jest.advanceTimersByTime(300));
+        expect(input).toHaveValue('Person');
+        expect(onGlobalFilterChange).not.toHaveBeenCalled();
+        act(() => jest.advanceTimersByTime(200));
+        expect(onGlobalFilterChange).toHaveBeenCalledWith('Person');
+        fireEvent.change(input, { target: { value: 'Person 1' } });
+        rerender(grid(0));
+        expect(onGlobalFilterChange).toHaveBeenLastCalledWith('Person 1');
+        act(() => jest.advanceTimersByTime(500));
+        expect(onGlobalFilterChange).toHaveBeenCalledTimes(2);
+      });
+
+      it('replaces a pending change when the controlled filter changes', () => {
+        const onGlobalFilterChange = jest.fn();
+        const grid = (globalFilter: string) => (
+          <Grid storeOptions={{ globalFilter, onGlobalFilterChange }}>
+            <DataGrid.GlobalFilter debounceDelay={300} />
+          </Grid>
+        );
+        const { rerender } = render(grid('Person'));
+        const input = screen.getByRole('textbox');
+        expect(input).toHaveValue('Person');
+        fireEvent.change(input, { target: { value: 'Person 1' } });
+        rerender(grid(''));
+        expect(input).toHaveValue('');
+        act(() => jest.advanceTimersByTime(300));
+        expect(onGlobalFilterChange).not.toHaveBeenCalled();
+      });
+
+      it('cancels a pending change when the store clears an already empty filter', () => {
+        const onGlobalFilterChange = jest.fn();
+        render(
+          <Grid storeOptions={{ globalFilter: '', onGlobalFilterChange }}>
+            <DataGrid.GlobalFilter debounceDelay={300} />
+          </Grid>
+        );
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'Person' } });
+        act(() => lastStore!.setGlobalFilter(''));
+        expect(input).toHaveValue('');
+        expect(onGlobalFilterChange).toHaveBeenCalledWith('');
+        act(() => jest.advanceTimersByTime(300));
+        expect(onGlobalFilterChange).toHaveBeenCalledTimes(1);
+      });
+
+      it('cancels a pending change on unmount', () => {
+        const onGlobalFilterChange = jest.fn();
+        const { unmount } = render(
+          <Grid storeOptions={{ globalFilter: '', onGlobalFilterChange }}>
+            <DataGrid.GlobalFilter debounceDelay={300} />
+          </Grid>
+        );
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Person' } });
+        unmount();
+        act(() => jest.advanceTimersByTime(300));
+        expect(onGlobalFilterChange).not.toHaveBeenCalled();
+      });
     });
 
     it('lets textInputProps override the size', () => {
