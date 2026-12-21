@@ -55,6 +55,21 @@ Set `enableGlobalFilter: false` on a column to exclude it from the search:
 
 <Demo data={DataGridDemos.globalFilterExclude} />
 
+## Debounced global search
+
+By default, `DataGrid.GlobalFilter` applies the filter on every keystroke.
+Set `debounceDelay` in milliseconds to delay `onGlobalFilterChange` until the user stops typing.
+The input and `textInputProps.onChange` still respond to every keystroke.
+
+```tsx
+<DataGrid.Toolbar>
+  <DataGrid.GlobalFilter debounceDelay={300} />
+</DataGrid.Toolbar>
+```
+
+Changing `globalFilter` externally replaces the input value and cancels the pending search.
+For a clear button, call `store.setGlobalFilter('')` to cancel a pending search even when the applied filter is empty.
+
 ## Fuzzy search
 
 Set `globalFilterFn: fuzzyFilter` to match letters in order even when they are not next to each other.

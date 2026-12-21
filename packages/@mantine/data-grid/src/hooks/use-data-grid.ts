@@ -14,6 +14,7 @@ import {
   getDefaultTableOptions,
   resetRemovedOptions,
 } from './build-table-options';
+import { cancelGlobalFilterDrafts } from './global-filter-drafts';
 import { getColumnScrollLeft, getRowScrollTop } from './grid-dom';
 import { inferFeatureFlags } from './infer-feature-flags';
 import { collectAggregatedColumnIds, prepareColumns } from './prepare-columns';
@@ -219,6 +220,12 @@ export function useDataGrid<TData extends RowData>(
     }
   }, []);
 
+  const setGlobalFilter = useCallback((value: unknown) => {
+    const currentTable = tableRef.current!;
+    cancelGlobalFilterDrafts(currentTable.store);
+    currentTable.setGlobalFilter(value);
+  }, []);
+
   const setColumnFilter = (columnId: string, value: unknown) => {
     const column = table.getColumn(columnId);
     if (column && !column.getCanFilter()) {
@@ -350,7 +357,7 @@ export function useDataGrid<TData extends RowData>(
     getFacetedUniqueValues,
     getFacetedMinMaxValues,
     globalFilter: state.globalFilter,
-    setGlobalFilter: table.setGlobalFilter,
+    setGlobalFilter,
     pagination: state.pagination,
     columnSizing: state.columnSizing,
     columnPinning: state.columnPinning,
