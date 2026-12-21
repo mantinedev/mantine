@@ -20,6 +20,7 @@ import {
   ModalDemos,
   NotificationDemos,
   NotificationsDemos,
+  PhoneInputDemos,
   SelectDemos,
   SliderDemos,
   StepperDemos,
@@ -315,6 +316,14 @@ In a drawer or modal, the selection is now a draft until the user presses the su
 [DateTimePicker](/dates/date-time-picker#mobile-time-input) uses the native time input in the drawer:
 
 <Demo data={DateTimePickerDemos.dropdownType} />
+
+## Responsive PhoneInput country picker
+
+[PhoneInput](/core/phone-input#dropdown-type) opens the country picker
+in a full-screen drawer on mobile and a popover on larger screens.
+Use `dropdownType` to customize the layout at each breakpoint:
+
+<Demo data={PhoneInputDemos.dropdownType} />
 
 ## Component controllers
 

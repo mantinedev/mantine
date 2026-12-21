@@ -18,3 +18,4 @@ export { countryAutoDetect } from './PhoneInput.demo.countryAutoDetect';
 export { nationalPrefixes } from './PhoneInput.demo.nationalPrefixes';
 export { localization } from './PhoneInput.demo.localization';
 export { dropdownPosition } from './PhoneInput.demo.dropdownPosition';
+export { dropdownType } from './PhoneInput.demo.dropdownType';

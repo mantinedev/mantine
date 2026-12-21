@@ -22,6 +22,7 @@ function Demo() {
       nothingFoundMessage="No se encontraron países"
       searchPlaceholder="Buscar países"
       selectCountryLabel="Seleccionar país"
+      drawerProps={{ closeButtonProps: { 'aria-label': 'Cerrar' } }}
       getCountryLabel={(country) => COUNTRIES_ES[country.iso2] ?? country.name}
       renderFlag={(country) => (
         <img
@@ -66,6 +67,7 @@ function Demo() {
       nothingFoundMessage="No se encontraron países"
       searchPlaceholder="Buscar países"
       selectCountryLabel="Seleccionar país"
+      drawerProps={{ closeButtonProps: { 'aria-label': 'Cerrar' } }}
       getCountryLabel={(country) => COUNTRIES_ES[country.iso2] ?? country.name}
       renderFlag={(country) => (
         <img
