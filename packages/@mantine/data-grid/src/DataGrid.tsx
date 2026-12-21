@@ -252,6 +252,9 @@ export interface DataGridProps<TData extends RowData = any>
   /** Callback when a row is clicked @category behavior */
   onRowClick?: (row: Row<DataGridFeatures, TData>, event: React.MouseEvent) => void;
 
+  /** Ignore clicks on controls, in portals and after selecting text for `onRowClick`, `expandOnRowClick` and `selectOnRowClick`, @default true @category behavior */
+  filterRowClicks?: boolean;
+
   /** Callback when a row is double-clicked @category behavior */
   onRowDoubleClick?: (row: Row<DataGridFeatures, TData>, event: React.MouseEvent) => void;
 
@@ -387,6 +390,7 @@ const defaultProps = {
   sortIndicatorPosition: 'trailing',
   withColumnMenu: false,
   withLastColumnResizing: false,
+  filterRowClicks: true,
   selectionHitArea: 8,
   tableLayout: 'fixed',
   textOverflow: 'ellipsis',
@@ -483,6 +487,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     highlightOnHover,
     getRowProps,
     onRowClick,
+    filterRowClicks,
     onRowDoubleClick,
     onCellClick,
     emptyState,
@@ -834,6 +839,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
         emptyState,
         getRowProps,
         onRowClick,
+        filterRowClicks,
         onRowDoubleClick,
         onCellClick,
         editTrigger: store.table.options.editTrigger ?? 'doubleClick',

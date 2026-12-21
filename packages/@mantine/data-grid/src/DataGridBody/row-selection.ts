@@ -147,12 +147,16 @@ export function handleSelectionControlChange(
   toggleRowSelection(ctx, row, shiftKey, event.currentTarget.checked);
 }
 
+export function isModifiedSelectionClick(row: GridRow, event: SelectionModifiers) {
+  return isRangeSelection(row, event.shiftKey) || event.metaKey || event.ctrlKey;
+}
+
 export function handleRowSelectionClick(
   ctx: DataGridContextValue,
   row: GridRow,
   event: SelectionModifiers
 ) {
-  if (isRangeSelection(row, event.shiftKey) || event.metaKey || event.ctrlKey) {
+  if (isModifiedSelectionClick(row, event)) {
     toggleRowSelection(ctx, row, event.shiftKey);
     return;
   }
