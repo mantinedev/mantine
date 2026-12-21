@@ -50,6 +50,7 @@ export interface DataGridContextValue {
   renderExpandedRow?: (props: { row: Row<DataGridFeatures, any> }) => React.ReactNode;
   emptyState?: React.ReactNode | ((payload: DataGridEmptyStatePayload<any>) => React.ReactNode);
   onRowClick?: (row: Row<DataGridFeatures, any>, event: React.MouseEvent) => void;
+  filterRowClicks: boolean;
   onRowDoubleClick?: (row: Row<DataGridFeatures, any>, event: React.MouseEvent) => void;
   onCellClick?: (cell: Cell<DataGridFeatures, any, unknown>, event: React.MouseEvent) => void;
   editTrigger: 'click' | 'doubleClick';
