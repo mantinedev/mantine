@@ -34,19 +34,19 @@ a denser code:
 
 ## Capacity
 
-If the value exceeds the code’s capacity, `QRCode` renders an empty code. Validate user input with `encodeQR`, which throws if it does not fit:
+If the value exceeds the QR code’s capacity, `QRCode` renders an empty code and `encodeQR` throws a `RangeError`.
+Use `canEncode` to check whether a value fits at the selected error correction level:
 
 ```tsx
-import { encodeQR } from '@mantine/core';
+import { canEncode } from '@mantine/core';
 
-function canEncode(value: string) {
-  try {
-    encodeQR(value, { errorCorrectionLevel: 'H' });
-    return true;
-  } catch {
-    return false;
-  }
-}
+const value = 'a'.repeat(1300);
+
+canEncode(value); // true (default: M)
+
+canEncode(value, {
+  errorCorrectionLevel: 'H',
+}); // false
 ```
 
 ## Logo
