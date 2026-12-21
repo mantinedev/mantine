@@ -1,4 +1,4 @@
-import { encode } from './encoder';
+import { encode, fitsInMaxVersion } from './encoder';
 
 export type QRCodeErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
 
@@ -14,16 +14,29 @@ export interface EncodeQRResult {
   size: number;
 }
 
+const DEFAULT_ERROR_CORRECTION_LEVEL = 'M';
+const MAX_NUMERIC_CHARACTERS = 7089;
 const SURROGATES_REGEX = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g;
 
 function replaceLoneSurrogates(value: string) {
   return value.replace(SURROGATES_REGEX, (match) => (match.length === 2 ? match : '\uFFFD'));
 }
 
+/** Returns whether the value fits in a QR code at the given error correction level without generating the matrix. */
+export function canEncode(value: string, options?: EncodeQROptions): boolean {
+  return (
+    value.length <= MAX_NUMERIC_CHARACTERS &&
+    fitsInMaxVersion(
+      replaceLoneSurrogates(value),
+      options?.errorCorrectionLevel ?? DEFAULT_ERROR_CORRECTION_LEVEL
+    )
+  );
+}
+
 /** Encodes the given value into a QR code matrix without rendering it. Useful for custom renderers (rounded dots, gradients, canvas export, etc.). Lone UTF-16 surrogates are replaced with U+FFFD. Throws a `RangeError` when the value exceeds the capacity of a version 40 QR code for the given error correction level. */
 export function encodeQR(value: string, options?: EncodeQROptions): EncodeQRResult {
   const result = encode(replaceLoneSurrogates(value), {
-    ecc: options?.errorCorrectionLevel ?? 'M',
+    ecc: options?.errorCorrectionLevel ?? DEFAULT_ERROR_CORRECTION_LEVEL,
     border: 0,
   });
   return { matrix: result.data, size: result.size };

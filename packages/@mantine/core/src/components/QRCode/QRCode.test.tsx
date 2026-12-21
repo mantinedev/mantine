@@ -1,5 +1,5 @@
 import { render, tests } from '@mantine-tests/core';
-import { encodeQR } from './encode-qr';
+import { canEncode, encodeQR } from './encode-qr';
 import { QRCode, QRCodeProps, QRCodeStylesNames } from './QRCode';
 
 const defaultProps: QRCodeProps = {
@@ -106,6 +106,28 @@ describe('@mantine/core/QRCode', () => {
       <QRCode value="https://mantine.dev" attributes={{ svg: { 'aria-label': 'Custom label' } }} />
     );
     expect(container.querySelector('svg')).toHaveAttribute('aria-label', 'Custom label');
+  });
+});
+
+describe('@mantine/core/canEncode', () => {
+  it('uses medium error correction by default and respects the selected level', () => {
+    expect(canEncode('a'.repeat(2331))).toBe(true);
+    expect(canEncode('a'.repeat(2332))).toBe(false);
+    expect(canEncode('a'.repeat(1273), { errorCorrectionLevel: 'H' })).toBe(true);
+    expect(canEncode('a'.repeat(1274), { errorCorrectionLevel: 'H' })).toBe(false);
+  });
+
+  it('accounts for the higher capacity of numeric and alphanumeric values', () => {
+    expect(canEncode('1'.repeat(7089), { errorCorrectionLevel: 'L' })).toBe(true);
+    expect(canEncode('1'.repeat(7090), { errorCorrectionLevel: 'L' })).toBe(false);
+    expect(canEncode('A'.repeat(3391))).toBe(true);
+    expect(canEncode('A'.repeat(3392))).toBe(false);
+  });
+
+  it('counts UTF-8 bytes and replaces lone surrogates like encodeQR', () => {
+    const value = 'a'.repeat(2328);
+    expect(canEncode(`${value}\uD800`)).toBe(true);
+    expect(canEncode(`${value}🚀`)).toBe(false);
   });
 });
 

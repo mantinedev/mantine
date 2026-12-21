@@ -785,6 +785,11 @@ function getNumDataCodewords(ver: int, ecl: QrCodeEcc): int {
   );
 }
 
+export function fitsInMaxVersion(text: string, ecc: keyof typeof EccMap): boolean {
+  const capacity = getNumDataCodewords(MAX_VERSION, EccMap[ecc]) * 8;
+  return getTotalBits(makeSegments(text), MAX_VERSION) <= capacity;
+}
+
 // Returns a Reed-Solomon ECC generator polynomial for the given degree. This could be
 // implemented as a lookup table over all possible parameter values, instead of as an algorithm.
 function reedSolomonComputeDivisor(degree: int): Array<byte> {
