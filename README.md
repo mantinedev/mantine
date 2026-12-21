@@ -32,7 +32,7 @@
 - [`@mantine/carousel`](https://mantine.dev/x/carousel) – Carousel component
 - [`@mantine/nprogress`](https://mantine.dev/x/nprogress) – navigation progress
 - [`@mantine/modals`](https://mantine.dev/x/modals) – centralized modals manager
-- [`@mantine/schedule`](https://mantine.dev/x/schedule) – Schedule component for displaying events
+- [`@mantine/schedule`](https://mantine.dev/schedule/getting-started/) – Schedule component for displaying events
 
 ## Getting help
 
