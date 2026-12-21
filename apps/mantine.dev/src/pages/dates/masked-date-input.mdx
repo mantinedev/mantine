@@ -157,6 +157,13 @@ Set the `clearable` prop to display a clear button in the right section of the i
 
 <Demo data={MaskedDateInputDemos.configurator} />
 
+## Error and success states
+
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={MaskedDateInputDemos.validationStates} />
+
 ## Get refs
 
 Every field has a ref prop, for example `dayRef` or `hoursRef`, to get the ref of its input:

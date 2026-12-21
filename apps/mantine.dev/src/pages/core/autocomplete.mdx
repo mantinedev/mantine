@@ -230,9 +230,12 @@ users cannot interact with the input and `Autocomplete` will not show suggestion
 
 <Demo data={AutocompleteDemos.disabled} />
 
-## Error state
+## Error and success states
 
-<Demo data={AutocompleteDemos.error} />
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={AutocompleteDemos.validationStates} />
 
 ## Loading state
 
@@ -241,10 +244,6 @@ search or a validation – is in progress. The loader is displayed in the right 
 set `loadingPosition="left"` to display it in the left section instead:
 
 <Demo data={AutocompleteDemos.loading} />
-
-## Success state
-
-<Demo data={AutocompleteDemos.success} />
 
 <StylesApiSelectors component="Autocomplete" />
 

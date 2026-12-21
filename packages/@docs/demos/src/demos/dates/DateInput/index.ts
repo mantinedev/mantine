@@ -10,3 +10,4 @@ export { time } from './DateInput.demo.time';
 export { disabled } from './DateInput.demo.disabled';
 export { presets } from './DateInput.demo.presets';
 export { controller } from './DateInput.demo.controller';
+export { validationStates } from './DateInput.demo.validationStates';

@@ -7,6 +7,7 @@ export const {
   pills,
   range,
   configurator,
+  validationStates,
   dropdownType,
   applyOnSubmit,
   icon,

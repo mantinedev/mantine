@@ -49,7 +49,6 @@ export const groupConfigurator: MantineDemo = {
       libraryValue: '',
     },
     { prop: 'description', type: 'string', initialValue: 'This is anonymous', libraryValue: '' },
-    { prop: 'error', type: 'string', initialValue: '', libraryValue: '' },
     { prop: 'withAsterisk', type: 'boolean', initialValue: true, libraryValue: false },
   ],
 };

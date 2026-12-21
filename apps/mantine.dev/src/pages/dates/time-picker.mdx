@@ -198,6 +198,13 @@ The clear button is visible when at least one of the fields has value.
 
 <Demo data={TimePickerDemos.configurator} />
 
+## Error and success states
+
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={TimePickerDemos.validationStates} />
+
 ## Get refs of inner inputs
 
 Use `hoursRef`, `minutesRef`, `secondsRef` and `amPmRef` props to get refs of inner inputs:

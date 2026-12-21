@@ -13,6 +13,11 @@ export const Demo_configurator = {
   render: renderDemo(demos.configurator),
 };
 
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
+};
+
 export const Demo_loading = {
   name: '⭐ Demo: loading',
   render: renderDemo(demos.loading),

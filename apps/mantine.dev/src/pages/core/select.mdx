@@ -339,9 +339,12 @@ the user cannot interact with the input and `Select` will not show suggestions.
 
 <Demo data={SelectDemos.disabled} />
 
-## Error state
+## Error and success states
 
-<Demo data={SelectDemos.error} />
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={SelectDemos.validationStates} />
 
 ## Loading state
 
@@ -349,10 +352,6 @@ Set `loading` prop to display a loading indicator. By default, the loader is dis
 This is useful for async operations like API calls, searches, or validations:
 
 <Demo data={SelectDemos.loading} />
-
-## Success state
-
-<Demo data={SelectDemos.success} />
 
 <StylesApiSelectors component="Select" />
 

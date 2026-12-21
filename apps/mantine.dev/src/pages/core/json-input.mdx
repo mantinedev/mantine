@@ -76,9 +76,12 @@ functions are used for formatting when `formatOnBlur` is enabled.
 
 <Demo data={JsonInputDemos.configurator} />
 
-## Success state
+## Error and success states
 
-<Demo data={JsonInputDemos.success} />
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={JsonInputDemos.validationStates} />
 
 ## Loading state
 
