@@ -60,6 +60,20 @@ describe('@mantine/hooks/use-set', () => {
     expect(hook.result.current.size).toBe(3);
   });
 
+  it.each([
+    { receiver: [1, 2, 3], keys: [3, 1], expected: [3, 1] },
+    { receiver: [1, 2, 3], keys: [3, 2, 1], expected: [1, 2, 3] },
+    { receiver: [1, 2], keys: [3, 2, 1], expected: [1, 2] },
+  ])(
+    'intersects $receiver with map keys $keys in the correct order',
+    ({ receiver, keys, expected }) => {
+      const hook = renderHook(() => useSet(receiver));
+      const other = new Map(keys.map((key) => [key, String(key)]));
+
+      expect([...hook.result.current.intersection(other)]).toEqual(expected);
+    }
+  );
+
   it('finds difference with another set', () => {
     const hook = renderHook(() => useSet([1, 2, 3, 4]));
     const otherSet = new Set([3, 4, 5, 6]);
