@@ -60,6 +60,38 @@ describe('@mantine/hooks/use-set', () => {
     expect(hook.result.current.size).toBe(3);
   });
 
+  it('preserves the intersection order of the smaller operand and the receiver on a tie', () => {
+    const hook = renderHook(() => useSet([1, 2, 3]));
+    const set = hook.result.current;
+
+    expect([...set.intersection(new Set([3, 1]))]).toEqual([3, 1]);
+    expect([
+      ...set.intersection(
+        new Map([
+          [3, 'three'],
+          [1, 'one'],
+        ])
+      ),
+    ]).toEqual([3, 1]);
+    expect([...set.intersection(new Set([3, 1, 4]))]).toEqual([1, 3]);
+    expect([...set.intersection(new Set([3, 1, 4, 5]))]).toEqual([1, 3]);
+    expect([...set]).toEqual([1, 2, 3]);
+  });
+
+  it('uses the set-like keys and membership methods in the correct size branches', () => {
+    const hook = renderHook(() => useSet([1, 2, 3]));
+    const set = hook.result.current;
+    const smaller = new Set([3, 1]);
+    smaller.keys = () => new Set([1, 3]).keys();
+    expect([...set.intersection(smaller)]).toEqual([1, 3]);
+
+    const larger = new Set([3, 1, 4, 5]);
+    larger.keys = () => {
+      throw new Error('Keys should not be read when the receiver is smaller');
+    };
+    expect([...set.intersection(larger)]).toEqual([1, 3]);
+  });
+
   it('finds difference with another set', () => {
     const hook = renderHook(() => useSet([1, 2, 3, 4]));
     const otherSet = new Set([3, 4, 5, 6]);
