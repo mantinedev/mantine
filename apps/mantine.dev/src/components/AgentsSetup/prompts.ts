@@ -34,7 +34,7 @@ const frameworkSetup = {
   },
   'tanstack-start': {
     create:
-      'Create a new React application with the TanStack Start CLI: npx @tanstack/cli@latest create.',
+      'Create a new React application with the TanStack Start CLI: npx @tanstack/cli@latest create --blank.',
     setup:
       'Configure src/routes/__root.tsx with MantineProvider, ColorSchemeScript and mantineHtmlProps. Import Mantine styles with the ?url suffix and add them to the root route head links before application styles. Preserve HeadContent and Scripts.',
   },

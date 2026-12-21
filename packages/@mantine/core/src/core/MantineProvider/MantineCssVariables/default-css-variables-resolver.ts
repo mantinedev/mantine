@@ -78,7 +78,7 @@ export const defaultCssVariablesResolver: CSSVariablesResolver = (theme) => {
       '--mantine-color-surface-input': 'var(--mantine-color-white)',
       '--mantine-color-body': 'var(--mantine-color-surface-page)',
       '--mantine-color-error': 'var(--mantine-color-red-6)',
-      '--mantine-color-success': 'var(--mantine-color-teal-8)',
+      '--mantine-color-success': 'var(--mantine-color-green-6)',
       '--mantine-color-placeholder': 'var(--mantine-color-neutral-5)',
       '--mantine-color-anchor': `var(--mantine-color-${primaryColorShadeName}-${lightPrimaryShade})`,
       '--mantine-color-focus-ring': `var(--mantine-color-${primaryColorShadeName}-${lightPrimaryShade})`,

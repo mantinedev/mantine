@@ -23,3 +23,4 @@ export { duration } from './TimePicker.demo.duration';
 export { minHoursDigits } from './TimePicker.demo.minHoursDigits';
 export { controller } from './TimePicker.demo.controller';
 export { form } from './TimePicker.demo.form';
+export { validationStates } from './TimePicker.demo.validationStates';

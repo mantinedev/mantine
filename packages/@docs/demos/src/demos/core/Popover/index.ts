@@ -13,4 +13,5 @@ export { portalChildren } from './Popover.demo.portalChildren';
 export { overlay } from './Popover.demo.overlay';
 export { hideDetached } from './Popover.demo.hideDetached';
 export { contextMenu } from './Popover.demo.contextMenu';
+export { touchDevices } from './Popover.demo.touchDevices';
 export { scrollArea } from './Popover.demo.scrollArea';

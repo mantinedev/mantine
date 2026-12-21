@@ -20,6 +20,7 @@ import {
   ModalDemos,
   NotificationDemos,
   NotificationsDemos,
+  PhoneInputDemos,
   SelectDemos,
   SliderDemos,
   StepperDemos,
@@ -69,7 +70,13 @@ The following skills are available:
 
 ## @mantine/data-grid package
 
-The new [@mantine/data-grid](/data-grid/getting-started) package adds an interactive table built on TanStack Table. It supports inline editing, virtualized rows and server-side data. Try sorting the orders by customer, then filter them with the search field:
+The new [@mantine/data-grid](/data-grid/getting-started) package adds an interactive table built on TanStack Table. It supports inline editing, virtualized rows and server-side data.
+
+Use the `debounceDelay` prop on `DataGrid.GlobalFilter` to
+[delay global search](/data-grid/filtering#debounced-global-search)
+until the user stops typing.
+
+Try sorting the orders by customer, then filter them with the search field:
 
 <Demo data={DataGridDemos.usage} demoProps={{ defaultExpanded: false }} />
 
@@ -309,6 +316,14 @@ In a drawer or modal, the selection is now a draft until the user presses the su
 [DateTimePicker](/dates/date-time-picker#mobile-time-input) uses the native time input in the drawer:
 
 <Demo data={DateTimePickerDemos.dropdownType} />
+
+## Responsive PhoneInput country picker
+
+[PhoneInput](/core/phone-input#dropdown-type) opens the country picker
+in a full-screen drawer on mobile and a popover on larger screens.
+Use `dropdownType` to customize the layout at each breakpoint:
+
+<Demo data={PhoneInputDemos.dropdownType} />
 
 ## Component controllers
 

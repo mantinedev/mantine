@@ -4,3 +4,4 @@ export { closeOnSelect } from './EmojiPickerInput.demo.closeOnSelect';
 export { disabled } from './EmojiPickerInput.demo.disabled';
 export { readOnly } from './EmojiPickerInput.demo.readOnly';
 export { pickerProps } from './EmojiPickerInput.demo.pickerProps';
+export { validationStates } from './EmojiPickerInput.demo.validationStates';

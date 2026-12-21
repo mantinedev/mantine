@@ -30,10 +30,14 @@
 
 .scrollArea {
   margin-inline-end: calc(var(--popover-scroll-area-gutter, 0px) * -1);
+  margin-top: calc(var(--popover-scroll-area-gutter-top, 0px) * -1);
+  margin-bottom: calc(var(--popover-scroll-area-gutter-bottom, 0px) * -1);
 }
 
 .scrollAreaViewport {
   padding-inline-end: var(--popover-scroll-area-gutter, 0px);
+  padding-top: var(--popover-scroll-area-gutter-top, 0px);
+  padding-bottom: var(--popover-scroll-area-gutter-bottom, 0px);
 
   .scrollArea:where([data-offset-content]) & {
     padding-inline-end: max(

@@ -316,6 +316,22 @@ describe('@mantine/core/Modal behavior', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('only dismisses the nested dialog that received Escape', () => {
+    const onClose = jest.fn();
+    const onChildClose = jest.fn();
+    render(
+      <Modal {...defaultProps} onClose={onClose}>
+        <Modal {...defaultProps} onClose={onChildClose}>
+          <input aria-label="Nested field" />
+        </Modal>
+      </Modal>
+    );
+
+    fireEvent.keyDown(screen.getByLabelText('Nested field'), { key: 'Escape' });
+    expect(onChildClose).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('does not close on Escape from an element inside a container that stops propagation', async () => {
     const onClose = jest.fn();
     render(

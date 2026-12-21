@@ -63,14 +63,9 @@ export const Demo_stylesApi = {
   render: renderDemo(demos.stylesApi),
 };
 
-export const Demo_error = {
-  name: '⭐ Demo: error',
-  render: renderDemo(demos.error),
-};
-
-export const Demo_success = {
-  name: '⭐ Demo: success',
-  render: renderDemo(demos.success),
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
 };
 
 export const Demo_disabled = {
@@ -106,4 +101,9 @@ export const Demo_localization = {
 export const Demo_dropdownPosition = {
   name: '⭐ Demo: dropdownPosition',
   render: renderDemo(demos.dropdownPosition),
+};
+
+export const Demo_dropdownType = {
+  name: '⭐ Demo: dropdownType',
+  render: renderDemo(demos.dropdownType),
 };

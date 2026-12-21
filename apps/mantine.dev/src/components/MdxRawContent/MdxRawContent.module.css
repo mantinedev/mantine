@@ -7,6 +7,10 @@
   width: 100%;
   flex: 1;
 
+  &:has(:global(.mantine-Popover-overlay)) {
+    z-index: auto;
+  }
+
   @mixin smaller-than 1450px {
     width: 100%;
     flex: 0 0 calc(100% - var(--docs-table-of-contents-width) - var(--docs-navbar-width));

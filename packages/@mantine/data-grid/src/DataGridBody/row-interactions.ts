@@ -4,7 +4,11 @@ import type { DataGridContextValue } from '../DataGrid.context';
 import { GRID_ELEMENT_SELECTOR } from '../hooks/grid-dom';
 import type { DataGridFeatures } from '../table-features';
 import { mergeRowProps, RowElementProps } from './merge-row-props';
-import { handleRowSelectionClick, toggleRowSelection } from './row-selection';
+import {
+  handleRowSelectionClick,
+  isModifiedSelectionClick,
+  toggleRowSelection,
+} from './row-selection';
 
 type GridRow = Row<DataGridFeatures, any>;
 
@@ -43,7 +47,55 @@ export function hasRowClickBehavior(ctx: DataGridContextValue) {
   return Boolean(ctx.onRowClick || ctx.expandOnRowClick || ctx.selectOnRowClick);
 }
 
+const ROW_CONTROL_SELECTOR = [
+  'a, button, input, select, textarea, label, summary, video[controls], audio[controls]',
+  '[contenteditable]:not([contenteditable="false"]), [tabindex]:not([data-column-id]), [data-pills]',
+  '[role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"]',
+  '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"]',
+  '[role="combobox"], [role="listbox"], [role="option"], [role="textbox"], [role="searchbox"]',
+  '[role="slider"], [role="spinbutton"]',
+].join(', ');
+
+function hasRowTextSelection(element: Element) {
+  const selection = element.ownerDocument.getSelection();
+  if (!selection || selection.isCollapsed) {
+    return false;
+  }
+
+  for (let i = 0; i < selection.rangeCount; i++) {
+    if (selection.getRangeAt(i).intersectsNode(element)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isRowClick(ctx: DataGridContextValue, row: GridRow, event: React.MouseEvent) {
+  const { currentTarget } = event;
+  const target = event.target as Node;
+  if (!currentTarget.contains(target)) {
+    return false;
+  }
+
+  const element =
+    target.nodeType === Node.ELEMENT_NODE ? (target as Element) : target.parentElement;
+  const control = element?.closest(ROW_CONTROL_SELECTOR);
+  if (control && control !== currentTarget && currentTarget.contains(control)) {
+    return false;
+  }
+
+  return (
+    !hasRowTextSelection(currentTarget) ||
+    (canSelectOnClick(ctx, row) && isModifiedSelectionClick(row, event))
+  );
+}
+
 export function handleRowClick(ctx: DataGridContextValue, row: GridRow, event: React.MouseEvent) {
+  if (ctx.filterRowClicks && !isRowClick(ctx, row, event)) {
+    return;
+  }
+
   ctx.onRowClick?.(row, event);
 
   if (ctx.expandOnRowClick && ctx.withRowExpansion && row.getCanExpand()) {

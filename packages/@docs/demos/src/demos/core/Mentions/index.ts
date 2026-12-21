@@ -18,3 +18,4 @@ export { anchorMode } from './Mentions.demo.anchorMode';
 export { singleLine } from './Mentions.demo.singleLine';
 export { disabled } from './Mentions.demo.disabled';
 export { staticMode } from './Mentions.demo.staticMode';
+export { validationStates } from './Mentions.demo.validationStates';

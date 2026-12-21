@@ -13,3 +13,4 @@ export { presets } from './DateTimePicker.demo.presets';
 export { range } from './DateTimePicker.demo.range';
 export { nativeLevelSelect } from './DateTimePicker.demo.nativeLevelSelect';
 export { controller } from './DateTimePicker.demo.controller';
+export { validationStates } from './DateTimePicker.demo.validationStates';

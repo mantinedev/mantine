@@ -8,6 +8,11 @@ export const Demo_usage = {
   render: renderDemo(demos.usage),
 };
 
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
+};
+
 export const Demo_clearable = {
   name: '⭐ Demo: clearable',
   render: renderDemo(demos.clearable),

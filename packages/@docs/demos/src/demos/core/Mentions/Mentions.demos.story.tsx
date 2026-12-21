@@ -13,6 +13,11 @@ export const Demo_usage = {
   render: renderDemo(demos.usage),
 };
 
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
+};
+
 export const Demo_multipleTriggers = {
   name: '⭐ Demo: multipleTriggers',
   render: renderDemo(demos.multipleTriggers),

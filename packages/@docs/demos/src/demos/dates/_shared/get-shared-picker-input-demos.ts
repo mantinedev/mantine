@@ -7,6 +7,7 @@ import { getPickerInputMultipleDemo } from './picker-input-multiple.demo';
 import { getPickerInputPillsDemo } from './picker-input-pills.demo';
 import { getPickerInputRangeDemo } from './picker-input-range.demo';
 import { getPickerInputUsageDemo } from './picker-input-usage.demo';
+import { getPickerInputValidationStatesDemo } from './picker-input-validation-states.demo';
 import { getPickerInputValueFormatterDemo } from './picker-input-value-formatter.demo';
 
 export function getSharedPickerInputDemos(component: React.FC<any>) {
@@ -16,6 +17,7 @@ export function getSharedPickerInputDemos(component: React.FC<any>) {
     pills: getPickerInputPillsDemo(component),
     range: getPickerInputRangeDemo(component),
     configurator: getPickerInputConfiguratorDemo(component),
+    validationStates: getPickerInputValidationStatesDemo(component),
     dropdownType: getPickerInputDropdownTypeDemo(component),
     applyOnSubmit: getPickerInputApplyOnSubmitDemo(component),
     icon: getPickerInputIconDemo(component),

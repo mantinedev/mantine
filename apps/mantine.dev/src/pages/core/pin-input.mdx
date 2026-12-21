@@ -72,9 +72,13 @@ function OneTimeCodeInput() {
 }
 ```
 
-## Success state
+## Error and success states
 
-<Demo data={PinInputDemos.success} />
+Set `error` or `success` to `true` to style all fields.
+Render the message with `Input.Error` or `Input.Success`.
+Use `aria-describedby` to associate the message with the group:
+
+<Demo data={PinInputDemos.validationStates} />
 
 <StylesApiSelectors component="PinInput" />
 

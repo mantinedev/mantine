@@ -292,19 +292,18 @@ Set `disabled` to disable the input:
 
 <Demo data={CascaderDemos.disabled} />
 
-## Error state
+## Error and success states
 
-<Demo data={CascaderDemos.error} />
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={CascaderDemos.validationStates} />
 
 ## Loading state
 
 Set the `loading` prop to display a loader in the right section instead of the chevron:
 
 <Demo data={CascaderDemos.loading} />
-
-## Success state
-
-<Demo data={CascaderDemos.success} />
 
 ## Cascader with uncontrolled forms
 

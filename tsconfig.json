@@ -10,6 +10,7 @@
   ],
   "exclude": [
     "node_modules",
+    "./scripts/tests/nodenext",
     "./packages/@mantine-tests/*/esm/**/*",
     "./packages/@mantine-tests/*/cjs/**/*",
     "./packages/@mantine-tests/*/lib/**/*",

@@ -1695,7 +1695,7 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     description: 'Generate and display QR codes',
     source: '@mantine/core/src/components/QRCode/QRCode.tsx',
     docs: 'core/qr-code.mdx',
-    searchTags: 'qr, qr code, barcode, 2d code, scan, encodeQR',
+    searchTags: 'qr, qr code, barcode, 2d code, scan, encodeQR, canEncode',
   },
 
   FloatingWindow: {

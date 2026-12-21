@@ -1,15 +1,11 @@
 import { useState } from 'react';
-import { TextInput } from '@mantine/core';
 import { DataGrid, DataGridColumnDef, useDataGrid } from '@mantine/data-grid';
-import { useDebouncedValue } from '@mantine/hooks';
 import { MantineDemo } from '@mantinex/demo';
 import { filterEmptyStateFile, getFilterEmptyStateProps } from './_filter-empty-state';
 
 const code = `
 import { useState } from 'react';
-import { TextInput } from '@mantine/core';
 import { DataGrid, DataGridColumnDef, useDataGrid } from '@mantine/data-grid';
-import { useDebouncedValue } from '@mantine/hooks';
 import { getFilterEmptyStateProps } from './filter-empty-state';
 
 interface Product {
@@ -33,9 +29,7 @@ function Demo() {
       stock: (i * 37) % 1000,
     }))
   );
-  const [search, setSearch] = useState('');
-  const [globalFilter] = useDebouncedValue(search, 200);
-  const store = useDataGrid({ data, columns, globalFilter });
+  const store = useDataGrid({ data, columns, withGlobalFilter: true });
 
   return (
     <DataGrid
@@ -45,13 +39,7 @@ function Demo() {
       {...getFilterEmptyStateProps(store, 'No products match your search.')}
     >
       <DataGrid.Toolbar>
-        <TextInput
-          aria-label="Search products"
-          placeholder="Search products"
-          size="grid-toolbar"
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-        />
+        <DataGrid.GlobalFilter placeholder="Search products" debounceDelay={200} />
       </DataGrid.Toolbar>
       <DataGrid.Footer pagination="none" />
     </DataGrid>
@@ -80,9 +68,7 @@ function Demo() {
       stock: (i * 37) % 1000,
     }))
   );
-  const [search, setSearch] = useState('');
-  const [globalFilter] = useDebouncedValue(search, 200);
-  const store = useDataGrid({ data, columns, globalFilter });
+  const store = useDataGrid({ data, columns, withGlobalFilter: true });
 
   return (
     <DataGrid
@@ -92,13 +78,7 @@ function Demo() {
       {...getFilterEmptyStateProps(store, 'No products match your search.')}
     >
       <DataGrid.Toolbar>
-        <TextInput
-          aria-label="Search products"
-          placeholder="Search products"
-          size="grid-toolbar"
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-        />
+        <DataGrid.GlobalFilter placeholder="Search products" debounceDelay={200} />
       </DataGrid.Toolbar>
       <DataGrid.Footer pagination="none" />
     </DataGrid>

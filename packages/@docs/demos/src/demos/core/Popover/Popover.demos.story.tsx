@@ -78,6 +78,11 @@ export const Demo_contextMenu = {
   render: renderDemo(demos.contextMenu),
 };
 
+export const Demo_touchDevices = {
+  name: '⭐ Demo: touchDevices',
+  render: renderDemo(demos.touchDevices),
+};
+
 export const Demo_scrollArea = {
   name: '⭐ Demo: scrollArea',
   render: renderDemo(demos.scrollArea),

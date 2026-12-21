@@ -260,13 +260,12 @@ Set `disabled` to disable the input:
 
 <Demo data={TreeSelectDemos.disabled} />
 
-## Error state
+## Error and success states
 
-<Demo data={TreeSelectDemos.error} />
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
 
-## Success state
-
-<Demo data={TreeSelectDemos.success} />
+<Demo data={TreeSelectDemos.validationStates} />
 
 <GetElementRef component="TreeSelect" refType="input" />
 

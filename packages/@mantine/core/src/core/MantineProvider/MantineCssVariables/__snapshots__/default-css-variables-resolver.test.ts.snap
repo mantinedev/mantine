@@ -374,7 +374,7 @@ exports[`default-css-variables-resolver 1`] = `
     "--mantine-color-scheme": "light",
     "--mantine-color-selected": "var(--mantine-color-gray-1)",
     "--mantine-color-subtle-color": "var(--mantine-color-neutral-7)",
-    "--mantine-color-success": "var(--mantine-color-teal-8)",
+    "--mantine-color-success": "var(--mantine-color-green-6)",
     "--mantine-color-surface-input": "var(--mantine-color-white)",
     "--mantine-color-surface-muted": "var(--mantine-color-gray-0)",
     "--mantine-color-surface-page": "var(--mantine-color-white)",

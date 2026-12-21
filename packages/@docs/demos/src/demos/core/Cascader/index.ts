@@ -29,5 +29,4 @@ export { stylesApi } from './Cascader.demo.stylesApi';
 export { disabled } from './Cascader.demo.disabled';
 export { readOnly } from './Cascader.demo.readOnly';
 export { loading } from './Cascader.demo.loading';
-export { error } from './Cascader.demo.error';
-export { success } from './Cascader.demo.success';
+export { validationStates } from './Cascader.demo.validationStates';

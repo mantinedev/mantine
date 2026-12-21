@@ -14,12 +14,13 @@ Control the corresponding state, send it to your API when it changes, and pass t
   data={[
     ['Sorting', <code>manualSorting</code>, <code>sorting</code>, <code>onSortingChange</code>],
     ['Filtering', <code>manualFiltering</code>, <code>columnFilters</code>, <code>onColumnFiltersChange</code>],
+    ['Global search', <code>manualFiltering</code>, <code>globalFilter</code>, <code>onGlobalFilterChange</code>],
     ['Pagination', <code>manualPagination</code>, <code>pagination</code>, <code>onPaginationChange</code>],
     ['Grouping', <code>tableOptions.manualGrouping</code>, <code>grouping</code>, <code>onGroupingChange</code>],
   ]}
 />
 
-- **Filtering:** Reset the page index to `0` when filters change. For text inputs, debounce the value you send to the API.
+- **Filtering:** Reset the page index to `0` when filters change. Use [debounced global search](/data-grid/filtering#debounced-global-search) to avoid sending a request on every keystroke.
 - **Pagination:** Pass `rowCount` or `pageCount` from the response if the total is known. Set `getRowId` to a stable ID to preserve row selection across pages.
 - **Grouping:** Enable `withGrouping` and return grouped rows from the API.
 - **Tree expansion:** Fetch children when `expanded` changes and expose them with `getSubRows`. Use `getRowCanExpand` to show the expand button before children are loaded.

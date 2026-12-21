@@ -52,9 +52,12 @@ Set the `accept` prop to restrict file selection to specific mime types:
 
 <Demo data={FileInputDemos.valueComponent} />
 
-## Error state
+## Error and success states
 
-<Demo data={FileInputDemos.error} />
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={FileInputDemos.validationStates} />
 
 ## Loading state
 
@@ -62,10 +65,6 @@ Set `loading` prop to display a loading indicator. By default, the loader is dis
 You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
 
 <Demo data={FileInputDemos.loading} />
-
-## Success state
-
-<Demo data={FileInputDemos.success} />
 
 ## Disabled state
 

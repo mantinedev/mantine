@@ -10,6 +10,7 @@ function Demo() {
   return (
     <PhoneInput
       {{props}}
+      dropdownType="popover"
       dropdownOpened
       onlyCountries={['us', 'gb', 'de', 'fr', 'ca']}
       preferredCountries={['us', 'gb']}
@@ -32,6 +33,7 @@ function Demo(props: any) {
   return (
     <PhoneInput
       {...props}
+      dropdownType="popover"
       dropdownOpened
       label="Phone number"
       placeholder="Your phone number"

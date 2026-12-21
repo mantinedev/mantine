@@ -11,7 +11,7 @@ export function getFilterEmptyStateProps(
 
   return {
     tableLayout: 'auto',
-    styles: { thead: { display: 'none' } },
+    styles: { thead: { display: 'none' }, virtualGridHeader: { display: 'none' } },
     emptyState: (
       <Text inherit ta="center" py="xl" role="status">
         {message}
@@ -37,7 +37,7 @@ export function getFilterEmptyStateProps(
 
   return {
     tableLayout: 'auto',
-    styles: { thead: { display: 'none' } },
+    styles: { thead: { display: 'none' }, virtualGridHeader: { display: 'none' } },
     emptyState: (
       <Text inherit ta="center" py="xl" role="status">
         {message}

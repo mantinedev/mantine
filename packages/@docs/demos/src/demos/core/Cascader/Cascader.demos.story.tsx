@@ -131,6 +131,7 @@ export const Demo_readOnly = { name: '⭐ Demo: readOnly', render: renderDemo(de
 
 export const Demo_loading = { name: '⭐ Demo: loading', render: renderDemo(demos.loading) };
 
-export const Demo_error = { name: '⭐ Demo: error', render: renderDemo(demos.error) };
-
-export const Demo_success = { name: '⭐ Demo: success', render: renderDemo(demos.success) };
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
+};

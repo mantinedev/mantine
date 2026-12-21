@@ -320,9 +320,12 @@ user cannot interact with the input and `TagsInput` will not show suggestions.
 
 <Demo data={TagsInputDemos.disabled} />
 
-## Error state
+## Error and success states
 
-<Demo data={TagsInputDemos.error} />
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={TagsInputDemos.validationStates} />
 
 ## Loading state
 
@@ -330,10 +333,6 @@ Set `loading` prop to display a loading indicator. By default, the loader is dis
 You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
 
 <Demo data={TagsInputDemos.loading} />
-
-## Success state
-
-<Demo data={TagsInputDemos.success} />
 
 <StylesApiSelectors component="TagsInput" />
 

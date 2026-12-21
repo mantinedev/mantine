@@ -43,6 +43,10 @@ Numbers count data rows only and continue across pages:
 
 ## Row click and double-click
 
+By default, `onRowClick`, `expandOnRowClick` and `selectOnRowClick` ignore clicks on controls and inside portals.
+They also ignore clicks that finish a text selection, except when using Shift, Ctrl or Cmd to select rows.
+Set `filterRowClicks={false}` to handle all clicks that reach the row.
+
 Use `onRowClick` and `onRowDoubleClick` for row actions:
 
 <Demo data={DataGridDemos.rowEvents} />

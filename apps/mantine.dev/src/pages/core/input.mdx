@@ -1,4 +1,4 @@
-import { InputDemos } from '@docs/demos';
+import { InputDemos, TextInputDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -107,14 +107,16 @@ function AsteriskDemo() {
 }
 ```
 
-## error prop
+## Error and success states
 
-All inputs that use `Input.Wrapper` under the hood support the `error` prop.
-When set to `true`, it will add a red border to the input. You can also pass a React node to display
-an error message below the input. To only display an error message without a red border, set the `error` prop
-to a React node and `withErrorStyles={false}`:
+For custom inputs, pass the message to `Input.Wrapper` and the corresponding boolean prop to `Input`.
+To display only the message, set `withErrorStyles={false}` or `withSuccessStyles={false}`.
 
-<Demo data={InputDemos.error} />
+On inputs like `TextInput`, set `error` or `success` to `true` to style the input without a message.
+Pass a React node instead to display a message below the input.
+If both props are set, `error` takes precedence:
+
+<Demo data={TextInputDemos.validationStates} />
 
 ## Loading state
 
@@ -122,14 +124,6 @@ Set `loading` prop to display a loading indicator. By default, the loader is dis
 You can change the position with the `loadingPosition` prop to `'left'` or `'right'`. This is useful for async operations like API calls, searches, or validations:
 
 <Demo data={InputDemos.loading} />
-
-## success prop
-
-All inputs that use `Input.Wrapper` under the hood support the `success` prop.
-When set to `true`, it will add a green border to the input. You can also pass a React node to display
-a success message below the input. If both `error` and `success` props are set, `error` takes precedence:
-
-<Demo data={InputDemos.success} />
 
 ## Input.Label, Input.Description and Input.Error components
 
