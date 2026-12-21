@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/react';
 import { render, screen } from '@mantine-tests/core';
 import { Combobox } from '../../Combobox';
 import { Menu } from '../../Menu';
@@ -18,18 +19,23 @@ function TestContainer({
   );
 }
 
-const getGutter = () =>
-  screen.getByTestId('scroll-area').style.getPropertyValue('--popover-scroll-area-gutter');
+const getGutter = (side?: 'top' | 'bottom') =>
+  screen
+    .getByTestId('scroll-area')
+    .style.getPropertyValue(`--popover-scroll-area-gutter${side ? `-${side}` : ''}`);
 
 describe('@mantine/core/PopoverScrollArea', () => {
-  it('uses inline-end padding of the parent element as gutter', () => {
-    render(<TestContainer padding="4px 12px 4px 8px" />);
+  it('uses the top, bottom and inline-end padding of the parent element as gutters', () => {
+    render(<TestContainer padding="4px 12px 6px 8px" />);
     expect(getGutter()).toBe('12px');
+    expect(getGutter('top')).toBe('4px');
+    expect(getGutter('bottom')).toBe('6px');
   });
 
-  it('uses padding of the closest ancestor that has inline-end padding', () => {
+  it('extends through unpadded wrappers without overlapping a header', () => {
     render(
       <div style={{ padding: '4px 10px' }}>
+        <div>Header</div>
         <div>
           <PopoverScrollArea data-testid="scroll-area" mah={100}>
             content
@@ -38,6 +44,69 @@ describe('@mantine/core/PopoverScrollArea', () => {
       </div>
     );
     expect(getGutter()).toBe('10px');
+    expect(getGutter('top')).toBe('0px');
+    expect(getGutter('bottom')).toBe('4px');
+  });
+
+  it('does not extend over a text footer when the dropdown only has vertical padding', () => {
+    render(
+      <div style={{ padding: '8px 0', position: 'absolute' }}>
+        <PopoverScrollArea data-testid="scroll-area">content</PopoverScrollArea>
+        Footer
+      </div>
+    );
+    expect(getGutter('top')).toBe('8px');
+    expect(getGutter('bottom')).toBe('0px');
+  });
+
+  it('updates the gutters when siblings change without remounting the scroll area', async () => {
+    const scrollArea = <PopoverScrollArea data-testid="scroll-area">content</PopoverScrollArea>;
+    const dropdown = (header: boolean) => (
+      <div style={{ padding: '8px' }}>
+        {header && <div>Header</div>}
+        <div>{scrollArea}</div>
+        {!header && <div>Footer</div>}
+      </div>
+    );
+    const { rerender } = render(dropdown(false));
+    expect(getGutter('top')).toBe('8px');
+    expect(getGutter('bottom')).toBe('0px');
+
+    rerender(dropdown(true));
+    await waitFor(() => {
+      expect(getGutter('top')).toBe('0px');
+      expect(getGutter('bottom')).toBe('8px');
+    });
+  });
+
+  it('extends to the dropdown edge when it has an arrow', () => {
+    render(
+      <Popover opened withArrow withinPortal={false}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown style={{ padding: '8px' }}>
+          <Popover.ScrollArea data-testid="scroll-area">content</Popover.ScrollArea>
+        </Popover.Dropdown>
+      </Popover>
+    );
+    expect(getGutter('bottom')).toBe('8px');
+  });
+
+  it('applies gutters before restoring the initial scroll position', () => {
+    const scrollTo = jest.fn(() => getGutter('bottom'));
+    render(
+      <TestContainer
+        padding="8px"
+        startScrollPosition={{ y: 200 }}
+        viewportRef={(viewport) => {
+          if (viewport) {
+            viewport.scrollTo = scrollTo;
+          }
+        }}
+      />
+    );
+    expect(scrollTo).toHaveReturnedWith('8px');
   });
 
   it('stops at the absolutely positioned dropdown when it has no padding', () => {
@@ -53,6 +122,8 @@ describe('@mantine/core/PopoverScrollArea', () => {
       </div>
     );
     expect(getGutter()).toBe('0px');
+    expect(getGutter('top')).toBe('0px');
+    expect(getGutter('bottom')).toBe('0px');
   });
 
   it('uses left padding of the parent element in rtl direction', () => {
