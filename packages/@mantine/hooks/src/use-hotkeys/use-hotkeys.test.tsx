@@ -152,6 +152,20 @@ describe('@mantine/hooks/use-hotkey', () => {
     document.body.removeChild(host);
   });
 
+  it('prefers a hotkey that names the typed character over one matched by position', () => {
+    const character = jest.fn();
+    const position = jest.fn();
+    renderHook(() =>
+      useHotkeys([
+        ['ctrl+1', position],
+        ['ctrl+&', character],
+      ])
+    );
+    dispatchEvent({ ctrlKey: true, key: '&', code: 'Digit1' });
+    expect(character).toHaveBeenCalledTimes(1);
+    expect(position).not.toHaveBeenCalled();
+  });
+
   it('removes the listener on unmount', () => {
     const handler = jest.fn();
     const { unmount } = renderHook(() => useHotkeys([['ctrl+S', handler]]));

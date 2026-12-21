@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
-import { getHotkeyHandler, getHotkeyMatcher, HotkeyItemOptions } from './parse-hotkey';
+import { getHotkeyHandler, getMatchingHotkeys, HotkeyItemOptions } from './parse-hotkey';
 
 export type { HotkeyItemOptions };
 export { getHotkeyHandler };
@@ -30,19 +30,16 @@ export function useHotkeys(
   triggerOnContentEditable = false
 ) {
   const handleKeydown = useEffectEvent((event: KeyboardEvent) => {
-    hotkeys.forEach(([hotkey, handler, options]) => {
-      const { preventDefault = true, usePhysicalKeys = false } = options || {};
+    if (!shouldFireEvent(event, tagsToIgnore, triggerOnContentEditable)) {
+      return;
+    }
 
-      if (
-        getHotkeyMatcher(hotkey, usePhysicalKeys)(event) &&
-        shouldFireEvent(event, tagsToIgnore, triggerOnContentEditable)
-      ) {
-        if (preventDefault) {
-          event.preventDefault();
-        }
-
-        handler(event);
+    getMatchingHotkeys(hotkeys, event).forEach(([, handler, options]) => {
+      if (options?.preventDefault ?? true) {
+        event.preventDefault();
       }
+
+      handler(event);
     });
   });
 

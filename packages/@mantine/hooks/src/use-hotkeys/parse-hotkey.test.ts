@@ -390,6 +390,23 @@ describe('@mantine/hooks/use-hot-key/key-matching', () => {
     );
   });
 
+  it('prefers a hotkey that names the typed character over one matched by position', () => {
+    mockUserAgent(WINDOWS);
+    const init = { ctrlKey: true, key: '&', code: 'Digit1' };
+    const character = jest.fn();
+    const position = jest.fn();
+
+    getHotkeyHandler([
+      ['ctrl+1', position],
+      ['ctrl+&', character],
+    ])(new KeyboardEvent('keydown', init));
+    expect(character).toHaveBeenCalledTimes(1);
+    expect(position).not.toHaveBeenCalled();
+
+    getHotkeyHandler([['ctrl+1', position]])(new KeyboardEvent('keydown', init));
+    expect(position).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores keys pressed during IME composition', () => {
     expect(matches('Enter', { key: 'Enter', code: 'Enter', isComposing: true })).toBe(false);
     expect(matches('Enter', { key: 'Enter', code: 'Enter', keyCode: 229 })).toBe(false);

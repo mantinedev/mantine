@@ -81,7 +81,12 @@ export function parseHotkey(hotkey: string): Hotkey {
   };
 }
 
-function isExactHotkey(hotkey: Hotkey, event: KeyboardEvent, usePhysicalKeys?: boolean): boolean {
+function isExactHotkey(
+  hotkey: Hotkey,
+  event: KeyboardEvent,
+  usePhysicalKeys?: boolean,
+  skipPositionFallback?: boolean
+): boolean {
   const { alt, ctrl, meta, mod, shift, key } = hotkey;
   const { altKey, ctrlKey, metaKey, shiftKey } = event;
   const pressedCode = event.code || '';
@@ -138,7 +143,12 @@ function isExactHotkey(hotkey: Hotkey, event: KeyboardEvent, usePhysicalKeys?: b
   const physicalKey =
     usSymbolIndex > -1 ? US_SYMBOLS[usSymbolIndex] : pressedCode.replace(/^Digit/, '');
 
-  if (isTypedWithAltGraph || !isExactShift || normalizeKey(physicalKey) !== expectedKey) {
+  if (
+    skipPositionFallback ||
+    isTypedWithAltGraph ||
+    !isExactShift ||
+    normalizeKey(physicalKey) !== expectedKey
+  ) {
     return false;
   }
 
@@ -160,19 +170,25 @@ export interface HotkeyItemOptions {
 
 type HotkeyItem = [string, (event: any) => void, HotkeyItemOptions?];
 
+export function getMatchingHotkeys<T extends HotkeyItem>(hotkeys: T[], event: KeyboardEvent): T[] {
+  const getMatches = (skipPositionFallback?: boolean) =>
+    hotkeys.filter(([hotkey, , options]) =>
+      isExactHotkey(parseHotkey(hotkey), event, options?.usePhysicalKeys, skipPositionFallback)
+    );
+
+  const characterMatches = getMatches(true);
+  return characterMatches.length > 0 ? characterMatches : getMatches();
+}
+
 export function getHotkeyHandler(hotkeys: HotkeyItem[]) {
   return (event: React.KeyboardEvent<HTMLElement> | KeyboardEvent) => {
     const _event = 'nativeEvent' in event ? event.nativeEvent : event;
-    hotkeys.forEach(([hotkey, handler, options]) => {
-      const { preventDefault = true, usePhysicalKeys = false } = options || {};
-
-      if (getHotkeyMatcher(hotkey, usePhysicalKeys)(_event)) {
-        if (preventDefault) {
-          event.preventDefault();
-        }
-
-        handler(_event);
+    getMatchingHotkeys(hotkeys, _event).forEach(([, handler, options]) => {
+      if (options?.preventDefault ?? true) {
+        event.preventDefault();
       }
+
+      handler(_event);
     });
   };
 }
