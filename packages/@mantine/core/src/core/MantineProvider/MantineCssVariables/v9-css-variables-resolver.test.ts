@@ -24,7 +24,7 @@ describe('v9CssVariablesResolver', () => {
     expect(result.dark['--mantine-color-blue-subtle-color']).toBe('var(--mantine-color-blue-0)');
   });
 
-  it('v9 and v10 resolvers differ only in the light vars and known dark semantic colors', () => {
+  it('v9 and v10 resolvers differ only in the light vars and known semantic colors', () => {
     const v9 = v9CssVariablesResolver(DEFAULT_THEME);
     const v10 = defaultCssVariablesResolver(DEFAULT_THEME);
 
@@ -73,8 +73,12 @@ describe('v9CssVariablesResolver', () => {
     const allLightKeys = new Set([...Object.keys(v9Light), ...Object.keys(v10Light)]);
     const lightDiffKeys = [...allLightKeys].filter((k) => v9Light[k] !== v10Light[k]);
     lightDiffKeys.forEach((k) => {
-      expect(expectedSuffixes.some((suffix) => k.endsWith(suffix))).toBe(true);
+      expect(
+        k === '--mantine-color-success' || expectedSuffixes.some((suffix) => k.endsWith(suffix))
+      ).toBe(true);
     });
+    expect(v9Light['--mantine-color-success']).toBe('var(--mantine-color-teal-8)');
+    expect(v10Light['--mantine-color-success']).toBe('var(--mantine-color-green-6)');
 
     expect(v9.variables).toEqual(v10.variables);
   });
