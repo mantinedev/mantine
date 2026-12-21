@@ -34,6 +34,22 @@ function tests(mode: FormMode) {
     expect(hook.result.current.isDirty('a')).toBe(true);
   });
 
+  it('returns dirty state of nested fields set with initialDirty and setDirty', () => {
+    const hook = renderHook(() =>
+      useForm({
+        mode,
+        initialValues: { a: 1, nested: { field: '' } },
+        initialDirty: { 'nested.field': true },
+      })
+    );
+    expect(hook.result.current.isDirty('nested.field')).toBe(true);
+
+    act(() => hook.result.current.setFieldValue('a', 2));
+    act(() => hook.result.current.setDirty({ 'nested.field': true, a: false }));
+    expect(hook.result.current.isDirty('nested.field')).toBe(true);
+    expect(hook.result.current.isDirty('a')).toBe(false);
+  });
+
   it('resets status with resetDirty handler', () => {
     const hook = renderHook(() => useForm({ mode, initialDirty: { a: true } }));
     expect(hook.result.current.isDirty()).toBe(true);

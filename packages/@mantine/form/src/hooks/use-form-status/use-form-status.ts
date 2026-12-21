@@ -118,7 +118,7 @@ export function useFormStatus<Values extends Record<string, any>>({
   const isDirty: GetFieldStatus<Values> = useCallback(
     (path) => {
       if (path) {
-        const overriddenValue = getPath(path, dirtyRef.current);
+        const overriddenValue = dirtyRef.current[path as string];
         if (typeof overriddenValue === 'boolean') {
           return overriddenValue;
         }
