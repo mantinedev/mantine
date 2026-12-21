@@ -72,3 +72,21 @@
   border-top: 1px solid var(--mantine-color-default-border);
   margin: 4px 0;
 }
+
+.drawerInner {
+  top: var(--phone-input-viewport-top, 0);
+  height: var(--phone-input-viewport-height, 100dvh);
+}
+
+.drawerBody {
+  --combobox-padding: 0px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.drawerOptions {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

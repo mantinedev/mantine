@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMergedRef, useUncontrolled } from '@mantine/hooks';
+import { useDidUpdate, useId, useMergedRef, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
   Factory,
   factory,
   StylesApiProps,
+  useMatches,
+  UseMatchesInput,
   useProps,
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
 import { Combobox, ComboboxProps, ComboboxVirtualizerProps, useCombobox } from '../Combobox';
 import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
+import type { DrawerProps } from '../Drawer';
 import { __BaseInputProps, __InputStylesNames, InputVariant } from '../Input';
 import { InputBase } from '../InputBase';
 import { PopoverScrollArea } from '../Popover/PopoverScrollArea/PopoverScrollArea';
@@ -29,6 +32,7 @@ import { getDigits } from './get-digits/get-digits';
 import { guessCountry, matchesAreaCode } from './guess-country/guess-country';
 import { parsePhoneValue } from './parse-phone-value/parse-phone-value';
 import { ALL_COUNTRIES, PhoneInputCountryData } from './phone-data';
+import { PhoneInputDrawer } from './PhoneInputDrawer';
 import { PhoneInputGlobeIcon } from './PhoneInputGlobeIcon';
 import classes from './PhoneInput.module.css';
 
@@ -110,7 +114,7 @@ export interface PhoneInputProps
   /** Custom renderer for country dropdown options @category appearance */
   renderCountryOption?: (country: PhoneInputCountryData) => React.ReactNode;
 
-  /** Maximum dropdown height in px @default 250 @category appearance */
+  /** Maximum height of the country list in the popover @default 250 @category appearance */
   maxDropdownHeight?: number | string;
 
   /** Component that renders visible countries and manages scrolling in place of the dropdown ScrollArea @category behavior */
@@ -118,6 +122,12 @@ export interface PhoneInputProps
 
   /** Controlled dropdown opened state @category state */
   dropdownOpened?: boolean;
+
+  /** Country picker type, can be set per breakpoint @default { base: 'drawer', sm: 'popover' } @category behavior */
+  dropdownType?: 'drawer' | 'popover' | UseMatchesInput<'drawer' | 'popover'>;
+
+  /** Props passed down to the country picker `Drawer` */
+  drawerProps?: Partial<Omit<DrawerProps, 'children' | 'opened'>>;
 
   /** Props passed down to the underlying Combobox component */
   comboboxProps?: ComboboxProps;
@@ -140,7 +150,7 @@ export interface PhoneInputProps
   /** Placeholder of the search input in the dropdown @default 'Search countries' */
   searchPlaceholder?: string;
 
-  /** `aria-label` of the country button when no country is selected @default 'Select country' */
+  /** Drawer title and `aria-label` of the country button when no country is selected @default 'Select country' */
   selectCountryLabel?: string;
 
   /** Returns a localized country name, used as the country button `aria-label` and matched in search in addition to the English name */
@@ -169,6 +179,7 @@ const defaultProps = {
   valueFormat: 'international',
   nationalPrefixBehavior: 'auto',
   maxDropdownHeight: 250,
+  dropdownType: { base: 'drawer', sm: 'popover' },
   searchPlaceholder: 'Search countries',
   selectCountryLabel: 'Select country',
 } satisfies Partial<PhoneInputProps>;
@@ -205,6 +216,8 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     maxDropdownHeight,
     virtualizer,
     dropdownOpened,
+    dropdownType,
+    drawerProps,
     comboboxProps,
     onDropdownOpen,
     onDropdownClose,
@@ -238,6 +251,12 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
 
   const internalRef = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRef(ref, internalRef);
+  const countryButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerId = useId(drawerProps?.id);
+  const listId = useId();
+  const isDrawer =
+    useMatches(typeof dropdownType === 'object' ? dropdownType : { base: dropdownType }) ===
+    'drawer';
   const countryLockedRef = useRef(false);
   const nationalPrefixConsumedRef = useRef(false);
   const nationalPrefixAmbiguousRef = useRef(false);
@@ -326,23 +345,76 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     return phoneExtension === undefined ? formatted : `${formatted.trimEnd()} x${phoneExtension}`;
   };
 
+  const closedWithKeyboard = useRef(false);
+  const pendingSelection = useRef<{ country: PhoneInputCountryData; rawValue: string } | null>(
+    null
+  );
   const store = useCombobox({
-    opened: dropdownOpened,
+    opened: dropdownOpened && !disabled && !readOnly,
     scrollBehavior,
-    onDropdownOpen: () => {
+    onDropdownOpen: () => onDropdownOpen?.(),
+    onDropdownClose: (source) => {
+      closedWithKeyboard.current = source === 'keyboard';
+      onDropdownClose?.();
+    },
+  });
+
+  useDidUpdate(() => {
+    if (disabled || readOnly) {
+      store.closeDropdown();
+    }
+  }, [disabled, readOnly]);
+
+  useDidUpdate(() => {
+    if (!store.dropdownOpened) {
+      setSearch('');
+      setActiveOptionId(null);
+      store.resetSelectedOption();
+      const button = countryButtonRef.current;
+      const doc = button?.ownerDocument;
+      if (pendingSelection.current) {
+        focusInputAfterDialCode(
+          pendingSelection.current.country,
+          pendingSelection.current.rawValue
+        );
+        pendingSelection.current = null;
+      } else if (
+        isDrawer
+          ? drawerProps?.returnFocus !== false &&
+            doc &&
+            (doc.activeElement === doc.body ||
+              doc.getElementById(drawerId)?.contains(doc.activeElement))
+          : closedWithKeyboard.current
+      ) {
+        button?.focus({ preventScroll: true });
+      }
+      closedWithKeyboard.current = false;
+    }
+  }, [store.dropdownOpened]);
+
+  const selectedOptionIndex = store.getSelectedOptionIndex();
+  useDidUpdate(() => {
+    if (!store.dropdownOpened) {
+      return;
+    }
+
+    if (!isDrawer) {
       if (searchable) {
         store.focusSearchInput();
       } else {
         store.focusTarget();
       }
-      onDropdownOpen?.();
-    },
-    onDropdownClose: () => {
-      setSearch('');
-      setActiveOptionId(null);
-      onDropdownClose?.();
-    },
-  });
+    }
+
+    if (selectedOptionIndex !== -1) {
+      const timeout = window.setTimeout(() => {
+        store.selectOption(selectedOptionIndex);
+        setActiveOptionId(store.getSelectedOptionId());
+      }, 0);
+      return () => window.clearTimeout(timeout);
+    }
+    return undefined;
+  }, [isDrawer, store.dropdownOpened]);
 
   const isDetectedCountryDifferent = (
     detected: PhoneInputCountryData,
@@ -679,7 +751,13 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       }
     }
 
-    if (!store.dropdownOpened) {
+    if (store.dropdownOpened && !isDrawer) {
+      handlePickerKeyDown(event);
+    }
+  };
+
+  const handlePickerKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.nativeEvent.isComposing) {
       return;
     }
 
@@ -692,12 +770,16 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     } else if (event.key === 'Enter' && store.getSelectedOptionIndex() !== -1) {
       event.preventDefault();
       store.clickSelectedOption();
-    } else if (event.key === 'Escape') {
+    } else if (event.key === 'Escape' && !isDrawer) {
       store.closeDropdown('keyboard');
     }
   };
 
   const handleCountrySelect = (iso2: string) => {
+    if (!store.isDropdownOpened()) {
+      return;
+    }
+
     const country = findCountryByIso2(iso2);
     if (!country) {
       return;
@@ -725,8 +807,8 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
 
     const clamped = clampToMask(newRaw, country);
     handleValueChange(extension === undefined ? clamped : `${clamped}x${extension}`, country);
+    pendingSelection.current = { country, rawValue: clamped };
     store.closeDropdown();
-    focusInputAfterDialCode(country, clamped);
   };
 
   const formattedValue = formatValue(_value, selectedCountry);
@@ -786,6 +868,61 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     </span>
   );
 
+  const options = virtualizer ? (
+    <VirtualDropdown
+      rows={countryRows.map((country) =>
+        country ? { value: country.iso2, label: country.name } : { group: null }
+      )}
+      virtualizer={virtualizer}
+      renderRow={renderCountryRow}
+    />
+  ) : (
+    countryRows.map((_, index) => renderCountryRow(index))
+  );
+
+  const focusList = isDrawer && !searchable;
+  const picker = (
+    <>
+      {searchable && (
+        <Combobox.Search
+          value={search}
+          onChange={(event) => {
+            setSearch(event.currentTarget.value);
+            store.resetSelectedOption();
+          }}
+          data-autofocus={isDrawer || undefined}
+          data-mantine-stop-propagation={!isDrawer && store.dropdownOpened}
+          onKeyDownCapture={(event) => {
+            if (isDrawer && event.key === 'Escape') {
+              event.stopPropagation();
+            }
+          }}
+          placeholder={searchPlaceholder}
+          aria-label={searchPlaceholder}
+          autoComplete="search-countries"
+        />
+      )}
+      <Combobox.Options
+        id={listId}
+        aria-label={selectCountryLabel}
+        className={isDrawer && !unstyled ? classes.drawerOptions : undefined}
+        data-autofocus={focusList || undefined}
+        tabIndex={focusList ? 0 : -1}
+        aria-activedescendant={focusList ? activeOptionId || undefined : undefined}
+        onKeyDown={focusList ? handlePickerKeyDown : undefined}
+      >
+        {isDrawer || virtualizer ? (
+          options
+        ) : (
+          <PopoverScrollArea mah={maxDropdownHeight}>{options}</PopoverScrollArea>
+        )}
+        {countryRows.length === 0 && nothingFoundMessage && (
+          <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
+        )}
+      </Combobox.Options>
+    </>
+  );
+
   return (
     <Combobox
       store={store}
@@ -797,6 +934,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       readOnly={readOnly}
       onOptionSubmit={handleCountrySelect}
       {...comboboxProps}
+      {...(isDrawer && { disabled: true, withOverlay: false })}
     >
       <Combobox.DropdownTarget refProp="rootRef">
         <Combobox.EventsTarget
@@ -812,20 +950,25 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
             inputMode={withExtension ? 'text' : undefined}
             __staticSelector="PhoneInput"
             autoComplete={autoComplete ?? 'off'}
-            aria-controls={store.dropdownOpened ? (store.getListId() ?? undefined) : undefined}
-            aria-activedescendant={store.dropdownOpened ? activeOptionId || undefined : undefined}
+            aria-controls={!isDrawer && store.dropdownOpened ? listId : undefined}
+            aria-activedescendant={
+              !isDrawer && store.dropdownOpened ? activeOptionId || undefined : undefined
+            }
             data-expanded={store.dropdownOpened || undefined}
             data-mantine-stop-propagation={store.dropdownOpened || undefined}
             leftSection={
               <UnstyledButton
+                ref={countryButtonRef}
                 type="button"
                 disabled={disabled || readOnly}
                 mod={{ disabled, 'read-only': readOnly }}
                 onClick={() => store.toggleDropdown()}
                 aria-label={countryButtonLabel}
-                aria-haspopup="listbox"
+                aria-haspopup={isDrawer ? 'dialog' : 'listbox'}
                 aria-expanded={store.dropdownOpened}
-                aria-controls={store.dropdownOpened ? (store.getListId() ?? undefined) : undefined}
+                aria-controls={
+                  store.dropdownOpened ? (isDrawer ? `${drawerId}-body` : listId) : undefined
+                }
                 {...getStyles('countryButton', { focusable: true })}
               >
                 {countryButtonContent}
@@ -857,38 +1000,27 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
         </Combobox.EventsTarget>
       </Combobox.DropdownTarget>
 
-      <Combobox.Dropdown hidden={readOnly || disabled}>
-        {searchable && (
-          <Combobox.Search
-            value={search}
-            onChange={(event) => {
-              setSearch(event.currentTarget.value);
-              store.resetSelectedOption();
-            }}
-            placeholder={searchPlaceholder}
-            autoComplete="search-countries"
-          />
-        )}
-
-        <Combobox.Options>
-          {virtualizer ? (
-            <VirtualDropdown
-              rows={countryRows.map((country) =>
-                country ? { value: country.iso2, label: country.name } : { group: null }
-              )}
-              virtualizer={virtualizer}
-              renderRow={renderCountryRow}
-            />
-          ) : (
-            <PopoverScrollArea mah={maxDropdownHeight}>
-              {countryRows.map((_, index) => renderCountryRow(index))}
-            </PopoverScrollArea>
-          )}
-          {countryRows.length === 0 && nothingFoundMessage && (
-            <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
-          )}
-        </Combobox.Options>
-      </Combobox.Dropdown>
+      {isDrawer ? (
+        <PhoneInputDrawer
+          title={selectCountryLabel}
+          aria-describedby={`${drawerId}-country`}
+          unstyled={unstyled}
+          {...drawerProps}
+          id={drawerId}
+          opened={store.dropdownOpened}
+          onClose={() => {
+            drawerProps?.onClose?.();
+            store.closeDropdown();
+          }}
+        >
+          <span hidden id={`${drawerId}-country`}>
+            {selectedCountry && `${countryButtonLabel} +${selectedCountry.dialCode}`}
+          </span>
+          {picker}
+        </PhoneInputDrawer>
+      ) : (
+        <Combobox.Dropdown hidden={readOnly || disabled}>{picker}</Combobox.Dropdown>
+      )}
     </Combobox>
   );
 });
