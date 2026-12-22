@@ -172,29 +172,33 @@ export interface HotkeyItemOptions {
 
 type HotkeyItem = [string, (event: any) => void, HotkeyItemOptions?];
 
-export function getMatchingHotkeys<T extends HotkeyItem>(hotkeys: T[], event: KeyboardEvent): T[] {
-  for (const minPrecision of [2, 1, 0]) {
-    const matches = hotkeys.filter(([hotkey, , options]) =>
-      isExactHotkey(parseHotkey(hotkey), event, options?.usePhysicalKeys, minPrecision)
-    );
+function getMatchingHotkeys(hotkeys: HotkeyItem[], event: KeyboardEvent, minPrecision: number) {
+  return hotkeys.filter(([hotkey, , options]) =>
+    isExactHotkey(parseHotkey(hotkey), event, options?.usePhysicalKeys, minPrecision)
+  );
+}
 
-    if (matches.length > 0) {
-      return matches;
+export function getMatchPrecision(hotkeys: HotkeyItem[], event: KeyboardEvent): number {
+  return [2, 1].find((precision) => getMatchingHotkeys(hotkeys, event, precision).length > 0) || 0;
+}
+
+export function fireHotkeys(
+  hotkeys: HotkeyItem[],
+  event: React.KeyboardEvent<HTMLElement> | KeyboardEvent,
+  precision?: number
+) {
+  const _event = 'nativeEvent' in event ? event.nativeEvent : event;
+  const minPrecision = precision ?? getMatchPrecision(hotkeys, _event);
+
+  getMatchingHotkeys(hotkeys, _event, minPrecision).forEach(([, handler, options]) => {
+    if (options?.preventDefault ?? true) {
+      event.preventDefault();
     }
-  }
 
-  return [];
+    handler(_event);
+  });
 }
 
 export function getHotkeyHandler(hotkeys: HotkeyItem[]) {
-  return (event: React.KeyboardEvent<HTMLElement> | KeyboardEvent) => {
-    const _event = 'nativeEvent' in event ? event.nativeEvent : event;
-    getMatchingHotkeys(hotkeys, _event).forEach(([, handler, options]) => {
-      if (options?.preventDefault ?? true) {
-        event.preventDefault();
-      }
-
-      handler(_event);
-    });
-  };
+  return (event: React.KeyboardEvent<HTMLElement> | KeyboardEvent) => fireHotkeys(hotkeys, event);
 }
