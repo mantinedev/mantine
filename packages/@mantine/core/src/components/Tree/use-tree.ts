@@ -386,16 +386,20 @@ export function useTree({
       if (!multiple) {
         if (_selectedState.includes(value)) {
           setAnchorNode(null);
+          setSelectedState([]);
           return [];
         }
 
         setAnchorNode(value);
+        setSelectedState([value]);
         return [value];
       }
 
       if (_selectedState.includes(value)) {
+        const nextState = _selectedState.filter((item) => item !== value);
         setAnchorNode(null);
-        return _selectedState.filter((item) => item !== value);
+        setSelectedState(nextState);
+        return nextState;
       }
 
       setAnchorNode(value);

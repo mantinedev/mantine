@@ -264,6 +264,7 @@ describe('@mantine/core/Tree/use-tree', () => {
         returnValue = result.current.toggleSelected('src');
       });
       expect(returnValue).toEqual(['src']);
+      expect(result.current.selectedState).toEqual(['src']);
       expect(result.current.anchorNode).toBe('src');
     });
 
@@ -275,6 +276,7 @@ describe('@mantine/core/Tree/use-tree', () => {
         returnValue = result.current.toggleSelected('src');
       });
       expect(returnValue).toEqual([]);
+      expect(result.current.selectedState).toEqual([]);
       expect(result.current.anchorNode).toBe(null);
     });
   });
@@ -319,6 +321,7 @@ describe('@mantine/core/Tree/use-tree', () => {
       });
 
       expect(returnValue).toEqual(['package.json']);
+      expect(result.current.selectedState).toEqual(['package.json']);
     });
 
     it('deselect removes only the specified node', () => {
