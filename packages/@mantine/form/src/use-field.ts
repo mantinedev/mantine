@@ -150,27 +150,34 @@ export function useField<
   const touchedRef = useRef(initialTouched || false);
   const [, setTouchedState] = useState(touchedRef.current);
   const [isValidating, setIsValidating] = useState(false);
+  const validationIdRef = useRef(0);
   const errorResolver: UseFieldErrorResolver = useMemo(
     () => resolveValidationError || ((err) => err as React.ReactNode),
     [resolveValidationError]
   );
 
   const _validate = useCallback(async () => {
+    const validationId = ++validationIdRef.current;
     const validationResult = validate?.(valueRef.current);
 
     if (validationResult instanceof Promise) {
       setIsValidating(true);
       try {
         const result = await validationResult;
-        setIsValidating(false);
-        setError(result);
+        if (validationId === validationIdRef.current) {
+          setIsValidating(false);
+          setError(result);
+        }
       } catch (err) {
-        setIsValidating(false);
         const resolvedError = errorResolver(err);
-        setError(resolvedError);
+        if (validationId === validationIdRef.current) {
+          setIsValidating(false);
+          setError(resolvedError);
+        }
         return resolvedError;
       }
     } else {
+      setIsValidating(false);
       setError(validationResult);
       return validationResult;
     }
@@ -218,6 +225,8 @@ export function useField<
 
   const reset = useCallback(() => {
     setValue(initialValue);
+    validationIdRef.current += 1;
+    setIsValidating(false);
     setError(null);
     setTouched(false);
   }, [initialValue]);
