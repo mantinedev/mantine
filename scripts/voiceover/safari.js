@@ -7,10 +7,17 @@ function run([input]) {
   const voiceOver = Application('VoiceOver');
   const blank = `about:blank#mantine-vo-${Date.now()}`;
   const report = { url: session.url, steps: [] };
+  const deadlineError = new Error('Desktop deadline reached.');
   let testWindow;
   let lastPhrase;
   let startedVoiceOver = false;
   let stage = 'Setup';
+
+  function checkDeadline() {
+    if (session.deadline !== undefined && Date.now() >= session.deadline) {
+      throw deadlineError;
+    }
+  }
 
   function isTestPage(url) {
     return session.doctor ? url === blank : url.split('#')[0] === session.url.split('#')[0];
@@ -32,6 +39,7 @@ function run([input]) {
         'Safari navigated away from the test page. Use the final URL after redirects.'
       );
     }
+    checkDeadline();
   }
 
   function attribute(element, name) {
@@ -106,6 +114,7 @@ function run([input]) {
     const speech = [];
     const until = Date.now() + ms;
     do {
+      checkDeadline();
       const phrase = voiceOver.lastPhrase.content();
       if (phrase && phrase !== lastPhrase) {
         speech.push(phrase);
@@ -141,6 +150,9 @@ function run([input]) {
           $(char).getCharactersRange(buffer, $.NSMakeRange(0, char.length));
           $.CGEventKeyboardSetUnicodeString(event, char.length, buffer);
         }
+        if (down) {
+          checkDeadline();
+        }
         $.CGEventPostToPid(pid, event);
       }
     }
@@ -162,11 +174,13 @@ function run([input]) {
   }
 
   try {
+    checkDeadline();
     if (!$.AXIsProcessTrusted()) {
       throw new Error('The terminal or IDE needs Accessibility permission.');
     }
     events.processes.Safari.exists();
     if (!voiceOver.running()) {
+      checkDeadline();
       voiceOver.launch();
       startedVoiceOver = true;
       delay(5);
@@ -176,8 +190,10 @@ function run([input]) {
     }
     voiceOver.lastPhrase.content();
     if (!safari.running()) {
+      checkDeadline();
       safari.launch();
     }
+    checkDeadline();
     safari.documents.push(safari.Document({ url: blank }));
     delay(0.5);
     const window = safari.windows().find((item) => item.currentTab.url() === blank);
@@ -186,9 +202,11 @@ function run([input]) {
     }
     testWindow = safari.windows.byId(window.id());
     if (!session.doctor) {
+      checkDeadline();
       testWindow.currentTab.url = session.url;
       delay(2.5);
     }
+    checkDeadline();
     safari.activate();
     delay(0.5);
     stage = 'Opening Safari test page';
@@ -196,6 +214,7 @@ function run([input]) {
     lastPhrase = voiceOver.lastPhrase.content();
     if (session.doctor) {
       stage = 'Setup';
+      checkDeadline();
       events.keyCode(99, { using: ['control down', 'option down'] });
       if (!listen(2000).length) {
         throw new Error('Could not read a new VoiceOver phrase after VO+F3.');
@@ -217,7 +236,7 @@ function run([input]) {
     return JSON.stringify({
       ...report,
       error: `${stage}: ${error.message}`,
-      setup: stage === 'Setup',
+      setup: stage === 'Setup' && error !== deadlineError,
     });
   } finally {
     try {

@@ -74,3 +74,22 @@ export function parseSession([command, target, ...steps]: string[]) {
   }
   return { url: url.href, steps: steps.map(parseStep) };
 }
+
+export function getSessionTiming(until: string | undefined) {
+  if (until === undefined) {
+    return {};
+  }
+
+  const cutoff = Date.parse(until);
+  if (!Number.isFinite(cutoff) || !/T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(until)) {
+    throw new Error('MANTINE_VO_UNTIL must be an ISO timestamp with Z or a UTC offset.');
+  }
+
+  const now = Date.now();
+  const deadline = cutoff - 10000;
+  if (deadline <= now) {
+    throw new Error('Desktop deadline reached. Reserve at least 10 seconds for cleanup.');
+  }
+
+  return { deadline, timeout: cutoff - now };
+}

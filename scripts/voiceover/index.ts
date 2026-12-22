@@ -1,12 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { parseSession } from './session';
+import { getSessionTiming, parseSession } from './session';
 
 const help = `Test a page with Safari and VoiceOver on macOS. Leave Safari in front during the run.
 
   npm run vo -- doctor
   npm run vo -- run <url> <step> ...
   npm run vo -- run 'http://localhost:2358/iframe.html?id=select--usage&viewMode=story' wait:3000 Tab VO+F4
+
+Set MANTINE_VO_UNTIL to an absolute ISO timestamp with Z or a UTC offset to
+limit doctor and run. The last 10 seconds are reserved for cleanup.
 
 Steps:
   Tab Enter Space Escape Backspace Delete Home End PageUp PageDown
@@ -42,16 +45,27 @@ function main() {
   }
 
   const session = parseSession(args);
+  const { deadline, timeout } = getSessionTiming(process.env.MANTINE_VO_UNTIL);
   if (process.platform !== 'darwin') {
     throw new Error('VoiceOver requires an interactive macOS desktop with Safari.');
   }
 
   const result = spawnSync(
     '/usr/bin/osascript',
-    ['-l', 'JavaScript', path.join(__dirname, 'safari.js'), JSON.stringify(session)],
-    { encoding: 'utf8' }
+    [
+      '-l',
+      'JavaScript',
+      path.join(__dirname, 'safari.js'),
+      JSON.stringify({ ...session, deadline }),
+    ],
+    { encoding: 'utf8', timeout, killSignal: 'SIGKILL' }
   );
   if (result.error) {
+    if ('code' in result.error && result.error.code === 'ETIMEDOUT') {
+      throw new Error(
+        'Desktop deadline reached. Safari and VoiceOver cleanup could not be confirmed.'
+      );
+    }
     throw result.error;
   }
   if (result.status !== 0) {

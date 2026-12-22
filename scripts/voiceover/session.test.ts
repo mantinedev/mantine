@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { parseSession } from './session';
+import { getSessionTiming, parseSession } from './session';
 
 const url = 'http://localhost:2358/iframe.html?id=select--usage&viewMode=story';
 const script = fs.readFileSync(path.join(__dirname, 'safari.js'), 'utf8');
@@ -19,10 +19,36 @@ describe('VoiceOver CLI', () => {
     expect(() => parseSession(['run', 'file:///tmp/test.html', 'Enter'])).toThrow();
   });
 
-  function runRoute(
-    steps: string[],
-    { alreadyRunning = false, loseFocus = false, toolbar = false } = {}
-  ) {
+  it.each(['', 'tomorrow', '2099-12-22T09:00', '2000-01-01T12:00Z'])(
+    'rejects an ambiguous or expired desktop cutoff: %s',
+    (until) => {
+      expect(() => getSessionTiming(until)).toThrow();
+    }
+  );
+
+  it('reserves cleanup time before the absolute cutoff', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-22T20:00Z'));
+    try {
+      expect(getSessionTiming('2026-12-23T01:01:00+05:00')).toEqual({
+        deadline: Date.parse('2026-12-22T20:00:50Z'),
+        timeout: 60000,
+      });
+      expect(() => getSessionTiming('2026-12-22T20:00:05Z')).toThrow('deadline');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  interface RouteOptions {
+    alreadyRunning?: boolean;
+    loseFocus?: boolean;
+    toolbar?: boolean;
+    doctor?: boolean;
+    deadline?: number;
+  }
+
+  function runRoute(steps: string[], options: RouteOptions = {}) {
+    const { alreadyRunning = false, loseFocus, toolbar, doctor, deadline } = options;
     let now = 0;
     let focused = true;
     let running = alreadyRunning;
@@ -125,15 +151,45 @@ describe('VoiceOver CLI', () => {
         }
       ),
       Application: (name: keyof typeof apps) => apps[name],
-      input: JSON.stringify(parseSession(['run', url, ...steps])),
+      input: JSON.stringify({
+        ...parseSession(doctor ? ['doctor'] : ['run', url, ...steps]),
+        deadline,
+      }),
       Date: { now: () => now },
       delay: (seconds: number) => {
         now += seconds * 1000;
       },
     });
 
-    return { report: JSON.parse(output), postToPid, events, tab, voiceOver };
+    return { report: JSON.parse(output), postToPid, events, tab, voiceOver, safari };
   }
+
+  it('stops a delayed doctor before sending a system shortcut', () => {
+    const { report, events, voiceOver } = runRoute([], { doctor: true, deadline: 5500 });
+    expect(report.error).toContain('deadline');
+    expect(report.setup).toBe(false);
+    expect(events.keyCode).not.toHaveBeenCalled();
+    expect(voiceOver.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not activate Safari after setup runs past the deadline', () => {
+    const { report, safari, postToPid, tab } = runRoute(['Tab'], { deadline: 7000 });
+    expect(report.error).toContain('deadline');
+    expect(safari.activate).not.toHaveBeenCalled();
+    expect(postToPid).not.toHaveBeenCalled();
+    expect(tab.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps finished steps but stops input when a wait crosses the deadline', () => {
+    const { report, events, postToPid, tab } = runRoute(['Tab', 'wait:2000', 'VO+Space', 'Enter'], {
+      deadline: 11000,
+    });
+    expect(report.error).toContain('deadline');
+    expect(report.steps.map((step: { step: string }) => step.step)).toEqual(['Tab']);
+    expect(postToPid).toHaveBeenCalledTimes(2);
+    expect(events.keyCode).not.toHaveBeenCalled();
+    expect(tab.close).toHaveBeenCalledTimes(1);
+  });
 
   it.each([true, false])(
     'stops sending keys when the window loses focus (VoiceOver already running: %s)',
