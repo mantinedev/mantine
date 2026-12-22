@@ -14,7 +14,7 @@ export function ComboboxClearButton({
   return (
     <Input.ClearButton
       tabIndex={-1}
-      aria-hidden
+      aria-label="Clear value"
       {...others}
       onMouseDown={(event) => {
         event.preventDefault();

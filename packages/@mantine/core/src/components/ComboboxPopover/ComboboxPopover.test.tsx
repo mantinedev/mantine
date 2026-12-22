@@ -260,9 +260,14 @@ describe('@mantine/core/ComboboxPopover', () => {
         {target}
       </ComboboxPopover>
     );
-    await userEvent.click(screen.getByRole('combobox'));
-    await userEvent.type(screen.getByPlaceholderText('Search...'), 'xyz');
+    const trigger = screen.getByRole('combobox');
+    await userEvent.click(trigger);
+    const search = screen.getByPlaceholderText('Search...');
+    await userEvent.type(search, 'xyz');
     expect(screen.getByText('Nothing found')).toBeVisible();
+    expect(search).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
   });
 
   it('clears search value after option selection in searchable mode', async () => {

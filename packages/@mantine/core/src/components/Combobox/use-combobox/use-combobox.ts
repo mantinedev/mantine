@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCallbackRef, useLatestRef, useUncontrolled } from '@mantine/hooks';
-import { findElementBySelector, findElementsBySelector, getRootElement } from '../../../core/utils';
+import { findElementBySelector, getRootElement } from '../../../core/utils';
 import { getFirstIndex, getLastIndex, getNextIndex, getPreviousIndex } from './get-index/get-index';
-import { getNavigationItems, virtualOptions } from './virtual-options';
+import { getNavigationItems, getOptionElements, virtualOptions } from './virtual-options';
 
 export type ComboboxDropdownEventSource = 'keyboard' | 'mouse' | 'unknown';
 
@@ -80,7 +80,7 @@ export interface ComboboxStore {
   getListId: () => string | null;
 
   /** Sets list id */
-  setListId: (id: string) => void;
+  setListId: (id: string | null) => void;
 
   /** Ref of `Combobox.Search` input */
   searchRef: React.RefObject<HTMLInputElement | null>;
@@ -135,7 +135,7 @@ export function useCombobox({
   });
 
   const listId = useRef<string | null>(null);
-  const selectedOptionIndex = useRef<number>(-1);
+  const navigationTarget = useRef<string | number>(-1);
   const selectionVersion = useRef(0);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
@@ -199,7 +199,7 @@ export function useCombobox({
   }, []);
 
   const clearSelectedItem = useCallback(() => {
-    if (virtualOptions.has(targetRef)) {
+    if (!listId.current || virtualOptions.has(targetRef)) {
       setSelectedOptionId(null);
       return;
     }
@@ -219,27 +219,21 @@ export function useCombobox({
         if (!item || item.disabled) {
           return null;
         }
-        selectedOptionIndex.current = next;
+        navigationTarget.current = next;
         const id = virtual.getId(next);
         setSelectedOptionId(id);
         return id;
       }
-      const root = getRootElement(targetRef.current);
-      const list = findElementBySelector(`#${listId.current!}`, root);
-      const items = list
-        ? findElementsBySelector<HTMLDivElement>('[data-combobox-option]', list)
-        : null;
-
-      if (!items || items.length === 0) {
-        selectedOptionIndex.current = -1;
+      const items = getOptionElements(targetRef, listId.current);
+      if (items.length === 0) {
+        navigationTarget.current = -1;
         clearSelectedItem();
         return null;
       }
 
       const nextIndex = index >= items.length ? 0 : index < 0 ? items.length - 1 : index;
-      selectedOptionIndex.current = nextIndex;
-
-      if (items?.[nextIndex] && !items[nextIndex].hasAttribute('data-combobox-disabled')) {
+      if (items[nextIndex] && !items[nextIndex].hasAttribute('data-combobox-disabled')) {
+        navigationTarget.current = items[nextIndex].id || nextIndex;
         clearSelectedItem();
         selectionVersion.current += 1;
         items[nextIndex].setAttribute('data-combobox-selected', 'true');
@@ -262,29 +256,20 @@ export function useCombobox({
       const active = virtual.items.findIndex((item) => item.active && !item.disabled);
       return selectOption(active < 0 ? virtual.items.findIndex((item) => !item.disabled) : active);
     }
-    const root = getRootElement(targetRef.current);
-    const activeOption = findElementBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-active]`,
-      root
-    );
-
-    if (activeOption) {
-      const items = findElementsBySelector<HTMLDivElement>(
-        `#${listId.current} [data-combobox-option]`,
-        root
-      );
-      const index = items.findIndex((option) => option === activeOption);
-      return selectOption(index);
-    }
-
-    return selectOption(0);
+    const items = getOptionElements(targetRef, listId.current);
+    const index = items.findIndex((option) => option.hasAttribute('data-combobox-active'));
+    return selectOption(index < 0 ? 0 : index);
   }, [selectOption]);
 
-  const getNavigationOptions = () => ({
-    ...getNavigationItems(targetRef, listId.current),
-    currentIndex: selectedOptionIndex.current,
-    loop: settings.current.loop,
-  });
+  const getNavigationOptions = () => {
+    const items = getNavigationItems(targetRef, listId.current);
+    const target = navigationTarget.current;
+    return {
+      ...items,
+      currentIndex: typeof target === 'number' ? target : items.getIndex(target),
+      loop: settings.current.loop,
+    };
+  };
 
   const selectNextOption = useCallback(
     () => selectOption(getNextIndex(getNavigationOptions())),
@@ -313,21 +298,15 @@ export function useCombobox({
             : target === 'active'
               ? virtual.items.findIndex((item) => item.active && !item.disabled)
               : virtual.getIndex(selectedOptionId.current);
-        selectedOptionIndex.current = index >= 0 && index < virtual.items.length ? index : -1;
-        if (options?.scrollIntoView && selectedOptionIndex.current >= 0) {
-          selectOption(selectedOptionIndex.current);
+        navigationTarget.current = index >= 0 && index < virtual.items.length ? index : -1;
+        if (options?.scrollIntoView && navigationTarget.current >= 0) {
+          selectOption(navigationTarget.current);
         }
         return;
       }
       if (typeof target === 'number') {
-        selectedOptionIndex.current = target;
-        const root = getRootElement(targetRef.current);
-
-        const items = findElementsBySelector<HTMLDivElement>(
-          `#${listId.current} [data-combobox-option]`,
-          root
-        );
-
+        const items = getOptionElements(targetRef, listId.current);
+        navigationTarget.current = items[target]?.id || target;
         if (options?.scrollIntoView) {
           items[target]?.scrollIntoView({
             block: 'nearest',
@@ -348,11 +327,7 @@ export function useCombobox({
         if (virtualOptions.has(targetRef)) {
           return;
         }
-        const root = getRootElement(targetRef.current);
-        const items = findElementsBySelector<HTMLDivElement>(
-          `#${listId.current} [data-combobox-option]`,
-          root
-        );
+        const items = getOptionElements(targetRef, listId.current);
         const highlightedIndex =
           target === 'active' && version !== selectionVersion.current
             ? items.findIndex((option) => option.hasAttribute('data-combobox-selected'))
@@ -362,7 +337,7 @@ export function useCombobox({
             ? items.findIndex((option) => option.hasAttribute(`data-combobox-${target}`))
             : highlightedIndex;
 
-        selectedOptionIndex.current = index;
+        navigationTarget.current = items[index]?.id || index;
 
         if (target === 'selected') {
           setSelectedOptionId(items[index]?.id || null);
@@ -385,29 +360,16 @@ export function useCombobox({
   );
 
   const resetSelectedOption = useCallback(() => {
-    selectedOptionIndex.current = -1;
+    navigationTarget.current = -1;
     clearSelectedItem();
   }, [clearSelectedItem]);
 
   const clickSelectedOption = useCallback(() => {
-    const virtual = virtualOptions.get(targetRef);
-    if (virtual) {
-      const index = selectedOptionIndex.current;
-      if (virtual.items[index] && !virtual.items[index].disabled) {
-        virtual.submit(index);
-      }
-      return;
-    }
-    const root = getRootElement(targetRef.current);
-    const items = findElementsBySelector<HTMLDivElement>(
-      `#${listId.current} [data-combobox-option]`,
-      root
-    );
-    const item = items?.[selectedOptionIndex.current];
-    item?.click();
+    const { currentIndex, submit } = getNavigationOptions();
+    submit(currentIndex);
   }, []);
 
-  const setListId = useCallback((id: string) => {
+  const setListId = useCallback((id: string | null) => {
     listId.current = id;
   }, []);
 
@@ -419,7 +381,13 @@ export function useCombobox({
     focusTargetTimeout.current = window.setTimeout(() => targetRef.current?.focus(), 0);
   }, []);
 
-  const getSelectedOptionIndex = useCallback(() => selectedOptionIndex.current, []);
+  const getSelectedOptionIndex = useCallback(
+    () =>
+      typeof navigationTarget.current === 'number'
+        ? navigationTarget.current
+        : getNavigationOptions().currentIndex,
+    []
+  );
 
   useEffect(
     () => () => {

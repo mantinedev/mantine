@@ -56,7 +56,7 @@ export interface SelectProps<Value extends Primitive = string>
   /** Called when value changes @category state */
   onChange?: (value: Value | null, option: ComboboxItem<Value> | null) => void;
 
-  /** Called when the clear button is clicked @category behavior */
+  /** Called when the value is cleared with the clear button or keyboard @category behavior */
   onClear?: () => void;
 
   /** Determines whether the select should be searchable @default false @category behavior */
@@ -86,7 +86,7 @@ export interface SelectProps<Value extends Primitive = string>
   /** Allows deselecting the selected option by clicking it @default true @category behavior */
   allowDeselect?: boolean;
 
-  /** Displays clear button in the right section when component has value @default false @category behavior */
+  /** Displays a clear button when the component has a value and enables clearing non-searchable inputs with Backspace or Delete @default false @category behavior */
   clearable?: boolean;
 
   /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
@@ -147,6 +147,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     onFocus,
     onBlur,
     onClick,
+    onKeyDown,
     onChange,
     data,
     value,
@@ -269,13 +270,13 @@ export const Select = genericFactory<SelectFactory>((_props) => {
   });
 
   useEffect(() => {
-    if (selectFirstOptionOnChange) {
+    if (selectFirstOptionOnChange && (searchable || search !== '')) {
       store.selectFirstOption();
     }
   }, [selectFirstOptionOnChange, search]);
 
   useEffect(() => {
-    if (controlledValue === null) {
+    if (controlledValue === null || (controlled && previousSelectedOption && !selectedOption)) {
       handleSearchChange('');
     }
 
@@ -295,19 +296,36 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     }
   }, [_value, selectedOption?.value, selectedOption?.label]);
 
-  const clearButton = (
-    <Combobox.ClearButton
-      {...clearButtonProps}
-      onClear={() => {
-        setValue(null);
-        handleSearchChange('');
-        onClear?.();
-      }}
-    />
-  );
-
   const _clearable = clearable && _value != null && !disabled && !readOnly;
   const canInteract = !readOnly && !disabled;
+
+  const handleClear = () => {
+    setValue(null);
+    if (!controlled || searchable) {
+      setSearch('');
+    }
+    store.resetSelectedOption();
+    onClear?.();
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown?.(event);
+    const isClearKey = event.key === 'Backspace' || event.key === 'Delete';
+    const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+
+    if (
+      _clearable &&
+      !searchable &&
+      !clearButtonProps?.disabled &&
+      isClearKey &&
+      !hasModifier &&
+      !event.defaultPrevented &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      handleClear();
+    }
+  };
 
   return (
     <>
@@ -353,7 +371,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
                 color={chevronColor}
               />
             }
-            __clearSection={clearButton}
+            __clearSection={<Combobox.ClearButton {...clearButtonProps} onClear={handleClear} />}
             __clearable={_clearable}
             __clearSectionMode={clearSectionMode}
             rightSection={rightSection}
@@ -364,6 +382,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
             disabled={disabled}
             readOnly={readOnly || !searchable}
             value={search}
+            onKeyDown={handleKeyDown}
             onChange={(event) => {
               const external = isExternalInputChange(event);
 
@@ -432,8 +451,9 @@ export const Select = genericFactory<SelectFactory>((_props) => {
           withAlignedLabels={withAlignedLabels}
           nothingFoundMessage={nothingFoundMessage}
           unstyled={unstyled}
-          labelId={comboboxLabelId}
+          labelId={others['aria-labelledby'] || comboboxLabelId}
           aria-label={comboboxLabelId ? undefined : others['aria-label']}
+          loading={others.loading}
           renderOption={renderOption}
           scrollAreaProps={scrollAreaProps}
         />

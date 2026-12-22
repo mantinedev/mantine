@@ -131,6 +131,7 @@ export interface OptionsDropdownProps {
   floatingHeight?: 'viewport';
   hidden?: boolean;
   hiddenWhenEmpty?: boolean;
+  loading?: boolean;
   filterOptions?: boolean;
   withCheckIcon?: boolean;
   withAlignedLabels?: boolean;
@@ -153,6 +154,7 @@ export function OptionsDropdown({
   data,
   hidden,
   hiddenWhenEmpty,
+  loading,
   filter,
   search,
   limit,
@@ -198,30 +200,41 @@ export function OptionsDropdown({
   const dropdown = (options: React.ReactNode) => (
     <Combobox.Dropdown hidden={hidden || (hiddenWhenEmpty && isEmpty)} data-composed>
       {beforeOptions}
-      <Combobox.Options
-        labelledBy={labelId}
-        aria-label={ariaLabel}
-        aria-multiselectable={multiple || undefined}
-      >
-        {withScrollArea && !virtualizer ? (
-          <ScrollArea.Autosize
-            mah={
-              (floatingHeight ?? ctx.floatingHeight) === 'viewport'
-                ? 'var(--combobox-floating-options-max-height)'
-                : (maxDropdownHeight ?? 220)
-            }
-            type="scroll"
-            scrollbarSize="var(--combobox-padding)"
-            offsetScrollbars="y"
-            {...scrollAreaProps}
-          >
-            {options}
-          </ScrollArea.Autosize>
-        ) : (
-          options
-        )}
-        {isEmpty && nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
-      </Combobox.Options>
+      {!hidden && (!isEmpty || !!beforeOptions) && (
+        <Combobox.Options
+          labelledBy={labelId}
+          aria-label={ariaLabel}
+          aria-busy={loading || undefined}
+          aria-multiselectable={multiple || undefined}
+        >
+          {withScrollArea && !virtualizer ? (
+            <ScrollArea.Autosize
+              mah={
+                (floatingHeight ?? ctx.floatingHeight) === 'viewport'
+                  ? 'var(--combobox-floating-options-max-height)'
+                  : (maxDropdownHeight ?? 220)
+              }
+              type="scroll"
+              scrollbarSize="var(--combobox-padding)"
+              offsetScrollbars="y"
+              {...scrollAreaProps}
+            >
+              {options}
+            </ScrollArea.Autosize>
+          ) : (
+            options
+          )}
+        </Combobox.Options>
+      )}
+      {!!nothingFoundMessage && (
+        <div role="status" aria-live="polite">
+          {isEmpty && (
+            <Combobox.Empty onMouseDown={(event) => event.preventDefault()}>
+              {nothingFoundMessage}
+            </Combobox.Empty>
+          )}
+        </div>
+      )}
     </Combobox.Dropdown>
   );
 

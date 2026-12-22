@@ -219,7 +219,7 @@ export function useVirtualizedCombobox(
     }
   }, []);
 
-  const setListId = useCallback((id: string) => {
+  const setListId = useCallback((id: string | null) => {
     listId.current = id;
   }, []);
 

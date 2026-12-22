@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { usePopoverContext } from '../../Popover/Popover.context';
 import { useComboboxContext } from '../Combobox.context';
 import { ComboboxStore } from '../use-combobox/use-combobox';
@@ -80,13 +80,13 @@ export function useComboboxTargetProps({
   const typeaheadTimeout = useRef(-1);
   const typeaheadSelectTimeout = useRef(-1);
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(typeaheadTimeout.current);
-      window.clearTimeout(typeaheadSelectTimeout.current);
-    },
-    []
-  );
+  const resetTypeahead = useCallback(() => {
+    typeahead.current = '';
+    window.clearTimeout(typeaheadTimeout.current);
+    window.clearTimeout(typeaheadSelectTimeout.current);
+  }, []);
+
+  useEffect(() => resetTypeahead, [resetTypeahead]);
 
   const handleTypeahead = (char: string) => {
     window.clearTimeout(typeaheadTimeout.current);
@@ -120,6 +120,10 @@ export function useComboboxTargetProps({
       // Ignore during composition in IME
       if (event.nativeEvent.isComposing) {
         return;
+      }
+
+      if (targetType === 'button' && (event.key === 'Backspace' || event.key === 'Delete')) {
+        resetTypeahead();
       }
 
       if (event.nativeEvent.code === 'ArrowDown') {
@@ -196,21 +200,18 @@ export function useComboboxTargetProps({
     }
   };
 
+  const listId = ctx.store.dropdownOpened ? ctx.listId : null;
   const ariaAttributes = withAriaAttributes
     ? {
         ...(withExpandedAttribute ? { role: 'combobox' as const } : {}),
         'aria-haspopup': 'listbox' as const,
-        'aria-expanded': withExpandedAttribute
-          ? !!(ctx.listId && ctx.store.dropdownOpened)
-          : undefined,
-        'aria-controls': ctx.store.dropdownOpened && ctx.listId ? ctx.listId : undefined,
+        'aria-expanded': withExpandedAttribute ? !!listId : undefined,
+        'aria-controls': listId || undefined,
         'aria-autocomplete':
           withExpandedAttribute && targetType === 'input' && !readOnly
             ? ('list' as const)
             : undefined,
-        'aria-activedescendant': ctx.store.dropdownOpened
-          ? selectedOptionId || undefined
-          : undefined,
+        'aria-activedescendant': listId && selectedOptionId ? selectedOptionId : undefined,
         autoComplete,
         'data-expanded': ctx.store.dropdownOpened || undefined,
         'data-mantine-stop-propagation': ctx.store.dropdownOpened || undefined,

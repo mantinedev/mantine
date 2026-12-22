@@ -320,13 +320,18 @@ describe('@mantine/core/Select/store', () => {
     expect(screen.getByRole('combobox')).toHaveValue('Svelte');
   });
 
-  it('exposes the current list id through getListId', () => {
+  it('exposes only the mounted list id through getListId', () => {
     let store: SelectStore = null as any;
-    render(<DropdownTest onStore={(s) => (store = s)} />);
+    render(<DropdownTest onStore={(s) => (store = s)} searchable />);
 
     act(() => store.openDropdown());
     const listbox = screen.getByRole('listbox');
     expect(store.getListId()).toBe(listbox.id);
+    act(() => store.setSearch('no matches'));
+    expect(listbox).not.toBeInTheDocument();
+    expect(store.getListId()).toBeNull();
+    act(() => store.setSearch(''));
+    expect(store.getListId()).toBe(screen.getByRole('listbox').id);
   });
 
   it('ignores store passed in comboboxProps', () => {

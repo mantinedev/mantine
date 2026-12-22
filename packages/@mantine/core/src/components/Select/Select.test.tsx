@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { act, fireEvent } from '@testing-library/react';
 import {
   externalInputFill,
   focusedAutofill,
@@ -104,11 +105,180 @@ describe('@mantine/core/Select', () => {
 
   it('calls onChange with null value and option when clear button is clicked', async () => {
     const spy = jest.fn();
-    const { container } = render(
-      <Select {...defaultProps} defaultValue="test-1" clearable onChange={spy} />
+    render(
+      <Select
+        {...defaultProps}
+        defaultValue="test-1"
+        clearable
+        clearButtonProps={{ 'aria-label': 'Clear library' }}
+        onChange={spy}
+      />
     );
-    await userEvent.click(container.querySelector('.mantine-InputClearButton-root')!);
+    const button = screen.getByRole('button', { name: 'Clear library' });
+    expect(button).toHaveAttribute('tabindex', '-1');
+    await userEvent.click(button);
     expect(spy).toHaveBeenCalledWith(null, null);
+  });
+
+  it.each(['Backspace', 'Delete'])('clears a non-searchable selection with %s', async (key) => {
+    const onChange = jest.fn();
+    const onClear = jest.fn();
+    render(
+      <Select
+        data={['Angular', 'Vue']}
+        name="library"
+        defaultValue="Angular"
+        clearable
+        allowDeselect={false}
+        onChange={onChange}
+        onClear={onClear}
+      />
+    );
+    await userEvent.tab();
+    const input = screen.getByRole('combobox');
+    expect(screen.getByRole('button', { name: 'Clear value' })).toBeInTheDocument();
+    await userEvent.keyboard(`{${key}}{${key}}`);
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('');
+    expect(document.querySelector('input[name="library"]')).toHaveValue('');
+    expect(onChange).toHaveBeenCalledWith(null, null);
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the controlled label and form value until the clear is accepted', async () => {
+    const onChange = jest.fn();
+    const props = { ...defaultProps, name: 'library', clearable: true, onChange };
+    const { rerender } = render(<Select {...props} value="test-1" />);
+    await userEvent.tab();
+    await userEvent.keyboard('{Backspace}');
+    expect(onChange).toHaveBeenCalledWith(null, null);
+    expect(screen.getByRole('combobox')).toHaveValue('test-1');
+    expect(document.querySelector('input[name="library"]')).toHaveValue('test-1');
+    rerender(<Select {...props} value={null} />);
+    expect(screen.getByRole('combobox')).toHaveValue('');
+    expect(document.querySelector('input[name="library"]')).toHaveValue('');
+  });
+
+  it('removes the old label when a controlled clear maps to an unmatched value', async () => {
+    function Example() {
+      const [value, setValue] = useState('test-1');
+      return (
+        <Select
+          {...defaultProps}
+          name="library"
+          value={value}
+          onChange={(next) => setValue(next ?? '')}
+          clearable
+        />
+      );
+    }
+
+    render(<Example />);
+    await userEvent.click(screen.getByRole('button', { name: 'Clear value' }));
+    expect(screen.getByRole('combobox')).toHaveValue('');
+    expect(document.querySelector('input[name="library"]')).toHaveValue('');
+  });
+
+  it('starts a new typeahead query after clearing the value', async () => {
+    render(<Select data={['Apple', 'Pear', 'React']} defaultValue="React" clearable />);
+    await userEvent.tab();
+    await userEvent.keyboard('a{Delete}p{Enter}');
+    expect(screen.getByRole('combobox')).toHaveValue('Pear');
+  });
+
+  it('cancels pending typeahead selection when clearing before the dropdown opens', async () => {
+    render(<Select data={['Apple', 'React']} defaultValue="React" clearable autoSelectOnBlur />);
+    await userEvent.tab();
+    const input = screen.getByRole('combobox');
+    fireEvent.keyDown(input, { key: 'a', code: 'KeyA' });
+    fireEvent.keyDown(input, { key: 'Backspace', code: 'Backspace' });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.tab();
+    expect(input).toHaveValue('');
+  });
+
+  it('keeps the same value on blur when only searchable changes', async () => {
+    const props = {
+      data: ['Apple', 'React'],
+      defaultValue: 'React',
+      selectFirstOptionOnChange: true,
+      autoSelectOnBlur: true,
+    };
+    const { rerender } = render(<Select {...props} />);
+    await userEvent.tab();
+    rerender(<Select {...props} searchable />);
+    await userEvent.tab();
+    expect(screen.getByRole('combobox')).toHaveValue('React');
+  });
+
+  it('drops the highlight when clearing so that blur cannot select it again', async () => {
+    render(<Select {...defaultProps} defaultValue="test-1" clearable autoSelectOnBlur />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant');
+    await userEvent.keyboard('{Delete}');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.tab();
+    expect(input).toHaveValue('');
+  });
+
+  it.each(['Delete', 'button'])(
+    'keeps a controlled selection empty after clearing with %s and blurring',
+    async (action) => {
+      function Example() {
+        const [value, setValue] = useState<string | null>('Vue');
+        return (
+          <Select
+            data={['React', 'Vue']}
+            value={value}
+            onChange={setValue}
+            clearable
+            selectFirstOptionOnChange
+            autoSelectOnBlur
+          />
+        );
+      }
+
+      render(<Example />);
+      await userEvent.tab();
+      if (action === 'button') {
+        await userEvent.click(screen.getByRole('button', { name: 'Clear value' }));
+      } else {
+        await userEvent.keyboard('{Delete}');
+      }
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveValue('');
+      await userEvent.tab();
+      expect(input).not.toHaveFocus();
+      expect(input).toHaveValue('');
+    }
+  );
+
+  it.each([
+    { clearable: false },
+    { clearable: true, readOnly: true },
+    { clearable: true, clearButtonProps: { disabled: true } },
+    { clearable: true, onKeyDown: (event: React.KeyboardEvent) => event.preventDefault() },
+  ])('does not clear a protected selection with Backspace or Delete: %j', async (props) => {
+    const onClear = jest.fn();
+    render(<Select {...defaultProps} {...props} defaultValue="test-1" onClear={onClear} />);
+    await userEvent.tab();
+    await userEvent.keyboard('{Backspace}{Delete}');
+    expect(screen.getByRole('combobox')).toHaveValue('test-1');
+    expect(onClear).not.toHaveBeenCalled();
+  });
+
+  it('keeps native text editing in searchable clearable inputs', async () => {
+    const onClear = jest.fn();
+    render(
+      <Select {...defaultProps} searchable clearable defaultValue="test-1" onClear={onClear} />
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{End}{Backspace}{Home}{Delete}');
+    expect(screen.getByRole('combobox')).toHaveValue('est-');
+    expect(onClear).not.toHaveBeenCalled();
   });
 
   it('opens/closes dropdown on input click', async () => {
@@ -260,9 +430,69 @@ describe('@mantine/core/Select', () => {
 
   it('displays nothing found message if no options matched search query', async () => {
     render(<Select {...defaultProps} searchable nothingFoundMessage="Nothing found" />);
-    await userEvent.click(screen.getByRole('combobox'));
-    await userEvent.type(screen.getByRole('combobox'), 'test-3');
-    expect(screen.getByText('Nothing found')).toBeVisible();
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    await userEvent.keyboard('test-3');
+    expect(status).toHaveTextContent('Nothing found');
+    expect(status).toBeVisible();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute('aria-controls');
+    await userEvent.keyboard('{Backspace}');
+    expect(status).toBeEmptyDOMElement();
+    expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+  });
+
+  it('does not display a numeric empty message next to matching options', () => {
+    render(<Select {...defaultProps} dropdownOpened nothingFoundMessage={0} />);
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('only exposes the popup when search results are available', async () => {
+    render(<Select {...defaultProps} searchable />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}z');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await userEvent.keyboard('{Backspace}{ArrowDown}');
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getAllByRole('option')[0].id);
+  });
+
+  it('exposes loading feedback without an empty listbox while waiting for data', () => {
+    const { rerender } = render(
+      <Select
+        label="Library"
+        data={[]}
+        loading
+        nothingFoundMessage="Loading libraries"
+        dropdownOpened
+      />
+    );
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading libraries');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    rerender(<Select label="Library" data={['React']} loading dropdownOpened />);
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+    rerender(<Select label="Library" data={['React']} dropdownOpened />);
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).not.toHaveAttribute('aria-busy');
+  });
+
+  it('does not announce an expanded popup for an empty data set', async () => {
+    render(<Select data={[]} />);
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
   });
 
   it('does not render group labels whose items were filtered out by search', async () => {
@@ -327,6 +557,27 @@ describe('@mantine/core/Select', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Second' }));
     expect(screen.queryByRole('listbox', { name: 'Second' })).toBeVisible();
   });
+
+  it.each([
+    { keys: '{Enter}', expected: 'Angular' },
+    { keys: '{ArrowDown}{Enter}', expected: 'Vue' },
+  ])(
+    'follows the highlighted option across a data refresh with $keys',
+    async ({ keys, expected }) => {
+      const { rerender } = render(<Select data={['React', 'Angular', 'Vue']} name="library" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      rerender(<Select data={['Angular', 'Vue']} name="library" />);
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Angular' }).id
+      );
+      await userEvent.keyboard(keys);
+      expect(input).toHaveValue(expected);
+      expect(document.querySelector('input[name="library"]')).toHaveValue(expected);
+    }
+  );
 
   it('supports dynamically changing data', async () => {
     const Wrapper: React.FunctionComponent = () => {
@@ -800,6 +1051,17 @@ describe('@mantine/core/Select', () => {
 
     await userEvent.keyboard('{Enter}{Home}{Enter}');
     expect(spy).toHaveBeenLastCalledWith('Apple', expect.objectContaining({ value: 'Apple' }));
+  });
+
+  it('uses the same external label for the input and the listbox', () => {
+    render(
+      <>
+        <span id="framework">Framework</span>
+        <Select aria-labelledby="framework" data={['React']} dropdownOpened />
+      </>
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Framework');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Framework');
   });
 
   it('links listbox to the rendered label with aria-labelledby', () => {
