@@ -151,4 +151,37 @@ describe('@mantine/form/use-field/validate', () => {
     await act(() => hook.result.current.getInputProps().onBlur());
     expect(hook.result.current.error).toBe(null);
   });
+
+  it('ignores the result of an async validation superseded by a newer one', async () => {
+    const validate = (value: string) =>
+      new Promise<string | null>((resolve) => {
+        setTimeout(
+          () => resolve(value === 'taken' ? 'error' : null),
+          value === 'taken' ? 1000 : 100
+        );
+      });
+    const hook = renderHook(() => useField({ initialValue: '', validate, validateOnChange: true }));
+
+    act(() => hook.result.current.getInputProps().onChange('taken'));
+    act(() => hook.result.current.getInputProps().onChange('free'));
+
+    await act(() => jest.advanceTimersByTimeAsync(100));
+    expect(hook.result.current.isValidating).toBe(false);
+
+    await act(() => jest.advanceTimersByTimeAsync(900));
+    expect(hook.result.current.error).toBe(null);
+  });
+
+  it('ignores the result of an async validation started before reset', async () => {
+    const hook = renderHook(() => useField({ initialValue: 'test', validate: validateAsync }));
+
+    act(() => {
+      hook.result.current.validate();
+    });
+    act(() => hook.result.current.reset());
+    expect(hook.result.current.isValidating).toBe(false);
+
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(hook.result.current.error).toBe(null);
+  });
 });
