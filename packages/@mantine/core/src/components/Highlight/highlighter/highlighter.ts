@@ -2,8 +2,10 @@ function escapeRegex(value: string) {
   return value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 }
 
+const ACCENTS_REGEX = /(?=\p{M})[\p{Diacritic}\p{Script=Inherited}\p{Script=Arabic}]/gu;
+
 export function foldAccents(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '');
+  return text.normalize('NFD').replace(ACCENTS_REGEX, '');
 }
 
 function foldAccentsWithMap(text: string): { folded: string; map: number[] } {
@@ -37,6 +39,14 @@ function getAccentInsensitiveChunks(value: string, re: RegExp): HighlightChunk[]
     const foldedEnd = foldedStart + match[0].length;
     const origStart = map[foldedStart];
     const origEnd = map[foldedEnd];
+
+    if (
+      match[0].length > 0 &&
+      (origStart === map[foldedStart - 1] || origEnd === map[foldedEnd - 1])
+    ) {
+      re.lastIndex = foldedStart + 1;
+      continue;
+    }
 
     if (origStart > lastOrigEnd) {
       chunks.push({ chunk: value.slice(lastOrigEnd, origStart), highlighted: false });
@@ -104,7 +114,7 @@ export function highlighter(
           .join('|');
 
   const pattern = wholeWord
-    ? `(?<![\\p{L}\\p{N}_])(${matcher})(?![\\p{L}\\p{N}_])`
+    ? `(?<![\\p{L}\\p{N}_]\\p{M}*)(${matcher})(?![\\p{L}\\p{M}\\p{N}_])`
     : `(${matcher})`;
   const flags = ['g', caseInsensitive ? 'i' : '', wholeWord ? 'u' : ''].join('');
   const re = new RegExp(pattern, flags);

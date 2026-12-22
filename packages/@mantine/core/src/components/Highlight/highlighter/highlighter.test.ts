@@ -157,6 +157,38 @@ describe('@mantine/core/Highlight/highlighter', () => {
       ]);
     });
 
+    it('does not ignore vowel signs that are not accents', () => {
+      expect(highlighter('कमल की किताब', 'की')).toStrictEqual([
+        { chunk: 'कमल ', highlighted: false },
+        { chunk: 'की', highlighted: true },
+        { chunk: ' किताब', highlighted: false },
+      ]);
+      expect(highlighter('เด็กดี', 'ดี')).toStrictEqual([
+        { chunk: 'เด็ก', highlighted: false },
+        { chunk: 'ดี', highlighted: true },
+      ]);
+    });
+
+    it('does not match a part of a character', () => {
+      expect(highlighter('கொடு கெடு', 'கெ')).toStrictEqual([
+        { chunk: 'கொடு ', highlighted: false },
+        { chunk: 'கெ', highlighted: true },
+        { chunk: 'டு', highlighted: false },
+      ]);
+      expect(highlighter('바난 바나', '바나')).toStrictEqual([
+        { chunk: '바난 ', highlighted: false },
+        { chunk: '바나', highlighted: true },
+      ]);
+    });
+
+    it('ignores Arabic vowel marks and hamza', () => {
+      expect(highlighter('دَرَسَ أحمد', ['درس', 'احمد'])).toStrictEqual([
+        { chunk: 'دَرَسَ', highlighted: true },
+        { chunk: ' ', highlighted: false },
+        { chunk: 'أحمد', highlighted: true },
+      ]);
+    });
+
     it('uses true as the default for accentInsensitive when options is omitted', () => {
       expect(highlighter('café', 'cafe')).toStrictEqual([{ chunk: 'café', highlighted: true }]);
     });
@@ -262,6 +294,24 @@ describe('@mantine/core/Highlight/highlighter', () => {
       const text = 'cafés are nice';
       expect(highlighter(text, 'café', { wholeWord: true })).toStrictEqual([
         { chunk: 'cafés are nice', highlighted: false },
+      ]);
+    });
+
+    it('does not match partial word after a vowel sign', () => {
+      expect(highlighter('किताब', 'ताब', { wholeWord: true })).toStrictEqual([
+        { chunk: 'किताब', highlighted: false },
+      ]);
+      expect(
+        highlighter('किताब', 'ताब', { wholeWord: true, accentInsensitive: false })
+      ).toStrictEqual([{ chunk: 'किताब', highlighted: false }]);
+    });
+
+    it('matches word after an emoji', () => {
+      expect(
+        highlighter('✔️done', 'done', { wholeWord: true, accentInsensitive: false })
+      ).toStrictEqual([
+        { chunk: '✔️', highlighted: false },
+        { chunk: 'done', highlighted: true },
       ]);
     });
 
