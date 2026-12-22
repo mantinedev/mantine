@@ -248,6 +248,25 @@ describe('@mantine/charts/ChartLegend', () => {
     expect(names[0]).toHaveTextContent('Apple Label');
   });
 
+  it('displays separate labels for nested dataKeys that share the last segment', () => {
+    const { container } = render(
+      <ChartLegend
+        {...defaultProps}
+        payload={[
+          { dataKey: 'north.sales', color: 'red' },
+          { dataKey: 'south.sales', color: 'blue' },
+        ]}
+        series={[
+          { name: 'north.sales', label: 'North' },
+          { name: 'south.sales', label: 'South' },
+        ]}
+      />
+    );
+    const names = container.querySelectorAll('.mantine-ChartLegend-legendItemName');
+    expect(names[0]).toHaveTextContent('North');
+    expect(names[1]).toHaveTextContent('South');
+  });
+
   it('uses last segment of nested dataKey as fallback when no series label matches', () => {
     const nestedPayload = [
       {

@@ -22,6 +22,7 @@ function updateChartLegendPayload(
     return {
       ...item,
       dataKey: newDataKey,
+      seriesName: item.dataKey,
       payload: {
         ...item.payload,
         name: newDataKey,
@@ -114,7 +115,7 @@ export const ChartLegend = factory<ChartLegendFactory>((_props) => {
     <div
       key={index}
       {...getStyles('legendItem')}
-      onMouseEnter={() => onHighlight(item.highlightKey ?? item.dataKey)}
+      onMouseEnter={() => onHighlight(item.highlightKey ?? item.seriesName)}
       data-without-color={showColor === false || undefined}
     >
       <ColorSwatch
@@ -123,7 +124,7 @@ export const ChartLegend = factory<ChartLegendFactory>((_props) => {
         {...getStyles('legendItemColor')}
         withShadow={false}
       />
-      <p {...getStyles('legendItemName')}>{labels[item.dataKey] || item.dataKey}</p>
+      <p {...getStyles('legendItemName')}>{labels[item.seriesName] || item.dataKey}</p>
     </div>
   ));
 
