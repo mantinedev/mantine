@@ -216,6 +216,12 @@ const theme = createTheme({
 });
 ```
 
+### PhoneInput country picker on mobile
+
+Set `dropdownType="popover"` on [PhoneInput](/core/phone-input#dropdown-type) to keep the 9.x popover on all screens.
+The country picker now defaults to a full-screen drawer below `sm` and a popover from `sm` up.
+`maxDropdownHeight` applies only to the popover. Use `drawerProps` to customize the drawer.
+
 ### Drawer swipe to dismiss
 
 [Drawer](/core/drawer#swipe-to-dismiss) is closed with a swipe gesture by default. Set the
@@ -237,6 +243,11 @@ const theme = createTheme({
   },
 });
 ```
+
+### Escape in nested modals and drawers
+
+If one press of `Escape` should close both dialogs, close the parent explicitly.
+When focus is inside a nested `Modal` or `Drawer`, `Escape` now dismisses only the inner dialog.
 
 ### Nested popover dismissal
 
