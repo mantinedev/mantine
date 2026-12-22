@@ -7,6 +7,8 @@ description: Use when asked to test Mantine components with screen readers, incl
 
 Test only what screen reader users can perceive and operate. Skip contrast, layout and other visual checks. Reserve the desktop for the VoiceOver baseline and final confirmation.
 
+For multiple components or an unattended run, use the [audit queue and batch workflow](references/batches.md). Follow the same checks for each component.
+
 ## 1. Research and build stories
 
 - Cite [WAI-ARIA](https://www.w3.org/TR/wai-aria/), the [APG pattern](https://www.w3.org/WAI/ARIA/apg/patterns/) and relevant native HTML semantics. Distinguish requirements from recommended and optional interactions.
@@ -29,7 +31,9 @@ Report environment, coverage, gaps and each issue's story, exact command, source
 
 ## 4. Implement fixes
 
-Agree on fixes with the user. Implement them, add regression tests and run the [edit-cycle checks](../verify/SKILL.md#after-each-edit-cycle). Keep steps 4–6 headless. Do not run VoiceOver or its doctor.
+Preserve the rendered appearance and public API. Defer fixes requiring visual changes, new required props, changed defaults or other significant API changes. Report the tradeoff and continue with independent issues.
+
+Agree on fixes with the user unless they requested autonomous fixes. In that case, fix confirmed in-scope defects independently. Reproduce each defect, add regression tests and run the [edit-cycle checks](../verify/SKILL.md#after-each-edit-cycle). Keep steps 4–6 headless. Do not run VoiceOver or its doctor.
 
 ## 5. Run parallel review
 
@@ -49,7 +53,7 @@ Close your browsers and servers when done or blocked. Keep stories and scripts f
 
 ## VoiceOver session
 
-Confirm desktop availability with the user before each session, including the doctor. If unavailable, report headless results and defer VoiceOver. Ask the user to leave Safari in front, avoid typing and silence notifications. Omit unrelated alerts. Tell the user when the desktop is free.
+Confirm desktop availability before each session, including the doctor. For a [preapproved window](references/batches.md#coordinate-one-batch), enforce its cutoff on every command. Otherwise ask first. If unavailable, report headless results and defer VoiceOver. Ask the user to leave Safari in front, avoid typing and silence notifications. Omit unrelated alerts. Tell the user when the desktop is free.
 
 On an interactive Mac, run `npm run vo -- doctor`. First use: enable AppleScript control in VoiceOver Utility → General, grant the terminal or IDE Accessibility in System Settings → Privacy & Security, and accept Automation prompts. Share failures, help with setup and retry. If blocked, stop.
 
