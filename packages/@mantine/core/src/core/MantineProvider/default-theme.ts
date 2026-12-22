@@ -22,7 +22,7 @@ export const DEFAULT_THEME: MantineTheme = {
   fontFamilyMonospace:
     'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace',
   respectReducedMotion: false,
-  cursorType: 'default',
+  cursorType: 'pointer',
   defaultGradient: { from: 'blue', to: 'cyan', deg: 45 },
   defaultRadius: 'md',
   activeClassName: 'mantine-active',

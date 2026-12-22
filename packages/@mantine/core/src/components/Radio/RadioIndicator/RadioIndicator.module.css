@@ -11,6 +11,13 @@
   --radio-icon-size-lg: 14px;
   --radio-icon-size-xl: 16px;
 
+  --radio-icon-padding-xs: 5px;
+  --radio-icon-padding-sm: 6px;
+  --radio-icon-padding-md: 7px;
+  --radio-icon-padding-lg: 8px;
+  --radio-icon-padding-xl: 10px;
+  --radio-icon-padding: var(--radio-icon-padding-sm);
+
   --radio-icon-size: var(--radio-icon-size-sm);
   --radio-size: var(--radio-size-sm);
   --radio-color: var(--mantine-primary-color-filled);
@@ -31,6 +38,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+
+  &:where([data-radio-dot]) {
+    overflow: clip;
+  }
 
   @mixin where-light {
     background-color: var(--mantine-color-white);
@@ -101,4 +112,29 @@
   transition:
     transform 100ms ease,
     opacity 100ms ease;
+
+  :where([data-radio-dot]) > & {
+    @media screen and (forced-colors: none) {
+      --padding: var(--radio-icon-padding, 0px);
+
+      flex: none;
+      box-sizing: content-box;
+      padding: var(--padding);
+      background-image: radial-gradient(
+        circle closest-side,
+        currentColor calc(100% - var(--padding) - 0.5px),
+        transparent calc(100% - var(--padding) + 0.5px)
+      );
+
+      & > :where(circle) {
+        display: none;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    [data-checked]:where([data-radio-dot]) > & > :where(circle) {
+      fill: CanvasText;
+    }
+  }
 }

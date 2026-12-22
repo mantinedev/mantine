@@ -1,5 +1,6 @@
-import { act, fireEvent } from '@testing-library/react';
-import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { act, fireEvent, waitFor } from '@testing-library/react';
+import { render, renderWithAct, screen, tests, userEvent } from '@mantine-tests/core';
+import { Modal } from '../Modal';
 import { Popover, PopoverProps, PopoverStylesNames } from './Popover';
 import { PopoverContextMenu } from './PopoverContextMenu/PopoverContextMenu';
 import { PopoverDropdown } from './PopoverDropdown/PopoverDropdown';
@@ -54,6 +55,32 @@ describe('@mantine/core/Popover', () => {
   it('correctly handles defaultOpened prop', () => {
     render(<TestContainer defaultOpened />);
     expect(screen.getByText('test-dropdown')).toBeInTheDocument();
+  });
+
+  it('keeps the mounted dropdown hidden at its initial position until it is positioned', async () => {
+    render(<TestContainer keepMounted keepMountedMode="display-none" width="target" />);
+    const target = screen.getByRole('button', { name: 'test-target' });
+    const dropdown = screen.getByRole('dialog', { hidden: true });
+    const targetRect = jest
+      .spyOn(target, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(80, 300, 160, 30));
+
+    await act(() => Promise.resolve());
+    expect(dropdown).toHaveStyle({ display: 'none' });
+
+    fireEvent.click(target);
+    const initialStyles = {
+      left: dropdown.style.left,
+      top: dropdown.style.top,
+      visibility: dropdown.style.visibility,
+    };
+
+    await waitFor(() => {
+      expect(dropdown).toBeVisible();
+      expect(dropdown.style.left).not.toBe('0px');
+    });
+    expect(initialStyles).toEqual({ left: '0px', top: '0px', visibility: 'hidden' });
+    targetRect.mockRestore();
   });
 
   it('calls onOpen and onClose functions when dropdown state changes', async () => {
@@ -113,6 +140,50 @@ describe('@mantine/core/Popover', () => {
     await userEvent.type(screen.getByRole('dialog'), '{Escape}');
     expect(spy).toHaveBeenCalled();
   });
+
+  it.each([true, false])(
+    'dismisses only the focused dropdown inside a modal (withinPortal=%s)',
+    async (withinPortal) => {
+      const onClose = jest.fn();
+      await renderWithAct(
+        <Modal opened onClose={onClose} title="Editor">
+          <TestContainer defaultOpened withinPortal={withinPortal} />
+        </Modal>
+      );
+      await userEvent.click(screen.getByRole('textbox', { name: '1' }));
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByText('test-dropdown')).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('heading', { name: 'Editor' }));
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each([true, false])(
+    'does not dismiss a dropdown when Escape is pressed in its nested modal (withinPortal=%s)',
+    async (withinPortal) => {
+      const modalClose = jest.fn();
+      const popoverClose = jest.fn();
+      await renderWithAct(
+        <Popover defaultOpened onClose={popoverClose} closeOnClickOutside={false}>
+          <Popover.Target>
+            <button type="button">Actions</button>
+          </Popover.Target>
+          <Popover.Dropdown>
+            <Modal opened onClose={modalClose} title="Confirmation" withinPortal={withinPortal}>
+              <input aria-label="Confirm name" />
+            </Modal>
+          </Popover.Dropdown>
+        </Popover>
+      );
+      await userEvent.click(screen.getByRole('textbox', { name: 'Confirm name' }));
+      await userEvent.keyboard('{Escape}');
+      expect(modalClose).toHaveBeenCalledTimes(1);
+      expect(popoverClose).not.toHaveBeenCalled();
+    }
+  );
 
   it('does not close when outside element stops propagation', async () => {
     const spy = jest.fn();

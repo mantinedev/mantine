@@ -41,9 +41,11 @@ function Demo() {
 
 ## Trend indicator
 
-Set `diff` prop to display a trend delta below the value. Positive values are green with
-an up arrow, negative values are red with a down arrow, zero is dimmed. By default,
-the delta is rounded to at most one decimal and formatted as a signed percentage (`+0.3%`, `-12%`):
+Set `diff` to display a signed percentage below the value, rounded to at most one decimal place.
+By default, increases are green, decreases are red, and zero is dimmed.
+
+Set `positiveDirection="down"` when lower is better, or `"none"` to keep all changes dimmed.
+This only changes the color. The arrow and screen-reader label still indicate whether the value increased or decreased:
 
 <Demo data={StatDemos.diff} />
 
@@ -150,12 +152,12 @@ function Demo() {
 
 For full control over the layout, use compound components instead of the shorthand props:
 
-<Demo data={StatDemos.compound} />
-
 - `Stat.Icon` – icon wrapper, always placed next to the value. Other components are rendered in the order they are declared.
 - `Stat.Label` – caption displayed above the value
 - `Stat.Value` – value wrapper, accepts `prefix` and `suffix` props
-- `Stat.Diff` – trend delta, accepts `value`, `formatter`, `withIcon` and `labels` props (or custom children)
+- `Stat.Diff` – trend delta. It inherits `positiveDirection` from `Stat` unless you override it on the diff.
+
+<Demo data={StatDemos.compound} />
 
 ## Example: dashboard stat row
 

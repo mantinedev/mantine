@@ -1579,6 +1579,133 @@ describe('@mantine/core/PhoneInput', () => {
     );
   });
 
+  it('reads and emits national digits in controlled mode independently of display format', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const props = { ...testProps, valueFormat: 'national', withExtension: true, onChange } as const;
+    const { rerender } = render(<PhoneInput {...props} value="4435551212x12" />);
+    expect(screen.getByRole('textbox')).toHaveValue('+1 (443) 555-1212 x12');
+    rerender(<PhoneInput {...props} international={false} value="303555121" />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveValue('(303) 555-121');
+    await user.type(input, '2');
+    expect(onChange).toHaveBeenLastCalledWith(
+      '3035551212',
+      expect.objectContaining({ country: expect.objectContaining({ iso2: 'us' }) })
+    );
+    expect(input).toHaveValue('(303) 555-121');
+    await user.clear(input);
+    expect(onChange).toHaveBeenLastCalledWith('', expect.anything());
+  });
+
+  it('keeps national digits and extensions when changing country', async () => {
+    const onChange = jest.fn();
+    render(
+      <PhoneInput
+        {...testProps}
+        international={false}
+        valueFormat="national"
+        defaultValue="3035551212x4"
+        withExtension
+        onlyCountries={['us', 'gb']}
+        onChange={onChange}
+      />
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('(303) 555-1212 x4');
+    await userEvent.click(screen.getByRole('button', { name: /United States/ }));
+    await userEvent.click(screen.getByRole('option', { name: /United Kingdom/ }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      '3035551212x4',
+      expect.objectContaining({ country: expect.objectContaining({ iso2: 'gb' }), extension: '4' })
+    );
+  });
+
+  it('accepts national digits before a country is selected', async () => {
+    const onChange = jest.fn();
+    render(<PhoneInput valueFormat="national" onlyCountries={['us', 'gb']} onChange={onChange} />);
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, '443');
+    expect(input).toHaveValue('443');
+    expect(onChange).toHaveBeenLastCalledWith('443', expect.objectContaining({ country: null }));
+    await userEvent.click(screen.getByRole('button', { name: 'Select country' }));
+    await userEvent.click(screen.getByRole('option', { name: /United States/ }));
+    expect(input).toHaveValue('+1 (443');
+  });
+
+  it('displays the dial code while the national value is empty', async () => {
+    const onChange = jest.fn();
+    render(<PhoneInput {...testProps} valueFormat="national" onChange={onChange} />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveValue('+1 ');
+    await userEvent.clear(input);
+    await userEvent.type(input, '+44');
+    expect(input).toHaveValue('+44 ');
+    expect(onChange).toHaveBeenLastCalledWith(
+      '',
+      expect.objectContaining({ country: expect.objectContaining({ iso2: 'gb' }) })
+    );
+  });
+
+  it.each(['+1 (303) 555-1212', '1 (303) 555-1212'])(
+    'accepts a pasted number with its dial code in national display mode: %s',
+    async (number) => {
+      const user = userEvent.setup();
+      const onChange = jest.fn();
+      render(<PhoneInput defaultCountry="us" international={false} onChange={onChange} />);
+      const input = screen.getByRole('textbox');
+      await user.click(input);
+      await user.paste(number);
+      expect(input).toHaveValue('(303) 555-1212');
+      expect(onChange).toHaveBeenLastCalledWith('+13035551212', expect.anything());
+    }
+  );
+
+  it('keeps the first national digit when editing a complete number', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<PhoneInput defaultCountry="kz" international={false} onChange={onChange} />);
+    const input = screen.getByRole('textbox');
+    await user.click(input);
+    await user.paste('7012345678');
+    await user.keyboard('{End}9');
+    expect(input).toHaveValue('701 234-56-78');
+    expect(onChange).toHaveBeenLastCalledWith('+77012345678', expect.anything());
+    await user.paste('9');
+    expect(input).toHaveValue('701 234-56-78');
+    expect(onChange).toHaveBeenLastCalledWith('+77012345678', expect.anything());
+  });
+
+  it('distinguishes partial and whole-number pastes when the input event omits clipboard text', () => {
+    const onChange = jest.fn();
+    render(
+      <PhoneInput
+        defaultCountry="kz"
+        defaultValue="+77019945678"
+        international={false}
+        onChange={onChange}
+      />
+    );
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    expect(input).toHaveValue('701 994-56-78');
+    input.setSelectionRange(4, 6);
+    fireEvent.paste(input);
+    fireEvent.input(input, {
+      inputType: 'insertFromPaste',
+      data: null,
+      target: { value: '701 2294-56-78' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith('+77012294567', expect.anything());
+
+    input.select();
+    fireEvent.paste(input);
+    fireEvent.input(input, {
+      inputType: 'insertFromPaste',
+      data: null,
+      target: { value: '77019945678' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith('+77019945678', expect.anything());
+  });
+
   it('keeps cursor after inserted digit when international is false', async () => {
     render(<PhoneInput {...testProps} international={false} defaultValue="+12025551234" />);
     const input = screen.getByRole('textbox') as HTMLInputElement;

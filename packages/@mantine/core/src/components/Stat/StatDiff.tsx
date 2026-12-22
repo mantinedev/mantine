@@ -30,6 +30,9 @@ export interface StatDiffProps
   /** Trend delta value. Its sign selects the direction: positive → up, negative → down, zero → neutral. With the default formatter the sign of the rounded delta is used, so a delta that rounds to `0%` is neutral */
   value?: number;
 
+  /** Direction colored as an improvement. Inherits from `Stat`. Set to `'none'` to keep all changes dimmed. @default 'up' */
+  positiveDirection?: StatDiffDirection;
+
   /** A function to format the delta text. By default the delta is rounded to at most 1 decimal and rendered as a signed percentage, for example `+12.4%` */
   formatter?: (value: number) => React.ReactNode;
 
@@ -52,6 +55,7 @@ export type StatDiffFactory = Factory<{
 
 const defaultProps = {
   withIcon: true,
+  positiveDirection: 'up',
 } satisfies Partial<StatDiffProps>;
 
 const defaultLabels: Required<StatDiffLabels> = {
@@ -79,7 +83,11 @@ function defaultDiffFormatter(value: number): string {
 }
 
 export const StatDiff = factory<StatDiffFactory>((_props) => {
-  const props = useProps('StatDiff', defaultProps, _props);
+  const ctx = useStatContext();
+  const props = useProps('StatDiff', defaultProps, {
+    ..._props,
+    positiveDirection: _props.positiveDirection ?? ctx.positiveDirection,
+  });
   const {
     className,
     style,
@@ -87,6 +95,7 @@ export const StatDiff = factory<StatDiffFactory>((_props) => {
     styles,
     vars,
     value,
+    positiveDirection,
     formatter,
     withIcon,
     labels,
@@ -95,10 +104,15 @@ export const StatDiff = factory<StatDiffFactory>((_props) => {
     ...others
   } = props;
 
-  const ctx = useStatContext();
   const hasValue = value != null && Number.isFinite(value);
   const usesDefaultFormatter = children == null && !formatter;
   const direction = getDiffDirection(usesDefaultFormatter && hasValue ? roundDiff(value) : value);
+  const sentiment =
+    direction === 'none' || positiveDirection === 'none'
+      ? 'neutral'
+      : direction === positiveDirection
+        ? 'positive'
+        : 'negative';
   const directionLabels = { ...defaultLabels, ...labels };
   const directionLabel =
     direction === 'up'
@@ -113,7 +127,7 @@ export const StatDiff = factory<StatDiffFactory>((_props) => {
 
   return (
     <Box
-      mod={[{ direction }, mod]}
+      mod={[{ direction, sentiment }, mod]}
       {...ctx.getStyles('diff', { className, style, classNames, styles })}
       {...others}
     >

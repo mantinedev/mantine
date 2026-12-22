@@ -30,6 +30,14 @@ receives the raw value and a details object containing the formatted value and c
 
 <Demo data={PhoneInputDemos.controlled} />
 
+## National values
+
+Set `valueFormat="national"` to store digits without the country dial code. Set `international={false}` to hide the dial code in the input as well:
+
+```tsx
+<PhoneInput defaultCountry="us" defaultValue="3035551212" valueFormat="national" international={false} />
+```
+
 ## Phone extensions
 
 Set `withExtension` to allow extensions separated by `x`, for example `+12025551234x1234`.

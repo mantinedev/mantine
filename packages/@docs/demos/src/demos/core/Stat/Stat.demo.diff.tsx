@@ -8,7 +8,7 @@ function Demo() {
   return (
     <Group gap={50}>
       <Stat label="Revenue" value={92410} thousandSeparator diff={12.4} />
-      <Stat label="Churn" value={1240} thousandSeparator diff={-8.2} />
+      <Stat label="Churn rate" value={2.1} suffix="%" diff={-8.2} positiveDirection="down" />
       <Stat label="Stable" value={512} diff={0} withDiffIcon={false} />
     </Group>
   );
@@ -19,7 +19,7 @@ function Demo() {
   return (
     <Group gap={50}>
       <Stat label="Revenue" value={92410} thousandSeparator diff={12.4} />
-      <Stat label="Churn" value={1240} thousandSeparator diff={-8.2} />
+      <Stat label="Churn rate" value={2.1} suffix="%" diff={-8.2} positiveDirection="down" />
       <Stat label="Stable" value={512} diff={0} withDiffIcon={false} />
     </Group>
   );
