@@ -24,4 +24,13 @@ describe('@mantine/charts/utils/get-series-labels', () => {
       'test-2': 'Test 2',
     });
   });
+
+  it('keeps labels of nested series that share the last segment', () => {
+    expect(
+      getSeriesLabels([
+        { name: 'north.sales', label: 'North' },
+        { name: 'south.sales', label: 'South' },
+      ])
+    ).toEqual({ 'north.sales': 'North', 'south.sales': 'South' });
+  });
 });

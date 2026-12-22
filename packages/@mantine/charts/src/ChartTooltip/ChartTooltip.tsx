@@ -31,6 +31,7 @@ function updateChartTooltipPayload(payload: Record<string, any>[]): Record<strin
       return {
         ...item,
         name: item.name.substring(matchFound + 1),
+        seriesName: item.name,
         payload: {
           ...shallowPayload,
           ...nestedPayload,
@@ -183,7 +184,9 @@ export const ChartTooltip = factory<ChartTooltipFactory>((_props) => {
             />
           </svg>
         )}
-        <div {...getStyles('tooltipItemName')}>{labels[item.name] || item.name}</div>
+        <div {...getStyles('tooltipItemName')}>
+          {labels[item.seriesName ?? item.name] || item.name}
+        </div>
       </div>
       <div {...getStyles('tooltipItemData')}>
         {typeof valueFormatter === 'function'

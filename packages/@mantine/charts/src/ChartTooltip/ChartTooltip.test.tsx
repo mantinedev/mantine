@@ -200,6 +200,29 @@ describe('@mantine/charts/ChartToolTip', () => {
     expect(tooltipDataList[2].textContent).toBe('2290');
   });
 
+  it('renders separate labels for nested names that share the last segment', () => {
+    const data = { date: 'Mar 26', north: { sales: 10 }, south: { sales: 20 } };
+    const { container } = render(
+      <ChartTooltip
+        payload={[
+          { name: 'north.sales', dataKey: 'north.sales', color: 'red', payload: data },
+          { name: 'south.sales', dataKey: 'south.sales', color: 'blue', payload: data },
+        ]}
+        series={[
+          { name: 'north.sales', label: 'North' },
+          { name: 'south.sales', label: 'South' },
+        ]}
+      />
+    );
+    const names = container.querySelectorAll('.mantine-ChartTooltip-tooltipItemName');
+    const values = container.querySelectorAll('.mantine-ChartTooltip-tooltipItemData');
+
+    expect(names[0]).toHaveTextContent('North');
+    expect(values[0]).toHaveTextContent('10');
+    expect(names[1]).toHaveTextContent('South');
+    expect(values[1]).toHaveTextContent('20');
+  });
+
   describe('radial segment selection by index', () => {
     const radialPayload = [
       { name: 'Other', value: 10, color: 'var(--mantine-color-blue-6)' },
