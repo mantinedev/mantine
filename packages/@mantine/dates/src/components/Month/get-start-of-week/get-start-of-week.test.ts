@@ -22,4 +22,8 @@ describe('@mantine/dates/get-start-of-week', () => {
     expect(getStartOfWeek('2022-02-15', 1)).toStrictEqual('2022-02-14');
     expect(getStartOfWeek('2022-02-15', 0)).toStrictEqual('2022-02-13');
   });
+
+  it('does not hang on invalid dates', () => {
+    expect(getStartOfWeek('invalid')).toStrictEqual('Invalid Date');
+  });
 });
