@@ -204,4 +204,26 @@ describe('@mantine/core/Radio', () => {
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByLabelText('readonly')).not.toBeChecked();
   });
+
+  it('renders data-radio-dot wrapper for default RadioIcon only when styled', () => {
+    const CustomIcon = () => <svg data-testid="custom-icon" />;
+
+    const { container, rerender } = render(<Radio defaultChecked aria-label="default" />);
+    expect(container.querySelector('[data-radio-dot] > .mantine-Radio-icon')).toBeInTheDocument();
+
+    rerender(<Radio defaultChecked aria-label="custom" icon={CustomIcon} />);
+    expect(container.querySelector('[data-radio-dot]')).not.toBeInTheDocument();
+    expect(screen.getByTestId('custom-icon')).toBeInTheDocument();
+
+    rerender(<Radio defaultChecked aria-label="unstyled" unstyled />);
+    expect(container.querySelector('[data-radio-dot]')).not.toBeInTheDocument();
+    expect(container.querySelector('.mantine-Radio-icon')).toBeInTheDocument();
+  });
+
+  it('sets --radio-icon-size without --radio-icon-padding', () => {
+    const { container } = render(<Radio size="md" aria-label="sized" />);
+    const root = container.querySelector('.mantine-Radio-root') as HTMLElement;
+    expect(root.style.getPropertyValue('--radio-icon-size')).toBe('var(--radio-icon-size-md)');
+    expect(root.style.getPropertyValue('--radio-icon-padding')).toBe('');
+  });
 });

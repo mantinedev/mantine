@@ -14,7 +14,6 @@ import {
   getRadius,
   getSize,
   getThemeColor,
-  isNumberLike,
   MantineColor,
   MantineRadius,
   MantineSize,
@@ -163,7 +162,6 @@ const varsResolver = createVarsResolver<RadioFactory>(
               ? getContrastColor({ color, theme, autoContrast })
               : undefined,
         '--radio-icon-size': getSize(size, 'radio-icon-size'),
-        '--radio-icon-padding': isNumberLike(size) ? '0px' : getSize(size, 'radio-icon-padding'),
       },
     };
   }

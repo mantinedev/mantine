@@ -13,13 +13,6 @@
   --radio-icon-size-xl: 16px;
   --radio-icon-size: var(--radio-icon-size-sm);
   --radio-icon-color: var(--mantine-color-white);
-
-  --radio-icon-padding-xs: 5px;
-  --radio-icon-padding-sm: 6px;
-  --radio-icon-padding-md: 7px;
-  --radio-icon-padding-lg: 8px;
-  --radio-icon-padding-xl: 10px;
-  --radio-icon-padding: var(--radio-icon-padding-sm);
 }
 
 .inner {
@@ -49,22 +42,15 @@
   left: 50%;
 
   :where([data-radio-dot]) > & {
-    position: static;
-    flex: none;
-    translate: none;
-
     @media screen and (forced-colors: none) {
-      --padding: var(--radio-icon-padding, 0px);
-
-      box-sizing: content-box;
-      padding: var(--padding);
-      margin: calc((var(--radio-size) - var(--radio-icon-size)) / 2 - var(--padding));
-      width: stretch;
-      height: stretch;
+      inset: 0;
+      translate: none;
+      width: 100%;
+      height: 100%;
       background-image: radial-gradient(
         circle closest-side,
-        currentColor calc(100% - var(--padding) - 0.5px),
-        transparent calc(100% - var(--padding) + 0.5px)
+        currentColor calc(var(--radio-icon-size) / 2 - 0.5px),
+        transparent calc(var(--radio-icon-size) / 2 + 0.5px)
       );
 
       & > :where(circle) {
@@ -100,9 +86,6 @@
     inset: 0;
     pointer-events: none;
     overflow: clip;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   @mixin where-light {
