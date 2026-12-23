@@ -10,6 +10,11 @@ interface IsEventInTimeRangeInput {
   endTime?: string;
 }
 
+function toSeconds(time: string) {
+  const [hours, minutes, seconds = 0] = time.split(':').map(Number);
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
 export function isEventInTimeRange({ event, startTime, endTime }: IsEventInTimeRangeInput) {
   if (isMultidayEvent(event) || isAllDayEvent({ event, date: event.start })) {
     return true;
@@ -19,16 +24,14 @@ export function isEventInTimeRange({ event, startTime, endTime }: IsEventInTimeR
     return true;
   }
 
-  const [startHour, startMinute] = startTime.split(':').map(Number);
-  const [endHour, endMinute] = endTime.split(':').map(Number);
-  const timeWindowStartMinutes = startHour * 60 + startMinute;
-  const timeWindowEndMinutes = endHour * 60 + endMinute;
-
   const eventStart = dayjs(event.start);
   const eventEnd = dayjs(event.end);
   const endsAtNextDayStart = eventEnd.isSame(getEventEndDay(event).add(1, 'day'));
-  const eventStartMinutes = eventStart.hour() * 60 + eventStart.minute();
-  const eventEndMinutes = endsAtNextDayStart ? 24 * 60 : eventEnd.hour() * 60 + eventEnd.minute();
+  const eventStartSeconds =
+    eventStart.hour() * 3600 + eventStart.minute() * 60 + eventStart.second();
+  const eventEndSeconds = endsAtNextDayStart
+    ? 24 * 3600
+    : eventEnd.hour() * 3600 + eventEnd.minute() * 60 + eventEnd.second();
 
-  return !(eventEndMinutes <= timeWindowStartMinutes || eventStartMinutes >= timeWindowEndMinutes);
+  return eventEndSeconds > toSeconds(startTime) && eventStartSeconds < toSeconds(endTime);
 }

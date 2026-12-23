@@ -5,6 +5,22 @@ import { getDayViewEvents } from './get-day-view-events';
 const testDate = '2024-01-15';
 
 describe('@mantine/schedule/get-day-view-events', () => {
+  it('keeps an overnight event starting in the last minute of the default time window', () => {
+    const event = testUtils.createEvent({
+      start: `${testDate} 23:59:00`,
+      end: '2024-01-16 08:00:00',
+    });
+    const result = getDayViewEvents({
+      events: [event],
+      date: testDate,
+      startTime: '00:00:00',
+      endTime: '23:59:59',
+    });
+
+    expect(result.regularEvents).toHaveLength(1);
+    expect(result.regularEvents[0].start).toBe(event.start);
+  });
+
   it('returns empty arrays when events is undefined', () => {
     expect(getDayViewEvents({ events: undefined, date: testDate })).toStrictEqual({
       allDayEvents: [],
