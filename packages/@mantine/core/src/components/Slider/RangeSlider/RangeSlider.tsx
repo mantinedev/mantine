@@ -269,7 +269,9 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   ];
 
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision =
+    _precision ??
+    Math.max(getPrecision(step), getPrecision(largeStepValue), getPrecision(minRange));
 
   const _setValue = (val: RangeSliderValue) => {
     setValue(val);
@@ -318,19 +320,18 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       }
     } else {
       const clampedVal = clamp(val, minValue, maxValue);
+      const roundedRange = getFloatingValue(minRange, precision);
+      const pushRange = roundedRange < minRange ? roundedRange + 10 ** -precision : roundedRange;
       clone[index] = clampedVal;
 
       if (index === 0) {
         if (clampedVal > clone[1] - (minRange - 0.000000001)) {
           if (pushOnOverlap) {
-            clone[1] = Math.min(clampedVal + minRange, maxValue);
+            clone[1] = Math.min(clampedVal + pushRange, maxValue);
+            clone[0] = Math.max(minValue, clone[1] - pushRange);
           } else {
             clone[index] = valueRef.current[index];
           }
-        }
-
-        if (clampedVal > (maxValue - (minRange - 0.000000001) || minValue)) {
-          clone[index] = valueRef.current[index];
         }
 
         if (clone[1] - clampedVal > maxRange) {
@@ -345,14 +346,11 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       if (index === 1) {
         if (clampedVal < clone[0] + minRange) {
           if (pushOnOverlap) {
-            clone[0] = Math.max(clampedVal - minRange, minValue);
+            clone[0] = Math.max(clampedVal - pushRange, minValue);
+            clone[1] = Math.min(maxValue, clone[0] + pushRange);
           } else {
             clone[index] = valueRef.current[index];
           }
-        }
-
-        if (clampedVal < clone[0] + minRange) {
-          clone[index] = valueRef.current[index];
         }
 
         if (clampedVal - clone[0] > maxRange) {
