@@ -423,18 +423,10 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
     []
   );
 
-  const updateValue = useCallback(
-    (newMasked: string, cursorPos?: number) => {
+  const commitValue = useCallback(
+    (reprocessed: string, resolved: ReturnType<typeof getResolvedOptions>, cursorPos?: number) => {
       const opts = optionsRef.current;
-      const { slots } = getResolvedOptions(
-        opts,
-        extractRaw(newMasked, getResolvedOptions(opts, '').slots)
-      );
-      const raw = extractRaw(newMasked, slots);
-
-      const { slots: resolvedSlots, slotChar } = getResolvedOptions(opts, raw);
-
-      const reprocessed = processInput(newMasked, resolvedSlots, slotChar);
+      const { slots: resolvedSlots, slotChar } = resolved;
       const newRaw = extractRaw(reprocessed, resolvedSlots);
 
       const showSlots = opts.alwaysShowMask || isFocusedRef.current;
@@ -454,7 +446,21 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
 
       return { displayValue, newRaw, reprocessed, resolvedSlots };
     },
-    [applyValue, getOptions]
+    [applyValue]
+  );
+
+  const updateValue = useCallback(
+    (newMasked: string, cursorPos?: number) => {
+      const opts = optionsRef.current;
+      const { slots } = getResolvedOptions(
+        opts,
+        extractRaw(newMasked, getResolvedOptions(opts, '').slots)
+      );
+      const resolved = getResolvedOptions(opts, extractRaw(newMasked, slots));
+      const reprocessed = processInput(newMasked, resolved.slots, resolved.slotChar);
+      return commitValue(reprocessed, resolved, cursorPos);
+    },
+    [commitValue]
   );
 
   const initializeInputValue = useCallback(
@@ -529,12 +535,34 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
     [updateValue]
   );
 
+  const replaceRange = useCallback(
+    (previous: string, start: number, end: number, text: string) => {
+      const opts = optionsRef.current;
+      const current = getResolvedOptions(opts, rawValueRef.current);
+      const before = extractRaw(previous.slice(0, start), current.slots);
+      const after = extractRaw(previous.slice(end), current.slots.slice(end));
+      const prefix = before + text;
+      const candidate = prefix + after;
+      let resolved = current;
+      let masked = applyMaskToRaw(candidate, current.slots, current.slotChar, current.transform);
+      if (opts.modify) {
+        resolved = getResolvedOptions(opts, extractRaw(masked, current.slots));
+        masked = applyMaskToRaw(candidate, resolved.slots, resolved.slotChar, resolved.transform);
+      }
+      const { slots, slotChar, transform } = resolved;
+      const cursor = applyMaskToRaw(prefix, slots, slotChar, transform).length;
+
+      if (masked !== processedRef.current) {
+        pushUndoState();
+      }
+      commitValue(masked, resolved, cursor);
+    },
+    [pushUndoState, commitValue]
+  );
+
   const handleInput = useCallback(
     (e: Event) => {
       const input = e.target as HTMLInputElement;
-      const opts = optionsRef.current;
-
-      const { slots: resolvedSlots, slotChar, transform } = getResolvedOptions(opts, '');
       const prev = displayValueRef.current;
       const curr = input.value;
 
@@ -554,29 +582,9 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
       }
 
       const insertedText = curr.slice(prefixLen, curr.length - suffixLen);
-      const removedEnd = prev.length - suffixLen;
-
-      const beforeRaw = extractRaw(prev.slice(0, prefixLen), resolvedSlots.slice(0, prefixLen));
-      const afterRaw = extractRaw(prev.slice(removedEnd), resolvedSlots.slice(removedEnd));
-      const reformatted = applyMaskToRaw(
-        beforeRaw + insertedText + afterRaw,
-        resolvedSlots,
-        slotChar,
-        transform
-      );
-      const maskedPrefix = applyMaskToRaw(
-        beforeRaw + insertedText,
-        resolvedSlots,
-        slotChar,
-        transform
-      );
-
-      if (reformatted !== prev) {
-        pushUndoState();
-      }
-      updateValue(reformatted, maskedPrefix.length);
+      replaceRange(prev, prefixLen, prev.length - suffixLen, insertedText);
     },
-    [pushUndoState, updateValue]
+    [replaceRange]
   );
 
   const clampCursorToProcessed = useCallback((input: HTMLInputElement) => {
@@ -912,35 +920,15 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
     (e: ClipboardEvent) => {
       e.preventDefault();
       const input = e.target as HTMLInputElement;
-      const opts = optionsRef.current;
-
       const pastedText = e.clipboardData?.getData('text') ?? '';
-      const start = input.selectionStart ?? 0;
-      const end = input.selectionEnd ?? 0;
-      const processed = processedRef.current;
-
-      const { slots, slotChar, transform } = getResolvedOptions(opts, '');
-      const clampedStart = Math.min(start, processed.length);
-      const clampedEnd = Math.min(end, processed.length);
-      const beforeRaw = extractRaw(processed.slice(0, clampedStart), slots.slice(0, clampedStart));
-      const afterRaw = extractRaw(processed.slice(clampedEnd), slots.slice(clampedEnd));
-      const newValue = applyMaskToRaw(
-        beforeRaw + pastedText + afterRaw,
-        slots,
-        slotChar,
-        transform
+      replaceRange(
+        processedRef.current,
+        input.selectionStart ?? 0,
+        input.selectionEnd ?? 0,
+        pastedText
       );
-
-      pushUndoState();
-      updateValue(newValue);
-
-      const maskedPrefix = applyMaskToRaw(beforeRaw + pastedText, slots, slotChar, transform);
-      const pasteEndPos = Math.min(maskedPrefix.length, slots.length);
-      if (input === document.activeElement) {
-        input.setSelectionRange(pasteEndPos, pasteEndPos);
-      }
     },
-    [pushUndoState, updateValue]
+    [replaceRange]
   );
 
   const setAriaAttributes = useCallback((input: HTMLInputElement) => {
