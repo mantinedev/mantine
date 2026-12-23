@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useCallbackRef, useLatestRef, useUncontrolled } from '@mantine/hooks';
+import { useCallbackRef, useFormField, useLatestRef, useUncontrolled } from '@mantine/hooks';
 import { ComboboxStore } from '../../Combobox';
 import {
   ComboboxDropdownCallbacks,
@@ -168,6 +168,18 @@ export function useTagsInput(options: TagsInputStoreOptions = {}): TagsInputStor
     }
 
     setSearchState(next);
+  });
+
+  useFormField(onChange, {
+    subscribe: false,
+    onExternalWrite: searchControlled
+      ? undefined
+      : () => {
+          combobox.resetSelectedOption();
+          if (latest.current.search !== '') {
+            setSearch('');
+          }
+        },
   });
 
   const addTag = useCallbackRef((tag: string) => {

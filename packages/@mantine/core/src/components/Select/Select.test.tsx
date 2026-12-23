@@ -31,6 +31,21 @@ function InlineDataSearch() {
 }
 
 describe('@mantine/core/Select', () => {
+  it('highlights the first match when a changed search is revealed', () => {
+    const props = {
+      ...defaultProps,
+      searchable: true,
+      selectFirstOptionOnChange: true,
+      autoSelectOnBlur: true,
+    };
+    const { rerender } = render(<Select {...props} searchValue="" dropdownOpened={false} />);
+    rerender(<Select {...props} searchValue="test-2" dropdownOpened={false} />);
+    rerender(<Select {...props} searchValue="test-2" dropdownOpened />);
+    expect(screen.getByRole('option', { name: 'test-2' })).toHaveAttribute(
+      'data-combobox-selected'
+    );
+  });
+
   tests.axe([
     <Select aria-label="test-label" data={['test-1', 'test-2']} key="1" />,
     <Select aria-label="test-label" dropdownOpened data={['test-1', 'test-2']} key="2" />,

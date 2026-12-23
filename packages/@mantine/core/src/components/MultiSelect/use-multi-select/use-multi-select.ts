@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { useCallbackRef, useLatestRef, useUncontrolled } from '@mantine/hooks';
+import { useCallbackRef, useFormField, useLatestRef, useUncontrolled } from '@mantine/hooks';
 import { Primitive } from '../../../core';
 import { ComboboxItem, ComboboxStore } from '../../Combobox';
 import {
@@ -160,6 +160,18 @@ export function useMultiSelect<Value extends Primitive = string>(
     }
 
     setSearchState(next);
+  });
+
+  useFormField(onChange, {
+    subscribe: false,
+    onExternalWrite: searchControlled
+      ? undefined
+      : () => {
+          combobox.resetSelectedOption();
+          if (latest.current.search !== '') {
+            setSearch('');
+          }
+        },
   });
 
   const registerOptions = useCallback((registered: Record<string, ComboboxItem<Value>>) => {

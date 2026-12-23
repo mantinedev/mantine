@@ -325,6 +325,93 @@ describe('@mantine/form with @mantine/core inputs (controlled)', () => {
 });
 
 describe('@mantine/form with @mantine/core inputs (uncontrolled)', () => {
+  it('does not echo unchanged searches when search callbacks write to the form', () => {
+    const onSearchChange = jest.fn();
+    let reset: () => void;
+    function Form() {
+      const form = useForm({ initialValues: { fruit: 'Apple', multi: [], tags: [] } });
+      reset = form.reset;
+      const handleSearch = (value: string) => {
+        onSearchChange(value);
+        if (value === '' && onSearchChange.mock.calls.length < 5) {
+          form.setFieldValue('tags', []);
+        }
+      };
+      return (
+        <>
+          <Select
+            searchable
+            data={['Apple']}
+            onSearchChange={handleSearch}
+            {...form.getInputProps('fruit')}
+          />
+          <MultiSelect
+            searchable
+            data={data}
+            onSearchChange={handleSearch}
+            {...form.getInputProps('multi')}
+          />
+          <TagsInput onSearchChange={handleSearch} {...form.getInputProps('tags')} />
+        </>
+      );
+    }
+
+    render(<Form />);
+    onSearchChange.mockClear();
+    act(() => reset());
+    expect(onSearchChange).not.toHaveBeenCalled();
+  });
+
+  it('does not request a controlled dropdown close on every form write', () => {
+    const onDropdownClose = jest.fn();
+    let reset: () => void;
+    function Form() {
+      const form = useForm({ initialValues: { fruit: 'Apple' } });
+      reset = form.reset;
+      return (
+        <Select
+          searchable
+          dropdownOpened
+          data={['Apple']}
+          onDropdownClose={() => {
+            onDropdownClose();
+            if (onDropdownClose.mock.calls.length < 3) {
+              form.reset();
+            }
+          }}
+          {...form.getInputProps('fruit')}
+        />
+      );
+    }
+
+    render(<Form />);
+    act(() => reset());
+    expect(onDropdownClose).not.toHaveBeenCalled();
+  });
+
+  it('reports a new selected label only once after an external write', () => {
+    const onSearchChange = jest.fn();
+    let change: () => void;
+    function Form() {
+      const form = useForm({ initialValues: { fruit: 'Apple' } });
+      change = () => form.setFieldValue('fruit', 'Berry');
+      return (
+        <Select
+          searchable
+          data={['Apple', 'Berry']}
+          onSearchChange={onSearchChange}
+          {...form.getInputProps('fruit')}
+        />
+      );
+    }
+
+    render(<Form />);
+    onSearchChange.mockClear();
+    act(() => change());
+    expect(screen.getByRole('combobox')).toHaveValue('Berry');
+    expect(onSearchChange.mock.calls).toEqual([['Berry']]);
+  });
+
   it('clears pending validation when a form is hidden before the debounce expires', () => {
     jest.useFakeTimers();
     const validate = jest.fn(() => null);
@@ -381,6 +468,65 @@ describe('@mantine/form with @mantine/core inputs (uncontrolled)', () => {
     expect(screen.getByLabelText('Enabled')).not.toBeChecked();
     expect(root).not.toHaveAttribute('data-checked');
   });
+
+  it('does not commit a highlighted option when a reset search loses focus', async () => {
+    let form: UseFormReturnType<{ fruit: string }>;
+    function Form() {
+      form = useForm({ initialValues: { fruit: 'Apple' } });
+      return (
+        <Select
+          label="Fruit"
+          searchable
+          selectFirstOptionOnChange
+          autoSelectOnBlur
+          data={['Berry', 'Apple']}
+          {...form.getInputProps('fruit')}
+        />
+      );
+    }
+
+    render(<Form />);
+    const input = screen.getByRole('combobox', { name: 'Fruit' });
+    await userEvent.clear(input);
+    await userEvent.type(input, 'B');
+    expect(input).toHaveValue('B');
+    act(() => form.reset());
+    await userEvent.tab();
+    expect(input).toHaveValue('Apple');
+    expect(form!.getValues()).toEqual({ fruit: 'Apple' });
+    expect(form!.isDirty()).toBe(false);
+  });
+
+  it.each(['select', 'multi', 'tags'])(
+    'discards the %s draft on reset before blur',
+    async (field) => {
+      let reset: () => void;
+      function Form() {
+        const form = useForm({ initialValues: { select: 'one', multi: [], tags: [] } });
+        reset = form.reset;
+        return (
+          <>
+            <Select
+              label="select"
+              searchable
+              data={[{ value: 'one', label: 'First' }]}
+              {...form.getInputProps('select')}
+            />
+            <MultiSelect label="multi" searchable data={data} {...form.getInputProps('multi')} />
+            <TagsInput label="tags" {...form.getInputProps('tags')} />
+          </>
+        );
+      }
+      const { container } = render(<Form />);
+      const input = screen.getByRole('combobox', { name: field });
+      await userEvent.type(input, 'draft');
+      expect(input).toHaveDisplayValue(/draft/);
+      act(() => reset());
+      expect(input).toHaveValue(field === 'select' ? 'First' : '');
+      await userEvent.tab();
+      expect(container.querySelector('.mantine-TagsInput-pill')).not.toBeInTheDocument();
+    }
+  );
 
   tests('uncontrolled');
 

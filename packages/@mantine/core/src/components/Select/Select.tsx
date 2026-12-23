@@ -270,19 +270,27 @@ export const Select = genericFactory<SelectFactory>((_props) => {
   });
 
   useEffect(() => {
-    if (selectFirstOptionOnChange && (searchable || search !== '')) {
+    if (
+      selectFirstOptionOnChange &&
+      (store.dropdownOpened || store.searchControlled) &&
+      (searchable || search !== '')
+    ) {
       store.selectFirstOption();
     }
   }, [selectFirstOptionOnChange, search]);
 
   useEffect(() => {
-    if (controlledValue === null || (controlled && previousSelectedOption && !selectedOption)) {
+    if (
+      (controlledValue === null || (controlled && previousSelectedOption && !selectedOption)) &&
+      search !== ''
+    ) {
       handleSearchChange('');
     }
 
     if (
       controlledValue != null &&
       selectedOption &&
+      search !== selectedOption.label &&
       (previousSelectedOption?.value !== selectedOption.value ||
         previousSelectedOption?.label !== selectedOption.label)
     ) {

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { useCallbackRef, useLatestRef, useUncontrolled } from '@mantine/hooks';
+import { useCallbackRef, useFormField, useLatestRef, useUncontrolled } from '@mantine/hooks';
 import { Primitive } from '../../../core';
 import { ComboboxItem, ComboboxStore } from '../../Combobox';
 import {
@@ -165,6 +165,22 @@ export function useSelect<Value extends Primitive = string>(
     }
 
     setSearchState(next);
+  });
+
+  useFormField<Value | null>(onChange, {
+    subscribe: false,
+    onExternalWrite: searchControlled
+      ? undefined
+      : (next) => {
+          if (dropdownOpened === undefined) {
+            combobox.closeDropdown();
+          }
+          combobox.resetSelectedOption();
+          const label = resolveOption(next)?.label ?? '';
+          if (getDisplayedSearch() !== label) {
+            setSearch(label);
+          }
+        },
   });
 
   const registerOptions = useCallback((registered: Record<string, ComboboxItem<Value>>) => {
