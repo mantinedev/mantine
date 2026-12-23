@@ -243,6 +243,18 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
           readOnly={readOnly}
           value={_value}
           error={error}
+          onKeyDown={(event) => {
+            others.onKeyDown?.(event);
+            if (
+              canInteract &&
+              store.dropdownOpened &&
+              !event.defaultPrevented &&
+              !event.nativeEvent.isComposing &&
+              (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+            ) {
+              store.resetSelectedOption();
+            }
+          }}
           onChange={(event) => {
             handleValueChange(event.currentTarget.value);
             store.openDropdown();
@@ -282,7 +294,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
         virtualizer={virtualizer}
         maxDropdownHeight={maxDropdownHeight}
         unstyled={unstyled}
-        labelId={comboboxLabelId}
+        labelId={others['aria-labelledby'] || comboboxLabelId}
         aria-label={comboboxLabelId ? undefined : others['aria-label']}
         renderOption={renderOption}
         scrollAreaProps={scrollAreaProps}

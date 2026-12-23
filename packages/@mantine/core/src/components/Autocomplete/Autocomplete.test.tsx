@@ -52,6 +52,45 @@ describe('@mantine/core/Autocomplete', () => {
     componentName: 'Autocomplete',
   });
 
+  it('names the suggestions with the external input label', async () => {
+    render(
+      <>
+        <span id="destination">Destination</span>
+        <Autocomplete data={['Milan']} aria-labelledby="destination" />
+      </>
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('listbox', { name: 'Destination' })).toBeInTheDocument();
+  });
+
+  it.each(['ArrowLeft', 'ArrowRight'])('returns to text editing on %s', async (key) => {
+    const onOptionSubmit = jest.fn();
+    render(<Autocomplete data={['Milan']} onOptionSubmit={onOptionSubmit} />);
+    const input = screen.getByRole('combobox');
+    await userEvent.type(input, 'mi{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+    await userEvent.keyboard(`{${key}}{Enter}`);
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    expect(input).toHaveValue('mi');
+    expect(input).toHaveFocus();
+    expect(onOptionSubmit).not.toHaveBeenCalled();
+  });
+
+  it('preserves the highlighted suggestion when caret movement is prevented', async () => {
+    render(
+      <Autocomplete
+        data={['Milan']}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+          }
+        }}
+      />
+    );
+    await userEvent.type(screen.getByRole('combobox'), 'mi{ArrowDown}{ArrowLeft}{Enter}');
+    expect(screen.getByRole('combobox')).toHaveValue('Milan');
+  });
+
   it('supports uncontrolled state', async () => {
     render(<Autocomplete data={['test-1', 'test-2']} defaultValue="test-1" />);
     expect(screen.getByRole('combobox')).toHaveValue('test-1');
