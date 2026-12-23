@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { useCallbackRef, useId, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import {
   Factory,
   genericFactory,
@@ -23,7 +23,7 @@ import {
   useCombobox,
 } from '../Combobox';
 import { ScrollAreaProps } from '../ScrollArea';
-import { ComboboxPopoverContext } from './ComboboxPopover.context';
+import { ComboboxPopoverContext, ComboboxPopoverTargetLabel } from './ComboboxPopover.context';
 import { ComboboxPopoverValue } from './ComboboxPopover.types';
 import { ComboboxPopoverTarget } from './ComboboxPopoverTarget';
 
@@ -203,11 +203,11 @@ export const ComboboxPopover = genericFactory<ComboboxPopoverFactory>((_props) =
     ...others
   } = props;
 
-  const ariaLabel = others['aria-label'];
-
   const generatedTargetId = useId();
-  const [targetId, setTargetId] = useState(generatedTargetId);
-  const popoverContext = useMemo(() => ({ generatedTargetId, setTargetId }), [generatedTargetId]);
+  const [targetLabel, setTargetLabel] = useState<ComboboxPopoverTargetLabel>({});
+  const [closedByTab, setClosedByTab] = useState(false);
+  const ariaLabel = others['aria-label'] || targetLabel.label;
+  const searchAttributes = comboboxProps?.attributes?.search ?? attributes?.search;
 
   const parsedData = useMemo(() => getParsedComboboxData(data), [data]);
   const optionsLockup = useMemo(() => getOptionsLockup(parsedData), [parsedData]);
@@ -244,6 +244,52 @@ export const ComboboxPopover = genericFactory<ComboboxPopoverFactory>((_props) =
       store.resetSelectedOption();
     },
   });
+
+  const returnFocus =
+    (comboboxProps?.returnFocus ?? true) && (store.dropdownOpened || !closedByTab);
+
+  useIsomorphicEffect(() => {
+    if (store.dropdownOpened) {
+      setClosedByTab(false);
+    }
+  }, [store.dropdownOpened]);
+
+  const handleTab = useCallbackRef((event: React.KeyboardEvent<HTMLElement>) => {
+    if (closedByTab && event.key !== 'Tab') {
+      setClosedByTab(false);
+    }
+
+    if (
+      event.key !== 'Tab' ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      !store.isDropdownOpened()
+    ) {
+      return;
+    }
+
+    if (
+      !event.shiftKey &&
+      event.currentTarget === store.targetRef.current &&
+      store.searchRef.current &&
+      !store.searchRef.current.disabled
+    ) {
+      event.preventDefault();
+      store.searchRef.current.focus();
+      return;
+    }
+
+    setClosedByTab(true);
+    if (event.currentTarget === store.searchRef.current) {
+      store.targetRef.current?.focus({ preventScroll: true });
+    }
+    store.closeDropdown('keyboard');
+  });
+
+  const popoverContext = useMemo(
+    () => ({ generatedTargetId, setTargetLabel, onTab: handleTab }),
+    [generatedTargetId, handleTab]
+  );
 
   const handleSearchChange = (val: string) => {
     setSearchValue(val);
@@ -290,9 +336,9 @@ export const ComboboxPopover = genericFactory<ComboboxPopoverFactory>((_props) =
           unstyled={unstyled}
           attributes={attributes}
           onOptionSubmit={handleOptionSubmit}
-          returnFocus
           {...comboboxProps}
           {...others}
+          returnFocus={returnFocus}
         >
           {children}
           <OptionsDropdown
@@ -304,7 +350,14 @@ export const ComboboxPopover = genericFactory<ComboboxPopoverFactory>((_props) =
                 <Combobox.Search
                   value={_searchValue}
                   onChange={(event) => handleSearchChange(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    searchAttributes?.onKeyDown?.(event);
+                    handleTab(event);
+                  }}
+                  tabIndex={-1}
                   placeholder="Search..."
+                  aria-label={searchAttributes?.['aria-label'] ?? 'Search'}
+                  aria-labelledby={searchAttributes?.['aria-labelledby']}
                 />
               )
             }
@@ -322,7 +375,7 @@ export const ComboboxPopover = genericFactory<ComboboxPopoverFactory>((_props) =
             unstyled={unstyled}
             renderOption={renderOption}
             scrollAreaProps={scrollAreaProps}
-            labelId={ariaLabel ? undefined : targetId}
+            labelId={targetLabel.labelledBy || (ariaLabel ? undefined : generatedTargetId)}
             aria-label={ariaLabel}
             multiple={multiple}
           />

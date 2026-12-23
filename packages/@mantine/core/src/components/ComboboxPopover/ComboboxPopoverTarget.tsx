@@ -1,9 +1,9 @@
-import { cloneElement, useEffect } from 'react';
-import { useMergedRef } from '@mantine/hooks';
+import { cloneElement, useState } from 'react';
+import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { factory, Factory, getRefProp, getSingleElementChild, useProps } from '../../core';
 import { useComboboxContext } from '../Combobox/Combobox.context';
 import { useComboboxTargetProps } from '../Combobox/use-combobox-target-props/use-combobox-target-props';
-import { Popover } from '../Popover';
+import { Popover, usePopoverContext } from '../Popover';
 import { useComboboxPopoverContext } from './ComboboxPopover.context';
 
 export interface ComboboxPopoverTargetProps {
@@ -38,29 +38,69 @@ export const ComboboxPopoverTarget = factory<ComboboxPopoverTargetFactory>((prop
   }
 
   const ctx = useComboboxContext();
+  const popover = usePopoverContext();
   const popoverCtx = useComboboxPopoverContext();
-  const targetId: string | undefined = (child.props as any).id ?? popoverCtx?.generatedTargetId;
-
-  useEffect(() => {
-    targetId && popoverCtx?.setTargetId(targetId);
-  }, [targetId]);
+  const childProps = child.props as React.HTMLAttributes<HTMLElement> & {
+    disabled?: boolean;
+    'data-disabled'?: boolean;
+  };
+  const targetId = childProps.id ?? popoverCtx?.generatedTargetId;
   const targetRef = useMergedRef(ref, ctx.store.targetRef, getRefProp(child));
+  const [hasNativeLabel, setHasNativeLabel] = useState(true);
+  const attributes = { ...childProps, ...others, ...popover.targetProps };
+  const label = attributes['aria-label'];
+  const labelledBy = attributes['aria-labelledby'];
+  const title = attributes.title;
+  const disabled =
+    popover.disabled ||
+    attributes.disabled ||
+    attributes['data-disabled'] ||
+    attributes['aria-disabled'] === true ||
+    attributes['aria-disabled'] === 'true';
+
+  useIsomorphicEffect(() => {
+    const target = ctx.store.targetRef.current as HTMLButtonElement | null;
+    const labels = Array.from(target?.labels ?? []);
+    const nativeIds = labels.every((element) => element.id)
+      ? labels.map((element) => element.id).join(' ')
+      : undefined;
+    const targetLabel = label || (labels.length === 0 ? title : undefined);
+    setHasNativeLabel(labels.length > 0);
+    const targetLabelledBy = labelledBy || (targetLabel ? undefined : nativeIds || targetId);
+    popoverCtx?.setTargetLabel((current) =>
+      current.label === targetLabel && current.labelledBy === targetLabelledBy
+        ? current
+        : { label: targetLabel, labelledBy: targetLabelledBy }
+    );
+  });
 
   const targetProps = useComboboxTargetProps({
     targetType: 'button',
     withAriaAttributes: true,
-    withKeyboardNavigation: true,
+    withKeyboardNavigation: !disabled,
     withExpandedAttribute: true,
-    onKeyDown: (child.props as any).onKeyDown,
+    onKeyDown: (event) => {
+      childProps.onKeyDown?.(event);
+      if (disabled && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+      } else if (!disabled) {
+        popoverCtx?.onTab(event);
+      }
+    },
     onClick: (event) => {
+      if (disabled) {
+        event.preventDefault();
+        return;
+      }
       ctx.store.toggleDropdown();
-      (child.props as any).onClick?.(event);
+      childProps.onClick?.(event);
     },
     autoComplete: 'off',
   });
 
   const clonedElement = cloneElement(child, {
     ...targetProps,
+    ...(!label && !labelledBy && !title && !hasNativeLabel && { 'aria-labelledby': targetId }),
     ...others,
     id: targetId,
     [refProp!]: targetRef,
