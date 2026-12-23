@@ -45,6 +45,7 @@ export const ModalCloseButton = factory<ModalCloseButtonFactory>((_props) => {
 
   return (
     <CloseButton
+      __defaultLabel="Close"
       {...others}
       {...closeStyles}
       onClick={(event) => {

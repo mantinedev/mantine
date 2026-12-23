@@ -50,6 +50,17 @@ describe('@mantine/core/Drawer', () => {
     sizeSelector: '.mantine-Drawer-root',
   });
 
+  it('names the default close button and preserves authored names', () => {
+    const { rerender } = render(<Drawer {...defaultProps} />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Close');
+
+    rerender(<Drawer {...defaultProps} closeButtonProps={{ 'aria-label': 'Close settings' }} />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Close settings');
+
+    rerender(<Drawer {...defaultProps} closeButtonProps={{ title: 'Dismiss panel' }} />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Dismiss panel');
+  });
+
   it('forwards aria-label to the dialog element when title is not set', () => {
     render(<Drawer {...defaultProps} title={undefined} aria-label="custom-label" />);
     expect(screen.getByRole('dialog', { name: 'custom-label' })).toBeInTheDocument();

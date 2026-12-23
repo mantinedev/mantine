@@ -45,6 +45,7 @@ export const DrawerCloseButton = factory<DrawerCloseButtonFactory>((_props) => {
 
   return (
     <CloseButton
+      __defaultLabel="Close"
       {...others}
       {...closeStyles}
       onClick={(event) => {

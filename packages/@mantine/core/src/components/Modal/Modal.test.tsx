@@ -51,6 +51,31 @@ describe('@mantine/core/Modal', () => {
     sizeSelector: '.mantine-Modal-root',
   });
 
+  it('names the default close button without overriding custom content or theme labels', () => {
+    const { rerender } = render(<Modal {...defaultProps} />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Close');
+
+    rerender(<Modal {...defaultProps} closeButtonProps={{ children: 'Dismiss dialog' }} />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Dismiss dialog');
+
+    rerender(
+      <>
+        <label htmlFor="dismiss-settings">Dismiss settings</label>
+        <Modal {...defaultProps} closeButtonProps={{ id: 'dismiss-settings' }} />
+      </>
+    );
+    expect(screen.getByRole('button')).toHaveAccessibleName('Dismiss settings');
+
+    rerender(
+      <MantineThemeProvider
+        theme={{ components: { CloseButton: { defaultProps: { 'aria-label': 'Fermer' } } } }}
+      >
+        <Modal {...defaultProps} />
+      </MantineThemeProvider>
+    );
+    expect(screen.getByRole('button')).toHaveAccessibleName('Fermer');
+  });
+
   it('keeps the document locked through the delay and duration of the exit animation', () => {
     jest.useFakeTimers();
     const props = {
