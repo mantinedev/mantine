@@ -9,7 +9,7 @@ type UseFieldErrorResolver = (error: unknown) => React.ReactNode;
 export interface UseFieldInput<
   T,
   FieldType extends GetInputPropsType = 'input',
-  Mode extends FormMode = 'uncontrolled',
+  Mode extends FormMode = FormMode,
 > {
   /** Field mode @default 'uncontrolled' */
   mode?: Mode;
@@ -108,7 +108,7 @@ export interface UseFieldReturnType<T, FieldType extends GetInputPropsType = 'in
 
 export function useField<
   T,
-  Mode extends FormMode = 'uncontrolled',
+  Mode extends FormMode = FormMode,
   FieldType extends GetInputPropsType = 'input',
 >({
   mode = 'uncontrolled' as Mode,
