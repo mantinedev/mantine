@@ -873,6 +873,7 @@ props. `textOptions` in `sunburstChartProps` is ignored because labels are drawn
 
 ### @mantine/schedule changes
 
+- If you define a complete `ScheduleLabels` object, add `weekNumber: (number) => 'Week ' + number`. Partial `labels` overrides need no changes.
 - `isAfterMinDate` and `isBeforeMaxDate` are no longer exported. Compare dates with `dayjs` instead.
 - `ScheduleHeader.varsResolver` and the `ScheduleHeaderCssVariables` type are removed. The header has no CSS variables.
 - The `data-all-day-dragging` attribute is removed from `WeekView`. Use `data-event-interaction` to style the view while an event is dragged.
