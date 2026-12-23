@@ -12,6 +12,7 @@ import { LooseKeys } from './paths.types';
 import {
   FormErrors,
   FormRulesRecord,
+  FormValidationResult,
   GetInputNode,
   GetInputProps,
   GetTransformedValues,
@@ -30,6 +31,13 @@ import { shouldValidateOnChange, validateFieldValue, validateValues } from './va
 
 const defaultResolveValidationError = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
+
+type ValidationResult = FormValidationResult | Promise<FormValidationResult>;
+
+interface FormValidation {
+  result?: ValidationResult;
+  supersede?: (result: ValidationResult) => void;
+}
 
 export function useForm<
   Values extends Record<string, any>,
@@ -86,9 +94,15 @@ export function useForm<
   const [formKey, setFormKey] = useState(0);
   const [fieldKeys, setFieldKeys] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
-  const validateGeneration = useRef(0);
+  const submissions = useRef(new Set<symbol>());
+  const activeValidation = useRef<FormValidation | null>(null);
 
   const reset: Reset = useCallback(() => {
+    activeValidation.current = null;
+    if (submissions.current.size) {
+      submissions.current.clear();
+      setSubmitting(false);
+    }
     const previousValues = $values.refValues.current;
     $values.resetValues();
     $errors.clearErrors();
@@ -213,31 +227,52 @@ export function useForm<
   );
 
   const validate = useCallback(() => {
-    const generation = ++validateGeneration.current;
+    const previous = activeValidation.current;
+    const validation: FormValidation = {};
+    activeValidation.current = validation;
     const { signal } = $validating.startValidation('__form__');
 
-    const handleResult = (results: { hasErrors: boolean; errors: Record<string, any> }) => {
-      if (generation !== validateGeneration.current) {
-        return { hasErrors: false, errors: {} };
+    const handleResult = (results: FormValidationResult) => {
+      if (activeValidation.current !== validation) {
+        return activeValidation.current?.result ?? results;
       }
       $errors.setErrors(results.errors);
       return results;
     };
 
     const cleanup = () => {
-      if (generation === validateGeneration.current) {
+      if (activeValidation.current === validation) {
         $validating.setFormValidating(false);
       }
     };
 
-    const result = validateValues(rules, $values.refValues.current, resolveValidationError, signal);
-
-    if (result instanceof Promise) {
-      $validating.setFormValidating(true);
-      return result.then(handleResult).finally(cleanup);
+    let result: ValidationResult;
+    try {
+      result = validateValues(rules, $values.refValues.current, resolveValidationError, signal);
+    } catch (error) {
+      cleanup();
+      throw error;
     }
 
-    return handleResult(result);
+    if (result instanceof Promise) {
+      if (activeValidation.current === validation) {
+        $validating.setFormValidating(true);
+      }
+      const pending = new Promise<FormValidationResult>((resolve, reject) => {
+        validation.supersede = resolve;
+        result.then(resolve, reject);
+      });
+      validation.result = pending.then(handleResult).finally(cleanup);
+      if (activeValidation.current !== validation && activeValidation.current?.result) {
+        validation.supersede?.(activeValidation.current.result);
+      }
+    } else {
+      validation.result = handleResult(result);
+      cleanup();
+    }
+
+    previous?.supersede?.(validation.result);
+    return validation.result;
   }, [rules, resolveValidationError]);
 
   const getInputProps: GetInputProps<Values> = (
@@ -298,36 +333,49 @@ export function useForm<
       }
 
       setSubmitting(true);
+      const submission = Symbol();
+      submissions.current.add(submission);
+      const values = $values.refValues.current;
 
-      const handleValidation = (results: { hasErrors: boolean; errors: Record<string, any> }) => {
+      const finish = () => {
+        if (submissions.current.delete(submission) && submissions.current.size === 0) {
+          setSubmitting(false);
+        }
+      };
+
+      const handleValidation = (results: FormValidationResult) => {
+        if (!submissions.current.has(submission) || values !== $values.refValues.current) {
+          finish();
+          return;
+        }
         if (results.hasErrors) {
           if (onSubmitPreventDefault === 'validation-failed') {
             event?.preventDefault();
           }
 
-          handleValidationFailure?.(results.errors, $values.refValues.current, event);
-          setSubmitting(false);
+          handleValidationFailure?.(results.errors, values, event);
+          finish();
         } else {
-          const submitResult = handleSubmit?.(
-            transformValues($values.refValues.current) as any,
-            event
-          );
+          const submitResult = handleSubmit?.(transformValues(values) as any, event);
 
           if (submitResult instanceof Promise) {
-            submitResult.finally(() => setSubmitting(false));
+            submitResult.finally(finish);
           } else {
-            setSubmitting(false);
+            finish();
           }
         }
       };
 
-      const result = validate();
-      if (result instanceof Promise) {
-        result.then(handleValidation).catch(() => {
-          setSubmitting(false);
-        });
-      } else {
-        handleValidation(result);
+      try {
+        const result = validate();
+        if (result instanceof Promise) {
+          result.then(handleValidation).catch(finish);
+        } else {
+          handleValidation(result);
+        }
+      } catch (error) {
+        finish();
+        throw error;
       }
     };
 
