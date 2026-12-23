@@ -74,6 +74,48 @@ describe('@mantine/core/ChipGroup', () => {
     expect(screen.getByRole('radio', { name: 'A' })).toHaveAttribute('name', 'choice');
   });
 
+  it('preserves numeric values in single and multiple groups', async () => {
+    const onChange = jest.fn();
+    render(
+      <>
+        <ChipGroup<false, number> onChange={onChange}>
+          <Chip value={2}>Two</Chip>
+        </ChipGroup>
+        <ChipGroup<true, number> multiple defaultValue={[1]} onChange={onChange}>
+          <Chip value={0}>Zero</Chip>
+        </ChipGroup>
+      </>
+    );
+    const radio = screen.getByRole('radio');
+    const checkbox = screen.getByRole('checkbox');
+    await userEvent.click(radio);
+    expect(onChange).toHaveBeenLastCalledWith(2);
+    expect(radio).toBeChecked();
+    await userEvent.click(checkbox);
+    expect(onChange).toHaveBeenLastCalledWith([1, 0]);
+    expect(checkbox).toBeChecked();
+    await userEvent.click(checkbox);
+    expect(onChange).toHaveBeenLastCalledWith([1]);
+  });
+
+  it('sends the input event to a custom provider for numeric options', async () => {
+    const onChange = jest.fn();
+    render(
+      <ChipGroupContext
+        value={{
+          multiple: false,
+          isChipSelected: () => false,
+          onChange: (event) => onChange(event.currentTarget),
+        }}
+      >
+        <Chip value={2}>Two</Chip>
+      </ChipGroupContext>
+    );
+    const input = screen.getByRole('radio');
+    await userEvent.click(input);
+    expect(onChange).toHaveBeenCalledWith(input);
+  });
+
   it('supports uncontrolled state when multiple prop is false', async () => {
     render(<ChipGroup {...defaultProps} />);
     expect(
