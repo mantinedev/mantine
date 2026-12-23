@@ -1,6 +1,12 @@
 import { useCallback, useReducer, useRef } from 'react';
-import { getDefaultZIndex, Modal } from '@mantine/core';
-import { randomId, useLatestRef } from '@mantine/hooks';
+import { getDefaultZIndex, Modal, useProps } from '@mantine/core';
+import {
+  randomId,
+  useIsomorphicEffect,
+  useLatestRef,
+  useMergedRef,
+  usePrevious,
+} from '@mantine/hooks';
 import { ConfirmModal } from './ConfirmModal';
 import {
   ConfirmLabels,
@@ -65,6 +71,35 @@ function separateConfirmModalProps(props: OpenConfirmModal) {
       ...others,
     },
   };
+}
+
+function focusModalContent(body: HTMLDivElement) {
+  const dialog = body.closest<HTMLElement>('[role="dialog"]');
+  const { ownerDocument } = body;
+  if (!dialog || dialog.closest('[inert]') || ownerDocument.activeElement !== ownerDocument.body) {
+    return;
+  }
+
+  const controls = Array.from(dialog.querySelectorAll<HTMLElement>('*')).filter(
+    (element) => element.tabIndex >= 0 || element.isContentEditable
+  );
+  const targets = new Set([
+    ...Array.from(dialog.querySelectorAll<HTMLElement>('[data-autofocus]')),
+    ...controls.filter((element) => body.contains(element)),
+    ...controls,
+    dialog,
+  ]);
+
+  for (const target of targets) {
+    if (target.closest('[hidden], [inert], [aria-hidden="true"]') || target.matches(':disabled')) {
+      continue;
+    }
+
+    target.focus({ preventScroll: true });
+    if (ownerDocument.activeElement !== ownerDocument.body) {
+      break;
+    }
+  }
 }
 
 export function ModalsProvider({ children, modalProps, labels, modals }: ModalsProviderProps) {
@@ -241,6 +276,21 @@ export function ModalsProvider({ children, modalProps, labels, modals }: ModalsP
   };
 
   const { modalProps: currentModalProps, content } = getCurrentModal();
+  const { attributes, trapFocus } = useProps(
+    'Modal',
+    { trapFocus: true },
+    { ...modalProps, ...currentModalProps }
+  );
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const mergedBodyRef = useMergedRef(bodyRef, attributes?.body?.ref);
+  const currentId = state.modals.at(-1)?.id;
+  const previousId = usePrevious(currentId);
+
+  useIsomorphicEffect(() => {
+    if (trapFocus && previousId && currentId && currentId !== previousId && bodyRef.current) {
+      focusModalContent(bodyRef.current);
+    }
+  }, [currentId, previousId, trapFocus]);
 
   return (
     <ModalsContext value={ctx}>
@@ -248,6 +298,7 @@ export function ModalsProvider({ children, modalProps, labels, modals }: ModalsP
         zIndex={getDefaultZIndex('modal') + 1}
         {...modalProps}
         {...currentModalProps}
+        attributes={{ ...attributes, body: { ...attributes?.body, ref: mergedBodyRef } }}
         opened={state.modals.length > 0}
         onClose={() => closeModal(state.current?.id as any)}
       >

@@ -1,11 +1,134 @@
-import { PropsWithChildren, useEffect } from 'react';
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { createRef, PropsWithChildren, useEffect } from 'react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import { ContextModalProps } from '../context';
+import { ContextModalProps, ModalSettings } from '../context';
 import { ModalsProvider } from '../ModalsProvider';
 import { useModals } from './use-modals';
 
 describe('@mantine/modals/use-modals', () => {
+  describe('queue focus', () => {
+    function setup(modalProps: ModalSettings = {}) {
+      return renderHook(useModals, {
+        wrapper: ({ children }: PropsWithChildren) => (
+          <MantineProvider>
+            <ModalsProvider modalProps={{ transitionProps: { duration: 0 }, ...modalProps }}>
+              <button type="button">Open draft</button>
+              {children}
+            </ModalsProvider>
+          </MantineProvider>
+        ),
+      }).result;
+    }
+
+    it('moves focus into a confirmation and back to the draft before returning to the opener', async () => {
+      const bodyRef = createRef<HTMLDivElement>();
+      const onClose = jest.fn();
+      const modals = setup({
+        attributes: { body: { ref: bodyRef } },
+        closeButtonProps: { 'aria-label': 'Close draft' },
+      });
+      const opener = screen.getByRole('button', { name: 'Open draft' });
+      opener.focus();
+      const review = () =>
+        modals.current.openConfirmModal({
+          title: 'Send draft',
+          withCloseButton: false,
+          labels: { cancel: 'Go back', confirm: 'Send now' },
+          onClose,
+        });
+      act(() => {
+        modals.current.openModal({
+          title: 'Draft message',
+          children: (
+            <button type="button" onClick={review}>
+              Review draft
+            </button>
+          ),
+        });
+      });
+      const dialog = screen.getByRole('dialog', { name: 'Draft message' });
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Close draft' })).toHaveFocus()
+      );
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'Review draft' })).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('dialog', { name: 'Send draft' })).toBe(dialog);
+      expect(screen.getByRole('button', { name: 'Go back' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+      const restored = screen.getByRole('button', { name: 'Review draft' });
+      expect(bodyRef.current).toContainElement(restored);
+      expect(restored).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(opener).toHaveFocus());
+    });
+
+    it('honors data-autofocus on replacement without resetting focus on updates or background closes', async () => {
+      const modals = setup({ withCloseButton: false });
+      act(() => {
+        modals.current.openModal({ modalId: 'first', children: <input aria-label="First" /> });
+      });
+      await waitFor(() => expect(screen.getByLabelText('First')).toHaveFocus());
+      act(() => {
+        modals.current.openModal({
+          modalId: 'second',
+          children: (
+            <>
+              <button type="button">Back</button>
+              <input aria-label="Name" data-autofocus />
+            </>
+          ),
+        });
+      });
+      expect(screen.getByLabelText('Name')).toHaveFocus();
+      const back = screen.getByRole('button', { name: 'Back' });
+      back.focus();
+      act(() => modals.current.updateModal({ modalId: 'second', title: 'Updated' }));
+      expect(back).toHaveFocus();
+      act(() => modals.current.closeModal('first'));
+      expect(back).toHaveFocus();
+    });
+
+    it('preserves focus placed by the incoming content', async () => {
+      const modals = setup({ withCloseButton: false });
+      act(() => {
+        modals.current.openModal({ children: <button type="button">Next</button> });
+      });
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus());
+      act(() => {
+        modals.current.openModal({
+          children: (
+            <>
+              <input aria-label="First" />
+              <input aria-label="Second" ref={(node) => node?.focus()} />
+            </>
+          ),
+        });
+      });
+      expect(screen.getByLabelText('Second')).toHaveFocus();
+    });
+
+    it('does not move focus between queued modals with trapFocus disabled', () => {
+      const modals = setup({ trapFocus: false });
+      act(() => {
+        modals.current.openModal({ children: <input aria-label="First" /> });
+      });
+      screen.getByLabelText('First').focus();
+      act(() => {
+        modals.current.openModal({
+          modalId: 'second',
+          children: <button type="button">Next</button>,
+        });
+      });
+      expect(document.body).toHaveFocus();
+      screen.getByRole('button', { name: 'Next' }).focus();
+      act(() => modals.current.closeModal('second'));
+      expect(document.body).toHaveFocus();
+    });
+  });
+
   it('returns modals state and actions of ModalsProvider', () => {
     const wrapper = ({ children }: PropsWithChildren<unknown>) => (
       <MantineProvider>
