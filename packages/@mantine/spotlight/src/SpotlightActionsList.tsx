@@ -83,6 +83,7 @@ export const SpotlightActionsList = factory<SpotlightActionsListFactory>((props)
       offsetScrollbars="y"
       id={listId}
       role="listbox"
+      aria-label="Search results"
       viewportRef={viewportRef}
       {...others}
     >

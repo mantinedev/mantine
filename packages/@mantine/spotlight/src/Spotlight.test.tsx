@@ -86,6 +86,7 @@ describe('@mantine/core/Spotlight', () => {
 
     const input = screen.getByRole('combobox');
     const listbox = screen.getByRole('listbox');
+    expect(listbox).toHaveAccessibleName();
     expect(input).toHaveAttribute('aria-controls', listbox.id);
     expect(input).toHaveAttribute('aria-expanded', 'true');
     expect(input).toHaveAttribute('aria-autocomplete', 'list');
