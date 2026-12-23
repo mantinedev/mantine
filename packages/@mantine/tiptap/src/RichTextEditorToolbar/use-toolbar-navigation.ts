@@ -12,7 +12,26 @@ export function useToolbarNavigation(dir: 'ltr' | 'rtl') {
       return [];
     }
 
-    return Array.from(toolbarRef.current.querySelectorAll<HTMLElement>(selector));
+    const items = Array.from(toolbarRef.current.querySelectorAll<HTMLElement>(selector));
+    if (selector === CONTROL_SELECTOR) {
+      return items;
+    }
+
+    return items.filter((item) => {
+      let node: HTMLElement | null = item;
+      while (node && node !== toolbarRef.current) {
+        if (
+          node.hidden ||
+          node.hasAttribute('inert') ||
+          getComputedStyle(node).display === 'none'
+        ) {
+          return false;
+        }
+        node = node.parentElement;
+      }
+
+      return getComputedStyle(item).visibility !== 'hidden';
+    });
   }, []);
 
   const syncTabIndex = useCallback(() => {
@@ -42,8 +61,12 @@ export function useToolbarNavigation(dir: 'ltr' | 'rtl') {
     observer.observe(node, {
       childList: true,
       subtree: true,
-      attributeFilter: ['disabled', 'data-interactive'],
+      attributeFilter: ['disabled', 'data-interactive', 'hidden', 'inert', 'style', 'class'],
     });
+
+    for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+      observer.observe(parent, { attributeFilter: ['disabled', 'class', 'style'] });
+    }
 
     return () => observer.disconnect();
   }, [syncTabIndex]);

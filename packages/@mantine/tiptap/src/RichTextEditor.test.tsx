@@ -97,6 +97,39 @@ describe('@mantine/tiptap/RichTextEditorToolbar', () => {
     error: 'RichTextEditor component was not found in tree',
   });
 
+  it('retains a tab stop when an initially hidden ancestor is revealed', async () => {
+    const editor = (
+      <TestEditor>
+        <RichTextEditor.Bold />
+        <RichTextEditor.Italic />
+      </TestEditor>
+    );
+    const { rerender } = render(<div style={{ visibility: 'hidden' }}>{editor}</div>);
+    const bold = await screen.findByLabelText('Bold');
+    await waitFor(() => expect(bold).not.toBeDisabled());
+    rerender(<div>{editor}</div>);
+    await waitFor(() => expect(bold).toHaveAttribute('tabindex', '0'));
+  });
+
+  it('keeps the first visible control tabbable and skips hidden controls on wrap', async () => {
+    render(
+      <TestEditor>
+        <RichTextEditor.Bold style={{ display: 'none' }} />
+        <RichTextEditor.ControlsGroup style={{ display: 'none' }}>
+          <RichTextEditor.Strikethrough />
+        </RichTextEditor.ControlsGroup>
+        <RichTextEditor.Italic />
+        <RichTextEditor.Underline />
+      </TestEditor>
+    );
+
+    const italic = await screen.findByLabelText('Italic');
+    await waitFor(() => expect(italic).toHaveAttribute('tabindex', '0'));
+    act(() => italic.focus());
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByLabelText('Underline')).toHaveFocus();
+  });
+
   it('has toolbar role with a single tab stop', async () => {
     render(
       <TestEditor>
