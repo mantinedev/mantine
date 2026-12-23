@@ -337,6 +337,102 @@ describe('@mantine/core/Menu', () => {
     expect(screen.getByRole('menuitem', { name: 'Last' })).toHaveFocus();
   });
 
+  it('blocks activation of a focusable disabled command while preserving hover help', async () => {
+    const onClick = jest.fn();
+    const onMouseEnter = jest.fn();
+    const onClose = jest.fn();
+    render(
+      <Menu defaultOpened trapFocus={false} onClose={onClose}>
+        <Menu.Dropdown>
+          <Menu.Item data-disabled onClick={onClick} onMouseEnter={onMouseEnter}>
+            Remove
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    const item = screen.getByRole('menuitem', { name: 'Remove' });
+    item.focus();
+    expect(fireEvent.click(item, { detail: 0 })).toBe(false);
+    fireEvent.mouseDown(item, { detail: 1 });
+    fireEvent.mouseUp(item, { detail: 1 });
+    expect(fireEvent.click(item, { detail: 1 })).toBe(false);
+    expect(item).toHaveFocus();
+    expect(onClick).not.toHaveBeenCalled();
+    await userEvent.click(item);
+    expect(onMouseEnter).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('prevents disabled links from navigating on click or keyboard activation', async () => {
+    const onClick = jest.fn();
+    render(
+      <Menu defaultOpened trapFocus={false}>
+        <Menu.Dropdown>
+          <Menu.Item component="a" href="#delete" disabled onClick={onClick}>
+            Delete
+          </Menu.Item>
+          <Menu.Item component="a" href="#archive" data-disabled onClick={onClick}>
+            Archive
+          </Menu.Item>
+          <Menu.Item component="a" href="#remove" aria-disabled="true" onClick={onClick}>
+            Remove
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    for (const link of screen.getAllByRole('menuitem')) {
+      link.focus();
+      await userEvent.keyboard('{Enter}[Space]');
+      expect(fireEvent.click(link)).toBe(false);
+    }
+    expect(onClick).not.toHaveBeenCalled();
+    expect(fireEvent.click(screen.getByText('Delete'), { detail: 1 })).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('does not trigger disabled selectable items or submenus on a virtual press', async () => {
+    const onClick = jest.fn();
+    const onChange = jest.fn();
+    render(
+      <Menu defaultOpened trapFocus={false}>
+        <Menu.Dropdown>
+          <Menu.CheckboxItem data-disabled onClick={onClick} onChange={onChange} closeMenuOnClick>
+            Grid
+          </Menu.CheckboxItem>
+          <Menu.RadioItem data-disabled value="dark" onClick={onClick} onChange={onChange}>
+            Dark
+          </Menu.RadioItem>
+          <Menu.Sub onChange={onChange}>
+            <Menu.Sub.Target>
+              <Menu.Sub.Item data-disabled onClick={onClick}>
+                Share
+              </Menu.Sub.Item>
+            </Menu.Sub.Target>
+            <Menu.Sub.Dropdown>
+              <Menu.Item>Email</Menu.Item>
+            </Menu.Sub.Dropdown>
+          </Menu.Sub>
+        </Menu.Dropdown>
+      </Menu>
+    );
+
+    for (const role of ['menuitemcheckbox', 'menuitemradio', 'menuitem']) {
+      const item = screen.getByRole(role);
+      item.focus();
+      fireEvent.click(item);
+      await userEvent.keyboard('{Enter}[Space]');
+    }
+    await userEvent.hover(screen.getByRole('menuitem', { name: 'Share' }));
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('menuitemcheckbox')).not.toBeChecked();
+    expect(screen.getByRole('menuitemradio')).not.toBeChecked();
+    expect(screen.queryByText('Email')).not.toBeInTheDocument();
+  });
+
   describe('Menu.Search', () => {
     const items = ['Apple', 'Banana', 'Cherry', 'Date'];
 
@@ -438,6 +534,34 @@ describe('@mantine/core/Menu', () => {
 
       await userEvent.keyboard('{Enter}');
       expect(handleClick).not.toHaveBeenCalled();
+    });
+
+    it('skips unavailable actions when navigating and committing a search result', async () => {
+      const onDisabled = jest.fn();
+      const onSelect = jest.fn();
+      render(
+        <Menu defaultOpened>
+          <Menu.Dropdown>
+            <Menu.Search aria-label="search" />
+            <Menu.Item data-disabled onClick={onDisabled}>
+              Remove
+            </Menu.Item>
+            <Menu.Item aria-disabled onClick={onDisabled}>
+              Restore
+            </Menu.Item>
+            <Menu.Item onClick={onSelect}>Rename</Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      );
+
+      const input = screen.getByRole('searchbox');
+      input.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      const item = screen.getByRole('menuitem', { name: 'Rename' });
+      expect(input).toHaveAttribute('aria-activedescendant', item.id);
+      await userEvent.keyboard('{Enter}');
+      expect(onDisabled).not.toHaveBeenCalled();
+      expect(onSelect).toHaveBeenCalledTimes(1);
     });
 
     it('clears active highlight when query changes', async () => {
@@ -1325,6 +1449,29 @@ describe('@mantine/core/Menu', () => {
         await new Promise((resolve) => setTimeout(resolve, 30));
       });
 
+    it.each([0, 1])('enters a submenu on a click without hover (detail %i)', async (detail) => {
+      const onClick = jest.fn();
+      renderMenu('ltr', false, { onClick });
+      const item = getButton('More');
+      item.focus();
+      fireEvent.click(item, { detail });
+      await flushFocus();
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(item).toHaveAttribute('aria-expanded', 'true');
+      expect(getButton('Cherry')).toHaveFocus();
+    });
+
+    it('keeps pointer focus on the parent when clicking a hovered submenu', async () => {
+      const onClick = jest.fn();
+      renderMenu('ltr', false, { onClick });
+      await flushFocus();
+      getButton('More').focus();
+      await userEvent.click(getButton('More'));
+      await flushFocus();
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(getButton('More')).toHaveFocus();
+    });
+
     const keys = {
       ltr: { forward: 'ArrowRight', back: 'ArrowLeft' },
       rtl: { forward: 'ArrowLeft', back: 'ArrowRight' },
@@ -1535,6 +1682,20 @@ describe('@mantine/core/Menu', () => {
         </Menu>
       );
     }
+
+    it.each(['{Enter}', '[Space]', 'click'])('requests only one open on %s', async (key) => {
+      const onChange = jest.fn();
+      render(SubMenuContainer({ opened: false, onChange }));
+      const target = screen.getByRole('menuitem', { name: 'More' });
+      target.focus();
+      if (key === 'click') {
+        fireEvent.click(target);
+      } else {
+        await userEvent.keyboard(key);
+      }
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(true);
+    });
 
     it('renders the sub-dropdown when opened={true} is controlled', async () => {
       render(SubMenuContainer({ opened: true }));

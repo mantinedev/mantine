@@ -14,6 +14,7 @@ import {
 import { AccordionChevron } from '../../Accordion';
 import { UnstyledButton } from '../../UnstyledButton';
 import { getMenuArrowKeys } from '../get-menu-arrow-keys';
+import { getMenuItemActivation } from '../get-menu-item-activation';
 import { getMenuItemVars } from '../get-menu-item-vars';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
@@ -77,35 +78,45 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
   const itemRef = useRef<HTMLButtonElement>(null);
   const _others: any = others;
 
+  const openSubmenu = () => {
+    if (subCtx && !subCtx.opened) {
+      subCtx.open();
+    }
+    subCtx?.focusFirstItem();
+  };
+
+  const { isDisabled, handleClick } = getMenuItemActivation({
+    disabled,
+    dataDisabled,
+    ariaDisabled: _others['aria-disabled'],
+    onClick: _others.onClick,
+    onActivate: (event) => {
+      if (closeMenuOnClick) {
+        ctx.closeDropdownImmediately();
+      } else if (!subCtx?.opened || event.detail === 0 || !event.currentTarget.matches(':hover')) {
+        openSubmenu();
+      }
+    },
+  });
+
   const handleKeydown = createEventHandler<any>(_others.onKeyDown, (event) => {
     const { forward: forwardKey, back: backKey } = getMenuArrowKeys(dir);
     const isActivationKey = event.key === 'Enter' || event.key === ' ';
 
-    if (isActivationKey && !dataDisabled && subCtx) {
+    if (isActivationKey && !isDisabled && subCtx) {
       event.preventDefault();
       itemRef.current?.click();
-      if (!closeMenuOnClick) {
-        subCtx.open();
-        subCtx.focusFirstItem();
-      }
     }
 
-    if (event.key === forwardKey && !dataDisabled && subCtx) {
+    if (event.key === forwardKey && !isDisabled && subCtx) {
       event.preventDefault();
-      subCtx.open();
-      subCtx.focusFirstItem();
+      openSubmenu();
     }
 
     if (event.key === backKey && subCtx?.parentContext) {
       event.preventDefault();
       subCtx.parentContext.close();
       subCtx.parentContext.focusParentItem();
-    }
-  });
-
-  const handleClick = createEventHandler(_others.onClick, () => {
-    if (!dataDisabled && closeMenuOnClick) {
-      ctx.closeDropdownImmediately();
     }
   });
 
@@ -124,7 +135,8 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
     });
   });
 
-  const referenceProps = subCtx?.getReferenceProps({
+  const hoverContext = isDisabled ? null : subCtx;
+  const referenceProps = hoverContext?.getReferenceProps({
     onMouseEnter: _others.onMouseEnter,
     onMouseLeave: _others.onMouseLeave,
     onPointerEnter: _others.onPointerEnter,
@@ -139,7 +151,7 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
       unstyled={ctx.unstyled}
       tabIndex={ctx.menuItemTabIndex}
       {...ctx.getStyles('item', { className, style, styles, classNames, variant: ctx.variant })}
-      ref={useMergedRef(itemRef, ref, subCtx?.setReference)}
+      ref={useMergedRef(itemRef, ref, hoverContext?.setReference)}
       role="menuitem"
       disabled={disabled}
       aria-disabled={_others['aria-disabled'] ?? (disabled || dataDisabled || undefined)}
@@ -152,7 +164,7 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
       onKeyDown={createMenuItemKeydownHandler({
         dir,
         loop: ctx.loop,
-        dataDisabled,
+        disabled: isDisabled,
         onKeyDown: handleKeydown,
       })}
       __vars={getMenuItemVars({ theme, color, variant: ctx.variant })}

@@ -1,3 +1,4 @@
+import { useIsomorphicEffect } from '@mantine/hooks';
 import {
   createEventHandler,
   ElementProps,
@@ -6,6 +7,7 @@ import {
   useProps,
 } from '../../../core';
 import { getMenuArrowKeys } from '../../Menu/get-menu-arrow-keys';
+import { getMenuItemActivation } from '../../Menu/get-menu-item-activation';
 import { Popover } from '../../Popover';
 import { UnstyledButton } from '../../UnstyledButton';
 import { useMenubarContext, useMenubarMenuContext } from '../Menubar.context';
@@ -69,10 +71,7 @@ export function MenubarTarget(props: MenubarTargetProps) {
   const menuCtx = useMenubarMenuContext();
   const { dir } = useDirection();
 
-  const isDisabled = disabled || dataDisabled;
   const isActive = ctx.controller.activeIndex === menuCtx.index;
-
-  const isUnresolvedTabStop = menuCtx.index === -1 && !isDisabled;
 
   const moveToAdjacent = (direction: 1 | -1) =>
     ctx.controller.focusMenu(ctx.controller.getAdjacentIndex(menuCtx.index, direction));
@@ -96,6 +95,7 @@ export function MenubarTarget(props: MenubarTargetProps) {
         node &&
         !node.disabled &&
         !node.hasAttribute('data-disabled') &&
+        node.getAttribute('aria-disabled') !== 'true' &&
         getTargetLabel(node).startsWith(char)
       ) {
         event.preventDefault();
@@ -106,16 +106,25 @@ export function MenubarTarget(props: MenubarTargetProps) {
     }
   };
 
-  const handleClick = createEventHandler<any>(onClick, () => {
-    if (isDisabled) {
-      return;
-    }
-    if (ctx.controller.openIndex === menuCtx.index && ctx.controller.getOpenSource() !== 'hover') {
-      ctx.controller.closeMenu();
-    } else {
-      ctx.controller.openMenu(menuCtx.index);
-    }
+  const { isDisabled, handleClick } = getMenuItemActivation({
+    disabled,
+    dataDisabled,
+    ariaDisabled: others['aria-disabled'],
+    onClick,
+    onActivate: (event) => {
+      if (menuCtx.opened && ctx.controller.getOpenSource() !== 'hover') {
+        ctx.controller.closeMenu();
+      } else if (event.detail === 0 || !event.currentTarget.matches(':hover')) {
+        openAndFocusItem('first');
+      } else {
+        ctx.controller.openMenu(menuCtx.index);
+      }
+    },
   });
+
+  const isTabStop = !isDisabled && (isActive || menuCtx.index === -1);
+
+  useIsomorphicEffect(ctx.syncActiveIndex, [isDisabled]);
 
   const handleMouseEnter = createEventHandler<any>(onMouseEnter, (event) => {
     if (isDisabled) {
@@ -140,12 +149,17 @@ export function MenubarTarget(props: MenubarTargetProps) {
     }
   });
 
-  const handleFocus = createEventHandler<any>(onFocus, () =>
-    ctx.controller.setActiveIndex(menuCtx.index)
-  );
+  const handleFocus = createEventHandler<any>(onFocus, () => {
+    if (!isDisabled) {
+      ctx.controller.setActiveIndex(menuCtx.index);
+    }
+  });
 
   const handleKeyDown = createEventHandler<any>(onKeyDown, (event) => {
     if (isDisabled) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+      }
       return;
     }
     const { forward: forwardKey, back: backKey } = getMenuArrowKeys(dir);
@@ -191,7 +205,7 @@ export function MenubarTarget(props: MenubarTargetProps) {
         {...others}
         unstyled={ctx.unstyled}
         role="menuitem"
-        tabIndex={isActive || isUnresolvedTabStop ? 0 : -1}
+        tabIndex={isTabStop ? 0 : -1}
         disabled={disabled}
         aria-disabled={others['aria-disabled'] ?? (dataDisabled || undefined)}
         data-menubar-target

@@ -8,6 +8,7 @@ export interface MenubarContextValue {
 
   /** Controller that owns the open and active menu state of the menubar */
   controller: MenubarController;
+  syncActiveIndex: () => void;
 
   /** Schedules a delayed close, used by hover trigger when the pointer leaves the bar */
   scheduleClose: () => void;

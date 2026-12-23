@@ -6,14 +6,14 @@ export const FOCUSABLE_MENU_ITEM =
 interface MenuItemKeydownOptions {
   dir: 'ltr' | 'rtl';
   loop: boolean | undefined;
-  dataDisabled: boolean | undefined;
+  disabled: boolean;
   onKeyDown: React.KeyboardEventHandler<HTMLButtonElement>;
 }
 
 export function createMenuItemKeydownHandler({
   dir,
   loop,
-  dataDisabled,
+  disabled,
   onKeyDown,
 }: MenuItemKeydownOptions) {
   return createScopedKeydownHandler({
@@ -24,7 +24,7 @@ export function createMenuItemKeydownHandler({
     loop,
     onKeyDown(event) {
       onKeyDown(event);
-      if (dataDisabled && (event.key === 'Enter' || event.key === ' ')) {
+      if (disabled && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
       }
     },

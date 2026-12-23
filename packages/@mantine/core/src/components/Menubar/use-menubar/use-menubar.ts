@@ -63,7 +63,7 @@ export interface MenubarController {
   /** Focuses the last enabled menu. Switches the opened menu like `focusMenu` */
   focusLastMenu: () => void;
 
-  /** Focuses the first or last item of the menu at the given index once its dropdown is rendered. Call it after `openMenu`: it is a no-op if the menu is not opened by the time the dropdown renders. @default 'first' */
+  /** Focuses the menu search field if available, otherwise the first or last item of the menu at the given index once its dropdown is rendered. Call it after `openMenu`: it is a no-op if the menu is not opened by the time the dropdown renders. @default 'first' */
   focusMenuItem: (index: number, position?: 'first' | 'last') => void;
 
   /** Returns `true` if the menu at the given index is opened */
@@ -152,7 +152,11 @@ export function useMenubar(options: MenubarControllerOptions = {}): MenubarContr
   const getEnabledIndexes = useCallback(
     () =>
       getTargets().reduce<number[]>((acc, node, index) => {
-        if (!node.disabled && !node.hasAttribute('data-disabled')) {
+        if (
+          !node.disabled &&
+          !node.hasAttribute('data-disabled') &&
+          node.getAttribute('aria-disabled') !== 'true'
+        ) {
           acc.push(index);
         }
 
@@ -292,8 +296,21 @@ export function useMenubar(options: MenubarControllerOptions = {}): MenubarContr
       const dropdown = getTargets()[index]?.getAttribute('aria-controls')
         ? getMenuDropdown(index)
         : document.querySelector<HTMLElement>(`[data-menubar-dropdown="${id}"]`);
+      const search = Array.from(
+        dropdown?.querySelectorAll<HTMLInputElement>(
+          'input[data-menu-search]:not(:disabled):not([data-disabled]):not([aria-disabled="true"])'
+        ) ?? []
+      ).find((input) => input.closest('[data-menu-dropdown]') === dropdown);
+
+      if (search) {
+        search.focus();
+        if (search.ownerDocument.activeElement === search) {
+          return;
+        }
+      }
+
       const items = dropdown?.querySelectorAll<HTMLElement>(
-        '[data-menu-item]:not([data-disabled])'
+        '[data-menu-item]:not([data-disabled]):not([aria-disabled="true"])'
       );
 
       if (items && items.length > 0) {

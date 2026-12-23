@@ -163,6 +163,32 @@ describe('@mantine/core/Menubar', () => {
     expect(getTarget('View')).toHaveAttribute('tabindex', '-1');
   });
 
+  it('retains a tab stop when only the active target changes its availability', async () => {
+    function FileTarget() {
+      const [disabled, setDisabled] = useState(false);
+      return (
+        <Menubar.Target aria-disabled={disabled} onKeyDown={() => setDisabled(true)}>
+          File
+        </Menubar.Target>
+      );
+    }
+    render(
+      <Menubar>
+        <Menubar.Menu>
+          <FileTarget />
+        </Menubar.Menu>
+        <Menubar.Menu>
+          <Menubar.Target>Edit</Menubar.Target>
+        </Menubar.Menu>
+      </Menubar>
+    );
+    await userEvent.tab();
+    expect(getTarget('File')).toHaveFocus();
+    await userEvent.keyboard('{F2}');
+    expect(getTarget('File')).toHaveAttribute('tabindex', '-1');
+    expect(getTarget('Edit')).toHaveAttribute('tabindex', '0');
+  });
+
   it('opens and closes a menu on target click', async () => {
     render(<TestContainer />);
     expectAllClosed();
@@ -174,6 +200,36 @@ describe('@mantine/core/Menubar', () => {
 
     await userEvent.click(getTarget('File'));
     expectAllClosed();
+  });
+
+  it('enters the menu after a virtual press but keeps pointer focus on the target', async () => {
+    const onClick = jest.fn();
+    render(
+      <Menubar>
+        <Menubar.Menu transitionProps={{ duration: 0 }}>
+          <Menubar.Target onClick={onClick}>File</Menubar.Target>
+          <Menubar.Dropdown>
+            <Menu.Item disabled>Unavailable</Menu.Item>
+            <Menu.Item>New</Menu.Item>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+      </Menubar>
+    );
+
+    const file = getTarget('File');
+    focusElement(file);
+    fireEvent.click(file, { detail: 0 });
+    await waitFor(() => expect(getItem('New')).toHaveFocus());
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(file).toHaveFocus());
+    await userEvent.click(file);
+    await act(async () => {
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+    });
+    expectMenuOpen('New');
+    expect(file).toHaveFocus();
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
 
   it('keeps only one menu open at a time and switches on click', () => {
@@ -502,10 +558,13 @@ describe('@mantine/core/Menubar', () => {
   });
 
   it('does not open a data-disabled target on click', async () => {
+    const onClick = jest.fn();
     render(
       <Menubar>
         <Menubar.Menu withinPortal={false}>
-          <Menubar.Target data-disabled>File</Menubar.Target>
+          <Menubar.Target data-disabled onClick={onClick}>
+            File
+          </Menubar.Target>
           <Menubar.Dropdown>
             <Menu.Item>New file</Menu.Item>
           </Menubar.Dropdown>
@@ -513,7 +572,14 @@ describe('@mantine/core/Menubar', () => {
       </Menubar>
     );
 
-    await userEvent.click(getTarget('File'));
+    const target = getTarget('File');
+    focusElement(target);
+    fireEvent.click(target);
+    await userEvent.keyboard('{Enter}[Space]{ArrowDown}');
+    expect(onClick).not.toHaveBeenCalled();
+    expectAllClosed();
+    await userEvent.click(target);
+    expect(onClick).not.toHaveBeenCalled();
     expectAllClosed();
   });
 
@@ -867,6 +933,77 @@ describe('@mantine/core/Menubar', () => {
     expect(screen.getByTestId('input')).toHaveFocus();
   });
 
+  it('focuses the search field on entry, filters, commits and resets when reopened', async () => {
+    const onSelect = jest.fn();
+    const onKeyDown = jest.fn();
+    const onExit = jest.fn();
+
+    function SearchMenu() {
+      const [query, setQuery] = useState('');
+      const items = ['Atlas', 'Beacon'].filter((item) => item.toLowerCase().startsWith(query));
+      return (
+        <Menubar>
+          <Menubar.Menu transitionProps={{ duration: 0 }} onExitTransitionEnd={onExit}>
+            <Menubar.Target onKeyDown={onKeyDown}>Find</Menubar.Target>
+            <Menubar.Dropdown>
+              <Menu.Search
+                aria-label="Find a project"
+                value={query}
+                onChange={(event) => setQuery(event.currentTarget.value)}
+              />
+              {items.map((item) => (
+                <Menu.Item key={item} onClick={() => onSelect(item)}>
+                  {item}
+                </Menu.Item>
+              ))}
+            </Menubar.Dropdown>
+          </Menubar.Menu>
+        </Menubar>
+      );
+    }
+
+    render(<SearchMenu />);
+    const target = getTarget('Find');
+    focusElement(target);
+    await userEvent.keyboard('{Enter}');
+    const input = screen.getByRole('searchbox', { name: 'Find a project' });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('b{ArrowDown}');
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('b');
+    expect(screen.queryByText('Atlas')).not.toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-activedescendant', getItem('Beacon').id);
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith('Beacon');
+    await waitFor(() => expect(onExit).toHaveBeenCalled());
+    expect(target).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus());
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expectMenuOpen('Atlas');
+  });
+
+  it('keeps last-item entry when the search field is disabled', async () => {
+    render(
+      <Menubar>
+        <Menubar.Menu transitionProps={{ duration: 0 }}>
+          <Menubar.Target>Find</Menubar.Target>
+          <Menubar.Dropdown>
+            <Menu.Search aria-label="Find a project" disabled />
+            <Menu.Item>Atlas</Menu.Item>
+            <Menu.Item>Beacon</Menu.Item>
+          </Menubar.Dropdown>
+        </Menubar.Menu>
+      </Menubar>
+    );
+
+    focusElement(getTarget('Find'));
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() => expect(getItem('Beacon')).toHaveFocus());
+  });
+
   it('does not switch menus with ArrowLeft/ArrowRight in a text input inside the dropdown', async () => {
     render(
       <Menubar>
@@ -886,9 +1023,10 @@ describe('@mantine/core/Menubar', () => {
       </Menubar>
     );
 
-    await userEvent.click(getTarget('File'));
+    focusElement(getTarget('File'));
+    await userEvent.keyboard('[Space]');
     const input = screen.getByPlaceholderText('Search');
-    focusElement(input);
+    await waitFor(() => expect(input).toHaveFocus());
 
     for (const key of ['ArrowRight', 'ArrowLeft']) {
       const notPrevented = fireEvent.keyDown(input, { key });

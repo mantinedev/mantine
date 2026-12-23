@@ -3,6 +3,7 @@ import { useMergedRef } from '@mantine/hooks';
 import { createEventHandler, MantineColor, useDirection, useMantineTheme } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
 import { getMenuArrowKeys } from '../get-menu-arrow-keys';
+import { getMenuItemActivation } from '../get-menu-item-activation';
 import { getMenuItemVars } from '../get-menu-item-vars';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
@@ -51,14 +52,17 @@ export function MenuSelectableItem({
   const { dir } = useDirection();
   const itemRef = useRef<HTMLButtonElement>(null);
 
-  const handleClick = createEventHandler<any>(others.onClick, () => {
-    if (dataDisabled) {
-      return;
-    }
-    onSelect();
-    if (closeMenuOnClick) {
-      ctx.closeDropdownImmediately();
-    }
+  const { isDisabled, handleClick } = getMenuItemActivation({
+    disabled,
+    dataDisabled,
+    ariaDisabled: others['aria-disabled'],
+    onClick: others.onClick,
+    onActivate: () => {
+      onSelect();
+      if (closeMenuOnClick) {
+        ctx.closeDropdownImmediately();
+      }
+    },
   });
 
   const handleMouseMove = createEventHandler<any>(others.onMouseMove, () => {
@@ -107,7 +111,7 @@ export function MenuSelectableItem({
       onKeyDown={createMenuItemKeydownHandler({
         dir,
         loop: ctx.loop,
-        dataDisabled,
+        disabled: isDisabled,
         onKeyDown: handleKeydown,
       })}
       __vars={getMenuItemVars({ theme, color, variant: ctx.variant })}

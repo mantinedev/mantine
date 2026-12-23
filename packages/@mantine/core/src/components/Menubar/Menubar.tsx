@@ -129,7 +129,7 @@ export const Menubar = factory<MenubarFactory>((_props) => {
     previousOpenIndexRef.current = menubar.openIndex;
   });
 
-  useIsomorphicEffect(() => {
+  const syncActiveIndex = () => {
     const enabled = menubar.getEnabledIndexes();
     if (enabled.length === 0) {
       return;
@@ -145,7 +145,9 @@ export const Menubar = factory<MenubarFactory>((_props) => {
     if (!enabled.includes(menubar.activeIndex)) {
       menubar.setActiveIndex(enabled[0]);
     }
-  });
+  };
+
+  useIsomorphicEffect(syncActiveIndex);
 
   const handleKeyDownCapture = createEventHandler<any>(onKeyDownCapture, (event) => {
     if (event.key !== 'Escape') {
@@ -165,6 +167,7 @@ export const Menubar = factory<MenubarFactory>((_props) => {
   const contextValue: MenubarContextValue = {
     getStyles,
     controller: menubar,
+    syncActiveIndex,
     scheduleClose,
     cancelClose,
     getPreviousOpenIndex,

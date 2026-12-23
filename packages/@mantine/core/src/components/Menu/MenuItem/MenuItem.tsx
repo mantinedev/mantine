@@ -13,6 +13,7 @@ import {
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
 import { getMenuArrowKeys } from '../get-menu-arrow-keys';
+import { getMenuItemActivation } from '../get-menu-item-activation';
 import { getMenuItemVars } from '../get-menu-item-vars';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
@@ -86,15 +87,16 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
   const itemRef = useRef<HTMLButtonElement>(null);
   const _others: any = others;
 
-  const handleClick = createEventHandler(_others.onClick, () => {
-    if (dataDisabled) {
-      return;
-    }
-    if (typeof closeMenuOnClick === 'boolean') {
-      closeMenuOnClick && ctx.closeDropdownImmediately();
-    } else {
-      ctx.closeOnItemClick && ctx.closeDropdownImmediately();
-    }
+  const { isDisabled, handleClick } = getMenuItemActivation({
+    disabled,
+    dataDisabled,
+    ariaDisabled: _others['aria-disabled'],
+    onClick: _others.onClick,
+    onActivate: () => {
+      if (closeMenuOnClick ?? ctx.closeOnItemClick) {
+        ctx.closeDropdownImmediately();
+      }
+    },
   });
 
   const handleMouseMove = createEventHandler<any>(_others.onMouseMove, () => {
@@ -146,7 +148,7 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
       onKeyDown={createMenuItemKeydownHandler({
         dir,
         loop: ctx.loop,
-        dataDisabled,
+        disabled: isDisabled,
         onKeyDown: handleKeydown,
       })}
       __vars={getMenuItemVars({ theme, color, variant: ctx.variant })}

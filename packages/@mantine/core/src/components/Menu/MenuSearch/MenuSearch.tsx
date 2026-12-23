@@ -6,7 +6,7 @@ import { usePopoverContext } from '../../Popover/Popover.context';
 import { useMenuContext } from '../Menu.context';
 import classes from '../Menu.module.css';
 
-const ITEM_SELECTOR = '[data-menu-item]:not([data-disabled])';
+const ITEM_SELECTOR = '[data-menu-item]:not([data-disabled]):not([aria-disabled="true"])';
 const ACTIVE_SELECTOR = '[data-menu-active]';
 
 function getDropdown(node: HTMLElement | null): HTMLElement | null {
@@ -192,6 +192,7 @@ export const MenuSearch = factory<MenuSearchFactory>((props) => {
   return (
     <Input
       data-autofocus
+      data-menu-search
       data-mantine-stop-propagation
       type="search"
       size={size}
