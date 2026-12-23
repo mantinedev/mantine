@@ -179,7 +179,13 @@ function buildDisplayValue(
   showSlots: boolean
 ): string {
   if (!showSlots) {
-    return value;
+    let end = value.length;
+    if (end < slots.length) {
+      while (slots[end - 1]?.optional && slots[end - 1].type === 'literal') {
+        end--;
+      }
+    }
+    return value.slice(0, end);
   }
 
   let display = value;
@@ -714,7 +720,7 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
       return;
     }
 
-    if (!opts.alwaysShowMask && !complete) {
+    if (!opts.alwaysShowMask) {
       if (extractRaw(processed, slots).length === 0) {
         input.value = '';
         processedRef.current = '';
@@ -724,7 +730,7 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
         setRawValue('');
         wasCompleteRef.current = false;
 
-        if (opts.onChangeRaw) {
+        if (!complete && opts.onChangeRaw) {
           opts.onChangeRaw('', '');
         }
         return;

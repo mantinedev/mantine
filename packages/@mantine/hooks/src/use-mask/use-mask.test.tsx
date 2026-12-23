@@ -15,11 +15,54 @@ function MemoizedOptionsInput() {
 }
 
 function MaskedInput(options: UseMaskOptions) {
-  const { ref, rawValue } = useMask(options);
-  return <input ref={ref} data-raw={rawValue} />;
+  const { ref, rawValue, value } = useMask(options);
+  return <input ref={ref} data-raw={rawValue} data-masked={value} />;
 }
 
 describe('@mantine/hooks/use-mask', () => {
+  it('leaves an untouched optional mask empty on blur', async () => {
+    const user = userEvent.setup();
+    render(<MaskedInput mask="$?999.99" showMaskOnFocus={false} />);
+    const input = screen.getByRole('textbox');
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('data-masked', '');
+  });
+
+  it('hides unused extension slots on blur and preserves the extension on refocus', async () => {
+    const user = userEvent.setup();
+    render(<MaskedInput mask="(999) 999-9999? x9999" autoClear />);
+    const input = screen.getByRole('textbox');
+    await user.type(input, '5551234567');
+    expect(input).toHaveValue('(555) 123-4567 x____');
+    await user.tab();
+    expect(input).toHaveValue('(555) 123-4567');
+    expect(input).toHaveAttribute('data-masked', '(555) 123-4567');
+
+    await user.click(input);
+    expect(input).toHaveValue('(555) 123-4567 x____');
+    await user.keyboard('12');
+    await user.tab();
+    expect(input).toHaveValue('(555) 123-4567 x12');
+    expect(input).toHaveAttribute('data-masked', '(555) 123-4567 x12');
+    expect(input).toHaveAttribute('data-raw', '555123456712');
+  });
+
+  it.each([
+    ['99? (x99)', '1234', '12 (x34)'],
+    ['99?\\#99', '12', '12'],
+    ['99/99', '12', '12/'],
+  ])('keeps only applicable separators in %s after blur', async (mask, digits, expected) => {
+    const user = userEvent.setup();
+    render(<MaskedInput mask={mask} />);
+    const input = screen.getByRole('textbox');
+    await user.type(input, digits);
+    await user.tab();
+    expect(input).toHaveValue(expected);
+    expect(input).toHaveAttribute('data-masked', expected);
+  });
+
   it.each(['paste', 'input'])(
     'preserves digits when editing a dynamic mask via %s',
     async (event) => {
