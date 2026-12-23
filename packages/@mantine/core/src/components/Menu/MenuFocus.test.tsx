@@ -56,7 +56,7 @@ describe('@mantine/core/Menu item focus return', () => {
       await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
       const expected = focusParent
-        ? screen.getByRole('searchbox', { name: 'Search commands' })
+        ? screen.getByRole('textbox', { name: 'Search commands' })
         : target;
       await waitFor(() => expect(expected).toHaveFocus());
     }

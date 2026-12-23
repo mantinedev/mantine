@@ -966,7 +966,7 @@ describe('@mantine/core/Menubar', () => {
     const target = getTarget('Find');
     focusElement(target);
     await userEvent.keyboard('{Enter}');
-    const input = screen.getByRole('searchbox', { name: 'Find a project' });
+    const input = screen.getByRole('textbox', { name: 'Find a project' });
     await waitFor(() => expect(input).toHaveFocus());
     expect(onKeyDown).toHaveBeenCalledTimes(1);
     await userEvent.keyboard('b{ArrowDown}');
@@ -980,8 +980,9 @@ describe('@mantine/core/Menubar', () => {
     await waitFor(() => expect(onExit).toHaveBeenCalled());
     expect(target).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus());
-    expect(screen.getByRole('searchbox')).toHaveValue('');
+    const reopenedInput = screen.getByRole('textbox', { name: 'Find a project' });
+    await waitFor(() => expect(reopenedInput).toHaveFocus());
+    expect(reopenedInput).toHaveValue('');
     expectMenuOpen('Atlas');
   });
 

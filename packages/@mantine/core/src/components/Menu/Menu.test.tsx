@@ -467,12 +467,26 @@ describe('@mantine/core/Menu', () => {
       );
     }
 
-    it('focuses search input when menu opens', async () => {
+    it('focuses a textbox with a search key hint when the menu opens', async () => {
       render(<SearchMenu />);
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      });
-      expect(screen.getByLabelText('search')).toHaveFocus();
+      const input = screen.getByRole('textbox', { name: 'search' });
+      await waitFor(() => expect(input).toHaveFocus());
+      expect(input).toHaveAttribute('enterkeyhint', 'search');
+      expect(input).toHaveAttribute('autocomplete', 'off');
+    });
+
+    it('allows overriding the search input defaults', () => {
+      render(
+        <Menu defaultOpened>
+          <Menu.Dropdown>
+            <Menu.Search aria-label="search" type="search" enterKeyHint="go" autoComplete="on" />
+          </Menu.Dropdown>
+        </Menu>
+      );
+
+      const input = screen.getByRole('searchbox', { name: 'search' });
+      expect(input).toHaveAttribute('enterkeyhint', 'go');
+      expect(input).toHaveAttribute('autocomplete', 'on');
     });
 
     it('moves data-menu-active highlight with ArrowDown/ArrowUp', async () => {
@@ -554,7 +568,7 @@ describe('@mantine/core/Menu', () => {
         </Menu>
       );
 
-      const input = screen.getByRole('searchbox');
+      const input = screen.getByRole('textbox', { name: 'search' });
       input.focus();
       await userEvent.keyboard('{ArrowDown}');
       const item = screen.getByRole('menuitem', { name: 'Rename' });

@@ -71,6 +71,9 @@ export type MenuSearchFactory = Factory<{
 }>;
 
 const defaultProps = {
+  type: 'text',
+  enterKeyHint: 'search',
+  autoComplete: 'off',
   clearSearchOnClose: true,
 } satisfies Partial<MenuSearchProps>;
 
@@ -194,7 +197,6 @@ export const MenuSearch = factory<MenuSearchFactory>((props) => {
       data-autofocus
       data-menu-search
       data-mantine-stop-propagation
-      type="search"
       size={size}
       aria-controls={popoverCtx.opened ? popoverCtx.getDropdownId() : undefined}
       {...others}
