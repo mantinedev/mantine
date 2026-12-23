@@ -410,37 +410,14 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     if (containerRef.current) {
       containerRef.current.focus();
       const rect = containerRef.current.getBoundingClientRect();
-      const changePosition = getClientPosition(event.nativeEvent, orientation);
-
-      const changeValue =
+      const position = getClientPosition(event.nativeEvent, orientation);
+      const trackPosition =
         orientation === 'vertical'
-          ? getChangeValue({
-              value: rect.bottom - changePosition,
-              max,
-              min,
-              step,
-              containerWidth: rect.height,
-            })
-          : getChangeValue({
-              value: changePosition - rect.left,
-              max,
-              min,
-              step,
-              containerWidth: rect.width,
-            });
+          ? (rect.bottom - position) / rect.height
+          : (dir === 'rtl' ? rect.right - position : position - rect.left) / rect.width;
 
-      const nearestHandle =
-        Math.abs(_value[0] - changeValue) > Math.abs(_value[1] - changeValue) ? 1 : 0;
-      const _nearestHandle =
-        orientation === 'vertical'
-          ? nearestHandle
-          : dir === 'ltr'
-            ? nearestHandle
-            : nearestHandle === 1
-              ? 0
-              : 1;
-
-      thumbIndex.current = _nearestHandle;
+      const midpoint = (positions[0] + positions[1]) / 2;
+      thumbIndex.current = trackPosition * 100 > midpoint ? 1 : 0;
     }
   };
 

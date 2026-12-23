@@ -1,5 +1,6 @@
 import { act, fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { DirectionProvider } from '../../../core';
 import { SliderStylesNames } from '../Slider.context';
 import { RangeSlider, RangeSliderProps } from './RangeSlider';
 
@@ -357,6 +358,55 @@ describe('@mantine/core/RangeSlider', () => {
     await userEvent.keyboard('{ArrowRight}');
     expectInputValue('80', container, 0);
     expectInputValue('90', container, 1);
+  });
+
+  it.each<['horizontal' | 'vertical', 'ltr' | 'rtl', RangeSliderProps, number, [number, number]]>([
+    ['horizontal', 'ltr', { defaultValue: [20, 40], min: 10, max: 90 }, 28, [28, 40]],
+    ['vertical', 'rtl', { defaultValue: [20, 40], min: 10, max: 90 }, 72, [28, 40]],
+    ['horizontal', 'rtl', { defaultValue: [20, 60], min: 10, max: 70 }, 45, [20, 55]],
+    ['horizontal', 'rtl', { defaultValue: [0, 0], minRange: 0, pushOnOverlap: false }, 60, [0, 40]],
+  ])(
+    'moves the nearest thumb on a %s track in %s with %j',
+    async (orientation, dir, props, position, expected) => {
+      const onChange = jest.fn();
+      const { container } = render(
+        <DirectionProvider initialDirection={dir} detectDirection={false}>
+          <RangeSlider {...props} domain={[0, 100]} orientation={orientation} onChange={onChange} />
+        </DirectionProvider>
+      );
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+      jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+
+      fireEvent.mouseDown(track, { clientX: position, clientY: position });
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      fireEvent.mouseUp(document);
+
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+    }
+  );
+
+  it('selects the upper thumb before snapping an RTL drag to the step', async () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <DirectionProvider initialDirection="rtl" detectDirection={false}>
+        <RangeSlider
+          defaultValue={[0, 0]}
+          minRange={0}
+          pushOnOverlap={false}
+          step={10}
+          onChange={onChange}
+        />
+      </DirectionProvider>
+    );
+    const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+    jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 500, 10));
+
+    fireEvent.mouseDown(track, { clientX: 490, clientY: 5 });
+    fireEvent.mouseMove(document, { clientX: 310, clientY: 5 });
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    fireEvent.mouseUp(document);
+
+    expect(onChange).toHaveBeenLastCalledWith([0, 40]);
   });
 
   it.each<[number, [number, number]]>([
