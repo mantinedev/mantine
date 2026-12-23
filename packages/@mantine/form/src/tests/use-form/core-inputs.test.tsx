@@ -369,6 +369,19 @@ describe('@mantine/form with @mantine/core inputs (uncontrolled)', () => {
     }
   });
 
+  it('updates checked styling when an initially checked field is unchecked', async () => {
+    function Form() {
+      const form = useForm({ initialValues: { enabled: true } });
+      return <Checkbox label="Enabled" {...form.getInputProps('enabled', { type: 'checkbox' })} />;
+    }
+    const { container } = render(<Form />);
+    const root = container.querySelector('.mantine-Checkbox-root');
+    expect(root).toHaveAttribute('data-checked');
+    await userEvent.click(screen.getByLabelText('Enabled'));
+    expect(screen.getByLabelText('Enabled')).not.toBeChecked();
+    expect(root).not.toHaveAttribute('data-checked');
+  });
+
   tests('uncontrolled');
 
   it.each([

@@ -286,9 +286,7 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
       classNames={classNames}
       styles={styles}
       unstyled={unstyled}
-      data-checked={
-        (isUncontrolled ? uncontrolledChecked : withContextProps.checked || checked) || undefined
-      }
+      data-checked={(isUncontrolled ? uncontrolledChecked : withContextProps.checked) || undefined}
       variant={variant}
       ref={rootRef}
       mod={mod}
