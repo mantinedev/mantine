@@ -198,7 +198,7 @@ export const InlineDateTimePicker = genericFactory<InlineDateTimePickerFactory>(
     withTime: true,
   });
 
-  const submitDisabled = isIncompleteRange(type, _value);
+  const submitDisabled = isIncompleteRange(type, _value) || submitButtonProps?.disabled;
 
   const formatTime = (dateValue: DateStringValue | null) =>
     dateValue ? dayjs(dateValue).format(_withSeconds ? 'HH:mm:ss' : 'HH:mm') : '';
@@ -465,7 +465,7 @@ export const InlineDateTimePicker = genericFactory<InlineDateTimePickerFactory>(
       unstyled={unstyled}
       data-mantine-stop-propagation={dropdown.stopPropagation || undefined}
       {...submitButtonProps}
-      disabled={submitDisabled || submitButtonProps?.disabled}
+      disabled={submitDisabled}
       {...getStyles('submitButton', {
         className: submitButtonProps?.className,
         style: submitButtonProps?.style,

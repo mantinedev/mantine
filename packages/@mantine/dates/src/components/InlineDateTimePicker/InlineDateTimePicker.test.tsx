@@ -180,6 +180,20 @@ describe('@mantine/dates/InlineDateTimePicker', () => {
     expect(screen.getByLabelText('level-control').textContent).toBe('May 2022');
   });
 
+  it('does not submit with Enter when the submit button is disabled', async () => {
+    const onSubmit = jest.fn();
+    render(
+      <InlineDateTimePicker
+        {...defaultProps}
+        defaultValue="2022-04-11"
+        submitButtonProps={{ disabled: true }}
+        onSubmit={onSubmit}
+      />
+    );
+    await userEvent.type(getTimePicker(), '{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('calls onSubmit when Enter is pressed in the hours field', async () => {
     const spy = jest.fn();
     render(<InlineDateTimePicker {...defaultProps} defaultValue="2022-04-11" onSubmit={spy} />);
