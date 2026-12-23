@@ -7,6 +7,11 @@ export type NavGroup =
   | 'theming'
   | 'hooks'
   | 'components'
+  | 'core'
+  | 'dates'
+  | 'charts'
+  | 'schedule'
+  | 'dataGrid'
   | 'extensions'
   | 'form';
 

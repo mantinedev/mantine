@@ -60,6 +60,27 @@ describe('MantineMcpDataClient index caching and revalidation', () => {
     jest.useRealTimers();
   });
 
+  it('keeps the components filter working with the split navigation groups', async () => {
+    const items = ['core', 'dates', 'charts', 'schedule', 'dataGrid', 'hooks'].map((group) => ({
+      ...baseItem,
+      group,
+    }));
+    fetchMock.mockResolvedValue(jsonResponse(items, 'v1'));
+    const client = new MantineMcpDataClient('https://example.com/mcp');
+    expect(await client.listItems({ group: 'components' })).toEqual(items.slice(0, 5));
+    expect(await client.listItems({ group: 'dates' })).toEqual([items[1]]);
+  });
+
+  it('resolves exact hook names and search tags before partial matches', async () => {
+    const form = { ...baseItem, name: 'use-form', searchText: 'use-form' };
+    const grid = { ...baseItem, name: 'Getting started', searchTags: 'data grid, DataGrid' };
+    const unrelated = { ...baseItem, searchText: 'useformcontext datagrid accessibility' };
+    fetchMock.mockResolvedValue(jsonResponse([unrelated, form, grid], 'v1'));
+    const client = new MantineMcpDataClient('https://example.com/mcp');
+    expect(await client.findItem({ name: 'useForm' })).toEqual(form);
+    expect(await client.findItem({ name: 'DataGrid' })).toEqual(grid);
+  });
+
   it('serves the cached index without refetching within the TTL', async () => {
     fetchMock.mockResolvedValue(jsonResponse([baseItem], 'v1'));
 

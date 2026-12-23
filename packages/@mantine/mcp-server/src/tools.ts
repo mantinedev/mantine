@@ -8,6 +8,11 @@ const groupSchema = z.enum([
   'theming',
   'hooks',
   'components',
+  'core',
+  'dates',
+  'charts',
+  'schedule',
+  'dataGrid',
   'extensions',
   'form',
 ]);
