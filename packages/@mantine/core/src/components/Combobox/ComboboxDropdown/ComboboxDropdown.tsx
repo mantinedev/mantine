@@ -1,6 +1,6 @@
 import { factory, Factory, useProps } from '../../../core';
 import { Popover, PopoverDropdownProps } from '../../Popover';
-import { useComboboxContext } from '../Combobox.context';
+import { ComboboxDropdownHidden, useComboboxContext } from '../Combobox.context';
 import classes from '../Combobox.module.css';
 
 export type ComboboxDropdownStylesNames = 'dropdown';
@@ -27,13 +27,15 @@ export const ComboboxDropdown = factory<ComboboxDropdownFactory>((props) => {
   const ctx = useComboboxContext();
 
   return (
-    <Popover.Dropdown
-      {...others}
-      role="presentation"
-      data-hidden={hidden || undefined}
-      data-floating-height={ctx.floatingHeight || undefined}
-      {...ctx.getStyles('dropdown', { className, style, classNames, styles })}
-    />
+    <ComboboxDropdownHidden value={!!hidden}>
+      <Popover.Dropdown
+        {...others}
+        role="presentation"
+        data-hidden={hidden || undefined}
+        data-floating-height={ctx.floatingHeight || undefined}
+        {...ctx.getStyles('dropdown', { className, style, classNames, styles })}
+      />
+    </ComboboxDropdownHidden>
   );
 });
 

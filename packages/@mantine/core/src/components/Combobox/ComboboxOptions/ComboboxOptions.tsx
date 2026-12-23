@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { use, useEffect } from 'react';
 import { useId } from '@mantine/hooks';
 import {
   Box,
@@ -9,7 +9,7 @@ import {
   Factory,
   useProps,
 } from '../../../core';
-import { useComboboxContext } from '../Combobox.context';
+import { ComboboxDropdownHidden, useComboboxContext } from '../Combobox.context';
 import classes from '../Combobox.module.css';
 
 export type ComboboxOptionsStylesNames = 'options';
@@ -31,18 +31,24 @@ export const ComboboxOptions = factory<ComboboxOptionsFactory>((_props) => {
   const props = useProps('ComboboxOptions', null, _props);
   const { classNames, className, style, styles, id, onMouseDown, labelledBy, ...others } = props;
   const ctx = useComboboxContext();
+  const hidden = use(ComboboxDropdownHidden);
   const _id = useId(id);
 
   useEffect(() => {
     ctx.store.setListId(_id);
-    ctx.setListId(_id);
     return () => {
       if (ctx.store.getListId() === _id) {
         ctx.store.setListId(null);
       }
-      ctx.setListId((current) => (current === _id ? null : current));
     };
   }, [_id, ctx.store.setListId]);
+
+  useEffect(() => {
+    if (!hidden) {
+      ctx.setListId(_id);
+      return () => ctx.setListId((current) => (current === _id ? null : current));
+    }
+  }, [_id, ctx.setListId, hidden]);
 
   return (
     // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- Combobox uses aria-activedescendant pattern: focus stays on the target, options are highlighted via aria-activedescendant rather than DOM focus

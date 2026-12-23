@@ -120,6 +120,33 @@ describe('@mantine/core/Select', () => {
     expect(spy).toHaveBeenCalledWith(null, null);
   });
 
+  it('returns focus to the field when the focused clear button is removed', async () => {
+    render(<Select {...defaultProps} defaultValue="test-1" clearable />);
+    const button = screen.getByRole('button', { name: 'Clear value' });
+    button.focus();
+    await userEvent.keyboard('[Space]');
+    expect(button).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveFocus();
+    expect(screen.getByRole('combobox')).toHaveValue('');
+  });
+
+  it('preserves focus moved by the clear callback', async () => {
+    render(
+      <>
+        <Select
+          {...defaultProps}
+          defaultValue="test-1"
+          clearable
+          onClear={() => screen.getByRole('button', { name: 'Next' }).focus()}
+        />
+        <button type="button">Next</button>
+      </>
+    );
+    screen.getByRole('button', { name: 'Clear value' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+  });
+
   it.each(['Backspace', 'Delete'])('clears a non-searchable selection with %s', async (key) => {
     const onChange = jest.fn();
     const onClear = jest.fn();
