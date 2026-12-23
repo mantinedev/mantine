@@ -247,7 +247,8 @@ export const Slider = factory<SliderFactory>((_props) => {
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision =
+    _precision ?? getPrecision(step, largeStep ?? 0, minValue, maxValue, domainMin, domainMax);
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
   const startPosition = hasStartPoint
@@ -266,7 +267,7 @@ export const Slider = factory<SliderFactory>((_props) => {
           step,
           precision,
         });
-        const clampedValue = clamp(nextValue, min!, max!);
+        const clampedValue = clamp(nextValue, minValue, maxValue);
         setValue(
           restrictToMarks && marks?.length
             ? findClosestNumber(
@@ -278,7 +279,18 @@ export const Slider = factory<SliderFactory>((_props) => {
         valueRef.current = clampedValue;
       }
     },
-    [disabled, min, max, domainMin, domainMax, step, precision, setValue, marks, restrictToMarks]
+    [
+      disabled,
+      minValue,
+      maxValue,
+      domainMin,
+      domainMax,
+      step,
+      precision,
+      setValue,
+      marks,
+      restrictToMarks,
+    ]
   );
 
   const handleScrubEnd = useCallback(() => {

@@ -315,6 +315,48 @@ describe('@mantine/core/RangeSlider', () => {
     expect(spy).toHaveBeenLastCalledWith([30, 80]);
   });
 
+  it.each([
+    [0.04, 0.1, 0.14],
+    [1e-7, 1e-5, 0.0000101],
+  ])(
+    'preserves precision when moving both thumbs to domain boundaries starting at %s',
+    async (min, step, first) => {
+      const spy = jest.fn();
+      render(
+        <RangeSlider
+          domain={[min, 1.05]}
+          step={step}
+          minRange={0}
+          defaultValue={[first, 1.05 - step]}
+          onChange={spy}
+        />
+      );
+      act(() => getSliders()[0].focus());
+      await userEvent.keyboard('{ArrowLeft}');
+      act(() => getSliders()[1].focus());
+      await userEvent.keyboard('{ArrowRight}');
+      expect(spy).toHaveBeenLastCalledWith([min, 1.05]);
+    }
+  );
+
+  it('allows a step exactly to maxRange with a fractional upper bound', async () => {
+    const onChange = jest.fn();
+    render(
+      <RangeSlider
+        max={4 / 3}
+        defaultValue={[0, 1.1]}
+        step={0.1}
+        minRange={0}
+        maxRange={1.2}
+        pushOnOverlap={false}
+        onChange={onChange}
+      />
+    );
+    act(() => getSliders()[1].focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenLastCalledWith([0, 1.2]);
+  });
+
   it('domain prop restricts keyboard navigation', async () => {
     const { container } = render(
       <RangeSlider defaultValue={[40, 60]} min={0} max={100} domain={[30, 70]} step={10} />

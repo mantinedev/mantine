@@ -271,7 +271,16 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   const largeStepValue = largeStep ?? step * 10;
   const precision =
     _precision ??
-    Math.max(getPrecision(step), getPrecision(largeStepValue), getPrecision(minRange));
+    getPrecision(
+      step,
+      largeStep ?? 0,
+      minValue,
+      maxValue,
+      domainMin,
+      domainMax,
+      minRange,
+      maxRange
+    );
 
   const _setValue = (val: RangeSliderValue) => {
     setValue(val);
@@ -319,7 +328,14 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         }
       }
     } else {
-      const clampedVal = clamp(val, minValue, maxValue);
+      const otherValue = clone[1 - index];
+      const rangeLimit = otherValue + (index === 0 ? -maxRange : maxRange);
+      const tolerance = Number.EPSILON * Math.max(Math.abs(val), Math.abs(otherValue));
+      const clampedVal = clamp(
+        Math.abs(val - rangeLimit) <= tolerance ? rangeLimit : val,
+        minValue,
+        maxValue
+      );
       const roundedRange = getFloatingValue(minRange, precision);
       const pushRange = roundedRange < minRange ? roundedRange + 10 ** -precision : roundedRange;
       clone[index] = clampedVal;
@@ -334,7 +350,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           }
         }
 
-        if (clone[1] - clampedVal > maxRange) {
+        if (clampedVal < rangeLimit) {
           if (pushOnOverlap) {
             clone[1] = clampedVal + maxRange;
           } else {
@@ -353,7 +369,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           }
         }
 
-        if (clampedVal - clone[0] > maxRange) {
+        if (clampedVal > rangeLimit) {
           if (pushOnOverlap) {
             clone[0] = clampedVal - maxRange;
           } else {
