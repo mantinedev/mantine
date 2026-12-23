@@ -38,6 +38,14 @@ describe('@mantine/schedule/WeekView', () => {
     ],
   });
 
+  it('does not display a range for an invalid week', () => {
+    const renderWeekLabel = jest.fn();
+    const { container } = render(<WeekView date="" renderWeekLabel={renderWeekLabel} withAgenda />);
+    expect(container.querySelectorAll('.mantine-WeekView-weekViewDay')).toHaveLength(0);
+    expect(renderWeekLabel).not.toHaveBeenCalled();
+    expect(screen.queryByText('Agenda')).not.toBeInTheDocument();
+  });
+
   it('renders view of the given week', () => {
     const { container } = render(<WeekView {...defaultProps} />);
     expect(container.querySelectorAll('.mantine-WeekView-weekViewDay')).toHaveLength(7);

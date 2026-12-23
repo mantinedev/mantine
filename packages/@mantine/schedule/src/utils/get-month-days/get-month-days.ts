@@ -16,6 +16,10 @@ export function getMonthDays({
 }: GetMonthDaysInput): DateStringValue[][] {
   const day = dayjs(month).subtract(dayjs(month).date() - 1, 'day');
   const start = dayjs(day.format('YYYY-MM-DD'));
+  if (!start.isValid()) {
+    return [];
+  }
+
   const startOfMonth = start.format('YYYY-MM-DD');
   const endOfMonth = start.add(+start.daysInMonth() - 1, 'day').format('YYYY-MM-DD');
   const endDate = getEndOfWeek(endOfMonth, firstDayOfWeek);

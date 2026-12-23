@@ -48,6 +48,13 @@ describe('@mantine/schedule/MonthView', () => {
     ],
   });
 
+  it('renders no days until the date is valid', () => {
+    const { container, rerender } = render(<MonthView date="" />);
+    expect(container.querySelectorAll('.mantine-MonthView-monthViewDay')).toHaveLength(0);
+    rerender(<MonthView {...defaultProps} />);
+    expect(container.querySelectorAll('.mantine-MonthView-monthViewDay')).toHaveLength(42);
+  });
+
   it('renders days of the month (date string)', () => {
     const { container } = render(<MonthView {...defaultProps} />);
     const days = container.querySelectorAll('.mantine-MonthView-monthViewDay');
