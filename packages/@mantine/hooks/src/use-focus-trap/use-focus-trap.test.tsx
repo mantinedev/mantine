@@ -42,6 +42,25 @@ const pressTab = (target: Element, init: KeyboardEventInit = {}) => {
 };
 
 describe('@mantine/hooks/use-focus-trap', () => {
+  it('allows an autofocus target without a tab index to delegate focus', async () => {
+    const { getByLabelText } = render(
+      <Trap>
+        <input aria-label="First" />
+        <div
+          data-autofocus
+          ref={(node) => {
+            if (node) {
+              node.focus = () => node.querySelector('input')?.focus();
+            }
+          }}
+        >
+          <input aria-label="Preferred" />
+        </div>
+      </Trap>
+    );
+    await waitFor(() => expect(getByLabelText('Preferred')).toHaveFocus());
+  });
+
   it.each([false, true])(
     'skips inert content on initial focus (data-autofocus: %s)',
     async (autofocus) => {
@@ -133,6 +152,36 @@ describe('@mantine/hooks/use-focus-trap', () => {
       );
       act(() => jest.runOnlyPendingTimers());
       expect(getByRole('textbox')).toHaveFocus();
+    });
+
+    it('falls back to the first available field when autofocus targets are unavailable', () => {
+      const { getByLabelText } = render(
+        <Trap>
+          <input disabled tabIndex={0} data-autofocus />
+          <div hidden>
+            <input data-autofocus />
+          </div>
+          <input hidden data-autofocus />
+          <input aria-label="Reviewer" />
+          <button type="button">Cancel</button>
+        </Trap>
+      );
+
+      act(() => jest.runOnlyPendingTimers());
+      expect(getByLabelText('Reviewer')).toHaveFocus();
+    });
+
+    it('tries the next marked target if the first one refuses focus', () => {
+      const { getByLabelText } = render(
+        <Trap>
+          <button type="button">Close</button>
+          <input aria-label="Unavailable" data-autofocus />
+          <div tabIndex={-1} aria-label="Instructions" data-autofocus />
+        </Trap>
+      );
+      getByLabelText('Unavailable').focus = jest.fn();
+      act(() => jest.runOnlyPendingTimers());
+      expect(getByLabelText('Instructions')).toHaveFocus();
     });
 
     it('does not reset focus after tabbing away from the initial target', () => {
