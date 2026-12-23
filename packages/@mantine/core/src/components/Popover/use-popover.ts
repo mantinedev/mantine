@@ -58,6 +58,7 @@ function getDefaultMiddlewares(middlewares: PopoverMiddlewares | undefined): Pop
 function getPopoverMiddlewares(
   options: UsePopoverOptions,
   getFloating: () => UseFloatingReturn<Element>,
+  widthRef: React.RefObject<PopoverWidth>,
   disableFlip: boolean,
   lockEnabled: boolean
 ) {
@@ -117,7 +118,7 @@ function getPopoverMiddlewares(
             }
           }
 
-          if (options.width === 'target') {
+          if (options.width === 'target' && widthRef.current === 'target') {
             Object.assign(styles, {
               width: `${rects.reference.width}px`,
             });
@@ -184,6 +185,11 @@ export function usePopover(options: UsePopoverOptions) {
     }
   };
 
+  const widthRef = useRef(options.width);
+  useIsomorphicEffect(() => {
+    widthRef.current = options.width;
+  }, [options.width]);
+
   const floating: UseFloatingReturn<Element> = useFloating({
     open: _opened,
     strategy: options.strategy,
@@ -191,6 +197,7 @@ export function usePopover(options: UsePopoverOptions) {
     middleware: getPopoverMiddlewares(
       options,
       () => floating,
+      widthRef,
       lockEnabled && lockedPlacement !== null,
       lockEnabled
     ),
