@@ -1,7 +1,7 @@
 import { cloneElement } from 'react';
 import { useMergedRef } from '@mantine/hooks';
 import { getRefProp, getSingleElementChild, useProps } from '../../../core';
-import { Popover, PopoverTargetProps } from '../../Popover';
+import { Popover, PopoverTargetProps, usePopoverContext } from '../../Popover';
 import { useHoverCardContext } from '../HoverCard.context';
 
 export interface HoverCardTargetProps extends PopoverTargetProps {
@@ -33,6 +33,7 @@ export function HoverCardTarget(props: HoverCardTargetProps) {
   }
 
   const ctx = useHoverCardContext();
+  const { disabled, isPositioned } = usePopoverContext();
   const childProps = child.props as any;
   const targetRef = useMergedRef(getRefProp(child), ctx.assignTarget, ctx.reference);
 
@@ -44,7 +45,10 @@ export function HoverCardTarget(props: HoverCardTargetProps) {
     ctx.withRoles && ctx.role === 'tooltip'
       ? {
           'aria-describedby':
-            [childProps['aria-describedby'], ctx.opened ? ctx.dropdownId : null]
+            [
+              childProps['aria-describedby'],
+              ctx.opened && !disabled && isPositioned ? ctx.dropdownId : null,
+            ]
               .filter(Boolean)
               .join(' ') || undefined,
         }

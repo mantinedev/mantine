@@ -142,7 +142,7 @@ export function useTooltip(settings: UseTooltip) {
   const hoverEnabled = !settings.disabled && !clickEnabled && (settings.events?.hover ?? true);
   const focusEnabled = !settings.disabled && !clickEnabled && (settings.events?.focus ?? true);
 
-  const { getReferenceProps, getFloatingProps } = useInteractions([
+  const { getReferenceProps: getInteractionProps, getFloatingProps } = useInteractions([
     useHover(context, {
       enabled: hoverEnabled,
       delay: withinGroup ? groupDelay : { open: settings.openDelay, close: settings.closeDelay },
@@ -159,6 +159,18 @@ export function useTooltip(settings: UseTooltip) {
       outsidePress: settings.closeOnClickOutside,
     }),
   ]);
+
+  const getReferenceProps = useCallback(
+    ({ 'aria-describedby': describedBy, ...props }: React.HTMLProps<Element> = {}) => {
+      const referenceProps = getInteractionProps(props);
+      const tooltipId = context.elements.floating && referenceProps['aria-describedby'];
+      referenceProps['aria-describedby'] =
+        [describedBy, tooltipId].filter(Boolean).join(' ') || undefined;
+
+      return referenceProps;
+    },
+    [getInteractionProps, context.elements.floating]
+  );
 
   const previousPlacementRef = useRef(placement);
   useIsomorphicEffect(() => {

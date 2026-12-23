@@ -58,35 +58,47 @@ export function useTooltipTarget({
     }
 
     const previous = targetNode.getAttribute('aria-describedby');
-    targetNode.setAttribute(
-      'aria-describedby',
-      previous ? `${previous} ${describedBy}` : describedBy
-    );
+    if (previous?.split(/\s+/).includes(describedBy)) {
+      return undefined;
+    }
+
+    const next = previous ? `${previous} ${describedBy}` : describedBy;
+    targetNode.setAttribute('aria-describedby', next);
 
     return () => {
-      if (previous === null) {
+      const current = targetNode.getAttribute('aria-describedby');
+      const ids = current?.split(/\s+/);
+      if (!ids?.includes(describedBy)) {
+        return;
+      }
+
+      const remaining =
+        current === next ? previous : ids.filter((id) => id !== describedBy).join(' ') || null;
+      if (remaining === null) {
         targetNode.removeAttribute('aria-describedby');
       } else {
-        targetNode.setAttribute('aria-describedby', previous);
+        targetNode.setAttribute('aria-describedby', remaining);
       }
     };
   }, [targetNode, describedBy]);
 
-  const callReferenceHandler = useEffectEvent((name: 'onFocus' | 'onBlur', event: FocusEvent) => {
-    const handler = getReferenceProps()[name];
+  const callReferenceHandler = useEffectEvent(
+    (name: 'onFocus' | 'onBlur' | 'onClick', event: FocusEvent | MouseEvent) => {
+      const handler = getReferenceProps()[name];
 
-    if (typeof handler === 'function') {
-      handler({
-        nativeEvent: event,
-        type: event.type,
-        target: event.target,
-        currentTarget: targetNode,
-        relatedTarget: event.relatedTarget,
-        preventDefault: () => event.preventDefault(),
-        stopPropagation: () => event.stopPropagation(),
-      });
+      if (typeof handler === 'function') {
+        handler({
+          nativeEvent: event,
+          type: event.type,
+          target: event.target,
+          currentTarget: targetNode,
+          relatedTarget: event.relatedTarget,
+          preventDefault: () => event.preventDefault(),
+          stopPropagation: () => event.stopPropagation(),
+        });
+      }
     }
-  });
+  );
 
   useEffect(() => {
     if (!targetNode) {
@@ -95,13 +107,16 @@ export function useTooltipTarget({
 
     const handleFocus = (event: FocusEvent) => callReferenceHandler('onFocus', event);
     const handleBlur = (event: FocusEvent) => callReferenceHandler('onBlur', event);
+    const handleClick = (event: MouseEvent) => callReferenceHandler('onClick', event);
 
     targetNode.addEventListener('focusin', handleFocus);
     targetNode.addEventListener('focusout', handleBlur);
+    targetNode.addEventListener('click', handleClick);
 
     return () => {
       targetNode.removeEventListener('focusin', handleFocus);
       targetNode.removeEventListener('focusout', handleBlur);
+      targetNode.removeEventListener('click', handleClick);
     };
   }, [targetNode]);
 }

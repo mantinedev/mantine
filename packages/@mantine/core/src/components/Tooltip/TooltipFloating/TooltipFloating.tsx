@@ -127,6 +127,7 @@ export const TooltipFloating = factory<TooltipFloatingFactory>((_props) => {
     <>
       <OptionalPortal {...portalProps} withinPortal={withinPortal}>
         <Box
+          aria-hidden="true"
           {...others}
           {...getStyles('tooltip', {
             style: {
