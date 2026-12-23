@@ -26,6 +26,28 @@ const defaultProps: PickerInputBaseProps = {
 };
 
 describe('@mantine/dates/PickerInputBase', () => {
+  it('opens a popover when dropdownType is omitted', () => {
+    render(<PickerInputBase {...defaultProps} dropdownType={undefined} dropdownOpened />);
+    expect(screen.getByRole('dialog')).toHaveTextContent('test-children');
+  });
+
+  it('names the drawer from the trigger unless the drawer has its own name', () => {
+    const { rerender } = render(
+      <PickerInputBase {...defaultProps} label="Trip" dropdownType="drawer" dropdownOpened />
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(/Trip/);
+    rerender(
+      <PickerInputBase
+        {...defaultProps}
+        label="Trip"
+        dropdownType="drawer"
+        dropdownOpened
+        drawerProps={{ 'aria-label': 'Calendar' }}
+      />
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Calendar');
+  });
+
   datesTests.itSupportsClearableProps({ component: PickerInputBase, props: defaultProps });
 
   it('supports __staticSelector', () => {

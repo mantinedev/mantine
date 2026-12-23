@@ -116,7 +116,7 @@ export interface PickerInputBaseProps
   styles?: Partial<Record<string, React.CSSProperties>>;
   __staticSelector?: string;
   /** Resolved dropdown type @category appearance */
-  dropdownType: PickerDropdownType;
+  dropdownType?: PickerDropdownType;
   /** @category appearance */
   children: React.ReactNode;
   /** @category state */
@@ -175,7 +175,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
     popoverProps,
     modalProps,
     drawerProps,
-    dropdownType,
+    dropdownType = 'popover',
     submitButtonLabel,
     submitButtonProps,
     onDropdownSubmit,
@@ -484,6 +484,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
           data-dates-drawer
           unstyled={unstyled}
           id={overlayId}
+          aria-labelledby={drawerProps?.title || drawerProps?.['aria-label'] ? undefined : inputId}
           {...drawerProps}
           onClose={() => {
             drawerProps?.onClose?.();
