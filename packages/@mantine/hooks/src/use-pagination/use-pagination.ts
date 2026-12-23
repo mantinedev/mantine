@@ -1,6 +1,5 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useInsertionEffect, useMemo, useRef } from 'react';
 import { useUncontrolled } from '../use-uncontrolled/use-uncontrolled';
-import { useCallbackRef, useLatestRef } from '../utils';
 
 function range(start: number, end: number) {
   const length = end - start + 1;
@@ -136,41 +135,63 @@ export function usePagination({
     finalValue: _initialPage,
   });
 
-  const activeRef = useLatestRef(activePage);
-
-  const setPage = useCallbackRef((pageNumber: number) => {
-    const nextPage = Math.min(Math.max(pageNumber, _startValue), _endValue);
-
-    if (page === undefined) {
-      activeRef.current = nextPage;
-    }
-
-    setActivePage(nextPage);
-  });
-
-  const next = useCallbackRef(() => setPage(activeRef.current + 1));
-  const previous = useCallbackRef(() => setPage(activeRef.current - 1));
-  const first = useCallbackRef(() => setPage(_startValue));
-  const last = useCallbackRef(() => setPage(_endValue));
-
   const rangeOptions = { siblings, boundaries, startValue: _startValue, endValue: _endValue };
   const paginationRange = useMemo(
     () => getPaginationRange(activePage, rangeOptions),
     [siblings, activePage, _startValue, _endValue, boundaries]
   );
 
-  const latest = useLatestRef({ range: paginationRange, active: activePage, rangeOptions });
+  const state = {
+    range: paginationRange,
+    active: activePage,
+    rangeOptions,
+    controlled: page !== undefined,
+  };
+  const latest = useRef(state);
+  const activeRef = useRef(activePage);
+  const committed = useMemo(() => new WeakSet<UsePaginationReturnValue>(), []);
 
-  const getActive = useCallback(() => activeRef.current, []);
-  const getRange = useCallback(
-    () =>
-      activeRef.current === latest.current.active
-        ? latest.current.range
-        : getPaginationRange(activeRef.current, latest.current.rangeOptions),
-    []
+  const setPage = useCallback(
+    (pageNumber: number) => {
+      const { startValue, endValue } = latest.current.rangeOptions;
+      const nextPage = Math.min(Math.max(pageNumber, startValue), endValue);
+
+      if (!latest.current.controlled) {
+        activeRef.current = nextPage;
+      }
+
+      setActivePage(nextPage);
+    },
+    [setActivePage]
   );
 
-  return useMemo(
+  const next = useCallback(() => setPage(activeRef.current + 1), [setPage]);
+  const previous = useCallback(() => setPage(activeRef.current - 1), [setPage]);
+  const first = useCallback(() => setPage(latest.current.rangeOptions.startValue), [setPage]);
+  const last = useCallback(() => setPage(latest.current.rangeOptions.endValue), [setPage]);
+
+  const getActive = useCallback(
+    function (this: UsePaginationReturnValue | void) {
+      return this && this.active !== undefined && !committed.has(this)
+        ? this.active
+        : activeRef.current;
+    },
+    [committed]
+  );
+
+  const getRange = useCallback(
+    function (this: UsePaginationReturnValue | void) {
+      if (this && this.range && !committed.has(this)) {
+        return this.range;
+      }
+      return activeRef.current === latest.current.active
+        ? latest.current.range
+        : getPaginationRange(activeRef.current, latest.current.rangeOptions);
+    },
+    [committed]
+  );
+
+  const controller = useMemo(
     () => ({
       range: paginationRange,
       active: activePage,
@@ -186,6 +207,14 @@ export function usePagination({
     }),
     [paginationRange, activePage, total, _startValue]
   );
+
+  useInsertionEffect(() => {
+    committed.add(controller);
+    latest.current = state;
+    activeRef.current = activePage;
+  });
+
+  return controller;
 }
 
 export namespace usePagination {

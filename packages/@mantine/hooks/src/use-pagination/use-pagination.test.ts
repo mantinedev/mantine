@@ -1,7 +1,58 @@
+import { startTransition, useLayoutEffect, useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { usePagination } from './use-pagination';
 
 describe('@mantine/hooks/use-pagination', () => {
+  it('renders the current page and range from getters when controlled props change', () => {
+    const { result, rerender } = renderHook(
+      (page) => {
+        const controller = usePagination({ total: 10, page });
+        return { active: controller.getActive(), range: controller.getRange() };
+      },
+      { initialProps: 1 }
+    );
+
+    rerender(10);
+    expect(result.current).toEqual({ active: 10, range: [1, 'dots', 6, 7, 8, 9, 10] });
+  });
+
+  it('uses committed state when a page update suspends', () => {
+    const onChange = jest.fn();
+    const pending = new Promise(() => {});
+    const { result } = renderHook(() => {
+      const [page, setPage] = useState(2);
+      const controller = usePagination({ page, total: 10, onChange });
+      if (page === 6) {
+        throw pending;
+      }
+      return { controller, setPage };
+    });
+
+    act(() => startTransition(() => result.current.setPage(6)));
+    act(() => result.current.controller.next());
+    expect(onChange).toHaveBeenCalledWith(3);
+    expect(result.current.controller.getActive()).toBe(2);
+    expect(result.current.controller.getRange()).toEqual(result.current.controller.range);
+  });
+
+  it('uses the new bounds when an action runs in a layout effect', () => {
+    const { result, rerender } = renderHook(
+      (total) => {
+        const controller = usePagination({ total, initialPage: 2 });
+        useLayoutEffect(() => {
+          if (total === 4) {
+            controller.last();
+          }
+        }, [total]);
+        return controller;
+      },
+      { initialProps: 10 }
+    );
+
+    rerender(4);
+    expect(result.current.active).toBe(4);
+  });
+
   it('returns the same controller until the state changes', () => {
     const hook = renderHook(() => usePagination({ total: 10 }));
     const initial = hook.result.current;
