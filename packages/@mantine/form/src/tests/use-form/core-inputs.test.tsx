@@ -1,4 +1,5 @@
-import { act } from '@testing-library/react';
+import { Activity } from 'react';
+import { act, fireEvent } from '@testing-library/react';
 import {
   Autocomplete,
   Checkbox,
@@ -324,6 +325,50 @@ describe('@mantine/form with @mantine/core inputs (controlled)', () => {
 });
 
 describe('@mantine/form with @mantine/core inputs (uncontrolled)', () => {
+  it('clears pending validation when a form is hidden before the debounce expires', () => {
+    jest.useFakeTimers();
+    const validate = jest.fn(() => null);
+    function Form() {
+      const form = useForm({
+        initialValues: { name: '' },
+        validate: { name: validate },
+        validateInputOnChange: true,
+        validateDebounce: 50,
+      });
+      return (
+        <>
+          <TextInput label="Name" {...form.getInputProps('name')} />
+          <output>{`${form.validating}:${form.isValidating('name')}`}</output>
+        </>
+      );
+    }
+
+    try {
+      const { rerender } = render(
+        <Activity mode="visible">
+          <Form />
+        </Activity>
+      );
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
+      expect(screen.getByRole('status')).toHaveTextContent('true:true');
+      rerender(
+        <Activity mode="hidden">
+          <Form />
+        </Activity>
+      );
+      act(() => jest.advanceTimersByTime(100));
+      rerender(
+        <Activity mode="visible">
+          <Form />
+        </Activity>
+      );
+      expect(validate).not.toHaveBeenCalled();
+      expect(screen.getByRole('status')).toHaveTextContent('false:false');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   tests('uncontrolled');
 
   it.each([

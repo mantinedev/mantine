@@ -10,6 +10,25 @@ describe('@mantine/form/validateDebounce', () => {
     jest.useRealTimers();
   });
 
+  it('replaces the queued check when the field is validated explicitly', async () => {
+    const validate = jest.fn(async () => 'required');
+    const { result } = renderHook(() =>
+      useForm({
+        initialValues: { name: 'Ada' },
+        validateInputOnChange: true,
+        validateDebounce: 100,
+        validate: { name: validate },
+      })
+    );
+    act(() => result.current.setFieldValue('name', ''));
+    await act(async () => {
+      await result.current.validateField('name');
+      jest.advanceTimersByTime(100);
+    });
+    expect(validate).toHaveBeenCalledTimes(1);
+    expect(result.current.errors.name).toBe('required');
+  });
+
   it('correctly debounces validation and clears previous timer on rapid value changes', () => {
     const validateSpy = jest.fn().mockReturnValue(null);
 

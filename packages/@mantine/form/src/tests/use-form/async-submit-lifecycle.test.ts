@@ -1,3 +1,4 @@
+import { startTransition, useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { useForm } from '../../use-form';
 
@@ -12,6 +13,70 @@ function deferred<T>() {
 }
 
 describe('@mantine/form/async-submit-lifecycle', () => {
+  it('provides the current transform to the enhancer of a cached field', () => {
+    const enhanceGetInputProps = ({
+      form,
+    }: {
+      form: { getTransformedValues: () => { account: string } };
+    }) => ({ title: form.getTransformedValues().account });
+    const { result, rerender } = renderHook(
+      (account) =>
+        useForm({
+          initialValues: { amount: 12 },
+          transformValues: (values) => ({ ...values, account }),
+          enhanceGetInputProps,
+        }),
+      { initialProps: 'A' }
+    );
+
+    expect(result.current.getField('amount').getInputProps()).toMatchObject({ title: 'A' });
+    rerender('B');
+    expect(result.current.getField('amount').getInputProps()).toMatchObject({ title: 'B' });
+  });
+
+  it('keeps callbacks from the committed form during a suspended render', () => {
+    const pending = deferred<void>();
+    const onChange = jest.fn();
+    const { result } = renderHook(() => {
+      const [account, setAccount] = useState('A');
+      const form = useForm({
+        mode: 'controlled',
+        initialValues: { amount: 12 },
+        transformValues: (values) => ({ ...values, account }),
+        onValuesChange: () => onChange(account),
+      });
+      if (account === 'B') {
+        throw pending.promise;
+      }
+      return { form, setAccount };
+    });
+
+    act(() => startTransition(() => result.current.setAccount('B')));
+    expect(result.current.form.getTransformedValues()).toEqual({ amount: 12, account: 'A' });
+    act(() => result.current.form.setFieldValue('amount', 20));
+    expect(onChange).toHaveBeenCalledWith('A');
+  });
+
+  it('uses the submission transform that was active when validation started', async () => {
+    const pending = deferred<null>();
+    const success = jest.fn();
+    const { result, rerender } = renderHook(
+      (account) =>
+        useForm({
+          initialValues: { amount: 12 },
+          validate: { amount: () => pending.promise },
+          transformValues: (values) => ({ ...values, account }),
+        }),
+      { initialProps: 'A' }
+    );
+
+    act(() => result.current.onSubmit(success)());
+    rerender('B');
+    await act(async () => pending.resolve(null));
+    expect(success).toHaveBeenCalledWith({ amount: 12, account: 'A' }, undefined);
+    expect(result.current.getTransformedValues()).toEqual({ amount: 12, account: 'B' });
+  });
+
   it('only dispatches the latest submission when two invalid submissions overlap', async () => {
     const first = deferred<string>();
     const second = deferred<string>();

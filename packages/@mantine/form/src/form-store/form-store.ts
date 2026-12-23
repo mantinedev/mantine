@@ -49,7 +49,7 @@ function isRelatedPath(a: string, b: string) {
   return isSameOrChildPath(a, b) || isSameOrChildPath(b, a);
 }
 
-function resolveOptions(input: UseFormInput<any, any>) {
+export function resolveOptions(input: UseFormInput<any, any>) {
   return {
     name: input.name,
     mode: input.mode ?? 'uncontrolled',
@@ -133,12 +133,16 @@ export function createFormStore(input: UseFormInput<any, any>) {
     };
   };
 
-  const setOptions = (nextInput: UseFormInput<any, any>) => {
-    options = resolveOptions(nextInput);
+  const setOptions = (nextOptions: typeof options) => {
+    options = nextOptions;
   };
 
   const destroy = () => {
-    Object.values(timers).forEach(clearTimeout);
+    for (const path of Object.keys(timers)) {
+      clearTimeout(timers[path]);
+      delete timers[path];
+      setFieldValidating(path, false);
+    }
   };
 
   const forEachRelatedBinding = (
@@ -315,7 +319,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
   const clearValidating = () => {
     validateGeneration += 1;
     cancelSubmitValidation();
-    Object.values(timers).forEach(clearTimeout);
+    destroy();
     validatingFields = {};
     formValidating = false;
     Object.values(abortControllers).forEach((controller) => controller.abort());
@@ -384,6 +388,8 @@ export function createFormStore(input: UseFormInput<any, any>) {
 
   const validateField = (path: unknown) => {
     const key = String(path);
+    clearTimeout(timers[key]);
+    delete timers[key];
     const signal = getAbortSignal(key);
     const result = validateFieldValue(
       path,
@@ -417,9 +423,8 @@ export function createFormStore(input: UseFormInput<any, any>) {
   };
 
   const debouncedValidateField = (path: string) => {
-    clearTimeout(timers[path]);
-
     if (options.validateDebounce > 0) {
+      clearTimeout(timers[path]);
       abortControllers[path]?.abort();
       clearFieldError(path);
       setFieldValidating(path, true);
@@ -470,24 +475,18 @@ export function createFormStore(input: UseFormInput<any, any>) {
     return validateForm(values);
   };
 
-  const isValid = (path?: unknown) => {
+  const isValid = (path?: unknown, { rules, resolveValidationError } = options) => {
     const signal = new AbortController().signal;
 
     if (path) {
-      const result = validateFieldValue(
-        path,
-        options.rules,
-        values,
-        options.resolveValidationError,
-        signal
-      );
+      const result = validateFieldValue(path, rules, values, resolveValidationError, signal);
 
       return result instanceof Promise
         ? result.then((resolved) => !resolved.hasError)
         : !result.hasError;
     }
 
-    const result = validateValues(options.rules, values, options.resolveValidationError, signal);
+    const result = validateValues(rules, values, resolveValidationError, signal);
     return result instanceof Promise
       ? result.then((resolved) => !resolved.hasErrors)
       : !result.hasErrors;
@@ -686,8 +685,8 @@ export function createFormStore(input: UseFormInput<any, any>) {
     }
   };
 
-  const getTransformedValues = (payload?: unknown) =>
-    (options.transformValues as any)(payload || values);
+  const getTransformedValues = (payload?: unknown, transformValues = options.transformValues) =>
+    (transformValues as any)(payload || values);
 
   const cancelSubmitValidation = () => {
     if (validatingSubmit) {
@@ -709,6 +708,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
 
       const generation = ++submitGeneration;
       const submittedValues = values;
+      const { transformValues } = options;
       validatingSubmit = true;
       setSubmitting(true);
 
@@ -730,7 +730,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
           return undefined;
         }
 
-        return handleSubmit?.(getTransformedValues(submittedValues), event);
+        return handleSubmit?.(getTransformedValues(submittedValues, transformValues), event);
       };
 
       try {
@@ -813,7 +813,8 @@ export function createFormStore(input: UseFormInput<any, any>) {
   const getInputProps = (
     path: unknown,
     { type = 'input', withError = true, withFocus, ...otherOptions }: GetInputPropsOptions = {},
-    form?: unknown
+    form?: unknown,
+    { name, enhanceGetInputProps } = options
   ) => {
     const resolvedWithFocus = withFocus ?? type !== 'radio';
     const entry = getFieldEntry(path);
@@ -823,7 +824,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
 
     const payload: any = {
       onChange: binding.onChange,
-      'data-path': getDataPath(options.name, path as PropertyKey),
+      'data-path': getDataPath(name, path as PropertyKey),
     };
 
     if (withError) {
@@ -839,7 +840,7 @@ export function createFormStore(input: UseFormInput<any, any>) {
 
     return Object.assign(
       payload,
-      options.enhanceGetInputProps?.({
+      enhanceGetInputProps?.({
         inputProps: payload,
         field: path as any,
         options: { type, withError, withFocus: resolvedWithFocus, ...otherOptions },

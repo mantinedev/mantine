@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useInsertionEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useFormActions } from './actions';
-import { createFormStore, FormStore } from './form-store/form-store';
+import { createFormStore, FormStore, resolveOptions } from './form-store/form-store';
 import { getStatus } from './get-status';
 import { clearChildKeys } from './lists';
 import { getPath } from './paths';
@@ -38,7 +45,8 @@ function createFieldHandle(
   store: FormStore,
   path: string,
   type: GetInputPropsType,
-  getForm: () => unknown
+  getForm: () => unknown,
+  formOptions: ReturnType<typeof resolveOptions>
 ) {
   const resetTouched = () =>
     store.setTouched((current) => {
@@ -51,7 +59,8 @@ function createFieldHandle(
     });
 
   const handle: UseFieldReturnType<any> = {
-    getInputProps: (options) => store.getInputProps(path, { type, ...options }, getForm()) as any,
+    getInputProps: (options) =>
+      store.getInputProps(path, { type, ...options }, getForm(), formOptions) as any,
     getValue: () => getPath(path, store.getValues()),
     setValue: (value) => store.setFieldValue(path, value),
     reset: () => {
@@ -112,7 +121,8 @@ export function useForm<
   const [subscriptions] = useState(() => createWatchHooks(createFormStore(input)));
   const store = subscriptions[formStoreKey];
 
-  store.setOptions(input);
+  const formOptions = resolveOptions(input);
+  useInsertionEffect(() => store.setOptions(formOptions));
   useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
   useEffect(() => store.destroy, [store]);
 
@@ -122,7 +132,7 @@ export function useForm<
   const dirty = store.getDirty();
   const validatingFields = store.getValidatingFields();
   const formValidating = store.isFormValidating();
-  const { validate: rules, resolveValidationError } = input;
+  const { rules, resolveValidationError, transformValues } = formOptions;
 
   const getValues = useCallback(() => store.getValues(), [store, values]);
   const getInitialValues = useCallback(() => store.getInitialValues(), [store, initialValues]);
@@ -136,7 +146,7 @@ export function useForm<
   );
 
   const isValid = useCallback(
-    (path?: unknown) => store.isValid(path),
+    (path?: unknown) => store.isValid(path, formOptions),
     [store, rules, resolveValidationError, values]
   );
 
@@ -146,7 +156,12 @@ export function useForm<
   );
 
   const getInputProps: GetInputProps<Values> = (path, options) =>
-    store.getInputProps(path, options, form);
+    store.getInputProps(path, options, form, formOptions);
+
+  const getTransformedValues = useCallback(
+    (payload?: unknown) => store.getTransformedValues(payload, transformValues),
+    [store, transformValues]
+  );
 
   const getInputNode: GetInputNode<Values> = (path) => store.getInputNode(path) as any;
   const focusInput: FocusInput<Values> = (path, options) => store.focusInput(path, options);
@@ -168,6 +183,10 @@ export function useForm<
       submitting,
       initialized,
       rules,
+      transformValues,
+      resolveValidationError,
+      input.name,
+      input.enhanceGetInputProps,
     ]
   );
 
@@ -177,7 +196,7 @@ export function useForm<
       let handle = fieldHandles.get(key);
 
       if (!handle) {
-        handle = createFieldHandle(store, String(path), type, () => form);
+        handle = createFieldHandle(store, String(path), type, () => form, formOptions);
         fieldHandles.set(key, handle);
       }
 
@@ -232,7 +251,7 @@ export function useForm<
     onSubmit: store.onSubmit,
     onReset: store.onReset,
     isValid,
-    getTransformedValues: store.getTransformedValues,
+    getTransformedValues,
     getInputNode,
     focusInput,
     getField,
