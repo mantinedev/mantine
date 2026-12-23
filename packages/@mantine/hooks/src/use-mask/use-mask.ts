@@ -112,7 +112,7 @@ function parseMask(
 
     if (char === '\\' && i + 1 < mask.length) {
       i++;
-      slots.push({ type: 'literal', char: mask[i] });
+      slots.push({ type: 'literal', char: mask[i], optional });
       continue;
     }
 
@@ -334,21 +334,28 @@ export function isMaskComplete(masked: string, options: UseMaskOptions): boolean
 export function generatePattern(mode: 'full' | 'full-inexact', options: UseMaskOptions): string {
   const { slots } = getResolvedOptions(options, '');
   let pattern = '';
+  let optionalGroups = 0;
 
-  for (const slot of slots) {
+  for (const [index, slot] of slots.entries()) {
     if (slot.type === 'literal') {
+      const previous = slots[index - 1];
+      if (slot.optional && (!previous?.optional || previous.type === 'token')) {
+        pattern += '(?:';
+        optionalGroups++;
+      }
+
       pattern += slot.char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     } else {
       const src = slot.pattern!.source;
       if (mode === 'full-inexact') {
-        pattern += slot.optional ? `${src}?` : src;
+        pattern += slot.optional ? `(?:${src})?` : src;
       } else {
         pattern += slot.optional ? `(${src})?` : `(${src})`;
       }
     }
   }
 
-  return pattern;
+  return pattern + ')?'.repeat(optionalGroups);
 }
 
 export function useMask(options: UseMaskOptions): UseMaskReturnValue {
