@@ -10,6 +10,37 @@ function tests(mode: FormMode) {
     expect(hook.result.current.isDirty()).toBe(true);
   });
 
+  it('honors explicit dirty flags for nested fields and list items', () => {
+    const { result } = renderHook(() =>
+      useForm({
+        mode,
+        initialValues: { user: { name: 'A' }, rows: [{ id: 1 }] },
+        initialDirty: { 'user.name': true },
+      })
+    );
+    expect(result.current.isDirty('user.name')).toBe(true);
+    act(() => result.current.setFieldValue('user.name', 'B'));
+    act(() => result.current.setDirty({ 'user.name': false, 'rows.0.id': true }));
+    expect(result.current.isDirty('user.name')).toBe(false);
+    expect(result.current.isDirty('rows.0.id')).toBe(true);
+    act(() => result.current.setFieldValue('rows', [{ id: 1 }]));
+    expect(result.current.isDirty('rows.0.id')).toBe(false);
+  });
+
+  it.each(['setInitialValues', 'initialize'] as const)(
+    'checks edited fields against the new snapshot after %s',
+    (method) => {
+      const { result } = renderHook(() =>
+        useForm({ mode, initialValues: { user: { name: 'A' } } })
+      );
+      act(() => result.current.setFieldValue('user.name', 'B'));
+      expect(result.current.isDirty('user.name')).toBe(true);
+      act(() => result.current[method]({ user: { name: 'B' } }));
+      expect(result.current.isDirty('user.name')).toBe(false);
+      expect(result.current.isDirty()).toBe(false);
+    }
+  );
+
   it('sets field as dirty if value changes', () => {
     const hook = renderHook(() => useForm({ mode, initialValues: { a: 1 } }));
     expect(hook.result.current.isDirty('a')).toBe(false);
@@ -22,6 +53,29 @@ function tests(mode: FormMode) {
     act(() => hook.result.current.setFieldValue('a', 1));
     expect(hook.result.current.isDirty('a')).toBe(false);
     expect(hook.result.current.isDirty()).toBe(false);
+  });
+
+  it('retains explicit overrides but refreshes calculated fields after a functional update', () => {
+    const { result } = renderHook(() =>
+      useForm({ mode, initialValues: { user: { name: 'A' }, flag: true, count: 1 } })
+    );
+    const form = result.current;
+    act(() => form.setFieldValue('user.name', 'B'));
+    act(() => form.setDirty((prev) => ({ ...prev, flag: false })));
+    act(() => form.setInitialValues({ user: { name: 'B' }, flag: false, count: 1 }));
+    expect(form.isDirty('flag')).toBe(false);
+    expect(form.isDirty('user.name')).toBe(false);
+    expect(form.isDirty()).toBe(false);
+    act(() => form.setInitialValues({ user: { name: 'B' }, flag: false, count: 2 }));
+    expect(form.isDirty('count')).toBe(true);
+    expect(form.isDirty()).toBe(true);
+  });
+
+  it('treats clearing an optional field as restoring its missing initial value', () => {
+    const { result } = renderHook(() => useForm<{ opt?: string }>({ mode, initialValues: {} }));
+    act(() => result.current.setFieldValue('opt', 'a'));
+    act(() => result.current.setFieldValue('opt', undefined));
+    expect(result.current.isDirty()).toBe(false);
   });
 
   it('allows to set dirty state with setDirty handler', () => {

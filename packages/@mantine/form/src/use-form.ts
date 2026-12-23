@@ -118,11 +118,19 @@ export function useForm<
   const initialize: Initialize<Values> = useCallback(
     (values) => {
       const previousValues = $values.refValues.current;
-      $values.initialize(values, () => mode === 'uncontrolled' && setFormKey((key) => key + 1));
+      $values.initialize(values, () => {
+        $status.refreshDirty();
+        mode === 'uncontrolled' && setFormKey((key) => key + 1);
+      });
       handleValuesChanges(previousValues);
     },
     [handleValuesChanges]
   );
+
+  const setInitialValues = useCallback((values: Values) => {
+    $values.setValuesSnapshot(values);
+    $status.refreshDirty();
+  }, []);
 
   const debouncedValidateField = useMemo(() => {
     const handleValidation = (path: string) => {
@@ -436,7 +444,7 @@ export function useForm<
     values: mode === 'uncontrolled' ? $values.refValues.current : $values.stateValues,
     getValues: $values.getValues,
     getInitialValues: $values.getValuesSnapshot,
-    setInitialValues: $values.setValuesSnapshot,
+    setInitialValues,
     resetField,
     initialize,
     setValues,

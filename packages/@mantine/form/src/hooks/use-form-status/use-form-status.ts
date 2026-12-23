@@ -32,6 +32,7 @@ export interface $FormStatus<out Values extends Record<string, any>> {
   getDirty: () => FormStatus;
   getTouched: () => FormStatus;
   updateFieldDirty: (path: PropertyKey, values: unknown, clear?: boolean) => void;
+  refreshDirty: () => void;
 }
 
 interface UseFormStatusInput<out Values extends Record<string, any>> {
@@ -52,6 +53,7 @@ export function useFormStatus<Values extends Record<string, any>>({
 
   const touchedRef = useRef(initialTouched);
   const dirtyRef = useRef(initialDirty);
+  const overrides = useRef(new Set(Object.keys(initialDirty)));
 
   const setTouched = useCallback((values: FormStatus | ((current: FormStatus) => FormStatus)) => {
     const resolvedValues = typeof values === 'function' ? values(touchedRef.current) : values;
@@ -62,17 +64,52 @@ export function useFormStatus<Values extends Record<string, any>>({
     }
   }, []);
 
+  const updateDirty = useCallback((values: FormStatus, forceUpdate = false) => {
+    dirtyRef.current = values;
+
+    if (mode === 'controlled' || forceUpdate) {
+      setDirtyState(values);
+    }
+  }, []);
+
   const setDirty = useCallback(
     (values: FormStatus | ((current: FormStatus) => FormStatus), forceUpdate = false) => {
-      const resolvedValues = typeof values === 'function' ? values(dirtyRef.current) : values;
-      dirtyRef.current = resolvedValues;
-
-      if (mode === 'controlled' || forceUpdate) {
-        setDirtyState(resolvedValues);
-      }
+      const next = typeof values === 'function' ? values(dirtyRef.current) : values;
+      overrides.current = new Set(
+        Object.keys(next).filter(
+          (key) =>
+            typeof values !== 'function' ||
+            overrides.current.has(key) ||
+            next[key] !== dirtyRef.current[key]
+        )
+      );
+      updateDirty(next, forceUpdate);
     },
     []
   );
+
+  const refreshDirty = useCallback(() => {
+    const next = { ...dirtyRef.current };
+    const values = $values.refValues.current;
+    const snapshot = $values.valuesSnapshot.current;
+    for (const key of Object.keys(next)) {
+      if (!overrides.current.has(key)) {
+        next[key] = !isEqual(getPath(key, values), getPath(key, snapshot));
+      }
+    }
+    for (const key of new Set([...Object.keys(values), ...Object.keys(snapshot)])) {
+      if (
+        !(key in next) &&
+        !isEqual(values[key], snapshot[key]) &&
+        !Array.from(overrides.current).some((field) => field.startsWith(`${key}.`))
+      ) {
+        next[key] = true;
+      }
+    }
+    if (!isEqual(next, dirtyRef.current)) {
+      updateDirty(next, true);
+    }
+  }, []);
 
   const resetTouched: ResetStatus = useCallback(() => setTouched({}), []);
 
@@ -107,7 +144,13 @@ export function useFormStatus<Values extends Record<string, any>>({
   const updateFieldDirty = useCallback((path: PropertyKey, values: unknown, clear = false) => {
     const current = dirtyRef.current;
     const next = getUpdatedDirty(current, path, values, $values.getValuesSnapshot(), clear);
-    setDirty(next, getStatus(current, path) !== getStatus(next, path));
+    const key = String(path);
+    for (const field of overrides.current) {
+      if (key === field || key.startsWith(`${field}.`) || field.startsWith(`${key}.`)) {
+        overrides.current.delete(field);
+      }
+    }
+    updateDirty(next, getStatus(current, path) !== getStatus(next, path));
   }, []);
 
   const isTouched: GetFieldStatus<Values> = useCallback(
@@ -118,7 +161,7 @@ export function useFormStatus<Values extends Record<string, any>>({
   const isDirty: GetFieldStatus<Values> = useCallback(
     (path) => {
       if (path) {
-        const overriddenValue = getPath(path, dirtyRef.current);
+        const overriddenValue = dirtyRef.current[String(path)];
         if (typeof overriddenValue === 'boolean') {
           return overriddenValue;
         }
@@ -128,8 +171,7 @@ export function useFormStatus<Values extends Record<string, any>>({
         return !isEqual(sliceOfValues, sliceOfInitialValues);
       }
 
-      const isOverridden = Object.keys(dirtyRef.current).length > 0;
-      if (isOverridden) {
+      if (Object.keys(dirtyRef.current).length > 0) {
         return getStatus(dirtyRef.current);
       }
 
@@ -159,5 +201,6 @@ export function useFormStatus<Values extends Record<string, any>>({
     getDirty,
     getTouched,
     updateFieldDirty,
+    refreshDirty,
   };
 }
