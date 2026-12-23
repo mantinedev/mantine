@@ -112,21 +112,60 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
   const _disabled = disabled ?? ctx?.disabled ?? false;
   const [isFallbackTabStop, setIsFallbackTabStop] = useState(false);
 
-  const getEnabledSiblings = () =>
-    Array.from(
-      document.querySelectorAll<HTMLButtonElement>(`[role="radio"][name="${_name}"]`)
-    ).filter((element) => !element.disabled);
+  const getEnabledSiblings = () => {
+    const card = cardRef.current;
+    if (!card) {
+      return [];
+    }
+
+    const radios = card.ownerDocument.querySelectorAll<HTMLButtonElement>(
+      '[role="radio"][name]:not(:disabled)'
+    );
+    return Array.from(radios).filter((element) => {
+      if (element.name !== _name || element.form !== card.form) {
+        return false;
+      }
+
+      let node: HTMLElement | null = element;
+      while (node && node.getAttribute('role') !== 'radiogroup') {
+        if (
+          node.hidden ||
+          node.hasAttribute('inert') ||
+          getComputedStyle(node).display === 'none'
+        ) {
+          return false;
+        }
+        node = node.parentElement;
+      }
+
+      return getComputedStyle(element).visibility !== 'hidden';
+    });
+  };
 
   useEffect(() => {
     if (!_name || !cardRef.current) {
       return;
     }
 
-    const siblings = getEnabledSiblings();
-    const hasCheckedSibling = siblings.some(
-      (element) => element.getAttribute('aria-checked') === 'true'
-    );
-    setIsFallbackTabStop(!hasCheckedSibling && siblings[0] === cardRef.current);
+    const syncTabStop = () => {
+      const siblings = getEnabledSiblings();
+      const hasCheckedSibling = siblings.some(
+        (element) => element.getAttribute('aria-checked') === 'true'
+      );
+      setIsFallbackTabStop(!hasCheckedSibling && siblings[0] === cardRef.current);
+    };
+
+    syncTabStop();
+    const observer = new MutationObserver(syncTabStop);
+    const group = cardRef.current.closest('[role="radiogroup"]') ?? cardRef.current.parentElement;
+    for (let node = group; node; node = node.parentElement) {
+      observer.observe(node, {
+        subtree: node === group,
+        childList: node === group,
+        attributeFilter: ['hidden', 'inert', 'style', 'class', 'disabled', 'aria-checked'],
+      });
+    }
+    return () => observer.disconnect();
   });
 
   const getTabIndex = () => {

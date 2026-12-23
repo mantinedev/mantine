@@ -1,4 +1,4 @@
-import { createEvent, fireEvent } from '@testing-library/react';
+import { act, createEvent, fireEvent } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { RadioGroup } from '../RadioGroup/RadioGroup';
 import { RadioCard, RadioCardProps, RadioCardStylesNames } from './RadioCard';
@@ -6,6 +6,67 @@ import { RadioCard, RadioCardProps, RadioCardStylesNames } from './RadioCard';
 const defaultProps: RadioCardProps = {};
 
 describe('@mantine/core/RadioCard', () => {
+  it.each(['disabled', 'hidden'])(
+    'keeps a tab stop when a %s fieldset becomes available',
+    async (state) => {
+      const cards = (
+        <RadioGroup name="delivery">
+          <RadioCard value="one" />
+          <RadioCard value="two" />
+        </RadioGroup>
+      );
+      const { container } = render(
+        <fieldset
+          disabled={state === 'disabled'}
+          style={{ visibility: state === 'hidden' ? 'hidden' : 'visible' }}
+        >
+          {cards}
+        </fieldset>
+      );
+      const wrapper = container.querySelector('fieldset')!;
+      await act(async () => {
+        wrapper.disabled = false;
+        wrapper.style.visibility = 'visible';
+      });
+      await userEvent.tab();
+      expect(screen.getAllByRole('radio')[0]).toHaveFocus();
+    }
+  );
+
+  it.each(['shipping', 'shipping"method'])('keeps a tab stop in each form for %s', (name) => {
+    const group = (
+      <RadioGroup name={name}>
+        <RadioCard value="one" />
+        <RadioCard value="two" />
+      </RadioGroup>
+    );
+    render(
+      <>
+        <form>{group}</form>
+        <form>{group}</form>
+      </>
+    );
+    expect(screen.getAllByRole('radio').map((card) => card.tabIndex)).toEqual([0, -1, 0, -1]);
+  });
+
+  it('excludes hidden cards from the tab order and arrow navigation', async () => {
+    render(
+      <RadioGroup name="shipping">
+        <RadioCard value="one" style={{ display: 'none' }} />
+        <div style={{ display: 'none' }}>
+          <RadioCard value="wrapped" />
+        </div>
+        <RadioCard value="two" />
+        <RadioCard value="three" />
+      </RadioGroup>
+    );
+    const [first, last] = screen.getAllByRole('radio');
+    await userEvent.tab();
+    expect(first).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(last).toHaveFocus();
+  });
+
   tests.axe([
     <RadioCard key="1">Label</RadioCard>,
     <RadioCard checked key="2">
