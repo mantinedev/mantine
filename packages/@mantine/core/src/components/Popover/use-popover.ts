@@ -186,13 +186,13 @@ export function usePopover(options: UsePopoverOptions) {
   });
 
   const group = use(PopoverGroupContext);
-  const closedByGroup = useRef(false);
+  const skipFocusReturn = useRef(false);
   useIsomorphicEffect(() => {
     if (_opened) {
-      closedByGroup.current = false;
+      skipFocusReturn.current = false;
       if (!options.disabled) {
         return group?.register(() => {
-          closedByGroup.current = true;
+          skipFocusReturn.current = true;
           setOpened(false);
         });
       }
@@ -200,9 +200,11 @@ export function usePopover(options: UsePopoverOptions) {
   }, [_opened, options.disabled, group, setOpened]);
 
   const previouslyOpened = useRef(_opened);
+  const returnTargetRef = useRef<HTMLElement>(null);
   const restoreFocus = useFocusReturn({
     opened: _opened,
-    shouldReturnFocus: !!options.returnFocus && (_opened || !closedByGroup.current),
+    shouldReturnFocus: !!options.returnFocus && (_opened || !skipFocusReturn.current),
+    returnTargetRef,
   });
 
   const measuredAfterShowRef = useRef(false);
@@ -228,8 +230,9 @@ export function usePopover(options: UsePopoverOptions) {
 
   const resetLockedPlacement = useCallback(() => setLockedPlacement(null), []);
 
-  const onClose = () => {
+  const onClose = (preserveFocus = false) => {
     if (_opened && !options.disabled) {
+      skipFocusReturn.current = preserveFocus;
       setOpened(false);
     }
   };
@@ -267,12 +270,26 @@ export function usePopover(options: UsePopoverOptions) {
         ) {
           return;
         }
-        onClose();
+        const dropdown = floating.elements.floating;
+        const escapeInside =
+          reason === 'escape-key' && !!dropdown && event?.composedPath().includes(dropdown);
+        const activeElement = escapeInside
+          ? (dropdown.getRootNode() as Document | ShadowRoot).activeElement
+          : null;
+        const focusMoved =
+          !!activeElement &&
+          activeElement !== dropdown?.ownerDocument.body &&
+          !dropdown?.contains(activeElement);
+        onClose(focusMoved);
         options.onDismiss?.(reason);
-        if (
-          reason === 'escape-key' &&
-          event?.composedPath().includes(floating.elements.floating!)
-        ) {
+        if (escapeInside && !focusMoved) {
+          if (
+            options.returnFocus &&
+            returnTargetRef.current === dropdown.ownerDocument.body &&
+            floating.elements.domReference instanceof HTMLElement
+          ) {
+            returnTargetRef.current = floating.elements.domReference;
+          }
           restoreFocus();
         }
       }

@@ -358,9 +358,9 @@ function PopoverRoot(_props: PopoverProps) {
   ]);
 
   useClickOutside(
-    () => {
+    (event) => {
       if (closeOnClickOutside && popover.opened) {
-        popover.onClose();
+        popover.onClose(event.type === 'keydown');
         onDismiss?.('outside-press');
       }
     },

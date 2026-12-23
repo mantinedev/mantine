@@ -15,6 +15,22 @@ function Member({ name, children, ...props }: Popover.Props & { name: string }) 
 }
 
 describe('@mantine/core/Popover.Group', () => {
+  it('keeps focus on a sibling activated with Space when outside keydown dismisses the first dropdown', async () => {
+    render(
+      <Popover.Group>
+        <Member name="First" returnFocus closeOnClickOutside clickOutsideEvents={['keydown']} />
+        <Member name="Second" />
+      </Popover.Group>
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'First' }));
+    await userEvent.tab();
+    await userEvent.keyboard(' ');
+    expect(screen.queryByRole('dialog', { name: 'First' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Second' })).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 25)));
+    expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus();
+  });
+
   it('closes the previous sibling without outside press or stealing focus', async () => {
     const onClose = jest.fn();
     render(

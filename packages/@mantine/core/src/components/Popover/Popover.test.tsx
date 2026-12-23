@@ -57,6 +57,17 @@ describe('@mantine/core/Popover', () => {
     expect(screen.getByText('test-dropdown')).toBeInTheDocument();
   });
 
+  it('does not expose a disabled dropdown as expanded when opened', async () => {
+    const { rerender } = await renderWithAct(<TestContainer opened disabled />);
+    const target = screen.getByRole('button');
+    expect(target).toHaveAttribute('aria-expanded', 'false');
+    expect(target).not.toHaveAttribute('aria-controls');
+
+    rerender(<TestContainer opened />);
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    expect(target).toHaveAttribute('aria-controls', screen.getByRole('dialog').id);
+  });
+
   it('keeps the mounted dropdown hidden at its initial position until it is positioned', async () => {
     render(<TestContainer keepMounted keepMountedMode="display-none" width="target" />);
     const target = screen.getByRole('button', { name: 'test-target' });
@@ -178,6 +189,24 @@ describe('@mantine/core/Popover', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     }
   );
+
+  it('returns focus to the trigger if Escape blurs the focused input', async () => {
+    render(
+      <Popover returnFocus>
+        <Popover.Target>
+          <button type="button">Open</button>
+        </Popover.Target>
+        <Popover.Dropdown>
+          <input onKeyDown={(event) => event.currentTarget.blur()} />
+        </Popover.Dropdown>
+      </Popover>
+    );
+    const trigger = screen.getByRole('button');
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole('textbox'));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
 
   it('dismisses only the popover when its dropdown has aria-modal="true"', async () => {
     const onClose = jest.fn();
@@ -361,6 +390,42 @@ describe('@mantine/core/Popover', () => {
     rerender(<TestContainer opened={false} trapFocus returnFocus />);
     await waitFor(() => expect(target).toHaveFocus());
   });
+
+  it.each([true, false])(
+    'returns focus to the outer target on nested Escape (click focuses target: %s)',
+    async (focusOnClick) => {
+      render(
+        <Popover withinPortal={false} transitionProps={{ duration: 0 }} returnFocus>
+          <Popover.Target>
+            <button type="button">Document</button>
+          </Popover.Target>
+          <Popover.Dropdown>
+            <Popover withinPortal={false} transitionProps={{ duration: 0 }} escapeKeyBubbles>
+              <Popover.Target>
+                <button type="button">Share</button>
+              </Popover.Target>
+              <Popover.Dropdown>
+                <button type="button">Email</button>
+              </Popover.Dropdown>
+            </Popover>
+          </Popover.Dropdown>
+        </Popover>
+      );
+      const target = screen.getByRole('button', { name: 'Document' });
+      if (focusOnClick) {
+        await userEvent.click(target);
+      } else {
+        fireEvent.click(target);
+      }
+      await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'Email' })).toHaveFocus();
+
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(target).toHaveFocus();
+    }
+  );
 
   it('keeps dropdown side locked when its content grows after opening', async () => {
     let dropdownHeight = 100;
