@@ -6,7 +6,7 @@ import { useFormList } from './hooks/use-form-list/use-form-list';
 import { useFormStatus } from './hooks/use-form-status/use-form-status';
 import { useFormValidating } from './hooks/use-form-validating/use-form-validating';
 import { useFormValues } from './hooks/use-form-values/use-form-values';
-import { useFormWatch } from './hooks/use-form-watch/use-form-watch';
+import { FORM_WATCH_STORE, useFormWatch } from './hooks/use-form-watch/use-form-watch';
 import { getDataPath, getPath } from './paths';
 import { LooseKeys } from './paths.types';
 import {
@@ -439,6 +439,7 @@ export function useForm<
   );
 
   const form = {
+    [FORM_WATCH_STORE]: $watch.store,
     watch: $watch.watch,
     useWatchValue: $watch.useWatchValue,
 
