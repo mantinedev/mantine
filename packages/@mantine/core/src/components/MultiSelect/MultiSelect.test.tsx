@@ -666,6 +666,17 @@ describe('@mantine/core/MultiSelect', () => {
     });
   });
 
+  it('uses the external field name for the listbox, including after filtering', async () => {
+    render(
+      <>
+        <span id="trees">Tree species</span>
+        <MultiSelect aria-labelledby="trees" data={['Maple', 'Cedar']} searchable />
+      </>
+    );
+    await userEvent.type(screen.getByRole('combobox', { name: 'Tree species' }), 'ced');
+    expect(screen.getByRole('listbox', { name: 'Tree species' })).toHaveTextContent('Cedar');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <MultiSelect label="Test label" data={['test-1', 'test-2']} dropdownOpened />

@@ -653,6 +653,17 @@ describe('@mantine/core/Select', () => {
     });
   });
 
+  it('uses the same external label for the input and the listbox', () => {
+    render(
+      <>
+        <span id="framework">Framework</span>
+        <Select aria-labelledby="framework" data={['React']} dropdownOpened />
+      </>
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Framework');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Framework');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <Select label="Test label" data={['test-1', 'test-2']} dropdownOpened />

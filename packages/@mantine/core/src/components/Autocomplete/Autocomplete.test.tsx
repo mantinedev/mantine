@@ -52,6 +52,17 @@ describe('@mantine/core/Autocomplete', () => {
     componentName: 'Autocomplete',
   });
 
+  it('names the suggestions with the external input label', async () => {
+    render(
+      <>
+        <span id="destination">Destination</span>
+        <Autocomplete data={['Milan']} aria-labelledby="destination" />
+      </>
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Destination');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <Autocomplete label="Test label" data={['test-1', 'test-2']} dropdownOpened />

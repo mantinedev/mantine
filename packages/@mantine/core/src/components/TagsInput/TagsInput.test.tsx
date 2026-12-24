@@ -509,6 +509,17 @@ describe('@mantine/core/TagsInput', () => {
     });
   });
 
+  it('uses the same external label for the field and suggestions', () => {
+    render(
+      <>
+        <span id="notes">Travel notes</span>
+        <TagsInput aria-labelledby="notes" data={['Rome', 'Berlin']} dropdownOpened />
+      </>
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Travel notes');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Travel notes');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <TagsInput label="Test label" data={['test-1', 'test-2']} dropdownOpened />
