@@ -107,7 +107,7 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
   const ctx = use(RadioGroupContext);
   const cardRef = useRef<HTMLButtonElement>(null);
   const mergedRef = useMergedRef(ref, cardRef);
-  const _checked = typeof checked === 'boolean' ? checked : ctx?.value === value || false;
+  const _checked = typeof checked === 'boolean' ? checked : (ctx?.rawValue ?? ctx?.value) === value;
   const _name = name || ctx?.name;
   const _disabled = disabled ?? ctx?.disabled ?? false;
   const [isFallbackTabStop, setIsFallbackTabStop] = useState(false);

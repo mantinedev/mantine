@@ -399,8 +399,7 @@ const varsResolver = createVarsResolver<WeekViewFactory>(
   })
 );
 
-export const WeekView = factory<WeekViewFactory>((_props) => {
-  const props = useProps('WeekView', defaultProps, _props);
+function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof defaultProps>>) {
   const {
     classNames,
     className,
@@ -1288,8 +1287,8 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
 
       {agendaOpen && (
         <AgendaView
-          rangeStart={dayjs(weekdays[0]).format('YYYY-MM-DD')}
-          rangeEnd={dayjs(weekdays[weekdays.length - 1]).format('YYYY-MM-DD')}
+          rangeStart={weekStartDay}
+          rangeEnd={weekEndDay}
           events={events}
           locale={locale}
           labels={labels}
@@ -1403,6 +1402,11 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
   }
 
   return content;
+}
+
+export const WeekView = factory<WeekViewFactory>((_props) => {
+  const props = useProps('WeekView', defaultProps, _props);
+  return dayjs(props.date).isValid() ? <WeekTimeGrid {...props} /> : null;
 });
 
 WeekView.displayName = '@mantine/schedule/WeekView';

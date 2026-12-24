@@ -1,6 +1,10 @@
 import { getWeekDays } from './get-week-days';
 
 describe('@mantine/schedule/get-week-days', () => {
+  it('returns no days for an invalid week', () => {
+    expect(getWeekDays({ week: '' })).toEqual([]);
+  });
+
   it('works correctly with default options', () => {
     const days = getWeekDays({ week: '2024-01-15 00:00:00' });
     expect(days).toHaveLength(7);

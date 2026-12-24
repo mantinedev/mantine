@@ -73,7 +73,7 @@ export interface RangeSliderProps
   /** Maximum possible value @default 100 @category behavior */
   max?: number;
 
-  /** Domain of the slider, defines the selectable value range independently of min/max. Useful when you want to display a wider track range (min/max) but restrict actual selection to a subset (domain). @default [min, max] @category appearance */
+  /** Domain of the slider, defines the range displayed on the track independently of min/max. Useful when you want to display a wider track range (domain) but restrict actual selection to a subset (min/max). @default [min, max] @category appearance */
   domain?: [number, number];
 
   /** Number by which value will be incremented/decremented with thumb drag and arrows @default 1 @category behavior */
@@ -206,7 +206,7 @@ const defaultProps = {
 } satisfies Partial<RangeSliderProps>;
 
 function offsetRangeValue(value: number, offset: number) {
-  return getFloatingValue(value + offset, Math.max(getPrecision(value), getPrecision(offset)));
+  return getFloatingValue(value + offset, getPrecision(value, offset));
 }
 
 export const RangeSlider = factory<RangeSliderFactory>((_props) => {
@@ -298,7 +298,8 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   ];
 
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? getPrecision(step);
+  const precision =
+    _precision ?? getPrecision(step, minValue, maxValue, domainMin, domainMax, minRange, maxRange);
   const hasRestrictedMarks = restrictToMarks && marks.length > 0;
 
   const _setValue = (val: RangeSliderValue) => {
@@ -365,23 +366,34 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         }
       }
     } else {
-      const clampedVal = clamp(val, minValue, maxValue);
+      const otherValue = clone[1 - index];
+      const minRangeLimit = offsetRangeValue(otherValue, index === 0 ? -minRange : minRange);
+      const maxRangeLimit = offsetRangeValue(otherValue, index === 0 ? -maxRange : maxRange);
+      const tolerance = Number.EPSILON * Math.max(Math.abs(val), Math.abs(otherValue));
+      const rangeValue =
+        Math.abs(val - minRangeLimit) <= tolerance
+          ? minRangeLimit
+          : Math.abs(val - maxRangeLimit) <= tolerance
+            ? maxRangeLimit
+            : val;
+      const clampedVal = clamp(rangeValue, minValue, maxValue);
+      const pushPrecision = rangePrecision ?? precision;
+      const roundedRange = getFloatingValue(minRange, pushPrecision);
+      const pushRange =
+        roundedRange < minRange ? roundedRange + 10 ** -pushPrecision : roundedRange;
       clone[index] = clampedVal;
 
       if (index === 0) {
-        if (clampedVal > offsetRangeValue(clone[1], -minRange)) {
+        if (clampedVal > minRangeLimit) {
           if (pushOnOverlap) {
-            clone[1] = Math.min(offsetRangeValue(clampedVal, minRange), maxValue);
+            clone[1] = Math.min(offsetRangeValue(clampedVal, pushRange), maxValue);
+            clone[0] = Math.max(minValue, offsetRangeValue(clone[1], -pushRange));
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal > offsetRangeValue(maxValue, -minRange)) {
-          clone[index] = valueRef.current[index];
-        }
-
-        if (clampedVal < offsetRangeValue(clone[1], -maxRange)) {
+        if (clampedVal < maxRangeLimit) {
           if (pushOnOverlap) {
             clone[1] = offsetRangeValue(clampedVal, maxRange);
           } else {
@@ -391,19 +403,16 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       }
 
       if (index === 1) {
-        if (clampedVal < offsetRangeValue(clone[0], minRange)) {
+        if (clampedVal < minRangeLimit) {
           if (pushOnOverlap) {
-            clone[0] = Math.max(offsetRangeValue(clampedVal, -minRange), minValue);
+            clone[0] = Math.max(offsetRangeValue(clampedVal, -pushRange), minValue);
+            clone[1] = Math.min(maxValue, offsetRangeValue(clone[0], pushRange));
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal < offsetRangeValue(minValue, minRange)) {
-          clone[index] = valueRef.current[index];
-        }
-
-        if (clampedVal > offsetRangeValue(clone[0], maxRange)) {
+        if (clampedVal > maxRangeLimit) {
           if (pushOnOverlap) {
             clone[0] = offsetRangeValue(clampedVal, -maxRange);
           } else {
@@ -453,7 +462,13 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     if (!disabled && thumbIndex.current !== undefined) {
       const nextValue = hasRestrictedMarks
         ? getMarkPointerValue(val)
-        : getChangeValue({ value: val, min: domainMin, max: domainMax, step, precision });
+        : getChangeValue({
+            value: val,
+            min: domainMin,
+            max: domainMax,
+            step,
+            precision: _precision ?? getPrecision(step, domainMin),
+          });
       setRangedValue(nextValue, thumbIndex.current);
     }
   };
@@ -478,19 +493,13 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         return;
       }
       const rect = containerRef.current.getBoundingClientRect();
-      const changePosition = getClientPosition(event.nativeEvent, orientation);
-
-      const vertical = orientation === 'vertical';
-      const rtl = !vertical && dir === 'rtl';
-      const offset = vertical ? rect.bottom - changePosition : changePosition - rect.left;
-      const length = vertical ? rect.height : rect.width;
-      const changeValue = hasRestrictedMarks
-        ? getMarkPointerValue(rtl ? 1 - offset / length : offset / length)
-        : getChangeValue({ value: offset, min, max, step, containerWidth: length });
-
-      const nearestHandle =
-        Math.abs(_value[0] - changeValue) > Math.abs(_value[1] - changeValue) ? 1 : 0;
-      thumbIndex.current = rtl && !hasRestrictedMarks ? 1 - nearestHandle : nearestHandle;
+      const position = getClientPosition(event.nativeEvent, orientation);
+      const trackPosition =
+        orientation === 'vertical'
+          ? (rect.bottom - position) / rect.height
+          : (dir === 'rtl' ? rect.right - position : position - rect.left) / rect.width;
+      const midpoint = (positions[0] + positions[1]) / 2;
+      thumbIndex.current = trackPosition * 100 > midpoint ? 1 : 0;
     }
   };
 
@@ -516,17 +525,17 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         const keyboardPrecision =
           _precision ??
           Math.max(
-            precision,
+            Math.min(precision, getPrecision(step, current)),
             isLargeStep ? getPrecision(largeStep ?? 0) : 0,
             fractionalKeyboardValues.current[index] === current ? getPrecision(current) : 0
           );
-        const roundedValue = getFloatingValue(value, keyboardPrecision);
+        const roundedValue =
+          _precision === undefined && (value === minValue || value === maxValue)
+            ? value
+            : getFloatingValue(value, keyboardPrecision);
         const rangePrecision =
           isLargeStep || keyboardPrecision > precision
-            ? Math.max(
-                keyboardPrecision,
-                ...[minValue, maxValue, minRange, maxRange].map(getPrecision)
-              )
+            ? Math.max(keyboardPrecision, getPrecision(minValue, maxValue, minRange, maxRange))
             : undefined;
         let nextValue = roundedValue;
         if (!restrictToMarks && isLargeStep) {

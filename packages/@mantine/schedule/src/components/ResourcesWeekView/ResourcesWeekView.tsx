@@ -1408,6 +1408,10 @@ function ResourcesWeekTimeGrid(
 export const ResourcesWeekView = factory<ResourcesWeekViewFactory>((_props) => {
   const props = useProps('ResourcesWeekView', defaultProps, _props);
 
+  if (!dayjs(props.date).isValid()) {
+    return null;
+  }
+
   if (props.layout === 'days') {
     return <ResourcesWeekDayGrid {...props} />;
   }

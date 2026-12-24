@@ -40,7 +40,11 @@ function defaultFilter(
   if (normalizedQuery.length === 0) {
     return items;
   }
-  return items.filter((item) => normalize(item.display ?? item.id).includes(normalizedQuery));
+  return items.filter(
+    (item) =>
+      normalize(item.id).includes(normalizedQuery) ||
+      (item.display != null && normalize(item.display).includes(normalizedQuery))
+  );
 }
 
 function resolveResult(result: MentionResult): MentionItem[] {

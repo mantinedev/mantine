@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, useMemo } from 'react';
 import { useUncontrolled } from '@mantine/hooks';
 import {
   DataAttributes,
@@ -8,14 +8,19 @@ import {
   Primitive,
   useProps,
 } from '../../../core';
+import { getGroupInputValue } from '../../../utils/get-group-input-value';
 import { InputsGroupFieldset } from '../../../utils/InputsGroupFieldset';
 import { Input, InputWrapperProps, InputWrapperStylesNames } from '../../Input';
 
 export interface SwitchGroupContextValue<Value extends Primitive = string> {
   value: Value[];
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  rawValue?: Primitive[];
+  onChange: (
+    event: React.ChangeEvent<HTMLInputElement>,
+    inputValue?: React.ComponentProps<'input'>['value']
+  ) => void;
   size: MantineSize | (string & {}) | undefined;
-  isDisabled?: (value: Value) => boolean;
+  isDisabled?: (value: Value, selected?: boolean) => boolean;
 }
 
 export const SwitchGroupContext = createContext<SwitchGroupContextValue | null>(null);
@@ -77,7 +82,7 @@ const defaultProps = {
 } satisfies Partial<SwitchGroupProps>;
 
 export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
-  props: SwitchGroupProps<string>
+  props: SwitchGroupProps<Primitive>
 ) => {
   const {
     value,
@@ -102,13 +107,12 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
     onChange,
   });
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const itemValue = event.currentTarget.value;
-
+  const handleChange: SwitchGroupContextValue['onChange'] = (event, inputValue) => {
     if (readOnly) {
       return;
     }
 
+    const itemValue = getGroupInputValue(event, inputValue);
     const isCurrentlySelected = _value.includes(itemValue);
 
     if (!isCurrentlySelected && maxSelectedValues && _value.length >= maxSelectedValues) {
@@ -120,7 +124,12 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
     );
   };
 
-  const isDisabled = (switchValue: string) => {
+  const serialized = useMemo(
+    () => (_value.every((item) => typeof item === 'string') ? _value : _value.map(String)),
+    [_value]
+  );
+
+  const isDisabled = (switchValue: string, selected?: boolean) => {
     if (disabled) {
       return true;
     }
@@ -129,15 +138,23 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
       return false;
     }
 
-    const isCurrentlySelected = _value.includes(switchValue);
+    const isCurrentlySelected = selected ?? serialized.includes(switchValue);
     const hasReachedLimit = _value.length >= maxSelectedValues;
     return !isCurrentlySelected && hasReachedLimit;
   };
 
-  const hiddenInputValue = _value.join(hiddenInputValuesSeparator);
+  const hiddenInputValue = serialized.join(hiddenInputValuesSeparator);
 
   return (
-    <SwitchGroupContext value={{ value: _value, onChange: handleChange, size, isDisabled }}>
+    <SwitchGroupContext
+      value={{
+        value: serialized,
+        rawValue: _value === serialized ? undefined : _value,
+        onChange: handleChange,
+        size,
+        isDisabled,
+      }}
+    >
       <Input.Wrapper
         size={size}
         {...wrapperProps}

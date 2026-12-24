@@ -1,6 +1,6 @@
-import isEqual from 'fast-deep-equal';
 import { getPath } from '../paths';
 import type { FormStatus } from '../types';
+import { areFormValuesEqual } from './are-form-values-equal';
 
 export function getUpdatedDirty(
   current: FormStatus,
@@ -10,7 +10,8 @@ export function getUpdatedDirty(
   clear = false
 ): FormStatus {
   const key = String(path);
-  const isDirty = (field: string) => !isEqual(getPath(field, values), getPath(field, snapshot));
+  const isDirty = (field: string) =>
+    !areFormValuesEqual(getPath(field, values), getPath(field, snapshot));
   const result = { ...current };
 
   for (const field of Object.keys(current)) {

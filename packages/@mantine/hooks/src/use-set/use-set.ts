@@ -43,13 +43,27 @@ export function useSet<T>(values?: T[]): Set<T> {
   };
 
   set.intersection = <U>(other: ReadonlySetLike<U>): Set<T & U> => {
+    const current = setRef.current;
+    const { size, has, keys } = other;
     const result = new Set<T & U>();
-    const otherSet = readonlySetLikeToSet(other);
-    setRef.current.forEach((item) => {
-      if (otherSet.has(item as any)) {
-        result.add(item as T & U);
+
+    if (current.size <= size) {
+      current.forEach((item) => {
+        if (has.call(other, item as T & U)) {
+          result.add(item as T & U);
+        }
+      });
+    } else {
+      const iterator = keys.call(other);
+      const next = iterator.next.bind(iterator);
+      for (let step = next(); !step.done; step = next()) {
+        const item = step.value as T & U;
+        if (current.has(item)) {
+          result.add(item);
+        }
       }
-    });
+    }
+
     return result;
   };
 

@@ -15,6 +15,26 @@ describe('useThrottledValue', () => {
     expect(result.current).toBe('initial');
   });
 
+  it('throttles function values without calling them', () => {
+    const initial = jest.fn();
+    const next = jest.fn();
+    const trailing = jest.fn();
+    const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, 1000), {
+      initialProps: { value: initial },
+    });
+
+    expect(result.current).toBe(initial);
+    rerender({ value: next });
+    expect(result.current).toBe(next);
+    rerender({ value: trailing });
+    expect(result.current).toBe(next);
+    act(() => jest.advanceTimersByTime(1000));
+    expect(result.current).toBe(trailing);
+    expect(initial).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+    expect(trailing).not.toHaveBeenCalled();
+  });
+
   it('should throttle the value update', () => {
     const { result, rerender } = renderHook(({ value, delay }) => useThrottledValue(value, delay), {
       initialProps: { value: 'initial', delay: 1000 },

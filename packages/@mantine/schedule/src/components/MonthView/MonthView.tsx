@@ -473,6 +473,10 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
     consistentWeeks: consistentWeeks && withOutsideDays,
   });
 
+  if (monthDays.length === 0) {
+    return null;
+  }
+
   const firstDayIndex = (() => {
     for (let weekIndex = 0; weekIndex < monthDays.length; weekIndex++) {
       const week = monthDays[weekIndex];

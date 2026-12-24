@@ -1,7 +1,9 @@
 import { SyncReactNode } from '../types';
 
-function removeHtmlTags(input: string): string {
-  return input.replace(/<\/?[^>]+(>|$)/g, '');
+function getHtmlText(input: string): string {
+  return input
+    .replace(/&(?:nbsp|NonBreakingSpace|#0*160|#[xX]0*[aA]0);/g, ' ')
+    .replace(/<\/?[^>]+(>|$)/g, '');
 }
 
 export function isNotEmptyHTML(error?: SyncReactNode) {
@@ -9,7 +11,7 @@ export function isNotEmptyHTML(error?: SyncReactNode) {
 
   return (value: unknown): SyncReactNode => {
     if (typeof value === 'string') {
-      return removeHtmlTags(value).trim().length > 0 ? null : _error;
+      return getHtmlText(value).trim().length > 0 ? null : _error;
     }
 
     return _error;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import {
   externalInputFill,
@@ -261,6 +261,41 @@ describe('@mantine/core/Cascader', () => {
     const option = await screen.findByRole('option', { name: /Paris/ });
     await userEvent.click(option);
     expect(spy).toHaveBeenCalledWith(['europe', 'fr', 'paris'], expect.any(Array));
+  });
+
+  it('keeps content width when selecting consecutive leaves in searchable columns mode', async () => {
+    render(
+      <Cascader
+        data={[
+          { value: 'a', label: 'Apple' },
+          { value: 'b', label: 'Banana' },
+        ]}
+        searchable
+        dropdownOpened
+        w={400}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    mockRect(input, { left: 0, top: 0, right: 400, bottom: 30 });
+    const dropdown = document.querySelector<HTMLElement>('.mantine-Cascader-dropdown')!;
+
+    await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Banana' }));
+    await act(() => Promise.resolve());
+
+    expect(input).toHaveValue('Banana');
+    expect(dropdown.style.width).toBe('max-content');
+
+    await userEvent.clear(input);
+    await userEvent.type(input, 'App');
+    await act(() => Promise.resolve());
+    expect(dropdown.style.width).toBe('var(--popover-target-width)');
+    expect(dropdown.style.getPropertyValue('--popover-target-width')).toBe('400px');
+
+    await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+    await act(() => Promise.resolve());
+    expect(input).toHaveValue('Apple');
+    expect(dropdown.style.width).toBe('max-content');
   });
 
   it('shows nothingFoundMessage when no search result matches', async () => {

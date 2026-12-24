@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { createFormField, setFormField } from './form-store/form-field';
 import { getInputOnChange } from './get-input-on-change';
 import { getInputValueProps } from './get-input-value-props';
@@ -131,30 +131,45 @@ export function useField<
   const touchedRef = useRef(initialTouched || false);
   const [, setTouchedState] = useState(touchedRef.current);
   const [isValidating, setIsValidating] = useState(false);
+  const validationId = useRef(0);
   const errorResolver: UseFieldErrorResolver = useMemo(
     () => resolveValidationError || ((err) => err as React.ReactNode),
     [resolveValidationError]
   );
 
-  const _validate = useCallback(async () => {
-    const validationResult = validate?.(valueRef.current);
+  const cancelValidation = useCallback(() => {
+    validationId.current += 1;
+    setIsValidating(false);
+  }, []);
 
-    if (validationResult instanceof Promise) {
-      setIsValidating(true);
-      try {
-        const result = await validationResult;
-        setIsValidating(false);
-        setError(result);
-        return result;
-      } catch (err) {
-        setIsValidating(false);
-        const resolvedError = errorResolver(err);
-        setError(resolvedError);
-        return resolvedError;
+  const _validate = useCallback(async () => {
+    const id = ++validationId.current;
+    const applyError = (message: React.ReactNode) => {
+      if (id === validationId.current) {
+        setError(message);
       }
-    } else {
-      setError(validationResult);
-      return validationResult;
+      return message;
+    };
+
+    try {
+      const result = validate?.(valueRef.current);
+      if (!(result instanceof Promise)) {
+        return applyError(result);
+      }
+
+      if (id === validationId.current) {
+        setIsValidating(true);
+      }
+
+      try {
+        return applyError(await result);
+      } catch (error) {
+        return applyError(errorResolver(error));
+      }
+    } finally {
+      if (id === validationId.current) {
+        setIsValidating(false);
+      }
     }
   }, [validate, errorResolver]);
 
@@ -170,6 +185,7 @@ export function useField<
         return;
       }
 
+      cancelValidation();
       valueRef.current = value;
 
       onValueChange?.(value);
@@ -191,14 +207,20 @@ export function useField<
       binding.notifyValue();
       !fromInput && binding.notifyExternalWrite();
     },
-    [error, clearErrorOnChange, onValueChange, validateOnChange, _validate]
+    [error, clearErrorOnChange, onValueChange, validateOnChange, _validate, cancelValidation]
   );
 
+  const setValueRef = useRef(setValue);
+  useInsertionEffect(() => {
+    setValueRef.current = setValue;
+  }, [setValue]);
+
   const reset = useCallback(() => {
-    setValue(initialValue);
+    setValueRef.current(initialValue);
+    cancelValidation();
     setError(null);
     setTouched(false);
-  }, [initialValue]);
+  }, [initialValue, cancelValidation, setTouched]);
 
   const getValue = useCallback(() => valueRef.current, [valueRef.current]);
 

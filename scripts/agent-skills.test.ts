@@ -111,6 +111,16 @@ describeSkills('agent skills', () => {
       expect(fs.existsSync(path.join(cwd, 'ids'))).toBe(false);
     });
 
+    it('fails story scoping and discards stale story IDs when Storybook is unreachable', () => {
+      const scope = path.resolve('.agents/skills/cycle-review/scripts/scope-from-commits.sh');
+      const stories = path.join(cwd, 'scope-stories.txt');
+      fs.writeFileSync(stories, 'stale--example\n');
+      fs.writeFileSync(path.join(cwd, 'curl'), '#!/bin/sh\nexit 7\n', { mode: 0o755 });
+
+      expect(() => run(scope, cwd, 'HEAD')).toThrow('Storybook not reachable');
+      expect(fs.existsSync(stories)).toBe(false);
+    });
+
     it('finds multiple demos and aliases when only their shared implementation changes', () => {
       const folder = path.dirname(path.join(cwd, story));
       const source = path.join(folder, 'Button.demo.examples.tsx');
@@ -314,7 +324,7 @@ JSON`);
     fs.writeFileSync(prs, `123\t${head}\n456\t${head}\n`);
     expect(() => run(approveCI, '123', sha)).toThrow('not uniquely associated');
     expect(fs.existsSync(path.join(cwd, 'approved'))).toBe(false);
-    fs.writeFileSync(prs, `123\t${head}\n`);
+    fs.writeFileSync(prs, `123\t${head}\n456\tfork/mantine\tpatch\t${'b'.repeat(40)}\n`);
     expect(run(approveCI, '123', sha)).toContain('approved run 42');
     expect(fs.existsSync(path.join(cwd, 'approved'))).toBe(true);
   });

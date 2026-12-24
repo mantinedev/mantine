@@ -40,7 +40,7 @@ Use the first available source:
 
 1. The user's exported ZIP, files or **Copy prompt** output. Preserve generated values. Treat `App.tsx` as a usage example.
 2. Open the editor with the same preset and query. In **Code**, read every file tab or download the ZIP: `theme.ts`, optional `theme.module.css`, `App.tsx` and optional `index.html` font tags. Keep the requested component styles.
-3. Fetch `theme.ts` and the corresponding CSS from `https://raw.githubusercontent.com/mantinedev/mantine/master/apps/themes.mantine.dev/src/presets/<id>/`. Copy `../brand-hover.ts` and fix its import if used. Keep the resolver function. Load the fonts named in the source. Apply [URL overrides](references/url-params.md#theme-editor) with `mergeThemeOverrides(presetTheme, overrides)`, scaling from the preset values.
+3. Fetch `theme.ts` and the corresponding CSS from `https://raw.githubusercontent.com/mantinedev/mantine/10.0/apps/themes.mantine.dev/src/presets/<id>/`. Copy `../brand-hover.ts` and fix its import if used. Keep the resolver function. Load the fonts named in the source. Apply [URL overrides](references/url-params.md#theme-editor) with `mergeThemeOverrides(presetTheme, overrides)`, scaling from the preset values.
 
 ## Build from a description
 
@@ -71,7 +71,7 @@ const resolver: CSSVariablesResolver = (theme) => {
 ```
 
 - Add exported font tags to `<head>` or use the font loader's actual family names in the theme. Remove unused imports. Identify hardcoded CSS and props that bypass the theme. Ask before replacing them with semantic tokens.
-- For pages matching a preset, use its [source](https://github.com/mantinedev/mantine/tree/master/apps/themes.mantine.dev/src/presets) as a layout reference. Rebuild with public components, the user's content and licensed images with alt text and required credits. The ZIP contains no demo pages.
+- For pages matching a preset, use its [source](https://github.com/mantinedev/mantine/tree/10.0/apps/themes.mantine.dev/src/presets) as a layout reference. Rebuild with public components, the user's content and licensed images with alt text and required credits. The ZIP contains no demo pages.
 
 ## Verify
 

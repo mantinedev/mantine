@@ -1,6 +1,10 @@
 import { getMonthDays } from './get-month-days';
 
 describe('@mantine/dates/get-month-days', () => {
+  it('does not try to pad an invalid month to six weeks', () => {
+    expect(getMonthDays({ month: '', firstDayOfWeek: 1, consistentWeeks: true })).toEqual([]);
+  });
+
   it('returns all month days for given date', () => {
     // February 2021 is ideal month (4 weeks, month starts on monday and ends on sunday)
     const monthDays = getMonthDays({

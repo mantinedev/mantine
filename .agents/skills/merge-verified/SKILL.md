@@ -10,7 +10,7 @@ Run from the main checkout with `gh`, `jq` and `scripts=.agents/skills/merge-ver
 ## Plan
 
 1. Check `gh auth status` and `gh repo view mantinedev/mantine --json viewerPermission`. Require write access, clean `master`, no unpublished commits and GitHub `origin` at `mantinedev/mantine`. On failure report blockers and allow preview only.
-2. Save `"$scripts/list_verified.sh"` JSON outside the checkout. Show `ready` oldest first and `skipped` with reasons. Skip heads without a matching verification comment or review record.
+2. Save `"$scripts/list_verified.sh"` JSON outside the checkout. Treat `ready` as candidates. For each, match `headRefOid` to a maintainer verification comment or review record yourself; neither script checks this. Show verified heads oldest first with evidence and list skips, including missing or stale verification, with reasons.
 3. For preview or `--dry-run`, run `DRY_RUN=1 "$scripts/merge_pr.sh" <number> <headRefOid>` per eligible PR. Stop without writes.
 
 ## Merge and check

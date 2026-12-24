@@ -52,3 +52,4 @@ if index.exists():
 PY
 
 wc -l "$state_dir"/scope-*.txt
+test -f "$state_dir/scope-stories.txt"

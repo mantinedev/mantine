@@ -64,6 +64,61 @@ describe('@mantine/hooks/use-set', () => {
     expect(hook.result.current.size).toBe(3);
   });
 
+  it('uses the smaller operand for intersection order and the current set on ties', () => {
+    const hook = renderHook(() => useSet([1, 2, 3]));
+    const { intersection } = hook.result.current;
+    const other = new Map([
+      [3, 'three'],
+      [1, 'one'],
+    ]);
+
+    expect([...intersection(other)]).toEqual([3, 1]);
+    expect([...intersection(new Set([3, 1]))]).toEqual([3, 1]);
+    other.set(4, 'four');
+    expect([...intersection(other)]).toEqual([1, 3]);
+    act(() => hook.result.current.add(4));
+    expect([...intersection(other)]).toEqual([3, 1, 4]);
+  });
+
+  it('tests membership against one snapshot without enumerating a larger operand', () => {
+    const hook = renderHook(() => useSet([1, 2, 3]));
+    const other = {
+      size: 4,
+      values: new Set([1, 2, 3, 4]),
+      get has() {
+        const snapshot = new Set(this.values);
+        return function (this: { values: Set<number> }, value: number) {
+          this.values.clear();
+          return snapshot.has(value);
+        };
+      },
+      keys: () => {
+        throw new Error('Unexpected enumeration');
+      },
+    };
+
+    expect([...hook.result.current.intersection(other)]).toEqual([1, 2, 3]);
+  });
+
+  it('reads each lazy key only once when intersecting with a smaller set-like object', () => {
+    const hook = renderHook(() => useSet([1, 2, 3]));
+    const values = [1, 4];
+    const other = {
+      size: values.length,
+      has: (value: number) => values.includes(value),
+      keys: () => ({
+        next: () => ({
+          done: values.length === 0,
+          get value() {
+            return values.shift();
+          },
+        }),
+      }),
+    };
+
+    expect([...hook.result.current.intersection(other)]).toEqual([1]);
+  });
+
   it('finds difference with another set', () => {
     const hook = renderHook(() => useSet([1, 2, 3, 4]));
     const otherSet = new Set([3, 4, 5, 6]);

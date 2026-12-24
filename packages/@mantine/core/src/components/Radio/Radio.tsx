@@ -227,7 +227,7 @@ export const Radio = factory<RadioFactory>((_props) => {
 
   const formField = useFormField<boolean>(onChange);
   const contextChecked = ctx
-    ? ctx.value === rest.value
+    ? (ctx.rawValue ?? ctx.value) === rest.value
     : formField.subscribed
       ? (formField.value ?? false)
       : undefined;
@@ -240,7 +240,7 @@ export const Radio = factory<RadioFactory>((_props) => {
         return;
       }
 
-      ctx?.onChange(event);
+      ctx?.onChange(event, rest.value);
       onChange?.(event);
     },
     disabled: ctx?.disabled ?? disabled,

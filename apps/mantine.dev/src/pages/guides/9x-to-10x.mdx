@@ -854,6 +854,24 @@ useClickOutside((event: MouseEvent | TouchEvent) => recordDismissal(event.type))
 useClickOutside((event: MouseEvent | TouchEvent | FocusEvent) => recordDismissal(event.type));
 ```
 
+### useHotkeys mod modifier
+
+In `useHotkeys` and `getHotkeyHandler`, `mod` matches only `⌘` on macOS and only `Ctrl` on other
+platforms. In 9.x it matched either key on every platform. The same applies to hotkeys passed
+through components, such as the Spotlight `shortcut` prop. If a hotkey must fire for both keys,
+add a `ctrl` or `meta` item with the same handler:
+
+```tsx
+// 9.x
+useHotkeys([['mod+S', save]]);
+
+// 10.x
+useHotkeys([
+  ['ctrl+S', save],
+  ['meta+S', save],
+]);
+```
+
 ### SunburstChart endAngle
 
 `SunburstChart` `endAngle` is the angle at which the chart ends, as in `PieChart`. In 9.x the

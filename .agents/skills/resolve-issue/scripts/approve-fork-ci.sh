@@ -85,8 +85,13 @@ for ID in $RUN_IDS; do
   if [[ "$LINKED" == "-" && -n "$HEAD_REPO" && -n "$HEAD_REF" ]]; then
     MATCHES=$(gh api -X GET --paginate "repos/$REPO/pulls" \
       -f head="${HEAD_REPO%%/*}:$HEAD_REF" -f state=all -f per_page=100 \
-      --jq '.[] | [.number, .head.repo.full_name, .head.ref, .head.sha] | @tsv')
-    if [[ "$MATCHES" == "$PR"$'\t'"$HEAD_REPO"$'\t'"$HEAD_REF"$'\t'"$SHA" ]]; then
+      --jq '.[] | [.number, .head.repo.full_name, .head.ref, .head.sha] | @tsv' |
+      while IFS=$'\t' read -r NUMBER FORK REF COMMIT; do
+        if [[ "$FORK" == "$HEAD_REPO" && "$REF" == "$HEAD_REF" && "$COMMIT" == "$SHA" ]]; then
+          echo "$NUMBER"
+        fi
+      done)
+    if [[ "$MATCHES" == "$PR" ]]; then
       LINKED="$PR"
     fi
   fi

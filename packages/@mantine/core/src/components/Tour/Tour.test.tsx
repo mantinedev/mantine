@@ -245,25 +245,30 @@ describe('@mantine/core/Tour', () => {
   });
 
   it('animates the tooltip position only while moving to another step target', async () => {
-    stubRect(document.getElementById('target-1')!, visibleRect);
-    stubRect(document.getElementById('target-2')!, { ...visibleRect, top: 200 });
-    const { rerender } = await renderWithAct(
-      <DefaultTour step={0} stepTransitionDuration={50} withOverlay />
-    );
-    await act(async () => {
-      await wait(20);
-    });
-    expect(screen.getByRole('dialog').style.transition).not.toContain('top');
+    jest.useFakeTimers();
+    try {
+      stubRect(document.getElementById('target-1')!, visibleRect);
+      stubRect(document.getElementById('target-2')!, { ...visibleRect, top: 200 });
+      const { rerender } = await renderWithAct(
+        <DefaultTour step={0} stepTransitionDuration={50} withOverlay />
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+      });
+      expect(screen.getByRole('dialog').style.transition).not.toContain('top');
 
-    await act(async () => {
-      rerender(<DefaultTour step={1} stepTransitionDuration={50} withOverlay />);
-    });
-    expect(screen.getByRole('dialog').style.transition).toContain('top 50ms');
+      await act(async () => {
+        rerender(<DefaultTour step={1} stepTransitionDuration={50} withOverlay />);
+      });
+      expect(screen.getByRole('dialog').style.transition).toContain('top 50ms');
 
-    await act(async () => {
-      await wait(80);
-    });
-    expect(screen.getByRole('dialog').style.transition).not.toContain('top');
+      await act(async () => {
+        jest.advanceTimersByTime(80);
+      });
+      expect(screen.getByRole('dialog').style.transition).not.toContain('top');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('does not animate the tooltip position when the next step target has to be scrolled into view', async () => {
@@ -369,6 +374,37 @@ describe('@mantine/core/Tour', () => {
     const top = parseFloat(screen.getByRole('dialog').style.top);
     expect(top).toBeGreaterThanOrEqual(8);
     expect(top).toBeLessThanOrEqual(792);
+  });
+
+  it('updates the tooltip width when maxWidth changes while the tour is open', async () => {
+    jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
+    jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+    stubRect(document.getElementById('target-1')!, {
+      top: 100,
+      left: 480,
+      width: 40,
+      height: 20,
+      right: 520,
+      bottom: 120,
+    });
+
+    const { rerender } = await renderWithAct(<DefaultTour maxWidth={360} />);
+    await act(async () => {
+      await wait(20);
+    });
+    const tooltip = screen.getByRole('dialog');
+    expect(tooltip.style.width).toBe('360px');
+
+    for (const maxWidth of [460, 300]) {
+      await act(async () => {
+        rerender(<DefaultTour maxWidth={maxWidth} />);
+      });
+      await act(async () => {
+        await wait(20);
+      });
+      expect(screen.getByRole('dialog')).toBe(tooltip);
+      expect(tooltip.style.width).toBe(`${maxWidth}px`);
+    }
   });
 
   describe('centered steps', () => {
