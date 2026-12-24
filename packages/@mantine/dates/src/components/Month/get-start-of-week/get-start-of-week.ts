@@ -2,10 +2,7 @@ import dayjs from 'dayjs';
 import { DateStringValue, DayOfWeek } from '../../../types';
 
 export function getStartOfWeek(date: DateStringValue, firstDayOfWeek: DayOfWeek = 1) {
-  let value = dayjs(date);
-  while (value.day() !== firstDayOfWeek) {
-    value = value.subtract(1, 'day');
-  }
-
-  return value.format('YYYY-MM-DD');
+  const value = dayjs(date);
+  const offset = (value.day() - firstDayOfWeek + 7) % 7;
+  return value.subtract(offset, 'day').format('YYYY-MM-DD');
 }

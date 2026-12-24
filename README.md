@@ -53,7 +53,7 @@ Mantine has a very friendly community, we are always happy to help you get start
 ## Contributors
 
 <a href="https://github.com/mantinedev/mantine/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=mantinedev/mantine" />
+  <img alt="View Mantine contributors on GitHub" src="https://contrib.rocks/image?repo=mantinedev/mantine" />
 </a>
 
 [Become a contributor](https://mantine.dev/contribute)

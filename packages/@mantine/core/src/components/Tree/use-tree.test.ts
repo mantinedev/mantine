@@ -377,6 +377,28 @@ describe('@mantine/core/Tree/use-tree', () => {
       expect(result.current.anchorNode).toBe(null);
     });
 
+    it('toggleSelected uses the current mode and change handler with a controlled selection', () => {
+      const selectedState = ['src'];
+      const first = jest.fn();
+      const second = jest.fn();
+      const { result, rerender } = renderHook(
+        ({ multiple, onSelectedStateChange }) =>
+          useTree({ multiple, onSelectedStateChange, selectedState }),
+        { initialProps: { multiple: false, onSelectedStateChange: first } }
+      );
+
+      rerender({ multiple: true, onSelectedStateChange: first });
+      act(() => result.current.toggleSelected('package.json'));
+      expect(first).toHaveBeenCalledWith(['src', 'package.json']);
+      expect(result.current.selectedState).toEqual(['src']);
+
+      rerender({ multiple: true, onSelectedStateChange: second });
+      act(() => result.current.toggleSelected('src'));
+      expect(second).toHaveBeenCalledWith([]);
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(result.current.selectedState).toEqual(['src']);
+    });
+
     it('deselect removes only the specified node', () => {
       const { result } = renderHook(() => useTree({ multiple: true }));
 

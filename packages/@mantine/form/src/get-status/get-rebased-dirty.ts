@@ -1,6 +1,6 @@
-import isEqual from 'fast-deep-equal';
 import { isChildPath } from '../paths';
 import type { FormStatus } from '../types';
+import { areFormValuesEqual } from './are-form-values-equal';
 
 export function getRebasedDirty(
   values: Record<string, any>,
@@ -14,7 +14,7 @@ export function getRebasedDirty(
     result[key] = dirty[key];
   }
   const compare = (key: string, value: any, initial: any) => {
-    if (manualDirty.has(key) || isEqual(value, initial)) {
+    if (manualDirty.has(key) || areFormValuesEqual(value, initial)) {
       return;
     }
     if (

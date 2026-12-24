@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { DirectionProvider } from '../../../core';
 import { SliderStylesNames } from '../Slider.context';
@@ -546,7 +546,13 @@ describe('@mantine/core/Slider', () => {
     (largeStep) => {
       const onChange = jest.fn();
       const { container } = render(
-        <Slider min={0.25} max={4.25} largeStep={largeStep} labelAlwaysOn onChange={onChange} />
+        <Slider
+          defaultValue={0.25}
+          max={4}
+          largeStep={largeStep}
+          labelAlwaysOn
+          onChange={onChange}
+        />
       );
       fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowUp' });
       clickTrack(container, 80, 40);
@@ -576,6 +582,35 @@ describe('@mantine/core/Slider', () => {
     rerender(view(1.25));
     fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith(2);
+  });
+
+  it.each([
+    [0, 4 / 3, 0.1, 1.1, 'ArrowRight', 1.2],
+    [0, 4 / 3, 0.1, 1.3, 'ArrowRight', 4 / 3],
+    [0, 1.05, 0.1, 1, 'ArrowRight', 1.05],
+    [0.04, 1, 0.1, 0.14, 'ArrowLeft', 0.04],
+    [0.25, 10.25, 0.5, 0.25, 'ArrowRight', 0.75],
+    [1.5, 5.5, 1, 1.5, 'ArrowRight', 2.5],
+    [1e-7, 1, 1e-5, 0.0000101, 'ArrowLeft', 1e-7],
+  ] as const)(
+    'preserves precision for bounds %s to %s and step %s',
+    async (min, max, step, value, key, expected) => {
+      const spy = jest.fn();
+      render(<Slider min={min} max={max} step={step} defaultValue={value} onChange={spy} />);
+      await userEvent.type(screen.getByRole('slider'), `{${key}}`);
+      expect(spy).toHaveBeenLastCalledWith(expected);
+    }
+  );
+
+  it('keeps pointer steps inside a fractional domain', async () => {
+    const onChange = jest.fn();
+    const { container } = render(<Slider domain={[0.04, 1]} step={0.1} onChange={onChange} />);
+    const track = container.querySelector('.mantine-Slider-trackContainer')!;
+    jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 10));
+    fireEvent.mouseDown(track, { clientX: 100, clientY: 5 });
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    fireEvent.mouseUp(document);
+    expect(onChange).toHaveBeenLastCalledWith(1);
   });
 
   it('domain prop restricts keyboard navigation', async () => {

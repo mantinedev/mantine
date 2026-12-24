@@ -17,7 +17,7 @@ export function getMonthRange({
   consistentWeeks,
   firstDayOfWeek,
 }: GetMonthRangeInput) {
-  if (!withOutsideDays) {
+  if (!withOutsideDays || !dayjs(month).isValid()) {
     return {
       start: toDateString(dayjs(month).startOf('month')),
       end: toDateString(dayjs(month).endOf('month')),

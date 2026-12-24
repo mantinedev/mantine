@@ -86,6 +86,40 @@ describe('@mantine/core/TreeSelect', () => {
     componentName: 'TreeSelect',
   });
 
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'links the %s input to the listbox when opened by default',
+    (mode) => {
+      render(<TreeSelect data={treeData} mode={mode} defaultDropdownOpened />);
+      const listbox = screen.getByRole('listbox');
+      expect(screen.getByRole('combobox', { expanded: true })).toHaveAttribute(
+        'aria-controls',
+        listbox.id
+      );
+    }
+  );
+
+  it('tracks the listbox when it is mounted on demand', async () => {
+    render(<TreeSelect data={treeData} comboboxProps={{ keepMounted: false }} />);
+    const input = screen.getByRole('combobox', { expanded: false });
+
+    await userEvent.click(input);
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+
+    await userEvent.keyboard('{Escape}');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
+  });
+
+  it('does not announce an open listbox when the dropdown is disabled', async () => {
+    render(<TreeSelect data={treeData} comboboxProps={{ disabled: true }} />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
+  });
+
   it('opens/closes dropdown on input click', async () => {
     render(<TreeSelect {...defaultProps} />);
     expect(screen.queryByRole('listbox')).toBe(null);

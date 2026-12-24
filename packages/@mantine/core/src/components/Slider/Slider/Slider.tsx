@@ -67,7 +67,7 @@ export interface SliderProps
   /** Maximum possible value @default 100 @category behavior */
   max?: number;
 
-  /** Domain of the slider, defines the selectable value range independently of min/max. Useful when you want to display a wider track range (min/max) but restrict actual selection to a subset (domain). @default [min, max] @category appearance */
+  /** Domain of the slider, defines the range displayed on the track independently of min/max. Useful when you want to display a wider track range (domain) but restrict actual selection to a subset (min/max). @default [min, max] @category appearance */
   domain?: [number, number];
 
   /** Number by which value will be incremented/decremented with thumb drag and arrows @default 1 @category behavior */
@@ -275,7 +275,8 @@ export const Slider = factory<SliderFactory>((_props) => {
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? getPrecision(step);
+  const precision = _precision ?? getPrecision(step, minValue, maxValue, domainMin, domainMax);
+  const pointerPrecision = _precision ?? getPrecision(step, domainMin);
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
   const startPosition = hasStartPoint
@@ -290,8 +291,14 @@ export const Slider = factory<SliderFactory>((_props) => {
         const nextValue =
           restrictToMarks && marks?.length
             ? domainMin + x * (domainMax - domainMin)
-            : getChangeValue({ value: x, min: domainMin, max: domainMax, step, precision });
-        const clampedValue = clamp(nextValue, min!, max!);
+            : getChangeValue({
+                value: x,
+                min: domainMin,
+                max: domainMax,
+                step,
+                precision: pointerPrecision,
+              });
+        const clampedValue = clamp(nextValue, minValue, maxValue);
         fractionalKeyboardValue.current = null;
         setValue(
           restrictToMarks && marks?.length
@@ -304,7 +311,18 @@ export const Slider = factory<SliderFactory>((_props) => {
         valueRef.current = clampedValue;
       }
     },
-    [disabled, min, max, domainMin, domainMax, step, precision, setValue, marks, restrictToMarks]
+    [
+      disabled,
+      minValue,
+      maxValue,
+      domainMin,
+      domainMax,
+      step,
+      pointerPrecision,
+      setValue,
+      marks,
+      restrictToMarks,
+    ]
   );
 
   const handleScrubEnd = useCallback(() => {
@@ -357,7 +375,7 @@ export const Slider = factory<SliderFactory>((_props) => {
         const keyboardPrecision =
           _precision ??
           Math.max(
-            precision,
+            Math.min(precision, getPrecision(step, _value)),
             isLargeStep ? getPrecision(largeStep ?? 0) : 0,
             fractionalKeyboardValue.current === _value ? getPrecision(_value) : 0
           );

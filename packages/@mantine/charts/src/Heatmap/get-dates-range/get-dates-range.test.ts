@@ -98,4 +98,16 @@ describe('@mantine/charts/get-dates-range', () => {
       ],
     ]);
   });
+
+  it('falls back to default range when startDate is invalid', () => {
+    const expected = getDatesRange();
+    expect(getDatesRange({ startDate: 'not-a-date' })).toEqual(expected);
+    expect(getDatesRange({ startDate: new Date(NaN) })).toEqual(expected);
+  });
+
+  it('falls back to default end date when endDate is invalid', () => {
+    const expected = getDatesRange({ startDate: '2025-01-01' });
+    expect(getDatesRange({ startDate: '2025-01-01', endDate: 'not-a-date' })).toEqual(expected);
+    expect(getDatesRange({ startDate: '2025-01-01', endDate: new Date(NaN) })).toEqual(expected);
+  });
 });

@@ -1,6 +1,12 @@
+import { use } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Switch } from '../Switch';
-import { SwitchGroup, SwitchGroupProps, SwitchGroupStylesNames } from './SwitchGroup';
+import {
+  SwitchGroup,
+  SwitchGroupContext,
+  SwitchGroupProps,
+  SwitchGroupStylesNames,
+} from './SwitchGroup';
 
 const defaultProps: SwitchGroupProps = {
   label: 'test-label',
@@ -29,6 +35,55 @@ describe('@mantine/core/SwitchGroup', () => {
     children: true,
     displayName: '@mantine/core/SwitchGroup',
     stylesApiSelectors: ['root', 'description', 'error', 'label', 'required'],
+  });
+
+  it('toggles numbers and serializes the selected values for form submission', async () => {
+    function Selection() {
+      const group = use(SwitchGroupContext);
+      return <output>{JSON.stringify(group?.value.filter((v) => !group.isDisabled?.(v)))}</output>;
+    }
+
+    const onChange = jest.fn();
+    const { container } = render(
+      <SwitchGroup<number>
+        name="choice"
+        defaultValue={[1]}
+        maxSelectedValues={2}
+        onChange={onChange}
+      >
+        <Switch value={1} />
+        <Switch value={2} />
+        <Switch value={3} />
+        <Switch value="2" />
+        <Selection />
+      </SwitchGroup>
+    );
+    const [, second, third, stringOption] = screen.getAllByRole('switch');
+    await userEvent.click(second);
+    expect(onChange).toHaveBeenLastCalledWith([1, 2]);
+    expect(second).toBeChecked();
+    expect(third).toBeDisabled();
+    expect(stringOption).toBeDisabled();
+    expect(stringOption).not.toBeChecked();
+    expect(container.querySelector('input[type="hidden"]')).toHaveValue('1,2');
+    expect(screen.getByRole('status')).toHaveTextContent('["1","2"]');
+    await userEvent.click(second);
+    expect(onChange).toHaveBeenLastCalledWith([1]);
+    expect(third).toBeEnabled();
+  });
+
+  it('sends the input event to a custom provider for numeric options', async () => {
+    const onChange = jest.fn();
+    render(
+      <SwitchGroupContext
+        value={{ value: [], size: undefined, onChange: (event) => onChange(event.currentTarget) }}
+      >
+        <Switch value={2} />
+      </SwitchGroupContext>
+    );
+    const input = screen.getByRole('switch');
+    await userEvent.click(input);
+    expect(onChange).toHaveBeenCalledWith(input);
   });
 
   it('supports uncontrolled state', async () => {

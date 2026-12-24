@@ -145,6 +145,14 @@
       var(--switch-bg) calc(40% - 0.5px),
       transparent calc(40% + 0.5px)
     );
+
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      background: CanvasText;
+      border-radius: 50%;
+      inset: 30%;
+      inset: round(30%, 1px);
+    }
   }
 
   & > * {

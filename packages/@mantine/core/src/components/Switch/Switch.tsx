@@ -198,19 +198,19 @@ export const Switch = factory<SwitchFactory>((_props) => {
 
   const withContextProps = {
     checked:
-      ctx?.value.includes(rest.value as string) ??
+      (ctx?.rawValue ?? ctx?.value)?.includes(rest.value as string) ??
       (formField.subscribed ? (formField.value ?? defaultChecked ?? false) : checked),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       if (readOnly) {
         return;
       }
 
-      ctx?.onChange(event);
+      ctx?.onChange(event, rest.value);
       onChange?.(event);
     },
   };
 
-  const _disabled = disabled || ctx?.isDisabled?.(rest.value as string);
+  const _disabled = disabled || ctx?.isDisabled?.(rest.value as string, withContextProps.checked);
 
   const [_checked, handleChange] = useUncontrolled({
     value: withContextProps.checked ?? checked,

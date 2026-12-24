@@ -1,6 +1,31 @@
 import { RefCallback, useCallback, useEffect, useRef, useState } from 'react';
 import { useLatestRef } from '../utils';
 
+let activeDrags = 0;
+let restoreSelection: () => void;
+
+function lockSelection(signal: AbortSignal) {
+  if (activeDrags === 0) {
+    const { style } = document.body;
+    const { userSelect, webkitUserSelect } = style;
+    const priority = style.getPropertyPriority('user-select');
+    restoreSelection = () => {
+      style.webkitUserSelect = webkitUserSelect;
+      style.setProperty('user-select', userSelect, priority);
+    };
+    style.userSelect = 'none';
+    style.webkitUserSelect = 'none';
+  }
+
+  activeDrags += 1;
+  signal.addEventListener('abort', () => {
+    activeDrags -= 1;
+    if (activeDrags === 0) {
+      restoreSelection();
+    }
+  });
+}
+
 interface FloatingWindowPositionConfig {
   top?: number;
   left?: number;
@@ -81,6 +106,7 @@ export function useFloatingWindow<T extends HTMLElement>(
   const isDraggingRef = useRef(false);
   const initializedElement = useRef<T | null>(null);
   const optionsRef = useLatestRef(options);
+  const enabled = options.enabled !== false;
 
   const setDragging = useCallback((value: boolean) => {
     setIsDragging(value);
@@ -127,8 +153,8 @@ export function useFloatingWindow<T extends HTMLElement>(
   }, [options.constrainToViewport, options.constrainOffset]);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) {
+    const el = element;
+    if (!el || !enabled) {
       return;
     }
 
@@ -137,13 +163,9 @@ export function useFloatingWindow<T extends HTMLElement>(
     let dragController: AbortController | null = null;
 
     const onStart = (e: MouseEvent | TouchEvent) => {
-      if (optionsRef.current.enabled === false) {
-        return;
-      }
-
       const point = 'touches' in e ? e.touches[0] : e;
 
-      if ('button' in e && e.button !== 0) {
+      if (dragController || !point || ('button' in e && e.button !== 0)) {
         return;
       }
 
@@ -151,9 +173,10 @@ export function useFloatingWindow<T extends HTMLElement>(
         return;
       }
 
+      dragController = new AbortController();
+      const dragSignal = dragController.signal;
       setDragging(true);
-      document.body.style.userSelect = 'none';
-      document.body.style.webkitUserSelect = 'none';
+      lockSelection(dragSignal);
 
       const rect = el.getBoundingClientRect();
 
@@ -162,26 +185,23 @@ export function useFloatingWindow<T extends HTMLElement>(
         y: point.clientY - rect.top,
       };
 
-      optionsRef.current.onDragStart?.();
-
-      dragController?.abort();
-      dragController = new AbortController();
-      const dragSignal = dragController.signal;
-
       document.addEventListener('mousemove', onMove, { signal: dragSignal });
       document.addEventListener('mouseup', onEnd, { signal: dragSignal });
       document.addEventListener('touchmove', onMove, { signal: dragSignal, passive: false });
       document.addEventListener('touchend', onEnd, { signal: dragSignal });
       document.addEventListener('touchcancel', onEnd, { signal: dragSignal });
+      optionsRef.current.onDragStart?.();
     };
 
     const onMove = (e: MouseEvent | TouchEvent) => {
-      if (!isDraggingRef.current) {
+      const point = 'touches' in e ? e.touches[0] : e;
+      if (!isDraggingRef.current || !point) {
         return;
       }
 
-      const point = 'touches' in e ? e.touches[0] : e;
-      e.preventDefault();
+      if (e.cancelable) {
+        e.preventDefault();
+      }
 
       moveTo({ x: point.clientX - grabOffset.current.x, y: point.clientY - grabOffset.current.y });
     };
@@ -201,14 +221,12 @@ export function useFloatingWindow<T extends HTMLElement>(
 
       if (isDraggingRef.current) {
         setDragging(false);
-        document.body.style.userSelect = '';
-        document.body.style.webkitUserSelect = '';
         optionsRef.current.onDragEnd?.();
       }
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (optionsRef.current.enabled === false || e.target !== el) {
+      if (e.target !== el) {
         return;
       }
 
@@ -231,7 +249,7 @@ export function useFloatingWindow<T extends HTMLElement>(
       onEnd();
       controller.abort();
     };
-  }, [element]);
+  }, [element, enabled]);
 
   useEffect(() => {
     const el = ref.current;

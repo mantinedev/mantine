@@ -1,7 +1,7 @@
-import isEqual from 'fast-deep-equal';
 import { getInputOnChange } from '../get-input-on-change';
 import { getInputValueProps } from '../get-input-value-props';
 import { getStatus } from '../get-status';
+import { areFormValuesEqual } from '../get-status/are-form-values-equal';
 import { getRebasedDirty } from '../get-status/get-rebased-dirty';
 import { getUpdatedDirty } from '../get-status/get-updated-dirty';
 import {
@@ -278,14 +278,14 @@ export function createFormStore(input: UseFormInput<any, any>) {
         return overriddenValue;
       }
 
-      return !isEqual(getPath(path, values), getPath(path, valuesSnapshot));
+      return !areFormValuesEqual(getPath(path, values), getPath(path, valuesSnapshot));
     }
 
     if (Object.keys(dirty).length > 0) {
       return getStatus(dirty);
     }
 
-    return !isEqual(values, valuesSnapshot);
+    return !areFormValuesEqual(values, valuesSnapshot);
   };
 
   const setFieldValidating = (path: string, value: boolean) => {

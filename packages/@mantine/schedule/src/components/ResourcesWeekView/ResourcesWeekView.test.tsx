@@ -29,6 +29,13 @@ describe('@mantine/schedule/ResourcesWeekView', () => {
     expect(slot).toHaveClass('mantine-focus-auto', UnstyledButton.classes.root);
   });
 
+  it('does not show resources for an invalid week', () => {
+    const { rerender } = render(<ResourcesWeekView {...defaultProps} date="" />);
+    expect(screen.queryByText('Room A')).not.toBeInTheDocument();
+    rerender(<ResourcesWeekView {...defaultProps} />);
+    expect(screen.getByText('Room A')).toBeInTheDocument();
+  });
+
   it('renders resource labels', () => {
     render(<ResourcesWeekView {...defaultProps} />);
     expect(screen.getByText('Room A')).toBeInTheDocument();

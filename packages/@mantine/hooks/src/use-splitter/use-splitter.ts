@@ -379,14 +379,19 @@ function encodeWorkingSizes(next: number[], resolution: SplitterResolution): Spl
   const changed = (index: number) => Math.abs(next[index] - working[index]) > EPSILON;
 
   let fixedWorkingSum = 0;
+  let flexibleWorkingSum = 0;
   next.forEach((value, index) => {
     if (isFixedSize(raw[index])) {
       fixedWorkingSum += value;
+    } else if (value > EPSILON) {
+      flexibleWorkingSum += value;
     }
   });
   const overflowCleared = fixedScale < 1 && fixedWorkingSum < containerPx - EPSILON;
   const encodeScale = overflowCleared ? 1 : fixedScale;
   const flexibleChanged = next.some((_, index) => !isFixedSize(raw[index]) && changed(index));
+  const flexBasis =
+    flexibleWorkingSum > 0 ? Math.min(containerPx, flexibleWorkingSum * 100) : containerPx;
 
   return next.map((value, index) => {
     if (isFixedSize(raw[index])) {
@@ -396,7 +401,12 @@ function encodeWorkingSizes(next: number[], resolution: SplitterResolution): Spl
     }
 
     return overflowCleared || flexibleChanged
-      ? encodeFlexibleSize(value, raw[index], pixelMode, containerPx)
+      ? encodeFlexibleSize(
+          pixelMode && value <= EPSILON ? 0 : value,
+          raw[index],
+          pixelMode,
+          flexBasis
+        )
       : raw[index];
   });
 }
@@ -450,7 +460,8 @@ function snapCollapse(
   panels: UseSplitterResolvedPanel[],
   collapsed: boolean[],
   handleIndex: number,
-  delta: number
+  delta: number,
+  strategy: 'nearest' | 'equal' | undefined
 ): number[] | null {
   for (const { index, receiver, requested } of getAdjacentRequests(sizes, handleIndex, delta)) {
     const panel = panels[index];
@@ -458,11 +469,21 @@ function snapCollapse(
       panel.collapsible &&
       !collapsed[index] &&
       requested < sizes[index] &&
-      requested < getCollapseThreshold(panel)
+      requested < getCollapseThreshold(panel) - EPSILON
     ) {
       const result = [...sizes];
       const freed = result[index];
       result[index] = 0;
+      if (strategy && result[receiver] + freed <= panels[receiver].max + EPSILON) {
+        result[receiver] = Math.min(result[receiver] + freed, panels[receiver].max);
+        const extra = Math.abs(delta) - freed;
+        const next =
+          extra > 0
+            ? applyRedistribute(result, panels, handleIndex, Math.sign(delta) * extra, strategy)
+            : result;
+        return next[receiver] >= panels[receiver].min - EPSILON ? next : null;
+      }
+
       const order = [
         receiver,
         ...getNeighborOrder(index, result.length).filter((other) => other !== receiver),
@@ -593,11 +614,14 @@ function keepsAdjacentCollapsed(
   panels: UseSplitterResolvedPanel[],
   collapsed: boolean[],
   handleIndex: number,
-  delta: number
+  delta: number,
+  strategy: 'nearest' | 'equal' | undefined
 ): boolean {
   return getAdjacentRequests(sizes, handleIndex, delta).some(
     ({ index, requested }) =>
-      collapsed[index] && (requested <= 0 || requested < getCollapseThreshold(panels[index]))
+      collapsed[index] &&
+      (!strategy || requested > 0) &&
+      (requested <= 0 || requested < getCollapseThreshold(panels[index]) - EPSILON)
   );
 }
 
@@ -626,7 +650,7 @@ function moveHandleWithoutCollapse(
   delta: number,
   strategy: 'nearest' | 'equal' | undefined
 ): number[] {
-  if (keepsAdjacentCollapsed(sizes, panels, collapsed, handleIndex, delta)) {
+  if (keepsAdjacentCollapsed(sizes, panels, collapsed, handleIndex, delta, strategy)) {
     return [...sizes];
   }
 
@@ -658,12 +682,12 @@ function applyConstraints(
     return redistribute({ sizes: [...sizes], panels, handleIndex, delta });
   }
 
-  if (keepsAdjacentCollapsed(sizes, panels, collapsed, handleIndex, delta)) {
+  if (keepsAdjacentCollapsed(sizes, panels, collapsed, handleIndex, delta, redistribute)) {
     return [...sizes];
   }
 
   return (
-    snapCollapse(sizes, panels, collapsed, handleIndex, delta) ??
+    snapCollapse(sizes, panels, collapsed, handleIndex, delta, redistribute) ??
     moveHandleWithoutCollapse(sizes, panels, collapsed, handleIndex, delta, redistribute)
   );
 }
@@ -779,6 +803,7 @@ function fitToConstraints(
 
 interface CollapseRestore {
   raw: SplitterPaneSize[];
+  size: number;
   receivers: number[];
 }
 
@@ -926,7 +951,11 @@ export function useSplitter<T extends HTMLElement = any>(
         const nowCollapsed = isCollapsedPane(panel, nextRaw[index]);
         if (!wasCollapsed && nowCollapsed) {
           const snapshot = resolution.collapsed[index] ? prev : resolution.raw;
-          collapseRestoreRef.current.set(index, { raw: [...snapshot], receivers });
+          collapseRestoreRef.current.set(index, {
+            raw: [...snapshot],
+            size: resolution.working[index],
+            receivers,
+          });
           onChange?.(index, true);
         } else if (wasCollapsed && !nowCollapsed) {
           collapseRestoreRef.current.delete(index);
@@ -984,15 +1013,23 @@ export function useSplitter<T extends HTMLElement = any>(
 
       const panel = resolution.panels[panelIndex];
       const restore = collapseRestoreRef.current.get(panelIndex);
-      const saved = restore
-        ? resolveWorkingSizes(
-            restore.raw,
-            resolution.pixelMode,
-            resolution.containerPx,
-            resolution.rootFontSize
-          )[panelIndex]
-        : 0;
-      const target = clamp(saved > 0 ? saved : panel.defaultSize, panel.min, panel.max);
+      const { pixelMode, containerPx, rootFontSize, working, raw } = resolution;
+      const unused =
+        pixelMode && !isFixedSize(raw[panelIndex])
+          ? Math.max(0, containerPx - working.reduce((sum, value) => sum + value, 0))
+          : 0;
+      let saved = restore
+        ? resolveWorkingSizes(restore.raw, pixelMode, containerPx, rootFontSize)[panelIndex]
+        : panel.defaultSize;
+      if (restore?.size === 0 && saved === 0) {
+        saved = resolveSize(
+          optionsRef.current.panels[panelIndex].defaultSize,
+          pixelMode,
+          containerPx,
+          rootFontSize
+        );
+      }
+      const target = clamp(saved, panel.min, panel.max);
 
       const donors = [
         ...new Set([
@@ -1001,14 +1038,17 @@ export function useSplitter<T extends HTMLElement = any>(
         ]),
       ];
       const next = [...resolution.working];
-      const taken = moveSpace(
-        next,
-        resolution.panels,
-        resolution.collapsed,
-        donors,
-        target,
-        'take'
-      );
+      const available = Math.min(unused, target);
+      const taken =
+        available +
+        moveSpace(
+          next,
+          resolution.panels,
+          resolution.collapsed,
+          donors,
+          target - available,
+          'take'
+        );
 
       if (taken <= EPSILON || taken < panel.min - EPSILON) {
         return;

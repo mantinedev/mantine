@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react';
 import { FormMode, useForm, UseFormReturnType } from '@mantine/form';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { DirectionProvider } from '../../../core';
 import { SliderStylesNames } from '../Slider.context';
 import { RangeSlider, RangeSliderProps } from './RangeSlider';
 
@@ -176,6 +177,45 @@ describe('@mantine/core/RangeSlider', () => {
     expectInputValue('60', container, 1);
   });
 
+  it.each([
+    { thumb: 0, key: 'PageUp', from: 70, to: 90, max: 100, expected: [90, 100] },
+    { thumb: 1, key: 'PageDown', from: 10, to: 30, max: 100, expected: [0, 10] },
+    { thumb: 0, key: 'ArrowRight', from: 0, to: 5, max: 5, expected: [0, 5] },
+    { thumb: 1, key: 'ArrowLeft', from: 0, to: 5, max: 5, expected: [0, 5] },
+  ])(
+    'keeps both thumbs within bounds when pushing with $key',
+    async ({ thumb, key, from, to, max, expected }) => {
+      const onChangeEnd = jest.fn();
+      render(
+        <RangeSlider defaultValue={[from, to]} max={max} largeStep={25} onChangeEnd={onChangeEnd} />
+      );
+      act(() => getSliders()[thumb].focus());
+      await userEvent.keyboard(`{${key}}`);
+      expect(onChangeEnd).toHaveBeenLastCalledWith(expected);
+    }
+  );
+
+  it.each([
+    { precision: undefined, expected: 99.6 },
+    { precision: 0, expected: 99 },
+  ])(
+    'maintains a fractional minRange at the end with precision=$precision',
+    async ({ precision, expected }) => {
+      const onChange = jest.fn();
+      render(
+        <RangeSlider
+          defaultValue={[99, 100]}
+          minRange={0.4}
+          precision={precision}
+          onChange={onChange}
+        />
+      );
+      act(() => getSliders()[0].focus());
+      await userEvent.keyboard('{ArrowRight}');
+      expect(onChange).toHaveBeenLastCalledWith([expected, 100]);
+    }
+  );
+
   it('prevents overlap when pushOnOverlap is false', async () => {
     const { container } = render(
       <RangeSlider defaultValue={[30, 50]} pushOnOverlap={false} minRange={10} step={10} />
@@ -274,8 +314,7 @@ describe('@mantine/core/RangeSlider', () => {
       const onChangeEnd = jest.fn();
       const { container } = render(
         <RangeSlider
-          min={0.25}
-          max={6.25}
+          max={6}
           defaultValue={[0.25, 4.25]}
           minRange={0}
           largeStep={2.25}
@@ -613,6 +652,65 @@ describe('@mantine/core/RangeSlider', () => {
     expect(spy).toHaveBeenLastCalledWith([30, 80]);
   });
 
+  it.each([
+    [0.04, 0.1, 0.14],
+    [1e-7, 1e-5, 0.0000101],
+  ])(
+    'preserves precision when moving both thumbs to domain boundaries starting at %s',
+    async (min, step, first) => {
+      const spy = jest.fn();
+      render(
+        <RangeSlider
+          domain={[min, 1.05]}
+          step={step}
+          minRange={0}
+          defaultValue={[first, 1.05 - step]}
+          onChange={spy}
+        />
+      );
+      act(() => getSliders()[0].focus());
+      await userEvent.keyboard('{ArrowLeft}');
+      act(() => getSliders()[1].focus());
+      await userEvent.keyboard('{ArrowRight}');
+      expect(spy).toHaveBeenLastCalledWith([min, 1.05]);
+    }
+  );
+
+  it('allows a step exactly to minRange with a fractional upper bound', async () => {
+    const onChange = jest.fn();
+    render(
+      <RangeSlider
+        max={4 / 3}
+        defaultValue={[1.1, 1.3]}
+        step={0.1}
+        minRange={0.1}
+        pushOnOverlap={false}
+        onChange={onChange}
+      />
+    );
+    act(() => getSliders()[0].focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenLastCalledWith([1.2, 1.3]);
+  });
+
+  it('allows a step exactly to maxRange with a fractional upper bound', async () => {
+    const onChange = jest.fn();
+    render(
+      <RangeSlider
+        max={4 / 3}
+        defaultValue={[0, 1.1]}
+        step={0.1}
+        minRange={0}
+        maxRange={1.2}
+        pushOnOverlap={false}
+        onChange={onChange}
+      />
+    );
+    act(() => getSliders()[1].focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenLastCalledWith([0, 1.2]);
+  });
+
   it('domain prop restricts keyboard navigation', async () => {
     const { container } = render(
       <RangeSlider defaultValue={[40, 60]} min={0} max={100} domain={[30, 70]} step={10} />
@@ -695,6 +793,55 @@ describe('@mantine/core/RangeSlider', () => {
     await userEvent.keyboard('{ArrowRight}');
     expectInputValue('80', container, 0);
     expectInputValue('90', container, 1);
+  });
+
+  it.each<['horizontal' | 'vertical', 'ltr' | 'rtl', RangeSliderProps, number, [number, number]]>([
+    ['horizontal', 'ltr', { defaultValue: [20, 40], min: 10, max: 90 }, 28, [28, 40]],
+    ['vertical', 'rtl', { defaultValue: [20, 40], min: 10, max: 90 }, 72, [28, 40]],
+    ['horizontal', 'rtl', { defaultValue: [20, 60], min: 10, max: 70 }, 45, [20, 55]],
+    ['horizontal', 'rtl', { defaultValue: [0, 0], minRange: 0, pushOnOverlap: false }, 60, [0, 40]],
+  ])(
+    'moves the nearest thumb on a %s track in %s with %j',
+    async (orientation, dir, props, position, expected) => {
+      const onChange = jest.fn();
+      const { container } = render(
+        <DirectionProvider initialDirection={dir} detectDirection={false}>
+          <RangeSlider {...props} domain={[0, 100]} orientation={orientation} onChange={onChange} />
+        </DirectionProvider>
+      );
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+      jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+
+      fireEvent.mouseDown(track, { clientX: position, clientY: position });
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      fireEvent.mouseUp(document);
+
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+    }
+  );
+
+  it('selects the upper thumb before snapping an RTL drag to the step', async () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <DirectionProvider initialDirection="rtl" detectDirection={false}>
+        <RangeSlider
+          defaultValue={[0, 0]}
+          minRange={0}
+          pushOnOverlap={false}
+          step={10}
+          onChange={onChange}
+        />
+      </DirectionProvider>
+    );
+    const track = container.querySelector('.mantine-RangeSlider-trackContainer')!;
+    jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 500, 10));
+
+    fireEvent.mouseDown(track, { clientX: 490, clientY: 5 });
+    fireEvent.mouseMove(document, { clientX: 310, clientY: 5 });
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    fireEvent.mouseUp(document);
+
+    expect(onChange).toHaveBeenLastCalledWith([0, 40]);
   });
 
   it.each<[number, [number, number]]>([
