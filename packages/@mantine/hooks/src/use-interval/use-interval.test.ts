@@ -196,4 +196,25 @@ describe('@mantine/hooks/use-interval', () => {
     advanceTimerToNextTick();
     expect(callback).toHaveBeenCalledTimes(3);
   });
+
+  it('restarts the interval with the new delay when interval changes while active', () => {
+    const fn = jest.fn();
+    const { result, rerender } = renderHook(({ interval }) => useInterval(fn, interval), {
+      initialProps: { interval: 1000 },
+    });
+
+    act(() => {
+      result.current.start();
+    });
+    expect(result.current.active).toBe(true);
+
+    rerender({ interval: 500 });
+    expect(result.current.active).toBe(true);
+
+    jest.advanceTimersByTime(500);
+    expect(fn).toHaveBeenCalledTimes(1);
+
+    jest.advanceTimersByTime(500);
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
 });
