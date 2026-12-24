@@ -37,7 +37,6 @@ function Demo() {
   useHotkeys([
     ['mod + K', () => spotlight.open()],
     ['mod + J', () => toggleColorScheme()],
-    ['mod + shift + alt + X', () => secret()],
   ]);
 
   return (

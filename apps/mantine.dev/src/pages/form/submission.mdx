@@ -1,0 +1,184 @@
+import { FormDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.formSubmission);
+
+## onSubmit handler
+
+`form.onSubmit` creates the `onSubmit` handler for the form element. It calls `event.preventDefault()`,
+validates the form and then calls one of two callbacks:
+
+- `handleSubmit` – called with the values from the time of submission when validation passes
+- `handleValidationFailure` – optional, receives the validation errors from this submission
+
+```tsx
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm();
+
+  return (
+    <form
+      onSubmit={form.onSubmit(
+        (values, event) => {
+          console.log(values); // form.getValues() at the moment of submit
+        },
+        (validationErrors, values, event) => {
+          console.log(validationErrors);
+        }
+      )}
+    />
+  );
+}
+```
+
+Use `handleValidationFailure` to respond to an invalid submission:
+
+<Demo data={FormDemos.onSubmitErrors} />
+
+## Focus the first invalid field
+
+Call `form.focusInput` with the first invalid field’s path. For a custom group, mark the preferred focus target with `data-form-focus`:
+
+<Demo data={FormDemos.focusError} />
+
+## Submitting state
+
+`form.submitting` stays `true` until the promise returned by `handleSubmit` settles:
+
+<Demo data={FormDemos.submitting} />
+
+For a manual save, call `form.setSubmitting` in the handler and read `form.submitting` during render:
+
+```tsx
+import { Button } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo({ saveDraft }: { saveDraft: (values: { title: string }) => Promise<void> }) {
+  const form = useForm({ initialValues: { title: '' } });
+
+  async function handleSave() {
+    form.setSubmitting(true);
+    try {
+      await saveDraft(form.getValues());
+    } finally {
+      form.setSubmitting(false);
+    }
+  }
+
+  return (
+    <Button loading={form.submitting} onClick={handleSave}>
+      Save draft
+    </Button>
+  );
+}
+```
+
+## Server errors
+
+To display errors returned from the backend, call `form.setErrors` or `form.setFieldError`
+in `handleSubmit`. Errors are cleared when the user changes the field value. See
+[Form errors](/form/errors/) for all error handlers:
+
+```tsx
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    initialValues: { email: '' },
+  });
+
+  const handleSubmit = async (values: typeof form.values) => {
+    const response = await fetch('/api/register', {
+      method: 'POST',
+      body: JSON.stringify(values),
+    });
+
+    if (response.status === 422) {
+      // Response body: { email: 'Email is already taken' }
+      form.setErrors(await response.json());
+    }
+  };
+
+  return <form onSubmit={form.onSubmit(handleSubmit)} />;
+}
+```
+
+## transformValues
+
+Use `transformValues` to transform values before they get submitted in the `onSubmit` handler.
+For example, it can be used to merge several fields into one or to convert types:
+
+<Demo data={FormDemos.transformValues} />
+
+## Get transformed values
+
+`form.getTransformedValues` returns transformed values outside of `form.onSubmit`.
+Pass values to transform as an argument, by default it transforms `form.getValues()`:
+
+```tsx
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    initialValues: {
+      firstName: 'John',
+      lastName: 'Doe',
+    },
+
+    transformValues: (values) => ({
+      fullName: `${values.firstName} ${values.lastName}`,
+    }),
+  });
+
+  form.getTransformedValues(); // -> { fullName: 'John Doe' }
+  form.getTransformedValues({
+    firstName: 'Jane',
+    lastName: 'Loe',
+  }); // { fullName: 'Jane Loe' }
+}
+```
+
+To type a submit handler declared outside of `form.onSubmit`, use the
+[TransformedValues](/form/typescript/#transformedvalues-type) type.
+
+## onSubmitPreventDefault option
+
+`onSubmitPreventDefault` option controls when `form.onSubmit` calls `event.preventDefault()`:
+
+- `always` (default) - always call `event.preventDefault()`
+- `never` - never call `event.preventDefault()`
+- `validation-failed` - allow native submission only when validation passes synchronously
+
+If validation returns a promise, `validation-failed` prevents native submission before the browser navigates.
+Use `handleSubmit` to send the validated values.
+
+```tsx
+import { useForm } from '@mantine/form';
+
+const form = useForm({
+  onSubmitPreventDefault: 'never',
+});
+```
+
+## onReset handler
+
+`form.onReset` is the `onReset` handler for the form element, it calls `form.reset`.
+Use it with a `type="reset"` button to [reset the form](/form/values/#reset-handler):
+
+```tsx
+import { Button } from '@mantine/core';
+import { useForm } from '@mantine/form';
+
+function Demo() {
+  const form = useForm();
+
+  return (
+    <form onSubmit={form.onSubmit(console.log)} onReset={form.onReset}>
+      <Button type="reset">Reset</Button>
+      <Button type="submit">Submit</Button>
+    </form>
+  );
+}
+```

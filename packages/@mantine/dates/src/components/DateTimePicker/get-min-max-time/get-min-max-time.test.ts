@@ -13,8 +13,8 @@ describe('@mantine/dates/get-min-max-time', () => {
       expect(getMinTime({ minDate: '2022-04-11 00:30:00', value: '2022-04-11 00:00:00' })).toBe(
         '00:30:00'
       );
-      expect(getMinTime({ minDate: '2022-04-11 00:30:00', value: '2022-04-11 18:00:00' })).toBe(
-        '00:30:00'
+      expect(getMinTime({ minDate: '2022-04-11 10:15:00', value: '2022-04-11 18:45:00' })).toBe(
+        '10:15:00'
       );
     });
 
@@ -23,10 +23,13 @@ describe('@mantine/dates/get-min-max-time', () => {
       expect(getMinTime({ minDate, value: '2022-04-11 12:00:00' })).toBe('10:30:00');
     });
 
-    it('returns undefined when value is not on the same day as minDate', () => {
-      const minDate = '2022-04-11 00:30:00';
-      expect(getMinTime({ minDate, value: '2022-04-12 00:00:00' })).toBe(undefined);
-      expect(getMinTime({ minDate, value: '2022-04-10 23:59:59' })).toBe(undefined);
+    it('returns undefined when value is on a different day than minDate', () => {
+      expect(getMinTime({ minDate: '2022-04-11 10:15:00', value: '2022-04-12 08:00:00' })).toBe(
+        undefined
+      );
+      expect(getMinTime({ minDate: '2022-04-11 10:15:00', value: '2022-04-10 23:59:59' })).toBe(
+        undefined
+      );
     });
 
     it('returns undefined when minDate is undefined', () => {
@@ -54,8 +57,8 @@ describe('@mantine/dates/get-min-max-time', () => {
       expect(getMaxTime({ maxDate: '2022-04-11 22:30:00', value: '2022-04-11 22:00:00' })).toBe(
         '22:30:00'
       );
-      expect(getMaxTime({ maxDate: '2022-04-11 22:30:00', value: '2022-04-11 23:00:00' })).toBe(
-        '22:30:00'
+      expect(getMaxTime({ maxDate: '2022-04-11 18:15:00', value: '2022-04-11 08:00:00' })).toBe(
+        '18:15:00'
       );
     });
 
@@ -64,10 +67,13 @@ describe('@mantine/dates/get-min-max-time', () => {
       expect(getMaxTime({ maxDate, value: '2022-04-11 12:00:00' })).toBe('18:15:00');
     });
 
-    it('returns undefined when value is not on the same day as maxDate', () => {
-      const maxDate = '2022-04-11 22:30:00';
-      expect(getMaxTime({ maxDate, value: '2022-04-10 22:30:00' })).toBe(undefined);
-      expect(getMaxTime({ maxDate, value: '2022-04-12 00:00:00' })).toBe(undefined);
+    it('returns undefined when value is on a different day than maxDate', () => {
+      expect(getMaxTime({ maxDate: '2022-04-11 18:15:00', value: '2022-04-10 20:00:00' })).toBe(
+        undefined
+      );
+      expect(getMaxTime({ maxDate: '2022-04-11 18:15:00', value: '2022-04-12 00:00:00' })).toBe(
+        undefined
+      );
     });
 
     it('returns undefined when maxDate is undefined', () => {

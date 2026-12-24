@@ -10,7 +10,6 @@ import { hasLength, isEmail, useForm } from '@mantine/form';
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: '', email: '' },
     validate: {
       name: hasLength({ min: 3 }, 'Must be at least 3 characters'),
@@ -24,13 +23,11 @@ function Demo() {
     <form onSubmit={form.onSubmit(setSubmittedValues)}>
       <TextInput
         {...form.getInputProps('name')}
-        key={form.key('name')}
         label="Name"
         placeholder="Name"
       />
       <TextInput
         {...form.getInputProps('email')}
-        key={form.key('email')}
         mt="md"
         label="Email"
         placeholder="Email"
@@ -51,7 +48,6 @@ function Demo() {
 
 function Demo() {
   const form = useForm({
-    mode: 'uncontrolled',
     initialValues: { name: '', email: '' },
     validate: {
       name: hasLength({ min: 3 }, 'Must be at least 3 characters'),
@@ -63,19 +59,8 @@ function Demo() {
 
   return (
     <form onSubmit={form.onSubmit(setSubmittedValues)}>
-      <TextInput
-        {...form.getInputProps('name')}
-        key={form.key('name')}
-        label="Name"
-        placeholder="Name"
-      />
-      <TextInput
-        {...form.getInputProps('email')}
-        key={form.key('email')}
-        mt="md"
-        label="Email"
-        placeholder="Email"
-      />
+      <TextInput {...form.getInputProps('name')} label="Name" placeholder="Name" />
+      <TextInput {...form.getInputProps('email')} mt="md" label="Email" placeholder="Email" />
       <Button type="submit" mt="md">
         Submit
       </Button>

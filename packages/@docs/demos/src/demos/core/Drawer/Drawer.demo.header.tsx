@@ -11,7 +11,12 @@ function Demo() {
 
   return (
     <>
-      <Drawer opened={opened} onClose={close} withCloseButton={false}>
+      <Drawer
+        opened={opened}
+        onClose={close}
+        withCloseButton={false}
+        aria-label="Dismissal instructions"
+      >
         Drawer without header, press escape or click on overlay to close
       </Drawer>
 
@@ -29,7 +34,12 @@ function Demo() {
 
   return (
     <>
-      <Drawer opened={opened} onClose={close} withCloseButton={false}>
+      <Drawer
+        opened={opened}
+        onClose={close}
+        withCloseButton={false}
+        aria-label="Dismissal instructions"
+      >
         Drawer without header, press escape or click on overlay to close
       </Drawer>
 

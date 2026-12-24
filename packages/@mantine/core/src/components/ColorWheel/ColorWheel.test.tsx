@@ -1,3 +1,4 @@
+import { startTransition, Suspense, useState } from 'react';
 import { fireEvent } from '@testing-library/react';
 import { render, screen, tests } from '@mantine-tests/core';
 import { ColorWheel, ColorWheelProps, ColorWheelStylesNames } from './ColorWheel';
@@ -48,6 +49,77 @@ describe('@mantine/core/ColorWheel', () => {
     expect(screen.getByRole('slider')).toHaveAttribute('tabindex', '-1');
   });
 
+  it('uses direct thumb naming and tab order ahead of attributes and excludes a disabled thumb', () => {
+    const thumb = {
+      'aria-label': 'Hue',
+      'aria-labelledby': 'hue-label',
+      'aria-describedby': 'hue-help',
+      'aria-valuetext': 'Red',
+      tabIndex: 1,
+    };
+    const direct = {
+      'aria-label': 'Direct hue',
+      'aria-labelledby': 'direct-label',
+      'aria-describedby': 'direct-help',
+      'aria-valuetext': 'Warm red',
+      tabIndex: 0,
+    };
+    const { rerender } = render(<ColorWheel attributes={{ thumb }} />);
+    const slider = screen.getByRole('slider');
+    for (const [name, value] of Object.entries(thumb)) {
+      expect(slider).toHaveAttribute(name.toLowerCase(), String(value));
+    }
+    rerender(<ColorWheel attributes={{ thumb }} {...direct} />);
+    for (const [name, value] of Object.entries(direct)) {
+      expect(slider).toHaveAttribute(name.toLowerCase(), String(value));
+    }
+    rerender(<ColorWheel disabled attributes={{ thumb }} {...direct} />);
+    expect(slider).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('composes root handlers once and skips canceled pointer and keyboard changes', () => {
+    const onChange = jest.fn();
+    const onScrubStart = jest.fn();
+    const direct = jest.fn();
+    const cancel = jest.fn((event: React.SyntheticEvent) => event.preventDefault());
+    const handlers = (listener: React.ReactEventHandler) => ({
+      onKeyDown: listener,
+      onMouseDownCapture: listener,
+      onTouchStartCapture: listener,
+    });
+    const view = (listener: React.ReactEventHandler) => (
+      <ColorWheel
+        data-testid="root"
+        {...handlers(listener)}
+        attributes={{ root: handlers(cancel) }}
+        onChange={onChange}
+        onScrubStart={onScrubStart}
+      />
+    );
+    const { rerender } = render(view(direct));
+    const root = screen.getByTestId('root');
+    mockRect(root);
+    const interact = () => {
+      fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+      fireEvent.mouseDown(root, pointAt(90));
+      fireEvent.mouseUp(document, pointAt(90));
+      fireEvent.touchStart(root, { touches: [pointAt(180)], cancelable: true });
+      expect(fireEvent.touchMove(document, { touches: [pointAt(90)], cancelable: true })).toBe(
+        true
+      );
+      fireEvent.touchEnd(document, { changedTouches: [pointAt(90)] });
+    };
+    interact();
+    expect(direct).toHaveBeenCalledTimes(3);
+    expect(cancel).toHaveBeenCalledTimes(3);
+    rerender(view(cancel));
+    interact();
+    expect(cancel).toHaveBeenCalledTimes(6);
+    expect(screen.getByRole('slider')).not.toHaveFocus();
+    expect(onScrubStart).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('changes value with the keyboard', () => {
     const onChange = jest.fn();
     const onChangeEnd = jest.fn();
@@ -82,6 +154,72 @@ describe('@mantine/core/ColorWheel', () => {
     fireEvent.mouseDown(root, pointAt(46));
     fireEvent.mouseUp(document, pointAt(46));
     expect(onChange).toHaveBeenLastCalledWith(60);
+  });
+
+  it('releases a canceled touch without committing an end value or capturing the next gesture', () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    const onScrubEnd = jest.fn();
+    render(
+      <ColorWheel
+        {...defaultProps}
+        data-testid="wheel"
+        onChange={onChange}
+        onChangeEnd={onChangeEnd}
+        onScrubEnd={onScrubEnd}
+      />
+    );
+    const root = screen.getByTestId('wheel');
+    mockRect(root);
+    fireEvent.touchStart(root, { touches: [pointAt(40)] });
+    expect(onChange).toHaveBeenLastCalledWith(40);
+    fireEvent.touchCancel(root);
+    const canScroll = fireEvent.touchMove(document.body, {
+      cancelable: true,
+      touches: [pointAt(90)],
+    });
+    fireEvent.touchEnd(document.body, { changedTouches: [pointAt(90)] });
+
+    expect(canScroll).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChangeEnd).not.toHaveBeenCalled();
+    expect(onScrubEnd).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '40');
+  });
+
+  it('keeps the committed pointer step while a transition is suspended', () => {
+    const pending = new Promise<void>(() => {});
+    const Suspend = jest.fn(() => {
+      throw pending;
+    });
+    const onChange = jest.fn();
+
+    function Demo({ settled = false }: { settled?: boolean }) {
+      const [step, setStep] = useState(1);
+      return (
+        <>
+          <button type="button" onClick={() => startTransition(() => setStep(90))}>
+            Change step
+          </button>
+          <Suspense fallback={null}>
+            <ColorWheel {...defaultProps} data-testid="wheel" step={step} onChange={onChange} />
+            {step === 90 && !settled && <Suspend />}
+          </Suspense>
+        </>
+      );
+    }
+
+    const { rerender } = render(<Demo />);
+    const root = screen.getByTestId('wheel');
+    mockRect(root);
+    fireEvent.click(screen.getByRole('button'));
+    expect(Suspend).toHaveBeenCalled();
+    fireEvent.mouseDown(root, pointAt(46));
+    expect(onChange).toHaveBeenLastCalledWith(46);
+
+    rerender(<Demo settled />);
+    fireEvent.mouseUp(document, pointAt(46));
+    expect(onChange).toHaveBeenLastCalledWith(90);
   });
 
   it('removes document listeners when unmounted during a drag', () => {
@@ -124,9 +262,7 @@ describe('@mantine/core/ColorWheel', () => {
     expect(onChange).toHaveBeenLastCalledWith(40);
 
     rerender(
-      <>
-        <ColorWheel {...defaultProps} onChange={onChange} onChangeEnd={onChangeEnd} disabled />
-      </>
+      <ColorWheel {...defaultProps} onChange={onChange} onChangeEnd={onChangeEnd} disabled />
     );
     onChange.mockClear();
     fireEvent.mouseMove(document, pointAt(90));
@@ -161,17 +297,54 @@ describe('@mantine/core/ColorWheel', () => {
     fireEvent.keyDown(slider, { key: 'End' });
     expect(onChange).toHaveBeenLastCalledWith(357);
 
-    rerender(
-      <>
-        <ColorWheel {...defaultProps} value={357} step={7} onChange={onChange} />
-      </>
-    );
+    rerender(<ColorWheel {...defaultProps} value={357} step={7} onChange={onChange} />);
     fireEvent.keyDown(slider, { key: 'ArrowRight' });
     expect(onChange).toHaveBeenLastCalledWith(0);
 
     fireEvent.keyDown(slider, { key: 'ArrowLeft' });
     expect(onChange).toHaveBeenLastCalledWith(350);
   });
+
+  it('keeps keyboard stepping with a thumb listener unless it prevents default', () => {
+    const onKeyDown = jest.fn();
+    render(<ColorWheel defaultValue={50} step={5} attributes={{ thumb: { onKeyDown } }} />);
+    const slider = screen.getByRole('slider');
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(slider).toHaveAttribute('aria-valuenow', '55');
+    onKeyDown.mockImplementation((event) => event.preventDefault());
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(slider).toHaveAttribute('aria-valuenow', '55');
+  });
+
+  it.each(['onKeyDown', 'onKeyDownCapture'])(
+    'preserves hue shortcuts when %s stops bubbling',
+    (prop) => {
+      const root = jest.fn();
+      const onChangeEnd = jest.fn();
+      const stop = jest.fn((event: React.KeyboardEvent) => {
+        event.stopPropagation();
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+        }
+      });
+      render(
+        <ColorWheel
+          defaultValue={50}
+          onKeyDown={root}
+          onChangeEnd={onChangeEnd}
+          attributes={{ thumb: { [prop]: stop } }}
+        />
+      );
+      const thumb = screen.getByRole('slider');
+      fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+      fireEvent.keyDown(thumb, { key: 'ArrowLeft' });
+      expect(thumb).toHaveAttribute('aria-valuenow', '51');
+      expect(onChangeEnd.mock.calls).toEqual([[51]]);
+      expect(stop).toHaveBeenCalledTimes(2);
+      expect(root).not.toHaveBeenCalled();
+    }
+  );
 
   it('focuses the slider element on mousedown without scrolling', () => {
     const onMouseDownCapture = jest.fn();
@@ -196,5 +369,26 @@ describe('@mantine/core/ColorWheel', () => {
     fireEvent.mouseDown(root, pointAt(90));
     fireEvent.mouseUp(document, pointAt(90));
     expect(screen.getByRole('slider')).not.toHaveFocus();
+  });
+
+  it('keeps pointer selection and thumb focus with consumer root and thumb refs', () => {
+    const rootRef = jest.fn();
+    const thumbRef = jest.fn();
+    const onChange = jest.fn();
+    const { container } = render(
+      <ColorWheel
+        attributes={{ root: { ref: rootRef }, thumb: { ref: thumbRef } }}
+        onChange={onChange}
+      />
+    );
+    const root = container.querySelector<HTMLElement>('.mantine-ColorWheel-root')!;
+    const thumb = screen.getByRole('slider');
+    expect(rootRef).toHaveBeenCalledWith(root);
+    expect(thumbRef).toHaveBeenCalledWith(thumb);
+    mockRect(root);
+    fireEvent.mouseDown(root, pointAt(90));
+    fireEvent.mouseUp(document, pointAt(90));
+    expect(thumb).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith(90);
   });
 });

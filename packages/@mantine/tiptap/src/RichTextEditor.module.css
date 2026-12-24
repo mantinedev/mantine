@@ -16,13 +16,7 @@
     overflow: clip;
   }
 
-  @mixin where-light {
-    border-color: var(--mantine-color-gray-4);
-  }
-
-  @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-  }
+  border-color: var(--mantine-color-border-input);
 }
 
 .Typography {
@@ -54,7 +48,7 @@
 }
 
 .content {
-  background-color: var(--mantine-color-body);
+  background-color: var(--mantine-color-surface-input);
   border-radius: var(--mantine-radius-default);
 
   & :global(.ProseMirror) {
@@ -85,11 +79,11 @@
     font-family: var(--mantine-font-family-monospace);
     border-radius: var(--mantine-radius-default);
     padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+    background-color: var(--mantine-color-surface-muted);
+    --code-color-comment: var(--mantine-color-dimmed);
 
     @mixin where-light {
-      background-color: var(--mantine-color-gray-0);
       color: var(--mantine-color-gray-9);
-      --code-color-comment: var(--mantine-color-gray-5);
       --code-color-var: var(--mantine-color-red-7);
       --code-color-number: var(--mantine-color-blue-7);
       --code-color-title: var(--mantine-color-pink-7);
@@ -97,9 +91,7 @@
     }
 
     @mixin where-dark {
-      background-color: var(--mantine-color-dark-8);
       color: var(--mantine-color-dark-1);
-      --code-color-comment: var(--mantine-color-dark-2);
       --code-color-var: var(--mantine-color-red-5);
       --code-color-number: var(--mantine-color-cyan-5);
       --code-color-title: var(--mantine-color-yellow-5);
@@ -180,14 +172,7 @@
     border-collapse: collapse;
     table-layout: fixed;
     overflow: hidden;
-
-    @mixin where-light {
-      --rte-table-border-color: var(--mantine-color-gray-3);
-    }
-
-    @mixin where-dark {
-      --rte-table-border-color: var(--mantine-color-dark-4);
-    }
+    --rte-table-border-color: var(--mantine-color-border);
   }
 
   & :global(td),
@@ -234,16 +219,8 @@
     padding: var(--mantine-spacing-sm);
     border: 1px solid var(--rte-details-border-color);
     border-radius: var(--mantine-radius-default);
-
-    @mixin where-light {
-      --rte-details-border-color: var(--mantine-color-gray-3);
-      --rte-details-button-hover: var(--mantine-color-gray-1);
-    }
-
-    @mixin where-dark {
-      --rte-details-border-color: var(--mantine-color-dark-4);
-      --rte-details-button-hover: var(--mantine-color-dark-5);
-    }
+    --rte-details-border-color: var(--mantine-color-border);
+    --rte-details-button-hover: var(--mantine-color-hover);
   }
 
   & :global([data-type='details'] > button) {
@@ -334,14 +311,7 @@
 .tableInsertCell {
   width: 20px;
   height: 20px;
-
-  @mixin where-light {
-    background-color: var(--mantine-color-gray-2);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-5);
-  }
+  background-color: var(--mantine-color-neutral-3);
 
   &[data-active] {
     background-color: var(--mantine-primary-color-filled);
@@ -366,36 +336,22 @@
     border: 1px solid;
     min-width: 26px;
     height: 26px;
+    background-color: var(--mantine-color-default);
   }
 
   &:where([data-variant='subtle']) {
     --control-icon-size: 20px;
     min-width: 32px;
     height: 32px;
+    background-color: var(--mantine-color-neutral-0);
   }
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border-color: var(--mantine-color-gray-4);
-    color: var(--mantine-color-gray-7);
-  }
-
-  @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-    color: var(--mantine-color-dark-1);
-
-    &:where([data-variant='default']) {
-      background-color: var(--mantine-color-dark-6);
-    }
-
-    &:where([data-variant='subtle']) {
-      background-color: var(--mantine-color-dark-7);
-    }
-  }
+  border-color: var(--mantine-color-default-border);
+  color: var(--mantine-color-subtle-color);
 
   &:where([data-disabled]) {
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: var(--mantine-disabled-opacity);
   }
 
   &:where([data-interactive]:not([data-disabled])) {
@@ -404,18 +360,12 @@
     @mixin hover {
       color: var(--mantine-color-bright);
 
-      @mixin where-light {
-        &:where([data-variant='default']) {
-          background-color: var(--mantine-color-gray-0);
-        }
-
-        &:where([data-variant='subtle']) {
-          background-color: var(--mantine-color-gray-1);
-        }
+      &:where([data-variant='default']) {
+        background-color: var(--mantine-color-default-hover);
       }
 
-      @mixin where-dark {
-        background-color: var(--mantine-color-dark-5);
+      &:where([data-variant='subtle']) {
+        background-color: var(--mantine-color-hover);
       }
     }
   }
@@ -437,7 +387,7 @@
 
 .controlsGroup {
   display: flex;
-  background-color: var(--mantine-color-body);
+  background-color: var(--rte-toolbar-bg, var(--mantine-color-surface-input));
 
   &:where([data-variant='default']) {
     & :where([data-rich-text-editor-control]) {
@@ -480,15 +430,8 @@
   align-items: center;
   border-radius: var(--mantine-radius-default);
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border-color: var(--mantine-color-gray-4);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-7);
-    border-color: var(--mantine-color-dark-4);
-  }
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-neutral-0);
 
   &:where([data-active]) {
     background-color: var(--mantine-primary-color-light);
@@ -511,11 +454,16 @@
   flex-wrap: wrap;
   gap: var(--mantine-spacing-sm);
   top: var(--rte-sticky-offset, 0px);
-  background-color: var(--mantine-color-body);
+  --rte-toolbar-bg: var(--mantine-color-surface-input);
+  background-color: var(--rte-toolbar-bg);
   z-index: 1;
   border-start-end-radius: var(--mantine-radius-default);
   border-start-start-radius: var(--mantine-radius-default);
   border-bottom: 1px solid;
+
+  @mixin where-dark {
+    --rte-toolbar-bg: var(--mantine-color-surface-page);
+  }
 
   &:where([data-variant='default']) {
     padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
@@ -526,13 +474,7 @@
     row-gap: 0;
   }
 
-  @mixin where-light {
-    border-color: var(--mantine-color-gray-4);
-  }
-
-  @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-  }
+  border-color: var(--mantine-color-border-input);
 
   &:where([data-sticky]) {
     position: sticky;
@@ -577,16 +519,8 @@
     border-radius: var(--mantine-radius-sm);
     vertical-align: middle;
     position: relative;
-
-    @mixin where-light {
-      background-color: var(--mantine-color-white);
-      border-color: var(--mantine-color-gray-4);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-6);
-      border-color: var(--mantine-color-dark-4);
-    }
+    background-color: var(--mantine-color-surface-input);
+    border-color: var(--mantine-color-border-input);
 
     &:checked {
       background-color: var(--mantine-primary-color-filled);

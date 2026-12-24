@@ -1,23 +1,27 @@
-import { Button } from '@mantine/core';
+import { Button, Group } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Button } from '@mantine/core';
+import { Button, Group } from '@mantine/core';
 
 function Demo() {
   return (
-    <Button color="#C3FF36" c="black">
-      Button with color and c props
-    </Button>
+    <Group>
+      <Button color="#C3FF36">Automatic contrast</Button>
+      <Button color="#C3FF36" c="#503080">Custom text color</Button>
+    </Group>
   );
 }
 `;
 
 function Demo() {
   return (
-    <Button color="#C3FF36" c="black">
-      Button with color and c props
-    </Button>
+    <Group>
+      <Button color="#C3FF36">Automatic contrast</Button>
+      <Button color="#C3FF36" c="#503080">
+        Custom text color
+      </Button>
+    </Group>
   );
 }
 

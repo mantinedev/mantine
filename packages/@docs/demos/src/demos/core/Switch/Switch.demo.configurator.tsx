@@ -35,7 +35,6 @@ export const configurator: MantineDemo = {
     },
     { prop: 'label', type: 'string', initialValue: 'I agree to sell my privacy', libraryValue: '' },
     { prop: 'description', type: 'string', initialValue: '', libraryValue: '' },
-    { prop: 'error', type: 'string', initialValue: '', libraryValue: '' },
     { prop: 'size', type: 'size', initialValue: 'sm', libraryValue: 'sm' },
     { prop: 'radius', type: 'size', initialValue: 'xl', libraryValue: 'xl' },
     { prop: 'disabled', type: 'boolean', initialValue: false, libraryValue: false },

@@ -4,7 +4,7 @@
   }
 
   100% {
-    transform: translate3d(0, -2076px, 0); /* The image width */
+    transform: translate3d(0, -2076px, 0);
   }
 }
 
@@ -14,11 +14,7 @@
   position: relative;
   overflow: hidden;
 
-  @mixin dark {
-    background-color: var(--mantine-color-dark-7);
-  }
-
-  @mixin smaller-than $mantine-breakpoint-md {
+  @mixin smaller-than $mantine-breakpoint-lg {
     height: auto;
   }
 }
@@ -28,23 +24,27 @@
   padding-top: 200px;
   padding-bottom: var(--hp-block-spacing);
 
-  @mixin smaller-than $mantine-breakpoint-md {
+  @mixin smaller-than $mantine-breakpoint-lg {
     padding-top: 80px;
   }
 }
 
 .image {
-  height: calc(2052px * 3);
+  height: calc(2076px * 3);
   position: absolute;
   width: 1000px;
-  background-size: contain;
+  background-size: 100% 2076px;
   z-index: 1;
-  right: 0;
+  right: -40px;
   top: 0;
   background-repeat: repeat-y;
-  animation: slide 120s linear infinite;
+  animation: slide 240s linear infinite;
 
-  @mixin smaller-than $mantine-breakpoint-md {
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  @mixin smaller-than $mantine-breakpoint-lg {
     display: none;
   }
 }
@@ -58,15 +58,11 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(-95deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 1) 60%);
-
-  @mixin dark {
-    background: linear-gradient(
-      -95deg,
-      alpha(var(--mantine-color-dark-7), 0.5) 0%,
-      var(--mantine-color-dark-7) 60%
-    );
-  }
+  background: linear-gradient(
+    -95deg,
+    alpha(var(--mantine-color-body), 0.15) 0%,
+    var(--mantine-color-body) 60%
+  );
 }
 
 .action {
@@ -81,12 +77,16 @@
   border-bottom: 3px solid transparent;
 
   transition:
-    box-shadow 100ms ease,
-    transform 100ms ease;
+    box-shadow 160ms var(--hp-ease-out),
+    transform 160ms var(--hp-ease-out);
 
   @mixin hover {
     box-shadow: var(--mantine-shadow-md);
     transform: translateY(-1px) scale(1.01);
+  }
+
+  &:active {
+    transform: scale(0.97);
   }
 
   &[data-get-started] {

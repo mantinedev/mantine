@@ -131,7 +131,7 @@ function Demo() {
         fontSize: 'var(--mantine-font-size-sm)',
       }}
     >
-      <div style={{ width: \\\`\\\${horizontal.sizes[0]}%\\\`, overflow: 'hidden' }}>
+      <div style={{ width: \`\${horizontal.sizes[0]}%\`, overflow: 'hidden' }}>
         <div
           style={{
             padding: '8px 12px',
@@ -169,12 +169,12 @@ function Demo() {
       <div
         ref={vertical.ref}
         style={{
-          width: \\\`\\\${horizontal.sizes[1]}%\\\`,
+          width: \`\${horizontal.sizes[1]}%\`,
           display: 'flex',
           flexDirection: 'column',
         }}
       >
-        <div style={{ height: \\\`\\\${vertical.sizes[0]}%\\\`, overflow: 'hidden' }}>
+        <div style={{ height: \`\${vertical.sizes[0]}%\`, overflow: 'hidden' }}>
           <div
             style={{
               padding: '8px 12px',
@@ -198,7 +198,7 @@ function Demo() {
           </div>
         </div>
 
-        <div style={{ height: \\\`\\\${vertical.sizes[1]}%\\\`, overflow: 'hidden' }}>
+        <div style={{ height: \`\${vertical.sizes[1]}%\`, overflow: 'hidden' }}>
           <div
             style={{
               padding: '8px 12px',

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 import {
   arrow,
   autoUpdate,
   flip,
+  FloatingTreeType,
   hide,
   inline,
   limitShift,
@@ -11,13 +12,41 @@ import {
   shift,
   size,
   useFloating,
+  useFloatingTree,
   UseFloatingReturn,
 } from '@floating-ui/react';
-import { useDidUpdate, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
+import { getNodeAncestors, getNodeChildren } from '@floating-ui/react/utils';
+import { useDidUpdate, useFocusReturn, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import { FloatingAxesOffsets, FloatingPosition, FloatingStrategy } from '../../utils/Floating';
+import { getEscapeLayer } from '../../utils/get-escape-layer';
 import { PopoverMiddlewares, PopoverWidth } from './Popover.types';
+import { PopoverGroupContext } from './PopoverGroup/PopoverGroup';
+
+function isEscapeInBranch(tree: FloatingTreeType, nodeId: string | undefined, event: Event) {
+  const nodes = tree.nodesRef.current;
+  for (const target of event.composedPath()) {
+    const owner = nodes.find(
+      ({ context }) =>
+        context?.open &&
+        (context.elements.domReference === target || context.elements.floating === target)
+    );
+    if (owner) {
+      return (
+        owner.id === nodeId ||
+        getNodeAncestors(nodes, owner.id).some((node) => node.id === nodeId) ||
+        getNodeAncestors(nodes, nodeId).includes(owner)
+      );
+    }
+  }
+  return false;
+}
 
 interface UsePopoverOptions {
+  nodeId?: string;
+  escapeKeyScope?: 'tree' | 'document';
+  handlesEscape?: boolean;
+  onDismiss?: (reason: 'escape-key' | 'outside-press') => void;
+  returnFocus?: boolean;
   offset: number | FloatingAxesOffsets;
   position: FloatingPosition;
   onPositionChange?: (position: FloatingPosition) => void;
@@ -25,7 +54,6 @@ interface UsePopoverOptions {
   defaultOpened: boolean | undefined;
   onChange?: (opened: boolean) => void;
   onClose?: () => void;
-  onDismiss?: () => void;
   onOpen?: () => void;
   width: PopoverWidth;
   middlewares: PopoverMiddlewares | undefined;
@@ -57,8 +85,6 @@ function getDefaultMiddlewares(middlewares: PopoverMiddlewares | undefined): Pop
 
 function getPopoverMiddlewares(
   options: UsePopoverOptions,
-  getFloating: () => UseFloatingReturn<Element>,
-  widthRef: React.RefObject<PopoverWidth>,
   disableFlip: boolean,
   lockEnabled: boolean
 ) {
@@ -103,8 +129,7 @@ function getPopoverMiddlewares(
       size({
         ...(typeof middlewaresOptions.size === 'boolean' ? {} : middlewaresOptions.size),
         apply({ rects, availableWidth, availableHeight, ...rest }) {
-          const floating = getFloating();
-          const styles = floating.refs.floating.current?.style ?? {};
+          const styles = rest.elements.floating.style;
 
           if (middlewaresOptions.size) {
             // If custom apply function is given use that else set defaults
@@ -118,10 +143,8 @@ function getPopoverMiddlewares(
             }
           }
 
-          if (options.width === 'target' && widthRef.current === 'target') {
-            Object.assign(styles, {
-              width: `${rects.reference.width}px`,
-            });
+          if (options.width === 'target') {
+            styles.setProperty('--popover-target-width', `${rects.reference.width}px`);
           }
         },
       })
@@ -141,6 +164,20 @@ function getPopoverMiddlewares(
 }
 
 export function usePopover(options: UsePopoverOptions) {
+  const tree = useFloatingTree();
+  const childEscapes = useRef(new WeakSet<Event>());
+
+  const captureEscape = (event: React.KeyboardEvent) => {
+    if (
+      event.key === 'Escape' &&
+      tree &&
+      getNodeChildren(tree.nodesRef.current, options.nodeId).some(
+        (node) => node.context?.dataRef.current.mantineHandlesEscape
+      )
+    ) {
+      childEscapes.current.add(event.nativeEvent);
+    }
+  };
   const [_opened, setOpened] = useUncontrolled({
     value: options.opened,
     defaultValue: options.defaultOpened,
@@ -148,7 +185,27 @@ export function usePopover(options: UsePopoverOptions) {
     onChange: options.onChange,
   });
 
+  const group = use(PopoverGroupContext);
+  const skipFocusReturn = useRef(false);
+  useIsomorphicEffect(() => {
+    if (_opened) {
+      skipFocusReturn.current = false;
+      if (!options.disabled) {
+        return group?.register(() => {
+          skipFocusReturn.current = true;
+          setOpened(false);
+        });
+      }
+    }
+  }, [_opened, options.disabled, group, setOpened]);
+
   const previouslyOpened = useRef(_opened);
+  const returnTargetRef = useRef<HTMLElement>(null);
+  const restoreFocus = useFocusReturn({
+    opened: _opened,
+    shouldReturnFocus: !!options.returnFocus && (_opened || !skipFocusReturn.current),
+    returnTargetRef,
+  });
 
   const measuredAfterShowRef = useRef(false);
   const [lockedPlacement, setLockedPlacement] = useState<FloatingPosition | null>(null);
@@ -173,8 +230,9 @@ export function usePopover(options: UsePopoverOptions) {
 
   const resetLockedPlacement = useCallback(() => setLockedPlacement(null), []);
 
-  const onClose = () => {
+  const onClose = (preserveFocus = false) => {
     if (_opened && !options.disabled) {
+      skipFocusReturn.current = preserveFocus;
       setOpened(false);
     }
   };
@@ -185,19 +243,61 @@ export function usePopover(options: UsePopoverOptions) {
     }
   };
 
-  const widthRef = useRef(options.width);
-  useIsomorphicEffect(() => {
-    widthRef.current = options.width;
-  }, [options.width]);
-
   const floating: UseFloatingReturn<Element> = useFloating({
-    open: _opened,
+    nodeId: options.nodeId,
+    open: _opened && !options.disabled,
+    onOpenChange: (nextOpened, event, reason) => {
+      if (
+        reason === 'escape-key' &&
+        event &&
+        (childEscapes.current.has(event) ||
+          getEscapeLayer(event)?.hasAttribute('data-mantine-escape-popover') === false)
+      ) {
+        return;
+      }
+      if (
+        !nextOpened &&
+        _opened &&
+        !options.disabled &&
+        (reason === 'escape-key' || reason === 'outside-press')
+      ) {
+        if (
+          reason === 'escape-key' &&
+          options.escapeKeyScope !== 'document' &&
+          event &&
+          tree &&
+          !isEscapeInBranch(tree, options.nodeId, event)
+        ) {
+          return;
+        }
+        const dropdown = floating.elements.floating;
+        const escapeInside =
+          reason === 'escape-key' && !!dropdown && event?.composedPath().includes(dropdown);
+        const activeElement = escapeInside
+          ? (dropdown.getRootNode() as Document | ShadowRoot).activeElement
+          : null;
+        const focusMoved =
+          !!activeElement &&
+          activeElement !== dropdown?.ownerDocument.body &&
+          !dropdown?.contains(activeElement);
+        onClose(focusMoved);
+        options.onDismiss?.(reason);
+        if (escapeInside && !focusMoved) {
+          if (
+            options.returnFocus &&
+            returnTargetRef.current === dropdown.ownerDocument.body &&
+            floating.elements.domReference instanceof HTMLElement
+          ) {
+            returnTargetRef.current = floating.elements.domReference;
+          }
+          restoreFocus();
+        }
+      }
+    },
     strategy: options.strategy,
     placement: lockEnabled ? (lockedPlacement ?? options.position) : options.position,
     middleware: getPopoverMiddlewares(
       options,
-      () => floating,
-      widthRef,
       lockEnabled && lockedPlacement !== null,
       lockEnabled
     ),
@@ -215,6 +315,9 @@ export function usePopover(options: UsePopoverOptions) {
   }, [needsRemeasure, floating.elements.floating, floating.update]);
 
   const placementRef = useRef(floating.placement);
+  useIsomorphicEffect(() => {
+    floating.context.dataRef.current.mantineHandlesEscape = options.handlesEscape;
+  }, [floating.context.dataRef, options.handlesEscape]);
   placementRef.current = floating.placement;
 
   useEffect(() => {
@@ -286,6 +389,8 @@ export function usePopover(options: UsePopoverOptions) {
   }, [_opened, options.onClose, options.onOpen]);
 
   return {
+    captureEscape,
+    restoreFocus,
     floating,
     isPositioned,
     controlled: typeof options.opened === 'boolean',

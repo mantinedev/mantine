@@ -26,7 +26,7 @@ describe('@mantine/core/NumberInput/normalize-pasted-value', () => {
     expect(normalizePastedValue('1,234,567.89', base)).toBe('1234567.89');
   });
 
-  it('keeps the configured thousand separator for react-number-format to strip', () => {
+  it('keeps the configured thousand separator for the formatter to strip', () => {
     const options = { ...base, thousandSeparator: ',' };
     expect(normalizePastedValue('1,234,567', options)).toBe('1,234,567');
     expect(normalizePastedValue('1,234', options)).toBe('1,234');

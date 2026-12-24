@@ -1,48 +1,27 @@
-import { createContext, useState } from 'react';
-import { getDefaultZIndex } from '../../core';
+import { DrawerStackContext, OverlayStackProvider } from '../../core/OverlayStack';
 
-interface DrawerStackContext {
-  stack: string[];
-  addModal: (id: string, zIndex: number | string) => void;
-  removeModal: (id: string) => void;
-  getZIndex: (id: string) => string;
-  currentId: string;
-  maxZIndex: string | number;
-  handledEscapeEvents: WeakSet<KeyboardEvent>;
-}
-
-export const DrawerStackContext = createContext<DrawerStackContext | null>(null);
+export { DrawerStackContext } from '../../core/OverlayStack';
 
 export interface DrawerStackProps {
   children: React.ReactNode;
+
+  /** Maximum number of stacked drawers that remain visible behind the top one, others are hidden @default 5 */
+  maxDepth?: number;
+
+  /** If set, stacked drawers are offset and scaled to reveal the drawers behind the top one @default true */
+  withStackTransform?: boolean;
 }
 
-export function DrawerStack({ children }: DrawerStackProps) {
-  const [stack, setStack] = useState<string[]>([]);
-  const [maxZIndex, setMaxZIndex] = useState<number | string>(getDefaultZIndex('modal'));
-  const [handledEscapeEvents] = useState(() => new WeakSet<KeyboardEvent>());
-
+export function DrawerStack({ children, maxDepth, withStackTransform }: DrawerStackProps) {
   return (
-    <DrawerStackContext
-      value={{
-        stack,
-        addModal: (id, zIndex) => {
-          setStack((current) => [...new Set([...current, id])]);
-          setMaxZIndex((current) =>
-            typeof zIndex === 'number' && typeof current === 'number'
-              ? Math.max(current, zIndex)
-              : current
-          );
-        },
-        removeModal: (id) => setStack((current) => current.filter((currentId) => currentId !== id)),
-        getZIndex: (id) => `calc(${maxZIndex} + ${stack.indexOf(id)} + 1)`,
-        currentId: stack[stack.length - 1],
-        maxZIndex,
-        handledEscapeEvents,
-      }}
+    <OverlayStackProvider
+      context={DrawerStackContext}
+      kind="drawer"
+      maxDepth={maxDepth}
+      withStackTransform={withStackTransform}
     >
       {children}
-    </DrawerStackContext>
+    </OverlayStackProvider>
   );
 }
 

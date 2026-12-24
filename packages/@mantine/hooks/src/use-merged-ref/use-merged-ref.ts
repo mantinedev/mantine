@@ -1,4 +1,4 @@
-import { Ref, useCallback, type RefCallback } from 'react';
+import { Ref, useCallback, RefCallback } from 'react';
 
 type PossibleRef<T> = Ref<T> | undefined;
 
@@ -16,7 +16,8 @@ export function mergeRefs<T>(...refs: PossibleRef<T>[]): RefCallback<T> {
   const cleanupMap = new Map<PossibleRef<T>, Exclude<RefCleanup<T>, void>>();
 
   return (node: T | null) => {
-    refs.forEach((ref) => {
+    const uniqueRefs = new Set(refs);
+    uniqueRefs.forEach((ref) => {
       const cleanup = assignRef(ref, node);
       if (cleanup) {
         cleanupMap.set(ref, cleanup);
@@ -25,7 +26,7 @@ export function mergeRefs<T>(...refs: PossibleRef<T>[]): RefCallback<T> {
 
     if (cleanupMap.size > 0) {
       return () => {
-        refs.forEach((ref) => {
+        uniqueRefs.forEach((ref) => {
           const cleanup = cleanupMap.get(ref);
           if (cleanup && typeof cleanup === 'function') {
             cleanup();

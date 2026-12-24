@@ -58,6 +58,16 @@ export const Demo_stacked = {
   render: renderDemo(demos.stacked),
 };
 
+export const Demo_snackbar = {
+  name: '⭐ Demo: snackbar',
+  render: renderDemo(demos.snackbar),
+};
+
+export const Demo_snackbarStacked = {
+  name: '⭐ Demo: snackbarStacked',
+  render: renderDemo(demos.snackbarStacked),
+};
+
 export const Demo_autoCloseProgress = {
   name: '⭐ Demo: autoCloseProgress',
   render: renderDemo(demos.autoCloseProgress),

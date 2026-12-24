@@ -19,6 +19,8 @@ function Wrapper(props: any) {
 const code = `
 import { Persona } from '@mantine/core';
 
+const image = '${IMAGE}';
+
 function Demo() {
   return (
     <Persona
@@ -50,16 +52,6 @@ export const usage: MantineDemo = {
       ],
       initialValue: 'after',
       libraryValue: 'after',
-    },
-    {
-      prop: 'textAlignment',
-      type: 'segmented',
-      data: [
-        { value: 'start', label: 'Start' },
-        { value: 'center', label: 'Center' },
-      ],
-      initialValue: 'start',
-      libraryValue: 'start',
     },
     {
       prop: 'presence',

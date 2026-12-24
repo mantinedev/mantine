@@ -28,3 +28,26 @@ By default, transitions are disabled, to enable them, set `transitionDuration` p
 to a number of milliseconds:
 
 <Demo data={SemiCircleProgressDemos.transitions} />
+
+## Accessibility
+
+Set `aria-label` to name the measurement. Use `aria-valuetext` when another unit is more useful than a percentage:
+
+```tsx
+import { SemiCircleProgress } from '@mantine/core';
+
+function Demo() {
+  return <SemiCircleProgress value={40} aria-label="Disk usage" aria-valuetext="40 of 100 GB used" />;
+}
+```
+
+If nearby text already describes the value, set `withAria={false}` to avoid announcing it twice:
+
+```tsx
+import { SemiCircleProgress } from '@mantine/core';
+
+<div>
+  <SemiCircleProgress value={40} withAria={false} />
+  <p>Disk usage: 40 of 100 GB used.</p>
+</div>
+```

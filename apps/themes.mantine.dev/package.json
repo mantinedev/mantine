@@ -1,0 +1,49 @@
+{
+  "name": "themes.mantine.dev",
+  "version": "1.0.0",
+  "description": "Mantine theme editor",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/generate-preset-sources.mjs && next dev --port 4821",
+    "build": "node scripts/generate-preset-sources.mjs && next build && touch out/.nojekyll && echo 'themes.mantine.dev' > out/CNAME",
+    "start": "wrangler pages dev out",
+    "generate:color-names": "node scripts/generate-color-names.mjs",
+    "generate:fonts": "node scripts/generate-google-fonts.mjs",
+    "generate:previews": "node scripts/generate-previews.mjs",
+    "generate:social-image": "node scripts/generate-social-image.mjs",
+    "generate:preset-sources": "node scripts/generate-preset-sources.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mantine/charts": "workspace:*",
+    "@mantine/code-highlight": "workspace:*",
+    "@mantine/colors-generator": "workspace:*",
+    "@mantine/core": "workspace:*",
+    "@mantine/dates": "workspace:*",
+    "@mantine/form": "workspace:*",
+    "@mantine/hooks": "workspace:*",
+    "@mantine/notifications": "workspace:*",
+    "@mantine/schedule": "workspace:*",
+    "@mantinex/dev-icons": "workspace:*",
+    "@mantinex/mantine-header": "workspace:*",
+    "@mantinex/mantine-logo": "workspace:*",
+    "@mantinex/mantine-meta": "workspace:*",
+    "@tabler/icons-react": "^3.49.0",
+    "@tanstack/react-virtual": "^3.14.26",
+    "culori": "^4.0.2",
+    "dayjs": "^1.11.23",
+    "next": "16.4.6",
+    "nuqs": "^2.10.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.0",
+    "shiki": "^4.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "sharp": "^0.35.5",
+    "typescript": "6.0.3"
+  }
+}

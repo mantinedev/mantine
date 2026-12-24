@@ -17,5 +17,8 @@ export const BurgerStylesApi: StylesApiData<BurgerFactory> = {
     },
   },
 
-  modifiers: [{ modifier: 'data-opened', selector: 'burger', condition: 'opened prop is set' }],
+  modifiers: [
+    { modifier: 'data-opened', selector: 'burger', condition: 'opened prop is set' },
+    { modifier: 'data-closed-state', selector: 'burger', value: 'Value of `closedState` prop' },
+  ],
 };

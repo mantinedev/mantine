@@ -1,6 +1,6 @@
 import { use } from 'react';
 import cx from 'clsx';
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { useFormField, useId, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
   createVarsResolver,
@@ -83,7 +83,15 @@ const varsResolver = createVarsResolver<PasswordInputFactory>((_, { size }) => (
 
 function PasswordInputField(props: React.ComponentProps<'input'>) {
   const ctx = use(InputWrapperContext);
-  return <input {...props} aria-describedby={ctx?.describedBy} />;
+  const formField = useFormField<string>(props.onChange);
+
+  return (
+    <input
+      {...props}
+      {...(formField.subscribed ? { value: formField.value ?? '' } : null)}
+      aria-describedby={ctx?.describedBy}
+    />
+  );
 }
 
 export const PasswordInput = factory<PasswordInputFactory>((_props) => {
@@ -135,6 +143,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
     mod,
     attributes,
     dir,
+    inputSize,
     ...others
   } = props;
 
@@ -268,12 +277,15 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
       >
         <PasswordInputField
           required={required}
+          aria-invalid={!!error || undefined}
+          aria-busy={loading || undefined}
           data-invalid={!!error || undefined}
           data-with-left-section={!!leftSection || undefined}
           {...getStyles('innerInput')}
           disabled={disabled}
           id={uuid}
           dir={dir}
+          size={inputSize ? Number(inputSize) : undefined}
           {...rest}
           autoComplete={rest.autoComplete || 'off'}
           type={_visible ? 'text' : 'password'}

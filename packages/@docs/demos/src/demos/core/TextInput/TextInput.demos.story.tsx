@@ -8,24 +8,14 @@ export const Demo_usage = {
   render: renderDemo(demos.usage),
 };
 
-export const Demo_type = {
-  name: '⭐ Demo: type',
-  render: renderDemo(demos.type),
-};
-
 export const Demo_sections = {
   name: '⭐ Demo: sections',
   render: renderDemo(demos.sections),
 };
 
-export const Demo_error = {
-  name: '⭐ Demo: error',
-  render: renderDemo(demos.error),
-};
-
-export const Demo_success = {
-  name: '⭐ Demo: success',
-  render: renderDemo(demos.success),
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
 };
 
 export const Demo_disabled = {

@@ -8,6 +8,7 @@ import {
   useProps,
 } from '../../core';
 import { useTiltContext } from './Tilt.context';
+import classes from './Tilt.module.css';
 
 export type TiltLayerStylesNames = 'layer';
 
@@ -61,6 +62,7 @@ export const TiltLayer = factory<TiltLayerFactory>((_props) => {
   );
 });
 
+TiltLayer.classes = classes;
 TiltLayer.displayName = '@mantine/core/TiltLayer';
 
 export namespace TiltLayer {

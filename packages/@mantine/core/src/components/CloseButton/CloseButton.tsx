@@ -13,6 +13,7 @@ import {
   useStyles,
 } from '../../core';
 import { UnstyledButton } from '../UnstyledButton';
+import { VisuallyHidden } from '../VisuallyHidden';
 import { CloseIcon } from './CloseIcon';
 import classes from './CloseButton.module.css';
 
@@ -23,6 +24,7 @@ export type CloseButtonCssVariables = {
 };
 
 export interface __CloseButtonProps {
+  /** If set, applies disabled styles and `aria-disabled` without the native `disabled` attribute, the button stays focusable and receives events */
   'data-disabled'?: boolean;
 
   /** Controls width and height of the button. Numbers are converted to rem. @default 'md' */
@@ -47,6 +49,7 @@ export interface __CloseButtonProps {
 export interface CloseButtonProps
   extends __CloseButtonProps, BoxProps, StylesApiProps<CloseButtonFactory> {
   __staticSelector?: string;
+  __defaultLabel?: string;
 }
 
 export type CloseButtonFactory = PolymorphicFactory<{
@@ -89,6 +92,7 @@ export const CloseButton = polymorphicFactory<CloseButtonFactory>((_props) => {
     mod,
     attributes,
     __staticSelector,
+    __defaultLabel,
     ...others
   } = props;
 
@@ -108,6 +112,7 @@ export const CloseButton = polymorphicFactory<CloseButtonFactory>((_props) => {
 
   return (
     <UnstyledButton
+      aria-disabled={dataDisabled || undefined}
       {...others}
       unstyled={unstyled}
       variant={variant}
@@ -116,6 +121,12 @@ export const CloseButton = polymorphicFactory<CloseButtonFactory>((_props) => {
       {...getStyles('root', { variant, active: !disabled && !dataDisabled })}
     >
       {icon || <CloseIcon />}
+      {__defaultLabel &&
+        !icon &&
+        children == null &&
+        !('title' in others) &&
+        !('aria-label' in others) &&
+        !('aria-labelledby' in others) && <VisuallyHidden>{__defaultLabel}</VisuallyHidden>}
       {children}
     </UnstyledButton>
   );

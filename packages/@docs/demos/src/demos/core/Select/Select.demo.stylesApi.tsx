@@ -2,6 +2,11 @@ import { AtIcon } from '@phosphor-icons/react';
 import { Select } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { SelectStylesApi } from '@docs/styles-api';
+import {
+  groupedDropdownSelectors,
+  inputSelectors,
+  previewPopoverProps,
+} from '../../../shared/styles-api';
 
 const code = `
 import { AtIcon } from '@phosphor-icons/react';
@@ -10,13 +15,18 @@ import { Select } from '@mantine/core';
 function Demo() {
   return (
     <Select
-     {{props}}
+      {{props}}
+      dropdownOpened
+      withAsterisk
       leftSection={<AtIcon size={18} />}
       label="Select"
       description="Description"
       error="Error"
       placeholder="Select"
-      data={['React', 'Angular']}
+      data={[
+        { group: 'Frontend', items: ['React', 'Angular'] },
+        { group: 'Backend', items: ['Node', 'Django'] },
+      ]}
     />
   );
 }
@@ -32,7 +42,8 @@ function Demo(props: any) {
       label="Select"
       description="Description"
       placeholder="Select"
-      comboboxProps={{ hideDetached: false }}
+      error="Error"
+      comboboxProps={previewPopoverProps}
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },
         { group: 'Backend', items: ['Node', 'Django'] },
@@ -44,6 +55,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: SelectStylesApi,
+  selectors: [...inputSelectors, ...groupedDropdownSelectors],
   component: Demo,
   code,
   centered: true,

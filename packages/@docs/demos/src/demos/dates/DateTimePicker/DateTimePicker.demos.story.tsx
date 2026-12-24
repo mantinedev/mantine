@@ -13,14 +13,24 @@ export const Demo_withSeconds = {
   render: renderDemo(demos.withSeconds),
 };
 
-export const Demo_modal = {
-  name: '⭐ Demo: modal',
-  render: renderDemo(demos.modal),
+export const Demo_dropdownType = {
+  name: '⭐ Demo: dropdownType',
+  render: renderDemo(demos.dropdownType),
+};
+
+export const Demo_applyOnSubmit = {
+  name: '⭐ Demo: applyOnSubmit',
+  render: renderDemo(demos.applyOnSubmit),
 };
 
 export const Demo_configurator = {
   name: '⭐ Demo: configurator',
   render: renderDemo(demos.configurator),
+};
+
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
 };
 
 export const Demo_clearable = {
@@ -66,4 +76,9 @@ export const Demo_range = {
 export const Demo_nativeLevelSelect = {
   name: '⭐ Demo: nativeLevelSelect',
   render: renderDemo(demos.nativeLevelSelect),
+};
+
+export const Demo_controller = {
+  name: '⭐ Demo: controller',
+  render: renderDemo(demos.controller),
 };

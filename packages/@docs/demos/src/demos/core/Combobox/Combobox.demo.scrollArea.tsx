@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Combobox, Input, InputBase, ScrollArea, useCombobox } from '@mantine/core';
+import { Combobox, Input, InputBase, useCombobox } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { useState } from 'react';
-import { Input, InputBase, Combobox, useCombobox, ScrollArea } from '@mantine/core';
+import { Input, InputBase, Combobox, useCombobox } from '@mantine/core';
 
 const groceries = [
   '🍎 Apples',
@@ -39,8 +39,8 @@ const groceries = [
 ];
 
 function Demo() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -53,10 +53,10 @@ function Demo() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       onOptionSubmit={(val) => {
         setValue(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
       <Combobox.Target>
@@ -66,7 +66,7 @@ function Demo() {
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => combobox.toggleDropdown()}
+          onClick={() => store.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}
         </InputBase>
@@ -74,9 +74,9 @@ function Demo() {
 
       <Combobox.Dropdown>
         <Combobox.Options>
-          <ScrollArea.Autosize type="scroll" mah={200}>
+          <Combobox.ScrollArea mah={200}>
             {options}
-          </ScrollArea.Autosize>
+          </Combobox.ScrollArea>
         </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>
@@ -117,8 +117,8 @@ const groceries = [
 ];
 
 function Demo() {
-  const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
+  const store = useCombobox({
+    onDropdownClose: () => store.resetSelectedOption(),
   });
 
   const [value, setValue] = useState<string | null>(null);
@@ -131,10 +131,10 @@ function Demo() {
 
   return (
     <Combobox
-      store={combobox}
+      store={store}
       onOptionSubmit={(val) => {
         setValue(val);
-        combobox.closeDropdown();
+        store.closeDropdown();
       }}
     >
       <Combobox.Target>
@@ -144,7 +144,7 @@ function Demo() {
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => combobox.toggleDropdown()}
+          onClick={() => store.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}
         </InputBase>
@@ -152,9 +152,7 @@ function Demo() {
 
       <Combobox.Dropdown>
         <Combobox.Options>
-          <ScrollArea.Autosize type="scroll" mah={200}>
-            {options}
-          </ScrollArea.Autosize>
+          <Combobox.ScrollArea mah={200}>{options}</Combobox.ScrollArea>
         </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>

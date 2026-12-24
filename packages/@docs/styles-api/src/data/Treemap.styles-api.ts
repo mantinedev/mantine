@@ -4,6 +4,11 @@ import type { StylesApiData } from '../types';
 export const TreemapStylesApi: StylesApiData<TreemapFactory> = {
   selectors: {
     root: 'Root element',
+    legendWrapper: 'Wrapper around the legend',
+    legend: 'Legend root element',
+    legendItem: 'Legend item representing a top-level node',
+    legendItemColor: 'Legend item color',
+    legendItemName: 'Legend item name',
     tooltip: 'Tooltip root element',
     tooltipBody: 'Tooltip wrapper around all items',
     tooltipItem: 'Tooltip item representing data series',

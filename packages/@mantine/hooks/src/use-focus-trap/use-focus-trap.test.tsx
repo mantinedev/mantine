@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { useFocusTrap } from './use-focus-trap';
 
 function Trap({
@@ -42,6 +42,80 @@ const pressTab = (target: Element, init: KeyboardEventInit = {}) => {
 };
 
 describe('@mantine/hooks/use-focus-trap', () => {
+  it('allows an autofocus target without a tab index to delegate focus', async () => {
+    const { getByLabelText } = render(
+      <Trap>
+        <input aria-label="First" />
+        <div
+          data-autofocus
+          ref={(node) => {
+            if (node) {
+              node.focus = () => node.querySelector('input')?.focus();
+            }
+          }}
+        >
+          <input aria-label="Preferred" />
+        </div>
+      </Trap>
+    );
+    await waitFor(() => expect(getByLabelText('Preferred')).toHaveFocus());
+  });
+
+  it.each([false, true])(
+    'skips inert content on initial focus (data-autofocus: %s)',
+    async (autofocus) => {
+      const { getByRole } = render(
+        <Trap id="trap">
+          <div inert>
+            <button type="button" data-autofocus={autofocus || undefined}>
+              Covered action
+            </button>
+          </div>
+          <div role="slider" aria-label="Comparison" aria-valuenow={100} tabIndex={0} />
+        </Trap>
+      );
+
+      const slider = getByRole('slider');
+      await waitFor(() => expect(slider).toHaveFocus());
+    }
+  );
+
+  it('allows focus inside a modal dialog that escapes an inert ancestor', async () => {
+    const nativeClosest = Element.prototype.closest;
+    const selector = jest.spyOn(Element.prototype, 'closest').mockImplementation(function (
+      this: Element,
+      selectors: string
+    ) {
+      return nativeClosest.call(this, selectors.replaceAll(':modal', '[data-test-modal]'));
+    });
+
+    try {
+      const { getByLabelText } = render(
+        <div inert>
+          <dialog open data-test-modal>
+            <Trap id="trap">
+              <input aria-label="First" />
+              <div inert>
+                <input aria-label="Covered" data-autofocus />
+              </div>
+              <input aria-label="Preferred" data-autofocus />
+            </Trap>
+          </dialog>
+        </div>
+      );
+
+      const preferred = getByLabelText('Preferred');
+      const first = getByLabelText('First');
+      await waitFor(() => expect(preferred).toHaveFocus());
+      pressTab(preferred);
+      expect(first).toHaveFocus();
+      pressTab(first, { shiftKey: true });
+      expect(preferred).toHaveFocus();
+    } finally {
+      selector.mockRestore();
+    }
+  });
+
   describe('initial focus', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());
@@ -78,6 +152,36 @@ describe('@mantine/hooks/use-focus-trap', () => {
       );
       act(() => jest.runOnlyPendingTimers());
       expect(getByRole('textbox')).toHaveFocus();
+    });
+
+    it('falls back to the first available field when autofocus targets are unavailable', () => {
+      const { getByLabelText } = render(
+        <Trap>
+          <input disabled tabIndex={0} data-autofocus />
+          <div hidden>
+            <input data-autofocus />
+          </div>
+          <input hidden data-autofocus />
+          <input aria-label="Reviewer" />
+          <button type="button">Cancel</button>
+        </Trap>
+      );
+
+      act(() => jest.runOnlyPendingTimers());
+      expect(getByLabelText('Reviewer')).toHaveFocus();
+    });
+
+    it('tries the next marked target if the first one refuses focus', () => {
+      const { getByLabelText } = render(
+        <Trap>
+          <button type="button">Close</button>
+          <input aria-label="Unavailable" data-autofocus />
+          <div tabIndex={-1} aria-label="Instructions" data-autofocus />
+        </Trap>
+      );
+      getByLabelText('Unavailable').focus = jest.fn();
+      act(() => jest.runOnlyPendingTimers());
+      expect(getByLabelText('Instructions')).toHaveFocus();
     });
 
     it('does not reset focus after tabbing away from the initial target', () => {

@@ -1,21 +1,30 @@
+.tabsList {
+  display: flex;
+  padding: 0;
+  gap: calc(var(--mantine-spacing-sm) / 2);
+  background-color: transparent;
+}
+
 .tabsWrapper {
   padding-inline: var(--docs-inline-spacing);
-  border-bottom: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  border-bottom: 1px solid var(--mantine-color-border);
   padding-bottom: var(--mantine-spacing-md);
 }
 
 .tab {
+  border-radius: var(--tabs-radius);
+  transition: none;
   font-size: var(--mantine-font-size-md);
   font-weight: 600;
   height: 42px;
   padding-inline-start: var(--mantine-spacing-sm);
   padding-inline-end: var(--mantine-spacing-lg);
-  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  border: 1px solid var(--mantine-color-border);
   color: var(--mantine-color-bright);
-  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  background-color: var(--mantine-color-surface-panel);
 
   @mixin hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-5));
+    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
   }
 
   @mixin smaller-than $mantine-breakpoint-xs {
@@ -26,6 +35,7 @@
   }
 
   &[data-active] {
+    box-shadow: none;
     border-color: transparent;
     color: light-dark(var(--mantine-color-white), var(--mantine-color-black));
     background-color: light-dark(var(--mantine-color-gray-9), var(--mantine-color-gray-1));
@@ -57,6 +67,10 @@
   width: 100%;
   padding-inline-end: 0;
   max-width: 994px;
+
+  & > [data-heading]:first-child + * {
+    margin-top: var(--mantine-spacing-xl);
+  }
 
   @mixin smaller-than 1750px {
     max-width: 914px;
@@ -96,7 +110,7 @@
   padding-inline-start: var(--docs-inline-spacing);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: clip;
   max-width: 100%;
 
   @mixin smaller-than 1450px {
@@ -113,4 +127,14 @@
   position: relative;
   justify-content: space-between;
   max-width: 100%;
+}
+
+.panel {
+  &:focus {
+    outline: none;
+
+    :where(input, textarea) {
+      caret-color: transparent;
+    }
+  }
 }

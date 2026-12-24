@@ -17,8 +17,3 @@ export const Demo_variantColorsResolver = {
   name: '⭐ Demo: variantColorsResolver',
   render: renderDemo(demos.variantColorsResolver),
 };
-
-export const Demo_autoContrast = {
-  name: '⭐ Demo: autoContrast',
-  render: renderDemo(demos.autoContrast),
-};

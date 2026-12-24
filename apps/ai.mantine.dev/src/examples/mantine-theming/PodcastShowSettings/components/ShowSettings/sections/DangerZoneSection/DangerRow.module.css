@@ -1,0 +1,29 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  padding-block: var(--mantine-spacing-md);
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.texts {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.title {
+  color: var(--mantine-color-bright);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.action {
+  flex-shrink: 0;
+}

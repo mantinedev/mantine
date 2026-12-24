@@ -1,7 +1,12 @@
 import React, { useRef } from 'react';
 import cx from 'clsx';
-import { NumberFormatValues, NumericFormat, OnValueChange } from 'react-number-format';
-import { assignRef, clamp, useMergedRef, useUncontrolled } from '@mantine/hooks';
+import {
+  assignRef,
+  clamp,
+  useHoldRepeatHandlers,
+  useMergedRef,
+  useUncontrolled,
+} from '@mantine/hooks';
 import {
   BoxProps,
   createVarsResolver,
@@ -15,12 +20,14 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
+import { NumericFormat } from '../../utils/NumberFormat/NumericFormat';
+import type { NumberFormatValues, OnValueChange } from '../../utils/NumberFormat/types';
 import { __BaseInputProps, __InputStylesNames, InputVariant } from '../Input';
 import { InputBase } from '../InputBase';
 import { UnstyledButton } from '../UnstyledButton';
 import { getCaretPositionAfterPaste } from './get-caret-position-after-paste/get-caret-position-after-paste';
 import { normalizePastedValue } from './normalize-pasted-value/normalize-pasted-value';
-import { NumberInputChevron } from './NumberInputChevron';
+import { NumberInputChevron, NumberInputSign } from './NumberInputChevron';
 import classes from './NumberInput.module.css';
 
 // Re for negative -0, -0., -0.0, -0.00, -0.000 ... strings
@@ -129,6 +136,15 @@ function getTotalDigits(inputValue: string | number): number {
   return inputValue.toString().replace('.', '').length;
 }
 
+function getDefaultLargeStep(step: number) {
+  if (Number.isInteger(step) || !Number.isFinite(step)) {
+    return step * 10;
+  }
+
+  const [coefficient, exponent = '0'] = step.toString().split('e');
+  return Number(`${coefficient}e${Number(exponent) + 1}`);
+}
+
 function isValidNumber(floatValue: number | undefined, value: string): floatValue is number {
   return (
     (typeof floatValue === 'number'
@@ -165,110 +181,114 @@ export interface NumberInputProps<T extends NumberInputNumericType = number>
       'input',
       'size' | 'type' | 'onChange' | 'value' | 'defaultValue' | 'min' | 'max' | 'step'
     > {
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: NumberInputValue<T>;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: NumberInputValue<T>;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: NumberInputValue<T>) => void;
 
-  /** Called when value changes with `react-number-format` payload */
+  /** Called with the formatted value, numeric string, float value and change source @category state */
   onValueChange?: OnValueChange;
 
-  /** Determines whether leading zeros are allowed during input. If `false`, leading zeros are removed as you type (e.g., typing `007` results in `7`). Works in conjunction with `trimLeadingZeroesOnBlur`. @default true */
+  /** Determines whether leading zeros are allowed during input. If `false`, leading zeros are removed as you type (e.g., typing `007` results in `7`). Works in conjunction with `trimLeadingZeroesOnBlur`. @default true @category behavior */
   allowLeadingZeros?: boolean;
 
-  /** Determines whether negative numbers are allowed. If `false`, the input will not accept negative values, and the decrement button will stop at `0` (when `min` is not set). @default true */
+  /** Determines whether negative numbers are allowed. If `false`, the input will not accept negative values, and the decrement button will stop at `0` (when `min` is not set). @default true @category behavior */
   allowNegative?: boolean;
 
-  /** Characters which when pressed result in a decimal separator. These characters will be replaced by the `decimalSeparator` in the input value. @default ['.', ','] */
+  /** Characters which when pressed result in a decimal separator. These characters will be replaced by the `decimalSeparator` in the input value. @default ['.', ','] @category behavior */
   allowedDecimalSeparators?: string[];
 
-  /** Limits the number of digits that can be entered after the decimal point @default Infinity */
+  /** Limits the number of digits that can be entered after the decimal point @default Infinity @category behavior */
   decimalScale?: number;
 
-  /** Character used as a decimal separator. Generally used with `allowedDecimalSeparators` prop. @default '.' */
+  /** Character used as a decimal separator. Generally used with `allowedDecimalSeparators` prop. @default '.' @category appearance */
   decimalSeparator?: string;
 
-  /** If `true`, automatically pads the decimal part with zeros to match `decimalScale` (e.g., with `decimalScale={2}`, typing `5.1` displays as `5.10`). Requires `decimalScale` to be set. @default false */
+  /** If `true`, automatically pads the decimal part with zeros to match `decimalScale` (e.g., with `decimalScale={2}`, typing `5.1` displays as `5.10`). Requires `decimalScale` to be set. @default false @category appearance */
   fixedDecimalScale?: boolean;
 
-  /** Prefix added before the input value */
+  /** Prefix added before the input value @category appearance */
   prefix?: string;
 
-  /** Suffix added after the input value */
+  /** Suffix added after the input value @category appearance */
   suffix?: string;
 
-  /** Defines the thousand grouping style. 'thousand' (1,000), 'lakh' (1,00,000), 'wan' (1,0000), 'none'. */
+  /** Defines the thousand grouping style. 'thousand' (1,000), 'lakh' (1,00,000), 'wan' (1,0000), 'none'. @category appearance */
   thousandsGroupStyle?: 'thousand' | 'lakh' | 'wan' | 'none';
 
-  /** A function to validate the input value. If this function returns `false`, the `onChange` will not be called and the input value will not change. */
+  /** A function to validate the input value. If this function returns `false`, the `onChange` will not be called and the input value will not change. @category behavior */
   isAllowed?: (values: NumberFormatValues) => boolean;
 
-  /** Advanced: Set to `true` if you're passing numeric strings (e.g., `"12345"`) and using formatting props like `prefix` or `suffix`. In most cases, you don't need this prop. See [react-number-format docs](https://www.npmjs.com/package/react-number-format) for details. @default false */
+  /** Set to `true` to interpret string values as unformatted numbers when the prefix or suffix contains digits @category state */
   valueIsNumericString?: boolean;
 
   /** Controls input `type` attribute @default 'text' */
   type?: 'text' | 'tel' | 'password';
 
-  /** A character used to separate thousands */
+  /** A character used to separate thousands @category appearance */
   thousandSeparator?: string | boolean;
 
-  /** Minimum possible value */
+  /** Minimum possible value @category behavior */
   min?: NumberInputNumericValue<T>;
 
-  /** Maximum possible value */
+  /** Maximum possible value @category behavior */
   max?: NumberInputNumericValue<T>;
 
-  /** Number by which value will be incremented/decremented with up/down controls and keyboard arrows @default 1 */
+  /** Number by which value will be incremented/decremented with up/down controls and keyboard arrows @default 1 @category behavior */
   step?: NumberInputNumericValue<T>;
 
-  /** Number by which the value is incremented/decremented on `Shift + Arrow` and `PageUp`/`PageDown` keys @default 10 × step */
+  /** Number by which the value is incremented/decremented on `Shift + Arrow` and `PageUp`/`PageDown` keys @default 10 × step @category behavior */
   largeStep?: NumberInputNumericValue<T>;
 
-  /** Number by which the value is incremented/decremented on `Alt + Arrow` keys. When not set, `Alt + Arrow` behaves like a normal step. Ignored in bigint mode */
+  /** Number by which the value is incremented/decremented on `Alt + Arrow` keys. When not set, `Alt + Arrow` behaves like a normal step. Ignored in bigint mode @category behavior */
   smallStep?: NumberInputNumericValue<T>;
 
-  /** If set, the up/down controls are hidden @default false */
+  /** If set, the up/down controls are hidden @default false @category appearance */
   hideControls?: boolean;
+
+  /** Position of the increment and decrement controls. `right` stacks both controls in the right section, `sides` displays the decrement control in the left section, the increment control in the right section and centers the value @default 'right' @category appearance */
+  controlsPosition?: 'right' | 'sides';
 
   /** Controls how values are clamped to the `min`/`max` range:
    * - `'blur'` (default): User can type any value, but it's clamped when the input loses focus
    * - `'strict'`: User cannot type values outside the range
    * - `'none'`: No clamping; `min`/`max` only apply to increment/decrement controls and arrow keys
+   * @category behavior
    */
   clampBehavior?: 'strict' | 'blur' | 'none';
 
-  /** If set, decimal values are allowed @default true */
+  /** If set, decimal values are allowed @default true @category behavior */
   allowDecimal?: boolean;
 
   /** Increment/decrement handlers */
   handlersRef?: React.Ref<NumberInputHandlers | undefined>;
 
-  /** Value used when incrementing/decrementing an empty input. If `min` is set and `startValue < min`, `min` is used instead. @default 0 */
+  /** Value used when incrementing/decrementing an empty input. If `min` is set and `startValue < min`, `min` is used instead. @default 0 @category behavior */
   startValue?: NumberInputNumericValue<T>;
 
-  /** Interval in milliseconds between value steps when increment/decrement button is held down. Can be a number or a function `(stepCount) => number` for dynamic intervals. Requires `stepHoldDelay` to be set. @default undefined */
+  /** Interval in milliseconds between value steps when increment/decrement button is held down. Can be a number or a function `(stepCount) => number` for dynamic intervals. Requires `stepHoldDelay` to be set. @default undefined @category behavior */
   stepHoldInterval?: number | ((stepCount: number) => number);
 
-  /** Initial delay in milliseconds before stepping the value. */
+  /** Initial delay in milliseconds before stepping the value. @category behavior */
   stepHoldDelay?: number;
 
-  /** If set, up/down keyboard events increment/decrement value @default true */
+  /** If set, up/down keyboard events increment/decrement value @default true @category behavior */
   withKeyboardEvents?: boolean;
 
-  /** If set, leading zeros are removed on blur. For example, `00100` -> `100` @default true */
+  /** If set, leading zeros are removed on blur. For example, `00100` -> `100` @default true @category behavior */
   trimLeadingZeroesOnBlur?: boolean;
 
-  /** If set, all text is selected when the input receives focus @default false */
+  /** If set, all text is selected when the input receives focus @default false @category behavior */
   selectAllOnFocus?: boolean;
 
-  /** Called when the increment button or arrow up key is pressed and the value has reached the maximum */
+  /** Called when the decrement button or arrow down key is pressed and the value has reached the minimum @category behavior */
   onMinReached?: () => void;
 
-  /** Called when the decrement button or arrow down key is pressed and the value has reached the minimum */
+  /** Called when the increment button or arrow up key is pressed and the value has reached the maximum @category behavior */
   onMaxReached?: () => void;
 }
 
@@ -286,6 +306,7 @@ export type NumberInputFactory = Factory<{
 const defaultProps = {
   size: 'sm',
   step: 1,
+  controlsPosition: 'right',
   clampBehavior: 'blur',
   allowDecimal: true,
   allowNegative: true,
@@ -378,7 +399,12 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       largeStep,
       smallStep,
       hideControls,
+      controlsPosition,
       rightSection,
+      leftSection,
+      leftSectionWidth,
+      leftSectionPointerEvents,
+      mod,
       isAllowed,
       clampBehavior,
       onBlur,
@@ -430,18 +456,6 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       props: props as NumberInputProps,
     });
 
-    const valueModeRef = useRef<NumberInputMode>(
-      isBigIntValue(value) || isBigIntValue(defaultValue) ? 'bigint' : 'number'
-    );
-
-    if (isBigIntValue(value)) {
-      valueModeRef.current = 'bigint';
-    } else if (typeof value === 'number') {
-      valueModeRef.current = 'number';
-    }
-
-    const isBigIntMode = valueModeRef.current === 'bigint';
-
     const [_value, setValue] = useUncontrolled<InternalNumberInputValue>({
       value: value as InternalNumberInputValue | undefined,
       defaultValue: defaultValue as InternalNumberInputValue | undefined,
@@ -449,17 +463,21 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       onChange: onChange as ((value: InternalNumberInputValue) => void) | undefined,
     });
 
-    const shouldUseStepInterval = stepHoldDelay !== undefined && stepHoldInterval !== undefined;
+    const valueModeRef = useRef<NumberInputMode>(isBigIntValue(defaultValue) ? 'bigint' : 'number');
+    if (isBigIntValue(_value)) {
+      valueModeRef.current = 'bigint';
+    } else if (typeof _value === 'number') {
+      valueModeRef.current = 'number';
+    }
+
+    const isBigIntMode = valueModeRef.current === 'bigint';
     const inputRef = useRef<HTMLInputElement>(null);
-    const onStepTimeoutRef = useRef<number | null>(null);
-    const stepCountRef = useRef<number>(0);
 
     const minNumber = typeof min === 'number' ? min : undefined;
     const maxNumber = typeof max === 'number' ? max : undefined;
     const stepNumber = typeof step === 'number' ? step : defaultProps.step;
     const startValueNumber = typeof startValue === 'number' ? startValue : defaultProps.startValue;
 
-    const largeStepNumber = typeof largeStep === 'number' ? largeStep : stepNumber * 10;
     const smallStepNumber = typeof smallStep === 'number' ? smallStep : undefined;
 
     const minBigInt = toBigIntOrUndefined(min);
@@ -512,6 +530,11 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       return Math.max(0, (match[1] ? match[1].length : 0) - (match[2] ? +match[2] : 0));
     };
 
+    const formatSteppedValue = (value: number, precision: number) =>
+      precision > 100 || getDecimalPlaces(value) > precision
+        ? String(value)
+        : value.toFixed(precision);
+
     const adjustCursor = (position?: number) => {
       if (inputRef.current && typeof position !== 'undefined') {
         inputRef.current.setSelectionRange(position, position);
@@ -556,7 +579,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         setValue(val);
         onValueChange?.(
           { floatValue: getBigIntFloatValue(val), formattedValue, value: formattedValue },
-          { source: 'increment' as any }
+          { source: 'increment' }
         );
         setTimeout(() => adjustCursor(inputRef.current?.value.length), 0);
         return;
@@ -586,11 +609,11 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         val = (Math.round(Number(_value) * factor) + Math.round(effectiveStep * factor)) / factor;
       }
 
-      const formattedValue = val.toFixed(maxPrecision);
+      const formattedValue = formatSteppedValue(val, maxPrecision);
       setValue(parseFloat(formattedValue));
       onValueChange?.(
         { floatValue: parseFloat(formattedValue), formattedValue, value: formattedValue },
-        { source: 'increment' as any }
+        { source: 'increment' }
       );
       setTimeout(() => adjustCursor(inputRef.current?.value.length), 0);
     };
@@ -633,7 +656,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         setValue(val);
         onValueChange?.(
           { floatValue: getBigIntFloatValue(val), formattedValue, value: formattedValue },
-          { source: 'decrement' as any }
+          { source: 'decrement' }
         );
         setTimeout(() => adjustCursor(inputRef.current?.value.length), 0);
         return;
@@ -663,11 +686,11 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         val = minValue !== undefined && decrementedValue < minValue ? minValue : decrementedValue;
       }
 
-      const formattedValue = val.toFixed(maxPrecision);
+      const formattedValue = formatSteppedValue(val, maxPrecision);
       setValue(parseFloat(formattedValue));
       onValueChange?.(
         { floatValue: parseFloat(formattedValue), formattedValue, value: formattedValue },
-        { source: 'decrement' as any }
+        { source: 'decrement' }
       );
       setTimeout(() => adjustCursor(inputRef.current?.value.length), 0);
     };
@@ -730,7 +753,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
       }
 
       if (useLargeStep) {
-        return largeStepNumber;
+        return typeof largeStep === 'number' ? largeStep : getDefaultLargeStep(stepNumber);
       }
 
       if (event.altKey && smallStepNumber !== undefined) {
@@ -813,89 +836,89 @@ export const NumberInput = genericFactory<NumberInputFactory>(
 
     assignRef(handlersRef, { increment: incrementRef.current, decrement: decrementRef.current });
 
-    const onStepHandleChange = (isIncrement: boolean) => {
-      if (isIncrement) {
-        incrementRef.current?.();
-      } else {
-        decrementRef.current?.();
-      }
-      stepCountRef.current += 1;
-    };
+    const incrementControls = useHoldRepeatHandlers(() => incrementRef.current?.(), {
+      delay: stepHoldDelay,
+      interval: stepHoldInterval,
+      events: ['pointer'],
+      onStart: () => inputRef.current?.focus(),
+    });
 
-    const onStepLoop = (isIncrement: boolean) => {
-      onStepHandleChange(isIncrement);
+    const decrementControls = useHoldRepeatHandlers(() => decrementRef.current?.(), {
+      delay: stepHoldDelay,
+      interval: stepHoldInterval,
+      events: ['pointer'],
+      onStart: () => inputRef.current?.focus(),
+    });
 
-      if (shouldUseStepInterval) {
-        const interval =
-          typeof stepHoldInterval === 'number'
-            ? stepHoldInterval
-            : stepHoldInterval(stepCountRef.current);
-        onStepTimeoutRef.current = window.setTimeout(() => onStepLoop(isIncrement), interval);
-      }
-    };
+    const incrementDisabled =
+      disabled ||
+      (typeof _value === 'number' && maxNumber !== undefined && _value >= maxNumber) ||
+      (typeof _value === 'bigint' && maxBigInt !== undefined && _value >= maxBigInt);
 
-    const onStep = (
-      event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>,
-      isIncrement: boolean
-    ) => {
-      event.preventDefault();
-      inputRef.current?.focus();
-      onStepHandleChange(isIncrement);
-      if (shouldUseStepInterval) {
-        onStepTimeoutRef.current = window.setTimeout(() => onStepLoop(isIncrement), stepHoldDelay);
-      }
-    };
+    const decrementDisabled =
+      disabled ||
+      (typeof _value === 'number' && minNumber !== undefined && _value <= minNumber) ||
+      (typeof _value === 'bigint' && minBigInt !== undefined && _value <= minBigInt);
 
-    const onStepDone = () => {
-      if (onStepTimeoutRef.current) {
-        window.clearTimeout(onStepTimeoutRef.current);
-      }
-      onStepTimeoutRef.current = null;
-      stepCountRef.current = 0;
-    };
+    const withSideControls = controlsPosition === 'sides';
+
+    const incrementControl = (
+      <UnstyledButton
+        {...getStyles('control')}
+        tabIndex={-1}
+        aria-hidden
+        disabled={incrementDisabled}
+        mod={{ direction: 'up' }}
+        onMouseDown={(event) => event.preventDefault()}
+        {...incrementControls}
+      >
+        {withSideControls ? <NumberInputSign sign="plus" /> : <NumberInputChevron direction="up" />}
+      </UnstyledButton>
+    );
+
+    const decrementControl = (
+      <UnstyledButton
+        {...getStyles('control')}
+        tabIndex={-1}
+        aria-hidden
+        disabled={decrementDisabled}
+        mod={{ direction: 'down' }}
+        onMouseDown={(event) => event.preventDefault()}
+        {...decrementControls}
+      >
+        {withSideControls ? (
+          <NumberInputSign sign="minus" />
+        ) : (
+          <NumberInputChevron direction="down" />
+        )}
+      </UnstyledButton>
+    );
 
     const controls = (
       <div {...getStyles('controls')}>
-        <UnstyledButton
-          {...getStyles('control')}
-          tabIndex={-1}
-          aria-hidden
-          disabled={
-            disabled ||
-            (typeof _value === 'number' && maxNumber !== undefined && _value >= maxNumber) ||
-            (typeof _value === 'bigint' && maxBigInt !== undefined && _value >= maxBigInt)
-          }
-          mod={{ direction: 'up' }}
-          onMouseDown={(event) => event.preventDefault()}
-          onPointerDown={(event) => {
-            onStep(event, true);
-          }}
-          onPointerUp={onStepDone}
-          onPointerLeave={onStepDone}
-        >
-          <NumberInputChevron direction="up" />
-        </UnstyledButton>
-        <UnstyledButton
-          {...getStyles('control')}
-          tabIndex={-1}
-          aria-hidden
-          disabled={
-            disabled ||
-            (typeof _value === 'number' && minNumber !== undefined && _value <= minNumber) ||
-            (typeof _value === 'bigint' && minBigInt !== undefined && _value <= minBigInt)
-          }
-          mod={{ direction: 'down' }}
-          onMouseDown={(event) => event.preventDefault()}
-          onPointerDown={(event) => {
-            onStep(event, false);
-          }}
-          onPointerUp={onStepDone}
-          onPointerLeave={onStepDone}
-        >
-          <NumberInputChevron direction="down" />
-        </UnstyledButton>
+        {incrementControl}
+        {decrementControl}
       </div>
     );
+
+    const startControls = (
+      <div {...getStyles('controls')} data-side="start">
+        {decrementControl}
+      </div>
+    );
+
+    const endControls = (
+      <div {...getStyles('controls')} data-side="end">
+        {incrementControl}
+      </div>
+    );
+
+    const withControls =
+      !hideControls &&
+      !readOnly &&
+      (isBigIntMode
+        ? canStepBigInt(_value as bigint | string, allowNegativeResolved)
+        : canStep(_value as number | string));
 
     return (
       <InputBase
@@ -910,14 +933,16 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         value={typeof _value === 'bigint' ? _value.toString() : _value}
         getInputRef={useMergedRef(ref, inputRef)}
         onValueChange={handleValueChange}
+        mod={[{ 'controls-position': withSideControls ? 'sides' : undefined }, mod]}
+        leftSection={withSideControls && withControls ? leftSection || startControls : leftSection}
+        leftSectionWidth={
+          leftSectionWidth ?? (withSideControls ? 'var(--input-height)' : undefined)
+        }
+        leftSectionPointerEvents={
+          leftSectionPointerEvents ?? (withSideControls && disabled ? 'none' : undefined)
+        }
         rightSection={
-          hideControls ||
-          readOnly ||
-          !(isBigIntMode
-            ? canStepBigInt(_value as bigint | string, allowNegativeResolved)
-            : canStep(_value as number | string))
-            ? rightSection
-            : rightSection || controls
+          withControls ? rightSection || (withSideControls ? endControls : controls) : rightSection
         }
         classNames={resolvedClassNames}
         styles={resolvedStyles}
@@ -929,7 +954,12 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         onKeyDown={handleKeyDown}
         onKeyDownCapture={handleKeyDownCapture}
         rightSectionPointerEvents={rightSectionPointerEvents ?? (disabled ? 'none' : undefined)}
-        rightSectionWidth={rightSectionWidth ?? `var(--ni-right-section-width-${size || 'sm'})`}
+        rightSectionWidth={
+          rightSectionWidth ??
+          (withSideControls
+            ? 'var(--input-height)'
+            : `var(--ni-right-section-width-${size || 'sm'})`)
+        }
         allowLeadingZeros={allowLeadingZeros}
         allowedDecimalSeparators={allowedDecimalSeparators}
         onBlur={handleBlur}

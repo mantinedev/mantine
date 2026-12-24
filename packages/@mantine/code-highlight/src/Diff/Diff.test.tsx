@@ -263,14 +263,12 @@ describe('@mantine/code-highlight/Diff', () => {
 
     expandLabel.mockClear();
     rerender(
-      <>
-        <Diff
-          previousValue={`${prev}\nextra`}
-          currentValue={`${next}\nextra`}
-          contextLines={1}
-          expandLabel={expandLabel}
-        />
-      </>
+      <Diff
+        previousValue={`${prev}\nextra`}
+        currentValue={`${next}\nextra`}
+        contextLines={1}
+        expandLabel={expandLabel}
+      />
     );
     expect(expandLabel.mock.calls[0]).toEqual([3]);
     expect(screen.getAllByRole('button')).toHaveLength(2);

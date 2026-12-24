@@ -49,6 +49,16 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: MentionsStylesApi,
+  selectors: [
+    'root',
+    'wrapper',
+    'input',
+    'label',
+    'description',
+    'field',
+    'highlighter',
+    'highlight',
+  ],
   component: Demo,
   code,
   centered: true,

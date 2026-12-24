@@ -12,7 +12,7 @@
   touch-action: none;
 
   &:has(:focus-visible) {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: 2px;
   }
 
@@ -48,7 +48,7 @@
   &[data-disabled] {
     pointer-events: none;
     filter: grayscale(0.6);
-    opacity: 0.5;
+    opacity: var(--mantine-disabled-opacity);
   }
 }
 

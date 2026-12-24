@@ -8,8 +8,10 @@
 }
 
 .main {
-  position: sticky;
-  top: 120px;
+  @media (min-height: 900px) {
+    position: sticky;
+    top: 120px;
+  }
 }
 
 .column {

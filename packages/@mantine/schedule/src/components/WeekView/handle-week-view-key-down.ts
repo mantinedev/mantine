@@ -1,4 +1,5 @@
 import { RefObject } from 'react';
+import { getLogicalArrowKey } from '../../utils/get-logical-arrow-key/get-logical-arrow-key';
 
 /** Reference to a 2D array of slot buttons: [dayIndex][slotIndex] */
 export type WeekViewControlsRef = RefObject<HTMLButtonElement[][]>;
@@ -10,16 +11,16 @@ interface SlotPosition {
   slotIndex: number;
 }
 
-function getDirection(key: KeyboardEvent['key'], dir: 'ltr' | 'rtl'): Direction | null {
+function getDirection(key: KeyboardEvent['key']): Direction | null {
   switch (key) {
     case 'ArrowDown':
       return 'down';
     case 'ArrowUp':
       return 'up';
     case 'ArrowRight':
-      return dir === 'rtl' ? 'left' : 'right';
+      return 'right';
     case 'ArrowLeft':
-      return dir === 'rtl' ? 'right' : 'left';
+      return 'left';
     default:
       return null;
   }
@@ -150,6 +151,8 @@ export interface HandleWeekViewKeyDownInput {
   dayIndex: number;
   slotIndex: number;
   event: React.KeyboardEvent<HTMLButtonElement>;
+
+  /** Text direction, `ArrowLeft` and `ArrowRight` are swapped in `rtl` @default 'ltr' */
   dir?: 'ltr' | 'rtl';
 }
 
@@ -158,9 +161,9 @@ export function handleWeekViewKeyDown({
   dayIndex,
   slotIndex,
   event,
-  dir = 'ltr',
+  dir,
 }: HandleWeekViewKeyDownInput): void {
-  const direction = getDirection(event.key, dir);
+  const direction = getDirection(getLogicalArrowKey(event.key, dir));
 
   if (direction) {
     event.preventDefault();

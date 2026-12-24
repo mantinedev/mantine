@@ -28,20 +28,6 @@ describe('@mantine/core/Divider', () => {
     );
   });
 
-  it('sets aria-orientation attribute based on orientation prop', () => {
-    const { rerender, container } = render(<Divider />);
-    expect(container.querySelector('.mantine-Divider-root')).toHaveAttribute(
-      'aria-orientation',
-      'horizontal'
-    );
-
-    rerender(<Divider orientation="vertical" />);
-    expect(container.querySelector('.mantine-Divider-root')).toHaveAttribute(
-      'aria-orientation',
-      'vertical'
-    );
-  });
-
   it('sets data-position on label element based on labelPosition prop', () => {
     const { container } = render(<Divider label="test-label" labelPosition="left" />);
     expect(container.querySelector('.mantine-Divider-label')).toHaveAttribute(
@@ -55,6 +41,25 @@ describe('@mantine/core/Divider', () => {
     expect(container.querySelector('.mantine-Divider-root')).toHaveAttribute('data-with-label');
 
     rerender(<Divider />);
+    expect(container.querySelector('.mantine-Divider-root')).not.toHaveAttribute('data-with-label');
+  });
+
+  it('sets aria-orientation for vertical dividers', () => {
+    const { container, rerender } = render(<Divider orientation="vertical" />);
+    expect(container.querySelector('.mantine-Divider-root')).toHaveAttribute(
+      'aria-orientation',
+      'vertical'
+    );
+
+    rerender(<Divider orientation="horizontal" />);
+    expect(container.querySelector('.mantine-Divider-root')).not.toHaveAttribute(
+      'aria-orientation'
+    );
+  });
+
+  it('does not render label for vertical orientation', () => {
+    const { container } = render(<Divider orientation="vertical" label="test-label" />);
+    expect(container.querySelector('.mantine-Divider-label')).not.toBeInTheDocument();
     expect(container.querySelector('.mantine-Divider-root')).not.toHaveAttribute('data-with-label');
   });
 });

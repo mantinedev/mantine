@@ -12,23 +12,30 @@ export default Layout(MDX_DATA.NavLink);
 
 Set the `active` prop to add active styles to `NavLink`.
 
-Note that if you're using a React Router `NavLink` inside `renderRoot`, the active styles will be based on the
-[`aria-current` attribute that's set by React Router](https://reactrouter.com/en/main/components/nav-link#aria-current),
-so you won't need to explicitly set the `active` prop.
-
-You can customize active styles with the `color` and `variant` props:
+When you use a [React Router NavLink](https://reactrouter.com/en/main/components/nav-link#aria-current) inside `renderRoot`,
+its `aria-current` attribute applies active styles automatically.
 
 <Demo data={NavLinkDemos.active} />
 
-<AutoContrast component="NavLink" />
+## Rail variant
 
-<Demo data={NavLinkDemos.autoContrast} />
+<Demo data={NavLinkDemos.rail} />
+
+## Size
+
+<Demo data={NavLinkDemos.sizes} />
+
+## Radius
+
+<Demo data={NavLinkDemos.radius} />
 
 ## Nested NavLinks
 
-To create nested links, put `NavLink` as children of another `NavLink`:
-
 <Demo data={NavLinkDemos.nested} />
+
+## Guideline
+
+<Demo data={NavLinkDemos.guideline} />
 
 <Polymorphic
   defaultElement="a"

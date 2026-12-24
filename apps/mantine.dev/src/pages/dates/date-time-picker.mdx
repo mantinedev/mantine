@@ -38,6 +38,35 @@ for the time picker:
 
 <Demo data={DateTimePickerDemos.timePickerProps} />
 
+## Controlling with useDateTimePicker
+
+Use `useDateTimePicker` as a [controller](/guides/controllers) for the dropdown, calendar and time inputs. Keep the selected value on `DateTimePicker`:
+
+<Demo data={DateTimePickerDemos.controller} />
+
+Call `setTime()` after `openDropdown()` to open at a specific time. If a date is already selected, this also updates its time:
+
+```ts
+import type { DateTimePickerController } from '@mantine/dates';
+
+function openAtNine(controller: DateTimePickerController) {
+  controller.openDropdown();
+  controller.setTime('09:00');
+  controller.focusTime('minutes');
+}
+```
+
+With `type="range"`, you can also set and focus the end time:
+
+```ts
+import type { DateTimePickerController } from '@mantine/dates';
+
+function setEndTime(controller: DateTimePickerController) {
+  controller.setEndTime('18:00');
+  controller.focusEndTime('minutes');
+}
+```
+
 ## Value format
 
 Use the `valueFormat` prop to change the [dayjs format](https://day.js.org/docs/en/display/format) of the value label:
@@ -60,6 +89,59 @@ dayjs format string:
 
 <Demo data={DateTimePickerDemos.configurator} />
 
+## Error and success states
+
+Set `error` or `success` to `true` to style the input without a message.
+Pass a string instead to display a message below the input:
+
+<Demo data={DateTimePickerDemos.validationStates} />
+
+## Dropdown type
+
+The dropdown opens in a bottom [Drawer](/core/drawer/) below `theme.breakpoints.sm` and in a
+[Popover](/core/popover/) above. Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object
+with breakpoints:
+
+<Demo data={DateTimePickerDemos.dropdownType} />
+
+Object keys can be `theme.breakpoints` keys or custom values in px, for example,
+`{ base: 'drawer', 600: 'popover' }`. Use `popoverProps`, `modalProps` and `drawerProps` to pass props
+down to the underlying component. If the viewport crosses a breakpoint while the dropdown is open,
+the dropdown switches to the other type and a selection that was not applied yet is discarded.
+
+## Submit button
+
+In `drawer` and `modal` dropdowns, the value is applied only when the submit button is pressed, and
+closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection:
+
+<Demo data={DateTimePickerDemos.applyOnSubmit} />
+
+- The submit button is rendered in every dropdown type
+- The label is `Save` by default – change it with the `submitButtonLabel` prop or the `submitButtonLabel`
+  setting of [DatesProvider](/dates/getting-started/#datesprovider)
+- `submitButtonProps` are passed down to the [Button](/core/button/)
+- With `type="range"`, the button is disabled until both dates are selected
+
+## Mobile time input
+
+The `drawer` dropdown uses a native [TimeInput](/dates/time-input/) by default. The browser chooses the
+time format. `valueFormat` controls the value label, not the native input.
+
+Set `timePickerProps.format` to `'12h'` or `'24h'` to use [TimePicker](/dates/time-picker/) in the drawer.
+In range mode, setting `format` in either `timePickerProps` or `endTimePickerProps` switches both inputs to `TimePicker`.
+Enabling `withSeconds` on `DateTimePicker` or in `timePickerProps` also switches to `TimePicker`.
+
+The native input accepts these props from `timePickerProps` and `endTimePickerProps`:
+
+- `disabled` and `readOnly`
+- `aria-label` and `aria-describedby`
+- `id` and `name`
+- `className` and `style`
+
+## Native level select
+
+<Demo data={DateTimePickerDemos.nativeLevelSelect} />
+
 ## Clearable
 
 Set the `clearable` prop to display a clear button in the right section. Note that if you set the `rightSection`
@@ -71,22 +153,38 @@ prop, the clear button will not be displayed.
 
 <Demo data={DateTimePickerDemos.clearSectionMode} />
 
-## Open picker in modal
-
-By default, the picker is rendered inside [Popover](/core/popover/).
-You can change that to [Modal](/core/modal/) by setting `dropdownType="modal"`:
-
-<Demo data={DateTimePickerDemos.modal} />
-
-## Native level select
-
-<Demo data={DateTimePickerDemos.nativeLevelSelect} />
-
 <GetElementRef
   component="DateTimePicker"
   refType="button"
   package="@mantine/dates"
 />
+
+## DateTimePicker with uncontrolled forms
+
+Set `name` to submit the selected date and time as `YYYY-MM-DD HH:mm:ss`, regardless of the display format:
+
+```tsx
+import { DateTimePicker } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        console.log(data.get('meeting'));
+      }}
+    >
+      <DateTimePicker
+        name="meeting"
+        label="Meeting"
+        defaultValue="2025-05-12 14:30:00"
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 <InputAccessibility
   component="DateTimePicker"

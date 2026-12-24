@@ -4,6 +4,8 @@ export { clean } from './Notifications.demo.clean';
 export { limit } from './Notifications.demo.limit';
 export { renderNotification } from './Notifications.demo.renderNotification';
 export { stacked } from './Notifications.demo.stacked';
+export { snackbar } from './Notifications.demo.snackbar';
+export { snackbarStacked } from './Notifications.demo.snackbarStacked';
 export { priority } from './Notifications.demo.priority';
 export { update } from './Notifications.demo.update';
 export { customize } from './Notifications.demo.customize';

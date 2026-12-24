@@ -73,6 +73,11 @@ export const Demo_configurator = {
   render: renderDemo(demos.configurator),
 };
 
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
+};
+
 export const Demo_presets = {
   name: '⭐ Demo: presets',
   render: renderDemo(demos.presets),
@@ -116,4 +121,14 @@ export const Demo_duration = {
 export const Demo_minHoursDigits = {
   name: '⭐ Demo: minHoursDigits',
   render: renderDemo(demos.minHoursDigits),
+};
+
+export const Demo_controller = {
+  name: '⭐ Demo: controller',
+  render: renderDemo(demos.controller),
+};
+
+export const Demo_form = {
+  name: '⭐ Demo: form',
+  render: renderDemo(demos.form),
 };

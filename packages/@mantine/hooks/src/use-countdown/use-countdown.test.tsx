@@ -1,5 +1,6 @@
-import { Activity } from 'react';
+import { Activity, startTransition, Suspense, useState } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
+import { flushSync } from 'react-dom';
 import { useCountdown, UseCountdownOptions, UseCountdownReturnValue } from './use-countdown';
 
 interface TargetProps {
@@ -202,6 +203,108 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(hook.result.current.count).toBe(10_000);
   });
 
+  it('schedules the next run when onComplete calls start', () => {
+    const onComplete = jest.fn(() => {});
+    const onTick = jest.fn();
+    const hook = renderHook(() => useCountdown({ countStart: 1000, onComplete, onTick }));
+    onComplete.mockImplementationOnce(() => hook.result.current.start());
+
+    act(() => hook.result.current.start());
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hook.result.current.running).toBe(true);
+    expect(hook.result.current.count).toBe(1000);
+
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hook.result.current.running).toBe(false);
+    expect(hook.result.current.count).toBe(0);
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(onTick.mock.calls).toEqual([[0], [0]]);
+  });
+
+  it('finishes once when the terminal tick changes the interval before onComplete restarts', () => {
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const hook = renderHook(() => {
+      const [interval, setInterval] = useState(1000);
+      return useCountdown({
+        countStart: 1000,
+        autoStart: true,
+        interval,
+        onComplete,
+        onTick: (count) => {
+          onTick(count);
+          if (count === 0) {
+            flushSync(() => setInterval(500));
+          }
+        },
+      });
+    });
+    onComplete.mockImplementationOnce(() => hook.result.current.start());
+
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hook.result.current.running).toBe(true);
+    expect(hook.result.current.count).toBe(1000);
+    act(() => jest.advanceTimersByTime(1000));
+    expect(onTick.mock.calls).toEqual([[0], [500], [0]]);
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.running).toBe(false);
+  });
+
+  it('does not finish a new target set synchronously by a terminal tick', () => {
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const hook = renderHook(() => {
+      const [targetDate, setTargetDate] = useState(() => Date.now() + 1000);
+      return useCountdown({
+        targetDate,
+        onComplete,
+        onTick: (count) => {
+          onTick(count);
+          if (onTick.mock.calls.length === 1) {
+            flushSync(() => setTargetDate(Date.now() + 2000));
+          }
+        },
+      });
+    });
+
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hook.result.current.count).toBe(2000);
+    expect(onComplete).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(2000));
+    expect(onTick.mock.calls).toEqual([[0], [1000], [0]]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.running).toBe(false);
+  });
+
+  it('starts with the committed options while a new render is suspended', async () => {
+    const pending = new Promise<void>(() => {});
+    const suspended = jest.fn();
+    const now = Date.now();
+    const hook = renderHook(
+      ({ targetDate }) => {
+        const countdown = useCountdown({ targetDate, autoStart: false });
+        if (targetDate === now + 2000) {
+          suspended();
+          throw pending;
+        }
+        return countdown;
+      },
+      {
+        initialProps: { targetDate: now + 1000 },
+        wrapper: ({ children }) => <Suspense fallback={null}>{children}</Suspense>,
+      }
+    );
+
+    await act(async () => {
+      startTransition(() => hook.rerender({ targetDate: now + 2000 }));
+    });
+    expect(suspended).toHaveBeenCalled();
+
+    act(() => hook.result.current.start());
+    expect(hook.result.current.running).toBe(true);
+    expect(hook.result.current.count).toBe(1000);
+  });
+
   it('restarts from the new countStart after a run finished while countStart changed', () => {
     const hook = renderHook(({ countStart }) => useCountdown({ countStart, interval: 1000 }), {
       initialProps: { countStart: 5000 },
@@ -395,6 +498,19 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(view.result.current.count).toBe(3000);
   });
 
+  it.each([1000, 3000])('stops dispatching when onTick unmounts a %i ms run', (countStart) => {
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const hook = renderHook(() =>
+      useCountdown({ countStart, autoStart: true, onTick, onComplete })
+    );
+    onTick.mockImplementationOnce(() => hook.unmount());
+
+    act(() => jest.advanceTimersByTime(3000));
+    expect(onTick.mock.calls).toEqual([[countStart - 1000]]);
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
   it('does not restart a finished countdown when Activity shows the tree again', () => {
     const onComplete = jest.fn();
     const view = renderInActivity({ countStart: 2000, autoStart: true, onComplete });
@@ -423,6 +539,32 @@ describe('@mantine/hooks/use-countdown', () => {
     act(() => jest.advanceTimersByTime(1000));
     expect(view.result.current.count).toBe(5000);
   });
+
+  it.each([
+    ['targetDate', 120_000, 20_500, 60_000],
+    ['countStart', 120_500, 20_000, 60_500],
+  ] as const)(
+    'restores the current %s grid value when Activity shows the tree between ticks',
+    (mode, shownCount, nextDelay, nextCount) => {
+      const onTick = jest.fn();
+      const duration = 300_500;
+      const options =
+        mode === 'targetDate' ? { targetDate: Date.now() + duration } : { countStart: duration };
+      const view = renderInActivity({ ...options, interval: 60_000, autoStart: true, onTick });
+
+      view.setMode('hidden');
+      act(() => jest.advanceTimersByTime(220_000));
+      view.setMode('visible');
+      expect(view.result.current.count).toBe(shownCount);
+      expect(view.result.current.running).toBe(true);
+
+      act(() => jest.advanceTimersByTime(nextDelay - 1));
+      expect(onTick).not.toHaveBeenCalled();
+      act(() => jest.advanceTimersByTime(1));
+      expect(onTick.mock.calls).toEqual([[nextCount]]);
+      expect(view.result.current.count).toBe(nextCount);
+    }
+  );
 
   it('treats an invalid targetDate as count 0 without running or completing', () => {
     const onComplete = jest.fn();
@@ -556,6 +698,107 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(onTick).toHaveBeenCalledTimes(3);
   });
 
+  it('waits for each long interval on its original grid even if a timeout chunk is late', () => {
+    const maxDelay = 2_147_483_647;
+    const interval = maxDelay + 5000;
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const timeout = jest.spyOn(window, 'setTimeout');
+    renderHook(() =>
+      useCountdown({ countStart: 2 * interval, interval, autoStart: true, onTick, onComplete })
+    );
+    expect(timeout.mock.lastCall?.[1]).toBe(maxDelay);
+
+    const now = Date.now.bind(Date);
+    jest.spyOn(Date, 'now').mockImplementation(() => now() + 100);
+    act(() => jest.advanceTimersByTime(interval - 101));
+    expect(onTick).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick.mock.calls).toEqual([[interval]]);
+    expect(timeout.mock.lastCall?.[1]).toBe(maxDelay);
+    act(() => jest.advanceTimersByTime(interval - 1));
+    expect(onTick.mock.calls).toEqual([[interval]]);
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick.mock.calls).toEqual([[interval], [0]]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['targetDate', 'countStart'] as const)(
+    'updates the remaining %s time on the next ordinary tick after the clock moves backward',
+    (mode) => {
+      const options =
+        mode === 'targetDate' ? { targetDate: Date.now() + 3000 } : { countStart: 3000 };
+      const onTick = jest.fn();
+      const onComplete = jest.fn();
+      const hook = renderHook(() =>
+        useCountdown({ ...options, autoStart: true, onTick, onComplete })
+      );
+      act(() => jest.advanceTimersByTime(2000));
+      expect(hook.result.current.count).toBe(1000);
+
+      jest.setSystemTime(Date.now() - 5000);
+      act(() => jest.advanceTimersByTime(1000));
+      expect(hook.result.current.count).toBe(5000);
+      act(() => jest.advanceTimersByTime(4999));
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(hook.result.current.running).toBe(true);
+      act(() => jest.advanceTimersByTime(1));
+      expect(onTick.mock.calls).toEqual([
+        [2000],
+        [1000],
+        [5000],
+        [4000],
+        [3000],
+        [2000],
+        [1000],
+        [0],
+      ]);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(hook.result.current.running).toBe(false);
+    }
+  );
+
+  it('keeps the last chunk silent if the clock moves backward during a long wait', () => {
+    const maxDelay = 2_147_483_647;
+    const interval = maxDelay + 100;
+    const onTick = jest.fn();
+    const onComplete = jest.fn();
+    const timeout = jest.spyOn(window, 'setTimeout');
+    renderHook(() =>
+      useCountdown({ countStart: interval, interval, autoStart: true, onTick, onComplete })
+    );
+    expect(timeout.mock.lastCall?.[1]).toBe(maxDelay);
+    act(() => jest.advanceTimersByTime(maxDelay));
+
+    jest.setSystemTime(Date.now() - 500);
+    act(() => jest.advanceTimersByTime(599));
+    expect(onTick).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick.mock.calls).toEqual([[0]]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([NaN, Infinity])('uses the default tick interval for %s', (interval) => {
+    const onTick = jest.fn();
+    renderHook(() => useCountdown({ countStart: 2000, autoStart: true, interval, onTick }));
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1999));
+    expect(onTick.mock.calls).toEqual([[1000], [0]]);
+  });
+
+  it('waits until the deadline when the interval dwarfs a short duration', () => {
+    const onTick = jest.fn();
+    renderHook(() =>
+      useCountdown({ countStart: 2000, autoStart: true, interval: Number.MAX_VALUE, onTick })
+    );
+    act(() => jest.advanceTimersByTime(1999));
+    expect(onTick).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
+    expect(onTick.mock.calls).toEqual([[0]]);
+  });
+
   it('realigns to the target date grid after a late tick', () => {
     const onTick = jest.fn();
     const targetDate = Date.now() + 5000;
@@ -612,6 +855,36 @@ describe('@mantine/hooks/use-countdown', () => {
     expect(counts).toEqual([5000, 3000, 2000, 1000, 0]);
     expect(onTick.mock.calls.map(([value]) => value)).toEqual([3000, 2000, 1000, 0]);
   });
+
+  it.each([
+    ['targetDate', 2000, 1000],
+    ['countStart', 1800.5, 800.5],
+  ] as const)(
+    'does not finish before the deadline after a late %s tick',
+    (mode, duration, last) => {
+      const onComplete = jest.fn();
+      const onTick = jest.fn();
+      const options =
+        mode === 'targetDate' ? { targetDate: Date.now() + duration } : { countStart: duration };
+      const hook = renderHook(() =>
+        useCountdown({ ...options, autoStart: true, onComplete, onTick })
+      );
+
+      const fakeNow = Date.now.bind(Date);
+      jest.spyOn(Date, 'now').mockImplementation(() => fakeNow() + 600);
+      act(() => jest.advanceTimersByTime(1000));
+      expect(hook.result.current.count).toBe(last);
+      expect(hook.result.current.running).toBe(true);
+
+      act(() => jest.advanceTimersByTime(Math.ceil(duration - 1600) - 1));
+      expect(onComplete).not.toHaveBeenCalled();
+      act(() => jest.advanceTimersByTime(1));
+      expect(hook.result.current.count).toBe(0);
+      expect(hook.result.current.running).toBe(false);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onTick.mock.calls).toEqual([[last], [0]]);
+    }
+  );
 
   it('starts a targetDate run on the grid value when the target was created a moment earlier', () => {
     const targetDate = Date.now() + 4998;

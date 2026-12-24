@@ -8,30 +8,26 @@ export const meta = {
   category: 'forms',
   tags: ['use-form', 'useForm'],
   created_at: 'July 22, 2024',
-  last_updated_at: 'July 22, 2024',
+  last_updated_at: 'November 29, 2026',
 };
 
 export default Layout(meta);
 
 ## How @mantine/form works
 
-The [use-form](https://mantine.dev/form/use-form) hook is used to store form values,
-errors, touched, dirty, and validation state. In order to support all `@mantine/form`
-features (including `form.getInputProps()`), custom inputs must accept the following props:
+`form.getInputProps()` passes `value` to text inputs in both form modes. It does not pass `defaultValue`.
+To connect a custom text input, handle these props:
 
-- `value` – input value in controlled mode
-- `defaultValue` – input value in uncontrolled mode
-- `onChange` – input change handler used for both controlled and uncontrolled modes
+- `value` – current field value
+- `onChange` – updates the field value
 - `error` – validation error message
-- `onBlur` – used to set the field as touched
+- `onFocus` – marks the field as touched
+- `onBlur` – runs validation if `validateInputOnBlur` is enabled for the field
 
 ## use-uncontrolled hook
 
-In most cases, the easiest way to add support for both controlled and uncontrolled modes is to use the
-[use-uncontrolled](https://mantine.dev/hooks/use-uncontrolled) hook. It allows you to use `value` and
-`defaultValue` props together and automatically handles controlled/uncontrolled mode switching.
-
-Example of a custom input that supports both controlled and uncontrolled modes:
+[use-uncontrolled](https://mantine.dev/hooks/use-uncontrolled) subscribes the input to its form field through `onChange`.
+The input can also accept `defaultValue` when used outside a form:
 
 ```tsx
 import { useUncontrolled } from '@mantine/hooks';
@@ -66,10 +62,6 @@ function CustomInput({
 
 ## Full example
 
-In the following example, the `CustomInput` component supports all `@mantine/form` features:
-
-- `value`, `defaultValue`, and `onChange` are used to control the input value
-- `error` is used to display the validation error message
-- `onBlur` (part of `...others` props) is used to set the field as touched
+Display `error` next to the input. Forward `...others` to the native input so it receives the focus and blur handlers and `data-path`:
 
 <Demo data={CustomInputUseFormDemo} />

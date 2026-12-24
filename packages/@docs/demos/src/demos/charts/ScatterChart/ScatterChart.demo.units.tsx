@@ -4,13 +4,13 @@ import { spendingsData, spendingsDataCode } from './_data';
 
 const code = `
 import { ScatterChart } from '@mantine/charts';
-import { data } from './data';
+import { spendingsData } from './data';
 
 function Demo() {
   return (
     <ScatterChart
       h={350}
-      data={data}
+      data={spendingsData}
       dataKey={{ x: 'age', y: 'average_monthly_spending' }}
       yAxisProps={{ domain: [800, 3500] }}
       unit={{ y: '$' }}

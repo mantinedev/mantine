@@ -20,7 +20,22 @@ describe('@mantine/core/Box/color-resolver', () => {
     expect(colorResolver('black', DEFAULT_THEME)).toBe('var(--mantine-color-black)');
   });
 
-  it('resolves dimmed color', () => {
+  it('resolves dimmed and bright colors', () => {
     expect(colorResolver('dimmed', DEFAULT_THEME)).toBe('var(--mantine-color-dimmed)');
+    expect(colorResolver('bright', DEFAULT_THEME)).toBe('var(--mantine-color-bright)');
+  });
+
+  it('preserves custom theme colors with surface names', () => {
+    const theme = {
+      ...DEFAULT_THEME,
+      colors: { ...DEFAULT_THEME.colors, 'surface-panel': DEFAULT_THEME.colors.blue },
+    };
+
+    expect(colorResolver('surface-panel', theme)).toBe('var(--mantine-color-surface-panel-filled)');
+    expect(colorResolver('surface-panel.5', theme)).toBe('var(--mantine-color-surface-panel-5)');
+  });
+
+  it('leaves unknown surface names unchanged', () => {
+    expect(colorResolver('surface-custom', DEFAULT_THEME)).toBe('surface-custom');
   });
 });

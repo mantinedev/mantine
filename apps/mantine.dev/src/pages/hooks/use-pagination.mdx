@@ -6,83 +6,56 @@ export default Layout(MDX_DATA.usePagination);
 
 ## Usage
 
-The `use-pagination` hook is a state management hook for the [Pagination](/core/pagination/) component;
-it manages pagination with controlled and uncontrolled state:
+Use `usePagination` as a [controller](/guides/controllers) to change pages and read the visible page range:
 
-<Demo data={PaginationDemos.usage} />
+<Demo data={PaginationDemos.controller} />
 
-```tsx
-import { usePagination } from '@mantine/hooks';
+`getRange()` returns page numbers and `'dots'` for skipped pages:
 
-const pagination = usePagination({ total: 10, initialPage: 1 });
+```ts
+import type { UsePaginationReturnValue } from '@mantine/hooks';
 
-pagination.range; // -> [1, 2, 3, 4, 5, 'dots', 10];
-
-pagination.setPage(5);
-pagination.range; // -> [1, 'dots', 4, 5, 6, 'dots', 10];
-
-pagination.next();
-pagination.range; // -> [1, 'dots', 5, 6, 7, 'dots', 10];
-
-pagination.previous();
-pagination.range; // -> [1, 'dots', 4, 5, 6, 'dots', 10];
-
-pagination.last();
-pagination.range; // -> [1, 'dots', 6, 7, 8, 9, 10];
-
-pagination.first();
-pagination.range; // -> [1, 2, 3, 4, 5, 'dots', 10];
+function goToPageTen(controller: UsePaginationReturnValue) {
+  controller.setPage(10);
+  return controller.getRange(); // [1, 'dots', 8, 9, 10, 11, 12, 'dots', 20]
+}
 ```
 
 ## Controlled
 
-The hook supports controlled mode; provide `page` and `onChange` props to manage state from outside:
+Pass `page` and `onChange` to control the active page:
 
 ```tsx
 import { useState } from 'react';
 import { usePagination } from '@mantine/hooks';
 
-const [page, onChange] = useState(1);
-const pagination = usePagination({ total: 10, page, onChange });
+function Demo() {
+  const [page, setPage] = useState(1);
+  const controller = usePagination({ total: 10, page, onChange: setPage });
 
-// Will call onChange with 5
-pagination.setPage(5);
-pagination.range; // -> [1, 'dots', 4, 5, 6, 'dots', 10];
-
-// ... All other examples work the same
+  return (
+    <button type="button" onClick={controller.next} disabled={page === 10}>
+      Next page ({page} of 10)
+    </button>
+  );
+}
 ```
 
 ## Siblings
 
-Control number of active item siblings with `siblings`:
-
-```tsx
-import { usePagination } from '@mantine/hooks';
-
-const pagination = usePagination({ total: 20, siblings: 3 });
-```
+Set `siblings` to change how many pages appear on each side of the active page:
 
 <Demo data={PaginationDemos.siblings} demoProps={{ toggle: true }} />
 
 ## Boundaries
 
-Control number of items on each boundary with `boundaries`:
+Set `boundaries` to change how many pages stay visible at each end of the range:
 
-```tsx
-import { usePagination } from '@mantine/hooks';
-
-const pagination = usePagination({ total: 20, boundaries: 3 });
-```
-
-<Demo
-  data={PaginationDemos.boundaries}
-  demoProps={{ toggle: true }}
-/>
+<Demo data={PaginationDemos.boundaries} demoProps={{ toggle: true }} />
 
 ## Start value
 
-Set `startValue` to define the starting page number. For example, with `startValue={5}` and `total={15}`,
-the pagination range will be from 5 to 15:
+Set `startValue` to change the first page number. `total` is the last page number:
 
 <Demo data={UsePaginationDemos.startValue} />
 
@@ -96,7 +69,7 @@ export interface UsePaginationOptions {
   /** Controlled active page number */
   page?: number;
 
-  /** Total amount of pages */
+  /** Last page number */
   total: number;
 
   /** Siblings amount on left/right side of selected page, defaults to 1 */
@@ -113,11 +86,23 @@ export interface UsePaginationOptions {
 }
 
 export interface UsePaginationReturnValue {
-  /** Array of page numbers and dots */
+  /** Page numbers and dots */
   range: (number | 'dots')[];
 
   /** Active page number */
   active: number;
+
+  /** Value of the `total` option */
+  total: number;
+
+  /** First page number */
+  startValue: number;
+
+  /** Function to get active page number */
+  getActive: () => number;
+
+  /** Function to get array of page numbers and dots */
+  getRange: () => (number | 'dots')[];
 
   /** Function to set active page */
   setPage: (page: number) => void;
@@ -135,7 +120,7 @@ export interface UsePaginationReturnValue {
   last: () => void;
 }
 
-function usePagination(settings: UsePaginationOptions): UsePaginationReturnValue;
+declare function usePagination(settings: UsePaginationOptions): UsePaginationReturnValue;
 ```
 
 ## Exported types

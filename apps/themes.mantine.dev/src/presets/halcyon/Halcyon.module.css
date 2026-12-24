@@ -1,0 +1,50 @@
+.root {
+  --hc-gutter: var(--mantine-spacing-2xl);
+
+  position: relative;
+  background: var(--hc-page);
+  color: var(--mantine-color-text);
+  font-size: calc(var(--mantine-font-size-lg) * 0.944);
+  line-height: 1.6;
+
+  @container preset (max-width: 980px) {
+    --hc-gutter: calc(var(--mantine-spacing-md) * 1.9);
+  }
+
+  @container preset (max-width: 520px) {
+    --hc-gutter: calc(var(--mantine-spacing-md) * 0.8);
+  }
+}
+
+.wrap {
+  padding-inline: var(--hc-gutter);
+}
+
+.section {
+  padding-block: var(--mantine-spacing-3xl);
+  padding-inline: var(--hc-gutter);
+  border-top: 1px solid var(--mantine-color-border);
+
+  @container preset (max-width: 780px) {
+    padding-block: calc(var(--mantine-spacing-3xl) * 0.75);
+  }
+}
+
+.secHead {
+  max-width: 36em;
+}
+
+.secTitle {
+  @container preset (max-width: 780px) {
+    font-size: calc(var(--mantine-h2-font-size) * 0.81);
+  }
+}
+
+.secLead {
+  margin: var(--mantine-spacing-sm) 0 0;
+  font-size: var(--mantine-font-size-lg);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

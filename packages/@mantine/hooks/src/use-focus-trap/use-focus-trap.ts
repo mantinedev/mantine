@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { scopeTab } from './scope-tab';
-import { FOCUS_SELECTOR, focusable, tabbable } from './tabbable';
+import { canReceiveFocus, FOCUS_SELECTOR, focusable, tabbable } from './tabbable';
 
 const activeTraps = new Set<React.RefObject<HTMLElement | null>>();
 
@@ -31,22 +31,34 @@ function hasNestedActiveTrap(ref: React.RefObject<HTMLElement | null>, node: HTM
 }
 
 function focusNode(node: HTMLElement) {
-  let focusElement: HTMLElement | null =
-    node.hasAttribute('data-autofocus') && focusable(node)
-      ? node
-      : node.querySelector('[data-autofocus]');
+  const initialFocus = getActiveElement(node);
+  const tryFocus = (element: HTMLElement) => {
+    element.focus({ preventScroll: true });
+    const activeElement = getActiveElement(node);
+    return activeElement === element || activeElement !== initialFocus;
+  };
 
-  if (!focusElement) {
-    const children = Array.from<HTMLElement>(node.querySelectorAll(FOCUS_SELECTOR));
-    focusElement = children.find(tabbable) || children.find(focusable) || null;
-    if (!focusElement && focusable(node)) {
-      focusElement = node;
-    }
+  if (node.hasAttribute('data-autofocus') && canReceiveFocus(node) && tryFocus(node)) {
+    return;
   }
 
-  if (focusElement) {
-    focusElement.focus({ preventScroll: true });
-  } else if (process.env.NODE_ENV === 'development') {
+  const preferred = Array.from(node.querySelectorAll<HTMLElement>('[data-autofocus]'));
+  if (preferred.some((element) => canReceiveFocus(element) && tryFocus(element))) {
+    return;
+  }
+
+  const children = Array.from(node.querySelectorAll<HTMLElement>(FOCUS_SELECTOR)).filter(
+    (element) => !element.hasAttribute('data-autofocus')
+  );
+  if (
+    children.some((element) => tabbable(element) && tryFocus(element)) ||
+    children.some((element) => element.tabIndex < 0 && focusable(element) && tryFocus(element)) ||
+    (focusable(node) && tryFocus(node))
+  ) {
+    return;
+  }
+
+  if (process.env.NODE_ENV === 'development') {
     // oxlint-disable-next-line no-console
     console.warn(
       '[@mantine/hooks/use-focus-trap] Failed to find focusable element within provided node',

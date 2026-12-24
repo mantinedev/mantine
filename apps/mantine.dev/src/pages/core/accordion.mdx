@@ -17,17 +17,27 @@ Accordion is commonly used for:
 
 <Demo data={AccordionDemos.configurator} />
 
-## order prop
+## Controlling with useAccordion
 
-The `order` prop (used in all demos on this page) sets the heading level for the `Accordion.Control` root element.
-According to [WAI-ARIA recommendations](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/),
-it is required to use `h2`-`h6` heading levels to fit correctly within the outline of the page.
+Use `useAccordion` as a [controller](/guides/controllers) to expand or collapse items from outside the accordion:
 
-All examples on this page use `order={3}`, which means that all `button` elements of
-`Accordion.Control` are wrapped with an `h3` tag (`h2` tags are used for the documentation sections).
+<Demo data={AccordionDemos.controller} />
 
-The `order` prop is not enforced by the library but is required if your application
-must meet accessibility standards.
+With `multiple: true`, use `setValue()` to expand a group of items or `expandAll()` to expand all mounted items:
+
+```ts
+import type { AccordionController } from '@mantine/core';
+
+function updateItems(controller: AccordionController<true>) {
+  controller.setValue(['Apples', 'Bananas']);
+  controller.collapse('Apples');
+  controller.expand('Broccoli');
+
+  controller.isExpanded('Apples'); // false
+  controller.getValue(); // ['Bananas', 'Broccoli']
+  controller.getItems(); // ['Apples', 'Bananas', 'Broccoli']
+}
+```
 
 ## Change chevron
 
@@ -153,7 +163,43 @@ open on mount. To guarantee that one item is open from the start, pair it with `
 The prop has no effect when `multiple` is set, as multiple mode already allows any combination
 of opened and closed items.
 
+The control of the open item gets `aria-disabled="true"`, so screen reader users know that it
+cannot be collapsed.
+
 <Demo data={AccordionDemos.disableCollapse} />
+
+## Keep panels mounted
+
+By default, collapsed panels stay mounted and their content is hidden with the React
+[Activity](https://react.dev/reference/react/Activity) component, so their state is preserved.
+Set `keepMountedMode="display-none"` to hide collapsed panels with `display: none` styles instead.
+
+To unmount collapsed panels, set `keepMounted={false}`. This is useful for heavy content,
+but components inside `Accordion.Panel` reset their state each time the item is opened.
+
+Both props can be set on `Accordion` for all items or on `Accordion.Panel` to override the
+value for a single item:
+
+```tsx
+import { Accordion } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Accordion keepMounted={false} defaultValue="settings" order={3}>
+      <Accordion.Item value="settings">
+        <Accordion.Control>Settings</Accordion.Control>
+        {/* Keeps its state while collapsed, other panels are unmounted */}
+        <Accordion.Panel keepMounted>Settings form</Accordion.Panel>
+      </Accordion.Item>
+
+      <Accordion.Item value="report">
+        <Accordion.Control>Report</Accordion.Control>
+        <Accordion.Panel>Heavy chart</Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  );
+}
+```
 
 ## Compose controls
 
@@ -163,7 +209,7 @@ elements inside other interactive elements is forbidden – you will receive a D
 validation error from React if you try to implement the following component:
 
 ```tsx
-import { Accordion } from '@mantine/core';
+import { Accordion, Group } from '@mantine/core';
 
 // ❌ Incorrect usage: do not do this
 function Demo() {
@@ -226,7 +272,47 @@ type DefaultAccordionProps = AccordionProps<false>;
 
 ## Accessibility
 
-The Accordion component implements the [WAI-ARIA accessibility pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/).
+<span id="order-prop">Set `order` to fit accordion headings into the page outline.</span>
+For example, use `order={3}` when the accordion sits under an `h2`:
+
+```tsx
+import { Accordion } from '@mantine/core';
+
+function Demo() {
+  return (
+    <>
+      <h2>Delivery</h2>
+      <Accordion order={3}>
+        <Accordion.Item value="tracking">
+          <Accordion.Control>How do I track my order?</Accordion.Control>
+          <Accordion.Panel>Use the tracking link in your shipping email.</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    </>
+  );
+}
+```
+
+## Reduced motion
+
+Accordion respects the `respectReducedMotion` [theme](/theming/theme-object/) setting.
+It is `false` by default. When it is set to `true` and the user has enabled reduced motion
+in the operating system settings (`prefers-reduced-motion: reduce` media query):
+
+- Panels are opened and closed instantly, `transitionDuration` prop is ignored
+- Chevron is rotated without transition
+
+```tsx
+import { createTheme, MantineProvider } from '@mantine/core';
+
+const theme = createTheme({
+  respectReducedMotion: true,
+});
+
+function Demo() {
+  return <MantineProvider theme={theme}>{/* Your app here */}</MantineProvider>;
+}
+```
 
 ## Keyboard interactions
 

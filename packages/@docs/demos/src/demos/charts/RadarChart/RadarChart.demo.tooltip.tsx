@@ -6,7 +6,6 @@ const code = `
 import { RadarChart } from '@mantine/charts';
 import { data } from './data';
 
-
 function Demo() {
   return (
     <RadarChart
@@ -19,7 +18,6 @@ function Demo() {
         { name: 'Sales January', color: 'lime.4', opacity: 0.1 },
         { name: 'Sales February', color: 'cyan.4', opacity: 0.1 },
       ]}
-      {{props}}
     />
   );
 }

@@ -20,6 +20,70 @@ function Demo() {
 }
 ```
 
+## Controlling with usePinInput
+
+Use `usePinInput` as a [controller](/guides/controllers) to fill, clear or focus inputs:
+
+<Demo data={PinInputDemos.controller} />
+
+Check `isComplete()` instead of the string length. `getValue()` uses a space for each gap:
+
+```ts
+import type { PinInputController } from '@mantine/core';
+
+function focusGap(controller: PinInputController) {
+  controller.setValue('123456');
+  controller.setFieldValue(2, '');
+
+  controller.getValue(); // '12 456'
+  controller.isComplete(); // false
+
+  const fields = controller.getFieldValues(); // ['1', '2', '', '4', '5', '6']
+  controller.focus(fields.indexOf(''));
+}
+```
+
+## Usage with forms
+
+Use a [wrapper component](/guides/controllers#usage-with-forms) to pass the form value and `onChange` to `usePinInput`.
+Render the error message with `Input.Error`:
+
+<Demo data={PinInputDemos.form} />
+
+## Regex type
+
+You can use a regular expression to validate user input. Characters that do not match the given expression
+will be disregarded. For example, to create a `PinInput` that will accept only numbers from `0` to `3`,
+set `type={/^[0-3]+/}`:
+
+<Demo data={PinInputDemos.regexp} />
+
+## One time code
+
+Some operating systems expose the last received SMS code to be used by applications like your keyboard.
+If the current form input asks for this code, your keyboard adapts and proposes the code as a keyboard suggestion.
+The `oneTimeCode` prop makes your input set `autocomplete="one-time-code"` which allows using that feature.
+
+```tsx
+import { PinInput } from '@mantine/core';
+
+function OneTimeCodeInput() {
+  return <PinInput oneTimeCode />;
+}
+```
+
+## Error and success states
+
+Set `error` or `success` to `true` to style all fields.
+Render the message with `Input.Error` or `Input.Success`.
+Use `aria-describedby` to associate the message with the group:
+
+<Demo data={PinInputDemos.validationStates} />
+
+<StylesApiSelectors component="PinInput" />
+
+<Demo data={PinInputDemos.stylesApi} />
+
 ## Uncontrolled
 
 `PinInput` can be used with uncontrolled forms the same way as a native input element.
@@ -51,39 +115,10 @@ function Demo() {
 }
 ```
 
-## Regex type
-
-You can use a regular expression to validate user input. Characters that do not match the given expression
-will be disregarded. For example, to create a `PinInput` that will accept only numbers from `0` to `3`,
-set `type={/^[0-3]+/}`:
-
-<Demo data={PinInputDemos.regexp} />
-
-## One time code
-
-Some operating systems expose the last received SMS code to be used by applications like your keyboard.
-If the current form input asks for this code, your keyboard adapts and proposes the code as a keyboard suggestion.
-The `oneTimeCode` prop makes your input set `autocomplete="one-time-code"` which allows using that feature.
-
-```tsx
-import { PinInput } from '@mantine/core';
-
-function OneTimeCodeInput() {
-  return <PinInput oneTimeCode />;
-}
-```
-
-## Success state
-
-<Demo data={PinInputDemos.success} />
-
-<StylesApiSelectors component="PinInput" />
-
-<Demo data={PinInputDemos.stylesApi} />
-
 ## Accessibility
 
-Inputs do not have associated labels. Set `aria-label` to make the component visible to screen readers:
+PinInput does not have a visible label. Set `aria-label` to label the group of inputs. Each input
+gets the same label with its position appended, for example `One time code 1 of 4`:
 
 ```tsx
 import { PinInput } from '@mantine/core';

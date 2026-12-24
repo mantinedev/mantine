@@ -1,0 +1,114 @@
+.root {
+  margin-top: var(--mantine-spacing-3xl);
+  padding: var(--mantine-spacing-2xl) var(--mantine-spacing-md);
+  border-top: 1px solid var(--mantine-color-border);
+}
+
+.inner {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.header {
+  margin-bottom: var(--mantine-spacing-lg);
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: clamp(2.25rem, 6vw, 3.25rem);
+  font-style: italic;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 3px solid var(--mantine-color-bright);
+
+  li + li {
+    border-top: 1px solid var(--mantine-color-border);
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'section time'
+    'main main';
+  gap: 4px var(--mantine-spacing-md);
+  padding-block: var(--mantine-spacing-md);
+  color: inherit;
+  text-decoration: none;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    grid-template-columns: 9rem minmax(0, 1fr) auto;
+    grid-template-areas: 'section main time';
+    align-items: baseline;
+    padding-block: var(--mantine-spacing-lg);
+  }
+
+  @mixin hover {
+    .articleTitle {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+  }
+}
+
+.section {
+  grid-area: section;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mantine-color-anchor);
+}
+
+.main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.articleTitle {
+  font-family: var(--margins-font-display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--mantine-color-bright);
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    font-size: 26px;
+  }
+}
+
+.dek {
+  font-family: var(--margins-font-read);
+  font-size: var(--mantine-font-size-lg);
+  line-height: 1.45;
+}
+
+.byline {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.time {
+  grid-area: time;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}

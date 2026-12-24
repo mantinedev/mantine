@@ -16,6 +16,8 @@ import {
   useStyles,
 } from '@mantine/core';
 import { DateStringValue } from '../../types';
+import { useCalendarColumn, useOptionalCalendarContext } from '../Calendar/Calendar.context';
+import { useDatesDropdownContext } from '../PickerInputBase/DatesDropdown.context';
 import classes from './CalendarHeader.module.css';
 
 export type CalendarHeaderStylesNames =
@@ -29,60 +31,55 @@ export type CalendarHeaderCssVariables = {
 };
 
 export interface CalendarHeaderSettings {
-  __preventFocus?: boolean;
-
-  /** Determines whether propagation for `Escape` key should be stopped */
-  __stopPropagation?: boolean;
-
-  /** Change next icon */
+  /** Change next icon @category appearance */
   nextIcon?: React.ReactNode;
 
-  /** Change previous icon */
+  /** Change previous icon @category appearance */
   previousIcon?: React.ReactNode;
 
-  /** Next button `aria-label` */
+  /** Next button `aria-label` @category accessibility */
   nextLabel?: string;
 
-  /** Previous button `aria-label` */
+  /** Previous button `aria-label` @category accessibility */
   previousLabel?: string;
 
-  /** Called when the next button is clicked */
+  /** Called when the next button is clicked @category behavior */
   onNext?: () => void;
 
-  /** Called when the previous button is clicked */
+  /** Called when the previous button is clicked @category behavior */
   onPrevious?: () => void;
 
-  /** Called when the level button is clicked */
+  /** Called when the level button is clicked @category behavior */
   onLevelClick?: () => void;
 
-  /** Disables next control */
+  /** Disables next control @category behavior */
   nextDisabled?: boolean;
 
-  /** Disables previous control */
+  /** Disables previous control @category behavior */
   previousDisabled?: boolean;
 
-  /** Determines whether next level button should be enabled @default true */
+  /** Determines whether next level button should be enabled @default true @category behavior */
   hasNextLevel?: boolean;
 
-  /** Determines whether next control should be rendered @default true */
+  /** Determines whether next control should be rendered @default true @category appearance */
   withNext?: boolean;
 
-  /** Determines whether previous control should be rendered @default true */
+  /** Determines whether previous control should be rendered @default true @category appearance */
   withPrevious?: boolean;
 
-  /** Component size */
+  /** Component size @category appearance */
   size?: MantineSize;
 
-  /** Controls order @default ['previous', 'level', 'next'] */
+  /** Controls order @default ['previous', 'level', 'next'] @category appearance */
   headerControlsOrder?: ('previous' | 'next' | 'level')[];
 
-  /** Determines whether the header should take the full width of its container @default false */
+  /** Determines whether the header should take the full width of its container @default false @category appearance */
   fullWidth?: boolean;
 
-  /** Determines whether level select controls should be rendered as native `<select>` elements @default false */
+  /** Determines whether level select controls should be rendered as native `<select>` elements @default false @category behavior */
   withNativeLevelSelect?: boolean;
 
-  /** Year range for native level select, tuple of `[startYear, endYear]`. Defaults to `[currentYear - 100, currentYear + 50]` or values derived from `minDate`/`maxDate` if set. */
+  /** Year range for native level select, tuple of `[startYear, endYear]`. Defaults to `[currentYear - 100, currentYear + 50]` or values derived from `minDate`/`maxDate` if set. @category appearance */
   yearsSelectRange?: [number, number];
 }
 
@@ -94,32 +91,11 @@ export interface CalendarHeaderProps
     ElementProps<'div'> {
   __staticSelector?: string;
 
-  /** Label displayed between next and previous buttons */
+  /** Label displayed between next and previous buttons @category appearance */
   label: React.ReactNode;
 
-  /** Level control `aria-label` */
+  /** Level control `aria-label` @category accessibility */
   levelControlAriaLabel?: string;
-
-  /** Current calendar level, used for native level select rendering */
-  __calendarLevel?: 'month' | 'year' | 'decade';
-
-  /** Current date displayed by the calendar, used for native level select */
-  __date?: DateStringValue;
-
-  /** Locale for native level select labels */
-  __locale?: string;
-
-  /** Called when date is changed via native level select */
-  __onDateChange?: (date: DateStringValue) => void;
-
-  /** Min date constraint for native level select */
-  __minDate?: DateStringValue | Date;
-
-  /** Max date constraint for native level select */
-  __maxDate?: DateStringValue | Date;
-
-  /** Disables native level selects when date changes would not take effect (controlled `date` without `onDateChange`) */
-  __disableNativeLevelSelect?: boolean;
 }
 
 export type CalendarHeaderFactory = Factory<{
@@ -171,15 +147,6 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
     withNativeLevelSelect,
     yearsSelectRange,
     __staticSelector,
-    __preventFocus,
-    __stopPropagation,
-    __calendarLevel,
-    __date,
-    __locale,
-    __onDateChange,
-    __minDate,
-    __maxDate,
-    __disableNativeLevelSelect,
     attributes,
     ...others
   } = props;
@@ -199,7 +166,11 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
     rootSelector: 'calendarHeader',
   });
 
-  const preventFocus = __preventFocus
+  const dropdown = useDatesDropdownContext();
+  const calendar = useOptionalCalendarContext();
+  const column = useCalendarColumn();
+
+  const preventFocus = dropdown.preventFocus
     ? (event: React.MouseEvent<HTMLElement>) => event.preventDefault()
     : undefined;
 
@@ -214,8 +185,8 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
       onMouseDown={preventFocus}
       disabled={previousDisabled}
       data-disabled={previousDisabled || undefined}
-      tabIndex={__preventFocus || previousDisabled ? -1 : 0}
-      data-mantine-stop-propagation={__stopPropagation || undefined}
+      tabIndex={dropdown.preventFocus || previousDisabled ? -1 : 0}
+      data-mantine-stop-propagation={dropdown.stopPropagation || undefined}
     >
       {previousIcon || (
         <AccordionChevron
@@ -227,79 +198,92 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
     </UnstyledButton>
   );
 
-  const currentYear = dayjs().year();
-  const displayedYear = __date ? dayjs(__date).year() : currentYear;
+  const nativeSelect =
+    withNativeLevelSelect && calendar && column && calendar.level !== 'decade'
+      ? {
+          level: calendar.level,
+          date: column.period,
+          locale: calendar.locale,
+          minDate: calendar.minDate,
+          maxDate: calendar.maxDate,
+          disabled: calendar.controller.dateReadOnly,
+          onDateChange: calendar.controller.setDate,
+        }
+      : null;
+
+  const currentYear = new Date().getFullYear();
+  const displayedYear = nativeSelect ? dayjs(nativeSelect.date).year() : currentYear;
   const rawMinYear =
-    yearsSelectRange?.[0] ?? (__minDate ? dayjs(__minDate).year() : currentYear - 100);
+    yearsSelectRange?.[0] ??
+    (nativeSelect?.minDate ? dayjs(nativeSelect.minDate).year() : currentYear - 100);
   const rawMaxYear =
-    yearsSelectRange?.[1] ?? (__maxDate ? dayjs(__maxDate).year() : currentYear + 50);
-  // Guarantee a non-inverted range that always contains the currently displayed year, so the
-  // controlled <select> value always matches an <option> and the year list is never empty.
+    yearsSelectRange?.[1] ??
+    (nativeSelect?.maxDate ? dayjs(nativeSelect.maxDate).year() : currentYear + 50);
   const minYear = Math.min(rawMinYear, rawMaxYear, displayedYear);
   const maxYear = Math.max(rawMinYear, rawMaxYear, displayedYear);
 
   const clampNativeSelectDate = (date: dayjs.Dayjs): DateStringValue => {
     let result = date;
-    if (__minDate && result.isBefore(dayjs(__minDate), 'day')) {
-      result = dayjs(__minDate);
+    if (nativeSelect?.minDate && result.isBefore(dayjs(nativeSelect.minDate), 'day')) {
+      result = dayjs(nativeSelect.minDate);
     }
-    if (__maxDate && result.isAfter(dayjs(__maxDate), 'day')) {
-      result = dayjs(__maxDate);
+    if (nativeSelect?.maxDate && result.isAfter(dayjs(nativeSelect.maxDate), 'day')) {
+      result = dayjs(nativeSelect.maxDate);
     }
     return result.format('YYYY-MM-DD') as DateStringValue;
   };
 
-  const nativeLevelControl =
-    withNativeLevelSelect && __date && __onDateChange && __calendarLevel !== 'decade' ? (
-      <div key="level" {...getStyles('calendarHeaderLevel')} data-static data-native-level-select>
-        {__calendarLevel === 'month' && (
-          <select
-            {...getStyles('calendarHeaderSelect')}
-            data-select="month"
-            disabled={__disableNativeLevelSelect}
-            value={dayjs(__date).month()}
-            onChange={(event) => {
-              __onDateChange(
-                clampNativeSelectDate(dayjs(__date).month(parseInt(event.currentTarget.value, 10)))
-              );
-            }}
-            onMouseDown={preventFocus}
-            aria-label={levelControlAriaLabel}
-          >
-            {Array.from({ length: 12 }, (_, i) => (
-              <option key={i} value={i}>
-                {dayjs()
-                  .locale(__locale || 'en')
-                  .month(i)
-                  .format('MMMM')}
-              </option>
-            ))}
-          </select>
-        )}
+  const nativeLevelControl = nativeSelect ? (
+    <div key="level" {...getStyles('calendarHeaderLevel')} data-static data-native-level-select>
+      {nativeSelect.level === 'month' && (
         <select
           {...getStyles('calendarHeaderSelect')}
-          data-select="year"
-          disabled={__disableNativeLevelSelect}
-          value={dayjs(__date).year()}
+          data-select="month"
+          disabled={nativeSelect.disabled}
+          value={dayjs(nativeSelect.date).month()}
           onChange={(event) => {
-            __onDateChange(
-              clampNativeSelectDate(dayjs(__date).year(parseInt(event.currentTarget.value, 10)))
+            nativeSelect.onDateChange(
+              clampNativeSelectDate(
+                dayjs(nativeSelect.date).month(parseInt(event.currentTarget.value, 10))
+              )
             );
           }}
           onMouseDown={preventFocus}
           aria-label={levelControlAriaLabel}
         >
-          {Array.from({ length: maxYear - minYear + 1 }, (_, i) => {
-            const year = minYear + i;
-            return (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            );
-          })}
+          {Array.from({ length: 12 }, (_, i) => (
+            <option key={i} value={i}>
+              {dayjs().locale(nativeSelect.locale).month(i).format('MMMM')}
+            </option>
+          ))}
         </select>
-      </div>
-    ) : null;
+      )}
+      <select
+        {...getStyles('calendarHeaderSelect')}
+        data-select="year"
+        disabled={nativeSelect.disabled}
+        value={dayjs(nativeSelect.date).year()}
+        onChange={(event) => {
+          nativeSelect.onDateChange(
+            clampNativeSelectDate(
+              dayjs(nativeSelect.date).year(parseInt(event.currentTarget.value, 10))
+            )
+          );
+        }}
+        onMouseDown={preventFocus}
+        aria-label={levelControlAriaLabel}
+      >
+        {Array.from({ length: maxYear - minYear + 1 }, (_, i) => {
+          const year = minYear + i;
+          return (
+            <option key={year} value={year}>
+              {year}
+            </option>
+          );
+        })}
+      </select>
+    </div>
+  ) : null;
 
   const levelControl = nativeLevelControl || (
     <UnstyledButton
@@ -310,11 +294,10 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
       onClick={hasNextLevel ? onLevelClick : undefined}
       unstyled={unstyled}
       onMouseDown={hasNextLevel ? preventFocus : undefined}
-      disabled={!hasNextLevel}
       data-static={!hasNextLevel || undefined}
       aria-label={levelControlAriaLabel}
-      tabIndex={__preventFocus || !hasNextLevel ? -1 : 0}
-      data-mantine-stop-propagation={__stopPropagation || undefined}
+      tabIndex={hasNextLevel ? (dropdown.preventFocus ? -1 : 0) : undefined}
+      data-mantine-stop-propagation={dropdown.stopPropagation || undefined}
     >
       {label}
     </UnstyledButton>
@@ -331,8 +314,8 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
       onMouseDown={preventFocus}
       disabled={nextDisabled}
       data-disabled={nextDisabled || undefined}
-      tabIndex={__preventFocus || nextDisabled ? -1 : 0}
-      data-mantine-stop-propagation={__stopPropagation || undefined}
+      tabIndex={dropdown.preventFocus || nextDisabled ? -1 : 0}
+      data-mantine-stop-propagation={dropdown.stopPropagation || undefined}
     >
       {nextIcon || (
         <AccordionChevron

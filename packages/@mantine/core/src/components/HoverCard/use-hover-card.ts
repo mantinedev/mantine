@@ -9,7 +9,7 @@ import {
   useHover,
   useInteractions,
 } from '@floating-ui/react';
-import { useId } from '@mantine/hooks';
+import { useCallbackRef, useId, useLatestRef } from '@mantine/hooks';
 import { HoverCardGroupContext } from './HoverCardGroup/HoverCardGroup';
 
 interface UseHoverCard {
@@ -23,6 +23,7 @@ interface UseHoverCard {
   interactive: boolean;
   closeOnEscape: boolean;
   closeOnClickOutside: boolean;
+  legacyDismiss: boolean;
   onDismiss?: () => void;
   id?: string;
 }
@@ -34,8 +35,7 @@ export function useHoverCard(settings: UseHoverCard) {
   const withinGroup = use(HoverCardGroupContext).withinGroup;
   const uid = useId(settings.id);
 
-  const openedRef = useRef(opened);
-  openedRef.current = opened;
+  const openedRef = useLatestRef(opened);
 
   const openTimeout = useRef(-1);
   const closeTimeout = useRef(-1);
@@ -97,6 +97,7 @@ export function useHoverCard(settings: UseHoverCard) {
     }),
     useFocus(context, { enabled: settings.events.focus, visibleOnly: true }),
     useDismiss(context, {
+      enabled: settings.legacyDismiss,
       escapeKey: settings.closeOnEscape,
       outsidePress: settings.closeOnClickOutside,
     }),
@@ -120,8 +121,7 @@ export function useHoverCard(settings: UseHoverCard) {
     }
   }, [clearTimeouts, settings.closeDelay, onChange]);
 
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  const handleChange = useCallbackRef(onChange);
 
   useEffect(() => () => clearTimeouts(), [clearTimeouts]);
 
@@ -138,7 +138,7 @@ export function useHoverCard(settings: UseHoverCard) {
     const observer = new IntersectionObserver(() => {
       if (!node.isConnected || node.getClientRects().length === 0) {
         clearTimeouts();
-        onChangeRef.current(false);
+        handleChange(false);
       }
     });
 
@@ -147,6 +147,8 @@ export function useHoverCard(settings: UseHoverCard) {
   }, [opened, withinGroup, clearTimeouts]);
 
   return {
+    dismiss: (reason: 'escape-key' | 'outside-press') =>
+      context.onOpenChange(false, undefined, reason),
     opened,
     dropdownId: `${uid}-dropdown`,
     reference: refs.setReference,

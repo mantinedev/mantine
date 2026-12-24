@@ -1,18 +1,19 @@
 import { createScopedKeydownHandler } from '../../core';
 
-export const FOCUSABLE_MENU_ITEM = '[data-menu-item]:not(:disabled):not([disabled])';
+export const FOCUSABLE_MENU_ITEM =
+  '[data-menu-item]:not(:disabled):not([disabled]):not([data-menu-load-more][aria-busy="true"])';
 
 interface MenuItemKeydownOptions {
   dir: 'ltr' | 'rtl';
   loop: boolean | undefined;
-  dataDisabled: boolean | undefined;
+  disabled: boolean;
   onKeyDown: React.KeyboardEventHandler<HTMLButtonElement>;
 }
 
 export function createMenuItemKeydownHandler({
   dir,
   loop,
-  dataDisabled,
+  disabled,
   onKeyDown,
 }: MenuItemKeydownOptions) {
   return createScopedKeydownHandler({
@@ -23,7 +24,7 @@ export function createMenuItemKeydownHandler({
     loop,
     onKeyDown(event) {
       onKeyDown(event);
-      if (dataDisabled && (event.key === 'Enter' || event.key === ' ')) {
+      if (disabled && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
       }
     },

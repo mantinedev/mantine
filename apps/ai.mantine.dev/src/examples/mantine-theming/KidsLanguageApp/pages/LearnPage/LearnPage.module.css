@@ -1,0 +1,87 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  max-width: 1120px;
+  margin: 0 auto;
+  min-width: 0;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-areas:
+      'greeting side'
+      'today side'
+      'path side';
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--mantine-spacing-xl);
+    row-gap: var(--mantine-spacing-lg);
+    align-items: start;
+  }
+}
+
+.greeting {
+  grid-area: greeting;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  order: 1;
+}
+
+.avatar {
+  font-size: 36px;
+  flex-shrink: 0;
+}
+
+.greetingText {
+  min-width: 0;
+}
+
+.title {
+  color: var(--mantine-color-bright);
+  font-size: 26px;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    font-size: var(--mantine-h1-font-size);
+  }
+}
+
+.today {
+  grid-area: today;
+  order: 2;
+}
+
+.path {
+  grid-area: path;
+  order: 4;
+  min-width: 0;
+}
+
+.sectionTitle {
+  color: var(--mantine-color-bright);
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+/* On phones the side cards join the page flow: goal right after today's lesson */
+.side {
+  display: contents;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-lg);
+  }
+}
+
+.goal {
+  order: 3;
+}
+
+.badges {
+  order: 5;
+}
+
+.leaders {
+  order: 6;
+}

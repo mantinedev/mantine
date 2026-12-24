@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useId, usePrevious, useTimeout, useUncontrolled } from '@mantine/hooks';
+import { useEffect, useMemo } from 'react';
+import { useId, usePrevious, useTimeout } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
@@ -8,6 +8,7 @@ import {
   MantineColor,
   Primitive,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
 } from '../../core';
@@ -21,10 +22,10 @@ import {
   getParsedComboboxData,
   OptionsDropdown,
   OptionsFilter,
-  useCombobox,
 } from '../Combobox';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { getOptionByLabel } from '../Combobox/get-options-lockup/get-option-by-label';
+import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
 import {
   __BaseInputProps,
@@ -35,6 +36,7 @@ import {
 } from '../Input';
 import { InputBase } from '../InputBase';
 import { ScrollAreaProps } from '../ScrollArea';
+import { SelectStore, useSelect } from './use-select/use-select';
 
 export type SelectStylesNames = __InputStylesNames | ComboboxLikeStylesNames;
 
@@ -45,49 +47,49 @@ export interface SelectProps<Value extends Primitive = string>
     ComboboxLikeProps<Value>,
     StylesApiProps<SelectFactory>,
     ElementProps<'input', 'onChange' | 'size' | 'value' | 'defaultValue'> {
-  /** Controlled component value */
+  /** Controlled component value @category state */
   value?: Value | null;
 
-  /** Uncontrolled component default value */
+  /** Uncontrolled component default value @category state */
   defaultValue?: Value | null;
 
-  /** Called when value changes */
+  /** Called when value changes @category state */
   onChange?: (value: Value | null, option: ComboboxItem<Value> | null) => void;
 
-  /** Called when the clear button is clicked */
+  /** Called when the value is cleared with the clear button or keyboard @category behavior */
   onClear?: () => void;
 
-  /** Determines whether the select should be searchable @default false */
+  /** Determines whether the select should be searchable @default false @category behavior */
   searchable?: boolean;
 
-  /** Displays check icon near the selected option label @default true */
+  /** Displays check icon near the selected option label @default true @category appearance */
   withCheckIcon?: boolean;
 
-  /** Aligns unchecked labels with the checked one @default false */
+  /** Aligns unchecked labels with the checked one @default false @category appearance */
   withAlignedLabels?: boolean;
 
-  /** Position of the check icon relative to the option label @default 'left' */
+  /** Position of the check icon relative to the option label @default 'left' @category appearance */
   checkIconPosition?: 'left' | 'right';
 
-  /** Message displayed when no options match the search query or when there is no data */
+  /** Message displayed when no options match the search query or when there is no data @category appearance */
   nothingFoundMessage?: React.ReactNode;
 
-  /** Controlled search value */
+  /** Controlled search value @category state */
   searchValue?: string;
 
-  /** Default search value */
+  /** Default search value @category state */
   defaultSearchValue?: string;
 
-  /** Called when search changes */
+  /** Called when search changes @category state */
   onSearchChange?: (value: string) => void;
 
-  /** Allows deselecting the selected option by clicking it @default true */
+  /** Allows deselecting the selected option by clicking it @default true @category behavior */
   allowDeselect?: boolean;
 
-  /** Displays clear button in the right section when component has value @default false */
+  /** Displays a clear button when the component has a value and enables clearing non-searchable inputs with Backspace or Delete @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and rightSection are rendered @default 'both' */
+  /** Determines how the clear button and rightSection are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
   /** Props passed down to the clear button */
@@ -96,20 +98,23 @@ export interface SelectProps<Value extends Primitive = string>
   /** Props passed down to the hidden input */
   hiddenInputProps?: Omit<React.ComponentProps<'input'>, 'value'>;
 
-  /** A function to render content of the option, replaces the default content of the option */
+  /** A function to render content of the option, replaces the default content of the option @category appearance */
   renderOption?: (item: ComboboxLikeRenderOptionInput<ComboboxItem<Value>>) => React.ReactNode;
 
   /** Props passed down to the underlying `ScrollArea` component in the dropdown */
   scrollAreaProps?: ScrollAreaProps;
 
-  /** Controls color of the default chevron, by default depends on the color scheme */
+  /** Controls color of the default chevron, by default depends on the color scheme @category appearance */
   chevronColor?: MantineColor;
 
-  /** Automatically selects the highlighted option when input loses focus @default false */
+  /** Automatically selects the highlighted option when input loses focus @default false @category behavior */
   autoSelectOnBlur?: boolean;
 
-  /** Opens dropdown when input receives focus (requires searchable={true}) @default true */
+  /** Opens dropdown when input receives focus (requires searchable={true}) @default true @category behavior */
   openOnFocus?: boolean;
+
+  /** Store returned by the `useSelect` hook. When provided, value, search and dropdown state are owned by the store and `value`, `defaultValue`, `onChange`, `searchValue`, `defaultSearchValue`, `onSearchChange`, `dropdownOpened`, `defaultDropdownOpened`, `onDropdownOpen`, `onDropdownClose` and `scrollBehavior` props are ignored. The store is also passed to the underlying `Combobox`. A `store` passed in `comboboxProps` is always ignored @category state */
+  store?: SelectStore<Value>;
 }
 
 export type SelectFactory = Factory<{
@@ -142,6 +147,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     onFocus,
     onBlur,
     onClick,
+    onKeyDown,
     onChange,
     data,
     value,
@@ -155,8 +161,10 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     filter,
     limit,
     withScrollArea,
+    virtualizer,
     maxDropdownHeight,
     floatingHeight,
+    scrollBehavior,
     size,
     searchable,
     rightSection,
@@ -188,13 +196,14 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     autoSelectOnBlur,
     openOnFocus,
     attributes,
+    store: storeProp,
     ...others
   } = props;
 
   const parsedData = useMemo(() => getParsedComboboxData(data), [data]);
-  const retainedSelectedOptions = useRef<Record<string, ComboboxItem<Primitive>>>({});
   const optionsLockup = useMemo(() => getOptionsLockup(parsedData), [parsedData]);
   const _id = useId(id);
+  const initialValue = value !== undefined ? value : defaultValue;
   const comboboxLabelId = getComboboxLabelId({
     id: _id,
     label: others.label,
@@ -202,51 +211,56 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     inputWrapperOrder: others.inputWrapperOrder,
   });
 
-  const [_value, setValue, controlled] = useUncontrolled({
-    value,
-    defaultValue,
-    finalValue: null,
-    onChange,
-  });
+  const store = useController(
+    useSelect<Primitive>,
+    storeProp as unknown as SelectStore<Primitive> | undefined,
+    {
+      value,
+      defaultValue,
+      onChange: onChange as SelectProps<Primitive>['onChange'],
+      searchValue,
+      defaultSearchValue:
+        defaultSearchValue ??
+        (initialValue != null ? optionsLockup[`${initialValue}`]?.label : undefined),
+      onSearchChange,
+      dropdownOpened,
+      defaultDropdownOpened,
+      onDropdownOpen,
+      onDropdownClose,
+      scrollBehavior,
+    }
+  );
 
-  const selectedOption =
-    _value != null
-      ? `${_value}` in optionsLockup
-        ? optionsLockup[`${_value}`]
-        : retainedSelectedOptions.current[`${_value}`]
-      : undefined;
+  store.registerOptions(optionsLockup);
+
+  const _value = store.value;
+  const search = store.getDisplayedSearch();
+  const controlled = store.valueControlled;
+  const setValue = store.setValue;
+  const setSearch = store.setSearch;
+  const selectedOption = store.getValueOption();
   const previousSelectedOption = usePrevious(selectedOption);
+  const controlledValue = controlled ? _value : undefined;
+  const resetOnClose = useTimeout(store.resetSelectedOption, 0);
 
-  const [search, setSearch, searchControlled] = useUncontrolled({
-    value: searchValue,
-    defaultValue: defaultSearchValue,
-    finalValue: selectedOption ? selectedOption.label : '',
-    onChange: onSearchChange,
-  });
-
-  const combobox = useCombobox({
-    opened: dropdownOpened,
-    defaultOpened: defaultDropdownOpened,
-    onDropdownOpen: () => {
+  store.registerDropdownCallbacks({
+    onOpen: () => {
       resetOnClose.clear();
-      onDropdownOpen?.();
       if (selectFirstOptionOnDropdownOpen) {
-        combobox.selectFirstOption();
+        store.selectFirstOption();
       } else {
-        combobox.updateSelectedOptionIndex('active', { scrollIntoView: true });
+        store.updateSelectedOptionIndex('active', { scrollIntoView: true });
       }
     },
-    onDropdownClose: () => {
-      onDropdownClose?.();
+    onClose: () => {
       // Required for autoSelectOnBlur to work correctly
       resetOnClose.start();
     },
   });
-  const resetOnClose = useTimeout(combobox.resetSelectedOption, 0);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
-    combobox.resetSelectedOption();
+    store.resetSelectedOption();
   };
 
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<SelectFactory>({
@@ -256,64 +270,74 @@ export const Select = genericFactory<SelectFactory>((_props) => {
   });
 
   useEffect(() => {
-    if (selectFirstOptionOnChange) {
-      combobox.selectFirstOption();
+    if (
+      selectFirstOptionOnChange &&
+      (store.dropdownOpened || store.searchControlled) &&
+      (searchable || search !== '')
+    ) {
+      store.selectFirstOption();
     }
   }, [selectFirstOptionOnChange, search]);
 
   useEffect(() => {
-    if (value === null) {
+    if (
+      (controlledValue === null || (controlled && previousSelectedOption && !selectedOption)) &&
+      search !== ''
+    ) {
       handleSearchChange('');
     }
 
     if (
-      value != null &&
+      controlledValue != null &&
       selectedOption &&
+      search !== selectedOption.label &&
       (previousSelectedOption?.value !== selectedOption.value ||
         previousSelectedOption?.label !== selectedOption.label)
     ) {
       handleSearchChange(selectedOption.label);
     }
-  }, [value, selectedOption]);
+  }, [controlledValue, selectedOption]);
 
   useEffect(() => {
-    if (!controlled && !searchControlled) {
-      handleSearchChange(
-        _value != null
-          ? `${_value}` in optionsLockup
-            ? optionsLockup[`${_value}`]?.label
-            : retainedSelectedOptions.current[`${_value}`]?.label || ''
-          : ''
-      );
+    if (!controlled && !store.searchControlled) {
+      handleSearchChange(selectedOption?.label || '');
     }
-  }, [optionsLockup, _value]);
-
-  useEffect(() => {
-    if (_value) {
-      if (`${_value}` in optionsLockup) {
-        retainedSelectedOptions.current[`${_value}`] = optionsLockup[`${_value}`];
-      }
-    }
-  }, [optionsLockup, _value]);
-
-  const clearButton = (
-    <Combobox.ClearButton
-      {...clearButtonProps}
-      onClear={() => {
-        setValue(null, null);
-        handleSearchChange('');
-        onClear?.();
-      }}
-    />
-  );
+  }, [_value, selectedOption?.value, selectedOption?.label]);
 
   const _clearable = clearable && _value != null && !disabled && !readOnly;
   const canInteract = !readOnly && !disabled;
 
+  const handleClear = () => {
+    setValue(null);
+    if (!controlled || searchable) {
+      setSearch('');
+    }
+    store.resetSelectedOption();
+    onClear?.();
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown?.(event);
+    const isClearKey = event.key === 'Backspace' || event.key === 'Delete';
+    const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+
+    if (
+      _clearable &&
+      !searchable &&
+      !clearButtonProps?.disabled &&
+      isClearKey &&
+      !hasModifier &&
+      !event.defaultPrevented &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      handleClear();
+    }
+  };
+
   return (
     <>
       <Combobox
-        store={combobox}
         __staticSelector="Select"
         classNames={resolvedClassNames}
         styles={resolvedStyles}
@@ -324,7 +348,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
         floatingHeight={floatingHeight}
         keepMounted={autoSelectOnBlur}
         onOptionSubmit={(val) => {
-          onOptionSubmit?.(val as any);
+          onOptionSubmit?.(optionsLockup[val].value as any);
           const optionLockup = allowDeselect
             ? `${optionsLockup[val].value}` === `${_value}`
               ? null
@@ -333,11 +357,12 @@ export const Select = genericFactory<SelectFactory>((_props) => {
 
           const nextValue = optionLockup ? optionLockup.value : null;
 
-          nextValue !== _value && setValue(nextValue as any, optionLockup);
+          nextValue !== _value && setValue(nextValue, optionLockup ?? undefined);
           !controlled && handleSearchChange(nextValue != null ? optionLockup?.label || '' : '');
-          combobox.closeDropdown();
+          store.closeDropdown();
         }}
         {...comboboxProps}
+        store={store}
       >
         <Combobox.Target
           targetType={searchable ? 'input' : 'button'}
@@ -354,7 +379,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
                 color={chevronColor}
               />
             }
-            __clearSection={clearButton}
+            __clearSection={<Combobox.ClearButton {...clearButtonProps} onClear={handleClear} />}
             __clearable={_clearable}
             __clearSectionMode={clearSectionMode}
             rightSection={rightSection}
@@ -365,45 +390,47 @@ export const Select = genericFactory<SelectFactory>((_props) => {
             disabled={disabled}
             readOnly={readOnly || !searchable}
             value={search}
+            onKeyDown={handleKeyDown}
             onChange={(event) => {
-              if (isExternalInputChange(event)) {
-                if (!readOnly) {
-                  const externalOption = getOptionByLabel(optionsLockup, event.currentTarget.value);
+              const external = isExternalInputChange(event);
 
-                  if (externalOption && `${externalOption.value}` !== `${_value}`) {
-                    setValue(externalOption.value as any, externalOption);
-                    !controlled && handleSearchChange(externalOption.label);
-                  }
+              if ((external || isAutofillInputChange(event)) && !readOnly) {
+                const externalOption = getOptionByLabel(optionsLockup, event.currentTarget.value);
+
+                if (externalOption) {
+                  const changed = `${externalOption.value}` !== `${_value}`;
+                  changed && setValue(externalOption.value, externalOption);
+                  (!controlled || !changed) && handleSearchChange(externalOption.label);
+                  store.closeDropdown();
+                  return;
                 }
+              }
 
+              if (external) {
                 return;
               }
 
               handleSearchChange(event.currentTarget.value);
-              combobox.openDropdown();
-              selectFirstOptionOnChange && combobox.selectFirstOption();
+              store.openDropdown();
+              selectFirstOptionOnChange && store.selectFirstOption();
             }}
             onFocus={(event) => {
-              openOnFocus && !!searchable && canInteract && combobox.openDropdown();
+              openOnFocus && !!searchable && canInteract && store.openDropdown();
               onFocus?.(event);
             }}
             onBlur={(event) => {
               if (autoSelectOnBlur) {
-                combobox.clickSelectedOption();
+                store.clickSelectedOption();
               }
 
-              combobox.closeDropdown();
-              const optionLockup =
-                _value != null &&
-                (`${_value}` in optionsLockup
-                  ? optionsLockup[`${_value}`]
-                  : retainedSelectedOptions.current[`${_value}`]);
+              store.closeDropdown();
+              const optionLockup = store.getValueOption();
               handleSearchChange(optionLockup ? optionLockup.label || '' : '');
               onBlur?.(event);
             }}
             onClick={(event) => {
               if (canInteract) {
-                searchable ? combobox.openDropdown() : combobox.toggleDropdown();
+                searchable ? store.openDropdown() : store.toggleDropdown();
               }
               onClick?.(event);
             }}
@@ -423,6 +450,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
           limit={limit}
           hiddenWhenEmpty={!nothingFoundMessage}
           withScrollArea={withScrollArea}
+          virtualizer={virtualizer}
           maxDropdownHeight={maxDropdownHeight}
           filterOptions={!!searchable && selectedOption?.label !== search}
           value={_value}
@@ -431,8 +459,9 @@ export const Select = genericFactory<SelectFactory>((_props) => {
           withAlignedLabels={withAlignedLabels}
           nothingFoundMessage={nothingFoundMessage}
           unstyled={unstyled}
-          labelId={comboboxLabelId}
+          labelId={others['aria-labelledby'] || comboboxLabelId}
           aria-label={comboboxLabelId ? undefined : others['aria-label']}
+          loading={others.loading}
           renderOption={renderOption}
           scrollAreaProps={scrollAreaProps}
         />

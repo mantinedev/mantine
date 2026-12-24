@@ -1,0 +1,40 @@
+.target {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-md);
+
+  @mixin hover {
+    background-color: var(--mantine-color-hover);
+  }
+}
+
+.texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  color: var(--mantine-color-bright);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.chevron {
+  flex-shrink: 0;
+}
+
+.count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.check {
+  visibility: hidden;
+
+  &[data-visible] {
+    visibility: visible;
+  }
+}

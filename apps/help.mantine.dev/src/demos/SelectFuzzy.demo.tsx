@@ -5,7 +5,7 @@ import { MantineDemo } from '@mantinex/demo';
 const code = `
 import Fuse from 'fuse.js';
 import { Select } from '@mantine/core';
-import { data } from './data.json';
+import data from './data.json';
 
 function Demo() {
   return (

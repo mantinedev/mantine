@@ -1,0 +1,18 @@
+.actionsList {
+  padding-inline: 0;
+  margin-inline-end: 0;
+}
+
+.actionsGroup {
+  padding-inline: var(--spotlight-actions-list-padding);
+
+  &::before {
+    color: var(--mantine-color-text);
+  }
+}
+
+.actionsGroup + .actionsGroup {
+  margin-top: var(--spotlight-actions-list-padding);
+  border-top: 1px solid var(--mantine-color-border);
+  padding-top: var(--mantine-spacing-xs);
+}

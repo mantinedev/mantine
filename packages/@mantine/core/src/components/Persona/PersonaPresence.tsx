@@ -17,6 +17,7 @@ import {
   PersonaPresenceValue,
   resolvePresenceAppearance,
 } from './resolve-presence';
+import classes from './Persona.module.css';
 
 export type PersonaPresenceStylesNames = 'presence';
 
@@ -106,4 +107,5 @@ export const PersonaPresence = factory<PersonaPresenceFactory>((_props) => {
   );
 });
 
+PersonaPresence.classes = classes;
 PersonaPresence.displayName = '@mantine/core/PersonaPresence';

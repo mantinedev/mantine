@@ -38,22 +38,23 @@ Prioritize shared behavior before consumers. Each row groups related scenarios, 
 | DateInput, MaskedDateInput, TimePicker, TimeGrid, InlineDateTimePicker, DateTimePicker | Typed values, segments, time formats, date-to-time handoff |
 | Spotlight, Tour | Command search, result counts, guided steps, cancellation |
 | EmojiPicker, EmojiPickerPopover, EmojiPickerInput | Virtual grid, search, skin-tone popup and selection |
+| DataGrid | Table, grid and list modes, virtualization, sort/filter, selection, editing, reorder |
 | Schedule, ResourcesSchedule | Day/week/month, year, agenda, mobile, events, resource navigation, drag alternatives |
 | RichTextEditor | Editing, selection preservation, formatting, links, tables, contextual controls |
 | Carousel, Lightbox | Hidden slides, announcements, autoplay, fullscreen and zoom |
-| JsonViewer, CodeHighlightTabs, Diff | Tree and tab navigation, collapsed content, focus after reveal |
+| JsonViewer, CodeHighlightTabs, CodeHighlightFileTree, Diff | Tree and tab navigation, collapsed content, focus after reveal |
 | Notifications, ActionBar, Dialog | Dynamic announcements, queues, updates, dismissal and focus |
 
 ### Then: other composite interactions
 
 | Targets | Distinct checks |
 | --- | --- |
-| PinInput, MaskInput, NumberInput | Automatic focus, paste, formatting and stepping |
+| Editable, PinInput, MaskInput, NumberInput | Edit and cancel, automatic focus, paste, formatting and stepping |
 | FileInput, Dropzone | Keyboard alternatives, cancellation, rejection, clear, fullscreen |
 | Checkbox.Group, Radio.Group, Switch.Group, Chip.Group, SegmentedControl, Rating | Group labels, cards, mixed state, limits, fractional values |
 | Slider, RangeSlider, AngleSlider, CompareSlider | Bounds, values, distinct thumbs, orientation |
 | ColorWheel, HueSlider, AlphaSlider, ColorPicker, ColorInput | Nonvisual value adjustment, swatches and popup access |
-| FloatingWindow, Splitter, AppShell | Keyboard move, resize, pane state and collapsed navigation |
+| ImageCropper, FloatingWindow, Splitter, AppShell | Keyboard move, zoom, resize, pane state and collapsed navigation |
 | Stepper, Pagination, NavLink, TableOfContents | Current item, nested links, disabled steps, destination focus |
 | Breadcrumbs, OverflowList, ScrollArea, Scroller | Overflow menu, focus recovery, keyboard scrolling |
 | AreaChart, BarChart, LineChart, CompositeChart, CandlestickChart, ChartBrush | Arrow navigation, series, units, range changes |

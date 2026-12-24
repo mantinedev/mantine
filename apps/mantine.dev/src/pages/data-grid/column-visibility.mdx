@@ -1,0 +1,52 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridColumnVisibility);
+
+## Basic column visibility
+
+Pass `withColumnVisibility` to `useDataGrid` to let users show and hide columns.
+`DataGrid.ColumnVisibilityToggle` renders a button with a menu of columns, `DataGrid.Toolbar`
+without children renders it automatically:
+
+<Demo data={DataGridDemos.columnVisibility} />
+
+## Controlled visibility state
+
+Pass `columnVisibility` and `onColumnVisibilityChange` to `useDataGrid` for controlled state.
+The state is an object of column ids and boolean values:
+
+<Demo data={DataGridDemos.columnVisibilityControlled} />
+
+## Disable hiding per column
+
+Set `enableHiding: false` on a column definition to prevent the column from being hidden.
+Such columns are not listed in the visibility menu:
+
+<Demo data={DataGridDemos.columnVisibilityEnableHiding} />
+
+## Toggle all columns
+
+Call `store.table.toggleAllColumnsVisible(false)` to hide all columns that allow hiding:
+
+<Demo data={DataGridDemos.columnVisibilityToggleAll} />
+
+## Programmatic visibility
+
+Use the column instance to show or hide one column:
+
+```tsx
+// Toggle a specific column
+store.table.getColumn('email')?.toggleVisibility();
+
+// Set visibility explicitly
+store.table.getColumn('email')?.toggleVisibility(false);
+```
+
+## Initial hidden columns
+
+Set column ids to `false` in `tableOptions.initialState.columnVisibility` to hide them initially.
+Users can show them later from the visibility menu:
+
+<Demo data={DataGridDemos.columnVisibilityInitial} />

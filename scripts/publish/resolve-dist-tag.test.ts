@@ -17,13 +17,13 @@ describe('wouldMoveLatestBackward', () => {
   it('is true when a stable version is older than the current latest', () => {
     expect(wouldMoveLatestBackward('9.4.3', '9.5.0')).toBe(true);
     expect(wouldMoveLatestBackward('9.4.3', '10.0.0')).toBe(true);
-    expect(wouldMoveLatestBackward('9.9.0', '9.10.0')).toBe(true);
+    expect(wouldMoveLatestBackward('8.9.0', '8.10.0')).toBe(true);
   });
 
   it('is false when a stable version is newer than or equal to the current latest', () => {
     expect(wouldMoveLatestBackward('9.5.0', '9.4.3')).toBe(false);
     expect(wouldMoveLatestBackward('10.0.0', '9.5.0')).toBe(false);
-    expect(wouldMoveLatestBackward('9.10.0', '9.9.0')).toBe(false);
+    expect(wouldMoveLatestBackward('8.10.0', '8.9.0')).toBe(false);
     expect(wouldMoveLatestBackward('9.5.0', '9.5.0')).toBe(false);
   });
 

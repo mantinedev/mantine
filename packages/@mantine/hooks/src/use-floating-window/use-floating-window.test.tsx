@@ -42,6 +42,7 @@ describe('useFloatingWindow', () => {
     const onPositionChange = jest.fn();
     const props = { onDragEnd, onPositionChange };
     const { rerender, unmount } = render(<Window {...props} />);
+    expect(onPositionChange).toHaveBeenCalledWith({ x: 10, y: 20 });
     fireEvent.mouseDown(screen.getByTestId('window'));
     expect(document.body.style.userSelect).toBe('none');
     if (action === 'unmount') {
@@ -58,7 +59,7 @@ describe('useFloatingWindow', () => {
     expect(onDragEnd).toHaveBeenCalledTimes(1);
     fireEvent.mouseMove(document, { clientX: 120 });
     fireEvent.mouseUp(document);
-    expect(onPositionChange).not.toHaveBeenCalled();
+    expect(onPositionChange).toHaveBeenCalledTimes(1);
     expect(onDragEnd).toHaveBeenCalledTimes(1);
   });
 

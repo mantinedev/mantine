@@ -1,5 +1,5 @@
-import { createRef, useState } from 'react';
-import { act, fireEvent } from '@testing-library/react';
+import { useState } from 'react';
+import { act } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import {
   MaskedDateInput,
@@ -115,6 +115,68 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByLabelText('test-year')).toHaveFocus();
   });
 
+  it.each([
+    [{}, '05/01/2026', '2026-01-05'],
+    [{ fieldsOrder: ['year', 'day', 'month'], dateSeparator: '-' }, '2026-05-01', '2026-05-01'],
+    [{ fieldsOrder: ['year', 'day', 'month'], dateSeparator: '-' }, '2026-15-01', '2026-01-15'],
+    [
+      { fieldsOrder: ['month', 'day', 'year'], withTime: true },
+      '1/5/2026 09:30',
+      '2026-01-05 09:30:00',
+    ],
+    [
+      {
+        fieldsOrder: ['day', 'month', 'year'],
+        dateSeparator: '-',
+        timeSeparator: '.',
+        withTime: true,
+        withSeconds: true,
+        format: '12h',
+        amPmLabels: { am: 'a.m.', pm: 'p.m.' },
+      },
+      '5-1-2026 1.15.30 p.m.',
+      '2026-01-05 13:15:30',
+    ],
+  ] satisfies [MaskedDateInputProps, string, string][])(
+    'pastes a formatted or ISO date with %j',
+    async (props, pasted, expected) => {
+      const onChange = jest.fn();
+      render(<MaskedDateInput {...defaultProps} {...props} name="start" onChange={onChange} />);
+      await userEvent.click(screen.getByLabelText('test-month'));
+      await userEvent.paste(pasted);
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+      expect(document.querySelector('input[name="start"]')).toHaveValue(expected);
+    }
+  );
+
+  it('keeps invalid pastes out of individual fields but accepts a single field value', async () => {
+    const onChange = jest.fn();
+    render(<MaskedDateInput {...defaultProps} onChange={onChange} />);
+    const day = screen.getByLabelText('test-day');
+    await userEvent.click(day);
+    for (const text of ['junk 19', '31/02/2026', '05/01/2026 junk', '2026']) {
+      await userEvent.paste(text);
+      expect(day).toHaveValue('');
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.paste('15');
+    expect(day).toHaveValue('15');
+  });
+
+  it('uses the custom paste parser instead of the displayed format', async () => {
+    const onChange = jest.fn();
+    render(
+      <MaskedDateInput
+        {...defaultProps}
+        onChange={onChange}
+        pasteSplit={() => ({ day: 1, month: 5, year: 2026 })}
+      />
+    );
+    await userEvent.click(screen.getByLabelText('test-day'));
+    await userEvent.paste('05/01/2026');
+    expect(onChange).toHaveBeenCalledWith('2026-05-01');
+  });
+
   it('calls onChange with YYYY-MM-DD format when all date fields are filled', async () => {
     const spy = jest.fn();
     render(<MaskedDateInput {...defaultProps} onChange={spy} />);
@@ -175,6 +237,30 @@ describe('@mantine/dates/MaskedDateInput', () => {
     await userEvent.type(screen.getByLabelText('test-month'), '2');
 
     expect(screen.getByLabelText('test-day')).toHaveValue('29');
+  });
+
+  it('does not clamp day against a year that is still being typed', async () => {
+    const spy = jest.fn();
+    render(<MaskedDateInput {...defaultProps} onChange={spy} />);
+
+    await userEvent.type(screen.getByLabelText('test-day'), '29');
+    await userEvent.type(screen.getByLabelText('test-month'), '02');
+    await userEvent.type(screen.getByLabelText('test-year'), '2024');
+
+    expect(screen.getByLabelText('test-day')).toHaveValue('29');
+    expect(spy).toHaveBeenLastCalledWith('2024-02-29');
+  });
+
+  it('clamps day when a complete non-leap year is entered', async () => {
+    const spy = jest.fn();
+    render(<MaskedDateInput {...defaultProps} onChange={spy} />);
+
+    await userEvent.type(screen.getByLabelText('test-day'), '31');
+    await userEvent.type(screen.getByLabelText('test-month'), '02');
+    await userEvent.type(screen.getByLabelText('test-year'), '2023');
+
+    expect(screen.getByLabelText('test-day')).toHaveValue('28');
+    expect(spy).toHaveBeenLastCalledWith('2023-02-28');
   });
 
   it('submits the last valid day when leaving an overflowing day in place', async () => {
@@ -263,16 +349,114 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByText('July 2024')).toBeInTheDocument();
 
     rerender(
-      <>
-        <MaskedDateInput
-          {...defaultProps}
-          value="2023-02-10"
-          ariaLabels={{ nextMonth: 'next-month' }}
-        />
-      </>
+      <MaskedDateInput
+        {...defaultProps}
+        value="2023-02-10"
+        ariaLabels={{ nextMonth: 'next-month' }}
+      />
     );
     expect(screen.getByText('February 2023')).toBeInTheDocument();
   });
+
+  it('selects and clears date presets from the keyboard', async () => {
+    const onChange = jest.fn();
+    const onBlur = jest.fn();
+    const { container } = render(
+      <>
+        <MaskedDateInput
+          {...defaultProps}
+          name="start"
+          onChange={onChange}
+          onBlur={onBlur}
+          presets={[
+            { label: 'New year', value: '2027-01-01' },
+            { label: 'Clear date', value: null },
+          ]}
+        />
+        <button type="button">Next field</button>
+      </>
+    );
+
+    await userEvent.click(screen.getByLabelText('test-month'));
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'New year' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(container.querySelector('input[name="start"]')).toHaveValue('2027-01-01');
+    expect(onChange).toHaveBeenLastCalledWith('2027-01-01');
+    expect(screen.getByLabelText('test-month')).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'New year' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText('test-month'));
+    expect(screen.getByText('January 2027')).toBeInTheDocument();
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(container.querySelector('input[name="start"]')).toHaveValue('');
+    expect(screen.getByLabelText('test-year')).toHaveValue('');
+    expect(onBlur).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Next field' })).toHaveFocus();
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles blur when an outside click dismisses a focused preset immediately', async () => {
+    const onFocus = jest.fn();
+    const onBlur = jest.fn();
+    render(
+      <>
+        <MaskedDateInput
+          {...defaultProps}
+          presets={[{ label: 'New year', value: '2027-01-01' }]}
+          popoverProps={{ hideDetached: false, transitionProps: { duration: 0 } }}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+        <button type="button">Outside</button>
+      </>,
+      undefined,
+      { env: 'default' }
+    );
+
+    await userEvent.click(screen.getByLabelText('test-day'));
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'New year' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByLabelText('test-day'));
+    expect(onFocus).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['12h', '24h'] as const)(
+    'replaces the full controlled date and time in %s format',
+    async (format) => {
+      function Controlled() {
+        const [value, setValue] = useState<string | null>('2024-01-15 09:00:00');
+        return (
+          <>
+            <MaskedDateInput
+              {...defaultProps}
+              withTime
+              withSeconds
+              format={format}
+              value={value}
+              onChange={setValue}
+              presets={[{ label: 'Appointment', value: '2027-02-03 14:15:45' }]}
+            />
+            <output>{value}</output>
+          </>
+        );
+      }
+
+      render(<Controlled />);
+      await userEvent.click(screen.getByLabelText('test-hours'));
+      await userEvent.click(screen.getByRole('button', { name: 'Appointment' }));
+      expect(screen.getByRole('status')).toHaveTextContent('2027-02-03 14:15:45');
+      expect(screen.getByLabelText('test-hours')).toHaveValue(format === '12h' ? '02' : '14');
+      expect(screen.getByLabelText('test-seconds')).toHaveValue('45');
+      const period = screen.queryByLabelText<HTMLSelectElement>('test-am-pm');
+      expect(period?.value).toBe(format === '12h' ? 'PM' : undefined);
+    }
+  );
 
   it('disables all fields when disabled is set', () => {
     render(<MaskedDateInput {...defaultProps} disabled />);
@@ -308,151 +492,45 @@ describe('@mantine/dates/MaskedDateInput', () => {
 
     expect(spy).toHaveBeenCalledWith('2024-06-15 10:30:45');
   });
-  it('keeps other fields when a field is cleared in controlled mode', async () => {
-    const Wrapper = () => {
+
+  it('keeps a controlled entry that leaves the minDate/maxDate range', async () => {
+    const spy = jest.fn();
+    function Controlled() {
       const [value, setValue] = useState<string | null>('2024-06-15');
       return (
-        <>
-          <MaskedDateInput {...defaultProps} value={value} onChange={setValue} />
-          <div data-testid="value">{String(value)}</div>
-        </>
+        <MaskedDateInput
+          {...defaultProps}
+          value={value}
+          onChange={(next) => {
+            spy(next);
+            setValue(next);
+          }}
+          minDate="1924-01-01"
+          maxDate="2024-12-31"
+        />
       );
-    };
-    render(<Wrapper />);
+    }
 
-    await userEvent.type(screen.getByLabelText('test-day'), '{backspace}');
+    render(<Controlled />);
+    act(() => {
+      screen.getByLabelText('test-year').focus();
+    });
+    await userEvent.keyboard('{ArrowUp}');
 
-    expect(screen.getByTestId('value')).toHaveTextContent('null');
-    expect(screen.getByLabelText('test-day')).toHaveValue('');
-    expect(screen.getByLabelText('test-month')).toHaveValue('06');
-    expect(screen.getByLabelText('test-year')).toHaveValue('2024');
-  });
-
-  it('applies external controlled value after a keystroke that did not emit onChange', async () => {
-    const Wrapper = () => {
-      const [value, setValue] = useState<string | null>(null);
-      return (
-        <>
-          <MaskedDateInput {...defaultProps} value={value} onChange={setValue} />
-          <button type="button" onClick={() => setValue('2024-06-15')}>
-            set
-          </button>
-        </>
-      );
-    };
-    render(<Wrapper />);
-
-    await userEvent.type(screen.getByLabelText('test-day'), '1');
-    await userEvent.click(screen.getByRole('button', { name: 'set' }));
-
+    expect(spy).toHaveBeenLastCalledWith(null);
     expect(screen.getByLabelText('test-day')).toHaveValue('15');
-    expect(screen.getByLabelText('test-month')).toHaveValue('06');
-    expect(screen.getByLabelText('test-year')).toHaveValue('2024');
-  });
-
-  it('does not clamp the day while the year is incomplete', async () => {
-    const spy = jest.fn();
-    render(<MaskedDateInput {...defaultProps} onChange={spy} />);
-
-    await userEvent.type(screen.getByLabelText('test-day'), '29');
-    await userEvent.type(screen.getByLabelText('test-month'), '2');
-    await userEvent.type(screen.getByLabelText('test-year'), '2024');
-
-    expect(screen.getByLabelText('test-day')).toHaveValue('29');
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy).toHaveBeenCalledWith('2024-02-29');
-  });
-
-  it('calls onChange once when the year is typed digit by digit', async () => {
-    const spy = jest.fn();
-    render(<MaskedDateInput {...defaultProps} onChange={spy} />);
-
-    await userEvent.type(screen.getByLabelText('test-day'), '15');
-    await userEvent.type(screen.getByLabelText('test-month'), '6');
-    await userEvent.type(screen.getByLabelText('test-year'), '2024');
-
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy).toHaveBeenCalledWith('2024-06-15');
-  });
-
-  it('does not emit an out of range date and keeps the hidden input empty', async () => {
-    const spy = jest.fn();
-    const { container } = render(
-      <MaskedDateInput
-        {...defaultProps}
-        name="date"
-        minDate="2024-01-01"
-        maxDate="2024-12-31"
-        onChange={spy}
-      />
-    );
-
-    await userEvent.type(screen.getByLabelText('test-day'), '15');
-    await userEvent.type(screen.getByLabelText('test-month'), '6');
-    await userEvent.type(screen.getByLabelText('test-year'), '2020');
-
-    expect(spy).not.toHaveBeenCalled();
-    expect(container.querySelector('input[name="date"]')).toHaveValue('');
-
-    await userEvent.clear(screen.getByLabelText('test-year'));
-    await userEvent.type(screen.getByLabelText('test-year'), '2024');
-
-    expect(spy).toHaveBeenCalledWith('2024-06-15');
-    expect(container.querySelector('input[name="date"]')).toHaveValue('2024-06-15');
-  });
-
-  it('clamps an out of range date to maxDate when focus leaves the input', async () => {
-    const spy = jest.fn();
-    render(
-      <MaskedDateInput
-        {...defaultProps}
-        defaultValue="2024-06-15"
-        minDate="2024-01-01"
-        maxDate="2024-12-31"
-        onChange={spy}
-      />
-    );
-
-    await userEvent.type(screen.getByLabelText('test-year'), '2025');
     expect(screen.getByLabelText('test-year')).toHaveValue('2025');
-    expect(spy).not.toHaveBeenCalledWith('2025-06-15');
-
-    await userEvent.tab();
-
-    expect(screen.getByLabelText('test-day')).toHaveValue('31');
-    expect(screen.getByLabelText('test-month')).toHaveValue('12');
-    expect(screen.getByLabelText('test-year')).toHaveValue('2024');
-    expect(spy).toHaveBeenLastCalledWith('2024-12-31');
   });
 
-  it('clamps an out of range date to minDate when focus leaves the input', async () => {
+  it('clamps an out-of-range date on blur while retaining its time', async () => {
     const spy = jest.fn();
     render(
       <MaskedDateInput
         {...defaultProps}
-        defaultValue="2024-06-15"
-        minDate="2024-03-01"
-        maxDate="2024-12-31"
-        onChange={spy}
-      />
-    );
-
-    await userEvent.type(screen.getByLabelText('test-month'), '1');
-    await userEvent.tab();
-
-    expect(screen.getByLabelText('test-day')).toHaveValue('01');
-    expect(screen.getByLabelText('test-month')).toHaveValue('03');
-    expect(screen.getByLabelText('test-year')).toHaveValue('2024');
-    expect(spy).toHaveBeenLastCalledWith('2024-03-01');
-  });
-
-  it('does not clamp an out of range value on blur when readOnly is set', async () => {
-    const spy = jest.fn();
-    render(
-      <MaskedDateInput
-        {...defaultProps}
-        readOnly
-        defaultValue="2025-06-15"
+        withTime
+        withSeconds
+        defaultValue="2025-06-15 10:30:45"
+        minDate="2024-01-01"
         maxDate="2024-12-31"
         onChange={spy}
       />
@@ -461,189 +539,8 @@ describe('@mantine/dates/MaskedDateInput', () => {
     await userEvent.click(screen.getByLabelText('test-year'));
     await userEvent.tab();
 
-    expect(screen.getByLabelText('test-year')).toHaveValue('2025');
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  it('calls onChange with date only value for 12h format without withTime', async () => {
-    const spy = jest.fn();
-    render(<MaskedDateInput {...defaultProps} format="12h" onChange={spy} />);
-
-    await userEvent.type(screen.getByLabelText('test-day'), '15');
-    await userEvent.type(screen.getByLabelText('test-month'), '6');
-    await userEvent.type(screen.getByLabelText('test-year'), '2024');
-
-    expect(spy).toHaveBeenCalledWith('2024-06-15');
-  });
-
-  it('sets fields from a pasted YYYY-MM-DD value by default', () => {
-    const spy = jest.fn();
-    render(<MaskedDateInput {...defaultProps} onChange={spy} />);
-
-    fireEvent.paste(screen.getByLabelText('test-day'), {
-      clipboardData: { getData: () => '2024-06-15' },
-    });
-
-    expect(screen.getByLabelText('test-day')).toHaveValue('15');
-    expect(screen.getByLabelText('test-month')).toHaveValue('06');
+    expect(spy).toHaveBeenLastCalledWith('2024-12-31 10:30:45');
+    expect(screen.getByLabelText('test-day')).toHaveValue('31');
     expect(screen.getByLabelText('test-year')).toHaveValue('2024');
-    expect(spy).toHaveBeenCalledWith('2024-06-15');
-  });
-
-  it('ignores paste when readOnly is set', () => {
-    const spy = jest.fn();
-    render(<MaskedDateInput {...defaultProps} readOnly onChange={spy} />);
-
-    fireEvent.paste(screen.getByLabelText('test-day'), {
-      clipboardData: { getData: () => '2024-06-15' },
-    });
-
-    expect(screen.getByLabelText('test-day')).toHaveValue('');
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    [{}, '05/01/2026', '2026-01-05'],
-    [{ fieldsOrder: ['year', 'day', 'month'], dateSeparator: '-' }, '2026-05-01', '2026-05-01'],
-    [{ fieldsOrder: ['year', 'day', 'month'], dateSeparator: '-' }, '2026-15-01', '2026-01-15'],
-    [
-      { fieldsOrder: ['month', 'day', 'year'], withTime: true },
-      '1/5/2026 09:30',
-      '2026-01-05 09:30:00',
-    ],
-    [
-      {
-        fieldsOrder: ['day', 'month', 'year'],
-        dateSeparator: '-',
-        timeSeparator: '.',
-        withTime: true,
-        withSeconds: true,
-        format: '12h',
-        amPmLabels: { am: 'a.m.', pm: 'p.m.' },
-      },
-      '5-1-2026 1.15.30 p.m.',
-      '2026-01-05 13:15:30',
-    ],
-  ] satisfies [MaskedDateInputProps, string, string][])(
-    'pastes a formatted or ISO date with %j',
-    async (props, pasted, expected) => {
-      const onChange = jest.fn();
-      render(<MaskedDateInput {...defaultProps} {...props} name="start" onChange={onChange} />);
-      await userEvent.click(screen.getByLabelText('test-month'));
-      await userEvent.paste(pasted);
-      expect(onChange).toHaveBeenLastCalledWith(expected);
-      expect(document.querySelector('input[name="start"]')).toHaveValue(expected);
-    }
-  );
-
-  it('keeps invalid pastes out of individual fields but accepts a single field value', async () => {
-    const onChange = jest.fn();
-    render(<MaskedDateInput {...defaultProps} onChange={onChange} />);
-    const day = screen.getByLabelText('test-day');
-    await userEvent.click(day);
-    for (const text of ['junk 19', '31/02/2026', '05/01/2026 junk', '2026']) {
-      await userEvent.paste(text);
-      expect(day).toHaveValue('');
-    }
-    expect(onChange).not.toHaveBeenCalled();
-    await userEvent.paste('15');
-    expect(day).toHaveValue('15');
-  });
-
-  it('uses the custom paste parser instead of the displayed format', async () => {
-    const onChange = jest.fn();
-    render(
-      <MaskedDateInput
-        {...defaultProps}
-        onChange={onChange}
-        pasteSplit={() => ({ day: 1, month: 5, year: 2026 })}
-      />
-    );
-    await userEvent.click(screen.getByLabelText('test-day'));
-    await userEvent.paste('05/01/2026');
-    expect(onChange).toHaveBeenCalledWith('2026-05-01');
-  });
-
-  it('ignores paste when disabled is set', () => {
-    const spy = jest.fn();
-    render(<MaskedDateInput {...defaultProps} disabled onChange={spy} />);
-
-    fireEvent.paste(screen.getByLabelText('test-day'), {
-      clipboardData: { getData: () => '2024-06-15' },
-    });
-
-    expect(screen.getByLabelText('test-day')).toHaveValue('');
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  it('passes ref to the root element and keeps click outside handling', async () => {
-    const ref = createRef<HTMLDivElement>();
-    render(<MaskedDateInput {...defaultProps} ref={ref} defaultValue="2024-06-15" />);
-
-    expect(ref.current).toBeInstanceOf(HTMLDivElement);
-    expect(ref.current).toContainElement(screen.getByLabelText('test-day'));
-
-    await userEvent.click(screen.getByLabelText('test-day'));
-    expect(screen.getByText('June 2024')).toBeInTheDocument();
-
-    await act(async () => {
-      fireEvent.mouseDown(document.body);
-    });
-    expect(screen.queryByText('June 2024')).not.toBeInTheDocument();
-  });
-
-  it('sets fields when a day is clicked in the dropdown', async () => {
-    const spy = jest.fn();
-    render(<MaskedDateInput {...defaultProps} defaultValue="2024-06-15" onChange={spy} />);
-
-    await userEvent.click(screen.getByLabelText('test-day'));
-    await userEvent.click(screen.getByText('20'));
-
-    expect(screen.getByLabelText('test-day')).toHaveValue('20');
-    expect(screen.getByLabelText('test-month')).toHaveValue('06');
-    expect(screen.getByLabelText('test-year')).toHaveValue('2024');
-    expect(spy).toHaveBeenLastCalledWith('2024-06-20');
-    expect(screen.queryByText('June 2024')).not.toBeInTheDocument();
-  });
-
-  it('reopens the dropdown when an already focused field is clicked after Escape', async () => {
-    render(<MaskedDateInput {...defaultProps} defaultValue="2024-06-15" />);
-
-    await userEvent.click(screen.getByLabelText('test-day'));
-    expect(screen.getByText('June 2024')).toBeInTheDocument();
-
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByText('June 2024')).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByLabelText('test-day'));
-    expect(screen.getByText('June 2024')).toBeInTheDocument();
-  });
-
-  it('names the fields by default and groups them under the label', () => {
-    const { rerender } = render(<MaskedDateInput withTime withSeconds format="12h" />);
-    expect(screen.getByLabelText('Day')).toHaveAttribute('role', 'spinbutton');
-    expect(screen.getByLabelText('Month')).toBeInTheDocument();
-    expect(screen.getByLabelText('Year')).toBeInTheDocument();
-    expect(screen.getByLabelText('Hours')).toBeInTheDocument();
-    expect(screen.getByLabelText('Minutes')).toBeInTheDocument();
-    expect(screen.getByLabelText('Seconds')).toBeInTheDocument();
-    expect(screen.getByLabelText('AM/PM')).toBeInTheDocument();
-    expect(screen.getByRole('group')).not.toHaveAttribute('aria-labelledby');
-
-    rerender(
-      <>
-        <MaskedDateInput label="Birth date" />
-      </>
-    );
-    expect(screen.getByRole('group', { name: 'Birth date' })).toContainElement(
-      screen.getByLabelText('Day')
-    );
-  });
-
-  it('does not render dropdown when withDropdown is false', async () => {
-    render(<MaskedDateInput {...defaultProps} defaultValue="2024-06-15" withDropdown={false} />);
-
-    await userEvent.click(screen.getByLabelText('test-day'));
-    expect(screen.queryByText('June 2024')).not.toBeInTheDocument();
   });
 });

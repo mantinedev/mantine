@@ -1,10 +1,12 @@
 import type { GetStylesApi } from '../../core';
-import { Combobox } from '../Combobox';
+import { Combobox, ComboboxVirtualizerProps } from '../Combobox';
+import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import type { MentionsFactory } from './Mentions';
 import type { ResolvedMentionSource } from './resolve-sources';
 import type { MentionsQueryState } from './use-mentions-query';
 
 export interface MentionsOptionsProps {
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
   query: string;
   queryState: MentionsQueryState;
   source: ResolvedMentionSource | null;
@@ -17,6 +19,7 @@ export interface MentionsOptionsProps {
 }
 
 export function MentionsOptions({
+  virtualizer,
   query,
   queryState,
   source,
@@ -44,10 +47,11 @@ export function MentionsOptions({
     return empty ? <Combobox.Empty {...getStyles('nothingFound')}>{empty}</Combobox.Empty> : null;
   }
 
-  return queryState.items.map((item, index) => {
-    const optionId = `${optionIdPrefix}-${index}`;
+  const renderRow = (index: number, virtualProps?: VirtualRowProps) => {
+    const item = queryState.items[index];
+    const optionId = virtualProps?.id ?? `${optionIdPrefix}-${index}`;
     return (
-      <Combobox.Option value={item.id} key={item.id} id={optionId}>
+      <Combobox.Option {...virtualProps} value={item.id} key={item.id} id={optionId}>
         {source?.props.renderSuggestion?.({
           item,
           query,
@@ -58,7 +62,16 @@ export function MentionsOptions({
           item.id}
       </Combobox.Option>
     );
-  });
+  };
+  return virtualizer ? (
+    <VirtualDropdown
+      virtualizer={virtualizer}
+      rows={queryState.items.map((item) => ({ value: item.id, label: item.display ?? item.id }))}
+      renderRow={renderRow}
+    />
+  ) : (
+    queryState.items.map((_, index) => renderRow(index))
+  );
 }
 
 MentionsOptions.displayName = '@mantine/core/MentionsOptions';

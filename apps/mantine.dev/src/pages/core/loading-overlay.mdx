@@ -8,7 +8,6 @@ export default Layout(MDX_DATA.LoadingOverlay);
 
 `LoadingOverlay` renders an overlay with a loader over the parent element with relative position.
 It is usually used to indicate the loading state of forms.
-Note that elements under the overlay are still focusable with the keyboard, so remember to add additional logic to handle this case.
 
 The `LoadingOverlay` rendering is controlled by the `visible` prop:
 
@@ -26,3 +25,21 @@ To replace the default loader with any custom content, set `loaderProps={{ child
 You can put any React node inside `loaderProps.children`:
 
 <Demo data={LoadingOverlayDemos.customLoader} />
+
+## Accessibility
+
+Set `inert` on the covered content to keep keyboard focus out while loading.
+Keep the overlay outside the inert element and use `loadingLabel` to describe the operation:
+
+```tsx
+import { Box, LoadingOverlay } from '@mantine/core';
+
+function Demo({ loading }: { loading: boolean }) {
+  return (
+    <Box pos="relative">
+      <LoadingOverlay visible={loading} loadingLabel="Saving account settings" />
+      <form inert={loading}>{/* ...form fields */}</form>
+    </Box>
+  );
+}
+```

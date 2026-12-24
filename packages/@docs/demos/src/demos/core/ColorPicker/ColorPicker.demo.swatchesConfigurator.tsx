@@ -1,5 +1,6 @@
-import { ColorPicker, ColorPickerProps, DEFAULT_THEME } from '@mantine/core';
+import { ColorPicker, ColorPickerProps } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
+import { SWATCHES } from './swatches';
 
 function Wrapper(props: ColorPickerProps) {
   return (
@@ -7,7 +8,7 @@ function Wrapper(props: ColorPickerProps) {
       mx="auto"
       format="hex"
       defaultValue="rgba(50, 151, 194, 1)"
-      swatches={Object.keys(DEFAULT_THEME.colors).map((color) => DEFAULT_THEME.colors[color][6])}
+      swatches={SWATCHES}
       {...props}
     />
   );
@@ -18,9 +19,7 @@ import { ColorPicker } from '@mantine/core';
 
 function Demo() {
   return (
-    <ColorPicker{{props}} format="hex" swatches={[${Object.keys(DEFAULT_THEME.colors)
-      .map((color) => `'${DEFAULT_THEME.colors[color][6]}'`)
-      .join(', ')}]} />
+    <ColorPicker{{props}} format="hex" swatches={[${SWATCHES.map((color) => `'${color}'`).join(', ')}]} />
   );
 }
 `;
@@ -30,6 +29,6 @@ export const swatchesConfigurator: MantineDemo = {
   component: Wrapper,
   code,
   controls: [
-    { prop: 'swatchesPerRow', type: 'number', initialValue: 7, libraryValue: 7, min: 5, max: 12 },
+    { prop: 'swatchesPerRow', type: 'number', initialValue: 10, libraryValue: 10, min: 5, max: 14 },
   ],
 };

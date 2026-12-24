@@ -1,0 +1,36 @@
+.sheet {
+  font-family: var(--mantine-font-family);
+  color: #000;
+  background: #fff;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8mm;
+  padding: 8mm;
+}
+
+.label {
+  break-inside: avoid;
+  border: 1px solid #000;
+  border-radius: 3mm;
+  padding: 5mm;
+  display: flex;
+  flex-direction: column;
+  gap: 3mm;
+  font-size: 10pt;
+}
+
+.top,
+.bottom {
+  display: flex;
+  justify-content: space-between;
+}
+
+.cafe {
+  font-size: 14pt;
+  font-weight: 700;
+}
+
+.items {
+  margin: 0;
+  padding-left: 4mm;
+}

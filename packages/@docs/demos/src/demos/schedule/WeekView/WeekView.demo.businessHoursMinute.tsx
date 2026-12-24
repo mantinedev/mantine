@@ -1,6 +1,6 @@
 import { WeekView } from '@mantine/schedule';
 import { MantineDemo } from '@mantinex/demo';
-import { businessEvents } from './_data';
+import { businessEvents, businessEventsCode } from './_data';
 
 const code = `
 import { WeekView } from '@mantine/schedule';
@@ -35,5 +35,8 @@ export const businessHoursMinute: MantineDemo = {
   defaultExpanded: false,
   type: 'code',
   component: Demo,
-  code: code,
+  code: [
+    { code, fileName: 'Demo.tsx', language: 'tsx' },
+    { code: businessEventsCode, fileName: 'data.ts', language: 'tsx' },
+  ],
 };

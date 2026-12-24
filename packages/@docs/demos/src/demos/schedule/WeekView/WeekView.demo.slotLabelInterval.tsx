@@ -1,6 +1,6 @@
 import { WeekView } from '@mantine/schedule';
 import { MantineDemo } from '@mantinex/demo';
-import { regularEvents } from './_data';
+import { regularEvents, dataCode } from './_data';
 
 const code = `
 import { WeekView } from '@mantine/schedule';
@@ -39,5 +39,8 @@ export const slotLabelInterval: MantineDemo = {
   defaultExpanded: false,
   type: 'code',
   component: Demo,
-  code,
+  code: [
+    { code, fileName: 'Demo.tsx', language: 'tsx' },
+    { code: dataCode, fileName: 'data.ts', language: 'tsx' },
+  ],
 };

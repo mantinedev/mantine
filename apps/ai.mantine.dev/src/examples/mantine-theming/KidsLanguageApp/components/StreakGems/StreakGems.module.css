@@ -1,0 +1,28 @@
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-xl);
+  cursor: default;
+}
+
+.value {
+  font-weight: var(--mantine-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-bright);
+}
+
+.flame {
+  color: var(--mantine-color-gray-5);
+}
+
+.pill[data-active] .flame {
+  color: var(--mantine-color-brand-6);
+}
+
+.gem {
+  color: var(--mantine-color-cyan-6);
+}

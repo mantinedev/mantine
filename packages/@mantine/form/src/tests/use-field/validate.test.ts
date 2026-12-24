@@ -51,7 +51,7 @@ describe('@mantine/form/use-field/validate', () => {
       } else if (trigger === 'change') {
         hook.result.current.getInputProps().onChange('updated');
       } else {
-        hook.result.current.getInputProps().onBlur();
+        hook.result.current.getInputProps().onBlur?.();
       }
     });
 
@@ -107,6 +107,30 @@ describe('@mantine/form/use-field/validate', () => {
     expect(hook.result.current.error).toBe(null);
   });
 
+  it('returns validation result from validate handler', async () => {
+    const sync = renderHook(() =>
+      useField({ initialValue: 'test', validate: (value) => (value === 'test' ? 'error' : null) })
+    );
+    await expect(act(() => sync.result.current.validate())).resolves.toBe('error');
+
+    const async = renderHook(() => useField({ initialValue: 'test', validate: validateAsync }));
+    let result: unknown;
+    await act(async () => {
+      const validate = async.result.current.validate();
+      jest.advanceTimersByTime(1000);
+      result = await validate;
+    });
+    expect(result).toBe('error');
+
+    await act(() => async.result.current.setValue('new value'));
+    await act(async () => {
+      const validate = async.result.current.validate();
+      jest.advanceTimersByTime(1000);
+      result = await validate;
+    });
+    expect(result).toBe(null);
+  });
+
   it('ignores a slower result for a previous value', async () => {
     const { result } = renderHook(() =>
       useField({
@@ -145,7 +169,8 @@ describe('@mantine/form/use-field/validate', () => {
     const { result } = renderHook(() =>
       useField({ initialValue: 'test', validateOnBlur: true, validate: validateAsync })
     );
-    act(() => result.current.getInputProps().onBlur());
+    act(() => result.current.getInputProps().onBlur?.());
+    expect(result.current.isValidating).toBe(true);
     act(() => (action === 'reset' ? result.current.reset() : result.current.setValue('updated')));
     expect(result.current.isValidating).toBe(false);
     await act(() => jest.advanceTimersByTimeAsync(1000));
@@ -236,11 +261,11 @@ describe('@mantine/form/use-field/validate', () => {
       })
     );
 
-    await act(() => hook.result.current.getInputProps().onBlur());
+    await act(() => hook.result.current.getInputProps().onBlur?.());
     expect(hook.result.current.error).toBe('error');
 
     act(() => hook.result.current.getInputProps().onChange('new value'));
-    await act(() => hook.result.current.getInputProps().onBlur());
+    await act(() => hook.result.current.getInputProps().onBlur?.());
     expect(hook.result.current.error).toBe(null);
   });
 });

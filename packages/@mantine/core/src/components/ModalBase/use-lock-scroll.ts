@@ -1,29 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from '@mantine/hooks';
+import type { TransitionOverride } from '../Transition';
+import { useTransition } from '../Transition/use-transition';
 
-interface UseScrollLock {
-  opened: boolean;
-  transitionDuration: number;
-}
+export function useLockScroll(opened: boolean, transitionProps?: TransitionOverride) {
+  const { transitionStatus } = useTransition({
+    mounted: opened,
+    duration: 0,
+    timingFunction: 'ease',
+    exitDelay: transitionProps?.exitDelay,
+    exitDuration: transitionProps?.exitDuration ?? transitionProps?.duration ?? 250,
+  });
 
-export function useLockScroll({ opened, transitionDuration }: UseScrollLock) {
-  const [shouldLockScroll, setShouldLockScroll] = useState(opened);
-  const timeout = useRef<number>(-1);
-  const reduceMotion = useReducedMotion();
-  const _transitionDuration = reduceMotion ? 0 : transitionDuration;
-
-  useEffect(() => {
-    if (opened) {
-      setShouldLockScroll(true);
-      window.clearTimeout(timeout.current);
-    } else if (_transitionDuration === 0) {
-      setShouldLockScroll(false);
-    } else {
-      timeout.current = window.setTimeout(() => setShouldLockScroll(false), _transitionDuration);
-    }
-
-    return () => window.clearTimeout(timeout.current);
-  }, [opened, _transitionDuration]);
-
-  return shouldLockScroll;
+  return opened || transitionStatus !== 'exited';
 }

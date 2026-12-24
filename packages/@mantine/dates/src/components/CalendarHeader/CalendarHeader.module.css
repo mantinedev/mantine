@@ -33,18 +33,12 @@
 
   @mixin hover {
     &:where(:not([data-disabled], [data-static], :disabled)) {
-      @mixin light {
-        background-color: var(--mantine-color-gray-0);
-      }
-
-      @mixin dark {
-        background-color: var(--mantine-color-dark-5);
-      }
+      background-color: var(--mantine-color-default-hover);
     }
   }
 
   &:where(:disabled, [data-disabled]) {
-    opacity: 0.2;
+    opacity: var(--mantine-disabled-opacity);
     cursor: not-allowed;
   }
 }
@@ -85,14 +79,14 @@
   padding-right: rem(16px);
 
   &:focus-visible {
-    outline: rem(2px) solid var(--mantine-primary-color-filled);
+    outline: rem(2px) solid var(--mantine-color-focus-ring);
     outline-offset: rem(2px);
     border-radius: var(--mantine-radius-sm);
   }
 
   &:disabled {
     cursor: not-allowed;
-    color: var(--mantine-color-dimmed);
+    opacity: var(--mantine-disabled-opacity);
   }
 }
 

@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'MultiSelect' };
 
+export const Demo_virtualized = {
+  name: '⭐ Demo: virtualized',
+  render: renderDemo(demos.virtualized),
+};
+
 export const Demo_usage = {
   name: '⭐ Demo: usage',
   render: renderDemo(demos.usage),
@@ -48,14 +53,9 @@ export const Demo_disabledOptions = {
   render: renderDemo(demos.disabledOptions),
 };
 
-export const Demo_error = {
-  name: '⭐ Demo: error',
-  render: renderDemo(demos.error),
-};
-
-export const Demo_success = {
-  name: '⭐ Demo: success',
-  render: renderDemo(demos.success),
+export const Demo_validationStates = {
+  name: '⭐ Demo: validationStates',
+  render: renderDemo(demos.validationStates),
 };
 
 export const Demo_groups = {
@@ -133,11 +133,6 @@ export const Demo_dropdownShadow = {
   render: renderDemo(demos.dropdownShadow),
 };
 
-export const Demo_withinPopover = {
-  name: '⭐ Demo: withinPopover',
-  render: renderDemo(demos.withinPopover),
-};
-
 export const Demo_dropdownOffset = {
   name: '⭐ Demo: dropdownOffset',
   render: renderDemo(demos.dropdownOffset),
@@ -171,4 +166,19 @@ export const Demo_dragReorder = {
 export const Demo_floatingHeight = {
   name: '⭐ Demo: floatingHeight',
   render: renderDemo(demos.floatingHeight),
+};
+
+export const Demo_creatable = {
+  name: '⭐ Demo: creatable',
+  render: renderDemo(demos.creatable),
+};
+
+export const Demo_maxDisplayedValues = {
+  name: '⭐ Demo: maxDisplayedValues',
+  render: renderDemo(demos.maxDisplayedValues),
+};
+
+export const Demo_wrapPills = {
+  name: '⭐ Demo: wrapPills',
+  render: renderDemo(demos.wrapPills),
 };

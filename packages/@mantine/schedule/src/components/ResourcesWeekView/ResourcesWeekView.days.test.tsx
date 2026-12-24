@@ -68,10 +68,30 @@ describe('@mantine/schedule/ResourcesWeekView days layout', () => {
     expect(getCells(container)).toHaveLength(14);
     expect(screen.getByText('Mon 26')).toBeInTheDocument();
     expect(screen.getByText('Sun 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Room A November 1, 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('gridcell', { name: 'Room A November 1, 2026' })).toBeInTheDocument();
     expect(
       container.querySelector('.mantine-ResourcesWeekView-resourcesWeekViewTimeLabelsRow')
     ).toBeNull();
+  });
+
+  it('customizes visible days across months and ignores day callbacks in the time layout', () => {
+    const getDayProps = jest.fn((date: string) => ({ title: date }));
+    const renderDay: ResourcesWeekViewProps['renderDay'] = (date, resource) =>
+      date === '2026-11-01' && resource.id === 0 ? 'Off' : null;
+    const props = { ...defaultProps, getDayProps, renderDay };
+    const { rerender } = render(<ResourcesWeekView {...props} />);
+    expect(screen.getByRole('columnheader', { name: 'Sun 1' })).toHaveAttribute(
+      'data-date',
+      '2026-11-01'
+    );
+    const cell = screen.getByRole('gridcell', { name: 'Room B November 1, 2026' });
+    expect(cell).toHaveAttribute('title', '2026-11-01');
+    expect(cell).toContainElement(screen.getByText('Off'));
+    expect(getDayProps).toHaveBeenCalledWith('2026-11-01', resources[1]);
+    getDayProps.mockClear();
+    rerender(<ResourcesWeekView {...props} layout="time" />);
+    expect(getDayProps).not.toHaveBeenCalled();
+    expect(screen.queryByText('Off')).not.toBeInTheDocument();
   });
 
   it('uses provider week and weekend settings across a year boundary', () => {
@@ -159,7 +179,7 @@ describe('@mantine/schedule/ResourcesWeekView days layout', () => {
     const wrapper = screen
       .getByText('Booking')
       .closest('.mantine-ResourcesWeekView-resourcesWeekViewEventWrapper') as HTMLElement;
-    expect(parseFloat(wrapper.style.width.match(/([\d.]+)%/)![1])).toBeCloseTo((3 / 7) * 100);
+    expect(wrapper.style.width).toBe('calc(300% - 2px)');
     expect(container.querySelector('[data-edge="start"]')).toBeNull();
     expect(container.querySelector('[data-edge="end"]')).toBeInTheDocument();
   });
@@ -272,7 +292,8 @@ describe('@mantine/schedule/ResourcesWeekView days layout', () => {
     );
     expect(container.querySelector('[data-edge]')).toBeNull();
     expect(container.querySelector('[draggable="true"]')).toBeNull();
-    expect(getCells(container)[0]).toHaveAttribute('tabindex', '-1');
+    expect(getCells(container)[0]).toHaveRole('cell');
+    expect(getCells(container)[0]).not.toHaveAttribute('tabindex');
     fireEvent.click(getCells(container)[0]);
     expect(onDayClick).not.toHaveBeenCalled();
   });

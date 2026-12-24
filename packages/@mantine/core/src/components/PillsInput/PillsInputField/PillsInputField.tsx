@@ -11,6 +11,7 @@ import {
   useStyles,
 } from '../../../core';
 import { InputWrapperContext } from '../../Input';
+import { PillGroupContext } from '../../Pill/PillGroup/PillGroup';
 import { PillsInputContext } from '../PillsInput.context';
 import classes from '../PillsInput.module.css';
 
@@ -51,9 +52,11 @@ export const PillsInputField = factory<PillsInputFieldFactory>((_props) => {
     mod,
     attributes,
     ref,
+    onMouseDown,
     ...others
   } = props;
   const ctx = use(PillsInputContext);
+  const groupCtx = use(PillGroupContext);
   const inputWrapperCtx = use(InputWrapperContext);
 
   const getStyles = useStyles<PillsInputFieldFactory>({
@@ -77,14 +80,18 @@ export const PillsInputField = factory<PillsInputFieldFactory>((_props) => {
       ref={useMergedRef(ref, ctx?.fieldRef)}
       data-type={type}
       disabled={_disabled}
-      mod={[{ disabled: _disabled, pointer }, mod]}
+      mod={[{ disabled: _disabled, pointer, 'no-wrap': groupCtx?.wrap === false }, mod]}
       {...getStyles('field')}
       {...others}
       id={inputWrapperCtx?.inputId || id}
       aria-invalid={ctx?.hasError}
       aria-describedby={inputWrapperCtx?.describedBy}
+      aria-required={(ctx?.required && !others.required) || undefined}
       type="text"
-      onMouseDown={(event) => !pointer && event.stopPropagation()}
+      onMouseDown={(event) => {
+        !pointer && event.stopPropagation();
+        onMouseDown?.(event);
+      }}
     />
   );
 });

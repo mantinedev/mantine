@@ -1,12 +1,12 @@
 .root {
+  --chart-text-color: var(--mantine-color-subtle-color);
+
   @mixin where-light {
     --chart-grid-color: rgba(173, 181, 189, 0.6);
-    --chart-text-color: var(--mantine-color-gray-7);
   }
 
   @mixin where-dark {
     --chart-grid-color: rgba(105, 105, 105, 0.6);
-    --chart-text-color: var(--mantine-color-dark-1);
   }
 
   & :where(text) {
@@ -21,7 +21,7 @@
   }
 
   svg:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid var(--mantine-color-focus-ring);
     outline-offset: 2px;
   }
 }

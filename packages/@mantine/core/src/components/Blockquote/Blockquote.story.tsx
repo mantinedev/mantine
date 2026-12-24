@@ -1,5 +1,4 @@
 import { InfoIcon } from '@phosphor-icons/react';
-import { rem } from '../../core';
 import { Blockquote } from './Blockquote';
 
 export default { title: 'Blockquote' };
@@ -7,43 +6,15 @@ export default { title: 'Blockquote' };
 export function Usage() {
   return (
     <div style={{ padding: 40, maxWidth: 820 }}>
-      <Blockquote icon={<InfoIcon style={{ width: rem(32), height: rem(32) }} />}>
-        <b>Hello there</b>
+      <Blockquote icon={<InfoIcon />} cite="– Fred Brooks, The Mythical Man-Month">
         <p>
-          Lorem ipsum dolor sit amet consectetur adipisicing elit. Maxime fugiat rerum officiis,
-          excepturi, illum, aut temporibus id dolor beatae quasi eligendi. Quos qui harum veritatis
-          saepe unde maiores, recusandae consectetur.
+          The programmer, like the poet, works only slightly removed from pure thought-stuff. He
+          builds his castles in the air, from air, creating by exertion of the imagination.
         </p>
 
         <p>
-          Lorem ipsum dolor sit amet consectetur adipisicing elit. Maxime fugiat rerum officiis,
-          excepturi, illum, aut temporibus id dolor beatae quasi eligendi. Quos qui harum veritatis
-          saepe unde maiores, recusandae consectetur.
-        </p>
-      </Blockquote>
-    </div>
-  );
-}
-
-export function Unstyled() {
-  return (
-    <div style={{ padding: 40, maxWidth: 820 }}>
-      <Blockquote
-        unstyled
-        icon={<InfoIcon style={{ width: rem(32), height: rem(32) }} />}
-        color="#F0000E"
-      >
-        <b>Hello there</b>
-        <p>
-          Lorem ipsum dolor sit amet consectetur adipisicing elit. Maxime fugiat rerum officiis,
-          excepturi, illum, aut temporibus id dolor beatae quasi eligendi. Quos qui harum veritatis
-          saepe unde maiores, recusandae consectetur.
-        </p>
-
-        <p>
-          Lorem ipsum dolor sit amet consectetur adipisicing elit. Maxime fugiat rerum officiis,
-          excepturi, illum, aut temporibus id dolor beatae quasi eligendi. Quos qui harum veritatis
-          saepe unde maiores, recusandae consectetur.
+          Few media of creation are so flexible, so easy to polish and rework, so readily capable of
+          realizing grand conceptual structures.
         </p>
       </Blockquote>
     </div>

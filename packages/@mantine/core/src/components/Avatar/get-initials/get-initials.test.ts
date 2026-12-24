@@ -32,4 +32,12 @@ describe('@mantine/core/Avatar/get-initials', () => {
     expect(getInitials('👨‍👩‍👧 Family')).toBe('👨F');
     expect(getInitials('🇺🇸 USA')).toBe('🇺U');
   });
+
+  it('handles extra whitespace', () => {
+    expect(getInitials('John  Doe')).toBe('JD');
+    expect(getInitials('  John Doe  ')).toBe('JD');
+    expect(getInitials('  John')).toBe('JO');
+    expect(getInitials('   ')).toBe('');
+    expect(getInitials('')).toBe('');
+  });
 });

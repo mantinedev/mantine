@@ -8,6 +8,7 @@ import {
   offset,
   safePolygon,
   shift,
+  useClick,
   useDelayGroup,
   useDismiss,
   useFloating,
@@ -15,12 +16,12 @@ import {
   useHover,
   useInteractions,
   useRole,
-  type Middleware,
+  Middleware,
 } from '@floating-ui/react';
 import { useId, useIsomorphicEffect } from '@mantine/hooks';
 import { useMantineEnv } from '../../core';
 import { FloatingAxesOffsets, FloatingPosition, FloatingStrategy } from '../../utils/Floating';
-import { type TooltipMiddlewares } from './Tooltip.types';
+import type { TooltipMiddlewares } from './Tooltip.types';
 import { TooltipGroupContext } from './TooltipGroup/TooltipGroup';
 
 interface UseTooltip {
@@ -34,7 +35,9 @@ interface UseTooltip {
   offset: number | FloatingAxesOffsets;
   arrowRef?: React.RefObject<HTMLDivElement | null>;
   arrowOffset?: number;
-  events?: { hover: boolean; focus: boolean; touch: boolean };
+  events?: { hover?: boolean; focus?: boolean; touch?: boolean; click?: boolean };
+  closeOnClickOutside?: boolean;
+  closeOnEscape?: boolean;
   interactive?: boolean;
   inline?: boolean;
   strategy?: FloatingStrategy;
@@ -135,18 +138,39 @@ export function useTooltip(settings: UseTooltip) {
 
   const { delay: groupDelay, currentId, setCurrentId } = useDelayGroup(context, { id: uid });
 
-  const { getReferenceProps, getFloatingProps } = useInteractions([
+  const clickEnabled = !settings.disabled && settings.events?.click === true;
+  const hoverEnabled = !settings.disabled && !clickEnabled && (settings.events?.hover ?? true);
+  const focusEnabled = !settings.disabled && !clickEnabled && (settings.events?.focus ?? true);
+
+  const { getReferenceProps: getInteractionProps, getFloatingProps } = useInteractions([
     useHover(context, {
-      enabled: !settings.disabled && settings.events?.hover,
+      enabled: hoverEnabled,
       delay: withinGroup ? groupDelay : { open: settings.openDelay, close: settings.closeDelay },
       mouseOnly: !settings.events?.touch,
       handleClose: settings.interactive ? safePolygon() : null,
     }),
-    useFocus(context, { enabled: !settings.disabled && settings.events?.focus, visibleOnly: true }),
+    useFocus(context, { enabled: focusEnabled, visibleOnly: true }),
+    useClick(context, { enabled: clickEnabled }),
     useRole(context, { role: 'tooltip' }),
     // Cannot be used with controlled tooltip, page jumps
-    useDismiss(context, { enabled: typeof settings.opened === 'undefined' }),
+    useDismiss(context, {
+      enabled: typeof settings.opened === 'undefined',
+      escapeKey: settings.closeOnEscape,
+      outsidePress: settings.closeOnClickOutside,
+    }),
   ]);
+
+  const getReferenceProps = useCallback(
+    ({ 'aria-describedby': describedBy, ...props }: React.HTMLProps<Element> = {}) => {
+      const referenceProps = getInteractionProps(props);
+      const tooltipId = context.elements.floating && referenceProps['aria-describedby'];
+      referenceProps['aria-describedby'] =
+        [describedBy, tooltipId].filter(Boolean).join(' ') || undefined;
+
+      return referenceProps;
+    },
+    [getInteractionProps, context.elements.floating]
+  );
 
   const previousPlacementRef = useRef(placement);
   useIsomorphicEffect(() => {

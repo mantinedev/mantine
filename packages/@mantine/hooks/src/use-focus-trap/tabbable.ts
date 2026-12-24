@@ -20,10 +20,15 @@ function hidden(element: HTMLElement) {
   return element.style.display === 'none';
 }
 
-function visible(element: HTMLElement) {
+export function isInert(element: HTMLElement) {
+  return element.closest('[inert], dialog:is(:modal)')?.hasAttribute('inert') === true;
+}
+
+export function canReceiveFocus(element: HTMLElement) {
   const isHidden =
-    element.getAttribute('aria-hidden') ||
-    element.getAttribute('hidden') ||
+    element.matches(':disabled') ||
+    isInert(element) ||
+    element.closest('[hidden], [aria-hidden="true"]') ||
     element.getAttribute('type') === 'hidden';
 
   if (isHidden) {
@@ -58,13 +63,12 @@ export function focusable(element: HTMLElement) {
   const nodeName = element.nodeName.toLowerCase();
   const isTabIndexNotNaN = !Number.isNaN(getElementTabIndex(element));
   const res =
-    // @ts-expect-error function accepts any html element but if it is a button, it should not be disabled to trigger the condition
-    (TABBABLE_NODES.test(nodeName) && !element.disabled) ||
+    TABBABLE_NODES.test(nodeName) ||
     isContentEditable(element) ||
     hasMediaControls(element) ||
     (element instanceof HTMLAnchorElement ? element.href || isTabIndexNotNaN : isTabIndexNotNaN);
 
-  return res && visible(element);
+  return res && canReceiveFocus(element);
 }
 
 export function tabbable(element: HTMLElement) {

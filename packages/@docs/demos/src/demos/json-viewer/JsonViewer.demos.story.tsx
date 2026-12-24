@@ -62,3 +62,13 @@ export const Demo_withChevrons = {
   name: '⭐ Demo: withChevrons',
   render: renderDemo(demos.withChevrons),
 };
+
+export const Demo_maxDisplayLength = {
+  name: '⭐ Demo: maxDisplayLength',
+  render: renderDemo(demos.maxDisplayLength),
+};
+
+export const Demo_groupArrays = {
+  name: '⭐ Demo: groupArrays',
+  render: renderDemo(demos.groupArrays),
+};

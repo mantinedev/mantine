@@ -6,13 +6,11 @@ export default Layout(MDX_DATA.InlineDateTimePicker);
 
 ## DatePicker props
 
-`InlineDateTimePicker` supports most of the [DatePicker](/dates/date-picker/) props.
-Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
+For shared calendar options, see [DatePicker](/dates/date-picker/).
 
 ## Usage
 
-`InlineDateTimePicker` renders a calendar with a time picker inline, without a dropdown.
-It combines [DatePicker](/dates/date-picker/) and [TimePicker](/dates/time-picker/) components:
+The picker applies the date and time on submit. Set `submitButtonLabel` here or in [DatesProvider](/dates/getting-started/#datesprovider) to change the button text:
 
 <Demo data={InlineDateTimePickerDemos.usage} />
 
@@ -24,15 +22,32 @@ Set `withSeconds` prop to display seconds input in the time picker:
 
 ## Range
 
-Set `type="range"` to allow selecting a date and time range. In range mode,
-two time inputs are rendered side by side, and a range summary is displayed
-below the time inputs:
+Set `type="range"` to allow selecting a date and time range.
+Two time inputs are rendered side by side with a range summary below them:
 
 <Demo data={InlineDateTimePickerDemos.range} />
 
 ## Controlled range
 
 <Demo data={InlineDateTimePickerDemos.rangeControlled} />
+
+## Controlling with useInlineDateTimePicker
+
+Use `useInlineDateTimePicker` as a [controller](/guides/controllers) for the calendar and time inputs. `getTime()` returns the entered time even before a date is selected:
+
+<Demo data={InlineDateTimePickerDemos.controller} />
+
+With `type="range"`, set the start and end times separately:
+
+```ts
+import type { InlineDateTimePickerController } from '@mantine/dates';
+
+function setWorkingHours(controller: InlineDateTimePickerController) {
+  controller.setTime('09:00');
+  controller.setEndTime('18:00');
+  controller.focusEndTime('minutes');
+}
+```
 
 ## Value format
 

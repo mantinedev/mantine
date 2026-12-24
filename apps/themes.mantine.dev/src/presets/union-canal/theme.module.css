@@ -1,0 +1,189 @@
+.button {
+  font-weight: var(--mantine-font-weight-bold);
+  border-width: 1.5px;
+}
+
+.input {
+  border-width: 1.5px;
+  color: var(--mantine-color-bright);
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--mantine-primary-color-filled);
+    box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+  }
+
+  &:where([data-error]) {
+    border-color: var(--mantine-color-error);
+    box-shadow: 0 0 0 1px var(--mantine-color-error);
+  }
+}
+
+.inputLabel {
+  margin-bottom: calc(var(--mantine-spacing-xs) * 0.75);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-bright);
+}
+
+.inputError {
+  font-size: calc(var(--mantine-font-size-xs) * 1.077);
+  font-weight: var(--mantine-font-weight-medium);
+}
+
+.title {
+  color: var(--mantine-color-bright);
+
+  &:where([data-order='3']) {
+    font-family: var(--uc-font-slab);
+    font-weight: 700;
+  }
+}
+
+.segmented {
+  padding: 4px;
+  border: 1px solid var(--mantine-color-border);
+  background: var(--mantine-color-surface-muted);
+}
+
+.segmentedLabel {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  color: var(--mantine-color-text);
+
+  &:where([data-active]) {
+    color: var(--mantine-color-bright);
+  }
+}
+
+.segmentedIndicator {
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-surface-panel);
+  box-shadow:
+    0 1px 2px rgba(15, 27, 22, 0.18),
+    0 0 0 1px var(--mantine-color-border);
+}
+
+.checkboxInput {
+  border-width: 1.5px;
+  border-color: var(--mantine-color-default-border);
+}
+
+.checkboxLabel {
+  font-size: var(--mantine-font-size-sm);
+}
+
+.checkboxDescription {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-text);
+}
+
+.checkboxCard {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);
+  border: 1.5px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+
+  &:where([data-checked]) {
+    border-color: var(--mantine-primary-color-filled);
+  }
+}
+
+.badge {
+  --badge-height-lg: 26px;
+  --badge-fz-lg: var(--mantine-font-size-xs);
+  --badge-padding-x-lg: 10px;
+
+  &:where([data-variant='dot']) {
+    --badge-dot-size: 8px;
+
+    border: 1.5px solid var(--mantine-color-default-border);
+    color: var(--mantine-color-bright);
+    background: transparent;
+  }
+}
+
+.badgeLabel {
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.avatar {
+  flex: none;
+}
+
+.avatarPlaceholder {
+  font-size: calc(var(--mantine-font-size-xs) * 1.077);
+  font-weight: var(--mantine-font-weight-bold);
+}
+
+.timelineItem {
+  &:where(:not([data-first])) {
+    margin-top: var(--mantine-spacing-lg);
+  }
+
+  &::before {
+    top: 44px;
+    bottom: calc(4px - var(--mantine-spacing-lg));
+  }
+}
+
+.timelineBullet {
+  border-color: var(--mantine-color-default-border);
+  background: var(--mantine-color-surface-panel);
+  font-family: var(--uc-font-slab);
+  font-size: calc(var(--mantine-font-size-md) * 1.059);
+  font-weight: 700;
+  color: var(--mantine-color-bright);
+}
+
+.timelineBody {
+  padding-inline-start: var(--mantine-spacing-sm);
+}
+
+.timelineTitle {
+  margin: calc(var(--mantine-spacing-xs) * 0.75) 0 calc(var(--mantine-spacing-xs) / 2);
+  line-height: inherit;
+}
+
+.timelineContent {
+  font-size: calc(var(--mantine-font-size-sm) * 1.067);
+}
+
+.statLabel {
+  margin-top: calc(var(--mantine-spacing-xs) / 2);
+  white-space: normal;
+  font-size: calc(var(--mantine-font-size-sm) * 1.067);
+  line-height: 1.55;
+  color: var(--mantine-color-text);
+}
+
+.statValue {
+  font-family: var(--uc-font-slab);
+  font-size: var(--mantine-h2-font-size);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.blockquote {
+  padding: 0;
+  border: 0;
+  font-family: var(--uc-font-slab);
+  font-size: calc(var(--mantine-h3-font-size) * 1.3);
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.blockquoteCite {
+  margin-top: var(--mantine-spacing-md);
+  font-family: var(--mantine-font-family);
+  font-size: calc(var(--mantine-font-size-sm) * 1.067);
+  line-height: 1.55;
+  color: var(--mantine-color-text);
+}

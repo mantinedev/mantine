@@ -4,13 +4,13 @@ import { DemoMenuItems } from './_menu-items';
 
 const code = `
 import { Menu, Button, Text } from '@mantine/core';
-import { GearSixIcon, MagnifyingGlassIcon, ImageIcon, ChatCircleIcon, TrashIcon, IconArrowsLeftRight } from '@phosphor-icons/react';
+import { GearSixIcon, MagnifyingGlassIcon, ImageIcon, ChatCircleIcon, TrashIcon, ArrowsLeftRightIcon } from '@phosphor-icons/react';
 
 function Demo() {
   return (
     <Menu shadow="md" width={200}>
       <Menu.Target>
-        <Button>Toggle menu</Button>
+        <Button variant="default">Toggle menu</Button>
       </Menu.Target>
 
       <Menu.Dropdown>
@@ -27,7 +27,7 @@ function Demo() {
         <Menu.Item
           leftSection={<MagnifyingGlassIcon size={14} />}
           rightSection={
-            <Text size="xs" c="dimmed">
+            <Text size="xs" opacity={0.6}>
               ⌘K
             </Text>
           }
@@ -39,7 +39,7 @@ function Demo() {
 
         <Menu.Label>Danger zone</Menu.Label>
         <Menu.Item
-          leftSection={<IconArrowsLeftRight size={14} />}
+          leftSection={<ArrowsLeftRightIcon size={14} />}
         >
           Transfer my data
         </Menu.Item>

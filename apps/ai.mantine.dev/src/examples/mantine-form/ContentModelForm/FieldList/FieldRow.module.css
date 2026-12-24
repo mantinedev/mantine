@@ -1,0 +1,24 @@
+.row {
+  position: relative;
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.required {
+  color: var(--mantine-color-error);
+  margin-inline-start: 4px;
+}
+
+.handle {
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.handle:active,
+.handle[data-dragging] {
+  cursor: grabbing;
+}

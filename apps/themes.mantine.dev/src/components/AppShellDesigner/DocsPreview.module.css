@@ -1,0 +1,110 @@
+.shell {
+  &[data-gradual-headroom] {
+    --app-shell-header-offset: calc(
+      var(--app-shell-header-height) * var(--header-progress)
+    ) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    --app-shell-transition-duration: 0ms !important;
+  }
+}
+
+:is(.editing, [data-viewport-resizing]),
+:is(.editing, [data-viewport-resizing]) *,
+:is(.editing, [data-viewport-resizing]) *::before,
+:is(.editing, [data-viewport-resizing]) *::after {
+  transition: none !important;
+}
+
+.article {
+  container: preset / inline-size;
+  max-width: 800px;
+  margin-inline: auto;
+}
+
+.section {
+  scroll-margin-top: calc(var(--app-shell-header-offset, 0px) + var(--mantine-spacing-md));
+
+  [data-headroom] & {
+    scroll-margin-top: calc(var(--app-shell-header-height) + var(--mantine-spacing-md));
+  }
+}
+
+.link {
+  min-height: 40px;
+  border-radius: var(--mantine-radius-sm);
+  overflow: hidden;
+
+  &[data-active] {
+    background-color: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-contrast);
+
+    @mixin hover {
+      background-color: var(--mantine-primary-color-filled-hover);
+      color: var(--mantine-primary-color-contrast);
+    }
+  }
+
+  [data-rail] & {
+    padding-inline: 0;
+  }
+}
+
+.toggleSlot,
+[data-rail] .navIcon {
+  flex: 0 0 var(--icon-slot);
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+
+[data-align-header] .toggleSlot {
+  height: calc(var(--app-shell-header-height) - 1px);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.navLabel,
+.queueLabel {
+  white-space: nowrap;
+  transition: opacity var(--app-shell-transition-duration)
+    var(--app-shell-transition-timing-function);
+
+  [data-compact] & {
+    opacity: 0;
+  }
+}
+
+.queueLabel {
+  overflow: hidden;
+}
+
+.queueHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+
+  [data-rail] & {
+    grid-template-columns: var(--icon-slot) minmax(0, 1fr) auto;
+  }
+}
+
+.closeNav {
+  [data-compact] & {
+    grid-column: 1;
+    justify-self: center;
+    margin-top: var(--mantine-spacing-xs);
+  }
+}
+
+.panel {
+  --icon-slot: calc(var(--rail-width) - 2 * var(--mantine-spacing-sm) - 1px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: var(--mantine-spacing-sm);
+
+  &[data-align-header] {
+    padding-top: 0;
+  }
+}

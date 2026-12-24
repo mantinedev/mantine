@@ -1,0 +1,179 @@
+.grid,
+.phoneFrame {
+  width: calc(100% - 40px);
+  max-width: 1440px;
+  margin: 24px auto;
+}
+
+.filters {
+  display: flex;
+  flex: 1 1 680px;
+  align-items: center;
+  gap: 8px;
+  min-width: min(100%, 680px);
+  max-width: 850px;
+}
+
+.search {
+  flex: 1 1 280px;
+  min-width: 260px;
+  max-width: 400px;
+}
+
+.filter {
+  flex: 1 1 190px;
+  min-width: 165px;
+  max-width: 210px;
+}
+
+.groupControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.rightControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.number,
+.weight {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.weight {
+  text-align: end;
+}
+
+.phoneFrame {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.phoneToolbar {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.phoneToolbar .filters {
+  display: grid;
+  min-width: 0;
+}
+
+.phoneToolbar .search,
+.phoneToolbar .filter {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.phoneToolbar .groupControls {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.phoneList {
+  padding: 12px;
+}
+
+.emptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+}
+
+.groupItem,
+.findCard {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.groupItem {
+  background-color: var(--mantine-color-default);
+}
+
+.groupItem[data-depth='1'] .groupButton {
+  padding-inline-start: 20px;
+}
+
+.groupButton {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--mantine-color-bright);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.groupButton:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.groupCount {
+  color: var(--mantine-color-dimmed);
+}
+
+.findCard {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+}
+
+.cardTop,
+.cardActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardActions {
+  flex: none;
+}
+
+.cardDescription {
+  min-width: 0;
+}
+
+@media (max-width: 60em) {
+  .filters {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 80em) {
+  .rightControls {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 48em) {
+  .phoneFrame {
+    width: calc(100% - 32px);
+    margin: 16px auto;
+  }
+}

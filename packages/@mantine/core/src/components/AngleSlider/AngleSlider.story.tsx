@@ -9,20 +9,3 @@ export function Usage() {
     </div>
   );
 }
-
-export function WithFormData() {
-  return (
-    <div style={{ padding: 40 }}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          const formData = new FormData(event.currentTarget);
-          console.log('Checkbox group value:', formData.get('angle'));
-        }}
-      >
-        <AngleSlider name="angle" defaultValue={120} />
-        <button type="submit">Submit</button>
-      </form>
-    </div>
-  );
-}

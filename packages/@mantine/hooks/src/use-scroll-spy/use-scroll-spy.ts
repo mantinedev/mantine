@@ -80,6 +80,34 @@ function resolveScrollHost(
   return scrollHost;
 }
 
+function isScrolledToBottom(host: HTMLElement | Window) {
+  const isWindow = host === window;
+  const scrollTop = isWindow ? window.scrollY : (host as HTMLElement).scrollTop;
+  const clientHeight = isWindow ? window.innerHeight : (host as HTMLElement).clientHeight;
+  const scrollHeight = isWindow
+    ? document.documentElement.scrollHeight
+    : (host as HTMLElement).scrollHeight;
+
+  return (
+    scrollTop > 0 && scrollHeight > clientHeight && scrollTop + clientHeight >= scrollHeight - 1
+  );
+}
+
+function getActiveIndex(
+  headings: UseScrollSpyHeadingData[],
+  offset: number,
+  host: HTMLElement | Window
+) {
+  if (headings.length > 0 && isScrolledToBottom(host)) {
+    return headings.length - 1;
+  }
+
+  return getActiveElement(
+    headings.map((d) => d.getNode().getBoundingClientRect()),
+    offset
+  );
+}
+
 export interface UseScrollSpyHeadingData {
   /** Heading depth, 1-6 */
   depth: number;
@@ -138,12 +166,7 @@ export function useScrollSpy({
   const headingsRef = useRef<UseScrollSpyHeadingData[]>([]);
 
   const handleScroll = useEffectEvent(() => {
-    setActive(
-      getActiveElement(
-        headingsRef.current.map((d) => d.getNode().getBoundingClientRect()),
-        offset
-      )
-    );
+    setActive(getActiveIndex(headingsRef.current, offset, resolveScrollHost(scrollHost)));
   });
 
   const initialize = () => {
@@ -156,12 +179,7 @@ export function useScrollSpy({
     headingsRef.current = headings;
     setInitialized(true);
     setData(headings);
-    setActive(
-      getActiveElement(
-        headings.map((d) => d.getNode().getBoundingClientRect()),
-        offset
-      )
-    );
+    setActive(getActiveIndex(headings, offset, resolveScrollHost(scrollHost)));
   };
 
   useEffect(() => {

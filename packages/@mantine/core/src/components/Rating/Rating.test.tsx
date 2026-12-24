@@ -28,6 +28,11 @@ function touchList(...points: [number, number][]) {
 }
 
 describe('@mantine/core/Rating', () => {
+  tests.axe([
+    <Rating key="1" aria-label="Product rating" defaultValue={3} />,
+    <Rating key="2" readOnly value={3.5} fractions={2} />,
+  ]);
+
   tests.itSupportsSystemProps<RatingProps, RatingStylesNames>({
     component: Rating,
     props: defaultProps,
@@ -207,8 +212,9 @@ describe('@mantine/core/Rating', () => {
     expect(spy).toHaveBeenCalledWith(2);
   });
 
-  it('throws error for negative fractions', () => {
-    expect(() => render(<Rating fractions={-2} />)).toThrow();
+  it('throws error for fractions less than 1', () => {
+    expect(() => render(<Rating fractions={-2} />)).toThrow(/fractions/);
+    expect(() => render(<Rating fractions={0} />)).toThrow(/fractions/);
   });
 
   it('handles zero count prop', () => {
@@ -285,14 +291,6 @@ describe('@mantine/core/Rating', () => {
     expect(result).toBe('4');
   });
 
-  it('does not change value when readOnly and clicked', async () => {
-    const spy = jest.fn();
-    render(<Rating readOnly value={3} onChange={spy} />);
-
-    const labels = screen.queryAllByRole('radio', { hidden: true });
-    expect(labels).toHaveLength(0);
-  });
-
   it('does not render inputs when readOnly', () => {
     render(<Rating readOnly value={3} />);
     const inputs = screen.queryAllByRole('radio');
@@ -306,9 +304,17 @@ describe('@mantine/core/Rating', () => {
 
   it('renders custom fullSymbol as ReactNode', () => {
     const { container } = render(
-      <Rating fullSymbol={<span data-testid="full">F</span>} value={3} />
+      <Rating
+        fullSymbol={<span data-testid="full">F</span>}
+        emptySymbol={<span data-testid="empty">E</span>}
+        value={3}
+      />
     );
-    expect(container.querySelectorAll('[data-testid="full"]').length).toBeGreaterThanOrEqual(3);
+    const groups = container.querySelectorAll('.mantine-Rating-symbolGroup');
+    expect(groups[2].querySelector('[data-testid="full"]')).toBeInTheDocument();
+    expect(groups[2].querySelector('[data-testid="empty"]')).not.toBeInTheDocument();
+    expect(groups[3].querySelector('[data-testid="empty"]')).toBeInTheDocument();
+    expect(groups[3].querySelector('[data-testid="full"]')).not.toBeInTheDocument();
   });
 
   it('calls symbol function with correct value', () => {
@@ -317,18 +323,32 @@ describe('@mantine/core/Rating', () => {
 
     render(<Rating emptySymbol={emptySymbolFn} fullSymbol={fullSymbolFn} value={2} />);
 
-    expect(emptySymbolFn).toHaveBeenCalled();
-    expect(fullSymbolFn).toHaveBeenCalled();
+    [1, 2, 3, 4, 5].forEach((value) => {
+      expect(fullSymbolFn).toHaveBeenCalledWith(value);
+      expect(emptySymbolFn).toHaveBeenCalledWith(value);
+    });
+
+    expect(screen.getByText('Full-1')).toBeInTheDocument();
+    expect(screen.getByText('Full-2')).toBeInTheDocument();
+    expect(screen.getByText('Empty-3')).toBeInTheDocument();
+    expect(screen.getByText('Empty-4')).toBeInTheDocument();
+    expect(screen.getByText('Empty-5')).toBeInTheDocument();
   });
 
-  it('calls onHover with correct value on mouse enter', async () => {
+  it('calls onHover with hovered value on mouse move', () => {
     const spy = jest.fn();
     const { container } = render(<Rating onHover={spy} />);
 
-    const root = container.querySelector('[class*="root"]')!;
-    await userEvent.hover(root);
+    const root = container.querySelector<HTMLElement>('[class*="root"]')!;
+    jest
+      .spyOn(root, 'getBoundingClientRect')
+      .mockReturnValue({ left: 0, right: 100, width: 100 } as DOMRect);
 
-    expect(spy).toHaveBeenCalled();
+    fireEvent.mouseMove(root, { clientX: 50 });
+    expect(spy).toHaveBeenLastCalledWith(3);
+
+    fireEvent.mouseMove(root, { clientX: 5 });
+    expect(spy).toHaveBeenLastCalledWith(1);
   });
 
   it('calls onHover with -1 on mouse leave', async () => {
@@ -393,5 +413,44 @@ describe('@mantine/core/Rating', () => {
     const secondInput = inputs.find((input) => input.value === '2');
 
     expect(secondInput?.getAttribute('aria-label')).toBe('2');
+  });
+
+  it('names the radio group with aria-label', () => {
+    render(<Rating aria-label="Product rating" />);
+    expect(screen.getByRole('radiogroup', { name: 'Product rating' })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(6);
+  });
+
+  it('exposes current value with role="img" in readOnly mode', () => {
+    const { rerender } = render(<Rating readOnly value={3} />);
+    expect(screen.getByRole('img', { name: '3' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+
+    rerender(<Rating readOnly value={2} getSymbolLabel={(value) => `${value} of 5 stars`} />);
+    expect(screen.getByRole('img', { name: '2 of 5 stars' })).toBeInTheDocument();
+  });
+
+  it('disables inputs and ignores clicks when disabled', async () => {
+    const spy = jest.fn();
+    const { container } = render(<Rating disabled onChange={spy} />);
+    const root = screen.getByRole('radiogroup');
+    expect(root).toHaveAttribute('data-disabled');
+    expect(root).toHaveAttribute('aria-disabled', 'true');
+    screen.getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
+
+    fireEvent.click(container.querySelectorAll('label')[2]);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('highlights only the selected item with highlightSelectedOnly', () => {
+    const { container, rerender } = render(<Rating value={3} highlightSelectedOnly />);
+    const getFilled = () =>
+      Array.from(container.querySelectorAll('.mantine-Rating-starSymbol')).map((symbol) =>
+        symbol.hasAttribute('data-filled')
+      );
+
+    expect(getFilled()).toStrictEqual([false, false, false, true, false, false]);
+    rerender(<Rating value={3} />);
+    expect(getFilled()).toStrictEqual([true, true, true, true, false, false]);
   });
 });

@@ -1,0 +1,180 @@
+.root {
+  container: booking / inline-size;
+  min-width: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+  gap: var(--mantine-spacing-xl);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--mantine-spacing-xl);
+  align-items: start;
+}
+
+.calendarPanel {
+  min-width: 0;
+}
+
+.calendarPanel .calendarHeader {
+  --dch-control-size: 44px;
+}
+
+.calendarPanel .day {
+  --day-size: 44px;
+
+  height: 54px;
+  line-height: 1.15;
+}
+
+.calendarPanel .day[data-booked]:not([data-selected], [data-in-range]) {
+  background: var(--mantine-color-gray-1);
+}
+
+.calendarPanel .day[data-booked][data-disabled] {
+  opacity: 0.75;
+}
+
+.calendarPanel .day[data-booked-left]:not([data-in-range]) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.calendarPanel .day[data-booked-right]:not([data-in-range]) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+:global([data-mantine-color-scheme='dark'])
+  .calendarPanel
+  .day[data-booked]:not([data-selected], [data-in-range]) {
+  background: var(--mantine-color-gray-8);
+}
+
+.dayContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.price {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}
+
+.day[data-unavailable-checkout]:not([data-in-range]) {
+  opacity: 0.48;
+  text-decoration: line-through;
+}
+
+.legend span {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border: 1px solid var(--mantine-color-border);
+  border-radius: 2px;
+}
+
+.freeSwatch {
+  background: var(--mantine-color-surface-input);
+}
+
+.bookedSwatch {
+  background: var(--mantine-color-gray-1);
+}
+
+.previewSwatch {
+  background: var(--mantine-primary-color-light);
+}
+
+.legend .invalidSwatch {
+  background: var(--mantine-color-surface-input);
+  opacity: 0.48;
+  position: relative;
+}
+
+.invalidSwatch::after {
+  position: absolute;
+  top: 5px;
+  right: 1px;
+  left: 1px;
+  height: 1px;
+  background: var(--mantine-color-text);
+  content: '';
+}
+
+:global([data-mantine-color-scheme='dark']) .bookedSwatch {
+  background: var(--mantine-color-gray-8);
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  align-items: baseline;
+}
+
+.summary {
+  container: stay-summary / inline-size;
+}
+
+.summaryRow > :last-child {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.json {
+  overflow-x: auto;
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-border);
+  border-radius: var(--mantine-radius-default);
+  font-size: var(--mantine-font-size-xs);
+}
+
+@container stay-summary (max-width: 360px) {
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}
+
+@container booking (max-width: 1100px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .layout {
+    padding: var(--mantine-spacing-md);
+  }
+
+  .calendarPanel .calendarHeader {
+    --dch-control-size: 42px;
+  }
+
+  .calendarPanel .day {
+    --day-size: 42px;
+  }
+}
+
+@media (max-width: 360px) {
+  .calendarPanel .calendarHeader {
+    --dch-control-size: min(40px, calc((100cqi - 32px) / 7));
+  }
+
+  .calendarPanel .day {
+    --day-size: min(40px, calc((100cqi - 32px) / 7));
+  }
+}

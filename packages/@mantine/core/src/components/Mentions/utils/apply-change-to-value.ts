@@ -14,8 +14,8 @@
  */
 
 import { getMarkupRange, mapMarkupIndex } from './map-plain-text-index';
-import type { MentionConfig } from './types';
-import { walkMentions, type MentionWalk } from './walk-mentions';
+import { MentionConfig } from './types';
+import { walkMentions, MentionWalk } from './walk-mentions';
 
 export interface MentionsSelection {
   selectionStartBefore: number;

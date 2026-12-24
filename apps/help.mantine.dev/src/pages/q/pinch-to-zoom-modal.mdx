@@ -21,9 +21,11 @@ To change various scroll lock options, you can use the `removeScrollProps` prop:
 ```tsx
 import { Modal } from '@mantine/core';
 
-function Demo() {
+function Demo({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   return (
     <Modal
+      opened={opened}
+      onClose={onClose}
       removeScrollProps={{
         allowPinchZoom: true, // Allow pinch-to-zoom on mobile devices
       }}

@@ -18,7 +18,7 @@ import {
 } from '@mantine/hooks';
 
 function Demo() {
-  const myRef = useRef();
+  const myRef = useRef<HTMLDivElement>(null);
   const useClickOutsideRef = useClickOutside(() => {});
   const focusTrapRef = useFocusTrap();
   const mergedRef = useMergedRef(
@@ -43,7 +43,7 @@ import { useRef } from 'react';
 import { mergeRefs, useClickOutside } from '@mantine/hooks';
 
 function Demo() {
-  const myRef = useRef();
+  const myRef = useRef<HTMLDivElement>(null);
   const useClickOutsideRef = useClickOutside(() => {});
   const mergedRef = mergeRefs(myRef, useClickOutsideRef);
   return <div ref={mergedRef} />;

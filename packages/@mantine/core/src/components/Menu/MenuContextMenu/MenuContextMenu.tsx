@@ -40,7 +40,11 @@ export function MenuContextMenu(props: MenuContextMenuProps) {
     },
   });
 
-  return cloneElement(child, handlers as any);
+  const accessibleProps = popoverCtx.withRoles
+    ? { 'aria-controls': ctx.opened ? popoverCtx.getDropdownId() : undefined }
+    : {};
+
+  return cloneElement(child, { ...accessibleProps, ...handlers } as any);
 }
 
 MenuContextMenu.displayName = '@mantine/core/MenuContextMenu';

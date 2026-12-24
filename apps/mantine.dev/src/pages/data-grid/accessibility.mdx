@@ -1,0 +1,104 @@
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridAccessibility);
+
+## Keyboard navigation
+
+Use these shortcuts when a row has focus:
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Tab', description: 'Moves focus into or out of the grid body' },
+    { key: 'ArrowUp / ArrowDown', description: 'Focuses the previous or next row' },
+    { key: 'Home / End', description: 'Focuses the first or last rendered row' },
+    { key: 'Alt + ArrowUp / ArrowDown', description: 'Moves the row up or down when reordering is enabled' },
+    { key: 'Enter', description: 'Activates the row, expands or collapses it, or starts editing' },
+    { key: 'F2', description: 'Starts editing an editable row' },
+    { key: 'Space', description: 'Expands or collapses a group row, or toggles selection with selectOnRowClick' },
+    { key: 'Shift + Space', description: 'Extends the selection range with selectOnRowClick' },
+    { key: 'Escape', description: 'Removes focus from the row' },
+  ]}
+/>
+
+Enable `withCellSelection` to navigate by cell instead of by row in table view:
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Tab', description: 'Returns to the last focused cell or leaves the grid body' },
+    { key: 'Arrow keys', description: 'Focuses the adjacent cell and starts a new selection there' },
+    { key: 'Shift + Arrow', description: 'Extends the selection by one cell' },
+    { key: 'Enter / F2', description: 'Starts editing the focused cell if it is editable' },
+  ]}
+/>
+
+While editing:
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter', description: 'Validates and saves changes' },
+    { key: 'Escape', description: 'Cancels editing' },
+    { key: 'Tab / Shift + Tab', description: 'Focuses the next or previous editor in row editing mode' },
+  ]}
+/>
+
+Enable `withColumnMenu` alongside `withColumnReorder` so keyboard users can choose **Move left** or **Move right** from the column menu.
+Use these shortcuts in the header:
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Tab', description: 'Moves between sortable headers, column menu buttons and other controls' },
+    { key: 'Enter / Space', description: 'Toggles sorting on a sortable header or opens the focused column menu' },
+    { key: 'Escape', description: 'Cancels a column drag' },
+  ]}
+/>
+
+## Custom editor labels
+
+When supplying a custom `editComponent`, give its input an accessible name using the column label:
+
+```tsx
+import { getColumnLabel, type DataGridEditComponentProps } from '@mantine/data-grid';
+
+function NameEditor({ cell, value, onChange }: DataGridEditComponentProps) {
+  return (
+    <input
+      aria-label={getColumnLabel(cell.column)}
+      value={String(value ?? '')}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  );
+}
+```
+
+## Pagination labels
+
+Use the `labels` prop to translate accessible names for pagination buttons, checkboxes, expand buttons and column menus.
+Keep the placeholders in translated strings so the footer can insert page numbers and row counts:
+
+```tsx
+import { DataGrid, useDataGrid } from '@mantine/data-grid';
+
+function EmployeesGrid({ employees }: { employees: { name: string }[] }) {
+  const store = useDataGrid({
+    data: employees,
+    columns: [{ accessorKey: 'name', header: 'Name' }],
+    pageSize: 5,
+  });
+
+  return (
+    <DataGrid
+      store={store}
+      labels={{
+        footerRange: '{from}–{to} de {total}',
+        footerPage: 'Página {page} de {total}',
+        pageSizeLabel: 'Filas por página',
+        paginationPrevious: 'Página anterior',
+        paginationNext: 'Página siguiente',
+      }}
+    >
+      <DataGrid.Footer />
+    </DataGrid>
+  );
+}
+```

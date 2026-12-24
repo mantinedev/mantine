@@ -6,12 +6,15 @@ const code = `
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { FileInput, Stack } from '@mantine/core';
 
+const defaultFile = new File(['Hello, world!'], 'example.txt', { type: 'text/plain' });
+
 function Demo() {
   return (
     <Stack>
       <FileInput
         label="clearSectionMode='both' (default)"
         placeholder="Pick file"
+        defaultValue={defaultFile}
         clearable
         rightSection={<CaretDownIcon size={16} />}
         clearSectionMode="both"
@@ -20,6 +23,7 @@ function Demo() {
       <FileInput
         label="clearSectionMode='rightSection'"
         placeholder="Pick file"
+        defaultValue={defaultFile}
         clearable
         rightSection={<CaretDownIcon size={16} />}
         clearSectionMode="rightSection"
@@ -28,6 +32,7 @@ function Demo() {
       <FileInput
         label="clearSectionMode='clear'"
         placeholder="Pick file"
+        defaultValue={defaultFile}
         clearable
         rightSection={<CaretDownIcon size={16} />}
         clearSectionMode="clear"
@@ -37,12 +42,15 @@ function Demo() {
 }
 `;
 
+const defaultFile = new File(['Hello, world!'], 'example.txt', { type: 'text/plain' });
+
 function Demo() {
   return (
     <Stack>
       <FileInput
         label="clearSectionMode='both' (default)"
         placeholder="Pick file"
+        defaultValue={defaultFile}
         clearable
         rightSection={<CaretDownIcon size={16} />}
         clearSectionMode="both"
@@ -51,6 +59,7 @@ function Demo() {
       <FileInput
         label="clearSectionMode='rightSection'"
         placeholder="Pick file"
+        defaultValue={defaultFile}
         clearable
         rightSection={<CaretDownIcon size={16} />}
         clearSectionMode="rightSection"
@@ -59,6 +68,7 @@ function Demo() {
       <FileInput
         label="clearSectionMode='clear'"
         placeholder="Pick file"
+        defaultValue={defaultFile}
         clearable
         rightSection={<CaretDownIcon size={16} />}
         clearSectionMode="clear"

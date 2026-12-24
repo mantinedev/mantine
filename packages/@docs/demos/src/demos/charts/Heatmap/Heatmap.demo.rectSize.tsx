@@ -4,6 +4,7 @@ import { data, dataCode } from './_data';
 
 const code = `
 import { Heatmap } from '@mantine/charts';
+import { data } from './data';
 
 
 function Demo() {

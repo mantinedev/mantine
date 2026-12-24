@@ -1,4 +1,3 @@
-import { useRouter } from 'next/router';
 import cx from 'clsx';
 import { CodeHighlightTabs } from '@mantine/code-highlight';
 import { Badge, RemoveScroll, Text } from '@mantine/core';
@@ -7,9 +6,11 @@ import { COMBOBOX_EXAMPLES_DATA } from '../combobox-examples-data';
 import { COMBOBOX_EXAMPLES_COMPONENTS, ComboboxExampleId } from '../examples';
 import classes from './ComboboxDemo.module.css';
 
-export function ComboboxDemo() {
-  const router = useRouter();
-  const id = router.query.e as ComboboxExampleId;
+interface ComboboxDemoProps {
+  exampleId: ComboboxExampleId;
+}
+
+export function ComboboxDemo({ exampleId: id }: ComboboxDemoProps) {
   const codeData = COMBOBOX_EXAMPLES_COMPONENTS[id];
   const metaData = COMBOBOX_EXAMPLES_DATA.find((item) => item.id === id);
 
@@ -28,7 +29,7 @@ export function ComboboxDemo() {
             </Text>
           </div>
 
-          <Badge variant="light">{metaData.type}</Badge>
+          <Badge variant="default">{metaData.type}</Badge>
         </div>
         <div className={classes.inner}>
           <div className={classes.wrapper}>
@@ -37,7 +38,7 @@ export function ComboboxDemo() {
         </div>
       </div>
       <div className={classes.code}>
-        <CodeHighlightTabs code={codeData.code} getFileIcon={getCodeFileIcon} />
+        <CodeHighlightTabs key={id} code={codeData.code} getFileIcon={getCodeFileIcon} />
       </div>
     </div>
   );

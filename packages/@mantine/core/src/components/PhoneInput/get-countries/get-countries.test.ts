@@ -101,6 +101,20 @@ describe('filterCountries', () => {
     expect(isos).toContain('ca');
   });
 
+  it('shows countries sharing an exact dial code before substring matches', () => {
+    const result = filterCountries(ALL_COUNTRIES, '+7');
+    expect(result.slice(0, 2).map((c) => c.iso2)).toEqual(['kz', 'ru']);
+    expect(result.map((c) => c.iso2)).toContain('ad');
+  });
+
+  it('ranks exact matches before prefixes and substrings, preserving the order of ties', () => {
+    const { countries } = getCountries(ALL_COUNTRIES, {
+      onlyCountries: ['dz', 'bs', 'us', 'ag', 'ca', 'de'],
+    });
+    const result = filterCountries(countries, '1');
+    expect(result.map((c) => c.iso2)).toEqual(['us', 'ca', 'bs', 'ag', 'dz']);
+  });
+
   it('matches dial code substring in the middle', () => {
     const result = filterCountries(ALL_COUNTRIES, '76');
     const isos = result.map((c) => c.iso2);

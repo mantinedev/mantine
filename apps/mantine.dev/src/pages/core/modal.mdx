@@ -8,13 +8,94 @@ export default Layout(MDX_DATA.Modal);
 
 <Demo data={ModalDemos.usage} />
 
+## useModal hook
+
+Pass modal props to `useModal`, then call `modal.open()` to show the modal without rendering it in JSX:
+
+<Demo data={ModalDemos.useModalHook} />
+
+### Access application context
+
+An inline `Modal` inherits context from where you render it. By default, `useModal` renders its content at `MantineProvider` instead.
+To access context from a provider below `MantineProvider`, place one `Modal.Outlet` inside that provider.
+
+If you also use `useDrawer`, enable `theme.overlayStack` and place both outlets together to preserve the opening order:
+
+```tsx
+import { createTheme, Drawer, MantineProvider, Modal } from '@mantine/core';
+
+const theme = createTheme({ overlayStack: true });
+
+function App() {
+  return (
+    <MantineProvider theme={theme}>
+      <RouterProvider>
+        <QueryClientProvider>
+          {/* Your app here */}
+          <Modal.Outlet />
+          <Drawer.Outlet />
+        </QueryClientProvider>
+      </RouterProvider>
+    </MantineProvider>
+  );
+}
+```
+
+## Override props when opening
+
+`modal.open(props)` replaces the previous overrides without remounting an open modal. Reopening a closed modal remounts its content unless `keepMounted` is set.
+To reset an editor when switching records in an open modal, give it a key like `<Editor key={record.id} />`:
+
+<Demo data={ModalDemos.useModalOverrides} />
+
+### Example: Open a modal from a table row
+
+`useModal` can be called in list items, for example, to render a delete confirmation for each table row:
+
+<Demo data={ModalDemos.useModalTable} />
+
+### Hook options
+
+`useModal` accepts an options object with the following type:
+
+```tsx
+import type { ModalProps } from '@mantine/core';
+
+interface UseModalOptions extends Partial<Omit<ModalProps, 'opened' | 'onClose' | 'stackId' | 'id'>> {
+  /** Used as both `id` and `stackId` of the modal. Generated automatically if omitted. */
+  id?: string;
+
+  /** Whether the modal is initially open, `false` by default */
+  defaultOpened?: boolean;
+
+  /** Called when `open()` or `toggle()` opens the modal */
+  onOpen?: () => void;
+
+  /** Called when the modal closes via `close()`, `toggle()`, the close button, an overlay click or Escape */
+  onClose?: () => void;
+}
+```
+
+### Example: Share modal
+
+To open the same modal from different components, call `useModal` once in a provider and share it through context.
+Place `Modal.Outlet` inside the providers the modal content needs, including the shared modal provider:
+
+<Demo data={ModalDemos.useModalShared} />
+
+## Example: confirm modal
+
+`useConfirmModal` returns a function you can await. It resolves to `true` on confirmation or `false` on dismissal:
+
+<Demo data={ModalDemos.useModalConfirm} />
+
 ## Center modal vertically
 
 <Demo data={ModalDemos.centered} />
 
 ## Remove header
 
-To remove the header, set `withCloseButton={false}`:
+Omit `title` and set `withCloseButton={false}` to remove the header. Give the modal an accessible name with `aria-label`:
 
 <Demo data={ModalDemos.header} />
 
@@ -38,10 +119,14 @@ when the `fullScreen` prop is set:
 
 <Demo data={ModalDemos.fullScreen} />
 
-To switch Modal to fullscreen on devices with small screens only, use the [use-media-query](/hooks/use-media-query/) hook.
-The `size` prop is ignored if the `fullScreen` prop is set:
+## Fullscreen on small screens
 
-<Demo data={ModalDemos.fullScreenMobile} />
+Use `fullScreenBelow` to make the modal fullscreen below a theme breakpoint, CSS length or width in pixels.
+Resizing the viewport updates the modal even while it is open.
+
+Fullscreen modals ignore `size`. Set `fullScreen` to keep the modal fullscreen at any width, regardless of `fullScreenBelow`:
+
+<Demo data={ModalDemos.fullScreenBelow} />
 
 ## Customize overlay
 
@@ -49,6 +134,19 @@ The `size` prop is ignored if the `fullScreen` prop is set:
 supports with `overlayProps`:
 
 <Demo data={ModalDemos.overlay} />
+
+## Footer
+
+Use `Modal.Footer` to place actions at the bottom of the modal. The footer stays at the bottom even when the content is short:
+
+<Demo data={ModalDemos.footer} />
+
+## Sticky header and footer
+
+By default, the header and footer stay visible while the body scrolls.
+Set `stickyHeader={false}` or `stickyFooter={false}` to let the corresponding section scroll with the body:
+
+<Demo data={ModalDemos.stickySections} />
 
 ## Modal with scroll
 
@@ -94,16 +192,12 @@ component to create a visually hidden element that will receive initial focus:
 If you do not add the `data-autofocus` attribute and do not use `FocusTrap.InitialFocus`,
 the modal will focus the first focusable element inside it, which is usually the close button.
 
-## Control behavior
+## Close guard
 
-The following props can be used to control `Modal` behavior.
-In most cases, it is not recommended to turn these features off –
-it will make the component less accessible.
+Use `useModalCloseGuard` inside modal content to confirm before discarding unsaved changes.
+The guard handles user dismissals; calling `modal.close()` or changing `opened` bypasses it:
 
-- `trapFocus` – determines whether focus should be trapped inside the modal
-- `closeOnEscape` – determines whether the modal should be closed when the `Escape` key is pressed
-- `closeOnClickOutside` – determines whether the modal should be closed when the user clicks on the overlay
-- `returnFocus` – determines whether focus should be returned to the element that was focused before the modal was opened
+<Demo data={ModalDemos.closeGuard} />
 
 ## react-remove-scroll settings
 
@@ -117,6 +211,7 @@ import { Modal } from '@mantine/core';
 function Demo() {
   return (
     <Modal
+      title="Profile details"
       removeScrollProps={{ allowPinchZoom: true }}
       opened
       onClose={() => {}}
@@ -142,6 +237,7 @@ You can use the following compound components to have full control over the `Mod
 - `Modal.Title` – `h2` element, the `aria-labelledby` of `Modal.Content` is pointing to this element, usually rendered inside `Modal.Header`
 - `Modal.CloseButton` – close button, usually rendered inside `Modal.Header`
 - `Modal.Body` – a place for main content, the `aria-describedby` of `Modal.Content` is pointing to this element
+- `Modal.Footer` – footer element, usually contains action buttons, pinned to the bottom by default (controlled with `stickyFooter`)
 
 <Demo data={ModalDemos.composition} />
 
@@ -151,17 +247,47 @@ Use the `Modal.Stack` component to render multiple modals at the same time.
 `Modal.Stack` keeps track of opened modals, manages z-index values, focus trapping,
 and `closeOnEscape` behavior. `Modal.Stack` is designed to be used with the `useModalsStack` hook.
 
+If you set `withinPortal={false}`, render stacked modals as siblings. Nesting one inside another makes the top dialog inherit the covered dialog's `inert` state.
+
 Differences from using multiple `Modal` components:
 
 - `Modal.Stack` manages z-index values – modals that are opened later will always have a higher z-index value regardless of their order in the DOM
 - `Modal.Stack` disables focus trap and `Escape` key handling for all modals except the one that is currently opened
-- Modals that are not currently opened are present in the DOM but are hidden with `opacity: 0` and `pointer-events: none`
+- All opened modals stay mounted and visible with a stacked depth effect – modals below the top one are scaled down and offset to create a sense of depth
 - Only one overlay is rendered at a time
 
 <Demo data={ModalDemos.stack} />
 
+Modals behind the top one stay above the overlay but cannot be interacted with –
+only the top modal receives pointer events, focus and `Escape` key presses. Set
+`withStackTransform={false}` to disable the stacked depth effect – in this case only the top
+modal is visible, modals behind it are hidden until the top one is closed.
+
+Use the `maxDepth` prop (default `5`) to control how many stacked modals are visible behind the
+top one at the same time:
+
+```tsx
+import { Modal, useModalsStack } from '@mantine/core';
+
+function Demo() {
+  const stack = useModalsStack(['first', 'second', 'third']);
+
+  return (
+    <Modal.Stack maxDepth={3}>
+      <Modal {...stack.register('first')} aria-label="First modal">First</Modal>
+      <Modal {...stack.register('second')} aria-label="Second modal">Second</Modal>
+      <Modal {...stack.register('third')} aria-label="Third modal">Third</Modal>
+    </Modal.Stack>
+  );
+}
+```
+
 Note that `Modal.Stack` can only be used with the `Modal` component. Components built with `Modal.Root`
 and other compound components are not compatible with `Modal.Stack`.
+
+All modals rendered inside `Modal.Stack` are a part of the stack, `stackId` prop is required only to
+connect modal with the `useModalsStack` hook. To enable stacking for all modals in your application
+without `Modal.Stack`, see [shared stack](#shared-stack) section.
 
 ## useModalsStack hook
 
@@ -197,18 +323,101 @@ interface UseModalsStackReturnType<T extends string> {
 Example of using `useModalsStack` with the `Modal` component:
 
 ```tsx
-import { Modal, useModalsStack } from '@mantine/core';
+import { Button, Modal, useModalsStack } from '@mantine/core';
 
 function Demo() {
   const stack = useModalsStack(['first', 'second']);
 
   return (
     <>
-      <Modal {...stack.register('first')}>First</Modal>
-      <Modal {...stack.register('second')}>Second</Modal>
+      <Modal {...stack.register('first')} aria-label="First modal">First</Modal>
+      <Modal {...stack.register('second')} aria-label="Second modal">Second</Modal>
       <Button onClick={() => stack.open('first')}>Open first</Button>
     </>
   );
+}
+```
+
+## Shared stack
+
+Set `theme.overlayStack` to stack all `Modal` components in your application automatically,
+without `Modal.Stack` wrapper and `stackId` prop:
+
+```tsx
+import { createTheme, MantineProvider } from '@mantine/core';
+
+const theme = createTheme({
+  overlayStack: true,
+});
+
+function App() {
+  return <MantineProvider theme={theme}>{/* Your app here */}</MantineProvider>;
+}
+```
+
+<Demo data={ModalDemos.overlayStack} />
+
+With `overlayStack` enabled, all modals join one shared `Modal.Stack`. Any modal that is opened
+while another modal is opened is rendered on top of it: z-index, focus trap, `Escape` key handling
+and the overlay are managed for the entire application. [Drawer](/core/drawer) components join their
+own shared `Drawer.Stack` – modals and drawers are never stacked visually together, but z-index,
+focus trap and `Escape` key handling always follow the topmost opened modal or drawer. When a
+drawer is opened above modals, the modals are dimmed by the overlay together with the page.
+
+`overlayStack` accepts an object to configure the shared stacks:
+
+```tsx
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  overlayStack: {
+    // Maximum number of stacked modals that remain visible behind the top one, 5 by default
+    maxDepth: 3,
+
+    // true by default, false disables the depth effect and shows only the top modal
+    withStackTransform: false,
+  },
+});
+```
+
+When `theme.overlayStack` is set, `Modal.Stack` does not create a separate stack – modals
+rendered inside it become a part of the shared stack, `maxDepth` and `withStackTransform`
+props of `Modal.Stack` are ignored. `useModalsStack` hook can still be used to manage
+opened state of several modals.
+
+`stackId` values inside the shared stack are scoped per `Modal.Stack` instance – separate
+`Modal.Stack` components may reuse the same ids (for example, two components that both call
+`useModalsStack(['first', 'second'])`) without conflicts. `useModalStackContext` called inside such
+`Modal.Stack` returns only the modals of that `Modal.Stack`, and its `close` and `closeAll`
+handlers do not affect modals of other `Modal.Stack` instances.
+
+Use `useModalStackContext` hook to access the shared stack (or the closest `Modal.Stack`)
+from any component:
+
+```tsx
+import { Button, useModalStackContext } from '@mantine/core';
+
+function CloseAllButton() {
+  const stack = useModalStackContext();
+  return <Button onClick={stack.closeAll}>Close all modals ({stack.stack.length})</Button>;
+}
+```
+
+`useModalStackContext` returns an object with the following properties:
+
+```tsx
+interface UseModalStackContextReturnType {
+  // Ids of opened modals, the last item is the top modal
+  stack: string[];
+
+  // Id of the top modal, undefined if no modals are opened
+  currentId: string | undefined;
+
+  // Calls onClose of the modal with the given id
+  close: (id: string) => void;
+
+  // Calls onClose of all opened modals, starting from the top one
+  closeAll: () => void;
 }
 ```
 
@@ -236,29 +445,18 @@ function Demo() {
 
 ## Accessibility
 
-The `Modal` component follows [WAI-ARIA recommendations](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/dialog) on accessibility.
-
-Set the `title` prop to make the component accessible, which will add `aria-labelledby` to the content element:
+Use `title` to name the dialog and `closeButtonProps` to label its close button:
 
 ```tsx
 import { Modal } from '@mantine/core';
 
-function Demo() {
-  return <Modal title="Modal label" opened onClose={() => {}} />;
-}
-```
-
-To set the close button's `aria-label`, use `closeButtonProps`:
-
-```tsx
-import { Modal } from '@mantine/core';
-
-function Demo() {
+function Demo({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   return (
     <Modal
-      closeButtonProps={{ 'aria-label': 'Close modal' }}
-      opened
-      onClose={() => {}}
+      opened={opened}
+      onClose={onClose}
+      title="Account settings"
+      closeButtonProps={{ 'aria-label': 'Close account settings' }}
     />
   );
 }

@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo } from 'react';
-import type { SafePolygonOptions } from '@floating-ui/react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { SafePolygonOptions } from '@floating-ui/react';
 import { useId, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
@@ -9,13 +9,22 @@ import {
   factory,
   MantineColor,
   StylesApiProps,
+  useDirection,
   useProps,
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
 import { CheckIcon } from '../Checkbox/CheckIcon';
-import { Combobox, ComboboxLikeStylesNames, useCombobox } from '../Combobox';
+import {
+  Combobox,
+  ComboboxLikeStylesNames,
+  ComboboxProps,
+  ComboboxVirtualizerProps,
+  useCombobox,
+} from '../Combobox';
+import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -24,10 +33,15 @@ import {
   InputVariant,
 } from '../Input';
 import { InputBase } from '../InputBase';
-import { ScrollArea, ScrollAreaProps } from '../ScrollArea';
-import { CascaderColumns } from './CascaderColumns';
+import { PopoverScrollArea } from '../Popover/PopoverScrollArea/PopoverScrollArea';
+import { ScrollAreaProps } from '../ScrollArea';
+import { CascaderColumns, getCascaderOptionId } from './CascaderColumns';
 import { flattenCascaderPaths } from './flatten-cascader-paths';
-import { getCascaderPathOptions } from './get-cascader-path-options';
+import {
+  findEnabledCascaderOptionIndex,
+  getCascaderIndexPath,
+  getCascaderOptionText,
+} from './get-cascader-columns';
 import { useCascader } from './use-cascader';
 import classes from './Cascader.module.css';
 
@@ -77,124 +91,127 @@ export interface CascaderProps
     __BaseInputProps,
     StylesApiProps<CascaderFactory>,
     ElementProps<'input', 'size' | 'value' | 'defaultValue' | 'onChange'> {
-  /** Hierarchical options data */
+  /** Hierarchical options data @category appearance */
   data: CascaderOption[];
 
-  /** Controlled selected path from root to node */
+  /** Controlled selected path from root to node @category state */
   value?: string[] | null;
 
-  /** Uncontrolled selected path from root to node */
+  /** Uncontrolled selected path from root to node @category state */
   defaultValue?: string[] | null;
 
-  /** Called when the selected path changes with the path and the resolved option chain */
+  /** Called when the selected path changes with the path and the resolved option chain @category state */
   onChange?: (value: string[] | null, options: CascaderOption[]) => void;
 
-  /** If set, any intermediate option can be selected, not only leaf options @default false */
+  /** If set, any intermediate option can be selected, not only leaf options @default false @category behavior */
   changeOnSelect?: boolean;
 
-  /** Determines whether the dropdown should be closed when a value is selected, defaults to `!allowDeselect` */
+  /** Determines whether the dropdown should be closed when a value is selected, defaults to `!allowDeselect` @category behavior */
   closeOnSelect?: boolean;
 
-  /** If set, the selected value can be deselected by selecting it again @default true */
+  /** If set, the selected value can be deselected by selecting it again @default true @category behavior */
   allowDeselect?: boolean;
 
-  /** If set, the check icon is displayed on the selected option @default true */
+  /** If set, the check icon is displayed on the selected option @default true @category appearance */
   withCheckIcon?: boolean;
 
-  /** Position of the check icon relative to the option label @default 'right' */
+  /** Position of the check icon relative to the option label @default 'right' @category appearance */
   checkIconPosition?: 'left' | 'right';
 
-  /** Renders the dropdown as cascading columns. When `false`, options are rendered as a flat list of paths, the same way as search results (useful for narrow/mobile layouts) @default true */
+  /** Renders the dropdown as cascading columns. When `false`, options are rendered as a flat list of paths, the same way as search results (useful for narrow/mobile layouts) @default true @category appearance */
   withColumns?: boolean;
 
-  /** Determines how the next column is opened @default 'click' */
+  /** Determines how the next column is opened @default 'click' @category behavior */
   expandTrigger?: 'click' | 'hover';
 
-  /** Determines whether the next column stays open while the cursor moves toward it, applicable only when `expandTrigger="hover"`. Pass an object to configure safe polygon behavior. @default true */
+  /** Determines whether the next column stays open while the cursor moves toward it, applicable only when `expandTrigger="hover"`. Pass an object to configure safe polygon behavior. @default true @category behavior */
   safeAreaPolygon?: boolean | CascaderSafeAreaPolygonOptions;
 
-  /** If set, options can be searched by their flattened paths @default false */
+  /** If set, options can be searched by their flattened paths @default false @category behavior */
   searchable?: boolean;
 
-  /** Controlled search value */
+  /** Controlled search value @category state */
   searchValue?: string;
 
-  /** Uncontrolled search value */
+  /** Uncontrolled search value @category state */
   defaultSearchValue?: string;
 
-  /** Called when the search value changes */
+  /** Called when the search value changes @category state */
   onSearchChange?: (value: string) => void;
 
-  /** Custom search filter, matched against the full option path */
+  /** Custom search filter, matched against the full option path @category behavior */
   filter?: (query: string, options: CascaderOption[]) => boolean;
 
-  /** Custom rendering of a search result row */
+  /** Custom rendering of a search result row @category appearance */
   renderSearchOption?: (query: string, options: CascaderOption[]) => React.ReactNode;
 
-  /** A function to format the selected path displayed in the input, should return a string */
+  /** A function to format the selected path displayed in the input, should return a string @category appearance */
   formatValue?: CascaderFormatValue;
 
-  /** Custom rendering of an option in columns */
+  /** Custom rendering of an option in columns @category appearance */
   renderOption?: (option: CascaderOption, level: number) => React.ReactNode;
 
-  /** Path separator displayed in the input and search results @default '/' */
+  /** Path separator displayed in the input and search results @default '/' @category appearance */
   separator?: React.ReactNode;
 
-  /** Width of each column */
+  /** Width of each column @category appearance */
   columnWidth?: number | string;
 
-  /** Maximum number of columns (levels) displayed next to each other, deeper levels replace earlier ones @default 3 */
+  /** Maximum number of columns (levels) displayed next to each other, deeper levels replace earlier ones @default 3 @category appearance */
   maxDisplayedLevels?: number;
 
-  /** `aria-label` and `title` of the control that reveals levels hidden before the visible ones by `maxDisplayedLevels` @default 'Show previous levels' */
+  /** `aria-label` and `title` of the control that reveals levels hidden before the visible ones by `maxDisplayedLevels` @default 'Show previous levels' @category accessibility */
   previousLevelsControlLabel?: string;
 
-  /** `aria-label` and `title` of the control that reveals levels hidden after the visible ones by `maxDisplayedLevels` @default 'Show next levels' */
+  /** `aria-label` and `title` of the control that reveals levels hidden after the visible ones by `maxDisplayedLevels` @default 'Show next levels' @category accessibility */
   nextLevelsControlLabel?: string;
 
-  /** Max height of a column before it becomes scrollable @default 260 */
+  /** Max height of a column before it becomes scrollable @default 260 @category appearance */
   maxDropdownHeight?: number | string;
 
-  /** Message displayed when there are no options or search results */
+  /** Component that virtualizes search results and the flat list shown when `withColumns` is false @category behavior */
+  virtualizer?: React.ComponentType<ComboboxVirtualizerProps>;
+
+  /** Message displayed when there are no options or search results @category appearance */
   nothingFoundMessage?: React.ReactNode;
 
-  /** If set, the clear button is displayed when a value is selected @default false */
+  /** If set, the clear button is displayed when a value is selected @default false @category behavior */
   clearable?: boolean;
 
-  /** Determines how the clear button and `rightSection` are rendered @default 'both' */
+  /** Determines how the clear button and `rightSection` are rendered @default 'both' @category appearance */
   clearSectionMode?: ClearSectionMode;
 
   /** Props passed down to the clear button */
   clearButtonProps?: InputClearButtonProps;
 
-  /** Called when the clear button is clicked */
+  /** Called when the clear button is clicked @category behavior */
   onClear?: () => void;
 
-  /** Controlled dropdown opened state */
+  /** Controlled dropdown opened state @category state */
   dropdownOpened?: boolean;
 
-  /** Uncontrolled dropdown opened state */
+  /** Uncontrolled dropdown opened state @category state */
   defaultDropdownOpened?: boolean;
 
-  /** Called when the dropdown opens */
+  /** Called when the dropdown opens @category state */
   onDropdownOpen?: () => void;
 
-  /** Called when the dropdown closes */
+  /** Called when the dropdown closes @category state */
   onDropdownClose?: () => void;
 
   /** Props passed down to the underlying `Combobox` component */
-  comboboxProps?: Record<string, any>;
+  comboboxProps?: ComboboxProps;
 
   /** Props passed down to the dropdown `ScrollArea` */
   scrollAreaProps?: ScrollAreaProps;
 
-  /** Controls the default chevron color */
+  /** Controls the default chevron color @category appearance */
   chevronColor?: MantineColor;
 
   /** Props passed down to the hidden input */
   hiddenInputProps?: Omit<React.ComponentProps<'input'>, 'value'>;
 
-  /** Opens the dropdown when the input is focused in `searchable` mode @default true */
+  /** Opens the dropdown when the input is focused in `searchable` mode @default true @category behavior */
   openOnFocus?: boolean;
 }
 
@@ -223,27 +240,8 @@ const defaultProps = {
   size: 'sm',
 } satisfies Partial<CascaderProps>;
 
-function optionLabelToString(option: CascaderOption): string {
-  return typeof option.label === 'string' || typeof option.label === 'number'
-    ? String(option.label)
-    : option.value;
-}
-
-function firstEnabledOptionIndex(options: CascaderOption[]): number {
-  return options.findIndex((option) => !option.disabled);
-}
-
-function lastEnabledOptionIndex(options: CascaderOption[]): number {
-  for (let index = options.length - 1; index >= 0; index -= 1) {
-    if (!options[index].disabled) {
-      return index;
-    }
-  }
-  return -1;
-}
-
 function joinPathLabels(options: CascaderOption[], separator: string): string {
-  return options.map(optionLabelToString).join(` ${separator} `);
+  return options.map(getCascaderOptionText).join(` ${separator} `);
 }
 
 function defaultCascaderFilter(
@@ -306,6 +304,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     previousLevelsControlLabel,
     nextLevelsControlLabel,
     maxDropdownHeight,
+    virtualizer,
     nothingFoundMessage,
     clearable,
     clearSectionMode,
@@ -361,10 +360,11 @@ export const Cascader = factory<CascaderFactory>((_props) => {
   } = props;
 
   const _id = useId(id);
+  const { dir } = useDirection();
   const separatorString =
     typeof separator === 'string' || typeof separator === 'number' ? String(separator) : '/';
 
-  const combobox = useCombobox({
+  const store = useCombobox({
     opened: dropdownOpened,
     defaultOpened: defaultDropdownOpened,
     onDropdownOpen: () => {
@@ -373,13 +373,10 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     },
     onDropdownClose: () => {
       onDropdownClose?.();
-      if (searchable) {
-        setSearchValue(cascader.value ? displayString : '');
-      }
+      syncSearchToValue();
     },
   });
 
-  // When `allowDeselect` is enabled, keep the dropdown open by default so the value can be toggled
   const shouldCloseOnSelect = closeOnSelect ?? !allowDeselect;
 
   const cascader = useCascader({
@@ -390,9 +387,11 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     changeOnSelect,
     allowDeselect,
     expandTrigger,
-    onLeafSelect: () => {
+    searchable,
+    dir,
+    onSelect: () => {
       if (shouldCloseOnSelect) {
-        combobox.closeDropdown();
+        store.closeDropdown();
       }
     },
   });
@@ -431,12 +430,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     return joinPathLabels(cascader.pathOptions, separatorString);
   }, [cascader.pathOptions, cascader.value, formatValue, separatorString]);
 
-  const initialSearchValue = useMemo(() => {
-    if (!searchable || !defaultValue) {
-      return '';
-    }
-    return joinPathLabels(getCascaderPathOptions(data, defaultValue), separatorString);
-  }, []);
+  const initialSearchValue = useMemo(() => (searchable ? displayString : ''), []);
 
   const [_searchValue, setSearchValue] = useUncontrolled({
     value: searchValue,
@@ -445,16 +439,30 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     onChange: onSearchChange,
   });
 
+  const syncSearchToValue = () => {
+    if (searchable) {
+      setSearchValue(displayString);
+    }
+  };
+
   const isSearching =
     !!searchable && _searchValue.trim().length > 0 && _searchValue !== displayString;
 
-  useEffect(() => {
-    if (searchable) {
-      setSearchValue(cascader.value ? displayString : '');
-    }
-  }, [cascader.value]);
+  const valueKey = cascader.value ? JSON.stringify(cascader.value) : null;
+  const synced = useRef({ valueKey, displayString });
 
-  // The dropdown renders a flat list of paths when searching or when `withColumns` is disabled
+  useEffect(() => {
+    const previous = synced.current;
+    if (previous.valueKey === valueKey && previous.displayString === displayString) {
+      return;
+    }
+    synced.current = { valueKey, displayString };
+
+    if (previous.valueKey !== valueKey || !store.dropdownOpened) {
+      syncSearchToValue();
+    }
+  }, [valueKey, displayString]);
+
   const showFlatList = isSearching || !withColumns;
 
   const flatPaths = useMemo(() => flattenCascaderPaths(data), [data]);
@@ -478,8 +486,9 @@ export const Cascader = factory<CascaderFactory>((_props) => {
 
   const handleSearchChange = (nextValue: string) => {
     setSearchValue(nextValue);
+    store.resetSelectedOption();
     if (canInteract) {
-      combobox.openDropdown();
+      store.openDropdown();
     }
   };
 
@@ -491,7 +500,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     }
 
     if (event.key === 'Escape') {
-      combobox.closeDropdown();
+      store.closeDropdown();
       return;
     }
 
@@ -499,24 +508,24 @@ export const Cascader = factory<CascaderFactory>((_props) => {
       return;
     }
 
-    if (!combobox.dropdownOpened) {
+    if (!store.dropdownOpened) {
       const opensDropdown =
         event.key === 'ArrowDown' ||
         event.key === 'ArrowUp' ||
-        event.key === cascader.expandKey ||
+        event.key === (dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight') ||
         event.key === 'Enter' ||
         (!searchable && event.key === ' ');
 
       if (opensDropdown) {
         event.preventDefault();
         cascader.setKeyboardNav(true);
-        combobox.openDropdown();
+        store.openDropdown();
 
         if (!cascader.value && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
           const rootIndex =
             event.key === 'ArrowDown'
-              ? firstEnabledOptionIndex(data)
-              : lastEnabledOptionIndex(data);
+              ? findEnabledCascaderOptionIndex(data, -1, 1)
+              : findEnabledCascaderOptionIndex(data, data.length, -1);
           if (rootIndex >= 0) {
             cascader.setActivePath([data[rootIndex].value]);
           }
@@ -527,7 +536,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
 
     if (cascader.handleColumnsKeyDown(event)) {
       event.preventDefault();
-    } else if (!searchable && event.key === ' ') {
+    } else if (!searchable && (event.key === ' ' || event.key === 'Enter')) {
       event.preventDefault();
     }
   };
@@ -540,7 +549,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
         cascader.setValue(null);
         cascader.setActivePath([]);
         setSearchValue('');
-        combobox.focusTarget();
+        store.focusTarget();
       }}
     />
   );
@@ -549,49 +558,50 @@ export const Cascader = factory<CascaderFactory>((_props) => {
   const _clearable = clearable && hasValue && !disabled && !readOnly;
 
   const listId = _id ? `${_id}-cascader-list` : undefined;
-  const valueKey = cascader.value ? JSON.stringify(cascader.value) : null;
+  const currentOptionId =
+    !showFlatList && store.dropdownOpened && cascader.keyboardNav && cascader.activePath.length > 0
+      ? getCascaderOptionId(listId, getCascaderIndexPath(data, cascader.activePath))
+      : undefined;
 
-  const dropdown = (
+  const hasOptions = showFlatList ? flatListItems.length > 0 : data.length > 0;
+
+  const renderFlatRow = (index: number, virtualProps?: VirtualRowProps) => {
+    const flatPath = flatListItems[index];
+    const pathKey = JSON.stringify(flatPath.path);
+    const active = valueKey !== null && pathKey === valueKey;
+    return (
+      <Combobox.Option
+        {...virtualProps}
+        key={pathKey}
+        value={`${index}`}
+        active={active}
+        disabled={flatPath.disabled}
+      >
+        <span {...getStyles('flatOption')}>
+          {active && withCheckIcon && checkIconPosition === 'left' && (
+            <CheckIcon {...getStyles('columnOptionCheck')} />
+          )}
+          <span {...getStyles('columnOptionLabel')}>
+            {renderSearchOption
+              ? renderSearchOption(_searchValue, flatPath.options)
+              : defaultRenderSearchOption(flatPath.options, separator)}
+          </span>
+          {active && withCheckIcon && checkIconPosition !== 'left' && (
+            <CheckIcon {...getStyles('columnOptionCheck')} />
+          )}
+        </span>
+      </Combobox.Option>
+    );
+  };
+
+  const renderDropdown = (options?: React.ReactNode) => (
     <Combobox.Dropdown
-      hidden={readOnly || disabled}
+      hidden={readOnly || disabled || (!hasOptions && !nothingFoundMessage)}
       style={showFlatList ? undefined : { padding: 0 }}
     >
       {showFlatList ? (
         <Combobox.Options aria-label={typeof label === 'string' ? label : undefined}>
-          <ScrollArea.Autosize
-            mah={maxDropdownHeight ?? 260}
-            type="scroll"
-            scrollbarSize="var(--combobox-padding)"
-            offsetScrollbars="y"
-            {...scrollAreaProps}
-          >
-            {flatListItems.map((flatPath, index) => {
-              const pathKey = JSON.stringify(flatPath.path);
-              const active = valueKey !== null && pathKey === valueKey;
-              return (
-                <Combobox.Option
-                  key={pathKey}
-                  value={`${index}`}
-                  active={active}
-                  disabled={flatPath.disabled}
-                >
-                  <span {...getStyles('flatOption')}>
-                    {active && withCheckIcon && checkIconPosition === 'left' && (
-                      <CheckIcon {...getStyles('columnOptionCheck')} />
-                    )}
-                    <span {...getStyles('columnOptionLabel')}>
-                      {renderSearchOption
-                        ? renderSearchOption(_searchValue, flatPath.options)
-                        : defaultRenderSearchOption(flatPath.options, separator)}
-                    </span>
-                    {active && withCheckIcon && checkIconPosition !== 'left' && (
-                      <CheckIcon {...getStyles('columnOptionCheck')} />
-                    )}
-                  </span>
-                </Combobox.Option>
-              );
-            })}
-          </ScrollArea.Autosize>
+          {options}
           {flatListItems.length === 0 && nothingFoundMessage && (
             <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
           )}
@@ -602,6 +612,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
           activePath={cascader.activePath}
           value={cascader.value}
           keyboardNav={cascader.keyboardNav}
+          currentOptionId={currentOptionId}
           withCheckIcon={withCheckIcon}
           checkIconPosition={checkIconPosition}
           renderOption={renderOption}
@@ -618,21 +629,53 @@ export const Cascader = factory<CascaderFactory>((_props) => {
           onOptionMouseEnter={cascader.handleOptionMouseEnter}
           onColumnsMouseLeave={() => {
             if (expandTrigger === 'hover') {
-              cascader.setActivePath(cascader.value ?? []);
+              cascader.resetActivePath();
             }
           }}
           onPointerActivity={() => cascader.setKeyboardNav(false)}
           listId={listId}
+          labelId={getComboboxLabelId({ id: _id, label, labelProps, inputWrapperOrder })}
+          ariaLabel={rest['aria-label']}
           safeAreaPolygon={expandTrigger === 'hover' ? safeAreaPolygon : false}
         />
       )}
     </Combobox.Dropdown>
   );
 
+  const dropdown =
+    showFlatList && virtualizer ? (
+      <VirtualDropdown
+        virtualizer={virtualizer}
+        rows={flatListItems.map((item, index) => ({
+          value: `${index}`,
+          optionKey: JSON.stringify(item.path),
+          label: item.options.map(getCascaderOptionText).join(separatorString),
+          disabled: item.disabled,
+          active: JSON.stringify(item.path) === valueKey,
+        }))}
+        renderRow={renderFlatRow}
+      >
+        {renderDropdown}
+      </VirtualDropdown>
+    ) : (
+      renderDropdown(
+        showFlatList && (
+          <PopoverScrollArea
+            mah={maxDropdownHeight}
+            scrollbarSize="var(--combobox-padding)"
+            {...scrollAreaProps}
+            offsetScrollbars={scrollAreaProps?.offsetScrollbars !== false}
+          >
+            {flatListItems.map((_, index) => renderFlatRow(index))}
+          </PopoverScrollArea>
+        )
+      )
+    );
+
   return (
     <>
       <Combobox
-        store={combobox}
+        store={store}
         __staticSelector="Cascader"
         classNames={resolvedClassNames}
         styles={resolvedStyles}
@@ -650,9 +693,6 @@ export const Cascader = factory<CascaderFactory>((_props) => {
           }
           cascader.selectPath(flatPath.path);
           cascader.setActivePath(flatPath.path);
-          if (shouldCloseOnSelect) {
-            combobox.closeDropdown();
-          }
         }}
         {...comboboxProps}
       >
@@ -660,6 +700,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
           targetType={searchable ? 'input' : 'button'}
           withKeyboardNavigation={showFlatList}
           autoComplete={autoComplete}
+          {...(showFlatList ? null : { 'aria-activedescendant': currentOptionId })}
         >
           <InputBase
             id={_id}
@@ -692,21 +733,21 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             }}
             onFocus={(event) => {
               if (openOnFocus && searchable && canInteract) {
-                combobox.openDropdown();
+                store.openDropdown();
               }
               onFocus?.(event);
             }}
             onBlur={(event) => {
-              combobox.closeDropdown();
+              store.closeDropdown();
               onBlur?.(event);
             }}
             onClick={(event) => {
               if (canInteract) {
                 cascader.setKeyboardNav(false);
                 if (searchable) {
-                  combobox.openDropdown();
+                  store.openDropdown();
                 } else {
-                  combobox.toggleDropdown();
+                  store.toggleDropdown();
                 }
               }
               onClick?.(event);

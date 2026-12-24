@@ -58,7 +58,7 @@ function ComboboxDemo({ title, name, hiddenOnMobile, component: Component }: Com
           {title}
         </Title>
 
-        <Anchor component={Link} href={`/combobox/?e=${name}`} className={classes.demoLink}>
+        <Anchor component={Link} href={`/combobox/${name}`} className={classes.demoLink}>
           <span>View example code</span>
           <ArrowUpRightIcon size={16} />
         </Anchor>
@@ -79,14 +79,14 @@ export function HomePageCombobox() {
       <HomePageContainer>
         <HomePageTitle order={2}>Combobox component</HomePageTitle>
 
-        <HomePageDescription className={classes.description}>
+        <HomePageDescription>
           Combobox is a composable component which can be used to create custom select, multiselect,
           autocomplete, tags input and other similar components. It provides a lot of flexibility
           and gives you full control over the UI and behavior while keeping your codebase clean and
           simple.
         </HomePageDescription>
 
-        <HomePageLearnMore href="/combobox/?e=BasicSelect">
+        <HomePageLearnMore href="/combobox/BasicSelect">
           Explore all 50+ Combobox examples
         </HomePageLearnMore>
 

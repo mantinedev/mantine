@@ -1,5 +1,6 @@
 .root {
   display: flex;
+  isolation: isolate;
 
   &:where([data-orientation='horizontal']) {
     flex-direction: row;
@@ -26,12 +27,40 @@
   outline: none;
   background-color: var(--splitter-handle-color, var(--mantine-color-body));
 
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+  }
+
+  &::before {
+    z-index: 1;
+  }
+
+  &::after {
+    inset: 0;
+    z-index: 3;
+  }
+
   &:where([data-orientation='horizontal']) {
     cursor: col-resize;
+
+    &::before {
+      inset: 0 rem(-4px);
+    }
   }
 
   &:where([data-orientation='vertical']) {
     cursor: row-resize;
+
+    &::before {
+      inset: rem(-4px) 0;
+    }
+  }
+
+  &:focus-visible:not(:has(> .thumb))::after {
+    outline: rem(2px) solid var(--mantine-color-focus-ring);
+    outline-offset: rem(2px);
   }
 
   &:where([data-disabled]) {
@@ -42,7 +71,7 @@
 
 .thumb {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -50,15 +79,8 @@
   color: var(--mantine-color-dimmed);
   transition: color 100ms ease;
 
-  @mixin where-light {
-    background-color: var(--mantine-color-white);
-    border: rem(1px) solid var(--mantine-color-gray-3);
-  }
-
-  @mixin where-dark {
-    background-color: var(--mantine-color-dark-6);
-    border: rem(1px) solid var(--mantine-color-dark-4);
-  }
+  border: rem(1px) solid var(--mantine-color-border);
+  background-color: var(--mantine-color-default);
 
   &:where([data-orientation='horizontal']) {
     width: rem(12px);
@@ -76,6 +98,6 @@
   }
 
   .handle:focus-visible & {
-    box-shadow: 0 0 0 rem(2px) var(--mantine-primary-color-filled);
+    box-shadow: 0 0 0 rem(2px) var(--mantine-color-focus-ring);
   }
 }

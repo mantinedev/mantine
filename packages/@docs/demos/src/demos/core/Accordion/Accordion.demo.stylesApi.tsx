@@ -1,7 +1,7 @@
 import { Accordion, AccordionProps } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { AccordionStylesApi } from '@docs/styles-api';
-import { data } from './_base';
+import { data, dataCode } from './_base';
 
 const code = `
 import { Accordion } from '@mantine/core';
@@ -45,4 +45,5 @@ export const stylesApi: MantineDemo = {
   centered: true,
   maxWidth: '100%',
   code,
+  files: [{ code: dataCode, fileName: 'data.ts', language: 'tsx' }],
 };

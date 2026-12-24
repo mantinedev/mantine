@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIsomorphicEffect } from '../use-isomorphic-effect/use-isomorphic-effect';
 import { clamp, useCallbackRef } from '../utils';
 
 function radiansToDegrees(radians: number) {
@@ -33,6 +34,9 @@ export function normalizeRadialValue(degree: number, step: number) {
 }
 
 export interface UseRadialMoveOptions {
+  /** Return `false` to ignore the gesture without preventing the native event */
+  shouldStart?: (event: MouseEvent | TouchEvent) => boolean;
+
   /** Number by which value is incremented/decremented with mouse and touch events, `0.01` by default */
   step?: number;
 
@@ -42,7 +46,7 @@ export interface UseRadialMoveOptions {
   /** Called in `onMouseDown` and `onTouchStart` events */
   onScrubStart?: () => void;
 
-  /** Called in `onMouseUp` and `onTouchEnd` events */
+  /** Called in `onMouseUp`, `onTouchEnd` and `onTouchCancel` events */
   onScrubEnd?: () => void;
 }
 
@@ -56,7 +60,7 @@ export interface UseRadialMoveReturnValue<T extends HTMLElement = any> {
 
 export function useRadialMove<T extends HTMLElement = any>(
   onChange: (value: number) => void,
-  { step = 0.01, onChangeEnd, onScrubStart, onScrubEnd }: UseRadialMoveOptions = {}
+  { step = 0.01, onChangeEnd, onScrubStart, onScrubEnd, shouldStart }: UseRadialMoveOptions = {}
 ): UseRadialMoveReturnValue<T> {
   const [active, setActive] = useState(false);
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -64,8 +68,10 @@ export function useRadialMove<T extends HTMLElement = any>(
   const handleChangeEnd = useCallbackRef(onChangeEnd);
   const handleScrubStart = useCallbackRef(onScrubStart);
   const handleScrubEnd = useCallbackRef(onScrubEnd);
-  const stepRef = useRef(step);
-  stepRef.current = step;
+  const optionsRef = useRef({ step, shouldStart });
+  useIsomorphicEffect(() => {
+    optionsRef.current = { step, shouldStart };
+  }, [step, shouldStart]);
 
   useEffect(() => {
     return () => {
@@ -78,7 +84,7 @@ export function useRadialMove<T extends HTMLElement = any>(
       if (node) {
         node.style.userSelect = 'none';
         const deg = getAngle([event.clientX, event.clientY], node);
-        const newValue = normalizeRadialValue(deg, stepRef.current || 1);
+        const newValue = normalizeRadialValue(deg, optionsRef.current.step || 1);
 
         handleChange(newValue);
         done && handleChangeEnd(newValue);
@@ -90,6 +96,7 @@ export function useRadialMove<T extends HTMLElement = any>(
       document.removeEventListener('mouseup', handleMouseUp, false);
       document.removeEventListener('touchmove', handleTouchMove, false);
       document.removeEventListener('touchend', handleTouchEnd, false);
+      document.removeEventListener('touchcancel', endTracking, false);
     };
 
     const beginTracking = () => {
@@ -100,6 +107,7 @@ export function useRadialMove<T extends HTMLElement = any>(
       document.addEventListener('mouseup', handleMouseUp, false);
       document.addEventListener('touchmove', handleTouchMove, { passive: false });
       document.addEventListener('touchend', handleTouchEnd, false);
+      document.addEventListener('touchcancel', endTracking, false);
     };
 
     const endTracking = () => {
@@ -110,6 +118,9 @@ export function useRadialMove<T extends HTMLElement = any>(
     };
 
     const onMouseDown = (event: MouseEvent) => {
+      if (optionsRef.current.shouldStart?.(event) === false) {
+        return;
+      }
       beginTracking();
       update(event);
     };
@@ -134,6 +145,9 @@ export function useRadialMove<T extends HTMLElement = any>(
     };
 
     const handleTouchStart = (event: TouchEvent) => {
+      if (optionsRef.current.shouldStart?.(event) === false) {
+        return;
+      }
       event.preventDefault();
       beginTracking();
       update(event.touches[0] as any);

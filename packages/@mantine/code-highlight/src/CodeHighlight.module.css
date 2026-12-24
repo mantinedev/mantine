@@ -8,16 +8,10 @@
   overflow: hidden;
 
   &:where([data-with-border]) {
-    @mixin where-light {
-      border: 1px solid var(--mantine-color-gray-2);
-    }
-
-    @mixin where-dark {
-      border: 1px solid var(--mantine-color-dark-6);
-    }
+    border: 1px solid var(--mantine-color-border-subtle);
 
     &:where([data-code-color-scheme='dark']) {
-      border: 1px solid var(--mantine-color-dark-6);
+      border: 1px solid var(--mantine-color-dark-7);
     }
 
     &:where([data-code-color-scheme='light']) {
@@ -25,13 +19,7 @@
     }
   }
 
-  @mixin where-light {
-    --ch-background: var(--mantine-color-gray-0);
-  }
-
-  @mixin where-dark {
-    --ch-background: var(--mantine-color-dark-8);
-  }
+  --ch-background: var(--mantine-color-surface-muted);
 }
 
 .inlineCodeHighlight {
@@ -42,16 +30,10 @@
   padding: 3px 5px;
 
   &:where([data-with-border]) {
-    @mixin where-light {
-      border: 1px solid var(--mantine-color-gray-2);
-    }
-
-    @mixin where-dark {
-      border: 1px solid var(--mantine-color-dark-6);
-    }
+    border: 1px solid var(--mantine-color-border-subtle);
 
     &:where([data-code-color-scheme='dark']) {
-      border: 1px solid var(--mantine-color-dark-6);
+      border: 1px solid var(--mantine-color-dark-7);
     }
 
     &:where([data-code-color-scheme='light']) {
@@ -59,13 +41,7 @@
     }
   }
 
-  @mixin where-light {
-    --ch-background: var(--mantine-color-gray-0);
-  }
-
-  @mixin where-dark {
-    --ch-background: var(--mantine-color-dark-8);
-  }
+  --ch-background: var(--mantine-color-surface-muted);
 }
 
 .pre {
@@ -170,7 +146,7 @@
   font-family: var(--mantine-font-family-monospace);
   font-size: 13px;
   line-height: var(--code-line-height, var(--mantine-line-height));
-  color: var(--mantine-color-dimmed);
+  color: var(--ch-line-number-color, var(--mantine-color-dimmed));
   background-color: var(--ch-background);
   flex-shrink: 0;
 
@@ -223,11 +199,11 @@
   }
 
   &:where([data-code-color-scheme='dark']) {
-    color: var(--mantine-primary-color-5);
+    color: var(--ch-expand-color, var(--mantine-primary-color-5));
   }
 
   &:where([data-code-color-scheme='light']) {
-    color: var(--mantine-primary-color-6);
+    color: var(--ch-expand-color, var(--mantine-primary-color-6));
   }
 }
 
@@ -253,22 +229,21 @@
     opacity: 1;
   }
 
-  @mixin where-light {
-    border-color: var(--mantine-color-gray-3);
-    color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-border);
+  color: var(--mantine-color-text);
 
+  &:where([data-active]) {
+    background-color: var(--mantine-color-surface-panel-2);
+  }
+
+  @mixin where-light {
     &:where([data-active]) {
-      background-color: var(--mantine-color-white);
       color: var(--mantine-color-black);
     }
   }
 
   @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-    color: var(--mantine-color-dark-0);
-
     &:where([data-active]) {
-      background-color: var(--mantine-color-dark-5);
       color: var(--mantine-color-white);
     }
   }
@@ -284,7 +259,7 @@
   }
 
   &:where([data-color-scheme='dark']) {
-    border-color: var(--mantine-color-dark-4);
+    border-color: var(--mantine-color-dark-5);
     color: var(--mantine-color-dark-0);
 
     &:where([data-active]) {

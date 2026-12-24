@@ -7,6 +7,7 @@ import { Card, Image, Text } from '@mantine/core';
 function Demo() {
   return (
     <Card
+      withBorder
       shadow="sm"
       padding="xl"
       component="a"
@@ -36,6 +37,7 @@ function Demo() {
 function Demo() {
   return (
     <Card
+      withBorder
       shadow="sm"
       padding="lg"
       component="a"

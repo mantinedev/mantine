@@ -7,6 +7,70 @@ import type { MentionConfig } from './utils/types';
 import type { MentionWalk } from './utils/walk-mentions';
 
 const CLIPBOARD_TYPE = 'application/x-mantine-mentions';
+const MARKUP_ATTRIBUTE = 'data-mantine-mentions';
+
+const localCopies = new WeakMap<
+  Document,
+  { markup: string; plainText: string; clear: () => void }
+>();
+
+function rememberCopy(doc: Document, markup: string, plainText: string) {
+  localCopies.get(doc)?.clear();
+  const win = doc.defaultView;
+  if (!win) {
+    return;
+  }
+
+  const controller = new win.AbortController();
+  const { signal } = controller;
+  const clear = () => {
+    localCopies.delete(doc);
+    controller.abort();
+    win.clearTimeout(timeout);
+  };
+  const timeout = win.setTimeout(clear, 60_000);
+  doc.addEventListener('copy', clear, { capture: true, signal });
+  doc.addEventListener('cut', clear, { capture: true, signal });
+  doc.addEventListener('visibilitychange', clear, { signal });
+  win.addEventListener('blur', clear, { signal });
+  doc.addEventListener(
+    'keydown',
+    (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'v') {
+        clear();
+      }
+    },
+    { capture: true, signal }
+  );
+  localCopies.set(doc, { markup, plainText, clear });
+}
+
+function getClipboardMarkup(clipboard: DataTransfer, doc: Document) {
+  const markup = clipboard.getData(CLIPBOARD_TYPE);
+  if (markup) {
+    return markup;
+  }
+
+  const html = clipboard.getData('text/html');
+  if (html.includes(MARKUP_ATTRIBUTE)) {
+    const template = doc.createElement('template');
+    template.innerHTML = html;
+    return template.content.querySelector(`[${MARKUP_ATTRIBUTE}]`)?.getAttribute(MARKUP_ATTRIBUTE);
+  }
+
+  const copy = localCopies.get(doc);
+  if (
+    copy &&
+    clipboard.types.length === 1 &&
+    clipboard.types[0] === 'text/plain' &&
+    normalizeNewlines(clipboard.getData('text/plain'), false) === copy.plainText
+  ) {
+    return copy.markup;
+  }
+
+  copy?.clear();
+  return null;
+}
 
 type ClipboardHandler = React.ClipboardEventHandler<HTMLTextAreaElement>;
 
@@ -55,12 +119,18 @@ export function useMentionsClipboard({
     const coversMentions =
       states.size > 0 && [...states.values()].every((state) => state === 'full');
     event.preventDefault();
-    event.clipboardData.setData('text/plain', walk.plainText.slice(start, end));
+    const plainText = walk.plainText.slice(start, end);
+    event.clipboardData.setData('text/plain', plainText);
     if (coversMentions) {
-      event.clipboardData.setData(
-        CLIPBOARD_TYPE,
-        walk.value.slice(range.markupStart, range.markupEnd)
-      );
+      const markup = walk.value.slice(range.markupStart, range.markupEnd);
+      const doc = event.currentTarget.ownerDocument;
+      const span = doc.createElement('span');
+      span.setAttribute(MARKUP_ATTRIBUTE, markup);
+      span.textContent = plainText;
+      span.style.whiteSpace = 'pre-wrap';
+      event.clipboardData.setData('text/html', span.outerHTML);
+      event.clipboardData.setData(CLIPBOARD_TYPE, markup);
+      rememberCopy(doc, markup, plainText);
     }
     return { ...range, start, end };
   };
@@ -93,7 +163,9 @@ export function useMentionsClipboard({
       return;
     }
 
-    const markup = event.clipboardData?.getData(CLIPBOARD_TYPE);
+    const target = event.currentTarget;
+    const markup =
+      event.clipboardData && getClipboardMarkup(event.clipboardData, target.ownerDocument);
     if (!markup) {
       return;
     }
@@ -105,7 +177,6 @@ export function useMentionsClipboard({
       return;
     }
 
-    const target = event.currentTarget;
     const { start, end } = readLiveSelection(target);
     const range = getMarkupRange(walk, start, end);
     const newValue =

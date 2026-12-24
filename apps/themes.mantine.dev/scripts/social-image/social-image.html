@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mantine theme editor social image</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+      }
+
+      body {
+        position: relative;
+        font-family: 'Inter', sans-serif;
+        color: #fff;
+        background: #0a0a0a;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wall {
+        position: absolute;
+        top: -150px;
+        left: -150px;
+        display: flex;
+        gap: 18px;
+        transform: rotate(-3deg);
+      }
+
+      .column {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .column:nth-child(2) {
+        margin-top: -100px;
+      }
+
+      .column:nth-child(3) {
+        margin-top: -30px;
+      }
+
+      .column:nth-child(4) {
+        margin-top: -120px;
+      }
+
+      .shot {
+        width: 420px;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: 12px;
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.1),
+          0 24px 48px -16px rgba(0, 0, 0, 0.7);
+      }
+
+      .shot img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .fade {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            90deg,
+            rgba(10, 10, 10, 0.97) 0%,
+            rgba(10, 10, 10, 0.92) 34%,
+            rgba(10, 10, 10, 0.6) 52%,
+            rgba(10, 10, 10, 0.08) 72%,
+            rgba(10, 10, 10, 0) 100%
+          ),
+          linear-gradient(0deg, rgba(10, 10, 10, 0.45) 0%, transparent 30%);
+      }
+
+      .content {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 72px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 540px;
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .mark {
+        width: 28px;
+        height: 28px;
+      }
+
+      h1 {
+        margin-top: 26px;
+        font-family: 'Outfit', sans-serif;
+        font-size: 92px;
+        font-weight: 700;
+        line-height: 0.98;
+        letter-spacing: -0.03em;
+      }
+
+      p {
+        max-width: 440px;
+        margin-top: 26px;
+        font-size: 21px;
+        line-height: 1.45;
+        color: #a3a3a3;
+      }
+
+      .url {
+        display: inline-flex;
+        align-self: flex-start;
+        align-items: center;
+        gap: 10px;
+        margin-top: 34px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        font-size: 18px;
+        font-weight: 700;
+        color: #0a0a0a;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wall">
+      <div class="column">
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/benchbook-light.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/kestrel-dark.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/fernhill-light.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/tern-dark.webp" alt="" /></div>
+      </div>
+      <div class="column">
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/larder-dark.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/night-shift-light.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/shelfwise-dark.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/piano-lessons-light.webp" alt="" /></div>
+      </div>
+      <div class="column">
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/tern-light.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/fernhill-dark.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/kestrel-light.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/benchbook-dark.webp" alt="" /></div>
+      </div>
+      <div class="column">
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/piano-lessons-dark.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/shelfwise-light.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/night-shift-dark.webp" alt="" /></div>
+        <div class="shot"><img src="../../../mantine.dev/public/assets/theme-presets/larder-light.webp" alt="" /></div>
+      </div>
+    </div>
+    <div class="fade"></div>
+
+    <div class="content">
+      <div class="eyebrow">
+        <svg class="mark" viewBox="0 0 163 163" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M162.162 81.5c0-45.011-36.301-81.5-81.08-81.5C36.301 0 0 36.489 0 81.5 0 126.51 36.301 163 81.081 163s81.081-36.49 81.081-81.5z" /><g fill="#0a0a0a"><path d="M65.983 43.049a6.234 6.234 0 00-.336 6.884 6.14 6.14 0 001.618 1.786c9.444 7.036 14.866 17.794 14.866 29.52 0 11.726-5.422 22.484-14.866 29.52a6.142 6.142 0 00-1.616 1.786 6.211 6.211 0 00-.694 4.693c.197.79.546 1.533 1.028 2.186a6.154 6.154 0 008.634 1.284 50.112 50.112 0 007.947-7.39h17.493c3.406 0 6.174-2.772 6.174-6.194s-2.762-6.194-6.174-6.194h-9.655a49.166 49.166 0 004.071-19.69 49.166 49.166 0 00-4.07-19.692h9.66c3.406 0 6.173-2.771 6.173-6.194 0-3.422-2.762-6.193-6.173-6.193H82.574a50.11 50.11 0 00-7.952-7.397 6.149 6.149 0 00-4.578-1.153 6.189 6.189 0 00-4.055 2.438h-.006z" /><path d="M56.236 79.391a9.342 9.342 0 01.632-3.608 9.261 9.261 0 011.967-3.077 9.143 9.143 0 012.994-2.063 9.06 9.06 0 017.103 0 9.144 9.144 0 012.995 2.063 9.261 9.261 0 011.967 3.077 9.34 9.34 0 01.63 3.608 9.299 9.299 0 01-2.755 6.395 9.094 9.094 0 01-6.388 2.63 9.094 9.094 0 01-6.39-2.63 9.299 9.299 0 01-2.755-6.395z" /></g></svg>
+        Mantine theme editor
+      </div>
+      <h1>20+ themes.<br />One editor.</h1>
+      <p>Tune colors, fonts and shadows of any preset, then ship the theme to your app.</p>
+      <div class="url">themes.mantine.dev →</div>
+    </div>
+  </body>
+</html>

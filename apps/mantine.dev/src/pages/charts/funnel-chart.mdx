@@ -6,7 +6,10 @@ export default Layout(MDX_DATA.FunnelChart);
 
 ## Usage
 
-`FunnelChart` is based on the [FunnelChart recharts component](https://recharts.github.io/en-US/api/FunnelChart):
+`FunnelChart` shows how a starting group progresses through consecutive stages, such as a checkout flow.
+It is based on the [FunnelChart recharts component](https://recharts.github.io/en-US/api/FunnelChart).
+
+The following examples use sample customer counts at each checkout stage:
 
 <Demo data={FunnelChartDemos.usage} />
 
@@ -23,7 +26,7 @@ For example, set `legendProps={{ position: 'top' }}` to display the legend above
 ## Segments labels
 
 Set the `withLabels` prop to display labels next to each segment.
-Use the `labelPosition` prop to control the position of labels relative to the corresponding segment.
+Use the `labelsPosition` prop to control the position of labels relative to the corresponding segment.
 
 <Demo data={FunnelChartDemos.withLabels} />
 

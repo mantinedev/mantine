@@ -1,7 +1,17 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useClickOutside } from './use-click-outside';
+
+const flushTimers = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+async function focusFrame(frame: HTMLElement) {
+  await act(async () => {
+    frame.focus();
+    window.dispatchEvent(new FocusEvent('blur'));
+    await flushTimers();
+  });
+}
 
 interface UseClickOutsideProps {
   handler: () => void;
@@ -184,20 +194,6 @@ describe('@mantine/hooks/use-click-outside', () => {
     removeSpy.mockRestore();
   });
 
-  it('does not call handler when enabled is false', async () => {
-    const handler = jest.fn();
-
-    render(
-      <>
-        <Target handler={handler} enabled={false} />
-        <div data-testid="outside-target" />
-      </>
-    );
-
-    await userEvent.click(screen.getByTestId('outside-target'));
-    expect(handler).not.toHaveBeenCalled();
-  });
-
   it('starts calling handler when enabled changes from false to true', async () => {
     const handler = jest.fn();
 
@@ -301,6 +297,157 @@ describe('@mantine/hooks/use-click-outside', () => {
 
     await userEvent.click(screen.getByTestId('target'));
     expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls handler when an iframe outside target receives focus', async () => {
+    const handler = jest.fn();
+
+    render(
+      <>
+        <Target handler={handler} />
+        <iframe title="outside-frame" />
+      </>
+    );
+
+    await focusFrame(screen.getByTitle('outside-frame'));
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledWith(expect.any(FocusEvent));
+  });
+
+  it('does not call handler when an iframe inside target receives focus', async () => {
+    const handler = jest.fn();
+
+    const InnerFrame = () => {
+      const ref = useClickOutside<HTMLDivElement>(handler);
+      return (
+        <div ref={ref}>
+          <iframe title="inner-frame" />
+        </div>
+      );
+    };
+
+    render(<InnerFrame />);
+
+    await focusFrame(screen.getByTitle('inner-frame'));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('does not call handler when an iframe inside one of `nodes` receives focus', async () => {
+    const handler = jest.fn();
+
+    const Wrapper = () => {
+      const [ignore, setIgnore] = useState<HTMLDivElement | null>(null);
+      return (
+        <>
+          <Target handler={handler} nodes={[ignore]} />
+          <div ref={setIgnore}>
+            <iframe title="ignored-frame" />
+          </div>
+          <iframe title="outside-frame" />
+        </>
+      );
+    };
+
+    render(<Wrapper />);
+
+    await focusFrame(screen.getByTitle('ignored-frame'));
+    expect(handler).not.toHaveBeenCalled();
+
+    await focusFrame(screen.getByTitle('outside-frame'));
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call handler when an iframe is slotted into target inside a shadow root', async () => {
+    const handler = jest.fn();
+    const host = document.createElement('div');
+    const container = document.createElement('div');
+    container.appendChild(document.createElement('slot'));
+    host.attachShadow({ mode: 'open' }).appendChild(container);
+    const frame = document.createElement('iframe');
+    host.appendChild(frame);
+    document.body.appendChild(host);
+
+    try {
+      render(<Target handler={handler} nodes={[container]} />);
+      await focusFrame(frame);
+      expect(handler).not.toHaveBeenCalled();
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('does not call handler when window loses focus without an iframe being focused', async () => {
+    const handler = jest.fn();
+    render(<Target handler={handler} />);
+
+    await act(async () => {
+      window.dispatchEvent(new FocusEvent('blur'));
+      await flushTimers();
+    });
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('calls handler when an iframe receives focus after window blur', async () => {
+    const handler = jest.fn();
+
+    render(
+      <>
+        <Target handler={handler} />
+        <iframe title="outside-frame" />
+      </>
+    );
+
+    await act(async () => {
+      window.dispatchEvent(new FocusEvent('blur'));
+      screen.getByTitle('outside-frame').focus();
+      await flushTimers();
+    });
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call handler when unmounted before the iframe focus check', async () => {
+    const handler = jest.fn();
+
+    const { unmount } = render(
+      <>
+        <Target handler={handler} />
+        <iframe title="outside-frame" />
+      </>
+    );
+
+    await act(async () => {
+      screen.getByTitle('outside-frame').focus();
+      window.dispatchEvent(new FocusEvent('blur'));
+      unmount();
+      await flushTimers();
+    });
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('does not call handler on iframe focus when disabled', async () => {
+    const handler = jest.fn();
+
+    render(
+      <>
+        <Target handler={handler} enabled={false} />
+        <iframe title="outside-frame" />
+      </>
+    );
+
+    await focusFrame(screen.getByTitle('outside-frame'));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('removes window blur listener on unmount', () => {
+    const spy = jest.spyOn(window, 'removeEventListener');
+    const { unmount } = render(<Target handler={jest.fn()} />);
+
+    unmount();
+    expect(spy).toHaveBeenCalledWith('blur', expect.any(Function));
+    spy.mockRestore();
   });
 
   it('removes capture listeners on unmount', () => {

@@ -20,6 +20,10 @@
   &:where([data-inline]) {
     display: inline-block;
   }
+
+  &:where([data-with-label]) {
+    --indicator-size: 20px;
+  }
 }
 
 .indicator {
@@ -51,6 +55,7 @@
   }
 
   &:where([data-with-label]) {
+    font-weight: var(--mantine-font-weight-medium);
     padding-inline: calc(var(--mantine-spacing-xs) / 2);
   }
 

@@ -9,6 +9,17 @@ const defaultProps: RingProgressProps = {
 };
 
 describe('@mantine/core/RingProgress', () => {
+  tests.axe([
+    <RingProgress
+      key="1"
+      label="test"
+      sections={[
+        { value: 40, color: 'blue', 'aria-label': 'Documents' },
+        { value: 20, color: 'red', 'aria-label': 'Photos' },
+      ]}
+    />,
+  ]);
+
   tests.itSupportsSystemProps<RingProgressProps, RingProgressStylesNames>({
     component: RingProgress,
     props: defaultProps,
@@ -25,18 +36,6 @@ describe('@mantine/core/RingProgress', () => {
     circles.forEach((circle) => {
       expect(Number(circle.getAttribute('stroke-width'))).toBeLessThanOrEqual(25);
     });
-  });
-
-  it('handles sections summing to > 100', () => {
-    const { container } = render(
-      <RingProgress
-        sections={[
-          { value: 60, color: 'blue' },
-          { value: 60, color: 'red' },
-        ]}
-      />
-    );
-    expect(container.querySelectorAll('circle').length).toBeGreaterThanOrEqual(3);
   });
 
   it('forwards section event handlers', async () => {
@@ -78,5 +77,75 @@ describe('@mantine/core/RingProgress', () => {
       />
     );
     expect(screen.getByTestId('test-label')).toBeInTheDocument();
+  });
+
+  it('exposes section values with progressbar role', () => {
+    render(
+      <RingProgress
+        sections={[
+          { value: 40, color: 'blue', 'aria-label': 'Documents' },
+          { value: 120, color: 'red', 'aria-label': 'Photos' },
+        ]}
+      />
+    );
+
+    const documents = screen.getByRole('progressbar', { name: 'Documents' });
+    expect(documents).toHaveAttribute('aria-valuenow', '40');
+    expect(documents).toHaveAttribute('aria-valuemin', '0');
+    expect(documents).toHaveAttribute('aria-valuemax', '100');
+    expect(documents).toHaveAttribute('aria-valuetext', '40%');
+    expect(screen.getByRole('progressbar', { name: 'Photos' })).toHaveAttribute(
+      'aria-valuenow',
+      '100'
+    );
+  });
+
+  it('allows overriding section aria attributes', () => {
+    render(
+      <RingProgress
+        sections={[{ value: 40, color: 'blue', 'aria-label': 'Storage', 'aria-valuetext': '4 GB' }]}
+      />
+    );
+    expect(screen.getByRole('progressbar', { name: 'Storage' })).toHaveAttribute(
+      'aria-valuetext',
+      '4 GB'
+    );
+  });
+
+  it('divides the ring into segments filled by sections', () => {
+    const { container } = render(
+      <RingProgress segments={15} sections={[{ value: (8 / 15) * 100, color: 'orange' }]} />
+    );
+    const curves = container.querySelectorAll('.mantine-RingProgress-curve');
+    expect(curves).toHaveLength(15);
+    const filled = Array.from(curves).filter((curve) =>
+      (curve as HTMLElement).style.getPropertyValue('--curve-color').includes('orange')
+    );
+    expect(filled).toHaveLength(8);
+  });
+
+  it('exposes the total value on the root with segments', () => {
+    render(
+      <RingProgress
+        aria-label="Daily goal"
+        segments={4}
+        sections={[
+          { value: 25, color: 'blue' },
+          { value: 25, color: 'red' },
+        ]}
+      />
+    );
+    const progress = screen.getByRole('progressbar', { name: 'Daily goal' });
+    expect(progress).toHaveAttribute('aria-valuenow', '50');
+    expect(progress).toHaveAttribute('aria-valuetext', '50%');
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+  });
+
+  it('does not add progressbar role when withAria is false', () => {
+    const { container } = render(
+      <RingProgress withAria={false} sections={[{ value: 40, color: 'blue' }]} />
+    );
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(container.querySelector('[aria-valuenow]')).toBeNull();
   });
 });

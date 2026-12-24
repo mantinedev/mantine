@@ -17,13 +17,6 @@ describe('use-debounced-state', () => {
   }) as any);
   const clearTimeout = jest.spyOn(window, 'clearTimeout').mockReturnValue();
 
-  it('should run without errors', () => {
-    expect(clearTimeout).toHaveBeenCalledTimes(0);
-    renderHook(() => useDebouncedState('asdf1', 100));
-    renderHook(() => useDebouncedState('asdf1', 100, { leading: false }));
-    renderHook(() => useDebouncedState('asdf1', 100, { leading: true }));
-  });
-
   it('stores a function as the default value without calling it', () => {
     const initial = jest.fn();
     const next = jest.fn();

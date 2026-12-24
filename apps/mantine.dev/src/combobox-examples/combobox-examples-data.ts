@@ -1,19 +1,8 @@
+import type { ExampleItem, ExamplesGroup } from '@/components/ExamplesShell';
 import { COMBOBOX_EXAMPLES_COMPONENTS } from './examples';
 
-export interface ComboboxExample {
-  /** Demo id, based on it component will render component on the page */
+export interface ComboboxExample extends ExampleItem {
   id: keyof typeof COMBOBOX_EXAMPLES_COMPONENTS;
-
-  /** Name used in search */
-  name: string;
-
-  /** Short component description, used in search */
-  description: string;
-
-  /** Full component description, displayed on the page */
-  fullDescription?: string;
-
-  /** Type based on which components are ordered in the navbar, also used for filtering */
   type:
     | 'select'
     | 'autocomplete'
@@ -25,6 +14,18 @@ export interface ComboboxExample {
     | 'treeselect'
     | 'other';
 }
+
+export const COMBOBOX_EXAMPLES_GROUPS: ExamplesGroup[] = [
+  { type: 'select', label: 'Select' },
+  { type: 'autocomplete', label: 'Autocomplete' },
+  { type: 'multiselect', label: 'Multiselect' },
+  { type: 'button', label: 'Button' },
+  { type: 'dropdown', label: 'Dropdown' },
+  { type: 'animations', label: 'Animations' },
+  { type: 'virtualization', label: 'Virtualization' },
+  { type: 'treeselect', label: 'Tree select' },
+  { type: 'other', label: 'Other' },
+];
 
 export const COMBOBOX_EXAMPLES_DATA: ComboboxExample[] = [
   {
@@ -50,7 +51,7 @@ export const COMBOBOX_EXAMPLES_DATA: ComboboxExample[] = [
     name: 'Select with options limit',
     description: '100 000 options searchable select',
     fullDescription:
-      'Limiting the number of options rendered at a time is the most efficient way to deal with large data sets. The example below shows how to use the limit prop to only render 7 options at a time while performing a search in a data set of 100,000 options.',
+      'Limiting the number of options rendered at a time is the most efficient way to deal with large data sets. The example below filters a data set of 100,000 options and stops after the first 7 matches, so only 7 options are rendered at a time.',
     type: 'select',
   },
   {
@@ -120,7 +121,7 @@ export const COMBOBOX_EXAMPLES_DATA: ComboboxExample[] = [
     name: 'Autocomplete with options limit',
     description: '100 000 options search',
     fullDescription:
-      'Limiting the number of options rendered at a time is the most efficient way to deal with large data sets. The example below shows how to use the limit prop to only render 7 options at a time while performing a search in a data set of 100,000 options.',
+      'Limiting the number of options rendered at a time is the most efficient way to deal with large data sets. The example below filters a data set of 100,000 options and stops after the first 7 matches, so only 7 options are rendered at a time.',
     type: 'autocomplete',
   },
   {
@@ -208,6 +209,30 @@ export const COMBOBOX_EXAMPLES_DATA: ComboboxExample[] = [
     type: 'dropdown',
   },
   {
+    id: 'DropdownFloatingHeight',
+    name: 'Fit dropdown to viewport',
+    description: 'Dropdown grows to fill the available viewport height',
+    fullDescription:
+      'Set floatingHeight="viewport" to make the dropdown fill the space below the input instead of flipping. The options list is bounded with the --combobox-floating-options-max-height CSS variable.',
+    type: 'dropdown',
+  },
+  {
+    id: 'SelectCategoryFilter',
+    name: 'Category filter',
+    description: 'Switch options category with controls in the dropdown header',
+    fullDescription:
+      'SegmentedControl in the dropdown header filters options by category. Focus stays on the input when it is clicked, Tab moves focus to the control, and Left and Right arrow keys switch categories without leaving the input. Changes are announced with a live region.',
+    type: 'dropdown',
+  },
+  {
+    id: 'SelectOptionDetails',
+    name: 'Option details panel',
+    description: 'Preview details of the highlighted option next to the list',
+    fullDescription:
+      'The panel subscribes to the highlighted option with store.subscribeToSelectedOptionId and shows details of the option under the mouse or keyboard cursor. When nothing is highlighted, the panel shows the selected value.',
+    type: 'dropdown',
+  },
+  {
     id: 'DropdownAnimation',
     name: 'Dropdown animation',
     description: 'Dropdown with open/close animation',
@@ -222,7 +247,7 @@ export const COMBOBOX_EXAMPLES_DATA: ComboboxExample[] = [
   {
     id: 'SelectedAnimation',
     name: 'Animate selected option',
-    description: 'Play options animation on when option is selected',
+    description: 'Animate the highlighted option',
     type: 'animations',
   },
   {
@@ -288,6 +313,14 @@ export const COMBOBOX_EXAMPLES_DATA: ComboboxExample[] = [
     type: 'multiselect',
   },
   {
+    id: 'MultiSelectSelectAll',
+    name: 'Select all',
+    description: 'Header checkbox that selects or clears all visible options',
+    fullDescription:
+      'The checkbox in the dropdown header applies to the options that match the current search and shows an indeterminate state when only some of them are selected. The header is reachable with Tab, so the action works with the keyboard as well.',
+    type: 'multiselect',
+  },
+  {
     id: 'SelectList',
     name: 'Inline options list',
     description: 'Inline list with checkboxes',
@@ -297,6 +330,14 @@ export const COMBOBOX_EXAMPLES_DATA: ComboboxExample[] = [
     id: 'TransferList',
     name: 'Transfer list',
     description: 'Transfer list with search',
+    type: 'other',
+  },
+  {
+    id: 'MobileBottomSheet',
+    name: 'Mobile bottom sheet',
+    description: 'Dropdown on desktop, bottom Drawer on small screens',
+    fullDescription:
+      'Below the sm breakpoint the options are rendered inside a bottom Drawer with a search input instead of the dropdown. Combobox.EventsTarget keeps keyboard navigation working inside the drawer. Resize the window to see both modes.',
     type: 'other',
   },
   {
@@ -354,7 +395,7 @@ export const COMBOBOX_EXAMPLES_DATA: ComboboxExample[] = [
     name: 'Virtualized tree select',
     description: 'Virtualized tree select with large data set',
     fullDescription:
-      'A virtualized tree select using @tanstack/react-virtual to efficiently render a large tree with ~500 nodes. Supports expand/collapse with chevron icons.',
+      'A virtualized tree select using @tanstack/react-virtual to efficiently render a large tree with 292 nodes. Supports expand/collapse with chevron icons.',
     type: 'treeselect',
   },
 ];

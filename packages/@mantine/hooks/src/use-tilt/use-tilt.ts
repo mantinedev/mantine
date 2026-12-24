@@ -28,10 +28,10 @@ export interface UseTiltReturnValue<T extends HTMLElement = any> {
   /** Ref callback that must be assigned to the target element */
   ref: React.RefCallback<T | null>;
 
-  /** Vertical tilt normalized to `[-0.5, 0.5]` for mouse input, positive when the pointer is above the center of the element */
+  /** Vertical tilt. Before adjustment, a pointer inside the element gives `-0.5` to `0.5`, positive above the center */
   roll: number;
 
-  /** Horizontal tilt normalized to `[-0.5, 0.5]` for mouse input, positive when the pointer is right of the center of the element */
+  /** Horizontal tilt. Before adjustment, a pointer inside the element gives `-0.5` to `0.5`, positive to the right of the center */
   tilt: number;
 
   /** Input source that produced the current `roll` and `tilt` values */

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fireEvent } from '@testing-library/react';
 import {
   externalInputFill,
+  focusedAutofill,
   inputDefaultProps,
   inputStylesApiSelectors,
   render,
@@ -176,6 +177,35 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.getByText('test-1', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
   });
 
+  it('prevents browser navigation on repeated Backspace in select-only mode', () => {
+    const onRemove = jest.fn();
+    render(
+      <MultiSelect
+        name="fruit"
+        data={['Apple', { value: 'Fig', label: 'Fig', disabled: true }]}
+        defaultValue={['Apple', 'Fig']}
+        onRemove={onRemove}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    expect(fireEvent.keyDown(input, { key: 'Backspace' })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: 'Backspace', repeat: true })).toBe(false);
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(onRemove).toHaveBeenCalledWith('Apple');
+    expect(document.querySelector('input[name="fruit"]')).toHaveValue('Fig');
+  });
+
+  it('keeps native Backspace editing when the query is not empty', async () => {
+    const onRemove = jest.fn();
+    render(
+      <MultiSelect {...defaultProps} searchable defaultValue={['test-1']} onRemove={onRemove} />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.type(input, 't{Backspace}');
+    expect(input).toHaveValue('');
+    expect(onRemove).not.toHaveBeenCalled();
+  });
+
   it('does not remove last value when backspace is pressed and readOnly is set', async () => {
     render(
       <MultiSelect {...defaultProps} defaultValue={['test-1', 'test-2']} searchable readOnly />
@@ -203,24 +233,36 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('maxValues prevents additional selections', async () => {
+  it('disables unselected options at maxValues until a value is deselected', async () => {
     const onMaxValues = jest.fn();
     render(
       <MultiSelect
         {...defaultProps}
         maxValues={1}
-        data={['test-1', 'test-2']}
+        data={[
+          {
+            group: 'Options',
+            items: ['test-1', 'test-2', { value: 'test-3', label: 'test-3', disabled: true }],
+          },
+        ]}
         onMaxValues={onMaxValues}
-        defaultValue={['test-1']}
       />
     );
     await userEvent.click(screen.getByRole('combobox'));
 
-    await userEvent.click(screen.getByRole('option', { name: 'test-2' }));
-    expect(
-      screen.queryByText('test-2', { selector: '.mantine-Pill-label' })
-    ).not.toBeInTheDocument();
-    expect(onMaxValues).toHaveBeenCalled();
+    const [first, second, disabled] = screen.getAllByRole('option');
+    await userEvent.click(second);
+    expect(first).toHaveAttribute('aria-disabled', 'true');
+    expect(second).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(first);
+    await userEvent.click(disabled);
+    expect(onMaxValues).toHaveBeenCalledTimes(1);
+    expect(first).toHaveAttribute('aria-selected', 'false');
+
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(second).toHaveAttribute('aria-selected', 'false');
+    expect(first).not.toHaveAttribute('aria-disabled');
+    expect(disabled).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('clears search on change when clearSearchOnChange is true', async () => {
@@ -242,15 +284,17 @@ describe('@mantine/core/MultiSelect', () => {
   });
 
   it('opens dropdown on focus when openOnFocus is true', async () => {
-    render(<MultiSelect {...defaultProps} openOnFocus />);
+    render(<MultiSelect {...defaultProps} searchable openOnFocus />);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.tab();
+    expect(screen.getByRole('combobox')).toHaveFocus();
     expect(screen.getByRole('listbox')).toBeVisible();
   });
 
   it('does not open dropdown on focus when openOnFocus is false', async () => {
-    render(<MultiSelect {...defaultProps} openOnFocus={false} />);
-    screen.getByRole('combobox').focus();
+    render(<MultiSelect {...defaultProps} searchable openOnFocus={false} />);
+    await userEvent.tab();
+    expect(screen.getByRole('combobox')).toHaveFocus();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
@@ -311,12 +355,15 @@ describe('@mantine/core/MultiSelect', () => {
     expect(pill1?.querySelector('button')).toBeNull();
   });
 
-  it('does not remove a disabled option with backspace', async () => {
+  it('does not remove values with Backspace when all selected options are disabled', async () => {
     const onRemove = jest.fn();
     render(
       <MultiSelect
         {...defaultProps}
-        data={['test-1', { value: 'test-2', label: 'test-2', disabled: true }]}
+        data={[
+          { value: 'test-1', label: 'test-1', disabled: true },
+          { value: 'test-2', label: 'test-2', disabled: true },
+        ]}
         defaultValue={['test-1', 'test-2']}
         onRemove={onRemove}
         searchable
@@ -408,6 +455,19 @@ describe('@mantine/core/MultiSelect', () => {
       await userEvent.keyboard('{ArrowLeft}');
       const pills = getPills();
       expect(pills[pills.length - 1]).toHaveFocus();
+    });
+
+    it('identifies the focused pill by its displayed label after reordering', async () => {
+      render(
+        <MultiSelect
+          data={['Apple', { value: 'b', label: 'Berry' }]}
+          defaultValue={['Apple', 'b']}
+          withPillsReorder
+        />
+      );
+      screen.getByRole('combobox').focus();
+      await userEvent.keyboard('{ArrowLeft}{Alt>}{ArrowLeft}{/Alt}');
+      expect(screen.getByRole('group', { name: 'Berry' })).toHaveFocus();
     });
 
     it('navigates between pills with bare ArrowLeft / ArrowRight', async () => {
@@ -666,6 +726,300 @@ describe('@mantine/core/MultiSelect', () => {
     });
   });
 
+  describe('autofill suggestion picked in the focused input', () => {
+    const autofillProps: MultiSelectProps = {
+      ...defaultProps,
+      searchable: true,
+      name: 'test-multi-select',
+      data: ['Germany', 'Armenia'],
+    };
+
+    const getHiddenInput = () => document.querySelector('input[name="test-multi-select"]');
+    const autofill = (value: string, inputType?: string) =>
+      focusedAutofill(screen.getByRole('combobox'), value, inputType);
+
+    it('adds the option with a matching label (Chrome, Safari)', async () => {
+      const spy = jest.fn();
+      render(<MultiSelect {...autofillProps} defaultValue={['Armenia']} onChange={spy} />);
+      await autofill('  gERMANY ');
+      expect(spy).toHaveBeenLastCalledWith(['Armenia', 'Germany']);
+      expect(screen.getByRole('combobox')).toHaveValue('');
+      expect(getHiddenInput()).toHaveValue('Armenia,Germany');
+    });
+
+    it('adds the option with a matching label (Firefox, datalist)', async () => {
+      render(<MultiSelect {...autofillProps} />);
+      await autofill('Germany', 'insertReplacementText');
+      expect(getHiddenInput()).toHaveValue('Germany');
+    });
+
+    it('does not deselect an option that is already selected', async () => {
+      render(<MultiSelect {...autofillProps} defaultValue={['Germany']} />);
+      await autofill('Germany');
+      expect(screen.getByRole('combobox')).toHaveValue('');
+      expect(getHiddenInput()).toHaveValue('Germany');
+    });
+
+    it('does not select more options than maxValues allows', async () => {
+      const spy = jest.fn();
+      render(
+        <MultiSelect
+          {...autofillProps}
+          defaultValue={['Armenia']}
+          maxValues={1}
+          onMaxValues={spy}
+        />
+      );
+      await autofill('Germany');
+      expect(spy).toHaveBeenCalled();
+      expect(getHiddenInput()).toHaveValue('Armenia');
+    });
+
+    it('keeps the filled in value as search when the label does not match', async () => {
+      render(<MultiSelect {...autofillProps} />);
+      await autofill('Germ');
+      expect(screen.getByRole('combobox')).toHaveValue('Germ');
+      expect(screen.getByRole('option', { name: 'Germany' })).toBeVisible();
+      expect(getHiddenInput()).toHaveValue('');
+    });
+
+    it('does not add an option from a regular typing input event', async () => {
+      render(<MultiSelect {...autofillProps} />);
+      await autofill('Germany', 'insertText');
+      expect(screen.getByRole('combobox')).toHaveValue('Germany');
+      expect(getHiddenInput()).toHaveValue('');
+    });
+  });
+
+  it('passes scrollBehavior to scrollIntoView when options are navigated with keyboard', async () => {
+    const spy = jest.spyOn(window.HTMLElement.prototype, 'scrollIntoView');
+    render(<MultiSelect {...defaultProps} scrollBehavior="smooth" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.keyboard('{ArrowDown}');
+    expect(spy).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'smooth' });
+    spy.mockRestore();
+  });
+
+  it('collapses values that exceed maxDisplayedValues into an overflow pill', () => {
+    const { container } = render(
+      <MultiSelect
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={1}
+      />
+    );
+
+    const pills = container.querySelectorAll('.mantine-MultiSelect-pill');
+    expect(pills).toHaveLength(2);
+    expect(pills[0]).toHaveTextContent('test-1');
+    expect(pills[1]).toHaveTextContent('+2 more');
+    expect(pills[1].querySelector('button')).toBeNull();
+  });
+
+  it('keeps pills on one line with wrapPills={false}', () => {
+    const { container } = render(
+      <MultiSelect
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={1}
+        wrapPills={false}
+      />
+    );
+
+    expect(container.querySelector('.mantine-MultiSelect-pillsList')).toHaveAttribute(
+      'data-no-wrap'
+    );
+    const pills = container.querySelectorAll('.mantine-MultiSelect-pill');
+    expect(pills[0]).not.toHaveAttribute('data-overflow');
+    expect(pills[1]).toHaveAttribute('data-overflow');
+  });
+
+  it('wraps pills by default', () => {
+    const { container } = render(
+      <MultiSelect {...defaultProps} defaultValue={['test-1', 'test-2']} />
+    );
+    expect(container.querySelector('.mantine-MultiSelect-pillsList')).not.toHaveAttribute(
+      'data-no-wrap'
+    );
+  });
+
+  it('does not render overflow pill when values fit into maxDisplayedValues', () => {
+    const { container } = render(
+      <MultiSelect {...defaultProps} defaultValue={['test-1', 'test-2']} maxDisplayedValues={2} />
+    );
+
+    expect(container.querySelectorAll('.mantine-MultiSelect-pill')).toHaveLength(2);
+    expect(screen.queryByText(/more/)).not.toBeInTheDocument();
+  });
+
+  it('supports maxDisplayedValuesContent and does not call renderPill for hidden values', () => {
+    const renderPill = jest.fn(({ value }) => <span>{value}</span>);
+    const maxDisplayedValuesContent = jest.fn((overflow: number) => `and ${overflow} others`);
+    render(
+      <MultiSelect
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={1}
+        maxDisplayedValuesContent={maxDisplayedValuesContent}
+        renderPill={renderPill}
+      />
+    );
+
+    expect(screen.getByText('and 2 others')).toBeInTheDocument();
+    expect(maxDisplayedValuesContent).toHaveBeenCalledWith(2);
+    expect(renderPill).toHaveBeenCalledWith(expect.objectContaining({ value: 'test-1' }));
+    expect(renderPill).not.toHaveBeenCalledWith(expect.objectContaining({ value: 'test-2' }));
+  });
+
+  it('keeps collapsed values in place when visible pills are reordered', async () => {
+    const spy = jest.fn();
+    const { container } = render(
+      <MultiSelect
+        {...defaultProps}
+        defaultValue={['test-1', 'test-2', 'test-3']}
+        maxDisplayedValues={2}
+        withPillsReorder
+        onChange={spy}
+      />
+    );
+
+    const getPill = (index: number) =>
+      container.querySelector<HTMLElement>(`[data-mantine-pill-index="${index}"]`)!;
+
+    getPill(1).focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(spy).not.toHaveBeenCalled();
+
+    getPill(0).focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(spy).toHaveBeenLastCalledWith(['test-2', 'test-1', 'test-3']);
+    expect(getPill(1)).toHaveFocus();
+  });
+
+  it('sets aria-multiselectable on the listbox', async () => {
+    render(
+      <MultiSelect {...defaultProps} dropdownOpened comboboxProps={{ withinPortal: false }} />
+    );
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true');
+  });
+
+  it('removes the last value with Backspace, skipping values of disabled options', async () => {
+    const onChange = jest.fn();
+    const onRemove = jest.fn();
+    render(
+      <MultiSelect
+        {...defaultProps}
+        data={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B', disabled: true },
+        ]}
+        defaultValue={['a', 'b']}
+        searchable
+        onChange={onChange}
+        onRemove={onRemove}
+      />
+    );
+
+    await userEvent.type(screen.getByRole('combobox'), '{Backspace}');
+    expect(onRemove).toHaveBeenCalledWith('a');
+    expect(onChange).toHaveBeenLastCalledWith(['b']);
+
+    onRemove.mockClear();
+    await userEvent.type(screen.getByRole('combobox'), '{Backspace}');
+    expect(onRemove).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not remove values with Backspace when readOnly', async () => {
+    const onChange = jest.fn();
+    render(
+      <MultiSelect {...defaultProps} defaultValue={['test-1']} readOnly onChange={onChange} />
+    );
+    await userEvent.type(screen.getByRole('combobox'), '{Backspace}');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('deselects an option when it is submitted again from the dropdown', async () => {
+    const onChange = jest.fn();
+    const onRemove = jest.fn();
+    render(
+      <MultiSelect
+        {...defaultProps}
+        defaultValue={['test-1']}
+        dropdownOpened
+        comboboxProps={{ withinPortal: false }}
+        onChange={onChange}
+        onRemove={onRemove}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('option', { name: 'test-1' }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(onRemove).toHaveBeenCalledWith('test-1');
+  });
+
+  it('passes typed value to onOptionSubmit', async () => {
+    const spy = jest.fn();
+    render(
+      <MultiSelect<number>
+        data={[
+          { value: 1, label: 'One' },
+          { value: 2, label: 'Two' },
+        ]}
+        dropdownOpened
+        comboboxProps={{ withinPortal: false }}
+        onOptionSubmit={spy}
+      />
+    );
+    await userEvent.click(screen.getByRole('option', { name: 'Two' }));
+    expect(spy).toHaveBeenCalledWith(2);
+  });
+
+  it('clears aria-activedescendant when search changes', async () => {
+    render(
+      <MultiSelect
+        data={['React', 'Angular', 'Vue']}
+        searchable
+        comboboxProps={{ withinPortal: false, transitionProps: { duration: 0 } }}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant');
+    await userEvent.type(input, 'vu');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+  });
+
+  it('sets native required on the input only when no values are selected', () => {
+    const { rerender } = render(<MultiSelect {...defaultProps} required value={[]} />);
+    expect(screen.getByRole('combobox')).toHaveAttribute('required');
+    rerender(<MultiSelect {...defaultProps} required value={['test-1']} />);
+    expect(screen.getByRole('combobox')).not.toHaveAttribute('required');
+  });
+
+  it('uses the external field name for the listbox, including after filtering', async () => {
+    render(
+      <>
+        <span id="trees">Tree species</span>
+        <MultiSelect aria-labelledby="trees" data={['Maple', 'Cedar']} searchable />
+      </>
+    );
+    await userEvent.type(screen.getByRole('combobox', { name: 'Tree species' }), 'ced');
+    expect(screen.getByRole('listbox', { name: 'Tree species' })).toHaveTextContent('Cedar');
+  });
+
+  it('exposes a pending refresh on the field and options', () => {
+    const { rerender } = render(<MultiSelect {...defaultProps} loading dropdownOpened />);
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+
+    rerender(<MultiSelect {...defaultProps} dropdownOpened />);
+    expect(input).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <MultiSelect label="Test label" data={['test-1', 'test-2']} dropdownOpened />
@@ -673,14 +1027,12 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');
 
     rerender(
-      <>
-        <MultiSelect
-          label="Test label"
-          labelProps={{ id: 'custom-label-id' }}
-          data={['test-1', 'test-2']}
-          dropdownOpened
-        />
-      </>
+      <MultiSelect
+        label="Test label"
+        labelProps={{ id: 'custom-label-id' }}
+        data={['test-1', 'test-2']}
+        dropdownOpened
+      />
     );
     expect(screen.getByRole('listbox')).toHaveAttribute('aria-labelledby', 'custom-label-id');
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');

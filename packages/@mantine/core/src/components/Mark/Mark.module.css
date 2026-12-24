@@ -1,5 +1,5 @@
 .root {
-  color: var(--mantine-color-black);
+  color: var(--mark-color, var(--mantine-color-black));
 
   @mixin where-light {
     background-color: var(--mark-bg-light);

@@ -6,37 +6,76 @@ export default Layout(MDX_DATA.Treemap);
 
 ## Usage
 
-`Treemap` is based on the [Treemap recharts component](https://recharts.github.io/en-US/api/Treemap).
-It displays hierarchical data as a set of nested rectangles:
+[Treemap](https://recharts.github.io/en-US/api/Treemap) displays values as rectangles. Larger rectangles represent larger values:
 
 <Demo data={TreemapDemos.usage} />
 
 ## Nested data
 
-`Treemap` supports nested data – each data item can have a `children` array.
-The `color` property on a parent node is used for all its children:
+Nest items in `children` to group them under a parent:
 
-<Demo data={TreemapDemos.nestedDataDemo} />
+<Demo data={TreemapDemos.nestedData} />
+
+## Legend
+
+Set `withLegend` to display a legend for top-level nodes.
+Hover over a legend item to highlight its branch:
+
+<Demo data={TreemapDemos.withLegend} />
+
+## Legend position
+
+The legend is displayed below the chart by default.
+Set `legendProps={{ position: 'top' }}` to display it above the chart:
+
+<Demo data={TreemapDemos.legendPosition} />
 
 ## Node color
 
-You can reference colors from [theme](/theming/theme-object) the same way as in
-other components, for example, `blue`, `red.5`, `orange.7`, etc. Any valid CSS
-color value is also accepted.
+`color` accepts theme colors and any valid CSS color.
+Nodes without `color` get a color from a default palette:
 
 <Demo data={TreemapDemos.color} />
 
-## autoContrast
+## Text color
 
-`Treemap` supports `autoContrast` prop that automatically adjusts text color
-based on the background color of each node to ensure readable labels:
+Set `textColor` to use the same label color on all nodes:
 
-<Demo data={TreemapDemos.autoContrast} />
+<Demo data={TreemapDemos.textColor} />
+
+## Value formatter
+
+Use `valueFormatter` to format values in the tooltip:
+
+<Demo data={TreemapDemos.valueFormatter} />
+
+## Data key
+
+By default, node values are read from the `value` key. Set `dataKey` to use another key:
+
+```tsx
+import { Treemap } from '@mantine/charts';
+
+const data = [
+  { name: 'Charts', sizeKb: 240, color: 'blue.7' },
+  { name: 'Editor', sizeKb: 180, color: 'blue.7' },
+  { name: 'React DOM', sizeKb: 130, color: 'blue.7' },
+];
+
+function Demo() {
+  return (
+    <Treemap
+      data={data}
+      dataKey="sizeKb"
+      valueFormatter={(value) => `${value} KB`}
+    />
+  );
+}
+```
 
 ## Node stroke
 
-Use the `strokeWidth` prop to control the width of the stroke around each node.
-To change the color of the stroke, use the `strokeColor` prop:
+Use `strokeWidth` and `strokeColor` props to change the stroke around nodes:
 
 <Demo data={TreemapDemos.strokeColor} />
 

@@ -32,42 +32,6 @@ function Demo() {
 }
 ```
 
-## Uncontrolled
-
-`SegmentedControl` can be used with uncontrolled forms the same way as a native input element.
-Set the `name` attribute to include segmented control value in `FormData` object on form submission.
-To control the initial value in uncontrolled forms, use the `defaultValue` prop.
-
-Example usage of uncontrolled `SegmentedControl` with `FormData`:
-
-```tsx
-import { SegmentedControl } from '@mantine/core';
-
-function Demo() {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        console.log('Segmented control value:', formData.get('framework'));
-      }}
-    >
-      <SegmentedControl
-        name="framework"
-        defaultValue="react"
-        data={[
-          { label: 'React', value: 'react' },
-          { label: 'Angular', value: 'ng' },
-          { label: 'Vue', value: 'vue' },
-          { label: 'Svelte', value: 'svelte' },
-        ]}
-      />
-      <button type="submit">Submit</button>
-    </form>
-  );
-}
-```
-
 ## Data prop
 
 `SegmentedControl` supports two different data formats:
@@ -143,13 +107,6 @@ Set the `color` prop to change the indicator `background-color`:
 
 <Demo data={SegmentedControlDemos.configurator} />
 
-## Auto contrast
-
-`SegmentedControl` supports `autoContrast` prop. If set to `true`, the label text color will automatically adjust
-to ensure optimal contrast against the indicator background color:
-
-<Demo data={SegmentedControlDemos.autoContrast} />
-
 ## Transitions
 
 Change transition properties with:
@@ -168,6 +125,42 @@ Set the `readOnly` prop to prevent the value from being changed:
 <StylesApiSelectors component="SegmentedControl" />
 
 <Demo data={SegmentedControlDemos.stylesApi} />
+
+## Uncontrolled
+
+`SegmentedControl` can be used with uncontrolled forms the same way as a native input element.
+Set the `name` attribute to include segmented control value in `FormData` object on form submission.
+To control the initial value in uncontrolled forms, use the `defaultValue` prop.
+
+Example usage of uncontrolled `SegmentedControl` with `FormData`:
+
+```tsx
+import { SegmentedControl } from '@mantine/core';
+
+function Demo() {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        console.log('Segmented control value:', formData.get('framework'));
+      }}
+    >
+      <SegmentedControl
+        name="framework"
+        defaultValue="react"
+        data={[
+          { label: 'React', value: 'react' },
+          { label: 'Angular', value: 'ng' },
+          { label: 'Vue', value: 'vue' },
+          { label: 'Svelte', value: 'svelte' },
+        ]}
+      />
+      <button type="submit">Submit</button>
+    </form>
+  );
+}
+```
 
 ## Accessibility and usability
 

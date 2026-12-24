@@ -10,3 +10,40 @@ export default Layout(MDX_DATA.Breadcrumbs);
 and adds a given separator (defaults to `/`) between them:
 
 <Demo data={BreadcrumbsDemos.usage} />
+
+## Collapsing items
+
+Set `collapse` to move breadcrumbs into a menu when they no longer fit. Drag the bottom corner to resize the trail:
+
+<Demo data={BreadcrumbsDemos.collapse} />
+
+## Collapse direction
+
+By default, the first breadcrumbs collapse first. Set `collapseFrom="end"` to keep the start of the trail visible instead.
+Use `minVisibleItems` to keep a minimum number of breadcrumbs outside the menu, even when they do not fit:
+
+<Demo data={BreadcrumbsDemos.collapseFrom} />
+
+## Accessibility
+
+Mark the current page with `aria-current="page"`. If the page has multiple breadcrumb trails, give each a distinct `aria-label`.
+Use `overflowButtonProps` to label the button that reveals collapsed links:
+
+```tsx
+import { Anchor, Breadcrumbs } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Breadcrumbs
+      aria-label="Documentation breadcrumbs"
+      overflowButtonProps={{ 'aria-label': 'Show earlier documentation links' }}
+    >
+      <Anchor href="/">Home</Anchor>
+      <Anchor href="/docs">Documentation</Anchor>
+      <Anchor href="/docs/breadcrumbs" aria-current="page">
+        Breadcrumbs
+      </Anchor>
+    </Breadcrumbs>
+  );
+}
+```

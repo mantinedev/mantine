@@ -1,0 +1,28 @@
+.root {
+  font-size: var(--mantine-font-size-md);
+  line-height: var(--mantine-line-height-md);
+  overflow-wrap: anywhere;
+
+  & > :first-child {
+    margin-top: 0;
+  }
+
+  & > :last-child {
+    margin-bottom: 0;
+  }
+
+  & li + li {
+    margin-top: 4px;
+  }
+}
+
+.tableScroll {
+  margin-block: var(--mantine-spacing-md);
+}
+
+.table {
+  min-width: 520px;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: normal;
+}

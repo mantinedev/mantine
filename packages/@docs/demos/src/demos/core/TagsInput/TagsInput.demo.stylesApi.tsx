@@ -2,6 +2,11 @@ import { AtIcon } from '@phosphor-icons/react';
 import { TagsInput } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { TagsInputStylesApi } from '@docs/styles-api';
+import {
+  groupedDropdownSelectors,
+  inputSelectors,
+  previewPopoverProps,
+} from '../../../shared/styles-api';
 
 const code = `
 import { AtIcon } from '@phosphor-icons/react';
@@ -10,14 +15,19 @@ import { TagsInput } from '@mantine/core';
 function Demo() {
   return (
     <TagsInput
-     {{props}}
+      {{props}}
+      dropdownOpened
+      withAsterisk
       leftSection={<AtIcon size={18} />}
       label="TagsInput"
       description="Description"
       error="Error"
       placeholder="TagsInput"
       defaultValue={['First', 'Second']}
-      data={['React', 'Angular']}
+      data={[
+        { group: 'Frontend', items: ['React', 'Angular'] },
+        { group: 'Backend', items: ['Node', 'Django'] },
+      ]}
     />
   );
 }
@@ -34,7 +44,8 @@ function Demo(props: any) {
       description="Description"
       placeholder="TagsInput"
       defaultValue={['First', 'Second']}
-      comboboxProps={{ hideDetached: false }}
+      error="Error"
+      comboboxProps={previewPopoverProps}
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },
         { group: 'Backend', items: ['Node', 'Django'] },
@@ -46,6 +57,7 @@ function Demo(props: any) {
 export const stylesApi: MantineDemo = {
   type: 'styles-api',
   data: TagsInputStylesApi,
+  selectors: [...inputSelectors, ...groupedDropdownSelectors, 'pill', 'inputField', 'pillsList'],
   component: Demo,
   code,
   centered: true,

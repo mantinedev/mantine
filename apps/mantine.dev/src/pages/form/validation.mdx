@@ -7,7 +7,9 @@ export default Layout(MDX_DATA.formValidation);
 ## Validation with rules object
 
 To validate a form with a rules object, provide an object of functions which take the field value as an argument
-and return an error message (any React node) or null if the field is valid:
+and return an error message (any React node) or null if the field is valid. Common checks are available as
+[premade validators](/form/validators/), and schemas from zod and other libraries can be used with
+[schema validation](/form/schema-validation/):
 
 <Demo data={FormDemos.rulesValidation} />
 
@@ -27,7 +29,6 @@ For example, you can get the index of an array element:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   initialValues: { a: [{ b: 1 }, { b: 2 }] },
   validate: {
     a: {
@@ -36,19 +37,6 @@ const form = useForm({
   },
 });
 ```
-
-## formRootRule
-
-`formRootRule` is a special rule path that can be used to validate objects and arrays
-alongside their nested fields. For example, it is useful when you want to capture
-a list of values, validate each value individually, and then validate the list itself
-to not be empty:
-
-<Demo data={FormDemos.rootRuleArray} />
-
-Another example is to validate an object's field combination:
-
-<Demo data={FormDemos.rootRuleObject} />
 
 ## Validation based on other form values
 
@@ -66,6 +54,12 @@ from the validation results.
 
 <Demo data={FormDemos.validateFunction} />
 
+## When validation runs
+
+By default, the form is validated when it is submitted with [form.onSubmit](/form/submission/).
+Validation can also be triggered on change and on blur with the options below, or at any time
+with `form.validate`, `form.validateField` and `form.isValid`.
+
 ## Validate fields on change
 
 To validate all fields on change, set the `validateInputOnChange` option to `true`:
@@ -74,7 +68,6 @@ To validate all fields on change, set the `validateInputOnChange` option to `tru
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   validateInputOnChange: true,
 });
 ```
@@ -87,7 +80,6 @@ You can also provide an array of field paths to validate only those values:
 import { FORM_INDEX, useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   validateInputOnChange: [
     'name',
     'email',
@@ -109,7 +101,6 @@ To validate all fields on blur, set the `validateInputOnBlur` option to `true`:
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   validateInputOnBlur: true,
 });
 ```
@@ -122,7 +113,6 @@ You can also provide an array of field paths to validate only those values:
 import { FORM_INDEX, useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   validateInputOnBlur: ['name', 'email', `jobs.${FORM_INDEX}.title`],
 });
 ```
@@ -134,13 +124,15 @@ const form = useForm({
 
 ## Clear field error on change
 
-By default, the field error is cleared when the value changes. To change this, set `clearInputErrorOnChange` to `false`:
+By default, the field error is cleared when the value changes. `form.setValues` clears
+errors of the fields it writes, when an object or a list is set, errors of its nested fields
+are cleared as well.
+To change this, set `clearInputErrorOnChange` to `false`:
 
 ```tsx
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
   clearInputErrorOnChange: false,
 });
 ```
@@ -150,27 +142,35 @@ const form = useForm({
   demoProps={{ toggle: true }}
 />
 
-## Validation in onSubmit handler
+## validate and validateField handlers
 
-`form.onSubmit` accepts two arguments: the first argument is the `handleSubmit` function that will be called with form values when validation
-was completed without errors. The second argument is the `handleErrors` function, which is called with the errors object when validation was completed with errors.
-
-You can use the `handleErrors` function to perform certain actions when the user tries to submit the form without values.
-For example, you can show a notification:
-
-<Demo data={FormDemos.onSubmitErrors} />
-
-## isValid handler
-
-`form.isValid` performs form validation with the given validation functions, rules object, or schema, but unlike
-`form.validate`, it does not set `form.errors` and just returns a boolean value indicating whether the form is valid.
-If any of the validation rules are async, `form.isValid` returns a `Promise<boolean>` instead.
+`form.validate` validates all fields and sets `form.errors`. `form.validateField` validates
+a single field and sets its error only:
 
 ```tsx
 import { useForm } from '@mantine/form';
 
 const form = useForm({
-  mode: 'uncontrolled',
+  initialValues: { name: '', age: 0 },
+  validate: {
+    name: (value) => (value.trim().length < 2 ? 'Too short' : null),
+    age: (value) => (value < 18 ? 'Too young' : null),
+  },
+});
+
+form.validate(); // -> { hasErrors: true, errors: { name: 'Too short', age: 'Too young' } }
+
+form.validateField('name'); // -> { hasError: true, error: 'Too short' }
+```
+
+## isValid handler
+
+`form.isValid()` checks whether the form is valid without updating `form.errors`. Pass a field path to check a single field:
+
+```tsx
+import { useForm } from '@mantine/form';
+
+const form = useForm({
   initialValues: { name: '', age: 0 },
   validate: {
     name: (value) => (value.trim().length < 2 ? 'Too short' : null),
@@ -183,18 +183,32 @@ form.isValid(); // -> false
 form.isValid('name'); // -> false
 ```
 
+## formRootRule
+
+`formRootRule` is a special rule path that can be used to validate objects and arrays
+alongside their nested fields. For example, it is useful when you want to capture
+a list of values, validate each value individually, and then validate the list itself
+to not be empty. The root rule of a list is validated by `form.validateField('list')`,
+`form.isValid('list')` and `validateInputOnChange: ['list']`, in which case list handlers
+run the root rule again. Without `validateInputOnChange`, list handlers clear the list error
+the same way a value change clears a field error. A complete example is available on the
+[examples page](/form/examples/ListMinimum):
+
+<Demo data={FormDemos.rootRuleArray} />
+
+Another example is to validate an object's field combination:
+
+<Demo data={FormDemos.rootRuleObject} />
+
 ## Async validation
 
-Validation rules can be async – return a `Promise` that resolves to an error message or `null`.
-When all rules are synchronous, `form.validate()`, `form.validateField()` and `form.isValid()` return
-their results directly (not wrapped in a `Promise`). When any rule is async, these methods return promises instead.
-TypeScript infers the correct return type based on your validation rules, so you get precise types without manual annotations.
+An async rule returns a promise that resolves to an error message or `null`.
+`form.validate()` and `form.isValid()` return promises if any rule they run returns a promise.
+With a rules object, `form.validateField(path)` and `form.isValid(path)` return synchronously for a synchronous field rule, even if another field is async.
+Use `await` to handle either result.
 
-The `form.validating` property is `true` while any async validation is in progress, and `form.isValidating(path)` can be used to check individual fields.
-The `validating` state is never set for forms with only synchronous rules.
-
-Each rule receives an `AbortSignal` as the fourth argument. The signal is aborted when a newer validation
-supersedes the current one, which you can use to cancel in-flight HTTP requests and avoid race conditions.
+If an async rule throws, `resolveValidationError` converts the error to a message.
+Use the `AbortSignal` passed as the fourth argument to cancel requests when a newer validation supersedes the current one:
 
 <Demo data={FormDemos.asyncValidation} />
 
@@ -203,18 +217,42 @@ supersedes the current one, which you can use to cancel in-flight HTTP requests 
 When using async validation with `validateInputOnChange`, you can set `validateDebounce` to avoid
 firing an API call on every keystroke. The debounce applies only to field-level validation triggered
 by `validateInputOnChange` and `validateInputOnBlur` – it does not affect explicit `form.validate()` calls
-or `form.onSubmit()`.
+or `form.onSubmit()`. `form.isValidating(path)` is `true` from the change until the debounced validation
+finishes, use it to show a loader while the field waits for validation. The field's previous error
+is cleared when a new check starts, so a stale error is not displayed while the check is pending.
 
 <Demo data={FormDemos.asyncValidationDebounce} />
 
-## Focus the first invalid field
+## Validating state
 
-The second argument of the `form.onSubmit` function is a callback function that is called
-with the [errors object](/form/errors) when form validation fails.
-You can use this callback to focus the first invalid field or perform any other action.
+`form.validating` is `true` while async validation started by `form.validate()`, `form.onSubmit`
+or field validation is in progress, and while a field waits for [debounced validation](#async-validation-with-debounce).
+`form.isValid()` only returns the result and does not change the validating state.
 
-To get the DOM node of any input, use `form.getInputNode('path-to-field')`. Note that
-in order for this feature to work, you need to spread `form.getInputProps('path-to-field')` to
-the input element.
+`form.isValidating(path)` returns `true` while a specific field is validated by `form.validateField(path)`,
+`validateInputOnChange`/`validateInputOnBlur` or waits for debounced validation. `form.validate()` and
+`form.onSubmit` set only `form.validating`, `form.isValidating(path)` stays `false` for each field.
 
-<Demo data={FormDemos.focusError} />
+```tsx
+import { useForm } from '@mantine/form';
+
+const form = useForm({
+  initialValues: { username: '' },
+  validate: {
+    username: async (value) => {
+      // simulate an API call
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return value === 'admin' ? 'Username is taken' : null;
+    },
+  },
+});
+
+form.validating; // -> false while idle, true during validation
+form.isValidating('username'); // -> true while form.validateField('username') is running
+```
+
+## Validation errors on submit
+
+`form.onSubmit` validates the form before calling the submit handler. To react to validation errors,
+for example to show a notification or to focus the first invalid field, see
+[Form submission](/form/submission/#onsubmit-handler).

@@ -5,7 +5,6 @@ import {
   CompoundStylesApiProps,
   createEventHandler,
   MantineColor,
-  parseThemeColor,
   polymorphicFactory,
   PolymorphicFactory,
   useDirection,
@@ -14,6 +13,9 @@ import {
 } from '../../../core';
 import { AccordionChevron } from '../../Accordion';
 import { UnstyledButton } from '../../UnstyledButton';
+import { getMenuArrowKeys } from '../get-menu-arrow-keys';
+import { getMenuItemActivation } from '../get-menu-item-activation';
+import { getMenuItemVars } from '../get-menu-item-vars';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
@@ -39,7 +41,7 @@ export interface MenuSubItemProps extends BoxProps, CompoundStylesApiProps<MenuS
   /** Sets disabled attribute, applies disabled styles */
   disabled?: boolean;
 
-  /** If set, the menu is closed when the item is clicked. Overrides `closeOnItemClick` prop on the `Menu` component. */
+  /** If set, the menu is closed when the item is clicked. `closeOnItemClick` prop of the `Menu` component does not apply to sub items, they keep the menu opened unless this prop is set. @default false */
   closeMenuOnClick?: boolean;
 }
 
@@ -73,29 +75,48 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
   const subCtx = use(SubMenuContext);
   const theme = useMantineTheme();
   const { dir } = useDirection();
-  const openKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const closeKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const itemRef = useRef<HTMLButtonElement>(null);
   const _others: any = others;
 
-  const colors = color ? theme.variantColorResolver({ color, theme, variant: 'light' }) : undefined;
-  const parsedThemeColor = color ? parseThemeColor({ color, theme }) : null;
-
-  const handleKeydown = createEventHandler<any>(_others.onKeyDown, (event) => {
-    if (event.key === openKey && !dataDisabled) {
-      subCtx?.open();
-      subCtx?.focusFirstItem();
+  const openSubmenu = () => {
+    if (subCtx && !subCtx.opened) {
+      subCtx.open();
     }
+    subCtx?.focusFirstItem();
+  };
 
-    if (event.key === closeKey && subCtx?.parentContext) {
-      subCtx.parentContext.close();
-      subCtx.parentContext.focusParentItem();
-    }
+  const { isDisabled, handleClick } = getMenuItemActivation({
+    disabled,
+    dataDisabled,
+    ariaDisabled: _others['aria-disabled'],
+    onClick: _others.onClick,
+    onActivate: (event) => {
+      if (closeMenuOnClick) {
+        ctx.closeDropdownImmediately();
+      } else if (!subCtx?.opened || event.detail === 0 || !event.currentTarget.matches(':hover')) {
+        openSubmenu();
+      }
+    },
   });
 
-  const handleClick = createEventHandler(_others.onClick, () => {
-    if (!dataDisabled && closeMenuOnClick) {
-      ctx.closeDropdownImmediately();
+  const handleKeydown = createEventHandler<any>(_others.onKeyDown, (event) => {
+    const { forward: forwardKey, back: backKey } = getMenuArrowKeys(dir);
+    const isActivationKey = event.key === 'Enter' || event.key === ' ';
+
+    if (isActivationKey && !isDisabled && subCtx) {
+      event.preventDefault();
+      itemRef.current?.click();
+    }
+
+    if (event.key === forwardKey && !isDisabled && subCtx) {
+      event.preventDefault();
+      openSubmenu();
+    }
+
+    if (event.key === backKey && subCtx?.parentContext) {
+      event.preventDefault();
+      subCtx.parentContext.close();
+      subCtx.parentContext.focusParentItem();
     }
   });
 
@@ -114,7 +135,8 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
     });
   });
 
-  const referenceProps = subCtx?.getReferenceProps({
+  const hoverContext = isDisabled ? null : subCtx;
+  const referenceProps = hoverContext?.getReferenceProps({
     onMouseEnter: _others.onMouseEnter,
     onMouseLeave: _others.onMouseLeave,
     onPointerEnter: _others.onPointerEnter,
@@ -128,8 +150,8 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
       {...referenceProps}
       unstyled={ctx.unstyled}
       tabIndex={ctx.menuItemTabIndex}
-      {...ctx.getStyles('item', { className, style, styles, classNames })}
-      ref={useMergedRef(itemRef, ref, subCtx?.setReference)}
+      {...ctx.getStyles('item', { className, style, styles, classNames, variant: ctx.variant })}
+      ref={useMergedRef(itemRef, ref, hoverContext?.setReference)}
       role="menuitem"
       disabled={disabled}
       aria-disabled={_others['aria-disabled'] ?? (disabled || dataDisabled || undefined)}
@@ -142,16 +164,10 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
       onKeyDown={createMenuItemKeydownHandler({
         dir,
         loop: ctx.loop,
-        dataDisabled,
+        disabled: isDisabled,
         onKeyDown: handleKeydown,
       })}
-      __vars={{
-        '--menu-item-color':
-          parsedThemeColor?.isThemeColor && parsedThemeColor?.shade === undefined
-            ? `var(--mantine-color-${parsedThemeColor.color}-6)`
-            : colors?.color,
-        '--menu-item-hover': colors?.hover,
-      }}
+      __vars={getMenuItemVars({ theme, color, variant: ctx.variant })}
     >
       {ctx.alignItemsLabels === 'all' && (
         <div {...ctx.getStyles('itemIndicator', { styles, classNames })} data-placeholder />

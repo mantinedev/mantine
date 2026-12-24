@@ -1,6 +1,8 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
+import { useState } from 'react';
 import { createEvent, fireEvent } from '@testing-library/react';
+import { DirectionProvider, UnstyledButton } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { ResourcesMonthView, ResourcesMonthViewProps } from './ResourcesMonthView';
@@ -19,8 +21,8 @@ function eventWrapper(node: HTMLElement): HTMLElement {
   return node.closest('.mantine-ResourcesMonthView-resourcesMonthViewEventWrapper') as HTMLElement;
 }
 
-function spanWidthPercent(node: HTMLElement): number {
-  return parseFloat(eventWrapper(node).style.width.match(/([\d.]+)%/)![1]);
+function eventDaySpan(node: HTMLElement): number {
+  return parseFloat(eventWrapper(node).style.width.match(/([\d.]+)%/)![1]) / 100;
 }
 
 const DAY_CELL_WIDTH = 10;
@@ -63,6 +65,114 @@ function resizeHandles(container: HTMLElement, edge?: 'start' | 'end') {
 }
 
 describe('@mantine/schedule/ResourcesMonthView', () => {
+  it('exposes day and resource headers and navigable cells without a click action', () => {
+    render(<ResourcesMonthView {...defaultProps} />);
+    expect(screen.getByRole('grid', { name: 'Resources' })).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByRole('rowheader', { name: 'Room A' })).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')[1]).toHaveAttribute('data-date', '2025-01-01');
+    const cell = screen.getByRole('gridcell', { name: 'Room A January 1, 2025' });
+    expect(cell).toHaveAttribute('data-date', '2025-01-01');
+    expect(cell.tagName).toBe('DIV');
+    expect(screen.queryByRole('button', { name: /Room A/ })).not.toBeInTheDocument();
+  });
+
+  it('renders clickable days as focusable buttons that do not submit forms', () => {
+    render(<ResourcesMonthView {...defaultProps} onDayClick={() => {}} />);
+    const slot = screen.getByRole('button', { name: 'Room A January 1, 2025' });
+    expect(slot.parentElement).toHaveRole('gridcell');
+    expect(slot).toHaveAttribute('type', 'button');
+    expect(slot).toHaveClass('mantine-focus-auto', UnstyledButton.classes.root);
+  });
+
+  it('merges day props with cell styles and renders content for the matching date and resource', () => {
+    render(
+      <ResourcesMonthView
+        {...defaultProps}
+        classNames={{ resourcesMonthViewCell: 'base-cell' }}
+        styles={{ resourcesMonthViewCell: { fontWeight: 600 } }}
+        getDayProps={(date, resource) =>
+          date === '2025-01-05' && resource.id === 'room-b'
+            ? { className: 'holiday', style: { backgroundColor: 'pink' }, 'data-closed': true }
+            : {}
+        }
+        renderDay={(date, resource) =>
+          date === '2025-01-05' && resource.id === 'room-b' ? <span>Closed</span> : null
+        }
+      />
+    );
+    const cell = screen.getByRole('gridcell', { name: 'Room B January 5, 2025' });
+    expect(cell).toHaveClass('base-cell', 'holiday');
+    expect(cell.style.backgroundColor).toBe('pink');
+    expect(cell.style.fontWeight).toBe('600');
+    expect(cell).toHaveAttribute('data-weekend');
+    expect(cell).toHaveAttribute('data-closed');
+    expect(cell).toHaveAccessibleDescription('Closed');
+    expect(cell).toContainElement(screen.getByText('Closed'));
+    expect(screen.getByRole('gridcell', { name: 'Room A January 5, 2025' })).not.toHaveClass(
+      'holiday'
+    );
+  });
+
+  it('allows keyboard navigation between passive and individually clickable days', async () => {
+    const onClick = jest.fn();
+    const onKeyDown = jest.fn();
+    render(
+      <ResourcesMonthView
+        {...defaultProps}
+        getDayProps={(date, resource) =>
+          date === '2025-01-02' && resource.id === 'room-a' ? { onClick, onKeyDown } : {}
+        }
+      />
+    );
+    const start = screen.getByRole('gridcell', { name: 'Room A January 1, 2025' });
+    start.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Room A January 2, 2025' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}{ArrowLeft}');
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+    expect(start).toHaveFocus();
+  });
+
+  it('keeps event actions separate from custom day content and day clicks', async () => {
+    const onDayClick = jest.fn();
+    const onClick = jest.fn();
+    const onEventClick = jest.fn();
+    render(
+      <ResourcesMonthView
+        {...defaultProps}
+        events={[
+          {
+            id: 'booking',
+            title: 'Booking',
+            color: 'blue',
+            start: '2025-01-01 09:00:00',
+            end: '2025-01-03 10:00:00',
+            resourceId: 'room-a',
+          },
+        ]}
+        getDayProps={() => ({ onClick })}
+        renderDay={(date, resource) =>
+          date === '2025-01-02' && resource.id === 'room-a' ? 'AM' : null
+        }
+        onDayClick={onDayClick}
+        onEventClick={onEventClick}
+      />
+    );
+    const booking = screen.getByText('Booking');
+    expect(eventWrapper(booking).style.top).not.toBe('calc(0% + 1px)');
+    await userEvent.click(booking);
+    expect(onEventClick).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onDayClick).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText('AM'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onDayClick).toHaveBeenCalledWith(
+      expect.objectContaining({ date: '2025-01-02', resourceId: 'room-a' })
+    );
+  });
+
   it('renders resource labels', () => {
     render(<ResourcesMonthView {...defaultProps} />);
     expect(screen.getByText('Room A')).toBeInTheDocument();
@@ -81,43 +191,11 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
     expect(screen.getByText('Resources')).toBeInTheDocument();
   });
 
-  it('renders events in cells', () => {
-    const events = [
-      {
-        id: 1,
-        title: 'Event A',
-        start: '2025-01-15 09:00:00',
-        end: '2025-01-15 10:00:00',
-        color: 'blue',
-        payload: {},
-        resourceId: 'room-a',
-      },
-    ];
-
-    render(<ResourcesMonthView {...defaultProps} events={events} />);
-    expect(screen.getByText('Event A')).toBeInTheDocument();
-  });
-
-  it('renders with mode="static"', () => {
-    const { container } = render(<ResourcesMonthView {...defaultProps} mode="static" />);
-    const cells = container.querySelectorAll('.mantine-ResourcesMonthView-resourcesMonthViewCell');
-    cells.forEach((cell) => {
-      expect(cell).toHaveAttribute('tabIndex', '-1');
-    });
-  });
-
-  it('renders header with month navigation', () => {
-    render(<ResourcesMonthView {...defaultProps} />);
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Today' })).toBeInTheDocument();
-  });
-
   it('keyboard navigation between cells (arrow keys)', async () => {
     const { container } = render(<ResourcesMonthView {...defaultProps} />);
-    const cells = container.querySelectorAll(
+    const cells = container.querySelectorAll<HTMLElement>(
       '.mantine-ResourcesMonthView-resourcesMonthViewCell'
-    ) as NodeListOf<HTMLButtonElement>;
+    );
 
     cells[0].focus();
     expect(cells[0]).toHaveFocus();
@@ -131,9 +209,9 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
 
   it('first cell has tabIndex 0', () => {
     const { container } = render(<ResourcesMonthView {...defaultProps} />);
-    const cells = container.querySelectorAll(
+    const cells = container.querySelectorAll<HTMLElement>(
       '.mantine-ResourcesMonthView-resourcesMonthViewCell'
-    ) as NodeListOf<HTMLButtonElement>;
+    );
     expect(cells[0]).toHaveAttribute('tabIndex', '0');
     expect(cells[1]).toHaveAttribute('tabIndex', '-1');
   });
@@ -402,9 +480,9 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
 
   it('ArrowDown moves to next resource row', async () => {
     const { container } = render(<ResourcesMonthView {...defaultProps} />);
-    const cells = container.querySelectorAll(
+    const cells = container.querySelectorAll<HTMLElement>(
       '.mantine-ResourcesMonthView-resourcesMonthViewCell'
-    ) as NodeListOf<HTMLButtonElement>;
+    );
 
     cells[0].focus();
     expect(cells[0]).toHaveFocus();
@@ -415,9 +493,9 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
 
   it('ArrowUp moves to previous resource row', async () => {
     const { container } = render(<ResourcesMonthView {...defaultProps} />);
-    const cells = container.querySelectorAll(
+    const cells = container.querySelectorAll<HTMLElement>(
       '.mantine-ResourcesMonthView-resourcesMonthViewCell'
-    ) as NodeListOf<HTMLButtonElement>;
+    );
 
     cells[31].focus();
     expect(cells[31]).toHaveFocus();
@@ -428,9 +506,9 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
 
   it('keyboard nav stays on edge at boundaries', async () => {
     const { container } = render(<ResourcesMonthView {...defaultProps} />);
-    const cells = container.querySelectorAll(
+    const cells = container.querySelectorAll<HTMLElement>(
       '.mantine-ResourcesMonthView-resourcesMonthViewCell'
-    ) as NodeListOf<HTMLButtonElement>;
+    );
 
     cells[0].focus();
     expect(cells[0]).toHaveFocus();
@@ -457,28 +535,32 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       },
     ];
 
-    const { container } = render(
+    render(
       <ResourcesMonthView
         {...defaultProps}
         mode="static"
         events={events}
+        getDayProps={() => ({ onClick: daySpy })}
+        renderDay={(day) => (day === '2025-01-10' ? 'Off' : null)}
         onDayClick={daySpy}
         onEventClick={eventSpy}
       />
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Room A January 10, 2025' }));
+    expect(screen.getByRole('table', { name: 'Resources' })).toBeInTheDocument();
+    const day = screen.getByRole('cell', { name: 'Room A January 10, 2025' });
+    expect(day).toHaveAccessibleDescription('Off');
+    await userEvent.click(day);
     expect(daySpy).not.toHaveBeenCalled();
 
     const eventButton = screen.getByText('Static Event').closest('button')!;
     await userEvent.click(eventButton);
     expect(eventSpy).not.toHaveBeenCalled();
 
-    const cells = container.querySelectorAll(
-      '.mantine-ResourcesMonthView-resourcesMonthViewCell'
-    ) as NodeListOf<HTMLButtonElement>;
+    const cells = screen.getAllByRole('cell');
+    expect(cells).toHaveLength(31 * 2);
     cells.forEach((cell) => {
-      expect(cell).toHaveAttribute('tabIndex', '-1');
+      expect(cell).not.toHaveAttribute('tabIndex');
     });
   });
 
@@ -498,7 +580,7 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
     render(<ResourcesMonthView {...defaultProps} events={events} />);
     const bars = screen.getAllByText('Multi Day');
     expect(bars).toHaveLength(1);
-    expect(spanWidthPercent(bars[0])).toBeCloseTo((3 / 31) * 100, 1);
+    expect(eventDaySpan(bars[0])).toBe(3);
     expect(eventWrapper(bars[0]).style.height).not.toContain('18px');
   });
 
@@ -537,7 +619,7 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
 
     const bars = screen.getAllByText('Conference');
     expect(bars).toHaveLength(1);
-    expect(spanWidthPercent(bars[0])).toBeCloseTo((3 / 31) * 100, 1);
+    expect(eventDaySpan(bars[0])).toBe(3);
     expect(screen.getByText('+1 more')).toBeInTheDocument();
     // The span crosses a "+1 more" day, so the bar compresses to align with the shrunk rows below
     // it instead of overlapping them.
@@ -579,7 +661,7 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
 
     const bars = screen.getAllByText('Night Shift');
     expect(bars).toHaveLength(1);
-    expect(spanWidthPercent(bars[0])).toBeCloseTo((2 / 31) * 100, 1);
+    expect(eventDaySpan(bars[0])).toBe(2);
     expect(screen.getByText('+1 more')).toBeInTheDocument();
   });
 
@@ -612,8 +694,8 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
 
     expect(barA).toHaveLength(1);
     expect(barB).toHaveLength(1);
-    expect(spanWidthPercent(barA[0])).toBeCloseTo((3 / 31) * 100, 1);
-    expect(spanWidthPercent(barB[0])).toBeCloseTo((3 / 31) * 100, 1);
+    expect(eventDaySpan(barA[0])).toBe(3);
+    expect(eventDaySpan(barB[0])).toBe(3);
     expect(eventWrapper(barA[0]).style.top).toBe('calc(0% + 1px)');
     expect(eventWrapper(barB[0]).style.top).toBe('calc(50% + 1px)');
   });
@@ -1257,12 +1339,12 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       );
 
       stubDayCellRects(container);
-      expect(spanWidthPercent(screen.getByText('Resizable Event'))).toBeCloseTo((1 / 31) * 100, 1);
+      expect(eventDaySpan(screen.getByText('Resizable Event'))).toBe(1);
 
       fireEvent.pointerDown(resizeHandles(container, 'end')[0]);
       movePointerToDay(18);
 
-      expect(spanWidthPercent(screen.getByText('Resizable Event'))).toBeCloseTo((5 / 31) * 100, 1);
+      expect(eventDaySpan(screen.getByText('Resizable Event'))).toBe(5);
 
       fireEvent.pointerUp(document);
     });
@@ -1284,7 +1366,7 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       fireEvent.pointerCancel(document);
 
       expect(spy).not.toHaveBeenCalled();
-      expect(spanWidthPercent(screen.getByText('Resizable Event'))).toBeCloseTo((1 / 31) * 100, 1);
+      expect(eventDaySpan(screen.getByText('Resizable Event'))).toBe(1);
       expect(document.body.style.cursor).toBe('');
     });
 
@@ -1499,5 +1581,197 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       expect(canDropEvent).toHaveBeenCalledWith(expect.objectContaining({ resourceId: 'room-b' }));
       expect(onEventDrop).not.toHaveBeenCalled();
     });
+  });
+
+  it('mode="static" shows the "+N more" indicator for events past the per-day limit', () => {
+    const events = [1, 2, 3].map((index) => ({
+      id: `s${index}`,
+      title: `Static ${index}`,
+      start: `2025-01-10 1${index}:00:00`,
+      end: `2025-01-10 1${index}:30:00`,
+      color: 'blue',
+      payload: {},
+      resourceId: 'room-a',
+    }));
+
+    render(<ResourcesMonthView {...defaultProps} mode="static" events={events} />);
+    expect(screen.queryByText('Static 3')).not.toBeInTheDocument();
+    expect(screen.getByText('+1 more')).toBeInTheDocument();
+  });
+
+  it('localizes day cell aria-labels', () => {
+    render(<ResourcesMonthView {...defaultProps} locale="ru" />);
+    expect(screen.getByRole('gridcell', { name: 'Room A январь 15, 2025' })).toBeInTheDocument();
+  });
+
+  it('does not treat an event ending at midnight of the next day as multi-day', () => {
+    const { container } = render(
+      <ResourcesMonthView
+        {...defaultProps}
+        events={[
+          {
+            id: 'evening',
+            title: 'Evening',
+            start: '2025-01-10 17:00:00',
+            end: '2025-01-11 00:00:00',
+            color: 'blue',
+            payload: {},
+            resourceId: 'room-a',
+          },
+        ]}
+      />
+    );
+    expect(screen.getAllByText('Evening')).toHaveLength(1);
+    expect(
+      container.querySelectorAll('.mantine-ResourcesMonthView-resourcesMonthViewEventWrapper')
+    ).toHaveLength(1);
+  });
+
+  describe('scroll position', () => {
+    const originalScrollTo = HTMLElement.prototype.scrollTo;
+    let scrollTo: jest.Mock;
+    let rectSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      scrollTo = jest.fn();
+      HTMLElement.prototype.scrollTo = scrollTo as any;
+      rectSpy = jest
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockImplementation(function getRect(this: HTMLElement) {
+          const has = (name: string) =>
+            this.classList.contains(`mantine-ResourcesMonthView-${name}`);
+          let left = 0;
+          let width = 0;
+          if (has('resourcesMonthViewDayLabel') || has('resourcesMonthViewCell')) {
+            const source = this.getAttribute('aria-label') ?? this.textContent ?? '';
+            left = Number(source.match(/(\d+)(?:,|$)/)?.[1]) * 100;
+            width = 100;
+          } else if (has('resourcesMonthViewCorner')) {
+            width = 120;
+          } else if (this.classList.contains('mantine-ScrollArea-viewport')) {
+            width = 500;
+          }
+          return { left, right: left + width, width, top: 0, bottom: 0, height: 0 } as DOMRect;
+        });
+    });
+
+    afterEach(() => {
+      HTMLElement.prototype.scrollTo = originalScrollTo;
+      rectSpy.mockRestore();
+      jest.useRealTimers();
+    });
+
+    it('scrolls to today after the Today control switches the month', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2025-01-15 12:00:00'));
+
+      function Wrapper() {
+        const [date, setDate] = useState('2024-12-01');
+        return <ResourcesMonthView {...defaultProps} date={date} onDateChange={setDate} />;
+      }
+
+      render(<Wrapper />);
+      await userEvent
+        .setup({ advanceTimers: jest.advanceTimersByTime })
+        .click(screen.getByRole('button', { name: 'Today' }));
+
+      expect(screen.getByRole('gridcell', { name: 'Room A January 15, 2025' })).toBeInTheDocument();
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 1380 });
+    });
+
+    it('scrolls to today when the Today control is clicked in the current month', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2025-01-15 12:00:00'));
+      render(<ResourcesMonthView {...defaultProps} date="2025-01-01" onDateChange={() => {}} />);
+      await userEvent
+        .setup({ advanceTimers: jest.advanceTimersByTime })
+        .click(screen.getByRole('button', { name: 'Today' }));
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 1380 });
+    });
+
+    it('does not scroll when a controlled parent rejects the month change', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2025-01-15 12:00:00'));
+      render(<ResourcesMonthView {...defaultProps} date="2024-12-01" onDateChange={() => {}} />);
+      await userEvent
+        .setup({ advanceTimers: jest.advanceTimersByTime })
+        .click(screen.getByRole('button', { name: 'Today' }));
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('scrolls a cell focused with arrow keys out from under the sticky resource label', () => {
+      const { container } = render(<ResourcesMonthView {...defaultProps} />);
+      const viewport = container.querySelector('.mantine-ScrollArea-viewport') as HTMLElement;
+      let scrollLeft = 500;
+      Object.defineProperty(viewport, 'scrollLeft', {
+        configurable: true,
+        get: () => scrollLeft,
+        set: (value: number) => {
+          scrollLeft = value;
+        },
+      });
+
+      const cell = screen.getByRole('gridcell', { name: 'Room A January 2, 2025' });
+      cell.focus();
+      fireEvent.keyDown(cell, { key: 'ArrowLeft' });
+      expect(screen.getByRole('gridcell', { name: 'Room A January 1, 2025' })).toHaveFocus();
+      expect(scrollLeft).toBe(480);
+    });
+  });
+});
+
+describe('@mantine/schedule/ResourcesMonthView RTL arrow keys', () => {
+  it('mirrors ArrowLeft and ArrowRight', async () => {
+    const { container } = render(
+      <DirectionProvider initialDirection="rtl">
+        <ResourcesMonthView {...defaultProps} />
+      </DirectionProvider>
+    );
+    const cells = container.querySelectorAll<HTMLElement>(
+      '.mantine-ResourcesMonthView-resourcesMonthViewCell'
+    );
+
+    cells[0].focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(cells[1]).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(cells[0]).toHaveFocus();
+  });
+});
+
+describe('@mantine/schedule/ResourcesMonthView day membership', () => {
+  it('shows a zero-length event that starts at midnight on its day', () => {
+    render(
+      <ResourcesMonthView
+        {...defaultProps}
+        events={[
+          {
+            id: 'zero',
+            title: 'Zero length',
+            start: '2025-01-15 00:00:00',
+            end: '2025-01-15 00:00:00',
+            color: 'blue',
+            resourceId: 'room-a',
+          },
+        ]}
+      />
+    );
+    expect(screen.getAllByText('Zero length')).toHaveLength(1);
+  });
+
+  it('does not show an event on the day of its exclusive midnight end', () => {
+    render(
+      <ResourcesMonthView
+        {...defaultProps}
+        events={[
+          {
+            id: 'all-day',
+            title: 'All day',
+            start: '2025-01-15 00:00:00',
+            end: '2025-01-17 00:00:00',
+            color: 'blue',
+            resourceId: 'room-a',
+          },
+        ]}
+      />
+    );
+    expect(eventDaySpan(screen.getByText('All day'))).toBe(2);
   });
 });

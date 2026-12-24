@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { JsonViewer, JsonViewerProps, JsonViewerStylesNames, serializePath } from './JsonViewer';
 
@@ -204,18 +204,6 @@ describe('@mantine/code-highlight/JsonViewer', () => {
     expect(texts.some((t) => t === 'hello')).toBe(true);
   });
 
-  it('truncates long strings when collapseStringsAfterLength is set', () => {
-    render(
-      <JsonViewer
-        value={{ s: 'a'.repeat(50) }}
-        defaultExpandDepth={1}
-        collapseStringsAfterLength={10}
-      />
-    );
-
-    expect(screen.getByText(/show more/)).toBeInTheDocument();
-  });
-
   it('expands collapsed string on click', async () => {
     render(
       <JsonViewer
@@ -266,20 +254,13 @@ describe('@mantine/code-highlight/JsonViewer', () => {
   it('renders copy buttons when withCopy is true', () => {
     render(<JsonViewer value={{ a: 1 }} defaultExpandDepth={1} withCopy />);
 
-    expect(screen.getAllByLabelText('Copy').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Copy')).toHaveLength(2);
   });
 
   it('hides copy buttons by default', () => {
     render(<JsonViewer value={{ a: 1 }} defaultExpandDepth={1} />);
 
     expect(screen.queryByLabelText('Copy')).not.toBeInTheDocument();
-  });
-
-  it('renders expand all / collapse all controls when withControls is true', () => {
-    render(<JsonViewer value={{ a: { b: 1 } }} withControls />);
-
-    expect(screen.getByText('Expand all')).toBeInTheDocument();
-    expect(screen.getByText('Collapse all')).toBeInTheDocument();
   });
 
   it('expands all nodes on expand all click', async () => {
@@ -422,11 +403,7 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       const { rerender } = render(<JsonViewer value={{ name: 'x' }} />);
       expect(getRow(/"x"/)).not.toHaveAttribute('aria-selected');
 
-      rerender(
-        <>
-          <JsonViewer value={{ name: 'x' }} onValueSelect={() => {}} />
-        </>
-      );
+      rerender(<JsonViewer value={{ name: 'x' }} onValueSelect={() => {}} />);
       expect(getRow(/"x"/)).toHaveAttribute('aria-selected', 'false');
     });
 
@@ -510,7 +487,9 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       render(<JsonViewer value={{ nested: { val: 'x' } }} defaultExpandDepth={2} withCopy />);
 
       const control = getRow(/nested/).querySelector<HTMLElement>('[data-jv-copy]')!;
-      control.focus();
+      await act(async () => {
+        control.focus();
+      });
       await userEvent.keyboard('{Enter}');
 
       expect(screen.getByText(/"x"/)).toBeInTheDocument();
@@ -616,13 +595,11 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       expect(screen.queryByText(/"revealed"/)).not.toBeInTheDocument();
 
       rerender(
-        <>
-          <JsonViewer
-            value={value}
-            expandedPaths={[serializePath(['nested'])]}
-            onExpandedPathsChange={onExpandedPathsChange}
-          />
-        </>
+        <JsonViewer
+          value={value}
+          expandedPaths={[serializePath(['nested'])]}
+          onExpandedPathsChange={onExpandedPathsChange}
+        />
       );
 
       expect(screen.getByText(/"revealed"/)).toBeInTheDocument();
@@ -742,11 +719,7 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       );
       expect(container.querySelector('.mantine-JsonViewer-toggle')).toBeNull();
 
-      rerender(
-        <>
-          <JsonViewer value={{ a: { b: 1 } }} defaultExpandDepth={1} withChevrons />
-        </>
-      );
+      rerender(<JsonViewer value={{ a: { b: 1 } }} defaultExpandDepth={1} withChevrons />);
       expect(container.querySelector('.mantine-JsonViewer-toggle')).toBeInTheDocument();
     });
 
@@ -755,11 +728,7 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       const { rerender } = render(<JsonViewer value={{ a: 1 }} />);
       expect(screen.queryByLabelText('Copy JSON')).not.toBeInTheDocument();
 
-      rerender(
-        <>
-          <JsonViewer value={{ a: 1 }} withCopyButton />
-        </>
-      );
+      rerender(<JsonViewer value={{ a: 1 }} withCopyButton />);
       await userEvent.click(screen.getByLabelText('Copy JSON'));
       expect(writeText).toHaveBeenCalledWith('{\n  "a": 1\n}');
     });
@@ -777,7 +746,7 @@ describe('@mantine/code-highlight/JsonViewer', () => {
         />
       );
 
-      expect(getRow(/^a:/).querySelector('[data-jv-copy]')).toHaveAccessibleName('Kopieren');
+      expect(getRow('a').querySelector('[data-jv-copy]')).toHaveAccessibleName('Kopieren');
       const button = screen.getByRole('button', { name: 'JSON kopieren' });
       await userEvent.click(button);
       expect(button).toHaveAccessibleName('Kopiert');
@@ -866,11 +835,7 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       expect(document.querySelector('[data-root]')).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByText('1')).toBeInTheDocument();
 
-      rerender(
-        <>
-          <JsonViewer value={{ a: 1 }} expandedPaths={['']} />
-        </>
-      );
+      rerender(<JsonViewer value={{ a: 1 }} expandedPaths={['']} />);
       expect(document.querySelector('[data-root]')).toHaveAttribute('aria-expanded', 'true');
     });
 

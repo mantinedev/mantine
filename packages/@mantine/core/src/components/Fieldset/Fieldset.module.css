@@ -8,29 +8,16 @@
 .root--default {
   border: 1px solid;
 
-  @mixin where-light {
-    border-color: var(--mantine-color-gray-3);
-    background-color: var(--mantine-color-white);
-  }
-
-  @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-    background-color: var(--mantine-color-dark-7);
-  }
+  border-color: var(--mantine-color-border);
+  background-color: var(--mantine-color-body);
 }
 
 .root--filled {
   border: 1px solid;
 
-  @mixin where-light {
-    border-color: var(--mantine-color-gray-3);
-    background-color: var(--mantine-color-gray-0);
-  }
+  border-color: var(--mantine-color-border);
 
-  @mixin where-dark {
-    border-color: var(--mantine-color-dark-4);
-    background-color: var(--mantine-color-dark-6);
-  }
+  background-color: var(--mantine-color-surface-muted);
 }
 
 .root--unstyled {

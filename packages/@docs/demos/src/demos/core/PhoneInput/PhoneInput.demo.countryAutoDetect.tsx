@@ -8,8 +8,7 @@ function Demo() {
   return (
     <PhoneInput
       label="Phone number"
-      placeholder="Type +44 to switch to UK"
-      defaultCountry="us"
+      placeholder="Type +44 to select the UK"
       withCountryAutoDetect
       renderFlag={(country) => (
         <img
@@ -27,8 +26,7 @@ function Demo() {
   return (
     <PhoneInput
       label="Phone number"
-      placeholder="Type +44 to switch to UK"
-      defaultCountry="us"
+      placeholder="Type +44 to select the UK"
       withCountryAutoDetect
       renderFlag={(country) => (
         <img

@@ -1,4 +1,4 @@
-import type { PhoneInputCountryData } from '../phone-data';
+import { PhoneInputCountryData } from '../phone-data';
 
 export function getCountries(
   allCountries: PhoneInputCountryData[],
@@ -50,7 +50,7 @@ export function filterCountries(
 
   const term = search.toLowerCase().trim().replace(/^\+/, '');
 
-  return countries.filter((c) => {
+  const matches = countries.filter((c) => {
     if (c.name.toLowerCase().includes(term)) {
       return true;
     }
@@ -69,4 +69,13 @@ export function filterCountries(
 
     return false;
   });
+
+  if (/^\d+$/.test(term)) {
+    const getRank = ({ dialCode }: PhoneInputCountryData) =>
+      dialCode === term ? 0 : dialCode.startsWith(term) ? 1 : 2;
+
+    matches.sort((a, b) => getRank(a) - getRank(b));
+  }
+
+  return matches;
 }

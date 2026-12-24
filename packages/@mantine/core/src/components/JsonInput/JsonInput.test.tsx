@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { FormMode, useForm, UseFormReturnType } from '@mantine/form';
 import {
   inputDefaultProps,
   inputStylesApiSelectors,
@@ -218,7 +220,7 @@ describe('@mantine/core/JsonInput', () => {
     await user.tab();
 
     expect(screen.queryByText('Invalid JSON')).not.toBeInTheDocument();
-    expect(container.querySelector('[data-invalid]')).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   it('handles whitespace-only string as valid JSON', async () => {
@@ -231,7 +233,7 @@ describe('@mantine/core/JsonInput', () => {
     await user.tab();
 
     expect(screen.queryByText('Invalid JSON')).not.toBeInTheDocument();
-    expect(container.querySelector('[data-invalid]')).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   it('shows validation error on mount with initial invalid value', () => {
@@ -281,7 +283,13 @@ describe('@mantine/core/JsonInput', () => {
 
     function Controlled() {
       const [value, setValue] = useState('');
-      return <JsonInput label="test" value={value} onChange={setValue} />;
+      return (
+        <JsonInput
+          label="test"
+          value={value}
+          onChange={(nextValue) => setValue(nextValue.toUpperCase())}
+        />
+      );
     }
 
     render(<Controlled />);
@@ -290,7 +298,38 @@ describe('@mantine/core/JsonInput', () => {
     await user.click(input);
     await user.paste('{"test":true}');
 
-    expect(input).toHaveValue('{"test":true}');
+    expect(input).toHaveValue('{"TEST":TRUE}');
+  });
+
+  it('re-validates when controlled value changes externally', () => {
+    const { rerender } = render(<JsonInput label="test" value='{"a":1}' onChange={() => {}} />);
+    const input = screen.getByRole('textbox');
+    expect(input).not.toHaveAttribute('aria-invalid');
+
+    rerender(<JsonInput label="test" value="{invalid" onChange={() => {}} />);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    rerender(<JsonInput label="test" value='{"a":2}' onChange={() => {}} />);
+    expect(input).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('does not show validation error while typing in controlled mode', async () => {
+    const user = userEvent.setup();
+
+    function Controlled() {
+      const [value, setValue] = useState('');
+      return <JsonInput label="test" value={value} onChange={setValue} />;
+    }
+
+    render(<Controlled />);
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    await user.paste('{"a":');
+    expect(input).not.toHaveAttribute('aria-invalid');
+
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('applies data-monospace attribute', () => {
@@ -305,5 +344,88 @@ describe('@mantine/core/JsonInput', () => {
     const input = container.querySelector('textarea')!;
 
     expect(input).toHaveAttribute('autocomplete', 'off');
+  });
+
+  it('disables spellcheck, autocorrect and grammar extensions', () => {
+    const { container } = render(<JsonInput label="test" />);
+    const input = container.querySelector('textarea')!;
+
+    expect(input).toHaveAttribute('spellcheck', 'false');
+    expect(input).toHaveAttribute('autocorrect', 'off');
+    expect(input).toHaveAttribute('autocapitalize', 'off');
+    expect(input).toHaveAttribute('data-gramm', 'false');
+    expect(input).toHaveAttribute('data-gramm_editor', 'false');
+    expect(input).toHaveAttribute('data-enable-grammarly', 'false');
+    expect(input).toHaveAttribute('data-lt-active', 'false');
+  });
+
+  it('allows overriding spellcheck and grammar extension attributes', () => {
+    const { container } = render(
+      <JsonInput label="test" spellCheck autoCapitalize="sentences" data-gramm="true" />
+    );
+    const input = container.querySelector('textarea')!;
+
+    expect(input).toHaveAttribute('spellcheck', 'true');
+    expect(input).toHaveAttribute('autocapitalize', 'sentences');
+    expect(input).toHaveAttribute('data-gramm', 'true');
+  });
+
+  describe('validity follows the resolved value', () => {
+    it.each<FormMode>(['uncontrolled', 'controlled'])(
+      'clears invalid state after form.reset() in %s form mode',
+      async (mode) => {
+        let form!: UseFormReturnType<{ json: string }>;
+
+        function Wrapper() {
+          form = useForm({ mode, initialValues: { json: '{}' } });
+          return <JsonInput aria-label="json" {...form.getInputProps('json')} />;
+        }
+
+        render(<Wrapper />);
+        const textarea = screen.getByRole('textbox');
+        await userEvent.clear(textarea);
+        await userEvent.type(textarea, 'invalid');
+        await userEvent.tab();
+        expect(form.getValues().json).toBe('invalid');
+        expect(textarea).toHaveAttribute('aria-invalid', 'true');
+
+        act(() => form.reset());
+        expect(textarea).toHaveValue('{}');
+        expect(textarea).not.toHaveAttribute('aria-invalid');
+
+        act(() => form.setFieldValue('json', 'also invalid'));
+        expect(textarea).toHaveAttribute('aria-invalid', 'true');
+      }
+    );
+
+    it('keeps validity unchanged for non-form controlled and uncontrolled callers', async () => {
+      function Controlled() {
+        const [value, setValue] = useState('{}');
+        return (
+          <>
+            <JsonInput aria-label="json" value={value} onChange={setValue} />
+            <button type="button" onClick={() => setValue('{}')}>
+              reset
+            </button>
+          </>
+        );
+      }
+
+      const { unmount } = render(<Controlled />);
+      await userEvent.clear(screen.getByRole('textbox'));
+      await userEvent.type(screen.getByRole('textbox'), 'invalid');
+      await userEvent.tab();
+      expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+      await userEvent.click(screen.getByRole('button', { name: 'reset' }));
+      expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-invalid');
+      unmount();
+
+      render(<JsonInput aria-label="json" defaultValue="{}" />);
+      await userEvent.clear(screen.getByRole('textbox'));
+      await userEvent.type(screen.getByRole('textbox'), 'invalid');
+      expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-invalid');
+      await userEvent.tab();
+      expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+    });
   });
 });

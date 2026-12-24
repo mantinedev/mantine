@@ -1,0 +1,60 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-xl);
+  align-items: end;
+  padding: var(--mantine-spacing-2xl) var(--sw-gutter) 0;
+  background: var(--sw-marigold);
+  color: var(--sw-marigold-ink);
+
+  @container preset (max-width: 980px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.copy {
+  padding-bottom: var(--mantine-spacing-3xl);
+
+  @container preset (max-width: 980px) {
+    padding-bottom: var(--mantine-spacing-xs);
+  }
+}
+
+.hero .title {
+  color: inherit;
+  letter-spacing: -0.01em;
+
+  @container preset (max-width: 780px) {
+    font-size: calc(var(--mantine-h2-font-size) * 1.1);
+  }
+
+  @container preset (max-width: 520px) {
+    font-size: calc(var(--mantine-h2-font-size) * 0.9);
+  }
+}
+
+.lead {
+  max-width: 32em;
+  margin-top: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-xl);
+  line-height: 1.55;
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-lg);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-top: calc(var(--mantine-spacing-xs) * 2);
+  font-size: var(--mantine-font-size-sm);
+
+  & svg {
+    flex: none;
+  }
+}

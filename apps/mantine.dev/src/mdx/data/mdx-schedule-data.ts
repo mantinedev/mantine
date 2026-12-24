@@ -8,12 +8,13 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
     license: 'MIT',
     slug: '/schedule/getting-started',
     docs: 'schedule/getting-started.mdx',
-    hideInSearch: true,
+    searchPrefix: 'Schedule',
   },
 
   DayView: {
     title: 'DayView',
     package: '@mantine/schedule',
+    addedIn: '9.0.0',
     slug: '/schedule/day-view',
     description: 'Standalone schedule day view component',
     props: ['DayView'],
@@ -26,6 +27,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   MonthView: {
     title: 'MonthView',
     package: '@mantine/schedule',
+    addedIn: '9.0.0',
     slug: '/schedule/month-view',
     description: 'Standalone schedule month view component',
     props: ['MonthView'],
@@ -38,6 +40,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   WeekView: {
     title: 'WeekView',
     package: '@mantine/schedule',
+    addedIn: '9.0.0',
     slug: '/schedule/week-view',
     description: 'Standalone schedule week view component',
     props: ['WeekView'],
@@ -50,6 +53,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   YearView: {
     title: 'YearView',
     package: '@mantine/schedule',
+    addedIn: '9.0.0',
     slug: '/schedule/year-view',
     description: 'Standalone schedule year view component',
     props: ['YearView'],
@@ -62,6 +66,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   MobileMonthView: {
     title: 'MobileMonthView',
     package: '@mantine/schedule',
+    addedIn: '9.0.0',
     slug: '/schedule/mobile-month-view',
     description: 'Mobile-optimized schedule month view component',
     props: ['MobileMonthView'],
@@ -74,6 +79,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   Schedule: {
     title: 'Schedule',
     package: '@mantine/schedule',
+    addedIn: '9.0.0',
     slug: '/schedule/schedule',
     description: 'Schedule component with day, week, month and year views',
     props: ['Schedule'],
@@ -86,6 +92,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   ResourcesDayView: {
     title: 'ResourcesDayView',
     package: '@mantine/schedule',
+    addedIn: '9.4.0',
     slug: '/schedule/resources-day-view',
     description: 'Day view with resource columns for scheduling across resources',
     props: ['ResourcesDayView'],
@@ -97,6 +104,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   ResourcesWeekView: {
     title: 'ResourcesWeekView',
     package: '@mantine/schedule',
+    addedIn: '9.4.0',
     slug: '/schedule/resources-week-view',
     description: 'Week view with resource rows for scheduling across resources',
     props: ['ResourcesWeekView'],
@@ -108,6 +116,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   ResourcesMonthView: {
     title: 'ResourcesMonthView',
     package: '@mantine/schedule',
+    addedIn: '9.4.0',
     slug: '/schedule/resources-month-view',
     description: 'Month view with resource lanes for scheduling across resources',
     props: ['ResourcesMonthView'],
@@ -119,6 +128,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   ResourcesSchedule: {
     title: 'ResourcesSchedule',
     package: '@mantine/schedule',
+    addedIn: '9.4.0',
     slug: '/schedule/resources-schedule',
     description: 'Schedule wrapper component that combines resource day, week and month views',
     props: ['ResourcesSchedule'],
@@ -130,6 +140,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
   AgendaView: {
     title: 'AgendaView',
     package: '@mantine/schedule',
+    addedIn: '9.4.0',
     slug: '/schedule/agenda-view',
     description: 'Vertical list view of events grouped by date',
     props: ['AgendaView'],
@@ -140,6 +151,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
 
   RecurringEventsSchedule: {
     title: 'Recurring events',
+    searchPrefix: 'Schedule',
     package: '@mantine/schedule',
     slug: '/schedule/recurring-events',
     description: 'Recurring events guide for @mantine/schedule',
@@ -149,6 +161,7 @@ export const MDX_SCHEDULE_DATA: Record<string, Frontmatter> = {
 
   ScheduleEventsData: {
     title: 'Events data',
+    searchPrefix: 'Schedule',
     package: '@mantine/schedule',
     slug: '/schedule/events-data',
     description: 'Event data shapes and callback payloads for @mantine/schedule',

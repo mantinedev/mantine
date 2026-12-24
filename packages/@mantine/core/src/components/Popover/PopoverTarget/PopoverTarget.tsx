@@ -43,12 +43,13 @@ export const PopoverTarget = factory<PopoverTargetFactory>((props) => {
   const forwardedProps: any = others;
   const ctx = usePopoverContext();
   const targetRef = useMergedRef(ctx.reference, getRefProp(child), ref);
+  const expanded = ctx.opened && !ctx.disabled;
 
   const accessibleProps = ctx.withRoles
     ? {
         'aria-haspopup': popupType,
-        'aria-expanded': ctx.opened,
-        'aria-controls': ctx.opened ? ctx.getDropdownId() : undefined,
+        'aria-expanded': expanded,
+        'aria-controls': expanded ? ctx.getDropdownId() : undefined,
         id: ctx.getTargetId(),
       }
     : {};
@@ -58,6 +59,8 @@ export const PopoverTarget = factory<PopoverTargetFactory>((props) => {
     ...forwardedProps,
     ...accessibleProps,
     ...ctx.targetProps,
+    'data-mantine-escape-popover':
+      (ctx.getFloatingProps && expanded && ctx.closeOnEscape) || undefined,
     className: cx(ctx.targetProps.className, forwardedProps.className, childProps.className),
     [refProp]: targetRef,
     ...(!ctx.controlled

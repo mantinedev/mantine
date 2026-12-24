@@ -1,0 +1,44 @@
+.root {
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+  border-top: 1px solid var(--mantine-color-border);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-lg);
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.tagline {
+  max-width: 26rem;
+  margin: var(--mantine-spacing-xs) 0 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  align-content: flex-start;
+
+  a {
+    font-size: var(--mantine-font-size-sm);
+    color: var(--mantine-color-text);
+    text-decoration: none;
+
+    @mixin hover {
+      color: var(--mantine-color-bright);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+}
+
+.copy {
+  max-width: 64rem;
+  margin: var(--mantine-spacing-lg) auto 0;
+  font-size: var(--mantine-font-size-xs);
+}

@@ -1,7 +1,21 @@
 .root {
   min-height: var(--chart-height, auto);
 
+  &:where([data-with-legend]) {
+    display: flex;
+    flex-direction: column;
+  }
+
   & :where(*) {
     outline: 0;
+  }
+}
+
+.legendWrapper {
+  flex: 0 0 auto;
+  min-width: 0;
+
+  &:where([data-position='top']) {
+    order: -1;
   }
 }

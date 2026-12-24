@@ -1,0 +1,103 @@
+import { DataGridDemos } from '@docs/demos';
+import { Layout } from '@/layout';
+import { MDX_DATA } from '@/mdx';
+
+export default Layout(MDX_DATA.DataGridPerformance);
+
+## How rows render
+
+Updating one row’s data or selection does not rerender its neighbors. Changes to columns, grouping or grid size can affect every row.
+
+Large tables can be slow even when React updates a single cell: the browser may still need to lay out the entire table.
+
+## Rows in the DOM
+
+- Up to about a thousand rows render fine without extra setup.
+- Above that, paginate with `pageSize` or set `virtualize="rows"` with `height`.
+  Row selection, expansion, editing and grouping work the same way in both modes,
+  see [Virtualization](/data-grid/virtualization) for the exceptions.
+- Grids with 50 or more columns need `virtualize="columns"` or `virtualize="rows,columns"`.
+- [Tree data](/data-grid/tree-data) with thousands of expanded rows needs row virtualization
+  as well, the row count that matters is the number of visible rows.
+
+```tsx
+<DataGrid store={store} virtualize="rows" height={600} />
+```
+
+## Stable options
+
+Keep these values stable between renders. Define constants outside the component or use `useMemo` and `useCallback`:
+
+- `data` – a new array rebuilds the row model and re-renders every row, it also resets the page
+  index, expanded rows and cell selection
+- `columns` – a new array remounts every cell
+- `enableRowSelection`, `enableMultiRowSelection`, `getRowCanExpand`, `getCellStatus`
+  and `getRowHeight` functions
+- `labels`, `classNames`, `styles` and `attributes` objects
+
+Event handlers such as `onRowClick`, `onEditSave` and `renderExpandedRow` can be inline,
+rows always call the latest version without re-rendering.
+
+```tsx
+import { useMemo, useState } from 'react';
+import { DataGrid, DataGridColumnDef, DataGridRow, useDataGrid } from '@mantine/data-grid';
+
+// ✅ Defined once
+const columns: DataGridColumnDef<User>[] = [
+  { accessorKey: 'name', header: 'Name', enableSorting: true },
+  { accessorKey: 'email', header: 'Email' },
+];
+
+const canSelect = (row: DataGridRow<User>) => row.original.status !== 'archived';
+
+function Demo({ users }: { users: User[] }) {
+  const [showArchived, setShowArchived] = useState(false);
+
+  // ✅ Derived data is memoized
+  const data = useMemo(
+    () => (showArchived ? users : users.filter((user) => user.status !== 'archived')),
+    [users, showArchived]
+  );
+
+  const store = useDataGrid({
+    data,
+    columns,
+    getRowId: (row) => row.id,
+    enableRowSelection: canSelect,
+  });
+
+  // ❌ Every render passes new values: all rows re-render on every state change
+  // const store = useDataGrid({
+  //   data: users.filter((user) => user.status !== 'archived'),
+  //   columns: [{ accessorKey: 'name', header: 'Name' }],
+  //   enableRowSelection: (row) => row.original.status !== 'archived',
+  // });
+
+  return <DataGrid store={store} />;
+}
+```
+
+## Cell renderers
+
+A `cell` function runs every time its row renders. Prefer plain text or a `Badge` when a cell does not need its own state.
+A row action menu is fine: its dropdown only renders when opened.
+
+Values that cells read from your own React context must be memoized too. A context value
+created on every render re-renders every cell that reads it:
+
+```tsx
+const value = useMemo(() => ({ onEdit, onDelete }), [onEdit, onDelete]);
+```
+
+Define formatters and lookup tables outside the component. Here every salary cell uses the same `Intl.NumberFormat` instance:
+
+<Demo data={DataGridDemos.stylesApi} />
+
+## Sorting and filtering large data sets
+
+Virtualization limits how many rows render, but client-side sorting and filtering still process the full data set.
+If the data does not fit in memory, move [sorting, filtering and pagination to the server](/data-grid/server-side).
+
+This grid sorts 100,000 rows and waits until you stop typing for 200 ms before filtering:
+
+<Demo data={DataGridDemos.largeDataSet} />

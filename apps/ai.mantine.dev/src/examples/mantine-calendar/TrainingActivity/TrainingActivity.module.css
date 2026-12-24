@@ -1,0 +1,267 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 32px;
+  max-width: 1400px;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.overview,
+.details,
+.month {
+  min-width: 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats dd {
+  margin: 2px 0 0;
+}
+
+.distanceLegend,
+.weekLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.distanceLegend {
+  margin-bottom: 20px;
+}
+
+.legendEntry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.legendEntry i[data-level] {
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+}
+
+.heatDay[data-level='1'],
+.legendEntry i[data-level='1'] {
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 25%, transparent);
+}
+
+.heatDay[data-level='2'],
+.legendEntry i[data-level='2'] {
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 50%, transparent);
+}
+
+.heatDay[data-level='3'],
+.legendEntry i[data-level='3'] {
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 75%, transparent);
+  color: light-dark(#081a2b, var(--mantine-primary-color-contrast));
+}
+
+.heatDay[data-level='4'],
+.legendEntry i[data-level='4'] {
+  background: var(--mantine-primary-color-filled);
+  color: light-dark(#081a2b, var(--mantine-primary-color-contrast));
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 12px;
+}
+
+.monthName {
+  margin-bottom: 5px;
+}
+
+.heatDay[data-level] {
+  border-radius: 4px;
+}
+
+.weekControl[data-goal-met] {
+  position: relative;
+  font-weight: 600;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+}
+
+.legendEntry i[data-goal-met] {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  border-radius: 50%;
+  font-weight: 600;
+}
+
+.weekControl[data-goal-met][data-selected] {
+  color: inherit;
+}
+
+.weekRow:has([data-selected]) .weekDay:where(:disabled, [data-outside]) {
+  color: var(--mantine-primary-color-contrast);
+  opacity: var(--mantine-disabled-opacity);
+}
+
+.legendEntry i[data-goal-met] {
+  width: 13px;
+  height: 13px;
+}
+
+.dayContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.marks {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+}
+
+.marks i,
+.weekLegend i[data-sport],
+.sportBadge i {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.marks i[data-sport='ride'],
+.weekLegend i[data-sport='ride'],
+.sportBadge i[data-sport='ride'] {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+.marks i[data-sport='swim'],
+.weekLegend i[data-sport='swim'],
+.sportBadge i[data-sport='swim'] {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.8);
+}
+
+.weekLegend {
+  margin-top: 12px;
+}
+
+.weekLegend i[data-sport] {
+  color: var(--mantine-color-text);
+}
+
+.selectedWeek {
+  margin: 24px 0 16px;
+}
+
+.weekHeading,
+.dayHeading {
+  margin: 0;
+}
+
+.sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sessionDay {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.session {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.sportBadge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.sportBadge i {
+  width: 12px;
+  height: 12px;
+}
+
+.sportBadge[data-sport='run'] {
+  color: var(--mantine-color-orange-text);
+}
+
+.sportBadge[data-sport='ride'] {
+  color: var(--mantine-color-violet-text);
+}
+
+.sportBadge[data-sport='swim'] {
+  color: var(--mantine-color-cyan-text);
+}
+
+@container (max-width: 1099px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .months {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .details {
+    order: -1;
+  }
+
+  .months {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 620px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .layout {
+    gap: 28px;
+  }
+
+  .months {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 320px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -7,15 +7,16 @@ describe('@mantine/schedule/ScheduleHeader', () => {
   tests.itSupportsSystemProps<ScheduleHeaderProps, ScheduleHeaderStylesNames>({
     component: ScheduleHeader,
     props: defaultProps,
-    varsResolver: true,
     children: true,
     displayName: '@mantine/schedule/ScheduleHeader',
     stylesApiSelectors: ['header'],
   });
 
   it('supports __staticSelector prop', () => {
-    const { container } = render(<ScheduleHeader {...defaultProps} __staticSelector="Test" />);
-    expect(container.querySelector('.mantine-Test-header')).toBeInTheDocument();
+    const { container } = render(
+      <ScheduleHeader {...defaultProps} __staticSelector="Test" className="test-class" />
+    );
+    expect(container.querySelector('.mantine-Test-header')).toHaveClass('test-class');
   });
 
   it('exposes static components', () => {

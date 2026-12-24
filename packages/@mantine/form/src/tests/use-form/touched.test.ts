@@ -139,14 +139,14 @@ function tests(mode: FormMode) {
     expect(hook.result.current.isTouched('a.0.b')).toBe(false);
   });
 
-  it('keeps touched state on the last item when moving past the end of a list', () => {
+  it('preserves touched state when the destination is past the end of a list', () => {
     const hook = renderHook(() => useForm({ mode, initialValues: { a: ['x', 'y', 'z'] } }));
 
     act(() => hook.result.current.getInputProps('a.0').onFocus());
     act(() => hook.result.current.reorderListItem('a', { from: 0, to: 3 }));
 
-    expect(hook.result.current.getValues().a).toEqual(['y', 'z', 'x']);
-    expect(hook.result.current.getTouched()).toStrictEqual({ 'a.2': true });
+    expect(hook.result.current.getValues().a).toEqual(['x', 'y', 'z']);
+    expect(hook.result.current.getTouched()).toStrictEqual({ 'a.0': true });
   });
 
   it('ignores reorders from a missing list item', () => {

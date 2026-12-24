@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import cx from 'clsx';
 import {
   __BaseInputProps,
@@ -11,6 +12,7 @@ import {
   useProps,
   useResolvedStylesApi,
 } from '@mantine/core';
+import { useFormField } from '@mantine/hooks';
 import classes from './TimeInput.module.css';
 
 export interface TimeInputProps
@@ -34,6 +36,12 @@ export type TimeInputFactory = Factory<{
   ref: HTMLInputElement;
   stylesNames: __InputStylesNames;
 }>;
+
+function setNativeInputValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
 
 export const TimeInput = factory<TimeInputFactory>((_props) => {
   const props = useProps(['Input', 'InputWrapper', 'TimeInput'], null, _props);
@@ -97,26 +105,31 @@ export const TimeInput = factory<TimeInputFactory>((_props) => {
 
   const onTimeBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     props.onBlur?.(event);
-    if (minTime !== undefined || maxTime !== undefined) {
-      const val = event.currentTarget.value;
+    const input = event.currentTarget;
+    const val = input.value;
 
-      if (val) {
-        const check = checkIfTimeLimitExceeded(val);
-        if (check === 1) {
-          if (maxTime) {
-            event.currentTarget.value = maxTime;
-          }
-
-          props.onChange?.(event);
-        } else if (check === -1) {
-          if (minTime) {
-            event.currentTarget.value = minTime;
-          }
-
-          props.onChange?.(event);
-        }
-      }
+    if (!val || (minTime === undefined && maxTime === undefined)) {
+      return;
     }
+
+    const check = checkIfTimeLimitExceeded(val);
+    const clamped = check === 1 ? maxTime : check === -1 ? minTime : undefined;
+
+    if (clamped && clamped !== val) {
+      setNativeInputValue(input, clamped);
+    }
+  };
+
+  const withNativeRange = !(minTime && maxTime && minTime > maxTime);
+
+  const formField = useFormField<string>(onChange);
+  const _value = formField.subscribed ? (formField.value ?? '') : value;
+  const [uncontrolledEmpty, setUncontrolledEmpty] = useState(!others.defaultValue);
+  const isEmpty = _value !== undefined ? !_value : uncontrolledEmpty;
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setUncontrolledEmpty(!event.currentTarget.value);
+    onChange?.(event);
   };
 
   return (
@@ -124,10 +137,13 @@ export const TimeInput = factory<TimeInputFactory>((_props) => {
       classNames={{ ...resolvedClassNames, input: cx(classes.input, resolvedClassNames?.input) }}
       styles={resolvedStyles}
       unstyled={unstyled}
-      value={value}
+      value={_value}
       step={step ?? (withSeconds ? 1 : 60)}
+      min={withNativeRange ? minTime : undefined}
+      max={withNativeRange ? maxTime : undefined}
+      data-empty={isEmpty || undefined}
       {...others}
-      onChange={onChange}
+      onChange={handleChange}
       onBlur={onTimeBlur}
       type="time"
       __staticSelector="TimeInput"

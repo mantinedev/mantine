@@ -1,4 +1,4 @@
-import { MantineColor, MantineTheme, parseThemeColor } from '../../core';
+import { getThemeColor, MantineColor, MantineTheme, parseThemeColor } from '../../core';
 
 interface GetMarkColorInput {
   color: MantineColor | string | undefined;
@@ -14,7 +14,7 @@ export function getMarkColor({ color, theme, defaultShade }: GetMarkColorInput) 
   }
 
   if (parsed.shade === undefined) {
-    return `var(--mantine-color-${parsed.color}-${defaultShade})`;
+    return getThemeColor(`${parsed.color}.${defaultShade}`, theme);
   }
 
   return `var(${parsed.variable})`;

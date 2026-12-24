@@ -273,13 +273,13 @@ describe('@mantine/core/ScrollArea', () => {
     const restoreResizeObserver = mockResizeObserver(observe, unobserve);
 
     try {
-      render(
-        <ScrollArea h={100} offsetScrollbars="present">
+      const { container } = render(
+        <ScrollArea h={100} type="always" offsetScrollbars="present">
           <div style={{ height: 500 }}>Content</div>
         </ScrollArea>
       );
 
-      expect(observe).toHaveBeenCalled();
+      expect(observe).toHaveBeenCalledWith(container.querySelector('[data-scrollarea-viewport]'));
     } finally {
       restoreResizeObserver();
     }
@@ -351,11 +351,9 @@ describe('@mantine/core/ScrollArea', () => {
 
     // Wrapped in a fragment to match the test `render` wrapper so the component updates in place
     rerender(
-      <>
-        <ScrollArea w={100} scrollFade="y">
-          <div style={{ width: 500, height: 500 }}>Content</div>
-        </ScrollArea>
-      </>
+      <ScrollArea w={100} scrollFade="y">
+        <div style={{ width: 500, height: 500 }}>Content</div>
+      </ScrollArea>
     );
 
     expect(viewport).not.toHaveAttribute('data-fade-left');
@@ -467,6 +465,45 @@ describe('@mantine/core/ScrollArea', () => {
     expect(viewport).not.toHaveAttribute('data-fade-left');
   });
 
+  it('updates the horizontal start edge when root or viewport direction changes without scrolling', () => {
+    const area = (dir: string, viewportDir?: string, attributeDir?: string) => (
+      <ScrollArea
+        dir={dir}
+        viewportProps={{ dir: viewportDir }}
+        attributes={attributeDir ? { viewport: { dir: attributeDir } } : undefined}
+        scrollFade="x"
+        w={200}
+      >
+        <div style={{ width: 500 }}>Content</div>
+      </ScrollArea>
+    );
+    const { container, rerender } = render(area('ltr'));
+    const viewport = getViewport(container);
+    Object.defineProperty(viewport, 'scrollWidth', { value: 500, configurable: true });
+    Object.defineProperty(viewport, 'clientWidth', { value: 200, configurable: true });
+
+    rerender(area('rtl'));
+    expect(viewport).toHaveAttribute('data-fade-left');
+    expect(viewport).not.toHaveAttribute('data-fade-right');
+
+    rerender(area('rtl', 'ltr'));
+    expect(viewport).not.toHaveAttribute('data-fade-left');
+    expect(viewport).toHaveAttribute('data-fade-right');
+
+    rerender(area('rtl', 'ltr', 'rtl'));
+    expect(viewport).toHaveAttribute('dir', 'rtl');
+    expect(viewport).toHaveAttribute('data-fade-left');
+    expect(viewport).not.toHaveAttribute('data-fade-right');
+
+    rerender(
+      <ScrollArea dir="rtl" viewportProps={{ style: { direction: 'ltr' } }} scrollFade="x" w={200}>
+        <div style={{ width: 500 }}>Content</div>
+      </ScrollArea>
+    );
+    expect(viewport).not.toHaveAttribute('data-fade-left');
+    expect(viewport).toHaveAttribute('data-fade-right');
+  });
+
   it('reuses the 0.8px sub-pixel tolerance so the end fade clears at the real bottom', () => {
     const { container } = render(
       <ScrollArea h={100} scrollFade="y">
@@ -552,13 +589,13 @@ describe('@mantine/core/ScrollAreaAutosize', () => {
     const restoreResizeObserver = mockResizeObserver(observe, unobserve);
 
     try {
-      render(
-        <ScrollArea.Autosize h={100} onOverflowChange={jest.fn()}>
+      const { container } = render(
+        <ScrollArea.Autosize h={100} type="always" onOverflowChange={jest.fn()}>
           <div style={{ height: 500 }}>Content</div>
         </ScrollArea.Autosize>
       );
 
-      expect(observe).toHaveBeenCalled();
+      expect(observe).toHaveBeenCalledWith(container.querySelector('[data-scrollarea-viewport]'));
     } finally {
       restoreResizeObserver();
     }
@@ -572,5 +609,29 @@ describe('@mantine/core/ScrollAreaAutosize', () => {
     );
 
     expect(getViewport(container)).toHaveAttribute('data-scroll-fade', 'y');
+  });
+
+  it('hides scrollbars and corner with type="never" while boundary callbacks still fire', () => {
+    const onBottomReached = jest.fn();
+    const { container } = render(
+      <ScrollArea h={100} type="never" onBottomReached={onBottomReached}>
+        <div style={{ height: 500, width: 500 }}>Content</div>
+      </ScrollArea>
+    );
+
+    const scrollbars = container.querySelectorAll('.mantine-ScrollArea-scrollbar');
+    expect(scrollbars).toHaveLength(2);
+    scrollbars.forEach((scrollbar) => expect(scrollbar).toHaveAttribute('data-hidden'));
+    container
+      .querySelectorAll('.mantine-ScrollArea-corner')
+      .forEach((corner) => expect(corner).toHaveAttribute('data-hidden'));
+
+    const viewport = getViewport(container);
+    Object.defineProperty(viewport, 'scrollHeight', { value: 500, configurable: true });
+    Object.defineProperty(viewport, 'clientHeight', { value: 100, configurable: true });
+    Object.defineProperty(viewport, 'scrollTop', { value: 400, configurable: true });
+    fireEvent.scroll(viewport);
+
+    expect(onBottomReached).toHaveBeenCalledTimes(1);
   });
 });

@@ -8,11 +8,6 @@ export const Demo_usage = {
   render: renderDemo(demos.usage),
 };
 
-export const Demo_withinInput = {
-  name: '⭐ Demo: withinInput',
-  render: renderDemo(demos.withinInput),
-};
-
 export const Demo_stylesApi = {
   name: '⭐ Demo: stylesApi',
   render: renderDemo(demos.stylesApi),

@@ -25,7 +25,7 @@
   &:focus-visible,
   &[data-focus-ring]:focus {
     > .label {
-      outline: 2px solid var(--mantine-primary-color-filled);
+      outline: 2px solid var(--mantine-color-focus-ring);
       outline-offset: 2px;
     }
   }
@@ -36,13 +36,7 @@
   padding-inline-start: var(--label-offset);
 
   &:where([data-selected]) {
-    @mixin where-light {
-      background-color: var(--mantine-color-gray-1);
-    }
-
-    @mixin where-dark {
-      background-color: var(--mantine-color-dark-5);
-    }
+    background-color: var(--mantine-color-selected);
   }
 
   &:where([data-dragging]) {

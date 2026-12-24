@@ -3,20 +3,37 @@ import { clamp, useDidUpdate, useMergedRef } from '@mantine/hooks';
 import { padTime } from '../TimePicker/utils/pad-time/pad-time';
 
 interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' | 'value'> {
+  /** @category state */
   value: number | null;
+  /** @category behavior */
   min: number;
+  /** @category behavior */
   max: number;
+  /** @category behavior */
   typingMax?: number;
+  /** @category state */
   onChange: (value: number | null) => void;
-  focusable: boolean;
+  /** @category behavior */
   step: number;
+  /** @category behavior */
   onNextInput?: () => void;
+  /** @category behavior */
   onPreviousInput?: () => void;
+  /** @category behavior */
   allowTemporaryZero?: boolean;
+  /** @category appearance */
   placeholder?: string;
+  /** @category behavior */
   disableAutoAdvance?: boolean;
+  /** @category appearance */
   padValue?: (value: number) => string;
+  /** @category behavior */
   maxDigits?: number;
+  /** @category appearance */
+  sizerProps?: React.ComponentProps<'span'>;
+  /** @category appearance */
+  sizerDigits?: number;
+  /** @category behavior */
   separator?: string;
 }
 
@@ -28,17 +45,22 @@ export function SpinInput({
   max,
   typingMax = max,
   onChange,
-  focusable,
   step,
   onNextInput,
   onPreviousInput,
   onFocus,
+  onKeyDown,
+  onClick,
+  onMouseDown,
+  onMouseUp,
   readOnly,
   allowTemporaryZero = false,
   placeholder = '--',
   disableAutoAdvance = false,
   padValue,
   maxDigits,
+  sizerProps,
+  sizerDigits = maxDigits ?? 2,
   separator,
   ref,
   ...others
@@ -49,6 +71,10 @@ export function SpinInput({
   const hasMax = Number.isFinite(max);
   const maxDigit = Number.isFinite(typingMax) ? getMaxDigit(typingMax) : Infinity;
   const arrowsMax = hasMax ? max + 1 - step : max;
+
+  const displayValue = value === null ? '' : (padValue || padTime)(value);
+  const minDigitsValue = '0'.repeat(sizerDigits);
+  const sizerValue = displayValue.length > minDigitsValue.length ? displayValue : minDigitsValue;
 
   const emitChange = (newValue: number | null) => {
     emittedValueRef.current = newValue;
@@ -117,7 +143,7 @@ export function SpinInput({
       return;
     }
 
-    if (event.key === '0' || event.key === 'Num0') {
+    if (event.key === '0') {
       if (value === 0 && !isEntireValueSelected) {
         event.preventDefault();
         onNextInput?.();
@@ -156,7 +182,7 @@ export function SpinInput({
 
     if (event.key === 'ArrowUp') {
       event.preventDefault();
-      const newValue = value === null ? min : clamp(value + step, min, arrowsMax);
+      const newValue = value === null ? min : Math.max(value, clamp(value + step, min, arrowsMax));
       emitChange(newValue);
     }
 
@@ -169,37 +195,53 @@ export function SpinInput({
   };
 
   return (
-    <input
-      ref={mergedRef}
-      type="text"
-      // eslint-disable-next-line jsx-a11y/no-redundant-roles -- input type="text" has implicit role textbox, not spinbutton; the role is required here because this text input acts as a spinbutton
-      role="spinbutton"
-      aria-valuemin={min}
-      aria-valuemax={hasMax ? max : undefined}
-      aria-valuenow={value === null ? 0 : value}
-      data-empty={value === null || undefined}
-      inputMode="numeric"
-      placeholder={placeholder}
-      value={value === null ? '' : (padValue || padTime)(value)}
-      onChange={(event) => handleChange(event.currentTarget.value)}
-      onKeyDown={handleKeyDown}
-      onFocus={(event) => {
-        event.currentTarget.select();
-        onFocus?.(event);
-      }}
-      onClick={(event) => {
-        event.stopPropagation();
-        event.currentTarget.select();
-      }}
-      onMouseDown={(event) => {
-        event.stopPropagation();
-        if (event.button === 0) {
+    <span {...sizerProps} data-placeholder={placeholder} data-value={sizerValue}>
+      <input
+        ref={mergedRef}
+        type="text"
+        // eslint-disable-next-line jsx-a11y/no-redundant-roles -- input type="text" has implicit role textbox, not spinbutton; the role is required here because this text input acts as a spinbutton
+        role="spinbutton"
+        aria-valuemin={min}
+        aria-valuemax={hasMax ? max : undefined}
+        aria-valuenow={value === null ? undefined : value}
+        aria-valuetext={value === null ? undefined : displayValue}
+        readOnly={readOnly}
+        data-empty={value === null || undefined}
+        inputMode="numeric"
+        placeholder={placeholder}
+        value={displayValue}
+        onChange={(event) => handleChange(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          handleKeyDown(event);
+          onKeyDown?.(event);
+        }}
+        onFocus={(event) => {
+          event.currentTarget.select();
+          onFocus?.(event);
+        }}
+        onClick={(event) => {
+          event.stopPropagation();
+          const { selectionStart, selectionEnd, value: inputValue } = event.currentTarget;
+          if (selectionStart !== 0 || selectionEnd !== inputValue.length) {
+            event.currentTarget.select();
+          }
+          onClick?.(event);
+        }}
+        onMouseDown={(event) => {
+          event.stopPropagation();
+          onMouseDown?.(event);
+          if (event.button === 0 && !event.defaultPrevented) {
+            event.preventDefault();
+            event.currentTarget.focus();
+          }
+        }}
+        onMouseUp={(event) => {
           event.preventDefault();
-          event.currentTarget.focus();
-        }
-      }}
-      {...others}
-    />
+          onMouseUp?.(event);
+        }}
+        {...others}
+      />
+    </span>
   );
 }
 

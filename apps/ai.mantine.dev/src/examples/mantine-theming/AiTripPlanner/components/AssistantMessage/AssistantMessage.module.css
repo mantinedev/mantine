@@ -1,0 +1,50 @@
+.root {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+
+.avatar {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  color: var(--mantine-color-text);
+}
+
+.alert {
+  max-width: 520px;
+}
+
+.stopped {
+  margin-top: var(--mantine-spacing-xs);
+  font-style: italic;
+}
+
+.actions {
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.selected {
+  color: var(--mantine-primary-color-filled);
+}
+
+/* The time shows on hover and keyboard focus; touch screens always show it. */
+.time {
+  margin-inline-start: var(--mantine-spacing-xs);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 150ms ease;
+
+  .root:hover &,
+  .root:focus-within & {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
