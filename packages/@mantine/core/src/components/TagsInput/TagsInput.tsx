@@ -573,7 +573,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
                   }}
                   onBlur={(event) => {
                     onBlur?.(event);
-                    acceptValueOnBlur && handleValueSelect(_searchValue);
+                    acceptValueOnBlur && handleValueSelect(_searchValue.trim());
                     combobox.closeDropdown();
                   }}
                   onPaste={handlePaste}
