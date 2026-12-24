@@ -310,6 +310,21 @@ describe('@mantine/core/Slider', () => {
     expect(onChange).toHaveBeenLastCalledWith(1);
   });
 
+  it('calls onChangeEnd with the tapped value when released within one frame', async () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <Slider defaultValue={80} step={10} onChange={onChange} onChangeEnd={onChangeEnd} />
+    );
+    const track = container.querySelector('.mantine-Slider-trackContainer')!;
+    jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 10));
+    fireEvent.mouseDown(track, { clientX: 30, clientY: 5 });
+    fireEvent.mouseUp(document);
+    await waitFor(() => expect(onChangeEnd).toHaveBeenCalledTimes(1));
+    expect(onChange).toHaveBeenLastCalledWith(30);
+    expect(onChangeEnd).toHaveBeenCalledWith(30);
+  });
+
   it('domain prop restricts keyboard navigation', async () => {
     const { container } = render(
       <Slider defaultValue={50} min={0} max={100} domain={[30, 70]} step={10} />
