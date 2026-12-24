@@ -1,0 +1,45 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "opencode-go": {
+      "models": {
+        "deepseek-v4.1-flash": {
+          "variants": [
+            {
+              "id": "mantine-review",
+              "body": {
+                "reasoning": { "effort": "none" },
+                "max_output_tokens": 1600,
+                "tool_choice": "none",
+                "temperature": 0,
+                "text": {
+                  "format": {
+                    "type": "json_schema",
+                    "name": "review",
+                    "strict": true,
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "findings": {
+                          "type": "array",
+                          "items": { "type": "string" },
+                          "maxItems": 5
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["REVIEW_COMPLETE", "REVIEW_INCOMPLETE"]
+                        }
+                      },
+                      "required": ["findings", "status"],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
