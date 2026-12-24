@@ -15,6 +15,7 @@ import {
 import { AccordionChevron } from '../../Accordion';
 import { UnstyledButton } from '../../UnstyledButton';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
+import { createMenuItemClickHandler } from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
@@ -93,8 +94,8 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
     }
   });
 
-  const handleClick = createEventHandler(_others.onClick, () => {
-    if (!dataDisabled && closeMenuOnClick) {
+  const handleClick = createMenuItemClickHandler(dataDisabled, _others.onClick, () => {
+    if (closeMenuOnClick) {
       ctx.closeDropdownImmediately();
     }
   });
