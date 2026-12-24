@@ -564,6 +564,48 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(onChange).toHaveBeenCalledWith('2026-05-01');
   });
 
+  const pasteIntoDay = (text: string) =>
+    fireEvent.paste(screen.getByLabelText('test-day'), { clipboardData: { getData: () => text } });
+  const mdy: MaskedDateInputProps['fieldsOrder'] = ['month', 'day', 'year'];
+
+  it.each<[string, Partial<MaskedDateInputProps>, string]>([
+    ['05012026', {}, '2026-01-05'],
+    ['01052026', { fieldsOrder: mdy }, '2026-01-05'],
+    [' 5. 1. 2026\n', {}, '2026-01-05'],
+    ['05 01 2026', {}, '2026-01-05'],
+    ['1-5-2026', { fieldsOrder: mdy }, '2026-01-05'],
+    ['5‏/1‏/2026', {}, '2026-01-05'],
+    ['2026-01-05T10:00:00Z', {}, '2026-01-05'],
+    ['2026-01-05T10:30:00-05:00', {}, '2026-01-05'],
+    ['2026-01-05 10:30:45.123 +0200', {}, '2026-01-05'],
+    ['2026-01-05 1:30 pm GMT-05', {}, '2026-01-05'],
+    [
+      '05.01.2026 14.30.45',
+      { withTime: true, withSeconds: true, timeSeparator: '.' },
+      '2026-01-05 14:30:45',
+    ],
+  ])('pastes %j with other separators or a time zone (%j)', (text, props, expected) => {
+    const onChange = jest.fn();
+    render(<MaskedDateInput {...defaultProps} {...props} onChange={onChange} />);
+    expect(pasteIntoDay(text)).toBe(false);
+    expect(onChange.mock.calls).toEqual([[expected]]);
+  });
+
+  it.each<[string, Partial<MaskedDateInputProps>]>([
+    ['1112026', {}],
+    ['05/01/26', {}],
+    ['5/1-2026', {}],
+    ['20101225', {}],
+    ['2026-01-05 10:30:45+02:00', { withTime: true }],
+    ['2026-01-05 10:30 Meeting', {}],
+    ['2026-01-05T25:00:00Z', {}],
+  ])('ignores unreadable pasted %j (%j)', (text, props) => {
+    const onChange = jest.fn();
+    render(<MaskedDateInput {...defaultProps} {...props} onChange={onChange} />);
+    expect(pasteIntoDay(text)).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('ignores paste when disabled is set', () => {
     const spy = jest.fn();
     render(<MaskedDateInput {...defaultProps} disabled onChange={spy} />);
