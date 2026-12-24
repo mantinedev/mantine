@@ -17,7 +17,6 @@ function Demo() {
       label="Label"
       placeholder="ColorInput"
       description="Description"
-      error="Error"
       withAsterisk
       swatches={['#000', '#fff', '#f00', '#0f0', '#00f']}
       format="rgba"
@@ -38,7 +37,6 @@ function Demo(props: any) {
       label="Label"
       placeholder="ColorInput"
       description="Description"
-      error="Error"
       withAsterisk
       swatches={['#000', '#fff', '#f00', '#0f0', '#00f']}
       format="rgba"

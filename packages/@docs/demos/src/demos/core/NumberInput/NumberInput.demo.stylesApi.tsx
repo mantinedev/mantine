@@ -14,7 +14,6 @@ function Demo() {
       label="Label"
       placeholder="NumberInput"
       description="Description"
-      error="Error"
       withAsterisk
       leftSection={<AtIcon size={18} />}
       {{props}}
@@ -29,7 +28,6 @@ function Demo(props: any) {
       label="Label"
       placeholder="NumberInput"
       description="Description"
-      error="Error"
       withAsterisk
       leftSection={<AtIcon size={18} />}
       {...props}

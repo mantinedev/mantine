@@ -21,7 +21,6 @@ function Demo() {
       leftSection={<AtIcon size={18} />}
       label="TagsInput"
       description="Description"
-      error="Error"
       placeholder="TagsInput"
       defaultValue={['First', 'Second']}
       data={[
@@ -44,7 +43,6 @@ function Demo(props: any) {
       description="Description"
       placeholder="TagsInput"
       defaultValue={['First', 'Second']}
-      error="Error"
       comboboxProps={previewPopoverProps}
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },

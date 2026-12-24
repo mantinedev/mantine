@@ -8,7 +8,6 @@ export const inputSelectors = [
   'label',
   'required',
   'description',
-  'error',
 ];
 
 export const groupedDropdownSelectors = ['dropdown', 'options', 'option', 'group', 'groupLabel'];

@@ -14,7 +14,6 @@ function Demo() {
       label="Label"
       placeholder="JsonInput"
       description="Description"
-      error="Error"
       withAsterisk
       leftSection={<AtIcon size={18} />}
       autosize
@@ -30,7 +29,6 @@ function Demo(props: any) {
       label="Label"
       placeholder="JsonInput"
       description="Description"
-      error="Error"
       withAsterisk
       leftSection={<AtIcon size={18} />}
       autosize

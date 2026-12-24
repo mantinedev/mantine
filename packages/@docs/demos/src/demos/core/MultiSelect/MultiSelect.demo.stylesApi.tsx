@@ -21,7 +21,6 @@ function Demo() {
       leftSection={<AtIcon size={18} />}
       label="MultiSelect"
       description="Description"
-      error="Error"
       placeholder="MultiSelect"
       defaultValue={['React', 'Angular']}
       data={[
@@ -44,7 +43,6 @@ function Demo(props: any) {
       description="Description"
       placeholder="MultiSelect"
       defaultValue={['React', 'Angular']}
-      error="Error"
       comboboxProps={previewPopoverProps}
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },
