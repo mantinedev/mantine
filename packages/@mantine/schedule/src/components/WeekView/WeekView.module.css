@@ -73,7 +73,7 @@
 
 .weekViewSlotLabel {
   border-top: 1px solid var(--week-view-border-color);
-  text-align: right;
+  text-align: end;
   height: calc(var(--week-view-slot-height) * var(--slot-label-size, 1));
   padding: 4px;
   padding-inline-end: 8px;
@@ -416,7 +416,7 @@
 
 .weekViewAllDaySlotsLabel {
   flex: 0 0 var(--week-view-slots-label-width);
-  text-align: right;
+  text-align: end;
   padding: 4px 8px;
   font-size: var(--mantine-font-size-sm);
 }
