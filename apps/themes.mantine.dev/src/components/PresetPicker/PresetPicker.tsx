@@ -98,7 +98,7 @@ export function PresetPicker({ value, onChange }: PresetPickerProps) {
       width="min(640px, calc(100vw - 32px))"
       middlewares={{ shift: { padding: 16 } }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
@@ -106,7 +106,6 @@ export function PresetPicker({ value, onChange }: PresetPickerProps) {
           aria-label="Preview page"
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => combobox.toggleDropdown()}
           className={classes.target}
           classNames={{ input: classes.targetInput }}
         >

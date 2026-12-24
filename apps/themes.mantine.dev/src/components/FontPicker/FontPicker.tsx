@@ -202,7 +202,7 @@ export function FontPicker({
   return (
     <>
       <Combobox store={store} resetSelectionOnOptionHover={false} withinPortal={false}>
-        <Combobox.Target targetType="button">
+        <Combobox.Target targetType="button" toggleOnPress>
           <InputBase
             label={label}
             error={
@@ -215,7 +215,6 @@ export function FontPicker({
             pointer
             rightSection={<Combobox.Chevron />}
             rightSectionPointerEvents="none"
-            onClick={() => store.toggleDropdown()}
           >
             <span style={{ fontFamily: getOptionFamily(currentOption) }}>
               {currentOption?.label ?? value ?? defaultFamily}
