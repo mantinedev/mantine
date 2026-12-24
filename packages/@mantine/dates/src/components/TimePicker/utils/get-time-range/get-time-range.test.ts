@@ -24,4 +24,12 @@ describe('@mantine/dates/get-time-range', () => {
       getTimeRange({ startTime: '00:00:00', endTime: '02:00:00', interval: '00:30:00' })
     ).toEqual(['00:00:00', '00:30:00', '01:00:00', '01:30:00', '02:00:00']);
   });
+
+  it('returns an empty array when the interval is zero', () => {
+    expect(getTimeRange({ startTime: '09:00', endTime: '17:00', interval: '00:00' })).toEqual([]);
+  });
+
+  it('returns an empty array when the interval is negative', () => {
+    expect(getTimeRange({ startTime: '09:00', endTime: '17:00', interval: '-01:00' })).toEqual([]);
+  });
 });
