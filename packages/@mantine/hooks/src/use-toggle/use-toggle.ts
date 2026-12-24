@@ -8,9 +8,14 @@ export function useToggle<T = boolean>(
 ): UseToggleReturnValue<T> {
   const [[option], toggle] = useReducer((state: T[], action: React.SetStateAction<T>) => {
     const value = action instanceof Function ? action(state[0]) : action;
-    const index = Math.abs(state.indexOf(value));
+    const index = state.indexOf(value);
 
-    return state.slice(index).concat(state.slice(0, index));
+    if (index === -1 && value !== undefined) {
+      return state;
+    }
+
+    const nextIndex = index === -1 ? 1 : index;
+    return state.slice(nextIndex).concat(state.slice(0, nextIndex));
   }, options as T[]);
 
   return [option, toggle as UseToggleAction<T>];
