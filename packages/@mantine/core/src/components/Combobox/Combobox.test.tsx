@@ -261,6 +261,85 @@ describe('@mantine/core/Combobox', () => {
     expect(screen.getByRole('combobox')).not.toHaveAttribute('aria-autocomplete');
   });
 
+  it('leaves mouse activation to the child by default', async () => {
+    render(<TestCombobox targetType="button" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('toggles a separate EventsTarget on press and preserves child handlers', async () => {
+    const user = userEvent.setup();
+    const onDismiss = jest.fn();
+    const onPointerDown = jest.fn();
+    const onMouseDown = jest.fn();
+    const onPointerUp = jest.fn();
+    const onClick = jest.fn();
+    render(
+      <Combobox onDismiss={onDismiss}>
+        <Combobox.DropdownTarget>
+          <div>Anchor</div>
+        </Combobox.DropdownTarget>
+        <Combobox.EventsTarget targetType="button" toggleOnPress>
+          <button
+            type="button"
+            onPointerDown={onPointerDown}
+            onMouseDown={onMouseDown}
+            onPointerUp={onPointerUp}
+            onClick={onClick}
+          >
+            Pick
+          </button>
+        </Combobox.EventsTarget>
+        <Combobox.Dropdown>
+          <Combobox.Options aria-label="Options" />
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+
+    const target = screen.getByRole('combobox');
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(onPointerDown).toHaveBeenCalledTimes(1);
+    expect(onMouseDown).toHaveBeenCalledTimes(1);
+    expect(target).toHaveFocus();
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer('[/MouseLeft]');
+    expect(onPointerUp).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer({ target, keys: '[TouchA]' });
+    expect(target).toHaveAttribute('aria-expanded', 'false');
+    expect(onDismiss).not.toHaveBeenCalled();
+    await user.keyboard(' ');
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.click(document.body);
+    expect(onDismiss).toHaveBeenCalledWith('outside-press');
+    expect(target).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each(['[MouseLeft]', '[TouchA]'])(
+    'respects a prevented %s press without swallowing the child click',
+    async (keys) => {
+      const onClick = jest.fn();
+      render(
+        <Combobox>
+          <Combobox.Target targetType="button" toggleOnPress>
+            <button
+              type="button"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={onClick}
+            >
+              Pick
+            </button>
+          </Combobox.Target>
+        </Combobox>
+      );
+      const target = screen.getByRole('combobox');
+      await userEvent.pointer({ target, keys });
+      expect(target).not.toHaveAttribute('data-expanded');
+      expect(onClick).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it('opens dropdown and moves highlight with ArrowDown and ArrowUp, skipping disabled options', async () => {
     render(<TestCombobox />);
     await userEvent.click(screen.getByRole('combobox'));

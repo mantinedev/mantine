@@ -366,6 +366,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
       >
         <Combobox.Target
           targetType={searchable ? 'input' : 'button'}
+          toggleOnPress={!searchable && canInteract}
           autoComplete={autoComplete}
           withExpandedAttribute
         >
@@ -429,9 +430,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               onBlur?.(event);
             }}
             onClick={(event) => {
-              if (canInteract) {
-                searchable ? store.openDropdown() : store.toggleDropdown();
-              }
+              searchable && canInteract && store.openDropdown();
               onClick?.(event);
             }}
             classNames={resolvedClassNames}
