@@ -99,7 +99,7 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
 
   const { dir } = useDirection();
   const ctx = use(RadioGroupContext);
-  const _checked = typeof checked === 'boolean' ? checked : ctx?.value === value || false;
+  const _checked = typeof checked === 'boolean' ? checked : (ctx?.rawValue ?? ctx?.value) === value;
   const _name = name || ctx?.name;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {

@@ -15,6 +15,7 @@ import {
   ScrollAreaAutosizeProps,
   StylesApiProps,
   UnstyledButton,
+  useDirection,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -506,6 +507,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
 
   const [scrolled, setScrolled] = useState(false);
   const ctx = useDatesContext();
+  const { dir } = useDirection();
   const slots = getDayTimeIntervals({
     startTime,
     endTime,
@@ -522,8 +524,10 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
 
   const expandedEvents = expandRecurringEvents({
     events,
-    rangeStart: dayjs(weekdays[0]).startOf('day').toDate(),
-    rangeEnd: dayjs(weekdays[weekdays.length - 1])
+    rangeStart: dayjs(weekdays[0] ?? null)
+      .startOf('day')
+      .toDate(),
+    rangeEnd: dayjs(weekdays[weekdays.length - 1] ?? null)
       .endOf('day')
       .toDate(),
     expansionLimit: recurrenceExpansionLimit,
@@ -855,6 +859,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
       dayIndex,
       slotIndex,
       event,
+      dir,
     });
   };
 
@@ -863,10 +868,14 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
     dayIndex: number
   ) => {
     const direction = event.key;
-    if (direction === 'ArrowRight' && dayIndex < weekdays.length - 1) {
+    const isRtl = dir === 'rtl';
+    const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+
+    if (direction === nextKey && dayIndex < weekdays.length - 1) {
       event.preventDefault();
       allDaySlotsRef.current[dayIndex + 1]?.focus();
-    } else if (direction === 'ArrowLeft' && dayIndex > 0) {
+    } else if (direction === prevKey && dayIndex > 0) {
       event.preventDefault();
       allDaySlotsRef.current[dayIndex - 1]?.focus();
     } else if (direction === 'ArrowDown') {
@@ -880,10 +889,14 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
     dayIndex: number
   ) => {
     const direction = event.key;
-    if (direction === 'ArrowRight' && dayIndex < weekdays.length - 1) {
+    const isRtl = dir === 'rtl';
+    const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+
+    if (direction === nextKey && dayIndex < weekdays.length - 1) {
       event.preventDefault();
       weekdaysRef.current[dayIndex + 1]?.focus();
-    } else if (direction === 'ArrowLeft' && dayIndex > 0) {
+    } else if (direction === prevKey && dayIndex > 0) {
       event.preventDefault();
       weekdaysRef.current[dayIndex - 1]?.focus();
     }
@@ -1222,7 +1235,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
   // Extra rows show on hover = total rows - 2 visible rows (starts from 0, so -1)
   const extraRows = Math.max(...weekEvents.allDayEvents.map((event) => event.position.row), 1) - 1;
 
-  const content = (
+  const renderContent = () => (
     <Box
       {...getStyles('weekView')}
       mod={{ static: mode === 'static', 'slot-dragging': slotDragSelect.isDragging }}
@@ -1386,11 +1399,17 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
     [dragDrop.dragContextValue, allDayDragDrop.dragContextValue, allDayEventIds]
   );
 
-  if (withEventsDragAndDrop) {
-    return <DragContext.Provider value={mergedDragContextValue}>{content}</DragContext.Provider>;
+  if (!dayjs(date).isValid()) {
+    return null;
   }
 
-  return content;
+  if (withEventsDragAndDrop) {
+    return (
+      <DragContext.Provider value={mergedDragContextValue}>{renderContent()}</DragContext.Provider>
+    );
+  }
+
+  return renderContent();
 });
 
 WeekView.displayName = '@mantine/schedule/WeekView';

@@ -178,14 +178,14 @@ export const Switch = factory<SwitchFactory>((_props) => {
     [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
 
   const withContextProps = {
-    checked: ctx?.value.includes(rest.value as string) ?? checked,
+    checked: (ctx?.rawValue ?? ctx?.value)?.includes(rest.value as string) ?? checked,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-      ctx?.onChange(event);
+      ctx?.onChange(event, rest.value);
       onChange?.(event);
     },
   };
 
-  const _disabled = disabled || ctx?.isDisabled?.(rest.value as string);
+  const _disabled = disabled || ctx?.isDisabled?.(rest.value as string, withContextProps.checked);
 
   const [_checked, handleChange] = useUncontrolled({
     value: withContextProps.checked ?? checked,

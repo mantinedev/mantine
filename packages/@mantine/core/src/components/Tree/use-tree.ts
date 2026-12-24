@@ -383,25 +383,21 @@ export function useTree({
 
   const toggleSelected = useCallback(
     (value: string) => {
-      if (!multiple) {
-        if (_selectedState.includes(value)) {
-          setAnchorNode(null);
-          return [];
-        }
-
-        setAnchorNode(value);
-        return [value];
-      }
-
       if (_selectedState.includes(value)) {
+        const nextState = multiple ? _selectedState.filter((item) => item !== value) : [];
         setAnchorNode(null);
-        return _selectedState.filter((item) => item !== value);
+        setSelectedState(nextState);
+        return nextState;
       }
 
+      const nextState = multiple ? [..._selectedState, value] : [value];
       setAnchorNode(value);
-      setSelectedState([..._selectedState, value]);
+      setSelectedState(nextState);
+      if (!multiple) {
+        return nextState;
+      }
     },
-    [_selectedState]
+    [_selectedState, multiple, setSelectedState]
   );
 
   const select = useCallback(

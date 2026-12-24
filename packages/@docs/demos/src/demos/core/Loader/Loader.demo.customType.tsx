@@ -3,7 +3,7 @@ import { MantineDemo } from '@mantinex/demo';
 import { RingLoader, ringLoaderCode } from './_RingLoader';
 
 const code = `
-import { MantineProvider, Loader } from '@mantine/core';
+import { createTheme, Loader, MantineThemeProvider } from '@mantine/core';
 import { RingLoader } from './RingLoader';
 
 const theme = createTheme({

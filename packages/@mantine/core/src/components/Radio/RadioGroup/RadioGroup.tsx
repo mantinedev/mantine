@@ -8,13 +8,18 @@ import {
   Primitive,
   useProps,
 } from '../../../core';
+import { getGroupInputValue } from '../../../utils/get-group-input-value';
 import { InputsGroupFieldset } from '../../../utils/InputsGroupFieldset';
 import { Input, InputWrapperProps, InputWrapperStylesNames } from '../../Input';
 
 export interface RadioGroupContextValue<Value extends Primitive = string> {
   size: MantineSize | undefined;
   value: Value | null;
-  onChange: (event: React.ChangeEvent<HTMLInputElement> | string) => void;
+  rawValue?: Primitive;
+  onChange: (
+    event: React.ChangeEvent<HTMLInputElement> | string,
+    inputValue?: React.ComponentProps<'input'>['value']
+  ) => void;
   name: string;
   disabled: boolean | undefined;
 }
@@ -62,7 +67,9 @@ export type RadioGroupFactory = Factory<{
   signature: <Value extends Primitive = string>(props: RadioGroupProps<Value>) => React.JSX.Element;
 }>;
 
-export const RadioGroup = genericFactory<RadioGroupFactory>(((props: RadioGroupProps<string>) => {
+export const RadioGroup = genericFactory<RadioGroupFactory>(((
+  props: RadioGroupProps<Primitive>
+) => {
   const {
     value,
     defaultValue,
@@ -78,19 +85,26 @@ export const RadioGroup = genericFactory<RadioGroupFactory>(((props: RadioGroupP
 
   const _name = useId(name);
 
-  const [_value, setValue] = useUncontrolled<string | null>({
+  const [_value, setValue] = useUncontrolled<Primitive | null>({
     value,
     defaultValue,
     finalValue: '',
     onChange: onChange as any,
   });
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement> | string) =>
-    !readOnly && setValue(typeof event === 'string' ? event : event.currentTarget.value);
+  const handleChange: RadioGroupContextValue['onChange'] = (event, inputValue) =>
+    !readOnly && setValue(getGroupInputValue(event, inputValue));
 
   return (
     <RadioGroupContext
-      value={{ value: _value, onChange: handleChange, size, name: _name, disabled }}
+      value={{
+        value: _value === null ? null : String(_value),
+        rawValue: typeof _value === 'string' || _value === null ? undefined : _value,
+        onChange: handleChange,
+        size,
+        name: _name,
+        disabled,
+      }}
     >
       <Input.Wrapper
         size={size}

@@ -3,4 +3,9 @@
   flex-wrap: wrap;
   contain: layout style;
   gap: var(--ol-gap, var(--mantine-spacing-xs));
+
+  &:where([data-single-row]) {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
 }

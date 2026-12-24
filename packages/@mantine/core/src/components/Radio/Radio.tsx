@@ -229,7 +229,7 @@ export const Radio = factory<RadioFactory>((_props) => {
   const describedBy =
     [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
 
-  const contextChecked = ctx ? ctx.value === rest.value : undefined;
+  const contextChecked = ctx ? (ctx.rawValue ?? ctx.value) === rest.value : undefined;
 
   const withContextProps = {
     checked: contextChecked ?? checked,
@@ -239,7 +239,7 @@ export const Radio = factory<RadioFactory>((_props) => {
         return;
       }
 
-      ctx?.onChange(event);
+      ctx?.onChange(event, rest.value);
       onChange?.(event);
     },
     disabled: ctx?.disabled ?? disabled,

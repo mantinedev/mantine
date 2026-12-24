@@ -1,5 +1,6 @@
 import { render, tests } from '@mantine-tests/core';
 import { datesTests } from '@mantine-tests/dates';
+import { DatesProvider } from '../DatesProvider/DatesProvider';
 import { Month, MonthProps, MonthStylesNames } from './Month';
 
 const defaultProps: MonthProps = {
@@ -19,6 +20,15 @@ describe('@mantine/dates/Month', () => {
   datesTests.itSupportsOnDayKeydown({ component: Month, props: defaultProps });
   datesTests.itSupportsGetDayRef({ component: Month, props: defaultProps });
   datesTests.itSupportsMonthProps({ component: Month, props: defaultProps });
+
+  it('does not render day buttons for an invalid month with consistent weeks', () => {
+    const { container } = render(
+      <DatesProvider settings={{ consistentWeeks: true }}>
+        <Month month="" />
+      </DatesProvider>
+    );
+    expect(container.querySelector('tbody button')).not.toBeInTheDocument();
+  });
 
   it('has correct default __staticSelector', () => {
     const { container } = render(<Month {...defaultProps} />);

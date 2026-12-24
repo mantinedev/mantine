@@ -127,6 +127,7 @@ export function EmojiPickerGrid({
               tabIndex: 0,
               'aria-label': ctx.labels.emojis,
               'aria-colcount': columns,
+              'aria-rowcount': items.length,
               'aria-activedescendant': activeDescendant,
               onKeyDown,
               onMouseMove: handleMouseMove,
@@ -154,6 +155,7 @@ export function EmojiPickerGrid({
                 <div
                   key={`header-${item.categoryId}`}
                   role="row"
+                  aria-rowindex={virtualItem.index + 1}
                   {...ctx.getStyles('categoryLabel', { style: positionStyle })}
                   data-category={item.categoryId}
                 >
@@ -170,6 +172,7 @@ export function EmojiPickerGrid({
               <div
                 key={`row-${virtualItem.index}`}
                 role="row"
+                aria-rowindex={virtualItem.index + 1}
                 {...ctx.getStyles('grid', { style: positionStyle })}
               >
                 {item.emojis.map((emoji, colIndex) => {

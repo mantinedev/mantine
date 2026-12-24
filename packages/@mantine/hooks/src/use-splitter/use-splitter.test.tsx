@@ -449,6 +449,295 @@ describe('useSplitter', () => {
     expect(onCollapseChange).toHaveBeenCalledWith(0, true);
   });
 
+  describe.each(['nearest', 'equal'] as const)(
+    'collapse with %s redistribution',
+    (redistribute) => {
+      function setup(panels: UseSplitterOptions['panels'], step?: UseSplitterOptions['step']) {
+        const onCollapseChange = jest.fn();
+        const onSizeChange = jest.fn();
+        render(
+          <TestComponent
+            panels={panels}
+            step={step}
+            redistribute={redistribute}
+            onCollapseChange={onCollapseChange}
+            onSizeChange={onSizeChange}
+          />
+        );
+        const handle = screen.getByTestId('handle-0');
+        jest
+          .spyOn(screen.getByTestId('container'), 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(0, 0, 1000, 600));
+
+        const dragTo = (clientX: number) => {
+          fireEvent(handle, new MouseEvent('pointerdown', { bubbles: true, clientX: 300 }));
+          fireEvent(document, new MouseEvent('pointerup', { bubbles: true, clientX }));
+        };
+        return { handle, dragTo, onSizeChange, onCollapseChange };
+      }
+
+      it('snaps a pane to zero when dragged below its minimum', () => {
+        const { dragTo, onSizeChange, onCollapseChange } = setup([
+          { defaultSize: 30, min: 15, collapsible: true },
+          { defaultSize: 70 },
+        ]);
+        dragTo(100);
+        expect(onSizeChange).toHaveBeenLastCalledWith([0, 100]);
+        expect(onCollapseChange).toHaveBeenCalledWith(0, true);
+      });
+
+      it('continues borrowing from farther panes after collapse', () => {
+        const { handle, onSizeChange } = setup(
+          [
+            { defaultSize: 30 },
+            { defaultSize: 20, min: 15, collapsible: true },
+            { defaultSize: 50, min: 10 },
+          ],
+          40
+        );
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([70, 0, 30]);
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([90, 0, 10]);
+      });
+
+      it('does not collapse when the growing pane cannot absorb the freed space', () => {
+        const { handle, onSizeChange } = setup(
+          [
+            { defaultSize: 70, max: 95 },
+            { defaultSize: 30, min: 15, collapsible: true },
+          ],
+          20
+        );
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([85, 15]);
+      });
+
+      it('keeps the pane open at the exact collapse threshold', () => {
+        const { dragTo, onSizeChange } = setup([
+          { defaultSize: 30, min: 16, collapsible: true },
+          { defaultSize: 70 },
+        ]);
+        dragTo(160);
+        expect(onSizeChange).toHaveBeenLastCalledWith([16, 84]);
+      });
+
+      it('preserves the size of a farther flexible pane when a fixed pane collapses', () => {
+        const { handle, onSizeChange } = setup(
+          [
+            { defaultSize: 1, max: '700px' },
+            { defaultSize: '200px', min: '100px', collapseThreshold: '150px', collapsible: true },
+            { defaultSize: 1 },
+          ],
+          '110px'
+        );
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([60, '0px', 40]);
+      });
+
+      it('keeps flexible panes filling small amounts of remaining space', () => {
+        const { handle, onSizeChange } = setup(
+          [{ defaultSize: '900px' }, { defaultSize: 19 }, { defaultSize: 1 }],
+          '95px'
+        );
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        const [fixed, first, second] = onSizeChange.mock.calls[0][0];
+        expect(fixed).toBe('995px');
+        expect(first + second).toBeGreaterThanOrEqual(1);
+      });
+
+      it('reopens a collapsed pane at its minimum', () => {
+        const { handle, onSizeChange } = setup(
+          [{ defaultSize: 85 }, { defaultSize: 15, min: 15, collapsible: true }],
+          1
+        );
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([100, 0]);
+        fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([85, 15]);
+      });
+
+      it('restores the actual space a flexible pane occupied before collapse', () => {
+        const { handle, onSizeChange } = setup(
+          [{ defaultSize: '900px' }, { defaultSize: 1, collapsible: true }],
+          '95px'
+        );
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith(['995px', 1]);
+      });
+
+      it('restores the middle pane from the side that grew', () => {
+        const { onSizeChange } = setup(
+          [
+            { defaultSize: 40, min: 35 },
+            { defaultSize: 20, min: 15, collapsible: true },
+            { defaultSize: 40 },
+          ],
+          12
+        );
+        const handle = screen.getByTestId('handle-1');
+        fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([40, 0, 60]);
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([40, 20, 40]);
+      });
+
+      it('does not subtract newly available space from a fixed neighbor on expansion', () => {
+        const { handle, onSizeChange } = setup([
+          { defaultSize: '800px' },
+          { defaultSize: 20, collapsible: true },
+        ]);
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        jest
+          .spyOn(screen.getByTestId('container'), 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(0, 0, 1800, 600));
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        expect(onSizeChange.mock.calls.at(-1)?.[0][0]).toBe('800px');
+      });
+
+      it('does not magnify residual weights when flexible panes are fully collapsed', () => {
+        const { handle, onSizeChange } = setup([
+          { defaultSize: '200px' },
+          { defaultSize: 5 },
+          { defaultSize: 1 },
+        ]);
+        fireEvent.keyDown(handle, { key: 'End' });
+        expect(onSizeChange).toHaveBeenLastCalledWith(['1000px', 0, 0]);
+      });
+
+      it('keeps the original fixed pane when a smaller container still fits it', () => {
+        const { handle, onSizeChange } = setup([
+          { defaultSize: '200px' },
+          { defaultSize: 60, collapsible: true },
+        ]);
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        jest
+          .spyOn(screen.getByTestId('container'), 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(0, 0, 500, 600));
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith(['200px', 60]);
+      });
+
+      it('does not replace a resized pane with its default when no flexible space remains', () => {
+        const { handle, onSizeChange } = setup(
+          [{ defaultSize: '200px' }, { defaultSize: 80, collapsible: true }],
+          '700px'
+        );
+        fireEvent.keyDown(handle, { key: 'ArrowRight' });
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        jest
+          .spyOn(screen.getByTestId('container'), 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(0, 0, 900, 600));
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith(['1000px', 0]);
+      });
+
+      it('restores a distant donor when the intervening pane is at its minimum', () => {
+        const { onSizeChange } = setup(
+          [
+            { defaultSize: 20, collapsible: true },
+            { defaultSize: 10, min: 10 },
+            { defaultSize: 70 },
+          ],
+          20
+        );
+        fireEvent.keyDown(screen.getByTestId('handle-1'), { key: 'ArrowLeft' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([0, 10, 90]);
+        fireEvent.keyDown(screen.getByTestId('handle-0'), { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([20, 10, 70]);
+      });
+
+      it('can collapse a flexible pane even when there is no free space', () => {
+        const { handle, onSizeChange } = setup([
+          { defaultSize: '1000px' },
+          { defaultSize: 1, collapsible: true },
+        ]);
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith(['1000px', 0]);
+      });
+
+      it('restores flexible proportions after a resize', () => {
+        const { handle, onSizeChange } = setup(
+          [{ defaultSize: '30%', collapsible: true }, { defaultSize: '70%' }],
+          '10px'
+        );
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        jest
+          .spyOn(screen.getByTestId('container'), 'getBoundingClientRect')
+          .mockReturnValue(new DOMRect(0, 0, 2000, 600));
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith(['30%', '70%']);
+      });
+
+      it('reports collapse for re-encoded panes beyond the handle', () => {
+        const { dragTo, onCollapseChange, onSizeChange } = setup([
+          { defaultSize: '1000px' },
+          { defaultSize: 1 },
+          { defaultSize: 1, collapsible: true },
+        ]);
+        dragTo(200);
+        expect(onCollapseChange).toHaveBeenCalledWith(2, true);
+        fireEvent.keyDown(screen.getByTestId('handle-1'), { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith(['900px', 9, 1]);
+      });
+
+      it('can draw from a farther pane when reopening at the minimum', () => {
+        const { onSizeChange } = setup(
+          [
+            { defaultSize: 40 },
+            { defaultSize: 0, min: 20, collapsible: true },
+            { defaultSize: 10, min: 10, collapsible: true },
+            { defaultSize: 50, min: 40 },
+          ],
+          20
+        );
+        fireEvent.keyDown(screen.getByTestId('handle-1'), { key: 'ArrowRight' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([40, 20, 0, 40]);
+      });
+
+      it('remembers the size of each collapsed pane independently', () => {
+        const { handle, dragTo, onSizeChange } = setup(
+          [
+            { defaultSize: 20, collapsible: true },
+            { defaultSize: 40 },
+            { defaultSize: 20, min: 10 },
+            { defaultSize: 20, collapsible: true },
+          ],
+          30
+        );
+        dragTo(400);
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        fireEvent.keyDown(screen.getByTestId('handle-1'), { key: 'ArrowRight' });
+        fireEvent.keyDown(handle, { key: 'Enter' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([30, 60, 10, 0]);
+      });
+
+      it('takes the remainder from the farther pane when dragging beyond collapse', () => {
+        const { dragTo, onSizeChange } = setup([
+          { defaultSize: 30, max: 60 },
+          { defaultSize: 20, min: 15, collapsible: true },
+          { defaultSize: 50 },
+        ]);
+        dragTo(510);
+        expect(onSizeChange).toHaveBeenLastCalledWith([51, 0, 49]);
+      });
+
+      it('collapses fractional sizes when the receiving pane can grow to 100%', () => {
+        const { handle, onSizeChange } = setup(
+          [
+            { defaultSize: 30.1, min: 15, collapsible: true },
+            { defaultSize: 69.9, max: 100 },
+          ],
+          15.2
+        );
+        fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+        expect(onSizeChange).toHaveBeenLastCalledWith([0, 100]);
+      });
+    }
+  );
+
   describe('redistribute: nearest', () => {
     it('borrows from further panels when neighbor is at min', () => {
       render(

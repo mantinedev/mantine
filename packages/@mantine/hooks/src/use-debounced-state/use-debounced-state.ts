@@ -11,7 +11,7 @@ export function useDebouncedState<T = any>(
   wait: number,
   options: UseDebouncedStateOptions = { leading: false }
 ): UseDebouncedStateReturnValue<T> {
-  const [value, setValue] = useState(defaultValue);
+  const [value, setValue] = useState(() => defaultValue);
   const timeoutRef = useRef<number | null>(null);
   const leadingRef = useRef(true);
 

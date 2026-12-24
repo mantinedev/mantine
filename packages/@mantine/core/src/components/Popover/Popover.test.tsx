@@ -83,6 +83,36 @@ describe('@mantine/core/Popover', () => {
     targetRect.mockRestore();
   });
 
+  it('shows a mounted dropdown when its target scrolls into view after opening', async () => {
+    try {
+      jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(768);
+      jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024);
+      render(
+        <TestContainer keepMounted keepMountedMode="display-none" width="target" />,
+        undefined,
+        { env: 'default' }
+      );
+      const target = screen.getByRole('button');
+      const dropdown = screen.getByRole('dialog', { hidden: true });
+      const rect = jest
+        .spyOn(target, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(80, 900, 160, 30));
+
+      await userEvent.click(target);
+      expect(target).toHaveAttribute('aria-expanded', 'true');
+      expect(dropdown).toHaveStyle({ display: 'none' });
+
+      rect.mockReturnValue(new DOMRect(80, 738, 160, 30));
+      await act(async () => {
+        fireEvent.scroll(window);
+      });
+      expect(dropdown).toBeVisible();
+      expect(dropdown.style.left).not.toBe('0px');
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
   it('calls onOpen and onClose functions when dropdown state changes', async () => {
     const onOpen = jest.fn();
     const onClose = jest.fn();

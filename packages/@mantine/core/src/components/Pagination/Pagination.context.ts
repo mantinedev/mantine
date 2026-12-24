@@ -5,6 +5,7 @@ export interface PaginationContextValue {
   total: number;
   range: (number | 'dots')[];
   active: number;
+  startValue: number;
   disabled: boolean | undefined;
   layout?: 'default' | 'responsive';
   getItemProps?: (page: number) => Record<string, any>;

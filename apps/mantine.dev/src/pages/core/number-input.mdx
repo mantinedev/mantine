@@ -202,6 +202,20 @@ By default, decimal numbers are allowed. Set `allowDecimal={false}` to allow onl
 
 <Demo data={NumberInputDemos.allowDecimal} />
 
+## Rejecting input values
+
+Use `isAllowed` to reject a typed or pasted value before it changes the input. The callback
+receives `value` as a numeric string without formatting such as group separators or a prefix.
+For example, allow up to four digits:
+
+```tsx
+<NumberInput
+  allowNegative={false}
+  allowDecimal={false}
+  isAllowed={({ value }) => value.length <= 4}
+/>
+```
+
 ## Decimal scale
 
 The `decimalScale` controls how many decimal places are allowed:
