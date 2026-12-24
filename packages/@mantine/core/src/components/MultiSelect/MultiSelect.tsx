@@ -373,10 +373,14 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
 
     if (
       event.key === 'Backspace' &&
-      !readOnly &&
+      canInteract &&
       !event.nativeEvent.isComposing &&
       _searchValue.length === 0
     ) {
+      if (!searchable) {
+        event.preventDefault();
+      }
+
       let removableIndex = _value.length - 1;
       while (removableIndex >= 0 && optionsLockup[`${_value[removableIndex]}`]?.disabled) {
         removableIndex -= 1;
@@ -423,6 +427,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
         }}
         unstyled={unstyled}
         disabled={disabled}
+        {...(reorderProps && { role: 'group', 'aria-label': optionData.label || String(item) })}
         {...getStyles('pill')}
         {...reorderProps}
       >
@@ -578,6 +583,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
               {values}
               <Combobox.EventsTarget autoComplete={autoComplete} withExpandedAttribute>
                 <PillsInput.Field
+                  aria-busy={loading || undefined}
                   {...rest}
                   id={_id}
                   placeholder={placeholder}
@@ -669,8 +675,9 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
           withAlignedLabels={withAlignedLabels}
           nothingFoundMessage={nothingFoundMessage}
           unstyled={unstyled}
-          labelId={comboboxLabelId}
+          labelId={others['aria-labelledby'] || comboboxLabelId}
           aria-label={comboboxLabelId ? undefined : others['aria-label']}
+          loading={loading}
           multiple
           renderOption={renderOption}
           scrollAreaProps={scrollAreaProps}

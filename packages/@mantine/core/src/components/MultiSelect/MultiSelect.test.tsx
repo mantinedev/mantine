@@ -177,6 +177,35 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.getByText('test-1', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
   });
 
+  it('prevents browser navigation on repeated Backspace in select-only mode', () => {
+    const onRemove = jest.fn();
+    render(
+      <MultiSelect
+        name="fruit"
+        data={['Apple', { value: 'Fig', label: 'Fig', disabled: true }]}
+        defaultValue={['Apple', 'Fig']}
+        onRemove={onRemove}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    expect(fireEvent.keyDown(input, { key: 'Backspace' })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: 'Backspace', repeat: true })).toBe(false);
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(onRemove).toHaveBeenCalledWith('Apple');
+    expect(document.querySelector('input[name="fruit"]')).toHaveValue('Fig');
+  });
+
+  it('keeps native Backspace editing when the query is not empty', async () => {
+    const onRemove = jest.fn();
+    render(
+      <MultiSelect {...defaultProps} searchable defaultValue={['test-1']} onRemove={onRemove} />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.type(input, 't{Backspace}');
+    expect(input).toHaveValue('');
+    expect(onRemove).not.toHaveBeenCalled();
+  });
+
   it('does not remove last value when backspace is pressed and readOnly is set', async () => {
     render(
       <MultiSelect {...defaultProps} defaultValue={['test-1', 'test-2']} searchable readOnly />
@@ -426,6 +455,19 @@ describe('@mantine/core/MultiSelect', () => {
       await userEvent.keyboard('{ArrowLeft}');
       const pills = getPills();
       expect(pills[pills.length - 1]).toHaveFocus();
+    });
+
+    it('identifies the focused pill by its displayed label after reordering', async () => {
+      render(
+        <MultiSelect
+          data={['Apple', { value: 'b', label: 'Berry' }]}
+          defaultValue={['Apple', 'b']}
+          withPillsReorder
+        />
+      );
+      screen.getByRole('combobox').focus();
+      await userEvent.keyboard('{ArrowLeft}{Alt>}{ArrowLeft}{/Alt}');
+      expect(screen.getByRole('group', { name: 'Berry' })).toHaveFocus();
     });
 
     it('navigates between pills with bare ArrowLeft / ArrowRight', async () => {
@@ -954,6 +996,28 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.getByRole('combobox')).toHaveAttribute('required');
     rerender(<MultiSelect {...defaultProps} required value={['test-1']} />);
     expect(screen.getByRole('combobox')).not.toHaveAttribute('required');
+  });
+
+  it('uses the external field name for the listbox, including after filtering', async () => {
+    render(
+      <>
+        <span id="trees">Tree species</span>
+        <MultiSelect aria-labelledby="trees" data={['Maple', 'Cedar']} searchable />
+      </>
+    );
+    await userEvent.type(screen.getByRole('combobox', { name: 'Tree species' }), 'ced');
+    expect(screen.getByRole('listbox', { name: 'Tree species' })).toHaveTextContent('Cedar');
+  });
+
+  it('exposes a pending refresh on the field and options', () => {
+    const { rerender } = render(<MultiSelect {...defaultProps} loading dropdownOpened />);
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+
+    rerender(<MultiSelect {...defaultProps} dropdownOpened />);
+    expect(input).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
   });
 
   it('links listbox to the rendered label with aria-labelledby', () => {
