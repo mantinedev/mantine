@@ -35,12 +35,8 @@ export function BasicButton() {
           store.closeDropdown();
         }}
       >
-        <Combobox.Target targetType="button">
-          <Button
-            aria-label="Pick item"
-            onClick={() => store.toggleDropdown()}
-            onBlur={() => store.closeDropdown()}
-          >
+        <Combobox.Target targetType="button" toggleOnPress>
+          <Button aria-label="Pick item" onBlur={() => store.closeDropdown()}>
             Pick item
           </Button>
         </Combobox.Target>

@@ -43,7 +43,7 @@ export function SelectActive() {
         store.updateSelectedOptionIndex('active');
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
@@ -51,7 +51,6 @@ export function SelectActive() {
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.toggleDropdown()}
           onBlur={() => store.closeDropdown()}
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}

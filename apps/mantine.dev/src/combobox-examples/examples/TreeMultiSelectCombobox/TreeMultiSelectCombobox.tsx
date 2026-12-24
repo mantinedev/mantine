@@ -290,13 +290,8 @@ export function TreeMultiSelectCombobox() {
 
   return (
     <Combobox store={store} withinPortal={false} onOptionSubmit={handleOptionSubmit}>
-      <Combobox.DropdownTarget>
-        <PillsInput
-          pointer
-          onClick={() => store.toggleDropdown()}
-          rightSection={<Combobox.Chevron />}
-          rightSectionPointerEvents="none"
-        >
+      <Combobox.DropdownTarget toggleOnPress>
+        <PillsInput pointer rightSection={<Combobox.Chevron />} rightSectionPointerEvents="none">
           <Pill.Group>
             {pills.length > 0 ? pills : <Input.Placeholder>Pick technologies</Input.Placeholder>}
             <Combobox.EventsTarget>

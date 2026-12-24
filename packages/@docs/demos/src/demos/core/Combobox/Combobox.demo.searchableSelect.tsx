@@ -36,12 +36,10 @@ function Demo() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <InputBase
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => {
             store.closeDropdown();
             setSearch(value || '');
@@ -95,12 +93,10 @@ function Demo() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <InputBase
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => {
             store.closeDropdown();
             setSearch(value || '');
@@ -128,6 +124,5 @@ export const searchableSelect: MantineDemo = {
   component: Demo,
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
   code,
 };

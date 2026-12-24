@@ -30,7 +30,7 @@ function Demo() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label="Pick value or type anything"
           placeholder="Pick value or type anything"
@@ -39,8 +39,6 @@ function Demo() {
             setValue(event.currentTarget.value);
             store.openDropdown();
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => store.closeDropdown()}
         />
       </Combobox.Target>
@@ -77,7 +75,7 @@ function Demo() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label="Pick value or type anything"
           placeholder="Pick value or type anything"
@@ -86,8 +84,6 @@ function Demo() {
             setValue(event.currentTarget.value);
             store.openDropdown();
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => store.closeDropdown()}
         />
       </Combobox.Target>
@@ -104,6 +100,5 @@ export const hiddenDropdown: MantineDemo = {
   component: Demo,
   centered: true,
   maxWidth: 340,
-  defaultExpanded: false,
   code,
 };

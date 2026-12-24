@@ -44,14 +44,13 @@ function Demo() {
 
   return (
     <Combobox store={store} onOptionSubmit={handleValueSelect}>
-      <Combobox.DropdownTarget>
-        <PillsInput onClick={() => store.openDropdown()}>
+      <Combobox.DropdownTarget openOnPress openOnFocus>
+        <PillsInput>
           <Pill.Group>
             {values}
 
             <Combobox.EventsTarget>
               <PillsInput.Field
-                onFocus={() => store.openDropdown()}
                 onBlur={() => store.closeDropdown()}
                 value={search}
                 placeholder="Search values"
@@ -119,14 +118,13 @@ function Demo() {
 
   return (
     <Combobox store={store} onOptionSubmit={handleValueSelect}>
-      <Combobox.DropdownTarget>
-        <PillsInput onClick={() => store.openDropdown()}>
+      <Combobox.DropdownTarget openOnPress openOnFocus>
+        <PillsInput>
           <Pill.Group>
             {values}
 
             <Combobox.EventsTarget>
               <PillsInput.Field
-                onFocus={() => store.openDropdown()}
                 onBlur={() => store.closeDropdown()}
                 value={search}
                 placeholder="Search values"
@@ -160,6 +158,5 @@ export const searchableMultiselect: MantineDemo = {
   component: Demo,
   code,
   centered: true,
-  defaultExpanded: false,
   maxWidth: 340,
 };

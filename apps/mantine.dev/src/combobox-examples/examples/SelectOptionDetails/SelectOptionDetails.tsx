@@ -41,14 +41,13 @@ export function SelectOptionDetails() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.toggleDropdown()}
           onBlur={() => store.closeDropdown()}
           aria-label="Pick assignee"
         >

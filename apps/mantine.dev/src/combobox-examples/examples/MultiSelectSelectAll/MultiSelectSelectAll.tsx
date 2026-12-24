@@ -76,8 +76,8 @@ export function MultiSelectSelectAll() {
       }}
     >
       <Combobox store={store} onOptionSubmit={handleValueSelect} withinPortal={false}>
-        <Combobox.DropdownTarget>
-          <PillsInput onClick={() => store.openDropdown()}>
+        <Combobox.DropdownTarget openOnPress>
+          <PillsInput>
             <Pill.Group>
               {values}
 

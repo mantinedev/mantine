@@ -59,7 +59,7 @@ export function DropdownHeader() {
       store={store}
       withinPortal={false}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label="Pick value or type anything"
           placeholder="Pick value or type anything"
@@ -69,8 +69,6 @@ export function DropdownHeader() {
             store.openDropdown();
             store.updateSelectedOptionIndex();
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => store.closeDropdown()}
         />
       </Combobox.Target>

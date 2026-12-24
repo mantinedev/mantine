@@ -34,8 +34,8 @@ export function ActiveOptionsFilter() {
 
   return (
     <Combobox store={store} onOptionSubmit={handleValueSelect} withinPortal={false}>
-      <Combobox.DropdownTarget>
-        <PillsInput pointer onClick={() => store.toggleDropdown()}>
+      <Combobox.DropdownTarget toggleOnPress>
+        <PillsInput pointer>
           <Pill.Group>
             {values.length > 0 ? (
               values

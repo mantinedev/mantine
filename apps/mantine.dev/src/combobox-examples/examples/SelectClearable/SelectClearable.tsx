@@ -32,7 +32,7 @@ export function SelectClearable() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
@@ -53,7 +53,6 @@ export function SelectClearable() {
               <Combobox.Chevron />
             )
           }
-          onClick={() => store.toggleDropdown()}
           onBlur={() => store.closeDropdown()}
           rightSectionPointerEvents={value === null ? 'none' : 'all'}
         >

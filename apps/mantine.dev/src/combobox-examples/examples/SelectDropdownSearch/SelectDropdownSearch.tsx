@@ -50,13 +50,12 @@ export function SelectDropdownSearch() {
           store.focusTarget();
         }}
       >
-        <Combobox.Target targetType="button" withAriaAttributes={false}>
+        <Combobox.Target targetType="button" toggleOnPress withAriaAttributes={false}>
           <InputBase
             component="button"
             type="button"
             pointer
             rightSection={<Combobox.Chevron />}
-            onClick={() => store.toggleDropdown()}
             rightSectionPointerEvents="none"
           >
             {value || <Input.Placeholder>Pick value</Input.Placeholder>}

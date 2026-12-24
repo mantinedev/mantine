@@ -40,14 +40,13 @@ function Demo() {
         store.updateSelectedOptionIndex('active');
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}
         </InputBase>
@@ -95,14 +94,13 @@ function Demo() {
         store.updateSelectedOptionIndex('active');
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick value</Input.Placeholder>}
         </InputBase>
@@ -120,6 +118,5 @@ export const activeOption: MantineDemo = {
   component: Demo,
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
   code,
 };

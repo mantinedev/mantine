@@ -58,14 +58,13 @@ export function ReorderablePillsMultiSelect() {
 
   return (
     <Combobox store={store} onOptionSubmit={handleValueSelect} withinPortal={false}>
-      <Combobox.DropdownTarget>
-        <PillsInput onClick={() => store.openDropdown()}>
+      <Combobox.DropdownTarget openOnPress openOnFocus>
+        <PillsInput>
           <Pill.Group {...getListProps()}>
             {values}
 
             <Combobox.EventsTarget>
               <PillsInput.Field
-                onFocus={() => store.openDropdown()}
                 onBlur={() => store.closeDropdown()}
                 value={search}
                 placeholder="Search values"

@@ -42,8 +42,8 @@ function Demo() {
           store.closeDropdown();
         }}
       >
-        <Combobox.Target>
-          <Button onClick={() => store.toggleDropdown()}>Pick item</Button>
+        <Combobox.Target targetType="button" toggleOnPress>
+          <Button>Pick item</Button>
         </Combobox.Target>
 
         <Combobox.Dropdown>
@@ -91,8 +91,8 @@ function Demo() {
           store.closeDropdown();
         }}
       >
-        <Combobox.Target>
-          <Button onClick={() => store.toggleDropdown()}>Pick item</Button>
+        <Combobox.Target targetType="button" toggleOnPress>
+          <Button>Pick item</Button>
         </Combobox.Target>
 
         <Combobox.Dropdown>
@@ -108,6 +108,5 @@ export const button: MantineDemo = {
   component: Demo,
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
   code,
 };

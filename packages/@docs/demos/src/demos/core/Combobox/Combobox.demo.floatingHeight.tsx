@@ -43,14 +43,13 @@ function Demo() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick a country</Input.Placeholder>}
         </InputBase>
@@ -195,14 +194,13 @@ function Demo() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.toggleDropdown()}
         >
           {value || <Input.Placeholder>Pick a country</Input.Placeholder>}
         </InputBase>
@@ -224,6 +222,5 @@ export const floatingHeight: MantineDemo = {
   component: Demo,
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
   code,
 };

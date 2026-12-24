@@ -17,14 +17,13 @@ export function SelectGroups() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           aria-label="Pick value"
           pointer
           rightSection={<Combobox.Chevron />}
-          onClick={() => store.toggleDropdown()}
           onBlur={() => store.closeDropdown()}
           rightSectionPointerEvents="none"
         >
