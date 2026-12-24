@@ -10,16 +10,16 @@ interface SlotPosition {
   slotIndex: number;
 }
 
-function getDirection(key: KeyboardEvent['key']): Direction | null {
+function getDirection(key: KeyboardEvent['key'], dir: 'ltr' | 'rtl'): Direction | null {
   switch (key) {
     case 'ArrowDown':
       return 'down';
     case 'ArrowUp':
       return 'up';
     case 'ArrowRight':
-      return 'right';
+      return dir === 'rtl' ? 'left' : 'right';
     case 'ArrowLeft':
-      return 'left';
+      return dir === 'rtl' ? 'right' : 'left';
     default:
       return null;
   }
@@ -150,6 +150,7 @@ export interface HandleWeekViewKeyDownInput {
   dayIndex: number;
   slotIndex: number;
   event: React.KeyboardEvent<HTMLButtonElement>;
+  dir?: 'ltr' | 'rtl';
 }
 
 export function handleWeekViewKeyDown({
@@ -157,8 +158,9 @@ export function handleWeekViewKeyDown({
   dayIndex,
   slotIndex,
   event,
+  dir = 'ltr',
 }: HandleWeekViewKeyDownInput): void {
-  const direction = getDirection(event.key);
+  const direction = getDirection(event.key, dir);
 
   if (direction) {
     event.preventDefault();
