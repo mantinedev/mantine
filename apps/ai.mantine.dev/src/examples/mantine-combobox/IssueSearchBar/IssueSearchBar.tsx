@@ -159,7 +159,7 @@ export function IssueSearchBar() {
           position="bottom-start"
           shadow="md"
         >
-          <Combobox.DropdownTarget>
+          <Combobox.DropdownTarget openOnPress openOnFocus>
             <PillsInput
               label="Search issues"
               rightSection={
@@ -176,7 +176,6 @@ export function IssueSearchBar() {
                 )
               }
               rightSectionPointerEvents="all"
-              onClick={() => combobox.openDropdown()}
             >
               <Pill.Group>
                 {query.tokens.map((token, index) => (
@@ -206,7 +205,6 @@ export function IssueSearchBar() {
                         : 'Search by title or type status:, label:…'
                     }
                     value={query.text}
-                    onFocus={() => combobox.openDropdown()}
                     onBlur={() => combobox.closeDropdown()}
                     onChange={(event) => {
                       const text = event.currentTarget.value;

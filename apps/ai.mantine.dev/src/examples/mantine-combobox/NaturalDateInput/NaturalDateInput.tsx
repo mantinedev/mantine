@@ -86,7 +86,7 @@ export function NaturalDateInput({ label, value, onChange }: NaturalDateInputPro
         classNames={{ dropdown: styles.dropdown, option: styles.option }}
         onOptionSubmit={(phrase) => commit(phrase)}
       >
-        <Combobox.Target>
+        <Combobox.Target openOnPress openOnFocus>
           <TextInput
             label={label}
             placeholder="Tomorrow at 3pm"
@@ -108,9 +108,7 @@ export function NaturalDateInput({ label, value, onChange }: NaturalDateInputPro
               if (value) {
                 event.currentTarget.select();
               }
-              combobox.openDropdown();
             }}
-            onClick={() => combobox.openDropdown()}
             onChange={(event) => {
               setQuery(event.currentTarget.value);
               setDirty(true);

@@ -109,9 +109,8 @@ rendered options are known. Full example in patterns.md.
   dropdownPadding={4}           // any CSS padding value, 4px when not set
   resetSelectionOnOptionHover   // boolean — hovering an option removes the keyboard highlight
   disabled                      // boolean — Popover prop, the dropdown cannot be opened
-  readOnly                      // boolean — blocks keyboard interactions on the target only;
-                                // option clicks still call onOptionSubmit, and your own
-                                // toggleDropdown() in onClick still opens: guard it yourself
+  readOnly                      // blocks built-in keyboard, press and focus actions on the target;
+                                // guard any manual store calls and option submissions separately
   floatingHeight="viewport"     // dropdown fills the available viewport height, disables flip
   // + all Popover props (position, offset, width, withinPortal, etc.)
 />
@@ -125,6 +124,9 @@ rendered options are known. Full example in patterns.md.
 ```tsx
 <Combobox.Target
   targetType="input"          // 'button' | 'input', default: 'input'
+  openOnPress                 // opens without toggling, takes precedence over toggleOnPress
+  toggleOnPress               // toggles on each press
+  openOnFocus                 // opens on focus, including Tab
   withKeyboardNavigation      // boolean, default: true
   withAriaAttributes          // boolean, default: true
   withExpandedAttribute       // boolean, default: true — role="combobox", aria-expanded and, on input
@@ -136,6 +138,8 @@ rendered options are known. Full example in patterns.md.
 </Combobox.Target>
 ```
 
+Press and focus props default to `false`. Press props respond on primary mouse down and use click for other input methods. Do not duplicate the action in `onClick`.
+
 While the dropdown is open the target element has the `data-expanded` attribute (unless `withAriaAttributes={false}`): use it to style the open state.
 
 Use `targetType="button"` when the trigger is a button: Space and Enter open the dropdown, Home
@@ -144,10 +148,10 @@ first option whose text starts with them (typeahead; opens the dropdown when clo
 default `input` type none of this applies, the user types into the input.
 
 ### Combobox.DropdownTarget
-Marks the element used for dropdown positioning when separate from the keyboard events target. Used together with `Combobox.EventsTarget` in multi-select/pills patterns.
+Marks the element used for dropdown positioning. Put press and focus props here to activate the whole wrapper and focus the nested `Combobox.EventsTarget`.
 
 ### Combobox.EventsTarget
-Receives keyboard events for dropdown navigation. Used alongside `Combobox.DropdownTarget` when the typing input is nested inside the trigger (e.g. inside `PillsInput`).
+Receives keyboard events for dropdown navigation. Set press and focus props here instead of on `Combobox.DropdownTarget` to activate only the input.
 
 ### Combobox.Dropdown
 ```tsx
