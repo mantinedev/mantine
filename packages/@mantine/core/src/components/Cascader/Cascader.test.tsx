@@ -126,14 +126,20 @@ describe('@mantine/core/Cascader', () => {
     componentName: 'Cascader',
   });
 
-  it('opens/closes dropdown on input click', async () => {
-    render(<Cascader {...defaultProps} />);
-    expect(screen.queryByRole('option', { name: 'Asia' })).toBe(null);
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(screen.getByRole('option', { name: 'Asia' })).toBeVisible();
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(screen.queryByRole('option', { name: 'Asia' })).toBe(null);
-  });
+  it.each([true, false])(
+    'opens on mouse press and only toggles non-searchable inputs (searchable=%s)',
+    async (searchable) => {
+      const user = userEvent.setup();
+      render(<Cascader {...defaultProps} searchable={searchable} openOnFocus={false} />);
+      const input = screen.getByRole('combobox');
+      await user.pointer({ target: input, keys: '[MouseLeft>]' });
+      expect(screen.getByRole('option', { name: 'Asia' })).toBeVisible();
+      await user.pointer('[/MouseLeft]');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      await user.click(input);
+      expect(input).toHaveAttribute('aria-expanded', String(searchable));
+    }
+  );
 
   it('sets aria-expanded and aria-controls on the target when columns are displayed', async () => {
     render(<Cascader {...defaultProps} />);

@@ -308,7 +308,15 @@ function PopoverRoot(_props: PopoverProps) {
   const { resolvedStyles } = useResolvedStylesApi<PopoverFactory>({ classNames, styles, props });
 
   const arrowRef = useRef<HTMLDivElement | null>(null);
-  const additionalTargetRef = useRef<HTMLElement | null>(null);
+  const additionalTargets = useRef(new Set<HTMLElement>());
+  const additionalTargetRef = useCallback((node: HTMLElement | null) => {
+    if (node) {
+      additionalTargets.current.add(node);
+      return () => {
+        additionalTargets.current.delete(node);
+      };
+    }
+  }, []);
   const [targetNode, setTargetNode] = useState<HTMLElement | null>(null);
   const [dropdownNode, setDropdownNode] = useState<HTMLElement | null>(null);
   const { dir } = useDirection();
@@ -351,8 +359,8 @@ function PopoverRoot(_props: PopoverProps) {
     outsidePress:
       !!(!legacy && closeOnClickOutside && pressEvent) &&
       ((event) =>
-        !additionalTargetRef.current ||
-        !event.composedPath().includes(additionalTargetRef.current)),
+        !additionalTargets.current.size ||
+        !event.composedPath().some((node) => additionalTargets.current.has(node as HTMLElement))),
     outsidePressEvent: pressEvent,
     escapeKey: !legacy && closeOnEscape,
     bubbles: { escapeKey: legacy || !closeOnEscape || escapeKeyBubbles, outsidePress: true },
@@ -373,7 +381,7 @@ function PopoverRoot(_props: PopoverProps) {
     () => [
       targetNode,
       dropdownNode,
-      ...(additionalTargetRef.current ? [additionalTargetRef.current] : []),
+      ...additionalTargets.current,
       ...(!legacy && tree
         ? getNodeChildren(tree.nodesRef.current, nodeId).flatMap((node) =>
             node.context?.elements.floating ? [node.context.elements.floating] : []

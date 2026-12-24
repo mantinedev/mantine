@@ -306,6 +306,21 @@ describe('@mantine/core/TagsInput', () => {
     expect(document.querySelector('input[name="materials"]')).toHaveValue('Glass');
   });
 
+  it('opens on mouse press on the wrapper or field when openOnFocus is false', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput {...defaultProps} openOnFocus={false} />);
+    const input = screen.getByRole('combobox');
+    await user.tab();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    for (const target of [input, input.closest('[data-pills]')!]) {
+      await user.pointer({ target, keys: '[MouseLeft>]' });
+      expect(screen.getByRole('listbox')).toBeVisible();
+      await user.pointer('[/MouseLeft]');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      await user.keyboard('{Escape}');
+    }
+  });
+
   it('does not open the dropdown when readOnly is set', async () => {
     const onDropdownOpen = jest.fn();
     render(<TagsInput {...defaultProps} readOnly onDropdownOpen={onDropdownOpen} />);

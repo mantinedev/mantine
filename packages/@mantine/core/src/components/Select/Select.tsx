@@ -144,9 +144,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     defaultDropdownOpened,
     onDropdownClose,
     onDropdownOpen,
-    onFocus,
     onBlur,
-    onClick,
     onKeyDown,
     onChange,
     data,
@@ -367,6 +365,8 @@ export const Select = genericFactory<SelectFactory>((_props) => {
         <Combobox.Target
           targetType={searchable ? 'input' : 'button'}
           toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={openOnFocus && searchable && canInteract}
           autoComplete={autoComplete}
           withExpandedAttribute
         >
@@ -415,10 +415,6 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               store.openDropdown();
               selectFirstOptionOnChange && store.selectFirstOption();
             }}
-            onFocus={(event) => {
-              openOnFocus && !!searchable && canInteract && store.openDropdown();
-              onFocus?.(event);
-            }}
             onBlur={(event) => {
               if (autoSelectOnBlur) {
                 store.clickSelectedOption();
@@ -428,10 +424,6 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               const optionLockup = store.getValueOption();
               handleSearchChange(optionLockup ? optionLockup.label || '' : '');
               onBlur?.(event);
-            }}
-            onClick={(event) => {
-              searchable && canInteract && store.openDropdown();
-              onClick?.(event);
             }}
             classNames={resolvedClassNames}
             styles={resolvedStyles}

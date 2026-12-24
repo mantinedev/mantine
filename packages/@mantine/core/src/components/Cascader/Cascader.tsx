@@ -321,7 +321,6 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     openOnFocus,
     variant,
     onKeyDown,
-    onFocus,
     onBlur,
     onClick,
     readOnly,
@@ -698,6 +697,9 @@ export const Cascader = factory<CascaderFactory>((_props) => {
       >
         <Combobox.Target
           targetType={searchable ? 'input' : 'button'}
+          toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={openOnFocus && searchable && canInteract}
           withKeyboardNavigation={showFlatList}
           autoComplete={autoComplete}
           {...(showFlatList ? null : { 'aria-activedescendant': currentOptionId })}
@@ -731,12 +733,6 @@ export const Cascader = factory<CascaderFactory>((_props) => {
 
               handleSearchChange(event.currentTarget.value);
             }}
-            onFocus={(event) => {
-              if (openOnFocus && searchable && canInteract) {
-                store.openDropdown();
-              }
-              onFocus?.(event);
-            }}
             onBlur={(event) => {
               store.closeDropdown();
               onBlur?.(event);
@@ -744,11 +740,6 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             onClick={(event) => {
               if (canInteract) {
                 cascader.setKeyboardNav(false);
-                if (searchable) {
-                  store.openDropdown();
-                } else {
-                  store.toggleDropdown();
-                }
               }
               onClick?.(event);
             }}

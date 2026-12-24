@@ -210,7 +210,6 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     onSearchChange,
     readOnly,
     disabled,
-    onFocus,
     onBlur,
     radius,
     rightSection,
@@ -506,7 +505,11 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
         {...comboboxProps}
         store={store}
       >
-        <Combobox.DropdownTarget>
+        <Combobox.DropdownTarget
+          toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={searchable && openOnFocus && canInteract}
+        >
           <PillsInput
             {...styleProps}
             __staticSelector="MultiSelect"
@@ -561,11 +564,6 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
               multiline: true,
             }}
             pointer={!searchable}
-            onClick={() => {
-              if (canInteract) {
-                searchable ? store.openDropdown() : store.toggleDropdown();
-              }
-            }}
             data-expanded={store.dropdownOpened || undefined}
             id={_id}
             required={required}
@@ -590,10 +588,6 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
                   type={!searchable && !placeholder ? 'hidden' : 'visible'}
                   {...getStyles('inputField')}
                   unstyled={unstyled}
-                  onFocus={(event) => {
-                    onFocus?.(event);
-                    openOnFocus && searchable && canInteract && store.openDropdown();
-                  }}
                   onBlur={(event) => {
                     onBlur?.(event);
                     store.closeDropdown();

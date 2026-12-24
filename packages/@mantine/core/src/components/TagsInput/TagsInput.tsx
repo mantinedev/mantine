@@ -203,7 +203,6 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     readOnly,
     disabled,
     splitChars,
-    onFocus,
     onBlur,
     onPaste,
     radius,
@@ -509,7 +508,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         {...comboboxProps}
         store={store}
       >
-        <Combobox.DropdownTarget>
+        <Combobox.DropdownTarget openOnPress={canInteract} openOnFocus={openOnFocus && canInteract}>
           <PillsInput
             {...styleProps}
             __staticSelector="TagsInput"
@@ -572,10 +571,6 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
                   {...getStyles('inputField')}
                   unstyled={unstyled}
                   onKeyDown={handleInputKeydown}
-                  onFocus={(event) => {
-                    onFocus?.(event);
-                    openOnFocus && canInteract && store.openDropdown();
-                  }}
                   onBlur={(event) => {
                     onBlur?.(event);
                     canInteract && acceptValueOnBlur && handleValueSelect(_searchValue);

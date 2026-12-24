@@ -76,6 +76,7 @@ export const ComboboxPopoverTarget = factory<ComboboxPopoverTargetFactory>((prop
 
   const targetProps = useComboboxTargetProps({
     targetType: 'button',
+    toggleOnPress: !disabled,
     withAriaAttributes: true,
     withKeyboardNavigation: !disabled,
     withExpandedAttribute: true,
@@ -87,12 +88,15 @@ export const ComboboxPopoverTarget = factory<ComboboxPopoverTargetFactory>((prop
         popoverCtx?.onTab(event);
       }
     },
+    onPointerDown: childProps.onPointerDown,
+    onPointerUp: childProps.onPointerUp,
+    onPointerCancel: childProps.onPointerCancel,
+    onMouseDown: childProps.onMouseDown,
     onClick: (event) => {
       if (disabled) {
         event.preventDefault();
         return;
       }
-      ctx.store.toggleDropdown();
       childProps.onClick?.(event);
     },
     autoComplete: 'off',

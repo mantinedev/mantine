@@ -25,7 +25,7 @@ export interface PopoverContextValue {
   isPositioned: boolean;
   transitionProps?: TransitionOverride;
   reference: (node: HTMLElement) => void;
-  additionalTargetRef?: React.RefObject<HTMLElement | null>;
+  additionalTargetRef?: React.RefCallback<HTMLElement>;
   floating: (node: HTMLElement) => void;
   width?: PopoverWidth;
   withArrow: boolean | undefined;

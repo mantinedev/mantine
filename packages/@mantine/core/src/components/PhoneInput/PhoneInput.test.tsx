@@ -1301,7 +1301,7 @@ describe('@mantine/core/PhoneInput', () => {
     { searchable: false, withinPortal: true },
     { searchable: false, withinPortal: false },
   ])(
-    'toggles the country dropdown once per click (searchable=$searchable, withinPortal=$withinPortal)',
+    'toggles the country dropdown once per mouse press (searchable=$searchable, withinPortal=$withinPortal)',
     async ({ searchable, withinPortal }) => {
       const user = userEvent.setup();
       const onDropdownOpen = jest.fn();
@@ -1317,13 +1317,14 @@ describe('@mantine/core/PhoneInput', () => {
       );
       const button = screen.getByRole('button', { name: /United States/ });
 
-      await user.click(button);
+      await user.pointer({ target: button, keys: '[MouseLeft>]' });
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      await user.pointer('[/MouseLeft]');
       expect(button).toHaveAttribute('aria-expanded', 'true');
       expect(onDropdownOpen).toHaveBeenCalledTimes(1);
 
       await user.pointer({ target: button, keys: '[MouseLeft>]' });
-      expect(button).toHaveAttribute('aria-expanded', 'true');
-      expect(onDropdownClose).not.toHaveBeenCalled();
+      expect(button).toHaveAttribute('aria-expanded', 'false');
 
       await user.pointer({ target: button, keys: '[/MouseLeft]' });
       expect(button).toHaveAttribute('aria-expanded', 'false');

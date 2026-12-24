@@ -30,6 +30,12 @@ export interface ComboboxEventsTargetProps {
   /** If set, toggles the dropdown on primary mouse press or on click for other input methods @default false */
   toggleOnPress?: boolean;
 
+  /** If set, opens the dropdown on press without closing it on subsequent presses. Takes precedence over `toggleOnPress`. @default false */
+  openOnPress?: boolean;
+
+  /** If set, opens the dropdown when the target receives focus @default false */
+  openOnFocus?: boolean;
+
   /** Input autocomplete attribute */
   autoComplete?: string;
 }
@@ -58,6 +64,8 @@ export const ComboboxEventsTarget = factory<ComboboxEventsTargetFactory>((props)
     withExpandedAttribute,
     targetType,
     toggleOnPress,
+    openOnPress,
+    openOnFocus,
     autoComplete,
     ref,
     ...others
@@ -76,10 +84,13 @@ export const ComboboxEventsTarget = factory<ComboboxEventsTargetFactory>((props)
   const targetProps = useComboboxTargetProps({
     targetType,
     toggleOnPress,
+    openOnPress,
+    openOnFocus,
     withAriaAttributes,
     withKeyboardNavigation,
     withExpandedAttribute,
     onKeyDown: childProps.onKeyDown,
+    onFocus: childProps.onFocus,
     onMouseDown: childProps.onMouseDown,
     onPointerDown: childProps.onPointerDown,
     onPointerUp: childProps.onPointerUp,
@@ -96,7 +107,7 @@ export const ComboboxEventsTarget = factory<ComboboxEventsTargetFactory>((props)
       ref,
       ctx.store.targetRef,
       getRefProp(child),
-      toggleOnPress ? popover.additionalTargetRef : undefined
+      toggleOnPress || openOnPress || openOnFocus ? popover.additionalTargetRef : undefined
     ),
   });
 });

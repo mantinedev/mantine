@@ -120,14 +120,27 @@ describe('@mantine/core/TreeSelect', () => {
     expect(input).not.toHaveAttribute('aria-controls');
   });
 
-  it('opens/closes dropdown on input click', async () => {
-    render(<TreeSelect {...defaultProps} />);
-    expect(screen.queryByRole('listbox')).toBe(null);
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(screen.getByRole('listbox')).toBeVisible();
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(screen.queryByRole('listbox')).toBe(null);
-  });
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'opens on mouse press and toggles only when not searchable in %s mode',
+    async (mode) => {
+      const user = userEvent.setup();
+      const { rerender } = render(<TreeSelect data={treeData} mode={mode} />);
+      const input = screen.getByRole('combobox');
+      await user.pointer({ target: input, keys: '[MouseLeft>]' });
+      expect(screen.getByRole('listbox')).toBeVisible();
+      await user.pointer('[/MouseLeft]');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      await user.click(input);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+
+      rerender(<TreeSelect data={treeData} mode={mode} searchable openOnFocus={false} />);
+      await user.pointer({ target: input, keys: '[MouseLeft>]' });
+      expect(screen.getByRole('listbox')).toBeVisible();
+      await user.pointer('[/MouseLeft]');
+      await user.click(input);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    }
+  );
 
   it('does not open the dropdown when readOnly is set', async () => {
     const onDropdownOpen = jest.fn();

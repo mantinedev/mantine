@@ -322,9 +322,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     chevronAriaLabels,
     variant,
     onKeyDown,
-    onFocus,
     onBlur,
-    onClick,
     readOnly,
     disabled,
     radius,
@@ -983,7 +981,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
           onOptionSubmit={handleOptionSubmit}
           {...comboboxProps}
         >
-          <Combobox.DropdownTarget>
+          <Combobox.DropdownTarget
+            toggleOnPress={!searchable && canInteract}
+            openOnPress={searchable && canInteract}
+            openOnFocus={searchable && openOnFocus && canInteract}
+          >
             <PillsInput
               {...styleProps}
               __staticSelector="TreeSelect"
@@ -1038,11 +1040,6 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                 multiline: true,
               }}
               pointer={!searchable}
-              onClick={() => {
-                if (canInteract) {
-                  searchable ? store.openDropdown() : store.toggleDropdown();
-                }
-              }}
               data-expanded={store.dropdownOpened || undefined}
               id={_id}
               required={required}
@@ -1065,12 +1062,6 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                     type={!searchable && !placeholder ? 'hidden' : 'visible'}
                     {...getStyles('inputField')}
                     unstyled={unstyled}
-                    onFocus={(event) => {
-                      onFocus?.(event);
-                      if (openOnFocus && searchable && canInteract) {
-                        store.openDropdown();
-                      }
-                    }}
                     onBlur={(event) => {
                       onBlur?.(event);
                       store.closeDropdown();
@@ -1124,7 +1115,13 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         onOptionSubmit={handleOptionSubmit}
         {...comboboxProps}
       >
-        <Combobox.Target targetType={searchable ? 'input' : 'button'} autoComplete={autoComplete}>
+        <Combobox.Target
+          targetType={searchable ? 'input' : 'button'}
+          toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={openOnFocus && searchable && canInteract}
+          autoComplete={autoComplete}
+        >
           <InputBase
             id={_id}
             __defaultRightSection={
@@ -1155,22 +1152,10 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               handleSearchChange(event.currentTarget.value);
               store.openDropdown();
             }}
-            onFocus={(event) => {
-              if (openOnFocus && searchable && canInteract) {
-                store.openDropdown();
-              }
-              onFocus?.(event);
-            }}
             onBlur={(event) => {
               store.closeDropdown();
               handleSearchChange(_value ? getNodeLabel(_value as string) : '');
               onBlur?.(event);
-            }}
-            onClick={(event) => {
-              if (canInteract) {
-                searchable ? store.openDropdown() : store.toggleDropdown();
-              }
-              onClick?.(event);
             }}
             onKeyDown={handleKeyDown}
             classNames={resolvedClassNames}

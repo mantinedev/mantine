@@ -124,12 +124,15 @@ describe('@mantine/core/Autocomplete', () => {
     expect(screen.getByRole('option', { name: 'test-1' })).toBeInTheDocument();
   });
 
-  it('does not open dropdown on focus when openOnFocus is false', async () => {
+  it('opens on mouse press but not focus when openOnFocus is false', async () => {
+    const user = userEvent.setup();
     render(<Autocomplete data={['test-1', 'test-2']} openOnFocus={false} />);
-    await userEvent.tab();
+    await user.tab();
     expect(screen.queryByRole('option')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('combobox'));
+    await user.pointer({ target: screen.getByRole('combobox'), keys: '[MouseLeft>]' });
+    expect(screen.getByRole('option', { name: 'test-1' })).toBeVisible();
+    await user.pointer('[/MouseLeft]');
     expect(screen.getByRole('option', { name: 'test-1' })).toBeInTheDocument();
   });
 

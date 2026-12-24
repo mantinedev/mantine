@@ -705,11 +705,59 @@ describe('@mantine/core/Select', () => {
     expect(screen.getByRole('listbox')).toBeVisible();
   });
 
-  it('does not open dropdown on focus when openOnFocus is false', async () => {
+  it('opens a searchable dropdown on mouse press even when openOnFocus is false', async () => {
+    const user = userEvent.setup();
     render(<Select {...defaultProps} searchable openOnFocus={false} />);
-    await userEvent.tab();
-    expect(screen.getByRole('combobox')).toHaveFocus();
+    const input = screen.getByRole('combobox');
+    await user.tab();
+    expect(input).toHaveFocus();
     expect(screen.queryByRole('listbox')).toBe(null);
+
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('listbox')).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+    await user.click(input);
+    expect(screen.getByRole('listbox')).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('listbox')).toBeVisible();
+    await user.keyboard('{Escape}');
+    await user.pointer('[/MouseLeft]');
+    expect(screen.queryByRole('listbox')).toBe(null);
+  });
+
+  it.each(['[MouseLeft]', '[TouchA]'])(
+    'requests opening a controlled searchable dropdown only once per %s press',
+    async (keys) => {
+      const onDropdownOpen = jest.fn();
+      render(
+        <Select
+          {...defaultProps}
+          searchable
+          dropdownOpened={false}
+          onDropdownOpen={onDropdownOpen}
+        />
+      );
+      await userEvent.pointer({ target: screen.getByRole('combobox'), keys });
+      expect(onDropdownOpen).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('ignores secondary and Ctrl-clicks on searchable inputs without disabling focus opening', async () => {
+    const user = userEvent.setup();
+    const onDropdownOpen = jest.fn();
+    render(<Select {...defaultProps} searchable onDropdownOpen={onDropdownOpen} />);
+    const input = screen.getByRole('combobox');
+    await user.pointer({ target: input, keys: '[MouseRight]' });
+    await user.click(document.body);
+    await user.keyboard('{Control>}');
+    await user.click(input);
+    await user.keyboard('{/Control}');
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+    await user.click(document.body);
+    await user.tab();
+    expect(onDropdownOpen).toHaveBeenCalledTimes(1);
   });
 
   it('does not open dropdown on focus when openOnFocus is true but not searchable', async () => {

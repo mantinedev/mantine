@@ -4,6 +4,7 @@ import { useComboboxContext } from '../Combobox.context';
 import { ComboboxStore } from '../use-combobox/use-combobox';
 import { isVirtualizedComboboxStore } from '../use-combobox/use-virtualized-combobox';
 import { getNavigationItems } from '../use-combobox/virtual-options';
+import { useComboboxPress } from './use-combobox-press';
 
 const TYPEAHEAD_TIMEOUT = 500;
 const LEADING_NON_ALPHANUMERIC = /^[^\p{L}\p{N}]+/u;
@@ -51,10 +52,13 @@ function isPrintableKey(event: React.KeyboardEvent) {
 interface UseComboboxTargetPropsInput {
   targetType: 'input' | 'button' | undefined;
   toggleOnPress?: boolean;
+  openOnPress?: boolean;
+  openOnFocus?: boolean;
   withAriaAttributes: boolean | undefined;
   withKeyboardNavigation: boolean | undefined;
   withExpandedAttribute: boolean | undefined;
   onKeyDown: React.KeyboardEventHandler<HTMLInputElement> | undefined;
+  onFocus?: React.FocusEventHandler<HTMLInputElement>;
   onMouseDown?: React.MouseEventHandler<HTMLInputElement>;
   onPointerDown?: React.PointerEventHandler<HTMLInputElement>;
   onPointerUp?: React.PointerEventHandler<HTMLInputElement>;
@@ -66,6 +70,7 @@ interface UseComboboxTargetPropsInput {
 
 export function useComboboxTargetProps({
   onKeyDown,
+  onFocus,
   onMouseDown,
   onPointerDown,
   onPointerUp,
@@ -76,6 +81,8 @@ export function useComboboxTargetProps({
   withExpandedAttribute,
   targetType,
   toggleOnPress,
+  openOnPress,
+  openOnFocus,
   autoComplete,
   readOnly,
 }: UseComboboxTargetPropsInput) {
@@ -89,7 +96,6 @@ export function useComboboxTargetProps({
   const typeahead = useRef('');
   const typeaheadTimeout = useRef(-1);
   const typeaheadSelectTimeout = useRef(-1);
-  const handledPress = useRef<number | 'released' | null>(null);
 
   const resetTypeahead = useCallback(() => {
     typeahead.current = '';
@@ -229,71 +235,19 @@ export function useComboboxTargetProps({
       }
     : {};
 
-  const canToggle = (event: React.MouseEvent<HTMLInputElement>) =>
-    !ctx.readOnly &&
-    !popover.disabled &&
-    !event.defaultPrevented &&
-    !event.ctrlKey &&
-    event.button === 0 &&
-    !event.currentTarget.matches(':disabled, [data-disabled], [aria-disabled="true"]');
-
-  const handlePointerDown = (event: React.PointerEvent<HTMLInputElement>) => {
-    onPointerDown?.(event);
-    const isMouse = event.pointerType === 'mouse';
-    const allowed = canToggle(event);
-    handledPress.current = event.button === 0 && (isMouse || !allowed) ? event.pointerId : null;
-    if (isMouse && allowed) {
-      event.currentTarget.focus({ preventScroll: true });
-      ctx.store.toggleDropdown('mouse');
-    }
-  };
-
-  const handleMouseDown = (event: React.MouseEvent<HTMLInputElement>) => {
-    onMouseDown?.(event);
-    if (targetType === 'button' && typeof handledPress.current === 'number' && canToggle(event)) {
-      event.preventDefault();
-    }
-  };
-
-  const handlePointerUp = (event: React.PointerEvent<HTMLInputElement>) => {
-    if (handledPress.current === event.pointerId) {
-      handledPress.current = 'released';
-    }
-    onPointerUp?.(event);
-  };
-
-  const handlePointerCancel = (event: React.PointerEvent<HTMLInputElement>) => {
-    handledPress.current = null;
-    onPointerCancel?.(event);
-  };
-
-  const handleClick = (event: React.MouseEvent<HTMLInputElement>) => {
-    const handled = handledPress.current === 'released' && event.detail !== 0;
-    handledPress.current = null;
-
-    // Safari does not give keyboard focus to non-text-input elements (including
-    // readOnly inputs rendered as buttons) on click, which prevents onKeyDown
-    // from firing. Explicitly focus the target when targetType is 'button'.
-    if (targetType === 'button' && !handled) {
-      event.currentTarget.focus();
-    }
-
-    if (toggleOnPress && !handled && canToggle(event)) {
-      ctx.store.toggleDropdown();
-    }
-
-    onClick?.(event);
-  };
+  const pressProps = useComboboxPress<HTMLInputElement>({
+    store: ctx.store,
+    disabled: ctx.readOnly || popover.disabled,
+    targetType,
+    toggleOnPress,
+    openOnPress,
+    openOnFocus,
+    handlers: { onFocus, onPointerDown, onPointerUp, onPointerCancel, onMouseDown, onClick },
+  });
 
   return {
     ...ariaAttributes,
     onKeyDown: handleKeyDown,
-    ...(toggleOnPress && {
-      onMouseDown: handleMouseDown,
-      onPointerDown: handlePointerDown,
-      onPointerUp: handlePointerUp,
-      onPointerCancel: handlePointerCancel,
-    }),
-    onClick: handleClick,
+    ...pressProps,
   };
 }

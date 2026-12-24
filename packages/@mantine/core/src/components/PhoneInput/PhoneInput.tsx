@@ -14,6 +14,7 @@ import {
 } from '../../core';
 import { Combobox, ComboboxProps, ComboboxVirtualizerProps, useCombobox } from '../Combobox';
 import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
+import { useComboboxPress } from '../Combobox/use-combobox-target-props/use-combobox-press';
 import type { DrawerProps } from '../Drawer';
 import { __BaseInputProps, __InputStylesNames, InputVariant } from '../Input';
 import { InputBase } from '../InputBase';
@@ -357,6 +358,13 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
       closedWithKeyboard.current = source === 'keyboard';
       onDropdownClose?.();
     },
+  });
+  const countryButtonProps = useComboboxPress<HTMLButtonElement>({
+    store,
+    targetType: 'button',
+    toggleOnPress: true,
+    disabled:
+      disabled || readOnly || comboboxProps?.readOnly || (!isDrawer && comboboxProps?.disabled),
   });
 
   useDidUpdate(() => {
@@ -962,7 +970,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
                 type="button"
                 disabled={disabled || readOnly}
                 mod={{ disabled, 'read-only': readOnly }}
-                onClick={() => store.toggleDropdown()}
+                {...countryButtonProps}
                 aria-label={countryButtonLabel}
                 aria-haspopup={isDrawer ? 'dialog' : 'listbox'}
                 aria-expanded={store.dropdownOpened}

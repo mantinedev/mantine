@@ -110,9 +110,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
     defaultDropdownOpened,
     onDropdownClose,
     onDropdownOpen,
-    onFocus,
     onBlur,
-    onClick,
     onChange,
     data,
     value,
@@ -230,7 +228,12 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
       {...comboboxProps}
       store={store}
     >
-      <Combobox.Target autoComplete={autoComplete} withExpandedAttribute>
+      <Combobox.Target
+        autoComplete={autoComplete}
+        openOnPress={canInteract}
+        openOnFocus={openOnFocus && canInteract}
+        withExpandedAttribute
+      >
         <InputBase
           {...others}
           size={size}
@@ -260,10 +263,6 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
             store.openDropdown();
             selectFirstOptionOnChange && store.selectFirstOption();
           }}
-          onFocus={(event) => {
-            openOnFocus && canInteract && store.openDropdown();
-            onFocus?.(event);
-          }}
           onBlur={(event) => {
             if (autoSelectOnBlur) {
               store.clickSelectedOption();
@@ -271,10 +270,6 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
 
             store.closeDropdown();
             onBlur?.(event);
-          }}
-          onClick={(event) => {
-            canInteract && store.openDropdown();
-            onClick?.(event);
           }}
           classNames={resolvedClassNames}
           styles={resolvedStyles}

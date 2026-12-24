@@ -21,17 +21,15 @@ function StoryBase({ children }: { children: React.ReactNode }) {
           store.resetSelectedOption();
         }}
       >
-        <Combobox.Target>
+        <Combobox.Target openOnPress openOnFocus>
           <TextInput
             placeholder="Pick a value"
-            onFocus={() => store.openDropdown()}
             onBlur={() => store.closeDropdown()}
             value={value}
             onChange={(event) => {
               setValue(event.currentTarget.value);
               store.openDropdown();
             }}
-            onClick={() => store.openDropdown()}
           />
         </Combobox.Target>
         <Combobox.Dropdown>
