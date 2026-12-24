@@ -31,6 +31,7 @@ export function useMove<T extends HTMLElement = any>(
   const mounted = useRef<boolean>(false);
   const isSliding = useRef(false);
   const frame = useRef(0);
+  const pendingFrame = useRef<(() => void) | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const [active, setActive] = useState(false);
   const handleChange = useCallbackRef(onChange);
@@ -49,7 +50,9 @@ export function useMove<T extends HTMLElement = any>(
       const onScrub = ({ x, y }: UseMovePosition) => {
         cancelAnimationFrame(frame.current);
 
-        frame.current = requestAnimationFrame(() => {
+        const update = () => {
+          pendingFrame.current = null;
+
           if (mounted.current && node) {
             node.style.userSelect = 'none';
             const rect = node.getBoundingClientRect();
@@ -62,7 +65,10 @@ export function useMove<T extends HTMLElement = any>(
               });
             }
           }
-        });
+        };
+
+        pendingFrame.current = update;
+        frame.current = requestAnimationFrame(update);
       };
 
       const bindEvents = () => {
@@ -95,6 +101,12 @@ export function useMove<T extends HTMLElement = any>(
           isSliding.current = false;
           setActive(false);
           unbindEvents();
+
+          if (pendingFrame.current) {
+            cancelAnimationFrame(frame.current);
+            pendingFrame.current();
+          }
+
           setTimeout(() => {
             handleScrubEnd?.();
           }, 0);
@@ -132,6 +144,7 @@ export function useMove<T extends HTMLElement = any>(
       cleanupRef.current = () => {
         unbindEvents();
         cancelAnimationFrame(frame.current);
+        pendingFrame.current = null;
       };
 
       return () => {

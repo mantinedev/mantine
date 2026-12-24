@@ -125,4 +125,19 @@ describe('@mantine/hooks/use-move', () => {
     expect(previousEnd).not.toHaveBeenCalled();
     expect(target).toHaveAttribute('data-active', 'false');
   });
+
+  it('applies the last position before onScrubEnd when released within one frame', () => {
+    const calls: string[] = [];
+    const onChange = jest.fn(({ x }: UseMovePosition) => calls.push(`change ${x}`));
+    const onScrubEnd = jest.fn(() => calls.push('end'));
+    render(<TestComponent onChange={onChange} handlers={{ onScrubEnd }} />);
+    const target = screen.getByTestId('target');
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+
+    fireEvent.mouseDown(target, { clientX: 30, clientY: 50 });
+    fireEvent.mouseUp(document);
+    act(() => jest.advanceTimersByTime(20));
+
+    expect(calls).toEqual(['change 0.3', 'end']);
+  });
 });
