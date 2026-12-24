@@ -65,4 +65,63 @@ describe('@mantine/core/MantineProvider/use-mantine-color-scheme', () => {
       expect(result.current.colorScheme).toBe('light');
     });
   });
+
+  it('does not assign innerHTML when disabling transitions', () => {
+    jest.useFakeTimers();
+
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!;
+    const spy = jest.fn();
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      ...descriptor,
+      set(value) {
+        if (this instanceof HTMLStyleElement) {
+          spy(value);
+        }
+        descriptor.set?.call(this, value);
+      },
+    });
+
+    function NonceWrapper({ children }: { children: React.ReactNode }) {
+      return (
+        <MantineProvider defaultColorScheme="light" getStyleNonce={() => 'test-nonce'}>
+          {children}
+        </MantineProvider>
+      );
+    }
+
+    try {
+      const { result } = renderHook(() => useMantineColorScheme(), { wrapper: NonceWrapper });
+
+      const expectTransitionStyle = () => {
+        const style = document.head.querySelector<HTMLStyleElement>(
+          'style[data-mantine-disable-transition]'
+        );
+        expect(style).not.toBeNull();
+        expect(style).toHaveAttribute('data-mantine-styles', 'inline');
+        expect(style).toHaveAttribute('data-mantine-disable-transition', 'true');
+        expect(style).toHaveAttribute('nonce', 'test-nonce');
+        expect(style?.textContent).toBe('*, *::before, *::after {transition: none !important;}');
+      };
+
+      act(() => result.current.setColorScheme('dark'));
+      expectTransitionStyle();
+      act(() => jest.advanceTimersByTime(10));
+      expect(document.head.querySelector('style[data-mantine-disable-transition]')).toBeNull();
+
+      act(() => result.current.toggleColorScheme());
+      expectTransitionStyle();
+      act(() => jest.advanceTimersByTime(10));
+      expect(document.head.querySelector('style[data-mantine-disable-transition]')).toBeNull();
+
+      act(() => result.current.clearColorScheme());
+      expectTransitionStyle();
+      act(() => jest.advanceTimersByTime(10));
+      expect(document.head.querySelector('style[data-mantine-disable-transition]')).toBeNull();
+
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Element.prototype, 'innerHTML', descriptor);
+      jest.useRealTimers();
+    }
+  });
 });
