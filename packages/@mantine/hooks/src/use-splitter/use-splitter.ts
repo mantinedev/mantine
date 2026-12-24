@@ -691,6 +691,8 @@ export function useSplitter<T extends HTMLElement = any>(
   const frameRef = useRef(0);
   const currentSizesRef = useRef(currentSizes);
   currentSizesRef.current = currentSizes;
+  const setCurrentSizesRef = useRef(setCurrentSizes);
+  setCurrentSizesRef.current = setCurrentSizes;
 
   const preCollapseSizesRef = useRef<{ raw: SplitterPaneSize[]; size: number; neighbor: number }[]>(
     []
@@ -1062,7 +1064,7 @@ export function useSplitter<T extends HTMLElement = any>(
             s.startRaw
           );
           currentSizesRef.current = encoded;
-          setCurrentSizes(encoded);
+          setCurrentSizesRef.current(encoded);
         };
 
         const onPointerMove = (event: PointerEvent) => {
@@ -1097,7 +1099,7 @@ export function useSplitter<T extends HTMLElement = any>(
       handleRefCallbacks.current.set(key, callback);
       return callback;
     },
-    [setCurrentSizes, stopDragging]
+    [stopDragging]
   );
 
   const getHandleProps = useCallback(
