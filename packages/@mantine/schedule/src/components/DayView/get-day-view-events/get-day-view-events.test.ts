@@ -140,6 +140,39 @@ describe('@mantine/schedule/get-day-view-events', () => {
     });
   });
 
+  it('includes timed events that started on a previous day', () => {
+    const events = [
+      testUtils.createEvent({ id: 1, start: '2024-01-14 22:00:00', end: '2024-01-15 02:00:00' }),
+      testUtils.createEvent({ id: 2, start: '2024-01-13 10:00:00', end: '2024-01-15 14:00:00' }),
+    ];
+
+    const result = getDayViewEvents({ events, date: testDate });
+    expect(result.regularEvents.map((event) => event.id).sort()).toStrictEqual([1, 2]);
+
+    const overnight = result.regularEvents.find((event) => event.id === 1)!;
+    expect(overnight.position.top).toBe(0);
+    expect(overnight.position.height).toBeCloseTo(8.33, 1);
+
+    const multiDay = result.regularEvents.find((event) => event.id === 2)!;
+    expect(multiDay.position.top).toBe(0);
+    expect(multiDay.position.height).toBeCloseTo(58.33, 1);
+  });
+
+  it('filters spanning events by the visible time range', () => {
+    const events = [
+      testUtils.createEvent({ id: 1, start: '2024-01-14 22:00:00', end: '2024-01-15 02:00:00' }),
+    ];
+
+    const result = getDayViewEvents({
+      events,
+      date: testDate,
+      startTime: '08:00',
+      endTime: '18:00',
+    });
+
+    expect(result.regularEvents).toHaveLength(0);
+  });
+
   it('displays multi-day events starting at midnight as all-day events on the start day', () => {
     const events = [
       testUtils.createEvent({ id: 1, start: '2024-01-15 00:00:00', end: '2024-01-17 23:59:59' }),

@@ -44,18 +44,24 @@ export function getDayViewEvents({
     const eventStart = dayjs(event.start);
     const eventEnd = dayjs(event.end);
     const isOnDay = eventStart.isSame(dayStart, 'day');
-    const spansIntoDay =
-      !isOnDay &&
-      event.display === 'background' &&
-      eventStart.isBefore(dayEnd) &&
-      eventEnd.isAfter(dayStart);
+    const spansIntoDay = !isOnDay && eventStart.isBefore(dayEnd) && eventEnd.isAfter(dayStart);
 
     if (isOnDay || spansIntoDay) {
-      if (isOnDay && !isEventInTimeRange({ event, startTime, endTime })) {
+      const clippedEvent = spansIntoDay
+        ? {
+            ...event,
+            start: (eventStart.isBefore(dayStart) ? dayStart : eventStart).format(
+              'YYYY-MM-DD HH:mm:ss'
+            ),
+            end: (eventEnd.isAfter(dayEnd) ? dayEnd : eventEnd).format('YYYY-MM-DD HH:mm:ss'),
+          }
+        : event;
+
+      if (!isEventInTimeRange({ event: clippedEvent, startTime, endTime })) {
         continue;
       }
 
-      const validated = validateEvent(event);
+      const validated = validateEvent(clippedEvent);
 
       if (!ids.has(event.id)) {
         ids.add(event.id);
