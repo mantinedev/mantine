@@ -360,7 +360,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
   const handleInputKeydown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
 
-    if (event.defaultPrevented || event.isPropagationStopped()) {
+    if (!canInteract || event.defaultPrevented || event.isPropagationStopped()) {
       return;
     }
 
@@ -385,10 +385,9 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
 
     if (
       event.key === 'Backspace' &&
-      length === 0 &&
+      _searchValue.length === 0 &&
       _value.length > 0 &&
-      !event.nativeEvent.isComposing &&
-      !readOnly
+      !event.nativeEvent.isComposing
     ) {
       onRemove?.(_value[_value.length - 1]);
       setValue(_value.slice(0, _value.length - 1));
@@ -445,6 +444,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         unstyled={unstyled}
         disabled={disabled}
         attributes={attributes}
+        {...(reorderProps && { role: 'group', 'aria-label': item })}
         {...getStyles('pill')}
         {...reorderProps}
       >
@@ -566,6 +566,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
               {values}
               <Combobox.EventsTarget autoComplete={autoComplete} withExpandedAttribute>
                 <PillsInput.Field
+                  aria-busy={loading || undefined}
                   {...rest}
                   ref={_ref}
                   {...getStyles('inputField')}
@@ -577,7 +578,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
                   }}
                   onBlur={(event) => {
                     onBlur?.(event);
-                    acceptValueOnBlur && handleValueSelect(_searchValue);
+                    canInteract && acceptValueOnBlur && handleValueSelect(_searchValue);
                     store.closeDropdown();
                   }}
                   onPaste={handlePaste}
@@ -618,8 +619,9 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
           virtualizer={virtualizer}
           maxDropdownHeight={maxDropdownHeight}
           unstyled={unstyled}
-          labelId={comboboxLabelId}
+          labelId={others['aria-labelledby'] || comboboxLabelId}
           aria-label={comboboxLabelId ? undefined : others['aria-label']}
+          loading={loading}
           renderOption={renderOption}
           scrollAreaProps={scrollAreaProps}
         />

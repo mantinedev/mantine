@@ -172,6 +172,21 @@ describe('@mantine/core/TagsInput', () => {
     expect(screen.queryByText('Vue')).not.toBeInTheDocument();
   });
 
+  it('edits a whitespace draft before removing the last tag with Backspace', async () => {
+    const user = userEvent.setup();
+    const onRemove = jest.fn();
+    render(<TagsInput defaultValue={['echo']} onRemove={onRemove} />);
+    const input = screen.getByRole('combobox');
+    await user.type(input, ' {Backspace}');
+    expect(input).toHaveValue('');
+    expect(onRemove).not.toHaveBeenCalled();
+    expect(screen.getByText('echo')).toBeInTheDocument();
+
+    await user.keyboard('{Backspace}');
+    expect(onRemove).toHaveBeenCalledWith('echo');
+    expect(screen.queryByText('echo')).not.toBeInTheDocument();
+  });
+
   it('accepts value on blur when acceptValueOnBlur is true', async () => {
     render(<TagsInput acceptValueOnBlur />);
     const input = screen.getByRole('combobox');
@@ -253,6 +268,29 @@ describe('@mantine/core/TagsInput', () => {
 
     expect(screen.getByText('React')).toBeInTheDocument();
     expect(screen.queryByText('Angular')).not.toBeInTheDocument();
+  });
+
+  it.each(['{Enter}', ',', '{Tab}'])('does not commit a read-only draft on %s', async (key) => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const onOptionSubmit = jest.fn();
+    render(
+      <TagsInput
+        name="materials"
+        readOnly
+        defaultValue={['Glass']}
+        defaultSearchValue="wood"
+        onChange={onChange}
+        onOptionSubmit={onOptionSubmit}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+    await user.keyboard(key);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onOptionSubmit).not.toHaveBeenCalled();
+    expect(input).toHaveValue('wood');
+    expect(document.querySelector('input[name="materials"]')).toHaveValue('Glass');
   });
 
   it('does not open the dropdown when readOnly is set', async () => {
@@ -438,6 +476,7 @@ describe('@mantine/core/TagsInput', () => {
       await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
       expect(spy).toHaveBeenLastCalledWith(['b', 'a', 'c']);
       expect(getPills()[1]).toHaveFocus();
+      expect(getPills()[1]).toHaveAccessibleName('a');
     });
 
     it('focuses the last pill when ArrowLeft is pressed in the empty input', async () => {
@@ -733,6 +772,32 @@ describe('@mantine/core/TagsInput', () => {
     await userEvent.tab();
     expect(onMaxTags).toHaveBeenCalledWith('Vue');
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('uses the same external label for the field and suggestions', () => {
+    render(
+      <>
+        <span id="notes">Travel notes</span>
+        <TagsInput aria-labelledby="notes" data={['Rome', 'Berlin']} dropdownOpened />
+      </>
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Travel notes');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Travel notes');
+  });
+
+  it('exposes loading on the field before suggestions arrive and while refreshing them', () => {
+    const { rerender } = render(<TagsInput label="Herbs" loading dropdownOpened />);
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    rerender(<TagsInput label="Herbs" data={['Mint']} loading dropdownOpened />);
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+
+    rerender(<TagsInput label="Herbs" data={['Mint', 'Sage']} dropdownOpened />);
+    expect(input).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('option', { name: 'Sage' })).toBeInTheDocument();
   });
 
   it('links listbox to the rendered label with aria-labelledby', () => {
