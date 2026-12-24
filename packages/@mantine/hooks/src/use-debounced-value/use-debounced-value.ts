@@ -16,7 +16,7 @@ export function useDebouncedValue<T = any>(
   wait: number,
   options: UseDebouncedValueOptions = { leading: false }
 ): UseDebouncedValueReturnValue<T> {
-  const [_value, setValue] = useState(value);
+  const [_value, setValue] = useState(() => value);
   const initialValueRef = useRef<{ value: T } | null>({ value });
   const timeoutRef = useRef<number | null>(null);
   const cooldownRef = useRef(false);
@@ -38,7 +38,8 @@ export function useDebouncedValue<T = any>(
     if (timeoutRef.current) {
       cancel();
       cooldownRef.current = false;
-      setValue(latestValueRef.current);
+      const latestValue = latestValueRef.current;
+      setValue(() => latestValue);
     }
   }, []);
 
@@ -52,14 +53,14 @@ export function useDebouncedValue<T = any>(
 
     if (!cooldownRef.current && options.leading) {
       cooldownRef.current = true;
-      setValue(value);
+      setValue(() => value);
       timeoutRef.current = window.setTimeout(() => {
         cooldownRef.current = false;
       }, wait);
     } else {
       timeoutRef.current = window.setTimeout(() => {
         cooldownRef.current = false;
-        setValue(value);
+        setValue(() => value);
       }, wait);
     }
   }, [value, options.leading, wait, clearTimer]);

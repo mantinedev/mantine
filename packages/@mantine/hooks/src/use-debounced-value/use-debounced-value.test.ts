@@ -15,6 +15,27 @@ describe('useDebouncedValue', () => {
     expect(result.current[0]).toBe('initial');
   });
 
+  test('debounces function values without calling them', () => {
+    const initial = jest.fn();
+    const next = jest.fn();
+    const flushed = jest.fn();
+    const { result, rerender } = renderHook(({ value }) => useDebouncedValue(value, 200), {
+      initialProps: { value: initial },
+    });
+
+    expect(result.current[0]).toBe(initial);
+    rerender({ value: next });
+    act(() => jest.advanceTimersByTime(200));
+    expect(result.current[0]).toBe(next);
+
+    rerender({ value: flushed });
+    act(() => result.current[2].flush());
+    expect(result.current[0]).toBe(flushed);
+    expect(initial).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+    expect(flushed).not.toHaveBeenCalled();
+  });
+
   test('debounces value updates by wait MS', () => {
     const { result, rerender } = renderHook(({ value }) => useDebouncedValue(value, 200), {
       initialProps: { value: 'a' },
