@@ -44,11 +44,13 @@ export type ConfiguratorControlOptions =
 export interface ConfiguratorDemoProps extends DemoAreaProps {
   code: Code;
   controls: ConfiguratorControlOptions[];
+  syncColor?: boolean;
 }
 
 export function ConfiguratorDemo({
   code,
   controls,
+  syncColor,
   children,
   centered,
   maxWidth,
@@ -58,7 +60,7 @@ export function ConfiguratorDemo({
   striped,
   overflow,
 }: ConfiguratorDemoProps) {
-  const [state, setStateField] = useConfiguratorState(controls);
+  const [state, setStateField] = useConfiguratorState(controls, syncColor);
 
   const items = controls.map((control) => {
     const ControlComponent = ControlComponents[control.type] as any;

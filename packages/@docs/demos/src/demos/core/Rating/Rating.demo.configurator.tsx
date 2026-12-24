@@ -18,6 +18,7 @@ export const configurator: MantineDemo = {
   component: Wrapper,
   code,
   centered: true,
+  syncColor: false,
   controls: [
     { prop: 'color', type: 'color', initialValue: 'yellow', libraryValue: 'yellow' },
     { prop: 'size', type: 'size', initialValue: 'md', libraryValue: 'md' },
