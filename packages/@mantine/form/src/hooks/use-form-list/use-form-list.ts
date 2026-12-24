@@ -16,6 +16,11 @@ interface UseFormListInput<Values extends Record<string, any>> {
   $validating: $FormValidating;
 }
 
+function getSpliceIndex(index: number, length: number) {
+  const start = Math.trunc(index) || 0;
+  return start < 0 ? Math.max(length + start, 0) : Math.min(start, length);
+}
+
 export function useFormList<Values extends Record<string, any>>({
   $values,
   $errors,
@@ -25,6 +30,7 @@ export function useFormList<Values extends Record<string, any>>({
 }: UseFormListInput<Values>) {
   const reindex = (update: ReindexListState) => {
     $errors.setErrors(update);
+    $status.setTouched(update);
     $validating.reindex(update);
   };
 
@@ -35,7 +41,13 @@ export function useFormList<Values extends Record<string, any>>({
     $watch.notifyWatchSubscribers(previousValues);
   };
 
-  const reorderListItem: ReorderListItem<Values> = useCallback((path, payload) => {
+  const reorderListItem: ReorderListItem<Values> = useCallback((path, { from, to }) => {
+    const list = getPath(path, $values.refValues.current);
+    if (!Array.isArray(list) || !Number.isInteger(from) || from < 0 || from >= list.length) {
+      return;
+    }
+
+    const payload = { from, to: getSpliceIndex(to, list.length - 1) };
     reindex((state) => reorderErrors(path, payload, state));
     setListValues(path, reorderPath(path, payload, $values.refValues.current));
   }, []);
@@ -51,8 +63,14 @@ export function useFormList<Values extends Record<string, any>>({
   }, []);
 
   const insertListItem: InsertListItem<Values> = useCallback((path, item, index) => {
-    reindex((state) => changeErrorIndices(path, index, state, 1));
-    setListValues(path, insertPath(path, item, index, $values.refValues.current));
+    const list = getPath(path, $values.refValues.current);
+    if (!Array.isArray(list)) {
+      return;
+    }
+
+    const position = typeof index === 'number' ? getSpliceIndex(index, list.length) : undefined;
+    reindex((state) => changeErrorIndices(path, position, state, 1));
+    setListValues(path, insertPath(path, item, position, $values.refValues.current));
   }, []);
 
   const replaceListItem: ReplaceListItem<Values> = useCallback((path, index, item) => {
