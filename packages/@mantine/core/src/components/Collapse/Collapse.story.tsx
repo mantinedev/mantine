@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, NumberInput, Stack } from '../..';
+import { Button } from '../..';
 import { Text } from '../Text';
 import { Collapse } from './Collapse';
 
@@ -39,35 +39,5 @@ export function Usage() {
         <Component />
       </Collapse>
     </div>
-  );
-}
-
-function StatePreservationPanel({ keepMounted }: { keepMounted: boolean }) {
-  const [opened, setOpened] = useState(true);
-
-  return (
-    <Stack gap="xs">
-      <Button onClick={() => setOpened((o) => !o)}>
-        {opened ? 'Collapse' : 'Expand'} (keepMounted={String(keepMounted)})
-      </Button>
-
-      <Collapse expanded={opened} keepMounted={keepMounted}>
-        <NumberInput label="Change the value, collapse and expand" defaultValue={42} />
-      </Collapse>
-    </Stack>
-  );
-}
-
-export function WithActivityStatePreservation() {
-  return (
-    <Stack maw={400} p="md" gap="xl">
-      <Text size="sm">
-        With keepMounted (default), the input value survives collapse. With keepMounted=false, the
-        input is unmounted and the value resets to 42.
-      </Text>
-
-      <StatePreservationPanel keepMounted />
-      <StatePreservationPanel keepMounted={false} />
-    </Stack>
   );
 }

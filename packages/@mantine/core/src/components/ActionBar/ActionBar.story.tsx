@@ -27,24 +27,3 @@ export function Usage() {
     </>
   );
 }
-
-export function Unstyled() {
-  const [opened, { toggle, close }] = useDisclosure(false);
-
-  return (
-    <>
-      <Group justify="center">
-        <Button onClick={toggle}>Toggle action bar</Button>
-      </Group>
-
-      <ActionBar opened={opened} onClose={close} unstyled aria-label="Actions">
-        <Text size="sm">3 selected</Text>
-        <ActionBar.Divider />
-        <Button variant="subtle" size="compact-sm">
-          Delete
-        </Button>
-        <ActionBar.CloseButton aria-label="Close" />
-      </ActionBar>
-    </>
-  );
-}

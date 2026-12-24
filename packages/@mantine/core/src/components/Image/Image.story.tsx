@@ -1,4 +1,3 @@
-import { Group } from '../Group';
 import { Image } from './Image';
 
 export default { title: 'Image' };
@@ -10,30 +9,6 @@ export function Usage() {
   return (
     <div style={{ padding: 40 }}>
       <Image src={url} h={600} />
-    </div>
-  );
-}
-
-export function WithinGroup() {
-  return (
-    <Group style={{ padding: 40 }}>
-      <Image src={url} h={200} radius="md" />
-    </Group>
-  );
-}
-
-export function Unstyled() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Image src={url} h={600} radius="md" unstyled />
-    </div>
-  );
-}
-
-export function Fallback() {
-  return (
-    <div style={{ padding: 40 }}>
-      <Image src={url} h={600} radius="md" fallbackSrc="https://placehold.co/600x400" />
     </div>
   );
 }
