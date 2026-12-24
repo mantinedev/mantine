@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import isEqual from 'fast-deep-equal';
 import { getStatus } from '../../get-status';
+import { areFormValuesEqual } from '../../get-status/are-form-values-equal';
 import { getUpdatedDirty } from '../../get-status/get-updated-dirty';
 import { getPath } from '../../paths';
 import {
@@ -94,13 +95,13 @@ export function useFormStatus<Values extends Record<string, any>>({
     const snapshot = $values.valuesSnapshot.current;
     for (const key of Object.keys(next)) {
       if (!overrides.current.has(key)) {
-        next[key] = !isEqual(getPath(key, values), getPath(key, snapshot));
+        next[key] = !areFormValuesEqual(getPath(key, values), getPath(key, snapshot));
       }
     }
     for (const key of new Set([...Object.keys(values), ...Object.keys(snapshot)])) {
       if (
         !(key in next) &&
-        !isEqual(values[key], snapshot[key]) &&
+        !areFormValuesEqual(values[key], snapshot[key]) &&
         !Array.from(overrides.current).some((field) => field.startsWith(`${key}.`))
       ) {
         next[key] = true;
@@ -168,14 +169,14 @@ export function useFormStatus<Values extends Record<string, any>>({
 
         const sliceOfValues = getPath(path, $values.refValues.current);
         const sliceOfInitialValues = getPath(path, $values.valuesSnapshot.current);
-        return !isEqual(sliceOfValues, sliceOfInitialValues);
+        return !areFormValuesEqual(sliceOfValues, sliceOfInitialValues);
       }
 
       if (Object.keys(dirtyRef.current).length > 0) {
         return getStatus(dirtyRef.current);
       }
 
-      return !isEqual($values.refValues.current, $values.valuesSnapshot.current);
+      return !areFormValuesEqual($values.refValues.current, $values.valuesSnapshot.current);
     },
     [dirtyRef.current, $values.refValues.current, $values.valuesSnapshot.current]
   );
