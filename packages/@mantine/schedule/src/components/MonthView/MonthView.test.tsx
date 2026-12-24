@@ -522,6 +522,38 @@ describe('@mantine/schedule/MonthView', () => {
     expect(scrollArea).toHaveStyle({ outline: '1px solid red' });
   });
 
+  it('positions Monday events and the more button one column from the right in RTL', () => {
+    const monday = {
+      start: '2025-11-03 10:00:00',
+      end: '2025-11-03 11:00:00',
+      color: 'blue',
+    };
+    const { container } = render(
+      <MonthView
+        {...defaultProps}
+        dir="rtl"
+        firstDayOfWeek={0}
+        maxEventsPerDay={1}
+        events={[
+          { ...monday, id: 1, title: 'Event 1' },
+          { ...monday, id: 2, title: 'Event 2' },
+          { ...monday, id: 3, title: 'Background', display: 'background' },
+        ]}
+      />
+    );
+
+    const elements = [
+      container.querySelector<HTMLElement>('.mantine-ScheduleEvent-event')!,
+      container.querySelector<HTMLElement>('.mantine-MonthView-monthViewBackgroundEvent')!,
+      screen.getByRole('button', { name: '+1 more' }),
+    ];
+
+    for (const element of elements) {
+      expect(element.style.left).toBe('');
+      expect(parseFloat(element.style.insetInlineStart.replace('calc(', ''))).toBeCloseTo(100 / 7);
+    }
+  });
+
   describe('MoreEvents customization', () => {
     const manyEventsOnOneDay = Array.from({ length: 5 }, (_, i) => ({
       id: i + 1,
