@@ -98,6 +98,29 @@ describe('@mantine/form/set-path', () => {
     });
   });
 
+  it('does not traverse an inherited root field', () => {
+    const defaults = { label: 'original' };
+    const fields = Object.create({ defaults });
+
+    const result = setPath('defaults.label', 'updated', fields);
+
+    expect(defaults.label).toBe('original');
+    expect(Object.hasOwn(result, 'defaults')).toBe(false);
+  });
+
+  it('can add a leaf under an own field that shadows an inherited name', () => {
+    const fields = { meta: { toString: {} } };
+
+    expect(setPath('meta.toString.label', 'updated', fields)).toStrictEqual({
+      meta: { toString: { label: 'updated' } },
+    });
+    expect(fields.meta.toString).toStrictEqual({});
+  });
+
+  it.each([undefined, null, 0])('ignores a path through a non-object value (%p)', (meta) => {
+    expect(setPath('meta.label', 'updated', { meta })).toStrictEqual({ meta });
+  });
+
   it('does not pollute Object.prototype with prototype-polluting paths', () => {
     expect(setPath('__proto__.polluted', 'YES', { name: '' })).toStrictEqual({ name: '' });
     expect(({} as any).polluted).toBeUndefined();

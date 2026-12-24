@@ -1,5 +1,5 @@
 import { render } from '@mantine-tests/core';
-import { ChartTooltip } from './ChartTooltip';
+import { ChartTooltip, getFilteredChartTooltipPayload } from './ChartTooltip';
 
 const payload = [
   {
@@ -199,6 +199,30 @@ describe('@mantine/charts/ChartToolTip', () => {
     expect(tooltipLabelList[2].textContent).toBe('TomatoesLabel');
     expect(tooltipDataList[2].textContent).toBe('2290');
   });
+
+  it.each([false, true])(
+    'matches nested labels to their values with prefiltered=%s',
+    (prefiltered) => {
+      const row = { north: { sales: 10 }, south: { sales: 20 }, sales: 0 };
+      const items = ['north.sales', 'south.sales', 'sales'].map((name) => ({ name, payload: row }));
+      const { container } = render(
+        <ChartTooltip
+          series={[
+            { name: 'north.sales', label: 'North' },
+            { name: 'south.sales', label: 'South' },
+            { name: 'sales', label: 'Other' },
+          ]}
+          payload={prefiltered ? getFilteredChartTooltipPayload(items) : items}
+        />
+      );
+      const rows = container.querySelectorAll('.mantine-ChartTooltip-tooltipItem');
+      expect(Array.from(rows, (node) => node.textContent)).toEqual([
+        'North10',
+        'South20',
+        'Other0',
+      ]);
+    }
+  );
 
   describe('radial segment selection by index', () => {
     const radialPayload = [

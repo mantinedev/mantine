@@ -4,6 +4,7 @@ import { render, userEvent } from '@mantine-tests/core';
 import { EmojiPicker } from './EmojiPicker';
 
 const mockScrollToIndex = jest.fn();
+let mockFirstRow = 0;
 
 jest.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: ({ count, estimateSize }: any) => ({
@@ -14,7 +15,7 @@ jest.mock('@tanstack/react-virtual', () => ({
         start: i * estimateSize(i),
         size: estimateSize(i),
         key: i,
-      })),
+      })).slice(mockFirstRow),
     scrollToIndex: (...args: any[]) => mockScrollToIndex(...args),
     measure: () => {},
   }),
@@ -100,6 +101,10 @@ function pointerOver(element: Element, x: number) {
 }
 
 describe('@mantine/emoji/EmojiPicker', () => {
+  beforeEach(() => {
+    mockFirstRow = 0;
+  });
+
   it('renders emoji grid', () => {
     const { container } = render(<EmojiPicker {...defaultProps} />);
     const emojiButtons = container.querySelectorAll('[role="gridcell"]');
@@ -110,6 +115,25 @@ describe('@mantine/emoji/EmojiPicker', () => {
     const { getByText } = render(<EmojiPicker {...defaultProps} />);
     expect(getByText('Smileys & People')).toBeInTheDocument();
     expect(getByText('Animals & Nature')).toBeInTheDocument();
+  });
+
+  it('reports the full grid size and absolute row indices when scrolled to another category', () => {
+    mockFirstRow = 3;
+    const { container } = render(<EmojiPicker data={boundaryData} columns={3} />);
+    const grid = getGrid(container);
+    const rows = grid.querySelectorAll('[role="row"]');
+    expect(grid).toHaveAttribute('aria-rowcount', '6');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent('Nature');
+    expect(Array.from(rows, (row) => row.getAttribute('aria-rowindex'))).toEqual(['4', '5', '6']);
+  });
+
+  it('updates the row count and indices when filtering the grid', async () => {
+    const { container, getByRole } = render(<EmojiPicker data={boundaryData} columns={3} />);
+    await userEvent.type(getByRole('searchbox'), 'b3');
+    expect(getGrid(container)).toHaveAttribute('aria-rowcount', '2');
+    expect(getByRole('columnheader').closest('[role="row"]')).toHaveAttribute('aria-rowindex', '1');
+    expect(getByRole('gridcell').closest('[role="row"]')).toHaveAttribute('aria-rowindex', '2');
   });
 
   it('calls onEmojiSelect when emoji is clicked', async () => {
@@ -171,6 +195,23 @@ describe('@mantine/emoji/EmojiPicker', () => {
     expect(getActiveEmoji(container)).toBe('b0');
     press(grid, 'ArrowRight', 2);
     press(grid, 'ArrowUp');
+    expect(getActiveEmoji(container)).toBe('a3');
+  });
+
+  it('mirrors ArrowLeft and ArrowRight in the emoji grid in RTL', () => {
+    const { container } = render(
+      <DirectionProvider initialDirection="rtl" detectDirection={false}>
+        <EmojiPicker data={boundaryData} columns={3} />
+      </DirectionProvider>
+    );
+    const grid = getGrid(container);
+    press(grid, 'ArrowLeft');
+    expect(getActiveEmoji(container)).toBe('a0');
+    press(grid, 'ArrowLeft', 2);
+    expect(getActiveEmoji(container)).toBe('a2');
+    press(grid, 'ArrowRight');
+    expect(getActiveEmoji(container)).toBe('a1');
+    press(grid, 'ArrowDown');
     expect(getActiveEmoji(container)).toBe('a3');
   });
 

@@ -24,7 +24,7 @@ export function assignFooterVariables({
   resizable,
 }: AssignFooterVariablesInput) {
   const footerHeight = footer?.height;
-  const collapsedFooterTransform = 'translateY(var(--app-shell-footer-height))';
+  const collapsedFooterTransform = 'translateY(100%)';
   const shouldOffset = mode === 'static' ? true : (footer?.offset ?? true);
 
   if (mode === 'static' && footer) {

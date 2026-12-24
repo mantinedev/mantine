@@ -468,6 +468,10 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
     consistentWeeks: consistentWeeks && withOutsideDays,
   });
 
+  if (monthDays.length === 0) {
+    return null;
+  }
+
   const firstDayIndex = (() => {
     for (let weekIndex = 0; weekIndex < monthDays.length; weekIndex++) {
       const week = monthDays[weekIndex];
@@ -633,7 +637,7 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
             onEventClick={onEventClick}
             {...getStyles('monthViewBackgroundEvent', {
               style: {
-                left: `calc(${spanPosition.startOffset}% + 2px)`,
+                insetInlineStart: `calc(${spanPosition.startOffset}% + 2px)`,
                 width: `calc(${spanPosition.width}% - 3px)`,
               },
             })}
@@ -673,7 +677,7 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
           style={{
             position: 'absolute',
             top: `calc(${segment.position.row * rowHeightPercent}% + 1px)`,
-            left: `calc(${segment.position.startOffset}% + 1px)`,
+            insetInlineStart: `calc(${segment.position.startOffset}% + 1px)`,
             width: `calc(${segment.position.width}% - 2px)`,
             height: `calc(${rowHeightPercent}% - 2px)`,
           }}
@@ -709,7 +713,7 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
           style={{
             position: 'absolute',
             top: `calc(100% - 2px)`,
-            left: `calc(${dayStartOffset}% + 1px)`,
+            insetInlineStart: `calc(${dayStartOffset}% + 1px)`,
             width: `calc(${dayWidth}% - 1px)`,
             height: '22px',
             paddingInline: 4,

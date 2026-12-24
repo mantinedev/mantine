@@ -34,22 +34,20 @@ type SetSubmitting = React.Dispatch<React.SetStateAction<boolean>>;
 
 export type FormRule<Value, Values> =
   NonNullable<Value> extends ReadonlyArray<infer ListValue>
-    ?
-        | Partial<
-            {
-              [Key in keyof ListValue]: ListValue[Key] extends ReadonlyArray<infer NestedListItem>
-                ?
-                    | (Partial<{
-                        [NestedKey in keyof NestedListItem]: FormRule<
-                          NestedListItem[NestedKey],
-                          Values
-                        >;
-                      }> & { [formRootRule]?: Rule<ListValue[Key], Values> })
-                    | Rule<ListValue[Key], Values>
-                : FormRulesRecord<ListValue[Key], Values> | Rule<ListValue[Key], Values>;
-            } & { [formRootRule]?: Rule<Value, Values> }
-          >
-        | Rule<Value, Values>
+    ? | Partial<
+          {
+            [Key in keyof ListValue]: ListValue[Key] extends ReadonlyArray<infer NestedListItem>
+              ? | (Partial<{
+                    [NestedKey in keyof NestedListItem]: FormRule<
+                      NestedListItem[NestedKey],
+                      Values
+                    >;
+                  }> & { [formRootRule]?: Rule<ListValue[Key], Values> })
+                | Rule<ListValue[Key], Values>
+              : FormRulesRecord<ListValue[Key], Values> | Rule<ListValue[Key], Values>;
+          } & { [formRootRule]?: Rule<Value, Values> }
+        >
+      | Rule<Value, Values>
     : NonNullable<Value> extends Record<string, any>
       ? FormRulesRecord<Value, Values> | Rule<Value, Values>
       : Rule<Value, Values>;

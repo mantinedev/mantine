@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { useMergedRef } from '@mantine/hooks';
 import {
   BoxProps,
@@ -10,6 +9,7 @@ import {
   useProps,
 } from '../../../core';
 import { Popover } from '../../Popover';
+import { FOCUSABLE_MENU_ITEM } from '../menu-item-keydown';
 import { useMenuContext } from '../Menu.context';
 import { useMenuTypeAhead } from '../use-menu-type-ahead';
 import classes from '../Menu.module.css';
@@ -41,8 +41,8 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
     ...others
   } = useProps('MenuDropdown', null, props);
 
-  const wrapperRef = useRef<HTMLDivElement>(null);
   const ctx = useMenuContext();
+  const wrapperRef = ctx.dropdownRef;
 
   const typeAhead = useMenuTypeAhead({
     enabled: !ctx.hasSearch,
@@ -57,9 +57,7 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
     }
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
-      wrapperRef.current
-        ?.querySelectorAll<HTMLButtonElement>('[data-menu-item]:not(:disabled)')[0]
-        ?.focus();
+      wrapperRef.current?.querySelector<HTMLElement>(FOCUSABLE_MENU_ITEM)?.focus();
     }
   });
 
@@ -75,6 +73,8 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
 
   return (
     <Popover.Dropdown
+      data-autofocus={(ctx.withInitialFocusPlaceholder && !ctx.hasSearch) || undefined}
+      data-mantine-stop-propagation
       {...others}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -92,15 +92,6 @@ export const MenuDropdown = factory<MenuDropdownFactory>((props) => {
       data-menu-dropdown
       onKeyDown={handleKeyDown}
     >
-      {ctx.withInitialFocusPlaceholder && !ctx.hasSearch && (
-        <div
-          role="presentation"
-          tabIndex={-1}
-          data-autofocus
-          data-mantine-stop-propagation
-          style={{ outline: 0 }}
-        />
-      )}
       {children}
     </Popover.Dropdown>
   );

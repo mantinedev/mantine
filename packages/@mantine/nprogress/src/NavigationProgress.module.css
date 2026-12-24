@@ -31,4 +31,8 @@
       0 0 10px var(--progress-section-color),
       0 0 5px var(--progress-section-color);
   }
+
+  &:where(:dir(rtl))::before {
+    transform: rotate(-4deg) translateY(-4px);
+  }
 }

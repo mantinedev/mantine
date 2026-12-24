@@ -4,8 +4,12 @@ import { FOCUS_SELECTOR, focusable, tabbable } from './tabbable';
 
 const activeTraps = new Set<React.RefObject<HTMLElement | null>>();
 
+function getActiveElement(node: HTMLElement) {
+  return (node.getRootNode() as unknown as DocumentOrShadowRoot).activeElement;
+}
+
 function hasNestedActiveTrap(ref: React.RefObject<HTMLElement | null>, node: HTMLElement) {
-  const activeElement = (node.getRootNode() as unknown as DocumentOrShadowRoot).activeElement;
+  const activeElement = getActiveElement(node);
   if (!activeElement) {
     return false;
   }
@@ -26,57 +30,58 @@ function hasNestedActiveTrap(ref: React.RefObject<HTMLElement | null>, node: HTM
   return false;
 }
 
+function focusNode(node: HTMLElement) {
+  let focusElement: HTMLElement | null =
+    node.hasAttribute('data-autofocus') && focusable(node)
+      ? node
+      : node.querySelector('[data-autofocus]');
+
+  if (!focusElement) {
+    const children = Array.from<HTMLElement>(node.querySelectorAll(FOCUS_SELECTOR));
+    focusElement = children.find(tabbable) || children.find(focusable) || null;
+    if (!focusElement && focusable(node)) {
+      focusElement = node;
+    }
+  }
+
+  if (focusElement) {
+    focusElement.focus({ preventScroll: true });
+  } else if (process.env.NODE_ENV === 'development') {
+    // oxlint-disable-next-line no-console
+    console.warn(
+      '[@mantine/hooks/use-focus-trap] Failed to find focusable element within provided node',
+      node
+    );
+  }
+}
+
 export function useFocusTrap(active = true): React.RefCallback<HTMLElement | null> {
   const ref = useRef<HTMLElement>(null);
-
-  const focusNode = (node: HTMLElement) => {
-    let focusElement: HTMLElement | null = node.querySelector('[data-autofocus]');
-
-    if (!focusElement) {
-      const children = Array.from<HTMLElement>(node.querySelectorAll(FOCUS_SELECTOR));
-      focusElement = children.find(tabbable) || children.find(focusable) || null;
-      if (!focusElement && focusable(node)) {
-        focusElement = node;
-      }
-    }
-
-    if (focusElement) {
-      focusElement.focus({ preventScroll: true });
-    } else if (process.env.NODE_ENV === 'development') {
-      // oxlint-disable-next-line no-console
-      console.warn(
-        '[@mantine/hooks/use-focus-trap] Failed to find focusable element within provided node',
-        node
-      );
-    }
-  };
+  const focusTimeout = useRef<number | undefined>(undefined);
 
   const setRef = useCallback(
     (node: HTMLElement | null) => {
-      if (!active) {
+      if (!active || ref.current === node) {
         return;
       }
 
-      if (node === null) {
-        ref.current = null;
-        return;
-      }
-
-      if (ref.current === node) {
-        return;
-      }
-
-      // Delay processing the HTML node by a frame. This ensures focus is assigned correctly.
-      setTimeout(() => {
-        if (node.getRootNode()) {
-          focusNode(node);
-        } else if (process.env.NODE_ENV === 'development') {
-          // oxlint-disable-next-line no-console
-          console.warn('[@mantine/hooks/use-focus-trap] Ref node is not part of the dom', node);
-        }
-      });
-
+      window.clearTimeout(focusTimeout.current);
       ref.current = node;
+
+      if (node) {
+        const focusAtActivation = getActiveElement(node);
+        focusTimeout.current = window.setTimeout(() => {
+          focusTimeout.current = undefined;
+          if (ref.current !== node || !node.isConnected) {
+            return;
+          }
+
+          const activeElement = getActiveElement(node);
+          if (activeElement === focusAtActivation || !node.contains(activeElement)) {
+            focusNode(node);
+          }
+        });
+      }
     },
     [active]
   );
@@ -84,14 +89,6 @@ export function useFocusTrap(active = true): React.RefCallback<HTMLElement | nul
   useEffect(() => {
     if (!active) {
       return undefined;
-    }
-
-    if (ref.current) {
-      setTimeout(() => {
-        if (ref.current) {
-          focusNode(ref.current);
-        }
-      });
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {

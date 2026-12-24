@@ -1,3 +1,4 @@
+import { fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { SliderStylesNames } from '../Slider.context';
 import { Slider, SliderProps } from './Slider';
@@ -193,6 +194,122 @@ describe('@mantine/core/Slider', () => {
     expect(spy).toHaveBeenLastCalledWith(50);
   });
 
+  it('moves by largeStep with Shift + Arrow keys', async () => {
+    const spy = jest.fn();
+    render(<Slider defaultValue={50} step={1} largeStep={10} onChange={spy} />);
+    const slider = screen.getByRole('slider');
+
+    await userEvent.type(slider, '{Shift>}{ArrowUp}{/Shift}');
+    expect(spy).toHaveBeenLastCalledWith(60);
+    await userEvent.type(slider, '{Shift>}{ArrowDown}{/Shift}');
+    expect(spy).toHaveBeenLastCalledWith(50);
+    await userEvent.type(slider, '{Shift>}{ArrowRight}{/Shift}');
+    expect(spy).toHaveBeenLastCalledWith(60);
+    await userEvent.type(slider, '{Shift>}{ArrowLeft}{/Shift}');
+    expect(spy).toHaveBeenLastCalledWith(50);
+  });
+
+  it('uses 10 × step as the default largeStep', async () => {
+    const spy = jest.fn();
+    render(<Slider defaultValue={0} step={2} onChange={spy} />);
+    await userEvent.type(screen.getByRole('slider'), '{Shift>}{ArrowUp}{/Shift}');
+    expect(spy).toHaveBeenLastCalledWith(20);
+  });
+
+  it('moves by largeStep with PageUp and PageDown', async () => {
+    const spy = jest.fn();
+    render(<Slider defaultValue={50} largeStep={10} onChange={spy} />);
+    const slider = screen.getByRole('slider');
+
+    await userEvent.type(slider, '{PageUp}');
+    expect(spy).toHaveBeenLastCalledWith(60);
+    await userEvent.type(slider, '{PageDown}');
+    expect(spy).toHaveBeenLastCalledWith(50);
+  });
+
+  it('still moves by step with plain arrow keys when largeStep is set', async () => {
+    const spy = jest.fn();
+    render(<Slider defaultValue={50} step={1} largeStep={10} onChange={spy} />);
+    await pressArrow('right');
+    expect(spy).toHaveBeenLastCalledWith(51);
+  });
+
+  it('clamps largeStep to max', async () => {
+    const spy = jest.fn();
+    render(<Slider defaultValue={95} min={0} max={100} largeStep={10} onChange={spy} />);
+    await userEvent.type(screen.getByRole('slider'), '{PageUp}');
+    expect(spy).toHaveBeenLastCalledWith(100);
+  });
+
+  it('clamps largeStep to min', async () => {
+    const spy = jest.fn();
+    render(<Slider defaultValue={5} min={0} max={100} largeStep={10} onChange={spy} />);
+    await userEvent.type(screen.getByRole('slider'), '{PageDown}');
+    expect(spy).toHaveBeenLastCalledWith(0);
+  });
+
+  it('ignores largeStep and stays mark-to-mark when restrictToMarks is set', async () => {
+    const spy = jest.fn();
+    render(
+      <Slider
+        defaultValue={50}
+        marks={[{ value: 0 }, { value: 25 }, { value: 50 }, { value: 75 }, { value: 100 }]}
+        restrictToMarks
+        largeStep={10}
+        onChange={spy}
+      />
+    );
+    const slider = screen.getByRole('slider');
+
+    await userEvent.type(slider, '{Shift>}{ArrowRight}{/Shift}');
+    expect(spy).toHaveBeenLastCalledWith(75);
+    await userEvent.type(slider, '{PageUp}');
+    expect(spy).toHaveBeenLastCalledWith(100);
+    await userEvent.type(slider, '{PageDown}');
+    expect(spy).toHaveBeenLastCalledWith(75);
+  });
+
+  it('calls onChangeEnd with the final value after largeStep', async () => {
+    const spy = jest.fn();
+    render(<Slider defaultValue={50} largeStep={10} onChangeEnd={spy} />);
+    await userEvent.type(screen.getByRole('slider'), '{Shift>}{ArrowUp}{/Shift}');
+    expect(spy).toHaveBeenLastCalledWith(60);
+  });
+
+  it('preserves a decimal largeStep that is more precise than step', async () => {
+    const spy = jest.fn();
+    render(<Slider defaultValue={1} min={0} max={10} step={1} largeStep={0.25} onChange={spy} />);
+    await userEvent.type(screen.getByRole('slider'), '{Shift>}{ArrowUp}{/Shift}');
+    expect(spy).toHaveBeenLastCalledWith(1.25);
+  });
+
+  it.each([
+    [0, 1.05, 0.1, 1, 'ArrowRight', 1.05],
+    [0.04, 1, 0.1, 0.14, 'ArrowLeft', 0.04],
+    [0.25, 10.25, 0.5, 0.25, 'ArrowRight', 0.75],
+    [1.5, 5.5, 1, 1.5, 'ArrowRight', 2.5],
+    [1e-7, 1, 1e-5, 0.0000101, 'ArrowLeft', 1e-7],
+  ] as const)(
+    'preserves precision for bounds %s to %s and step %s',
+    async (min, max, step, value, key, expected) => {
+      const spy = jest.fn();
+      render(<Slider min={min} max={max} step={step} defaultValue={value} onChange={spy} />);
+      await userEvent.type(screen.getByRole('slider'), `{${key}}`);
+      expect(spy).toHaveBeenLastCalledWith(expected);
+    }
+  );
+
+  it('keeps pointer steps inside a fractional domain', async () => {
+    const onChange = jest.fn();
+    const { container } = render(<Slider domain={[0.04, 1]} step={0.1} onChange={onChange} />);
+    const track = container.querySelector('.mantine-Slider-trackContainer')!;
+    jest.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 10));
+    fireEvent.mouseDown(track, { clientX: 100, clientY: 5 });
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    fireEvent.mouseUp(document);
+    expect(onChange).toHaveBeenLastCalledWith(1);
+  });
+
   it('domain prop restricts keyboard navigation', async () => {
     const { container } = render(
       <Slider defaultValue={50} min={0} max={100} domain={[30, 70]} step={10} />
@@ -218,6 +335,27 @@ describe('@mantine/core/Slider', () => {
 
     await pressArrow('right');
     expectInputValue('70', container);
+  });
+
+  it('keeps keyboard navigation within min and max when domain is wider', async () => {
+    const { container } = render(
+      <Slider defaultValue={80} min={10} max={90} domain={[0, 100]} step={10} />
+    );
+
+    await pressArrow('right');
+    expectInputValue('90', container);
+
+    await pressArrow('right');
+    expectInputValue('90', container);
+
+    await userEvent.type(screen.getByRole('slider'), '{home}');
+    expectInputValue('10', container);
+
+    await pressArrow('left');
+    expectInputValue('10', container);
+
+    await userEvent.type(screen.getByRole('slider'), '{end}');
+    expectInputValue('90', container);
   });
 
   it('renders marks with labels', () => {

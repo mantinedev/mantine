@@ -11,6 +11,7 @@ import {
   getRadius,
   getSize,
   getThemeColor,
+  isNumberLike,
   MantineColor,
   MantineRadius,
   MantineSize,
@@ -99,16 +100,22 @@ const varsResolver = createVarsResolver<RadioIndicatorFactory>(
           ? lightColors.color
           : getThemeColor(color, theme);
 
+    const radioSize = getSize(size, 'radio-size');
+
     return {
       indicator: {
-        '--radio-size': getSize(size, 'radio-size'),
+        '--radio-size': radioSize,
         '--radio-radius': radius === undefined ? undefined : getRadius(radius),
         '--radio-color': resolvedColor,
         '--radio-bg': lightColors?.background,
         '--radio-icon-size':
+          typeof size === 'number' ? `calc(${radioSize} * 0.4)` : getSize(size, 'radio-icon-size'),
+        '--radio-icon-padding':
           typeof size === 'number'
-            ? `calc(${getSize(size, 'radio-size')} * 0.4)`
-            : getSize(size, 'radio-icon-size'),
+            ? `calc(${radioSize} * 0.3)`
+            : isNumberLike(size)
+              ? '0px'
+              : getSize(size, 'radio-icon-padding'),
         '--radio-icon-color': iconColor
           ? getThemeColor(iconColor, theme)
           : lightColors
@@ -165,7 +172,7 @@ export const RadioIndicator = factory<RadioIndicatorFactory>((_props) => {
     <Box
       {...getStyles('indicator', { variant })}
       variant={variant}
-      mod={[{ checked: _checked, disabled }, mod]}
+      mod={[{ checked: _checked, disabled, 'radio-dot': Icon === RadioIcon }, mod]}
       {...others}
     >
       <Icon {...getStyles('icon')} />

@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { DateStringValue, ScheduleEventData } from '../../types';
@@ -872,6 +873,61 @@ describe('@mantine/schedule/YearView', () => {
 
       await userEvent.keyboard('{ArrowUp}');
       expect(getInsideDayButton('November 15, 2025')).toHaveFocus();
+    });
+
+    it('mirrors ArrowLeft and ArrowRight in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <YearView {...defaultProps} />
+        </DirectionProvider>
+      );
+
+      const nov15 = getInsideDayButton('November 15, 2025');
+      nov15.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(getInsideDayButton('November 14, 2025')).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(getInsideDayButton('November 16, 2025')).toHaveFocus();
+    });
+
+    it('ArrowLeft at end of week moves to first day of next week in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <YearView {...defaultProps} />
+        </DirectionProvider>
+      );
+
+      const nov9 = getInsideDayButton('November 9, 2025');
+      nov9.focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(getInsideDayButton('November 10, 2025')).toHaveFocus();
+    });
+
+    it('ArrowRight at start of week moves to last day of previous week in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <YearView {...defaultProps} />
+        </DirectionProvider>
+      );
+
+      const nov3 = getInsideDayButton('November 3, 2025');
+      nov3.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(getInsideDayButton('November 2, 2025')).toHaveFocus();
+    });
+
+    it('ArrowLeft at end of month moves to first day of next month in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <YearView {...defaultProps} />
+        </DirectionProvider>
+      );
+
+      const nov30 = getInsideDayButton('November 30, 2025');
+      nov30.focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(getInsideDayButton('December 1, 2025')).toHaveFocus();
     });
   });
 });

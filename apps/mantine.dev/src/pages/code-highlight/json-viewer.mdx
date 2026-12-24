@@ -68,6 +68,36 @@ String values longer than 20 characters wrap onto multiple lines. These values h
 
 <Demo data={JsonViewerDemos.collapseStrings} />
 
+## Custom labels
+
+`sizeLabel` formats the total number of entries. `truncatedLabel` receives the number of hidden entries and returns the full row text.
+Both functions receive a count and the node type (`'object'` or `'array'`).
+`copyAllAriaLabel` sets the accessible name of the copy all button independently of its tooltip:
+
+```tsx
+import { JsonViewer } from '@mantine/code-highlight';
+
+function Demo() {
+  return (
+    <JsonViewer
+      value={{ name: 'Berliner Philharmoniker', tour: ['Berlin', 'Wien', 'Prag'] }}
+      defaultExpandDepth={2}
+      withSize
+      maxDisplayLength={2}
+      collapseStringsAfterLength={10}
+      sizeLabel={(count, type) => `${type === 'array' ? 'Einträge' : 'Schlüssel'}: ${count}`}
+      truncatedLabel={(hiddenCount) => `… ${hiddenCount} ausgeblendet`}
+      showMoreLabel="Mehr anzeigen"
+      showLessLabel="Weniger anzeigen"
+      withCopyButton
+      copyLabel="Kopieren"
+      copiedLabel="Kopiert"
+      copyAllAriaLabel="JSON kopieren"
+    />
+  );
+}
+```
+
 ## Sort keys
 
 Set `sortKeys` prop to sort object keys alphabetically. You can also pass a custom

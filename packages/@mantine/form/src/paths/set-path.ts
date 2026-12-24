@@ -1,6 +1,10 @@
 import { klona } from 'klona/full';
 import { getSplittedPath } from './get-splitted-path';
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
 export function setPath<T>(path: unknown, value: unknown, values: T): T {
   const splittedPath = getSplittedPath(path);
 
@@ -8,24 +12,21 @@ export function setPath<T>(path: unknown, value: unknown, values: T): T {
     return values;
   }
 
-  const cloned: any = klona(values);
+  const cloned = klona(values);
+  let current: unknown = cloned;
 
-  if (splittedPath.length === 1) {
-    cloned[splittedPath[0]] = value;
-    return cloned;
-  }
-
-  let val = cloned[splittedPath[0]];
-
-  for (let i = 1; i < splittedPath.length - 1; i += 1) {
-    if (val === undefined) {
+  for (let i = 0; i < splittedPath.length - 1; i += 1) {
+    const key = splittedPath[i];
+    if (!isObject(current) || !Object.hasOwn(current, key)) {
       return cloned;
     }
 
-    val = val[splittedPath[i]];
+    current = current[key];
   }
 
-  val[splittedPath[splittedPath.length - 1]] = value;
+  if (isObject(current)) {
+    current[splittedPath[splittedPath.length - 1]] = value;
+  }
 
   return cloned;
 }

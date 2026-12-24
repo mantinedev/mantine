@@ -127,6 +127,26 @@ describe('@mantine/core/TagsInput', () => {
     expect(screen.getByText('Vue')).toBeInTheDocument();
   });
 
+  it('treats split chars literally, including characters that are special in a regex', async () => {
+    render(<TagsInput splitChars={[' ', '-', ',']} />);
+    const input = screen.getByRole('combobox');
+
+    await userEvent.click(input);
+    await userEvent.paste('C++ AT&T-C#');
+
+    expect(screen.getByText('C++')).toBeInTheDocument();
+    expect(screen.getByText('AT&T')).toBeInTheDocument();
+    expect(screen.getByText('C#')).toBeInTheDocument();
+  });
+
+  it('does not throw when split chars form an out of order range', async () => {
+    render(<TagsInput splitChars={[',', '-', ' ']} />);
+    const input = screen.getByRole('combobox');
+
+    await userEvent.type(input, 'React-');
+    expect(screen.getByText('React')).toBeInTheDocument();
+  });
+
   it('handles paste with split chars', async () => {
     render(<TagsInput />);
     const input = screen.getByRole('combobox');
@@ -224,6 +244,19 @@ describe('@mantine/core/TagsInput', () => {
     expect(screen.getByText('React')).toBeInTheDocument();
   });
 
+  it('removes an option from the dropdown after selecting it when its value differs from its label', async () => {
+    const data = [
+      { value: '1', label: 'Apple' },
+      { value: '2', label: 'Banana' },
+    ];
+    render(<TagsInput aria-label="test-label" data={data} dropdownOpened />);
+
+    await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+
+    expect(screen.queryByRole('option', { name: 'Apple' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+  });
+
   it('prevents changes when readOnly is true', async () => {
     render(<TagsInput defaultValue={['React']} readOnly />);
     const input = screen.getByRole('combobox');
@@ -232,6 +265,14 @@ describe('@mantine/core/TagsInput', () => {
 
     expect(screen.getByText('React')).toBeInTheDocument();
     expect(screen.queryByText('Angular')).not.toBeInTheDocument();
+  });
+
+  it('does not open the dropdown when readOnly is set', async () => {
+    const onDropdownOpen = jest.fn();
+    render(<TagsInput {...defaultProps} readOnly onDropdownOpen={onDropdownOpen} />);
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onDropdownOpen).not.toHaveBeenCalled();
   });
 
   it('prevents tag removal when readOnly is true', () => {

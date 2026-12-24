@@ -124,6 +124,7 @@ export function useCombobox({
 
   const listId = useRef<string | null>(null);
   const selectedOptionIndex = useRef<number>(-1);
+  const selectionVersion = useRef(0);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
   const focusSearchTimeout = useRef<number>(-1);
@@ -184,6 +185,7 @@ export function useCombobox({
 
       if (items?.[nextIndex] && !items[nextIndex].hasAttribute('data-combobox-disabled')) {
         clearSelectedItem();
+        selectionVersion.current += 1;
         items[nextIndex].setAttribute('data-combobox-selected', 'true');
         items[nextIndex].scrollIntoView({ block: 'nearest', behavior: scrollBehavior });
         return items[nextIndex].id;
@@ -257,13 +259,21 @@ export function useCombobox({
         return;
       }
 
+      const version = selectionVersion.current;
       selectedIndexUpdateTimeout.current = window.setTimeout(() => {
         const root = getRootElement(targetRef.current);
         const items = findElementsBySelector<HTMLDivElement>(
           `#${listId.current} [data-combobox-option]`,
           root
         );
-        const index = items.findIndex((option) => option.hasAttribute(`data-combobox-${target}`));
+        const highlightedIndex =
+          target === 'active' && version !== selectionVersion.current
+            ? items.findIndex((option) => option.hasAttribute('data-combobox-selected'))
+            : -1;
+        const index =
+          highlightedIndex === -1
+            ? items.findIndex((option) => option.hasAttribute(`data-combobox-${target}`))
+            : highlightedIndex;
 
         selectedOptionIndex.current = index;
 

@@ -19,7 +19,7 @@ interface UseContextMenuHandlersOptions {
   setReference: (node: object) => void;
 
   /** Called to open the dropdown after the reference has been set */
-  open: () => void;
+  open: (target: HTMLElement | null) => void;
 }
 
 export function useContextMenuHandlers({
@@ -32,11 +32,11 @@ export function useContextMenuHandlers({
 }: UseContextMenuHandlersOptions) {
   const touchActiveRef = useRef(false);
   const gestureHandledRef = useRef(false);
-  const touchTargetRef = useRef<object | null>(null);
+  const touchTargetRef = useRef<HTMLElement | null>(null);
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
 
-  const openAtPoint = (clientX: number, clientY: number, contextElement: object | null) => {
+  const openAtPoint = (clientX: number, clientY: number, contextElement: HTMLElement | null) => {
     setReference({
       getBoundingClientRect: () => ({
         x: clientX,
@@ -52,7 +52,7 @@ export function useContextMenuHandlers({
       contextElement,
     });
 
-    open();
+    open(contextElement);
   };
 
   const onMouseDown = createEventHandler<any>(
@@ -110,7 +110,7 @@ export function useContextMenuHandlers({
       onStart: (event) => {
         touchActiveRef.current = true;
         gestureHandledRef.current = false;
-        touchTargetRef.current = event.currentTarget;
+        touchTargetRef.current = event.currentTarget as HTMLElement;
       },
       onFinish: (event) => {
         touchActiveRef.current = false;

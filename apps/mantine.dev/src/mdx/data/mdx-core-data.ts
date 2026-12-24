@@ -630,6 +630,16 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     docs: 'core/divider.mdx',
     searchTags: 'separator, hr, horizontal line, vertical line, rule',
   },
+  DownloadTrigger: {
+    title: 'DownloadTrigger',
+    package: '@mantine/core',
+    slug: '/core/download-trigger',
+    props: ['DownloadTrigger'],
+    description: 'Trigger a client-side file download',
+    source: '@mantine/core/src/components/DownloadTrigger/DownloadTrigger.tsx',
+    docs: 'core/download-trigger.mdx',
+    searchTags: 'download file, export, save file, blob, download button, export csv',
+  },
   AspectRatio: {
     title: 'AspectRatio',
     package: '@mantine/core',
@@ -1145,6 +1155,32 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     searchTags: 'password field, secret input, hidden input, passcode input, reveal password',
   },
 
+  Persona: {
+    title: 'Persona',
+    package: '@mantine/core',
+    slug: '/core/persona',
+    componentPrefix: 'Persona',
+    props: ['Persona', 'PersonaAvatar', 'PersonaPresence', 'PersonaText'],
+    styles: ['Persona'],
+    description: 'Display a person identity: avatar, presence badge and stacked text lines',
+    source: '@mantine/core/src/components/Persona/Persona.tsx',
+    docs: 'core/persona.mdx',
+    searchTags: 'user, profile, presence, avatar, contact, people, identity, presence badge',
+  },
+
+  Stat: {
+    title: 'Stat',
+    package: '@mantine/core',
+    slug: '/core/stat',
+    componentPrefix: 'Stat',
+    props: ['Stat', 'StatLabel', 'StatValue', 'StatDiff', 'StatIcon', 'StatCountdown'],
+    styles: ['Stat'],
+    description: 'Display a key metric with a label, formatted value, trend and countdown',
+    source: '@mantine/core/src/components/Stat/Stat.tsx',
+    docs: 'core/stat.mdx',
+    searchTags: 'statistic, metric, kpi, dashboard, number, trend, countdown, stat',
+  },
+
   PhoneInput: {
     title: 'PhoneInput',
     package: '@mantine/core',
@@ -1264,6 +1300,19 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     source: '@mantine/core/src/components/Timeline/Timeline.tsx',
     docs: 'core/timeline.mdx',
     searchTags: 'history, activity, chronology, events list, feed, vertical steps',
+  },
+
+  Tilt: {
+    title: 'Tilt',
+    package: '@mantine/core',
+    slug: '/core/tilt',
+    componentPrefix: 'Tilt',
+    props: ['Tilt', 'TiltLayer'],
+    styles: ['Tilt'],
+    description: 'Tilts its content in 3D in response to the pointer and device orientation',
+    source: '@mantine/core/src/components/Tilt/Tilt.tsx',
+    docs: 'core/tilt.mdx',
+    searchTags: 'parallax, 3d, hover, rotate, perspective, card, glare, mouse tilt',
   },
 
   Dialog: {
@@ -1421,6 +1470,42 @@ export const MDX_CORE_DATA: Record<string, Frontmatter> = {
     source: '@mantine/core/src/components/AngleSlider/AngleSlider.tsx',
     docs: 'core/angle-slider.mdx',
     searchTags: 'angle, rotation, degrees, circular slider, compass',
+  },
+
+  ColorWheel: {
+    title: 'ColorWheel',
+    package: '@mantine/core',
+    slug: '/core/color-wheel',
+    props: ['ColorWheel'],
+    styles: ['ColorWheel'],
+    description: 'Circular hue selector',
+    source: '@mantine/core/src/components/ColorWheel/ColorWheel.tsx',
+    docs: 'core/color-wheel.mdx',
+    searchTags: 'hue, color picker, color ring, hue wheel, hue ring, circular color',
+  },
+
+  CompareSlider: {
+    title: 'CompareSlider',
+    package: '@mantine/core',
+    slug: '/core/compare-slider',
+    props: ['CompareSlider'],
+    styles: ['CompareSlider'],
+    description: 'Before/after slider to compare two layers of content',
+    source: '@mantine/core/src/components/CompareSlider/CompareSlider.tsx',
+    docs: 'core/compare-slider.mdx',
+    searchTags: 'before after, image compare, reveal, comparison slider, diff images',
+  },
+
+  QRCode: {
+    title: 'QRCode',
+    package: '@mantine/core',
+    slug: '/core/qr-code',
+    props: ['QRCode'],
+    styles: ['QRCode'],
+    description: 'Generate and display QR codes',
+    source: '@mantine/core/src/components/QRCode/QRCode.tsx',
+    docs: 'core/qr-code.mdx',
+    searchTags: 'qr, qr code, barcode, 2d code, scan, encodeQR',
   },
 
   FloatingWindow: {

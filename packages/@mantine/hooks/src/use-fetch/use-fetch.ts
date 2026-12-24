@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 
 export interface UseFetchOptions extends RequestInit {
   autoInvoke?: boolean;
@@ -20,6 +20,11 @@ export function useFetch<T>(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const controller = useRef<AbortController | null>(null);
+  const optionsRef = useMemo(() => ({ current: options }), [url, JSON.stringify(options)]);
+
+  useInsertionEffect(() => {
+    optionsRef.current = options;
+  });
 
   const refetch = useCallback(() => {
     if (controller.current) {
@@ -28,10 +33,19 @@ export function useFetch<T>(
 
     const requestController = new AbortController();
     controller.current = requestController;
+    const requestOptions = optionsRef.current;
+    const callerSignal = requestOptions.signal;
+    const abortFromCaller = () => requestController.abort(callerSignal?.reason);
+
+    if (callerSignal?.aborted) {
+      abortFromCaller();
+    } else {
+      callerSignal?.addEventListener('abort', abortFromCaller);
+    }
 
     setLoading(true);
 
-    return fetch(url, { ...options, signal: requestController.signal })
+    return fetch(url, { ...requestOptions, signal: requestController.signal })
       .then((res) => {
         if (!res.ok) {
           throw new Error(`Request failed with status ${res.status}`);
@@ -56,8 +70,9 @@ export function useFetch<T>(
         }
 
         return err;
-      });
-  }, [url, JSON.stringify(options)]);
+      })
+      .finally(() => callerSignal?.removeEventListener('abort', abortFromCaller));
+  }, [url, optionsRef]);
 
   const abort = useCallback(() => {
     if (controller.current) {

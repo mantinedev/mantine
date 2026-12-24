@@ -104,6 +104,52 @@ describe('@mantine/code-highlight/JsonViewer', () => {
     expect(screen.getByText('3 items')).toBeInTheDocument();
   });
 
+  it('uses singular size labels for one key or item', () => {
+    render(<JsonViewer value={{ a: [1] }} withSize />);
+
+    expect(screen.getByText('1 key')).toBeInTheDocument();
+    expect(screen.getByText('1 item')).toBeInTheDocument();
+  });
+
+  it('uses singular truncation labels when one key or item is hidden', () => {
+    render(<JsonViewer value={{ a: [1, 2], b: 3 }} maxDisplayLength={1} allExpanded />);
+
+    expect(screen.getByText('... 1 more key')).toBeInTheDocument();
+    expect(screen.getByText('... 1 more item')).toBeInTheDocument();
+  });
+
+  it('formats size and truncation labels with the total and hidden counts respectively', () => {
+    render(
+      <JsonViewer
+        value={{ a: [1, 2, 3], b: 4 }}
+        withSize
+        allExpanded
+        maxDisplayLength={1}
+        sizeLabel={(count, type) => `${type}: ${count}`}
+        truncatedLabel={(hiddenCount, type) => `${type} hidden: ${hiddenCount}`}
+      />
+    );
+
+    expect(screen.getByText('object: 2')).toBeInTheDocument();
+    expect(screen.getByText('array: 3')).toBeInTheDocument();
+    expect(screen.getByText('object hidden: 1')).toBeInTheDocument();
+    expect(screen.getByText('array hidden: 2')).toBeInTheDocument();
+  });
+
+  it('formats the size of each array group', () => {
+    render(
+      <JsonViewer
+        value={[1, 2, 3]}
+        withSize
+        groupArraysAfterLength={2}
+        sizeLabel={(count, type) => `${type}: ${count}`}
+      />
+    );
+
+    expect(getRow('[0...1]')).toHaveTextContent('array: 2');
+    expect(getRow('[2...2]')).toHaveTextContent('array: 1');
+  });
+
   it('hides size indicators when withSize is false', () => {
     render(
       <JsonViewer
@@ -184,6 +230,21 @@ describe('@mantine/code-highlight/JsonViewer', () => {
     await userEvent.click(screen.getByText(/show more/));
 
     expect(screen.getByText(/show less/)).toBeInTheDocument();
+  });
+
+  it('uses custom labels when expanding and collapsing strings', async () => {
+    render(
+      <JsonViewer
+        value={{ s: longString }}
+        collapseStringsAfterLength={5}
+        showMoreLabel="Mehr anzeigen"
+        showLessLabel="Weniger anzeigen"
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mehr anzeigen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Weniger anzeigen' }));
+    expect(screen.getByRole('button', { name: 'Mehr anzeigen' })).toBeInTheDocument();
   });
 
   it('sorts keys when sortKeys is true', () => {
@@ -703,6 +764,25 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       expect(writeText).toHaveBeenCalledWith('{\n  "a": 1\n}');
     });
 
+    it('sets a separate accessible name for the copy-all button until copied', async () => {
+      mockClipboard();
+      render(
+        <JsonViewer
+          value={{ a: 1 }}
+          withCopy
+          withCopyButton
+          copyLabel="Kopieren"
+          copyAllAriaLabel="JSON kopieren"
+          copiedLabel="Kopiert"
+        />
+      );
+
+      expect(getRow(/^a:/).querySelector('[data-jv-copy]')).toHaveAccessibleName('Kopieren');
+      const button = screen.getByRole('button', { name: 'JSON kopieren' });
+      await userEvent.click(button);
+      expect(button).toHaveAccessibleName('Kopiert');
+    });
+
     it('renders array chunks with groupArraysAfterLength', async () => {
       render(
         <JsonViewer
@@ -737,12 +817,13 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       expect(keys).toEqual(['zebra', 'middle', 'alpha']);
     });
 
-    it('renders custom labels', async () => {
+    it('renders custom labels', () => {
       render(
         <JsonViewer
           value={{ a: 1 }}
           withControls
           withCopy
+          withCopyButton
           expandAllLabel="Open"
           collapseAllLabel="Close"
           copyLabel="Grab"
@@ -752,6 +833,7 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       expect(screen.getByText('Open')).toBeInTheDocument();
       expect(screen.getByText('Close')).toBeInTheDocument();
       expect(screen.getAllByLabelText('Grab').length).toBeGreaterThan(0);
+      expect(screen.getByLabelText('Grab JSON')).toBeInTheDocument();
     });
   });
 

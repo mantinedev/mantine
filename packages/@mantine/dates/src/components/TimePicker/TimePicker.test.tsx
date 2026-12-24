@@ -50,6 +50,16 @@ describe('@mantine/dates/TimePicker', () => {
     expect(screen.getByLabelText('test-am-pm')).toHaveFocus();
   });
 
+  it.each([
+    ['1:30', '01:30'],
+    ['1!3:30', '13:30'],
+  ])('enters %s using only the displayed separator to advance focus', async (keys, expected) => {
+    const onChange = jest.fn();
+    render(<TimePicker {...defaultProps} onChange={onChange} />);
+    await userEvent.type(screen.getByLabelText('test-hours'), keys);
+    expect(onChange).toHaveBeenLastCalledWith(expected);
+  });
+
   // https://github.com/mantinedev/mantine/issues/8967
   it('allows entering 01-09 hours over a selected 00 value', async () => {
     render(<TimePicker {...defaultProps} format="24h" defaultValue="00:00" />);
@@ -311,6 +321,19 @@ describe('@mantine/dates/TimePicker', () => {
     expect(screen.getByLabelText('test-hours')).toHaveValue('13');
     expect(screen.getByLabelText('test-minutes')).toHaveValue('34');
     expect(spy).toHaveBeenLastCalledWith('13:34');
+  });
+
+  // https://github.com/mantinedev/mantine/issues/9469
+  it('ignores pasted value with non-numeric time parts', async () => {
+    const spy = jest.fn();
+    render(<TimePicker {...defaultProps} format="12h" defaultValue="22:45" onChange={spy} />);
+
+    await userEvent.click(screen.getByLabelText('test-hours'));
+    await userEvent.paste('1:30 PM');
+
+    expect(screen.getByLabelText('test-hours')).toHaveValue('10');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('45');
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('syncs fields and hidden input with the clamped value when pasted time is below min', async () => {
@@ -672,6 +695,18 @@ describe('@mantine/dates/TimePicker', () => {
     expect(screen.getByLabelText('test-am-pm')).toHaveValue('');
   });
 
+  it('does not change value on paste when readOnly', async () => {
+    const spy = jest.fn();
+    render(<TimePicker {...defaultProps} readOnly defaultValue="12:45" onChange={spy} />);
+
+    await userEvent.click(screen.getByLabelText('test-hours'));
+    await userEvent.paste('13:30');
+
+    expect(screen.getByLabelText('test-hours')).toHaveValue('12');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('45');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('correctly handles disabled prop', async () => {
     const { rerender } = render(<TimePicker {...defaultProps} withSeconds disabled format="24h" />);
 
@@ -713,6 +748,25 @@ describe('@mantine/dates/TimePicker', () => {
     );
     expect(document.querySelector('input[type="hidden"]')).toHaveAttribute('data-test', 'test');
   });
+
+  it.each([
+    [undefined, undefined, 'sm'],
+    ['lg', undefined, 'lg'],
+    ['lg', 'xs', 'xs'],
+  ] as const)(
+    'uses the correct clear button size for size=%s and override=%s',
+    (size, override, expected) => {
+      render(
+        <TimePicker
+          clearable
+          defaultValue="12:00"
+          size={size}
+          clearButtonProps={{ 'aria-label': 'Clear', size: override }}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Clear' })).toHaveAttribute('data-size', expected);
+    }
+  );
 
   it('allows passing props down to clear button with clearButtonProps prop', () => {
     render(

@@ -34,7 +34,10 @@ export function MenuContextMenu(props: MenuContextMenuProps) {
     opened: ctx.opened,
     longPressDelay,
     setReference: popoverCtx.reference as unknown as (node: object) => void,
-    open: () => ctx.openDropdown(),
+    open: (target) => {
+      ctx.targetRef.current = target;
+      ctx.openDropdown();
+    },
   });
 
   return cloneElement(child, handlers as any);
