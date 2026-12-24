@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { useField } from '../../use-field';
 import { isNotEmpty } from '../../validators';
@@ -104,6 +105,97 @@ describe('@mantine/form/use-field/validate', () => {
       return validate;
     });
     expect(hook.result.current.error).toBe(null);
+  });
+
+  it('ignores a slower result for a previous value', async () => {
+    const { result } = renderHook(() =>
+      useField({
+        initialValue: '',
+        validateOnChange: true,
+        validate: (value) => (value === 'test' ? validateAsync(value) : Promise.resolve(null)),
+      })
+    );
+
+    act(() => result.current.setValue('test'));
+    expect(result.current.isValidating).toBe(true);
+    await act(async () => result.current.setValue('available'));
+    expect(result.current.isValidating).toBe(false);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(result.current.error).toBeNull();
+  });
+
+  it('keeps validating while a newer request is pending', async () => {
+    const { result } = renderHook(() =>
+      useField({ initialValue: 'test', validate: validateAsync })
+    );
+    act(() => {
+      void result.current.validate();
+      jest.advanceTimersByTime(500);
+      void result.current.validate();
+    });
+    await act(() => jest.advanceTimersByTimeAsync(500));
+    expect(result.current.isValidating).toBe(true);
+    expect(result.current.error).toBeNull();
+    await act(() => jest.advanceTimersByTimeAsync(500));
+    expect(result.current.isValidating).toBe(false);
+    expect(result.current.error).toBe('error');
+  });
+
+  it.each(['reset', 'edit'])('discards a pending blur validation on %s', async (action) => {
+    const { result } = renderHook(() =>
+      useField({ initialValue: 'test', validateOnBlur: true, validate: validateAsync })
+    );
+    act(() => result.current.getInputProps().onBlur());
+    act(() => (action === 'reset' ? result.current.reset() : result.current.setValue('updated')));
+    expect(result.current.isValidating).toBe(false);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(result.current.error).toBeNull();
+  });
+
+  it.each(['validator', 'resolver'])('clears isValidating when the %s throws', async (source) => {
+    const validate = jest
+      .fn()
+      .mockReturnValueOnce(validateAsync('test'))
+      .mockImplementation(() => {
+        if (source === 'validator') {
+          throw new Error('failed');
+        }
+        return Promise.reject(new Error('failed'));
+      });
+    const { result } = renderHook(() =>
+      useField({
+        initialValue: 'test',
+        validate,
+        resolveValidationError: (error) => {
+          throw error;
+        },
+      })
+    );
+    act(() => {
+      void result.current.validate();
+    });
+    await act(async () => {
+      await expect(result.current.validate()).rejects.toThrow('failed');
+    });
+    expect(result.current.isValidating).toBe(false);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(result.current.error).toBeNull();
+  });
+
+  it('allows editing when an effect resets the field on record changes', () => {
+    const { result, rerender } = renderHook(
+      ({ record }) => {
+        const field = useField({ initialValue: '', validate: () => null });
+        const { reset } = field;
+        useEffect(() => reset(), [record, reset]);
+        return field;
+      },
+      { initialProps: { record: 1 } }
+    );
+    act(() => result.current.setValue('test'));
+    expect(result.current.getValue()).toBe('test');
+    rerender({ record: 2 });
+    expect(result.current.getValue()).toBe('');
   });
 
   it('works correctly with validators', async () => {
