@@ -55,7 +55,7 @@ function Demo() {
           <Table.Th>
             <Checkbox
               aria-label="Select deselect all rows"
-              indeterminate={handlers.isSomeSelected()}
+              indeterminate={handlers.isSomeSelected() && !handlers.isAllSelected()}
               checked={handlers.isAllSelected()}
               onChange={() => {
                 if (handlers.isAllSelected()) {
@@ -126,7 +126,7 @@ function Demo() {
           <Table.Th>
             <Checkbox
               aria-label="Select deselect all rows"
-              indeterminate={handlers.isSomeSelected()}
+              indeterminate={handlers.isSomeSelected() && !handlers.isAllSelected()}
               checked={handlers.isAllSelected()}
               onChange={() => {
                 if (handlers.isAllSelected()) {
