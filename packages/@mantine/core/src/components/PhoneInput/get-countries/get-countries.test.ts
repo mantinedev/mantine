@@ -62,6 +62,11 @@ describe('filterCountries', () => {
     expect(isos).toContain('gb');
   });
 
+  it('filters by current country names', () => {
+    expect(filterCountries(ALL_COUNTRIES, 'Eswatini').map((c) => c.iso2)).toEqual(['sz']);
+    expect(filterCountries(ALL_COUNTRIES, 'North Macedonia').map((c) => c.iso2)).toEqual(['mk']);
+  });
+
   it('filters by dial code substring', () => {
     const result = filterCountries(ALL_COUNTRIES, '44');
     const isos = result.map((c) => c.iso2);
