@@ -129,10 +129,30 @@ export function EmojiPickerGrid({
               'aria-colcount': columns,
               'aria-rowcount': items.length,
               'aria-activedescendant': activeDescendant,
-              onKeyDown,
-              onMouseMove: handleMouseMove,
-              onMouseDown: handleMouseDown,
-              onClick: handleClick,
+              onKeyDown: (event) => {
+                scrollAreaProps?.viewportProps?.onKeyDown?.(event);
+                if (!event.defaultPrevented) {
+                  onKeyDown(event);
+                }
+              },
+              onMouseMove: (event) => {
+                scrollAreaProps?.viewportProps?.onMouseMove?.(event);
+                if (!event.defaultPrevented) {
+                  handleMouseMove(event);
+                }
+              },
+              onMouseDown: (event) => {
+                scrollAreaProps?.viewportProps?.onMouseDown?.(event);
+                if (!event.defaultPrevented) {
+                  handleMouseDown(event);
+                }
+              },
+              onClick: (event) => {
+                scrollAreaProps?.viewportProps?.onClick?.(event);
+                if (!event.defaultPrevented) {
+                  handleClick(event);
+                }
+              },
             }
           : { tabIndex: -1 }),
       }}
