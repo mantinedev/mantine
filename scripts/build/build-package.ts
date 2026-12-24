@@ -111,7 +111,7 @@ export async function buildPackage(_packageName: string) {
     const startTime = Date.now();
 
     logger.log(`Generating ${formattedPackageName} *.d.ts files...`);
-    await generateDts(packagePath);
+    await generateDts(packagePath, packageName);
 
     const config = createPackageConfig(packagePath);
     logger.log(`Compiling ${formattedPackageName} package with rolldown...`);

@@ -1,52 +1,37 @@
-## Links
+# Working on Mantine
 
-## Finalizing Your Work
+## Agent skills
 
-Choose these commands to run after finalizing your work:
+- [contribute](.agents/skills/contribute/SKILL.md) – Verify and publish a community pull request from a fork.
+- [verify](.agents/skills/verify/SKILL.md) – Check every change after edits and before handoff or push.
+- [trello](.agents/skills/trello/SKILL.md) – Track work in Trello. Find, create, update or implement tickets.
+- [worktree](.agents/skills/worktree/SKILL.md) – Develop a feature in isolation or export it to the main checkout on request.
+- [write-documentation](.agents/skills/write-documentation/SKILL.md) – Follow before writing or reviewing docs, demos, changelogs or migration guides.
+- [write-skill](.agents/skills/write-skill/SKILL.md) – Create or compact Mantine development skills and check that their workflows still work.
+- [commit](.agents/skills/commit/SKILL.md) – Follow before drafting commit messages or committing changes.
 
-```bash
-# Always run these commands before finalizing your work
-npm run typecheck
-npx oxlint -c oxlint.config.mjs path/to/changed/files
-npm run format:write:files path/to/changed/files
-npm run build
+## Reviews and releases
 
-# Run tests for specific path related to your changes
-npm run jest @mantine/charts
-npm run jest path/to/changed/file.test.ts
+- [parallel-review](.agents/skills/parallel-review/SKILL.md) – Run independent reviews once at final verification when enabled locally.
+- [cycle-review](.agents/skills/cycle-review/SKILL.md) – Review and fix a feature or package in rounds, starting in the browser.
+- [screen-reader-validation](.agents/skills/screen-reader-validation/SKILL.md) – Validate component accessibility with WAI-ARIA, temporary stories and real Safari VoiceOver tests.
+- [release-review](.agents/skills/release-review/SKILL.md) – Review a release branch against its base, test changed demos across browsers and fix confirmed regressions.
+- [resolve-issue](.agents/skills/resolve-issue/SKILL.md) – Maintainers only: review linked PRs or ship a fix when there is no PR.
+- [merge-verified](.agents/skills/merge-verified/SKILL.md) – Plan or merge verified GitHub PRs into `master`.
+- [new-release](.agents/skills/new-release/SKILL.md) – Start a minor or major release branch and changelog on GitHub.
+- [sync-versions](.agents/skills/sync-versions/SKILL.md) – Update the versions list from published GitHub releases.
+- [update-dependencies](.agents/skills/update-dependencies/SKILL.md) – Update workspace dependencies and GitHub Actions.
 
-# Run stylelint only if you have made changes to styles or CSS files
-npm run stylelint
+## Code style
 
-# Run this script if you've changed dependencies in any package.json
-npm run syncpack
-```
+- Use descriptive names that match the surrounding code.
+- In demos and tests, name controllers `controller` and stores `store`. Access their methods and state without destructuring. Headless hooks can use descriptive names.
+- Add inline implementation comments only when requested.
+- Preserve JSDoc on public APIs, interfaces, types and function parameters.
 
-After running the commands above, check if `codex` CLI is available (`command -v codex`). If it is, run `/codex-code-review` to get an automated code review of unstaged changes and apply fixes.
+## CSS
 
-## Code Style
-
-**Comments Guidelines:**
-- **Do not include inline comments** that describe logic or implementation details unless explicitly requested
-- **Always preserve documentation comments** on interfaces, types, and function parameters (JSDoc-style comments with `/** */`)
-- The codebase prefers clean, self-documenting code for implementation
-- Type definitions and public APIs should maintain their documentation comments
-
-## Commit conventions
-
-Mantine is a monorepo, thus it is important to write correct commit messages to keep the git history clean and consistent. All commits made in this repository are divided into 3 groups:
-
-- package commits – Related to any particular package.
-- docs commits – Related to the documentation.
-- core commits – Only related to repository tooling and not associated with any package.
-
-Commit messages consists of 3 parts:
-```
-[area] Optional title: Message
-```
-
-Examples:
-- `[core] Fix documentation deployment script` – Change made in repository script, it is not related to documentation or any package
-- `[mantine.dev] Update report issues link` – Change related to documentation website
-- `[@mantine/core] Button: Add theme focus styles` – Change in @mantine/core package at Button component
-- `[@mantine/hooks] use-list-state: Add remove handler` – Change in @mantine/hooks package at use-list-state hook
+- Import `@mantine/core` styles before other Mantine package styles.
+- Style inner elements with explicit classes or the Styles API. Avoid selectors like `.cardDetails span span`.
+- Use `&[data-active]` for a modifier on the current element and `.wrapper[data-active] &` for a modifier on an ancestor.
+- Use regular font weight for plain text in table cells. Preserve the default weight of components like `Badge`.

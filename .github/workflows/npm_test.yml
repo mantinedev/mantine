@@ -33,6 +33,8 @@ jobs:
         run: npm run test:esm-entrypoints
       - name: Check public types with exact optional properties
         run: npm run typecheck:exact-optional
+      - name: Check public types with NodeNext
+        run: npm run typecheck:nodenext
       - name: Compile MCP documentation data
         run: npm run compile:llm && npm run compile:mcp
       - name: Run tests

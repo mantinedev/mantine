@@ -133,7 +133,7 @@ describe('@mantine/hooks/use-list-state', () => {
 
     act(() => {
       const [, handlers] = hook.result.current;
-      handlers.apply((item, index) => ({ ...item, age: index! + item.age }));
+      handlers.apply((item, index) => ({ ...item, age: index + item.age }));
     });
 
     const [state] = hook.result.current;
@@ -151,16 +151,12 @@ describe('@mantine/hooks/use-list-state', () => {
       const [, handlers] = hook.result.current;
       handlers.applyWhere(
         (item) => item.age > 30,
-        (item) => ({ ...item, experienced: true })
+        (item, index) => ({ ...item, position: index + 1 })
       );
     });
 
     const [state] = hook.result.current;
-    expect(state).toStrictEqual([
-      TEST_STATE[0],
-      TEST_STATE[1],
-      { ...TEST_STATE[2], experienced: true },
-    ]);
+    expect(state).toStrictEqual([TEST_STATE[0], TEST_STATE[1], { ...TEST_STATE[2], position: 3 }]);
   });
 
   it('reorders item at given position with handlers.reorder', () => {

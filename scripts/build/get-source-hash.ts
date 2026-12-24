@@ -5,6 +5,7 @@ import fs from 'fs-extra';
 
 export function getSourceHash(packagePath: string): string {
   const hash = crypto.createHash('sha256');
+  hash.update(fs.readFileSync(path.join(__dirname, 'generate-dts.ts')));
   const srcDir = path.join(packagePath, 'src');
 
   if (!fs.pathExistsSync(srcDir)) {

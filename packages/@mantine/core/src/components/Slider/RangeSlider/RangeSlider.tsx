@@ -60,7 +60,7 @@ export interface RangeSliderProps
   /** Maximum possible value @default 100 */
   max?: number;
 
-  /** Domain of the slider, defines the selectable value range independently of min/max. Useful when you want to display a wider track range (min/max) but restrict actual selection to a subset (domain). @default [min, max] */
+  /** Domain of the slider, defines the range displayed on the track independently of min/max. Useful when you want to display a wider track range (domain) but restrict actual selection to a subset (min/max). @default [min, max] */
   domain?: [number, number];
 
   /** Number by which value will be incremented/decremented with thumb drag and arrows @default 1 */
@@ -269,7 +269,18 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   ];
 
   const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? Math.max(getPrecision(step), getPrecision(largeStepValue));
+  const precision =
+    _precision ??
+    getPrecision(
+      step,
+      largeStep ?? 0,
+      minValue,
+      maxValue,
+      domainMin,
+      domainMax,
+      minRange,
+      maxRange
+    );
 
   const _setValue = (val: RangeSliderValue) => {
     setValue(val);
@@ -317,23 +328,29 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         }
       }
     } else {
-      const clampedVal = clamp(val, minValue, maxValue);
+      const otherValue = clone[1 - index];
+      const rangeLimit = otherValue + (index === 0 ? -maxRange : maxRange);
+      const tolerance = Number.EPSILON * Math.max(Math.abs(val), Math.abs(otherValue));
+      const clampedVal = clamp(
+        Math.abs(val - rangeLimit) <= tolerance ? rangeLimit : val,
+        minValue,
+        maxValue
+      );
+      const roundedRange = getFloatingValue(minRange, precision);
+      const pushRange = roundedRange < minRange ? roundedRange + 10 ** -precision : roundedRange;
       clone[index] = clampedVal;
 
       if (index === 0) {
         if (clampedVal > clone[1] - (minRange - 0.000000001)) {
           if (pushOnOverlap) {
-            clone[1] = Math.min(clampedVal + minRange, maxValue);
+            clone[1] = Math.min(clampedVal + pushRange, maxValue);
+            clone[0] = Math.max(minValue, clone[1] - pushRange);
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal > (maxValue - (minRange - 0.000000001) || minValue)) {
-          clone[index] = valueRef.current[index];
-        }
-
-        if (clone[1] - clampedVal > maxRange) {
+        if (clampedVal < rangeLimit) {
           if (pushOnOverlap) {
             clone[1] = clampedVal + maxRange;
           } else {
@@ -345,17 +362,14 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       if (index === 1) {
         if (clampedVal < clone[0] + minRange) {
           if (pushOnOverlap) {
-            clone[0] = Math.max(clampedVal - minRange, minValue);
+            clone[0] = Math.max(clampedVal - pushRange, minValue);
+            clone[1] = Math.min(maxValue, clone[0] + pushRange);
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal < clone[0] + minRange) {
-          clone[index] = valueRef.current[index];
-        }
-
-        if (clampedVal - clone[0] > maxRange) {
+        if (clampedVal > rangeLimit) {
           if (pushOnOverlap) {
             clone[0] = clampedVal - maxRange;
           } else {
@@ -410,37 +424,14 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     if (containerRef.current) {
       containerRef.current.focus();
       const rect = containerRef.current.getBoundingClientRect();
-      const changePosition = getClientPosition(event.nativeEvent, orientation);
-
-      const changeValue =
+      const position = getClientPosition(event.nativeEvent, orientation);
+      const trackPosition =
         orientation === 'vertical'
-          ? getChangeValue({
-              value: rect.bottom - changePosition,
-              max,
-              min,
-              step,
-              containerWidth: rect.height,
-            })
-          : getChangeValue({
-              value: changePosition - rect.left,
-              max,
-              min,
-              step,
-              containerWidth: rect.width,
-            });
+          ? (rect.bottom - position) / rect.height
+          : (dir === 'rtl' ? rect.right - position : position - rect.left) / rect.width;
 
-      const nearestHandle =
-        Math.abs(_value[0] - changeValue) > Math.abs(_value[1] - changeValue) ? 1 : 0;
-      const _nearestHandle =
-        orientation === 'vertical'
-          ? nearestHandle
-          : dir === 'ltr'
-            ? nearestHandle
-            : nearestHandle === 1
-              ? 0
-              : 1;
-
-      thumbIndex.current = _nearestHandle;
+      const midpoint = (positions[0] + positions[1]) / 2;
+      thumbIndex.current = trackPosition * 100 > midpoint ? 1 : 0;
     }
   };
 

@@ -802,6 +802,47 @@ describe('@mantine/hooks/use-mask', () => {
     });
 
     it.each(['full', 'full-inexact'] as const)(
+      'accepts phone numbers with or without a literal-prefixed extension in %s mode',
+      (mode) => {
+        for (const [mask, prefix] of [
+          [' x', ' x'],
+          [' \\#', ' #'],
+        ]) {
+          const pattern = generatePattern(mode, { mask: `(999) 999-9999?${mask}9999` });
+          const regex = new RegExp(`^(?:${pattern})$`, 'v');
+          const phone = '(123) 456-7890';
+
+          expect(regex.test(phone)).toBe(true);
+          expect(regex.test(`${phone}${prefix}12`)).toBe(true);
+          expect(regex.test(`${phone}${prefix}1234`)).toBe(true);
+          expect(regex.test(`${phone}1234`)).toBe(false);
+          expect(regex.test(`${phone}${prefix}abcd`)).toBe(false);
+          expect(regex.test('(123) 456-789')).toBe(false);
+        }
+      }
+    );
+
+    it('keeps custom token alternatives after their optional separator', () => {
+      const pattern = generatePattern('full-inexact', { mask: '99?-X', tokens: { X: /A|B/ } });
+      const regex = new RegExp(`^(?:${pattern})$`, 'v');
+
+      expect(regex.test('12-A')).toBe(true);
+      expect(regex.test('12-B')).toBe(true);
+      expect(regex.test('12B')).toBe(false);
+    });
+
+    it('allows later optional separators to be omitted with the rest of the mask', () => {
+      const pattern = generatePattern('full', { mask: '(99)? x99-99' });
+      const regex = new RegExp(`^(?:${pattern})$`, 'v');
+
+      expect(regex.test('(12')).toBe(false);
+      expect(regex.test('(12)')).toBe(true);
+      expect(regex.test('(12) x34')).toBe(true);
+      expect(regex.test('(12) x34-56')).toBe(true);
+      expect(regex.test('(12)-56')).toBe(false);
+    });
+
+    it.each(['full', 'full-inexact'] as const)(
       'generates %s pattern for sign token that is valid in pattern attribute',
       (mode) => {
         const pattern = generatePattern(mode, { mask: '#999' });

@@ -1,0 +1,20 @@
+{
+  "name": "mantine",
+  "owner": {
+    "name": "Mantine",
+    "url": "https://mantine.dev"
+  },
+  "metadata": {
+    "description": "Official Mantine plugin for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "mantine",
+      "source": "./",
+      "description": "Mantine skills for forms, comboboxes, data grids, calendars, schedules, theming, custom components, UI and tests, with the Mantine documentation MCP server",
+      "homepage": "https://mantine.dev/guides/llms/",
+      "license": "MIT",
+      "category": "development"
+    }
+  ]
+}

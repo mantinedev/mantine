@@ -12,6 +12,10 @@ export function getTimeRange({ startTime, endTime, interval }: GetTimeRangeInput
   const endInSeconds = timeToSeconds(endTime);
   const intervalInSeconds = timeToSeconds(interval);
 
+  if (intervalInSeconds <= 0) {
+    return timeRange;
+  }
+
   for (let current = startInSeconds; current <= endInSeconds; current += intervalInSeconds) {
     timeRange.push(secondsToTime(current).timeString);
   }

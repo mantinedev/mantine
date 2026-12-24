@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { scopeTab } from './scope-tab';
 import { FOCUS_SELECTOR, focusable, tabbable } from './tabbable';
 
 const activeTraps = new Set<React.RefObject<HTMLElement | null>>();
 
+function getActiveElement(node: HTMLElement) {
+  return (node.getRootNode() as unknown as DocumentOrShadowRoot).activeElement;
+}
+
 function hasNestedActiveTrap(ref: React.RefObject<HTMLElement | null>, node: HTMLElement) {
-  const activeElement = (node.getRootNode() as unknown as DocumentOrShadowRoot).activeElement;
+  const activeElement = getActiveElement(node);
   if (!activeElement) {
     return false;
   }
@@ -53,28 +57,7 @@ function focusNode(node: HTMLElement) {
 
 export function useFocusTrap(active = true): React.RefCallback<HTMLElement | null> {
   const ref = useRef<HTMLElement>(null);
-
-  const { scheduleFocus, cancelPendingFocus } = useMemo(() => {
-    const timeouts = new Set<ReturnType<typeof setTimeout>>();
-
-    return {
-      scheduleFocus(node: HTMLElement) {
-        const timeout = setTimeout(() => {
-          timeouts.delete(timeout);
-          if (ref.current === node && node.isConnected) {
-            focusNode(node);
-          }
-        });
-
-        timeouts.add(timeout);
-      },
-
-      cancelPendingFocus() {
-        timeouts.forEach((timeout) => clearTimeout(timeout));
-        timeouts.clear();
-      },
-    };
-  }, [active]);
+  const focusTimeout = useRef<number | undefined>(undefined);
 
   const setRef = useCallback(
     (node: HTMLElement | null) => {
@@ -82,23 +65,30 @@ export function useFocusTrap(active = true): React.RefCallback<HTMLElement | nul
         return;
       }
 
-      cancelPendingFocus();
+      window.clearTimeout(focusTimeout.current);
       ref.current = node;
 
       if (node) {
-        scheduleFocus(node);
+        const focusAtActivation = getActiveElement(node);
+        focusTimeout.current = window.setTimeout(() => {
+          focusTimeout.current = undefined;
+          if (ref.current !== node || !node.isConnected) {
+            return;
+          }
+
+          const activeElement = getActiveElement(node);
+          if (activeElement === focusAtActivation || !node.contains(activeElement)) {
+            focusNode(node);
+          }
+        });
       }
     },
-    [active, cancelPendingFocus, scheduleFocus]
+    [active]
   );
 
   useEffect(() => {
     if (!active) {
       return undefined;
-    }
-
-    if (ref.current) {
-      scheduleFocus(ref.current);
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -117,11 +107,10 @@ export function useFocusTrap(active = true): React.RefCallback<HTMLElement | nul
     activeTraps.add(ref);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      cancelPendingFocus();
       activeTraps.delete(ref);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [active, cancelPendingFocus, scheduleFocus]);
+  }, [active]);
 
   return setRef;
 }

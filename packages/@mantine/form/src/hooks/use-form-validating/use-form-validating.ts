@@ -1,11 +1,26 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export type ReindexListState = <T extends Record<string, any>>(state: T) => T;
+
+interface FieldValidation {
+  path: string;
+  controller?: AbortController;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
+function cancelValidation(field: FieldValidation) {
+  clearTimeout(field.timer);
+  field.controller?.abort();
+}
 
 export interface $FormValidating {
   validating: boolean;
   isValidating: (path?: string) => boolean;
   setFieldValidating: (path: string, validating: boolean) => void;
   setFormValidating: (validating: boolean) => void;
-  getAbortSignal: (path: string) => AbortSignal;
+  startValidation: (path: string) => { field: FieldValidation; signal: AbortSignal };
+  scheduleValidation: (path: string, delay: number, validate: (path: string) => void) => void;
+  reindex: (update: ReindexListState) => void;
   clearValidating: () => void;
 }
 
@@ -14,7 +29,13 @@ export function useFormValidating(): $FormValidating {
   const [formValidating, setFormValidatingState] = useState(false);
   const validatingRef = useRef<Record<string, boolean>>({});
   const formValidatingRef = useRef(false);
-  const abortControllers = useRef<Record<string, AbortController>>({});
+  const fields = useRef<Record<string, FieldValidation>>({});
+
+  useEffect(() => {
+    return () => {
+      Object.values(fields.current).forEach((field) => clearTimeout(field.timer));
+    };
+  }, []);
 
   const setFieldValidating = useCallback((path: string, value: boolean) => {
     validatingRef.current = { ...validatingRef.current, [path]: value };
@@ -39,10 +60,53 @@ export function useFormValidating(): $FormValidating {
     [validatingRef.current, formValidatingRef.current]
   );
 
-  const getAbortSignal = useCallback((path: string) => {
-    abortControllers.current[path]?.abort();
-    abortControllers.current[path] = new AbortController();
-    return abortControllers.current[path].signal;
+  const getField = useCallback((path: string) => {
+    if (!Object.hasOwn(fields.current, path)) {
+      fields.current[path] = { path };
+    }
+    return fields.current[path];
+  }, []);
+
+  const startValidation = useCallback((path: string) => {
+    const field = getField(path);
+    field.controller?.abort();
+    field.controller = new AbortController();
+    return { field, signal: field.controller.signal };
+  }, []);
+
+  const scheduleValidation: $FormValidating['scheduleValidation'] = useCallback(
+    (path, delay, validate) => {
+      const field = getField(path);
+      clearTimeout(field.timer);
+      if (delay > 0) {
+        field.timer = setTimeout(() => {
+          field.timer = undefined;
+          validate(field.path);
+        }, delay);
+      } else {
+        validate(path);
+      }
+    },
+    []
+  );
+
+  const reindex: $FormValidating['reindex'] = useCallback((update) => {
+    const previous = fields.current;
+    if (Object.keys(previous).length === 0) {
+      return;
+    }
+
+    fields.current = update(previous);
+    Object.entries(fields.current).forEach(([path, field]) => {
+      field.path = path;
+    });
+    validatingRef.current = update(validatingRef.current);
+    setValidatingFields(validatingRef.current);
+    Object.values(previous).forEach((field) => {
+      if (fields.current[field.path] !== field) {
+        cancelValidation(field);
+      }
+    });
   }, []);
 
   const clearValidating = useCallback(() => {
@@ -50,8 +114,8 @@ export function useFormValidating(): $FormValidating {
     setValidatingFields({});
     formValidatingRef.current = false;
     setFormValidatingState(false);
-    Object.values(abortControllers.current).forEach((c) => c.abort());
-    abortControllers.current = {};
+    Object.values(fields.current).forEach(cancelValidation);
+    fields.current = {};
   }, []);
 
   const validating = formValidating || Object.values(validatingFields).some(Boolean);
@@ -61,7 +125,9 @@ export function useFormValidating(): $FormValidating {
     isValidating,
     setFieldValidating,
     setFormValidating,
-    getAbortSignal,
+    startValidation,
+    scheduleValidation,
+    reindex,
     clearValidating,
   };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFormActions } from './actions';
 import { getInputOnChange } from './get-input-on-change';
 import { useFormErrors } from './hooks/use-form-errors/use-form-errors';
@@ -12,6 +12,7 @@ import { LooseKeys } from './paths.types';
 import {
   FormErrors,
   FormRulesRecord,
+  FormValidationResult,
   GetInputNode,
   GetInputProps,
   GetTransformedValues,
@@ -30,6 +31,13 @@ import { shouldValidateOnChange, validateFieldValue, validateValues } from './va
 
 const defaultResolveValidationError = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
+
+type ValidationResult = FormValidationResult | Promise<FormValidationResult>;
+
+interface FormValidation {
+  result?: ValidationResult;
+  supersede?: (result: ValidationResult) => void;
+}
 
 export function useForm<
   Values extends Record<string, any>,
@@ -81,21 +89,20 @@ export function useForm<
   const $values = useFormValues<Values>({ initialValues, onValuesChange, mode });
   const $status = useFormStatus<Values>({ initialDirty, initialTouched, $values, mode });
   const $watch = useFormWatch<Values>({ $values, $status, cascadeUpdates });
-  const $list = useFormList<Values>({ $values, $errors, $status, $watch });
   const $validating = useFormValidating();
+  const $list = useFormList<Values>({ $values, $errors, $status, $watch, $validating });
   const [formKey, setFormKey] = useState(0);
   const [fieldKeys, setFieldKeys] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
-  const validateGeneration = useRef(0);
-  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-
-  useEffect(() => {
-    return () => {
-      Object.values(timers.current).forEach(clearTimeout);
-    };
-  }, []);
+  const submissions = useRef(new Set<symbol>());
+  const activeValidation = useRef<FormValidation | null>(null);
 
   const reset: Reset = useCallback(() => {
+    activeValidation.current = null;
+    if (submissions.current.size) {
+      submissions.current.clear();
+      setSubmitting(false);
+    }
     const previousValues = $values.refValues.current;
     $values.resetValues();
     $errors.clearErrors();
@@ -118,15 +125,23 @@ export function useForm<
   const initialize: Initialize<Values> = useCallback(
     (values) => {
       const previousValues = $values.refValues.current;
-      $values.initialize(values, () => mode === 'uncontrolled' && setFormKey((key) => key + 1));
+      $values.initialize(values, () => {
+        $status.refreshDirty();
+        mode === 'uncontrolled' && setFormKey((key) => key + 1);
+      });
       handleValuesChanges(previousValues);
     },
     [handleValuesChanges]
   );
 
-  const debouncedValidateField = useMemo(() => {
-    const handleValidation = (path: string) => {
-      const signal = $validating.getAbortSignal(path);
+  const setInitialValues = useCallback((values: Values) => {
+    $values.setValuesSnapshot(values);
+    $status.refreshDirty();
+  }, []);
+
+  const validateField = useCallback(
+    (path: string) => {
+      const { field, signal } = $validating.startValidation(String(path));
       const result = validateFieldValue(
         path,
         rules,
@@ -137,38 +152,39 @@ export function useForm<
 
       const applyResult = (results: { hasError: boolean; error: React.ReactNode }) => {
         if (signal.aborted) {
-          return;
+          return { hasError: false, error: null };
         }
         if (results.hasError) {
-          $errors.setFieldError(path as any, results.error);
+          $errors.setFieldError(field.path, results.error);
         } else {
-          $errors.clearFieldError(path);
+          $errors.clearFieldError(field.path);
         }
+        return results;
       };
 
       const cleanup = () => {
         if (!signal.aborted) {
-          $validating.setFieldValidating(path, false);
+          $validating.setFieldValidating(field.path, false);
         }
       };
 
       if (result instanceof Promise) {
-        $validating.setFieldValidating(path, true);
-        result.then(applyResult).finally(cleanup);
-      } else {
-        applyResult(result);
+        $validating.setFieldValidating(field.path, true);
+        return result.then(applyResult).finally(cleanup);
       }
-    };
 
-    return (path: string) => {
-      clearTimeout(timers.current[path]);
-      if (validateDebounce > 0) {
-        timers.current[path] = setTimeout(() => handleValidation(path), validateDebounce);
-      } else {
-        handleValidation(path);
+      if ($validating.isValidating(field.path)) {
+        cleanup();
       }
-    };
-  }, [validateDebounce, rules, resolveValidationError]);
+      return applyResult(result);
+    },
+    [rules, resolveValidationError]
+  );
+
+  const debouncedValidateField = useCallback(
+    (path: string) => $validating.scheduleValidation(path, validateDebounce, validateField),
+    [validateDebounce, validateField]
+  );
 
   const setFieldValue: SetFieldValue<Values> = useCallback(
     (path, value, options) => {
@@ -211,72 +227,53 @@ export function useForm<
   );
 
   const validate = useCallback(() => {
-    const generation = ++validateGeneration.current;
-    const signal = $validating.getAbortSignal('__form__');
+    const previous = activeValidation.current;
+    const validation: FormValidation = {};
+    activeValidation.current = validation;
+    const { signal } = $validating.startValidation('__form__');
 
-    const handleResult = (results: { hasErrors: boolean; errors: Record<string, any> }) => {
-      if (generation !== validateGeneration.current) {
-        return { hasErrors: false, errors: {} };
+    const handleResult = (results: FormValidationResult) => {
+      if (activeValidation.current !== validation) {
+        return activeValidation.current?.result ?? results;
       }
       $errors.setErrors(results.errors);
       return results;
     };
 
     const cleanup = () => {
-      if (generation === validateGeneration.current) {
+      if (activeValidation.current === validation) {
         $validating.setFormValidating(false);
       }
     };
 
-    const result = validateValues(rules, $values.refValues.current, resolveValidationError, signal);
-
-    if (result instanceof Promise) {
-      $validating.setFormValidating(true);
-      return result.then(handleResult).finally(cleanup);
+    let result: ValidationResult;
+    try {
+      result = validateValues(rules, $values.refValues.current, resolveValidationError, signal);
+    } catch (error) {
+      cleanup();
+      throw error;
     }
 
-    return handleResult(result);
-  }, [rules, resolveValidationError]);
-
-  const validateField = useCallback(
-    (path: string) => {
-      const signal = $validating.getAbortSignal(String(path));
-
-      const applyResult = (results: { hasError: boolean; error: React.ReactNode }) => {
-        if (signal.aborted) {
-          return { hasError: false, error: null };
-        }
-        if (results.hasError) {
-          $errors.setFieldError(path, results.error);
-        } else {
-          $errors.clearFieldError(path);
-        }
-        return results;
-      };
-
-      const cleanup = () => {
-        if (!signal.aborted) {
-          $validating.setFieldValidating(String(path), false);
-        }
-      };
-
-      const result = validateFieldValue(
-        path,
-        rules,
-        $values.refValues.current,
-        resolveValidationError,
-        signal
-      );
-
-      if (result instanceof Promise) {
-        $validating.setFieldValidating(String(path), true);
-        return result.then(applyResult).finally(cleanup);
+    if (result instanceof Promise) {
+      if (activeValidation.current === validation) {
+        $validating.setFormValidating(true);
       }
+      const pending = new Promise<FormValidationResult>((resolve, reject) => {
+        validation.supersede = resolve;
+        result.then(resolve, reject);
+      });
+      validation.result = pending.then(handleResult).finally(cleanup);
+      if (activeValidation.current !== validation && activeValidation.current?.result) {
+        validation.supersede?.(activeValidation.current.result);
+      }
+    } else {
+      validation.result = handleResult(result);
+      cleanup();
+    }
 
-      return applyResult(result);
-    },
-    [rules, resolveValidationError]
-  );
+    previous?.supersede?.(validation.result);
+    return validation.result;
+  }, [rules, resolveValidationError]);
 
   const getInputProps: GetInputProps<Values> = (
     path,
@@ -336,36 +333,49 @@ export function useForm<
       }
 
       setSubmitting(true);
+      const submission = Symbol();
+      submissions.current.add(submission);
+      const values = $values.refValues.current;
 
-      const handleValidation = (results: { hasErrors: boolean; errors: Record<string, any> }) => {
+      const finish = () => {
+        if (submissions.current.delete(submission) && submissions.current.size === 0) {
+          setSubmitting(false);
+        }
+      };
+
+      const handleValidation = (results: FormValidationResult) => {
+        if (!submissions.current.has(submission) || values !== $values.refValues.current) {
+          finish();
+          return;
+        }
         if (results.hasErrors) {
           if (onSubmitPreventDefault === 'validation-failed') {
             event?.preventDefault();
           }
 
-          handleValidationFailure?.(results.errors, $values.refValues.current, event);
-          setSubmitting(false);
+          handleValidationFailure?.(results.errors, values, event);
+          finish();
         } else {
-          const submitResult = handleSubmit?.(
-            transformValues($values.refValues.current) as any,
-            event
-          );
+          const submitResult = handleSubmit?.(transformValues(values) as any, event);
 
           if (submitResult instanceof Promise) {
-            submitResult.finally(() => setSubmitting(false));
+            submitResult.finally(finish);
           } else {
-            setSubmitting(false);
+            finish();
           }
         }
       };
 
-      const result = validate();
-      if (result instanceof Promise) {
-        result.then(handleValidation).catch(() => {
-          setSubmitting(false);
-        });
-      } else {
-        handleValidation(result);
+      try {
+        const result = validate();
+        if (result instanceof Promise) {
+          result.then(handleValidation).catch(finish);
+        } else {
+          handleValidation(result);
+        }
+      } catch (error) {
+        finish();
+        throw error;
       }
     };
 
@@ -436,7 +446,7 @@ export function useForm<
     values: mode === 'uncontrolled' ? $values.refValues.current : $values.stateValues,
     getValues: $values.getValues,
     getInitialValues: $values.getValuesSnapshot,
-    setInitialValues: $values.setValuesSnapshot,
+    setInitialValues,
     resetField,
     initialize,
     setValues,

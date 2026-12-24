@@ -2,51 +2,67 @@ function escapeRegex(value: string) {
   return value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 }
 
-export function foldAccents(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '');
-}
-
-function foldAccentsWithMap(text: string): { folded: string; map: number[] } {
+export function foldAccents(text: string, map?: number[]): string {
   let folded = '';
-  const map: number[] = [];
-  let i = 0;
-
-  while (i < text.length) {
-    const cp = text.codePointAt(i)!;
-    const cpStr = String.fromCodePoint(cp);
-    const foldedCp = foldAccents(cpStr);
-    for (let j = 0; j < foldedCp.length; j += 1) {
-      map.push(i);
+  let offset = 0;
+  for (const character of text) {
+    const part = character
+      .normalize('NFD')
+      .replace(/(?=\p{M})[\p{Diacritic}\p{Script=Inherited}\p{Script=Arabic}]/gu, '');
+    folded += part;
+    if (map) {
+      for (let i = 0; i < part.length; i += 1) {
+        map.push(offset);
+      }
     }
-    folded += foldedCp;
-    i += cpStr.length;
+    offset += character.length;
   }
-
-  map.push(text.length);
-  return { folded, map };
+  map?.push(text.length);
+  return folded;
 }
 
-function getAccentInsensitiveChunks(value: string, re: RegExp): HighlightChunk[] {
-  const { folded, map } = foldAccentsWithMap(value);
+function getAccentInsensitiveChunks(
+  value: string,
+  re: RegExp,
+  getAlternatives: () => RegExp[]
+): HighlightChunk[] {
+  const map: number[] = [];
+  const folded = foldAccents(value, map);
+  const isBoundary = (index: number) => map[index] !== map[index - 1];
   const chunks: HighlightChunk[] = [];
   let lastOrigEnd = 0;
   let match: RegExpExecArray | null;
+  let alternatives: RegExp[] | undefined;
 
   while ((match = re.exec(folded)) !== null) {
     const foldedStart = match.index;
-    const foldedEnd = foldedStart + match[0].length;
+    if (isBoundary(foldedStart) && !isBoundary(re.lastIndex)) {
+      alternatives ??= getAlternatives();
+      const alternative = alternatives.find((term) => {
+        term.lastIndex = foldedStart;
+        return term.test(folded) && isBoundary(term.lastIndex);
+      });
+      if (alternative) {
+        re.lastIndex = alternative.lastIndex;
+      }
+    }
+
+    if (!isBoundary(foldedStart) || !isBoundary(re.lastIndex)) {
+      re.lastIndex = foldedStart + 1;
+      while (!isBoundary(re.lastIndex)) {
+        re.lastIndex += 1;
+      }
+      continue;
+    }
+
     const origStart = map[foldedStart];
-    const origEnd = map[foldedEnd];
+    const origEnd = map[re.lastIndex];
 
     if (origStart > lastOrigEnd) {
       chunks.push({ chunk: value.slice(lastOrigEnd, origStart), highlighted: false });
     }
     chunks.push({ chunk: value.slice(origStart, origEnd), highlighted: true });
     lastOrigEnd = origEnd;
-
-    if (match[0].length === 0) {
-      re.lastIndex += 1;
-    }
   }
 
   if (lastOrigEnd < value.length) {
@@ -79,38 +95,25 @@ export function highlighter(
 
   const { wholeWord = false, caseInsensitive = true, accentInsensitive = true } = options;
 
-  const prepareTerm = (term: string) =>
-    accentInsensitive ? foldAccents(escapeRegex(term)) : escapeRegex(term);
+  const terms = (Array.isArray(_highlight) ? _highlight : [_highlight])
+    .map((term) => (accentInsensitive ? foldAccents(term) : term).trim())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegex);
 
-  const highlight = Array.isArray(_highlight)
-    ? _highlight.map(prepareTerm)
-    : prepareTerm(_highlight);
-
-  const shouldHighlight = Array.isArray(highlight)
-    ? highlight.filter((part) => part.trim().length > 0).length > 0
-    : highlight.trim() !== '';
-
-  if (!shouldHighlight) {
+  if (!terms.length) {
     return [{ chunk: value, highlighted: false }];
   }
 
-  const matcher =
-    typeof highlight === 'string'
-      ? highlight.trim()
-      : highlight
-          .filter((part) => part.trim().length !== 0)
-          .map((part) => part.trim())
-          .sort((a, b) => b.length - a.length)
-          .join('|');
-
-  const pattern = wholeWord
-    ? `(?<![\\p{L}\\p{N}_])(${matcher})(?![\\p{L}\\p{N}_])`
-    : `(${matcher})`;
-  const flags = ['g', caseInsensitive ? 'i' : '', wholeWord ? 'u' : ''].join('');
-  const re = new RegExp(pattern, flags);
+  const pattern = (matcher: string) =>
+    wholeWord ? `(?<![\\p{L}\\p{N}_]\\p{M}*)(${matcher})(?![\\p{L}\\p{M}\\p{N}_])` : `(${matcher})`;
+  const flags = `${caseInsensitive ? 'i' : ''}${wholeWord ? 'u' : ''}`;
+  const re = new RegExp(pattern(terms.join('|')), `g${flags}`);
 
   if (accentInsensitive) {
-    return getAccentInsensitiveChunks(value, re);
+    return getAccentInsensitiveChunks(value, re, () =>
+      terms.map((term) => new RegExp(pattern(term), `y${flags}`))
+    );
   }
 
   return value
