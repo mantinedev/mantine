@@ -81,6 +81,12 @@ export function parseThemeColor({
         ? theme.colors[_color][colorShade]
         : theme.colors[_color][getPrimaryShade(theme, colorScheme || 'light')];
 
+    if (colorValue === undefined) {
+      throw new Error(
+        `[@mantine/core] Failed to parse color. "${color}" is not a valid theme color shade. Expected a shade from 0 to 9.`
+      );
+    }
+
     return {
       color: _color,
       value: colorValue,
