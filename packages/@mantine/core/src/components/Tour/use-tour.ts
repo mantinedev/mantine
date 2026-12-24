@@ -183,15 +183,18 @@ export function useTour({
       ),
       !overTarget && flip(isSidePlacement ? { fallbackAxisSideDirection: 'end' } : undefined),
       shift({ padding: 8, crossAxis: true }),
-      size({
-        padding: 8,
-        apply({ availableWidth, placement }) {
-          const side = placement.split('-')[0];
-          setConstrainedWidth(
-            side === 'left' || side === 'right' ? maxWidth! : Math.min(maxWidth!, availableWidth)
-          );
+      size(
+        {
+          padding: 8,
+          apply({ availableWidth, placement }) {
+            const side = placement.split('-')[0];
+            setConstrainedWidth(
+              side === 'left' || side === 'right' ? maxWidth! : Math.min(maxWidth!, availableWidth)
+            );
+          },
         },
-      }),
+        [maxWidth]
+      ),
     ],
   });
 

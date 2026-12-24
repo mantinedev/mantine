@@ -393,6 +393,41 @@ describe('@mantine/core/Tour', () => {
     expect(top).toBeLessThanOrEqual(792);
   });
 
+  it('updates the tooltip width when maxWidth changes while the tour is open', async () => {
+    jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
+    jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+    stubRect(document.getElementById('target-1')!, {
+      top: 100,
+      left: 480,
+      width: 40,
+      height: 20,
+      right: 520,
+      bottom: 120,
+    });
+
+    const { rerender } = await renderWithAct(<DefaultTour maxWidth={360} />);
+    await act(async () => {
+      await wait(20);
+    });
+    const tooltip = screen.getByRole('dialog');
+    expect(tooltip.style.width).toBe('360px');
+
+    for (const maxWidth of [460, 300]) {
+      await act(async () => {
+        rerender(
+          <>
+            <DefaultTour maxWidth={maxWidth} />
+          </>
+        );
+      });
+      await act(async () => {
+        await wait(20);
+      });
+      expect(screen.getByRole('dialog')).toBe(tooltip);
+      expect(tooltip.style.width).toBe(`${maxWidth}px`);
+    }
+  });
+
   describe('centered steps', () => {
     it('uses maxWidth for a centered step after a targeted step was constrained', async () => {
       stubRect(document.getElementById('target-1')!, {
