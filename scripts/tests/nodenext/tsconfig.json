@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "NodeNext",
+    "types": ["react", "react-dom"],
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "files": ["consumer.mts", "consumer.cts"]
+}

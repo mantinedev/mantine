@@ -132,11 +132,21 @@
 
   &:where([data-with-thumb-indicator])::before {
     content: '';
-    background-color: var(--switch-bg);
     position: absolute;
-    border-radius: var(--switch-radius);
-    inset: 30%;
-    inset: round(30%, 1px);
+    inset: 0;
+    background: radial-gradient(
+      closest-side,
+      var(--switch-bg) calc(40% - 0.5px),
+      transparent calc(40% + 0.5px)
+    );
+
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      background: CanvasText;
+      border-radius: 50%;
+      inset: 30%;
+      inset: round(30%, 1px);
+    }
   }
 
   & > * {

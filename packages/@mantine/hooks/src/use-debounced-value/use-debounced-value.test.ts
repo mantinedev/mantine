@@ -76,17 +76,21 @@ describe('useDebouncedValue', () => {
   });
 
   describe('with the `leading` option', () => {
-    test('the first rerender updates the value immediately', () => {
-      const { result, rerender } = renderHook(
-        ({ value }) => useDebouncedValue(value, 200, { leading: true }),
-        {
-          initialProps: { value: 'a' },
-        }
-      );
+    test.each([false, true])(
+      'the first rerender updates the value immediately with StrictMode=%s',
+      (reactStrictMode) => {
+        const { result, rerender } = renderHook(
+          ({ value }) => useDebouncedValue(value, 200, { leading: true }),
+          {
+            initialProps: { value: 'a' },
+            reactStrictMode,
+          }
+        );
 
-      rerender({ value: 'b' });
-      expect(result.current[0]).toBe('b');
-    });
+        rerender({ value: 'b' });
+        expect(result.current[0]).toBe('b');
+      }
+    );
 
     test('subsequent rapid updates are suppressed until the cooldown has elapsed', () => {
       const { result, rerender } = renderHook(

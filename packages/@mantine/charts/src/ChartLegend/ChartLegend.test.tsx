@@ -231,6 +231,29 @@ describe('@mantine/charts/ChartLegend', () => {
     );
   });
 
+  it.each([false, true])('keeps nested series distinct with prefiltered=%s', (prefiltered) => {
+    const onHighlight = jest.fn();
+    const nestedSeries = [
+      { name: 'north.sales', label: 'North', color: 'red' },
+      { name: 'south.sales', label: 'South', color: 'blue' },
+      { name: 'west.sales', color: 'green' },
+    ];
+    const items = nestedSeries.map(({ name, color }) => ({ dataKey: name, color }));
+    const { container } = render(
+      <ChartLegend
+        {...defaultProps}
+        onHighlight={onHighlight}
+        series={nestedSeries}
+        payload={prefiltered ? getFilteredChartLegendPayload(items) : items}
+      />
+    );
+
+    const names = container.querySelectorAll('.mantine-ChartLegend-legendItemName');
+    expect(Array.from(names, (node) => node.textContent)).toEqual(['North', 'South', 'sales']);
+    fireEvent.mouseEnter(names[0]);
+    expect(onHighlight).toHaveBeenCalledWith('north.sales');
+  });
+
   it('handles nested dataKeys by extracting the last segment', () => {
     const nestedPayload = [
       {

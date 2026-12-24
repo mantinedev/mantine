@@ -24,6 +24,19 @@ describe('use-debounced-state', () => {
     renderHook(() => useDebouncedState('asdf1', 100, { leading: true }));
   });
 
+  it('stores a function as the default value without calling it', () => {
+    const initial = jest.fn();
+    const next = jest.fn();
+    const hook = renderHook(() => useDebouncedState(initial, 100));
+
+    expect(hook.result.current[0]).toBe(initial);
+    act(() => hook.result.current[1](() => next));
+    act(() => timeoutCallback());
+    expect(hook.result.current[0]).toBe(next);
+    expect(initial).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it('should debounce value with leading=false', () => {
     expect(setTimeout).toHaveBeenCalledTimes(0);
     expect(clearTimeout).toHaveBeenCalledTimes(0);

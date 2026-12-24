@@ -358,6 +358,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   const isMulti = mode === 'multiple' || mode === 'checkbox';
   const isCheckbox = mode === 'checkbox';
   const _id = useId(id);
+  const listId = useId();
   const { dir } = useDirection();
 
   const combobox = useCombobox({
@@ -610,6 +611,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   const expandKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const collapseKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const canInteract = !readOnly && !disabled;
+  const store = { ...combobox, listId: canInteract && !comboboxProps?.disabled ? listId : null };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
@@ -845,6 +847,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   const dropdown = (
     <Combobox.Dropdown hidden={readOnly || disabled}>
       <Combobox.Options
+        id={listId}
         className={classes.optionsWrapper}
         aria-multiselectable={isMulti || undefined}
       >
@@ -866,7 +869,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     return (
       <>
         <Combobox
-          store={combobox}
+          store={store}
           classNames={resolvedClassNames}
           styles={resolvedStyles}
           unstyled={unstyled}
@@ -950,7 +953,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                 {...getStyles('pillsList', { style: pillsListStyle })}
               >
                 {pills}
-                <Combobox.EventsTarget autoComplete={autoComplete}>
+                <Combobox.EventsTarget autoComplete={autoComplete} withExpandedAttribute>
                   <PillsInput.Field
                     {...rest}
                     id={_id}
@@ -1006,7 +1009,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   return (
     <>
       <Combobox
-        store={combobox}
+        store={store}
         __staticSelector="TreeSelect"
         classNames={resolvedClassNames}
         styles={resolvedStyles}
@@ -1017,7 +1020,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         onOptionSubmit={handleOptionSubmit}
         {...comboboxProps}
       >
-        <Combobox.Target targetType={searchable ? 'input' : 'button'} autoComplete={autoComplete}>
+        <Combobox.Target
+          targetType={searchable ? 'input' : 'button'}
+          autoComplete={autoComplete}
+          withExpandedAttribute
+        >
           <InputBase
             id={_id}
             __defaultRightSection={

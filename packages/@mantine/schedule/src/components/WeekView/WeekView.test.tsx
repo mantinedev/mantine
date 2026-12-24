@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { act, createEvent, fireEvent } from '@testing-library/react';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { toDateString } from '../../utils';
@@ -36,6 +37,14 @@ describe('@mantine/schedule/WeekView', () => {
       'weekViewWeekLabel',
       'weekViewWeekNumber',
     ],
+  });
+
+  it('does not display a range for an invalid week', () => {
+    const renderWeekLabel = jest.fn();
+    const { container } = render(<WeekView date="" renderWeekLabel={renderWeekLabel} withAgenda />);
+    expect(container.querySelectorAll('.mantine-WeekView-weekViewDay')).toHaveLength(0);
+    expect(renderWeekLabel).not.toHaveBeenCalled();
+    expect(screen.queryByText('Agenda')).not.toBeInTheDocument();
   });
 
   it('renders view of the given week', () => {
@@ -562,6 +571,55 @@ describe('@mantine/schedule/WeekView', () => {
       ).toHaveFocus();
     });
 
+    it('mirrors ArrowLeft and ArrowRight in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <WeekView
+            {...defaultProps}
+            startTime="08:00:00"
+            endTime="10:00:00"
+            withAllDaySlots={false}
+          />
+        </DirectionProvider>
+      );
+
+      screen.getByRole('button', { name: 'Time slot 2025-11-04 08:00:00 - 09:00:00' }).focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(
+        screen.getByRole('button', { name: 'Time slot 2025-11-03 08:00:00 - 09:00:00' })
+      ).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(
+        screen.getByRole('button', { name: 'Time slot 2025-11-05 08:00:00 - 09:00:00' })
+      ).toHaveFocus();
+    });
+
+    it('ArrowLeft on first day moves to next day in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <WeekView
+            {...defaultProps}
+            startTime="08:00:00"
+            endTime="10:00:00"
+            withAllDaySlots={false}
+          />
+        </DirectionProvider>
+      );
+
+      const firstDaySlot = screen.getByRole('button', {
+        name: 'Time slot 2025-11-03 08:00:00 - 09:00:00',
+      });
+      firstDaySlot.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(firstDaySlot).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(
+        screen.getByRole('button', { name: 'Time slot 2025-11-04 08:00:00 - 09:00:00' })
+      ).toHaveFocus();
+    });
+
     it('does not move focus past boundaries', async () => {
       render(
         <WeekView
@@ -639,6 +697,39 @@ describe('@mantine/schedule/WeekView', () => {
       expect(screen.getByRole('button', { name: 'Mon 3' })).toHaveFocus();
     });
 
+    it('mirrors ArrowLeft and ArrowRight in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <WeekView {...defaultProps} />
+        </DirectionProvider>
+      );
+
+      screen.getByRole('button', { name: 'Tue 4' }).focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(screen.getByRole('button', { name: 'Mon 3' })).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'Wed 5' })).toHaveFocus();
+    });
+
+    it('does not move focus past boundaries in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <WeekView {...defaultProps} />
+        </DirectionProvider>
+      );
+
+      const firstWeekday = screen.getByRole('button', { name: 'Mon 3' });
+      firstWeekday.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(firstWeekday).toHaveFocus();
+
+      const lastWeekday = screen.getByRole('button', { name: 'Sun 9' });
+      lastWeekday.focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(lastWeekday).toHaveFocus();
+    });
+
     it('does not move focus past boundaries', async () => {
       render(<WeekView {...defaultProps} />);
 
@@ -682,6 +773,44 @@ describe('@mantine/schedule/WeekView', () => {
 
       await userEvent.keyboard('{ArrowLeft}');
       expect(screen.getByRole('button', { name: 'All day 2025-11-03' })).toHaveFocus();
+    });
+
+    it('mirrors ArrowLeft and ArrowRight in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <WeekView {...defaultProps} withAllDaySlots startTime="08:00:00" endTime="10:00:00" />
+        </DirectionProvider>
+      );
+
+      screen.getByRole('button', { name: 'All day 2025-11-04' }).focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(screen.getByRole('button', { name: 'All day 2025-11-03' })).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'All day 2025-11-05' })).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowDown}');
+      expect(
+        screen.getByRole('button', { name: 'Time slot 2025-11-05 08:00:00 - 09:00:00' })
+      ).toHaveFocus();
+    });
+
+    it('does not move focus past boundaries in rtl direction', async () => {
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <WeekView {...defaultProps} withAllDaySlots />
+        </DirectionProvider>
+      );
+
+      const firstAllDaySlot = screen.getByRole('button', { name: 'All day 2025-11-03' });
+      firstAllDaySlot.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(firstAllDaySlot).toHaveFocus();
+
+      const lastAllDaySlot = screen.getByRole('button', { name: 'All day 2025-11-09' });
+      lastAllDaySlot.focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(lastAllDaySlot).toHaveFocus();
     });
 
     it('supports ArrowDown/ArrowUp to navigate between all-day slot and time slots', async () => {

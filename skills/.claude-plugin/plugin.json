@@ -1,0 +1,28 @@
+{
+  "name": "mantine",
+  "description": "Mantine skills for forms, comboboxes, data grids, calendars, schedules, theming, custom components, UI and tests, with the Mantine documentation MCP server",
+  "author": {
+    "name": "Mantine",
+    "url": "https://mantine.dev"
+  },
+  "homepage": "https://mantine.dev/guides/llms/",
+  "repository": "https://github.com/mantinedev/skills",
+  "license": "MIT",
+  "keywords": [
+    "mantine",
+    "react",
+    "ui",
+    "components",
+    "forms",
+    "theming"
+  ],
+  "mcpServers": {
+    "mantine": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@mantine/mcp-server"
+      ]
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { act } from '@testing-library/react';
 import { render, screen, tests } from '@mantine-tests/core';
 import { OverflowList, OverflowListProps, OverflowListStylesNames } from './OverflowList';
 
@@ -8,7 +9,6 @@ const defaultProps: OverflowListProps<any> = {
 };
 
 const ROOT_CLASS = 'ol-test-root';
-const CONTAINER_WIDTH = 100;
 const ROW_HEIGHT = 20;
 const OVERFLOW_WIDTH = 20;
 const ITEM_WIDTHS: Record<string, number> = { A: 10, B: 10, C: 10, D: 10, LONG: 95 };
@@ -46,9 +46,10 @@ function isMockedRoot(el: HTMLElement | null): boolean {
   );
 }
 
-function simulatedRect(el: HTMLElement): DOMRect {
+function simulatedRect(el: HTMLElement, containerWidth: number): DOMRect {
   if (isMockedRoot(el)) {
-    return makeRect(0, 0, CONTAINER_WIDTH, ROW_HEIGHT);
+    const height = el.lastElementChild?.getBoundingClientRect().bottom ?? ROW_HEIGHT;
+    return makeRect(0, 0, containerWidth, height);
   }
 
   const parent = el.parentElement;
@@ -63,7 +64,7 @@ function simulatedRect(el: HTMLElement): DOMRect {
 
   for (const child of children) {
     const w = widthOf(child);
-    if (x > 0 && x + w > CONTAINER_WIDTH) {
+    if (x > 0 && x + w > containerWidth && !parent!.hasAttribute('data-single-row')) {
       row += 1;
       x = 0;
     }
@@ -121,20 +122,78 @@ describe('@mantine/core/OverflowList', () => {
     expect(renderItem.mock.calls).toContainEqual(['3', 2]);
   });
 
-  describe('recompute on data change', () => {
+  describe('layout measurement', () => {
     let rectSpy: jest.SpyInstance;
+    let containerWidth: number;
 
     beforeEach(() => {
+      containerWidth = 100;
       rectSpy = jest
         .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
         .mockImplementation(function getRect(this: HTMLElement) {
-          return simulatedRect(this);
+          return simulatedRect(this, containerWidth);
         });
     });
 
     afterEach(() => {
       rectSpy.mockRestore();
     });
+
+    it.each([1, 2])(
+      'updates the indicator before the resize observer returns with maxRows=%i',
+      (maxRows) => {
+        jest.useFakeTimers();
+        let callback: ResizeObserverCallback;
+        const observer = { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() };
+        const resizeSpy = jest.spyOn(window, 'ResizeObserver').mockImplementation((cb) => {
+          callback = cb;
+          return observer;
+        });
+
+        try {
+          const firstRow = maxRows === 2 ? ['LONG'] : [];
+          const { container } = render(
+            <OverflowList
+              {...defaultProps}
+              className={ROOT_CLASS}
+              gap={0}
+              maxRows={maxRows}
+              data={[...firstRow, 'A', 'B', 'C', 'D', 'LONG']}
+            />
+          );
+          const root = container.querySelector(`.${ROOT_CLASS}`)!;
+          const indicator = root.lastElementChild;
+          const notify = () =>
+            callback(
+              [{ target: root, contentRect: root.getBoundingClientRect() } as ResizeObserverEntry],
+              observer
+            );
+          expect(root.textContent).toBe(`${firstRow.join('')}ABCD+1`);
+          observer.observe.mockClear();
+          observer.disconnect.mockClear();
+
+          act(() => {
+            containerWidth = 50;
+            notify();
+            expect(root.textContent).toBe(`${firstRow.join('')}ABC+2`);
+            expect(root.lastElementChild).toBe(indicator);
+            expect(root.getBoundingClientRect().height).toBe(ROW_HEIGHT * maxRows);
+          });
+
+          expect(observer.disconnect).toHaveBeenCalled();
+          expect(observer.observe).not.toHaveBeenCalled();
+          act(() => jest.advanceTimersToNextFrame());
+          expect(observer.observe).toHaveBeenCalledWith(root);
+
+          observer.disconnect.mockClear();
+          act(notify);
+          expect(observer.disconnect).not.toHaveBeenCalled();
+        } finally {
+          resizeSpy.mockRestore();
+          jest.useRealTimers();
+        }
+      }
+    );
 
     it('recomputes the visible/overflow split when string data is reordered at the same length', async () => {
       const short = ['A', 'B', 'C', 'D', 'LONG'];

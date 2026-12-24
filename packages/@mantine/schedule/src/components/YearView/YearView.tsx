@@ -11,6 +11,7 @@ import {
   getRadius,
   MantineRadius,
   StylesApiProps,
+  useDirection,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -177,6 +178,7 @@ export const YearView = factory<YearViewFactory>((_props) => {
   } = props;
 
   const ctx = useDatesContext();
+  const { dir } = useDirection();
 
   const getStyles = useStyles<YearViewFactory>({
     name: __staticSelector,
@@ -303,6 +305,7 @@ export const YearView = factory<YearViewFactory>((_props) => {
               weekIndex: payload.weekIndex,
               dayIndex: payload.dayIndex,
               event,
+              dir,
             });
           }}
         />

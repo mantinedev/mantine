@@ -16,7 +16,11 @@ function mockFetch({ rejectOnAbort = true } = {}) {
         const signal = init.signal!;
 
         if (rejectOnAbort) {
-          signal.addEventListener('abort', () => reject(signal.reason));
+          if (signal.aborted) {
+            reject(signal.reason);
+          } else {
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+          }
         }
 
         requests.push({
@@ -52,6 +56,54 @@ describe('@mantine/hooks/use-fetch', () => {
     expect(result.current.data).toStrictEqual({ id: 1 });
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBe(null);
+  });
+
+  it.each([true, false])('honors the caller signal (already aborted: %s)', async (preAborted) => {
+    const caller = new AbortController();
+    if (preAborted) {
+      caller.abort();
+    }
+
+    const requests = mockFetch();
+    const { result } = renderHook(() =>
+      useFetch('/api', { autoInvoke: false, signal: caller.signal })
+    );
+    let request: Promise<unknown>;
+    act(() => {
+      request = result.current.refetch();
+      if (!preAborted) {
+        caller.abort();
+      }
+    });
+
+    expect(requests[0].signal.aborted).toBe(true);
+    await act(async () => {
+      await request;
+    });
+    expect(result.current.loading).toBe(false);
+    expect(result.current.data).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
+  it('keeps abort() working when a signal is passed', async () => {
+    const requests = mockFetch();
+    const caller = new AbortController();
+    const { result } = renderHook(() =>
+      useFetch('/api', { autoInvoke: false, signal: caller.signal })
+    );
+    let request: Promise<unknown>;
+    act(() => {
+      request = result.current.refetch();
+    });
+    act(() => result.current.abort());
+
+    expect(requests[0].signal.aborted).toBe(true);
+    expect(caller.signal.aborted).toBe(false);
+    await act(async () => {
+      await request;
+    });
+    expect(result.current.loading).toBe(false);
+    expect(result.current.error).toBeNull();
   });
 
   it('sets error when the response is not ok', async () => {

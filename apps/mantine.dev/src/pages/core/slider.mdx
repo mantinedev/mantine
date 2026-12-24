@@ -90,11 +90,11 @@ navigation stays mark-to-mark. The same `largeStep` logic applies to both `Slide
 
 By default, the `min` and `max` props define both the visual range (track display) and
 the selectable range (possible values). The `domain` prop allows you to independently
-control the selectable range. This is useful when you want to display a wider track
+control the visual range. This is useful when you want to display a wider track
 (for context) but restrict the actual selection to a subset.
 
-In the example below, the track displays from 0 to 100 (`min`/`max`), but the thumb
-can only be dragged between 20 and 80 (`domain`):
+In the example below, the track displays from 0 to 100 (`domain`), but the thumb
+can only be dragged between 10 and 90 (`min`/`max`):
 
 <Demo data={SliderDemos.domain} />
 

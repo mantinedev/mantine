@@ -79,6 +79,44 @@ describe('@mantine/charts/LineChart', () => {
       expect(queryByRole('status')).not.toBeInTheDocument();
     });
   });
+  it('highlights only the hovered nested series when the final keys match', async () => {
+    const rectSpy = jest
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        return new DOMRect(0, 0, 400, this.matches('.recharts-legend-wrapper') ? 30 : 300);
+      });
+
+    try {
+      const { container } = render(
+        <LineChart
+          {...defaultProps}
+          withLegend
+          fillOpacity={1}
+          data={[
+            { date: 'Mar 22', north: { sales: 10 }, south: { sales: 20 } },
+            { date: 'Mar 23', north: { sales: 15 }, south: { sales: 25 } },
+          ]}
+          series={[
+            { name: 'north.sales', label: 'North', color: 'red' },
+            { name: 'south.sales', label: 'South', color: 'blue' },
+          ]}
+        />
+      );
+      const labels = () => container.querySelectorAll('.mantine-ChartLegend-legendItemName');
+      await waitFor(() => expect(labels()).toHaveLength(2));
+      await waitFor(() =>
+        expect(container.querySelectorAll('.recharts-line-curve')).toHaveLength(2)
+      );
+      fireEvent.mouseEnter(labels()[0]);
+      const lines = container.querySelectorAll('.recharts-line-curve');
+      expect(lines[0]).toHaveAttribute('stroke-opacity', '1');
+      expect(lines[1]).toHaveAttribute('stroke-opacity', '0.5');
+      expect(Array.from(labels(), (node) => node.textContent)).toEqual(['North', 'South']);
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
   it('renders yAxisProps.children and rightYAxisProps.children on their own axes', () => {
     const rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
       width: 400,

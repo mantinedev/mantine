@@ -310,6 +310,23 @@ describe('@mantine/core/Mentions', () => {
       expect(await screen.findByText('Walter White')).toBeInTheDocument();
     });
 
+    it('matches items by id as well as display', async () => {
+      const { container } = await renderWithAct(
+        <Mentions defaultValue="">
+          <Mention
+            trigger="@"
+            data={[
+              { id: 'heisenberg', display: 'Walter White' },
+              { id: 'jesse', display: 'Jesse Pinkman' },
+            ]}
+          />
+        </Mentions>
+      );
+      typeInto(getTextarea(container), '@heisen');
+      expect(await screen.findByText('Walter White')).toBeInTheDocument();
+      expect(screen.queryByText('Jesse Pinkman')).not.toBeInTheDocument();
+    });
+
     it('matches accents-insensitively with ignoreAccents', async () => {
       const { container } = await renderWithAct(
         <Mentions defaultValue="">
