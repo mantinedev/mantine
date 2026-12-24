@@ -13,6 +13,7 @@ export { success } from './PhoneInput.demo.success';
 export { disabled } from './PhoneInput.demo.disabled';
 export { readOnly } from './PhoneInput.demo.readOnly';
 export { searchable } from './PhoneInput.demo.searchable';
+export { withoutCountrySelect } from './PhoneInput.demo.withoutCountrySelect';
 export { countryAutoDetect } from './PhoneInput.demo.countryAutoDetect';
 export { localization } from './PhoneInput.demo.localization';
 export { dropdownPosition } from './PhoneInput.demo.dropdownPosition';
