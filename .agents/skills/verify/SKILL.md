@@ -23,7 +23,9 @@ npm run jest -- <related-test-or-package> --maxWorkers=2 --workerIdleMemoryLimit
 
 ## Browser checks
 
-For UI changes, exercise normal and edge cases with Playwright MCP or Chrome DevTools MCP. Inspect rendering and console output. Include keyboard, focus and responsive behavior when relevant.
+For UI changes, prefer headless Chrome. Use Playwright MCP or Chrome DevTools MCP with `--headless`. If headless mode is uncertain, use the checkout's Playwright with `chromium.launch({ channel: 'chrome', headless: true })`.
+
+Exercise normal and edge cases. Inspect rendering and console output. Include keyboard, focus and responsive behavior when relevant.
 
 - Prefer `npm run storybook:worktree` for stories and demos. Use the printed URL (default port 2358).
 - For site-specific behavior, rebuild changed packages. Run `npm run docs:docgen` for missing data, then `npx next dev -p <free-port>` from `apps/<site>`.
