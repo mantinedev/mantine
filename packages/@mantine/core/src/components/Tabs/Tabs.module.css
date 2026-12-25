@@ -10,10 +10,10 @@
   --tabs-flex-direction: row;
   --tabs-list-border-width: 0;
   --tabs-list-border-size: 0 0 var(--tabs-list-border-width) 0;
-  --tabs-list-gap: unset;
+  --tabs-list-gap: 0;
 
   --tabs-list-line-bottom: 0;
-  --tabs-list-line-top: unset;
+  --tabs-list-line-top: auto;
   --tabs-list-line-start: 0;
   --tabs-list-line-end: 0;
 
@@ -34,21 +34,16 @@
   }
 
   &[data-inverted] {
-    --tabs-list-line-bottom: unset;
+    --tabs-list-line-bottom: auto;
     --tabs-list-line-top: 0;
     --tab-radius: 0 0 var(--tabs-radius) var(--tabs-radius);
     --tab-border-width: var(--tabs-list-border-width) 0 0 0;
     --tabs-enclosed-radius-ss: var(--tabs-radius);
     --tabs-enclosed-radius-es: var(--tabs-enclosed-corner);
-
-    & .list--default::before {
-      top: 0;
-      bottom: unset;
-    }
   }
 
   &[data-orientation='vertical'] {
-    --tabs-list-line-start: unset;
+    --tabs-list-line-start: auto;
     --tabs-list-line-end: 0;
     --tabs-list-line-top: 0;
     --tabs-list-line-bottom: 0;
@@ -68,7 +63,7 @@
     &[data-placement='right'] {
       --tabs-flex-direction: row-reverse;
       --tabs-list-line-start: 0;
-      --tabs-list-line-end: unset;
+      --tabs-list-line-end: auto;
       --tabs-enclosed-radius-ss: var(--tabs-radius);
       --tabs-enclosed-radius-se: var(--tabs-enclosed-corner);
       --tabs-list-border-size: 0 0 0 var(--tabs-list-border-width);
