@@ -1,6 +1,6 @@
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Chip } from '../Chip';
-import { ChipGroup } from './ChipGroup';
+import { ChipGroup, ChipGroupContext } from './ChipGroup';
 
 const defaultProps = {
   children: (
@@ -25,6 +25,95 @@ describe('@mantine/core/ChipGroup', () => {
     const { container: single } = render(<ChipGroup multiple={false} {...defaultProps} />);
     expect(multiple.querySelector('input')).toHaveAttribute('type', 'checkbox');
     expect(single.querySelector('input')).toHaveAttribute('type', 'radio');
+  });
+
+  it('submits one value per single-select group under its own name', () => {
+    const { container } = render(
+      <form>
+        <ChipGroup {...defaultProps} defaultValue="test-2" />
+        <ChipGroup {...defaultProps} defaultValue="test-3" />
+        <ChipGroup name="size" {...defaultProps} defaultValue="test-1" />
+      </form>
+    );
+
+    const [first, second] = screen.getAllByRole<HTMLInputElement>('radio', { name: 'test-1' });
+    expect(first.name).toBeTruthy();
+    expect(second.name).toBeTruthy();
+    expect(first.name).not.toBe(second.name);
+    expect(Array.from(new FormData(container.querySelector('form')!).entries())).toEqual([
+      [first.name, 'test-2'],
+      [second.name, 'test-3'],
+      ['size', 'test-1'],
+    ]);
+  });
+
+  it('keeps individual checkbox names in multiple groups', () => {
+    const { container } = render(
+      <form>
+        <ChipGroup multiple name="group" defaultValue={['a', 'b']}>
+          <Chip value="a">A</Chip>
+          <Chip value="b" name="choice">
+            B
+          </Chip>
+        </ChipGroup>
+      </form>
+    );
+    expect(Array.from(new FormData(container.querySelector('form')!).entries())).toEqual([
+      ['choice', 'b'],
+    ]);
+  });
+
+  it('supports existing context providers without a name', () => {
+    render(
+      <ChipGroupContext value={{ isChipSelected: () => true, onChange: () => {}, multiple: false }}>
+        <Chip value="a" name="choice">
+          A
+        </Chip>
+      </ChipGroupContext>
+    );
+    expect(screen.getByRole('radio', { name: 'A' })).toHaveAttribute('name', 'choice');
+  });
+
+  it('preserves numeric values in single and multiple groups', async () => {
+    const onChange = jest.fn();
+    render(
+      <>
+        <ChipGroup<false, number> onChange={onChange}>
+          <Chip value={2}>Two</Chip>
+        </ChipGroup>
+        <ChipGroup<true, number> multiple defaultValue={[1]} onChange={onChange}>
+          <Chip value={0}>Zero</Chip>
+        </ChipGroup>
+      </>
+    );
+    const radio = screen.getByRole('radio');
+    const checkbox = screen.getByRole('checkbox');
+    await userEvent.click(radio);
+    expect(onChange).toHaveBeenLastCalledWith(2);
+    expect(radio).toBeChecked();
+    await userEvent.click(checkbox);
+    expect(onChange).toHaveBeenLastCalledWith([1, 0]);
+    expect(checkbox).toBeChecked();
+    await userEvent.click(checkbox);
+    expect(onChange).toHaveBeenLastCalledWith([1]);
+  });
+
+  it('sends the input event to a custom provider for numeric options', async () => {
+    const onChange = jest.fn();
+    render(
+      <ChipGroupContext
+        value={{
+          multiple: false,
+          isChipSelected: () => false,
+          onChange: (event) => onChange(event.currentTarget),
+        }}
+      >
+        <Chip value={2}>Two</Chip>
+      </ChipGroupContext>
+    );
+    const input = screen.getByRole('radio');
+    await userEvent.click(input);
+    expect(onChange).toHaveBeenCalledWith(input);
   });
 
   it('supports uncontrolled state when multiple prop is false', async () => {

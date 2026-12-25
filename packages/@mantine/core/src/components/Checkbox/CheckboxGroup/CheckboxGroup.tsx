@@ -4,6 +4,7 @@ import {
   DataAttributes,
   Factory,
   genericFactory,
+  isPrimitive,
   MantineSize,
   Primitive,
   useProps,
@@ -13,12 +14,14 @@ import { Input, InputWrapperProps, InputWrapperStylesNames } from '../../Input';
 
 export interface CheckboxGroupContextValue<Value extends Primitive = string> {
   value: Value[];
-  onChange: (event: React.ChangeEvent<HTMLInputElement> | string) => void;
+  onChange: (event: React.ChangeEvent<HTMLInputElement> | Value) => void;
   size: MantineSize | (string & {}) | undefined;
   isDisabled?: (value: Value) => boolean;
 }
 
-export const CheckboxGroupContext = createContext<CheckboxGroupContextValue | null>(null);
+export const CheckboxGroupContext = createContext<CheckboxGroupContextValue<Primitive> | null>(
+  null
+);
 
 export type CheckboxGroupStylesNames = InputWrapperStylesNames;
 
@@ -78,7 +81,7 @@ const defaultProps = {
 } satisfies Partial<CheckboxGroupProps>;
 
 export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
-  props: CheckboxGroupProps<string>
+  props: CheckboxGroupProps<Primitive>
 ) => {
   const {
     value,
@@ -103,8 +106,8 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
     onChange,
   });
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement> | string) => {
-    const itemValue = typeof event === 'string' ? event : event.currentTarget.value;
+  const handleChange: CheckboxGroupContextValue<Primitive>['onChange'] = (event) => {
+    const itemValue = isPrimitive(event) ? event : event.currentTarget.value;
 
     if (readOnly) {
       return;
@@ -121,7 +124,7 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
     );
   };
 
-  const isDisabled = (checkboxValue: string) => {
+  const isDisabled = (checkboxValue: Primitive) => {
     if (disabled) {
       return true;
     }

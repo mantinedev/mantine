@@ -54,11 +54,14 @@ export interface SliderProps
   /** Maximum possible value @default 100 */
   max?: number;
 
-  /** Domain of the slider, defines the selectable value range independently of min/max. Useful when you want to display a wider track range (min/max) but restrict actual selection to a subset (domain). @default [min, max] */
+  /** Domain of the slider, defines the range displayed on the track independently of min/max. Useful when you want to display a wider track range (domain) but restrict actual selection to a subset (min/max). @default [min, max] */
   domain?: [number, number];
 
   /** Number by which value will be incremented/decremented with thumb drag and arrows @default 1 */
   step?: number;
+
+  /** Number by which value is incremented/decremented on `Shift + Arrow` and `PageUp`/`PageDown` keys. Ignored when `restrictToMarks` is set @default 10 × step */
+  largeStep?: number;
 
   /** Number of significant digits after the decimal point */
   precision?: number;
@@ -176,6 +179,7 @@ export const Slider = factory<SliderFactory>((_props) => {
     max,
     domain,
     step,
+    largeStep,
     precision: _precision,
     defaultValue,
     name,
@@ -237,10 +241,14 @@ export const Slider = factory<SliderFactory>((_props) => {
   const root = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const [domainMin, domainMax] = domain || [min, max];
+  const minValue = Math.max(min!, domainMin);
+  const maxValue = Math.min(max!, domainMax);
   const position = getPosition({ value: _value, min: domainMin, max: domainMax });
   const scaledValue = scale!(_value);
   const _label = typeof label === 'function' ? label(scaledValue) : label;
-  const precision = _precision ?? getPrecision(step);
+  const largeStepValue = largeStep ?? step * 10;
+  const precision =
+    _precision ?? getPrecision(step, largeStep ?? 0, minValue, maxValue, domainMin, domainMax);
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
   const startPosition = hasStartPoint
@@ -259,7 +267,7 @@ export const Slider = factory<SliderFactory>((_props) => {
           step,
           precision,
         });
-        const clampedValue = clamp(nextValue, min!, max!);
+        const clampedValue = clamp(nextValue, minValue, maxValue);
         setValue(
           restrictToMarks && marks?.length
             ? findClosestNumber(
@@ -271,7 +279,18 @@ export const Slider = factory<SliderFactory>((_props) => {
         valueRef.current = clampedValue;
       }
     },
-    [disabled, min, max, domainMin, domainMax, step, precision, setValue, marks, restrictToMarks]
+    [
+      disabled,
+      minValue,
+      maxValue,
+      domainMin,
+      domainMax,
+      step,
+      precision,
+      setValue,
+      marks,
+      restrictToMarks,
+    ]
   );
 
   const handleScrubEnd = useCallback(() => {
@@ -317,7 +336,10 @@ export const Slider = factory<SliderFactory>((_props) => {
           }
 
           const nextValue = getFloatingValue(
-            Math.min(Math.max(_value + step, domainMin), domainMax),
+            Math.min(
+              Math.max(_value + (event.shiftKey ? largeStepValue : step), minValue),
+              maxValue
+            ),
             precision
           );
           setValue(nextValue);
@@ -337,8 +359,9 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
+          const delta = event.shiftKey ? largeStepValue : step;
           const nextValue = getFloatingValue(
-            Math.min(Math.max(dir === 'rtl' ? _value - step : _value + step, domainMin), domainMax),
+            Math.min(Math.max(dir === 'rtl' ? _value - delta : _value + delta, minValue), maxValue),
             precision
           );
           setValue(nextValue);
@@ -358,7 +381,10 @@ export const Slider = factory<SliderFactory>((_props) => {
           }
 
           const nextValue = getFloatingValue(
-            Math.min(Math.max(_value - step, domainMin), domainMax),
+            Math.min(
+              Math.max(_value - (event.shiftKey ? largeStepValue : step), minValue),
+              maxValue
+            ),
             precision
           );
           setValue(nextValue);
@@ -378,8 +404,49 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
+          const delta = event.shiftKey ? largeStepValue : step;
           const nextValue = getFloatingValue(
-            Math.min(Math.max(dir === 'rtl' ? _value + step : _value - step, domainMin), domainMax),
+            Math.min(Math.max(dir === 'rtl' ? _value + delta : _value - delta, minValue), maxValue),
+            precision
+          );
+          setValue(nextValue);
+          callOnChangeEnd(nextValue);
+          break;
+        }
+
+        case 'PageUp': {
+          event.preventDefault();
+          thumb.current?.focus();
+
+          if (restrictToMarks && marks) {
+            const nextValue = getNextMarkValue(_value, marks);
+            setValue(nextValue);
+            callOnChangeEnd(nextValue);
+            break;
+          }
+
+          const nextValue = getFloatingValue(
+            Math.min(Math.max(_value + largeStepValue, minValue), maxValue),
+            precision
+          );
+          setValue(nextValue);
+          callOnChangeEnd(nextValue);
+          break;
+        }
+
+        case 'PageDown': {
+          event.preventDefault();
+          thumb.current?.focus();
+
+          if (restrictToMarks && marks) {
+            const nextValue = getPreviousMarkValue(_value, marks);
+            setValue(nextValue);
+            callOnChangeEnd(nextValue);
+            break;
+          }
+
+          const nextValue = getFloatingValue(
+            Math.min(Math.max(_value - largeStepValue, minValue), maxValue),
             precision
           );
           setValue(nextValue);
@@ -397,8 +464,8 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
-          setValue(min);
-          callOnChangeEnd(min);
+          setValue(minValue);
+          callOnChangeEnd(minValue);
           break;
         }
 
@@ -412,8 +479,8 @@ export const Slider = factory<SliderFactory>((_props) => {
             break;
           }
 
-          setValue(max);
-          callOnChangeEnd(max);
+          setValue(maxValue);
+          callOnChangeEnd(maxValue);
           break;
         }
 

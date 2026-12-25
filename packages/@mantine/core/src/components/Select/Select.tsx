@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useId, usePrevious, useUncontrolled } from '@mantine/hooks';
+import { useId, usePrevious, useTimeout, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
   ElementProps,
@@ -228,6 +228,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     opened: dropdownOpened,
     defaultOpened: defaultDropdownOpened,
     onDropdownOpen: () => {
+      resetOnClose.clear();
       onDropdownOpen?.();
       if (selectFirstOptionOnDropdownOpen) {
         combobox.selectFirstOption();
@@ -238,9 +239,10 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     onDropdownClose: () => {
       onDropdownClose?.();
       // Required for autoSelectOnBlur to work correctly
-      setTimeout(combobox.resetSelectedOption, 0);
+      resetOnClose.start();
     },
   });
+  const resetOnClose = useTimeout(combobox.resetSelectedOption, 0);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
@@ -306,6 +308,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
   );
 
   const _clearable = clearable && _value != null && !disabled && !readOnly;
+  const canInteract = !readOnly && !disabled;
 
   return (
     <>
@@ -381,7 +384,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               selectFirstOptionOnChange && combobox.selectFirstOption();
             }}
             onFocus={(event) => {
-              openOnFocus && !!searchable && combobox.openDropdown();
+              openOnFocus && !!searchable && canInteract && combobox.openDropdown();
               onFocus?.(event);
             }}
             onBlur={(event) => {
@@ -399,7 +402,9 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               onBlur?.(event);
             }}
             onClick={(event) => {
-              searchable ? combobox.openDropdown() : combobox.toggleDropdown();
+              if (canInteract) {
+                searchable ? combobox.openDropdown() : combobox.toggleDropdown();
+              }
               onClick?.(event);
             }}
             classNames={resolvedClassNames}

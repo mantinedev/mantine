@@ -358,6 +358,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   const isMulti = mode === 'multiple' || mode === 'checkbox';
   const isCheckbox = mode === 'checkbox';
   const _id = useId(id);
+  const listId = useId();
   const { dir } = useDirection();
 
   const combobox = useCombobox({
@@ -609,13 +610,15 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
   const expandKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const collapseKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  const canInteract = !readOnly && !disabled;
+  const store = { ...combobox, listId: canInteract && !comboboxProps?.disabled ? listId : null };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
 
     if (event.key === ' ' && !searchable && isMulti) {
       event.preventDefault();
-      combobox.toggleDropdown();
+      canInteract && combobox.toggleDropdown();
     }
 
     if (
@@ -844,6 +847,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   const dropdown = (
     <Combobox.Dropdown hidden={readOnly || disabled}>
       <Combobox.Options
+        id={listId}
         className={classes.optionsWrapper}
         aria-multiselectable={isMulti || undefined}
       >
@@ -865,7 +869,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     return (
       <>
         <Combobox
-          store={combobox}
+          store={store}
           classNames={resolvedClassNames}
           styles={resolvedStyles}
           unstyled={unstyled}
@@ -931,7 +935,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                 multiline: true,
               }}
               pointer={!searchable}
-              onClick={() => (searchable ? combobox.openDropdown() : combobox.toggleDropdown())}
+              onClick={() => {
+                if (canInteract) {
+                  searchable ? combobox.openDropdown() : combobox.toggleDropdown();
+                }
+              }}
               data-expanded={combobox.dropdownOpened || undefined}
               id={_id}
               required={required}
@@ -945,7 +953,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                 {...getStyles('pillsList', { style: pillsListStyle })}
               >
                 {pills}
-                <Combobox.EventsTarget autoComplete={autoComplete}>
+                <Combobox.EventsTarget autoComplete={autoComplete} withExpandedAttribute>
                   <PillsInput.Field
                     {...rest}
                     id={_id}
@@ -955,7 +963,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                     unstyled={unstyled}
                     onFocus={(event) => {
                       onFocus?.(event);
-                      if (openOnFocus && searchable) {
+                      if (openOnFocus && searchable && canInteract) {
                         combobox.openDropdown();
                       }
                     }}
@@ -1001,7 +1009,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   return (
     <>
       <Combobox
-        store={combobox}
+        store={store}
         __staticSelector="TreeSelect"
         classNames={resolvedClassNames}
         styles={resolvedStyles}
@@ -1012,7 +1020,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         onOptionSubmit={handleOptionSubmit}
         {...comboboxProps}
       >
-        <Combobox.Target targetType={searchable ? 'input' : 'button'} autoComplete={autoComplete}>
+        <Combobox.Target
+          targetType={searchable ? 'input' : 'button'}
+          autoComplete={autoComplete}
+          withExpandedAttribute
+        >
           <InputBase
             id={_id}
             __defaultRightSection={
@@ -1044,7 +1056,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               combobox.openDropdown();
             }}
             onFocus={(event) => {
-              if (openOnFocus && searchable) {
+              if (openOnFocus && searchable && canInteract) {
                 combobox.openDropdown();
               }
               onFocus?.(event);
@@ -1057,7 +1069,9 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               onBlur?.(event);
             }}
             onClick={(event) => {
-              searchable ? combobox.openDropdown() : combobox.toggleDropdown();
+              if (canInteract) {
+                searchable ? combobox.openDropdown() : combobox.toggleDropdown();
+              }
               onClick?.(event);
             }}
             onKeyDown={handleKeyDown}

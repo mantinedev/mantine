@@ -76,7 +76,7 @@ describe('@mantine/core/AppShell/assign-footer-variables', () => {
       expect(getTestObject({ height: 100, collapsed: true }).baseStyles).toStrictEqual({
         '--app-shell-footer-height': rem(100),
         '--app-shell-footer-offset': '0px !important',
-        '--app-shell-footer-transform': 'translateY(var(--app-shell-footer-height))',
+        '--app-shell-footer-transform': 'translateY(100%)',
       });
     });
 
@@ -86,7 +86,7 @@ describe('@mantine/core/AppShell/assign-footer-variables', () => {
       ).toStrictEqual({
         '--app-shell-footer-height': rem(100),
         '--app-shell-footer-offset': '0px !important',
-        '--app-shell-footer-transform': 'translateY(var(--app-shell-footer-height))',
+        '--app-shell-footer-transform': 'translateY(100%)',
       });
     });
   });

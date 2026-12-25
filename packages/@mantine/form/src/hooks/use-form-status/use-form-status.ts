@@ -1,16 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
 import isEqual from 'fast-deep-equal';
 import { getStatus } from '../../get-status';
-import { clearListState } from '../../lists';
+import { areFormValuesEqual } from '../../get-status/are-form-values-equal';
+import { getUpdatedDirty } from '../../get-status/get-updated-dirty';
 import { getPath } from '../../paths';
 import {
-  ClearFieldDirty,
   FormMode,
   FormStatus,
   GetFieldStatus,
   ResetDirty,
   ResetStatus,
-  SetCalculatedFieldDirty,
   SetFieldDirty,
   SetFieldTouched,
 } from '../../types';
@@ -30,11 +29,11 @@ export interface $FormStatus<out Values extends Record<string, any>> {
   setFieldDirty: SetFieldDirty<Values>;
   setTouchedState: React.Dispatch<React.SetStateAction<FormStatus>>;
   setDirtyState: React.Dispatch<React.SetStateAction<FormStatus>>;
-  clearFieldDirty: ClearFieldDirty;
   isDirty: GetFieldStatus<Values>;
   getDirty: () => FormStatus;
   getTouched: () => FormStatus;
-  setCalculatedFieldDirty: SetCalculatedFieldDirty<Values>;
+  updateFieldDirty: (path: PropertyKey, values: unknown, clear?: boolean) => void;
+  refreshDirty: () => void;
 }
 
 interface UseFormStatusInput<out Values extends Record<string, any>> {
@@ -55,6 +54,7 @@ export function useFormStatus<Values extends Record<string, any>>({
 
   const touchedRef = useRef(initialTouched);
   const dirtyRef = useRef(initialDirty);
+  const overrides = useRef(new Set(Object.keys(initialDirty)));
 
   const setTouched = useCallback((values: FormStatus | ((current: FormStatus) => FormStatus)) => {
     const resolvedValues = typeof values === 'function' ? values(touchedRef.current) : values;
@@ -65,17 +65,52 @@ export function useFormStatus<Values extends Record<string, any>>({
     }
   }, []);
 
+  const updateDirty = useCallback((values: FormStatus, forceUpdate = false) => {
+    dirtyRef.current = values;
+
+    if (mode === 'controlled' || forceUpdate) {
+      setDirtyState(values);
+    }
+  }, []);
+
   const setDirty = useCallback(
     (values: FormStatus | ((current: FormStatus) => FormStatus), forceUpdate = false) => {
-      const resolvedValues = typeof values === 'function' ? values(dirtyRef.current) : values;
-      dirtyRef.current = resolvedValues;
-
-      if (mode === 'controlled' || forceUpdate) {
-        setDirtyState(resolvedValues);
-      }
+      const next = typeof values === 'function' ? values(dirtyRef.current) : values;
+      overrides.current = new Set(
+        Object.keys(next).filter(
+          (key) =>
+            typeof values !== 'function' ||
+            overrides.current.has(key) ||
+            next[key] !== dirtyRef.current[key]
+        )
+      );
+      updateDirty(next, forceUpdate);
     },
     []
   );
+
+  const refreshDirty = useCallback(() => {
+    const next = { ...dirtyRef.current };
+    const values = $values.refValues.current;
+    const snapshot = $values.valuesSnapshot.current;
+    for (const key of Object.keys(next)) {
+      if (!overrides.current.has(key)) {
+        next[key] = !areFormValuesEqual(getPath(key, values), getPath(key, snapshot));
+      }
+    }
+    for (const key of new Set([...Object.keys(values), ...Object.keys(snapshot)])) {
+      if (
+        !(key in next) &&
+        !areFormValuesEqual(values[key], snapshot[key]) &&
+        !Array.from(overrides.current).some((field) => field.startsWith(`${key}.`))
+      ) {
+        next[key] = true;
+      }
+    }
+    if (!isEqual(next, dirtyRef.current)) {
+      updateDirty(next, true);
+    }
+  }, []);
 
   const resetTouched: ResetStatus = useCallback(() => setTouched({}), []);
 
@@ -107,12 +142,16 @@ export function useFormStatus<Values extends Record<string, any>>({
     }, forceUpdate);
   }, []);
 
-  const setCalculatedFieldDirty: SetCalculatedFieldDirty<Values> = useCallback((path, value) => {
-    const currentDirty = getStatus(dirtyRef.current, path);
-    const dirty = !isEqual(getPath(path, $values.getValuesSnapshot()), value);
-    const clearedState = clearListState(path, dirtyRef.current);
-    clearedState[path as string] = dirty;
-    setDirty(clearedState, currentDirty !== dirty);
+  const updateFieldDirty = useCallback((path: PropertyKey, values: unknown, clear = false) => {
+    const current = dirtyRef.current;
+    const next = getUpdatedDirty(current, path, values, $values.getValuesSnapshot(), clear);
+    const key = String(path);
+    for (const field of overrides.current) {
+      if (key === field || key.startsWith(`${field}.`) || field.startsWith(`${key}.`)) {
+        overrides.current.delete(field);
+      }
+    }
+    updateDirty(next, getStatus(current, path) !== getStatus(next, path));
   }, []);
 
   const isTouched: GetFieldStatus<Values> = useCallback(
@@ -120,44 +159,24 @@ export function useFormStatus<Values extends Record<string, any>>({
     [touchedRef.current]
   );
 
-  const clearFieldDirty: ClearFieldDirty = useCallback(
-    (path) =>
-      setDirty((current) => {
-        if (typeof path !== 'string') {
-          return current;
-        }
-
-        const result = clearListState(path, current);
-        delete result[path];
-
-        if (isEqual(result, current)) {
-          return current;
-        }
-
-        return result;
-      }),
-    []
-  );
-
   const isDirty: GetFieldStatus<Values> = useCallback(
     (path) => {
       if (path) {
-        const overriddenValue = getPath(path, dirtyRef.current);
+        const overriddenValue = dirtyRef.current[String(path)];
         if (typeof overriddenValue === 'boolean') {
           return overriddenValue;
         }
 
         const sliceOfValues = getPath(path, $values.refValues.current);
         const sliceOfInitialValues = getPath(path, $values.valuesSnapshot.current);
-        return !isEqual(sliceOfValues, sliceOfInitialValues);
+        return !areFormValuesEqual(sliceOfValues, sliceOfInitialValues);
       }
 
-      const isOverridden = Object.keys(dirtyRef.current).length > 0;
-      if (isOverridden) {
+      if (Object.keys(dirtyRef.current).length > 0) {
         return getStatus(dirtyRef.current);
       }
 
-      return !isEqual($values.refValues.current, $values.valuesSnapshot.current);
+      return !areFormValuesEqual($values.refValues.current, $values.valuesSnapshot.current);
     },
     [dirtyRef.current, $values.refValues.current, $values.valuesSnapshot.current]
   );
@@ -179,10 +198,10 @@ export function useFormStatus<Values extends Record<string, any>>({
     setFieldDirty,
     setTouchedState,
     setDirtyState,
-    clearFieldDirty,
     isDirty,
     getDirty,
     getTouched,
-    setCalculatedFieldDirty,
+    updateFieldDirty,
+    refreshDirty,
   };
 }

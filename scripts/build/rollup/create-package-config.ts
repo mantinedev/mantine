@@ -51,6 +51,11 @@ export function createPackageConfig(packagePath: string): RolldownOptions {
       alias: aliasEntries,
     },
     tsconfig: getPath('tsconfig.json'),
+    transform: {
+      define: {
+        'process.env.NODE_ENV': 'process.env.NODE_ENV',
+      },
+    },
     output: [
       {
         format: 'es',

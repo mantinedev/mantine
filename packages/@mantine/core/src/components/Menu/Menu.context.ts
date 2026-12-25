@@ -2,6 +2,8 @@ import { createSafeContext, GetStylesApi } from '../../core';
 import type { MenuFactory } from './Menu';
 
 export interface MenuContextValue {
+  targetRef: React.RefObject<HTMLElement | null>;
+  dropdownRef: React.RefObject<HTMLDivElement | null>;
   toggleDropdown: () => void;
   closeDropdownImmediately: () => void;
   closeDropdown: () => void;

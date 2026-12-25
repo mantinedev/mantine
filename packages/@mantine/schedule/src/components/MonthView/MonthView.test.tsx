@@ -48,6 +48,13 @@ describe('@mantine/schedule/MonthView', () => {
     ],
   });
 
+  it('renders no days until the date is valid', () => {
+    const { container, rerender } = render(<MonthView date="" />);
+    expect(container.querySelectorAll('.mantine-MonthView-monthViewDay')).toHaveLength(0);
+    rerender(<MonthView {...defaultProps} />);
+    expect(container.querySelectorAll('.mantine-MonthView-monthViewDay')).toHaveLength(42);
+  });
+
   it('renders days of the month (date string)', () => {
     const { container } = render(<MonthView {...defaultProps} />);
     const days = container.querySelectorAll('.mantine-MonthView-monthViewDay');
@@ -513,6 +520,38 @@ describe('@mantine/schedule/MonthView', () => {
     expect(scrollArea).toBeInTheDocument();
     expect(scrollArea).toHaveClass('test-class');
     expect(scrollArea).toHaveStyle({ outline: '1px solid red' });
+  });
+
+  it('positions Monday events and the more button one column from the right in RTL', () => {
+    const monday = {
+      start: '2025-11-03 10:00:00',
+      end: '2025-11-03 11:00:00',
+      color: 'blue',
+    };
+    const { container } = render(
+      <MonthView
+        {...defaultProps}
+        dir="rtl"
+        firstDayOfWeek={0}
+        maxEventsPerDay={1}
+        events={[
+          { ...monday, id: 1, title: 'Event 1' },
+          { ...monday, id: 2, title: 'Event 2' },
+          { ...monday, id: 3, title: 'Background', display: 'background' },
+        ]}
+      />
+    );
+
+    const elements = [
+      container.querySelector<HTMLElement>('.mantine-ScheduleEvent-event')!,
+      container.querySelector<HTMLElement>('.mantine-MonthView-monthViewBackgroundEvent')!,
+      screen.getByRole('button', { name: '+1 more' }),
+    ];
+
+    for (const element of elements) {
+      expect(element.style.left).toBe('');
+      expect(parseFloat(element.style.insetInlineStart.replace('calc(', ''))).toBeCloseTo(100 / 7);
+    }
   });
 
   describe('MoreEvents customization', () => {

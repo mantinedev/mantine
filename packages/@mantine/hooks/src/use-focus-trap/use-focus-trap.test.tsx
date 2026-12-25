@@ -1,20 +1,32 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { useFocusTrap } from './use-focus-trap';
 
 function Trap({
   active = true,
-  children,
-  id,
+  ...others
+}: React.ComponentPropsWithoutRef<'div'> & { active?: boolean }) {
+  const ref = useFocusTrap(active);
+  return <div ref={ref} {...others} />;
+}
+
+function Targets({
+  target,
+  active = true,
 }: {
+  target: 'first' | 'second' | 'none';
   active?: boolean;
-  children: React.ReactNode;
-  id: string;
 }) {
   const ref = useFocusTrap(active);
   return (
-    <div ref={ref} id={id}>
-      {children}
-    </div>
+    <>
+      <button type="button">Outside</button>
+      <div ref={target === 'first' ? ref : null}>
+        <input aria-label="First inside" data-autofocus />
+      </div>
+      <div ref={target === 'second' ? ref : null}>
+        <input aria-label="Second inside" data-autofocus />
+      </div>
+    </>
   );
 }
 
@@ -30,6 +42,154 @@ const pressTab = (target: Element, init: KeyboardEventInit = {}) => {
 };
 
 describe('@mantine/hooks/use-focus-trap', () => {
+  describe('initial focus', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('focuses the trap itself when it is focusable and has data-autofocus', () => {
+      const { getByRole } = render(
+        <Trap role="dialog" tabIndex={-1} data-autofocus>
+          <input />
+        </Trap>
+      );
+      act(() => jest.runOnlyPendingTimers());
+      expect(getByRole('dialog')).toHaveFocus();
+    });
+
+    it('prefers tabbable children over a focusable trap by default', () => {
+      const { getByRole } = render(
+        <Trap tabIndex={-1}>
+          <button type="button" tabIndex={-1}>
+            Skip
+          </button>
+          <input />
+        </Trap>
+      );
+      act(() => jest.runOnlyPendingTimers());
+      expect(getByRole('textbox')).toHaveFocus();
+    });
+
+    it('respects descendant autofocus when the marked trap cannot receive focus', () => {
+      const { getByRole } = render(
+        <Trap data-autofocus>
+          <button type="button">Skip</button>
+          <input data-autofocus />
+        </Trap>
+      );
+      act(() => jest.runOnlyPendingTimers());
+      expect(getByRole('textbox')).toHaveFocus();
+    });
+
+    it('does not reset focus after tabbing away from the initial target', () => {
+      const { getByRole } = render(
+        <Trap>
+          <input data-autofocus />
+          <button type="button">Next</button>
+        </Trap>
+      );
+      const input = getByRole('textbox');
+      input.addEventListener('focus', () => pressTab(input), { once: true });
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(getByRole('button')).toHaveFocus();
+    });
+
+    it('preserves focus moved into the trap before initial focus runs', () => {
+      const { getByRole } = render(
+        <Trap>
+          <input data-autofocus />
+          <button type="button">Next</button>
+        </Trap>
+      );
+      const button = getByRole('button');
+      button.focus();
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(button).toHaveFocus();
+    });
+
+    it('honors data-autofocus when focus was already inside the trap at activation', () => {
+      const { getByRole, rerender } = render(
+        <Trap active={false}>
+          <button type="button">Edit</button>
+        </Trap>
+      );
+      getByRole('button').focus();
+      rerender(
+        <Trap>
+          <button type="button">Edit</button>
+          <input data-autofocus />
+        </Trap>
+      );
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(getByRole('textbox')).toHaveFocus();
+    });
+
+    it('does not focus a still-mounted trap after deactivation', () => {
+      const { getByRole, rerender } = render(<Targets target="first" />);
+      const outside = getByRole('button', { name: 'Outside' });
+      const inside = getByRole('textbox', { name: 'First inside' });
+
+      rerender(<Targets target="first" active={false} />);
+      expect(getByRole('textbox', { name: 'First inside' })).toBe(inside);
+      outside.focus();
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(outside).toHaveFocus();
+    });
+
+    it('cancels pending focus when the ref moves to another node', () => {
+      const { getByRole, rerender } = render(<Targets target="first" />);
+      const outside = getByRole('button', { name: 'Outside' });
+      outside.focus();
+      const observeFocus = jest.fn();
+      setTimeout(() => observeFocus(document.activeElement));
+
+      rerender(<Targets target="second" />);
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(observeFocus).toHaveBeenCalledWith(outside);
+      expect(getByRole('textbox', { name: 'Second inside' })).toHaveFocus();
+    });
+
+    it('only uses the new activation when the same node is reactivated', () => {
+      const { getByRole, rerender } = render(<Targets target="first" />);
+      const outside = getByRole('button', { name: 'Outside' });
+      const inside = getByRole('textbox', { name: 'First inside' });
+      outside.focus();
+      const observeFocus = jest.fn();
+      setTimeout(() => observeFocus(document.activeElement));
+
+      rerender(<Targets target="first" active={false} />);
+      rerender(<Targets target="first" />);
+      expect(getByRole('textbox', { name: 'First inside' })).toBe(inside);
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(observeFocus).toHaveBeenCalledWith(outside);
+      expect(inside).toHaveFocus();
+    });
+
+    it('does not attempt to focus a detached trap after unmount', () => {
+      const { getByRole, unmount } = render(<Targets target="first" />);
+      const inside = getByRole('textbox', { name: 'First inside' });
+      const focus = jest.spyOn(inside, 'focus');
+
+      unmount();
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it('focuses an active trap when its ref is attached after mount', () => {
+      const { getByRole, rerender } = render(<Targets target="none" />);
+      rerender(<Targets target="first" />);
+      act(() => jest.runOnlyPendingTimers());
+
+      expect(getByRole('textbox', { name: 'First inside' })).toHaveFocus();
+    });
+  });
+
   it('moves focus between tabbable elements on Tab', () => {
     render(
       <Trap id="trap">

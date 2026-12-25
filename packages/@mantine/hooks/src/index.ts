@@ -10,6 +10,7 @@ export { useClickOutside } from './use-click-outside/use-click-outside.js';
 export { useClipboard } from './use-clipboard/use-clipboard.js';
 export { useColorScheme } from './use-color-scheme/use-color-scheme.js';
 export { useCounter } from './use-counter/use-counter.js';
+export { useCountdown } from './use-countdown/use-countdown.js';
 export { useDebouncedState } from './use-debounced-state/use-debounced-state.js';
 export { useDebouncedValue } from './use-debounced-value/use-debounced-value.js';
 export { useDocumentTitle } from './use-document-title/use-document-title.js';
@@ -32,6 +33,7 @@ export { useMediaQuery } from './use-media-query/use-media-query.js';
 export { useMergedRef, mergeRefs, assignRef } from './use-merged-ref/use-merged-ref.js';
 export { useMouse, useMousePosition } from './use-mouse/use-mouse.js';
 export { useMove, clampUseMovePosition } from './use-move/use-move.js';
+export { useTilt } from './use-tilt/use-tilt.js';
 export { usePagination } from './use-pagination/use-pagination.js';
 export { useQueue } from './use-queue/use-queue.js';
 export { usePageLeave } from './use-page-leave/use-page-leave.js';
@@ -113,6 +115,11 @@ export type {
   UseCounterReturnValue,
 } from './use-counter/use-counter.js';
 export type {
+  UseCountdownOptions,
+  UseCountdownReturnValue,
+  UseCountdownFormatted,
+} from './use-countdown/use-countdown.js';
+export type {
   UseDebouncedCallbackOptions,
   UseDebouncedCallbackReturnValue,
 } from './use-debounced-callback/use-debounced-callback.js';
@@ -168,6 +175,7 @@ export type {
   UseStorageReturnValue,
 } from './use-local-storage/create-storage.js';
 export type { UseMovePosition, UseMoveHandlers, UseMoveReturnValue } from './use-move/use-move.js';
+export type { UseTiltOptions, UseTiltReturnValue, UseTiltSource } from './use-tilt/use-tilt.js';
 export type { UserNetworkReturnValue } from './use-network/use-network.js';
 export type {
   UseOrientationOptions,

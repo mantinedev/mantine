@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getInputOnChange } from './get-input-on-change';
 import { FormMode, GetInputPropsType } from './types';
 import { shouldValidateOnChange } from './validate';
@@ -150,10 +150,47 @@ export function useField<
   const touchedRef = useRef(initialTouched || false);
   const [, setTouchedState] = useState(touchedRef.current);
   const [isValidating, setIsValidating] = useState(false);
+  const validationId = useRef(0);
   const errorResolver: UseFieldErrorResolver = useMemo(
     () => resolveValidationError || ((err) => err as React.ReactNode),
     [resolveValidationError]
   );
+
+  const cancelValidation = useCallback(() => {
+    validationId.current += 1;
+    setIsValidating(false);
+  }, []);
+
+  const _validate = useCallback(async () => {
+    const id = ++validationId.current;
+    const applyError = (message: React.ReactNode) => {
+      if (id === validationId.current) {
+        setError(message);
+      }
+      return message;
+    };
+
+    try {
+      const result = validate?.(valueRef.current);
+      if (!(result instanceof Promise)) {
+        return applyError(result);
+      }
+
+      if (id === validationId.current) {
+        setIsValidating(true);
+      }
+
+      try {
+        applyError(await result);
+      } catch (error) {
+        return applyError(errorResolver(error));
+      }
+    } finally {
+      if (id === validationId.current) {
+        setIsValidating(false);
+      }
+    }
+  }, [validate, errorResolver]);
 
   const setTouched = useCallback((val: boolean, { updateState = mode === 'controlled' } = {}) => {
     touchedRef.current = val;
@@ -172,6 +209,7 @@ export function useField<
         return;
       }
 
+      cancelValidation();
       valueRef.current = value;
 
       onValueChange?.(value);
@@ -192,14 +230,20 @@ export function useField<
         _validate();
       }
     },
-    [error, clearErrorOnChange, onValueChange]
+    [error, clearErrorOnChange, onValueChange, validateOnChange, _validate, cancelValidation]
   );
 
+  const setValueRef = useRef(setValue);
+  useLayoutEffect(() => {
+    setValueRef.current = setValue;
+  }, [setValue]);
+
   const reset = useCallback(() => {
-    setValue(initialValue);
+    setValueRef.current(initialValue);
+    cancelValidation();
     setError(null);
     setTouched(false);
-  }, [initialValue]);
+  }, [initialValue, cancelValidation, setTouched]);
 
   const getValue = useCallback(() => valueRef.current, [valueRef.current]);
 
@@ -209,27 +253,6 @@ export function useField<
     () => valueRef.current !== initialValue,
     [valueRef.current, initialValue]
   );
-
-  const _validate = useCallback(async () => {
-    const validationResult = validate?.(valueRef.current);
-
-    if (validationResult instanceof Promise) {
-      setIsValidating(true);
-      try {
-        const result = await validationResult;
-        setIsValidating(false);
-        setError(result);
-      } catch (err) {
-        setIsValidating(false);
-        const resolvedError = errorResolver(err);
-        setError(resolvedError);
-        return resolvedError;
-      }
-    } else {
-      setError(validationResult);
-      return validationResult;
-    }
-  }, []);
 
   const getInputProps = ({ withError = true, withFocus = true, ...otherOptions }: any = {}) => {
     const onChange = getInputOnChange<T>((val) => setValue(val as any, { updateKey: false }));

@@ -27,6 +27,9 @@ export function getWeekDays({
   const days: DateStringValue[] = [];
 
   let current = dayjs(getStartOfWeek({ date: week, firstDayOfWeek }));
+  if (!current.isValid()) {
+    return [];
+  }
 
   for (let i = 0; i < 7; i += 1) {
     const dayOfWeek = current.day();

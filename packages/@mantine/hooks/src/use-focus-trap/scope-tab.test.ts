@@ -41,6 +41,31 @@ describe('@mantine/hooks/use-focus-trap/scope-tab', () => {
     expect(el('first')).toHaveFocus();
   });
 
+  it('selects a filled text input when moving focus in either direction', () => {
+    const { el, tab } = setup('<button id="before"></button><input id="amount" value="323.13" />');
+    const amount = el('amount') as HTMLInputElement;
+
+    for (const backwards of [false, true]) {
+      amount.setSelectionRange(3, 3);
+      el('before').focus();
+      tab(backwards);
+      expect(amount).toHaveFocus();
+      expect([amount.selectionStart, amount.selectionEnd]).toEqual([0, amount.value.length]);
+    }
+  });
+
+  it('allows the input focus handler to select just the filename without the extension', () => {
+    const { el, tab } = setup(
+      '<button id="before"></button><input id="name" value="invoice.pdf" />'
+    );
+    const input = el('name') as HTMLInputElement;
+    input.addEventListener('focus', () => input.setSelectionRange(0, 7));
+    el('before').focus();
+    tab();
+    expect(input).toHaveFocus();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 7]);
+  });
+
   it('wraps focus from the last element to the first and back', () => {
     const { el, tab } = setup(FORM);
     el('submit').focus();

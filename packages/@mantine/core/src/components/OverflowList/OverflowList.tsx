@@ -1,8 +1,9 @@
 // Originally based on https://github.com/Eliav2/react-responsive-overflow-list (MIT License)
 // Contains the modified version adapted for Mantine
 import { cloneElement, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Fragment } from 'react/jsx-runtime';
-import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
+import { useIsomorphicEffect, useMergedRef, useWindowEvent } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -17,7 +18,6 @@ import {
   useStyles,
 } from '../../core';
 import { getRowPositionsData } from './get-row-position-data';
-import { useDimensions } from './use-dimensions';
 import classes from './OverflowList.module.css';
 
 export type OverflowListStylesNames = 'root';
@@ -90,6 +90,15 @@ function getDataSignature<T>(
     .join('\u0000');
 }
 
+function getContainerSize(element: HTMLElement) {
+  const { width, height } = element.getBoundingClientRect();
+  const style = getComputedStyle(element);
+  const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  const bordersAndScrollbar = element.offsetWidth - element.clientWidth;
+
+  return { width: width - bordersAndScrollbar - padding, height, gap: style.columnGap };
+}
+
 export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
   const props = useProps('OverflowList', defaultProps, _props);
   const {
@@ -128,14 +137,15 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
   const [visibleCount, setVisibleCount] = useState(data.length);
   const [subtractCount, setSubtractCount] = useState(0);
   const [phase, setPhase] = useState<'normal' | 'measuring' | 'measuring-overflow-indicator'>(
-    'normal'
+    'measuring'
   );
 
   const containerRef = useRef<HTMLElement>(null);
   const rootRef = useMergedRef(containerRef, ref);
+  const resizing = useRef(false);
+  const settledGap = useRef<string | null>(null);
   const finalVisibleCount = visibleCount - subtractCount;
-  const overflowCount = data.length - finalVisibleCount;
-  const showOverflow = overflowCount > 0 && phase !== 'measuring';
+  const showOverflow = data.length > finalVisibleCount;
   const isCollapseStart = collapseFrom === 'start';
   const overflowItems = isCollapseStart
     ? data.slice(0, data.length - finalVisibleCount)
@@ -144,14 +154,17 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
 
   const _overflowRef = useRef<HTMLElement>(null);
   const overflowRef = useMergedRef(_overflowRef, (overflowElement as any)?.ref);
-  const dimensions = useDimensions(containerRef);
   const dataKey = useMemo(() => getDataSignature(data, getItemKey), [data, getItemKey]);
 
-  useIsomorphicEffect(() => {
+  const measure = () => {
     setPhase('measuring');
-    setVisibleCount(data.length);
     setSubtractCount(0);
-  }, [dataKey, maxRows, collapseFrom]);
+  };
+
+  useIsomorphicEffect(() => {
+    measure();
+    setVisibleCount(data.length);
+  }, [dataKey, maxRows, maxVisibleItems, collapseFrom]);
 
   useIsomorphicEffect(() => {
     if (phase === 'measuring') {
@@ -170,11 +183,72 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
   }, [phase, subtractCount]);
 
   useIsomorphicEffect(() => {
-    if (phase === 'normal') {
-      setPhase('measuring');
-      setSubtractCount(0);
+    const root = containerRef.current;
+    if (phase !== 'normal' || !root || typeof ResizeObserver === 'undefined') {
+      return;
     }
-  }, [dimensions]);
+
+    const settled = getContainerSize(root);
+    settledGap.current = settled.gap;
+    const itemWidths = new Map(
+      Array.from(root.children, (item) => [item, item.getBoundingClientRect().width])
+    );
+    const observer = new ResizeObserver((entries) => {
+      const current = getContainerSize(root);
+      const itemsChanged = entries.some(
+        ({ target }) =>
+          target !== root && target.getBoundingClientRect().width !== itemWidths.get(target)
+      );
+      if (
+        !itemsChanged &&
+        current.width === settled.width &&
+        current.height === settled.height &&
+        current.gap === settled.gap
+      ) {
+        return;
+      }
+
+      resizing.current = true;
+      try {
+        flushSync(measure);
+      } finally {
+        resizing.current = false;
+      }
+    });
+
+    const observe = () => {
+      observer.observe(root);
+      itemWidths.forEach((_, item) => observer.observe(item, { box: 'border-box' }));
+    };
+    let frame: number | undefined;
+    if (resizing.current) {
+      frame = requestAnimationFrame(observe);
+    } else {
+      observe();
+    }
+
+    return () => {
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
+      observer.disconnect();
+    };
+  }, [phase]);
+
+  const checkGap = () => {
+    const root = containerRef.current;
+    if (
+      phase === 'normal' &&
+      root &&
+      settledGap.current !== null &&
+      getComputedStyle(root).columnGap !== settledGap.current
+    ) {
+      measure();
+    }
+  };
+
+  useIsomorphicEffect(checkGap);
+  useWindowEvent('resize', checkGap);
 
   const fitsInRows = (
     itemWidths: number[],
@@ -317,7 +391,12 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
   const indexOffset = isCollapseStart ? data.length - finalItems.length : 0;
 
   return (
-    <Box ref={rootRef} {...getStyles('root')} {...others}>
+    <Box
+      ref={rootRef}
+      {...getStyles('root')}
+      data-single-row={(maxRows === 1 && phase === 'normal') || undefined}
+      {...others}
+    >
       {isCollapseStart && clonedOverflowElement}
 
       {finalItems.map((item, index) => {

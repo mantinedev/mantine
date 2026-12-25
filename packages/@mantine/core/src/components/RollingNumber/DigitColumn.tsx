@@ -30,20 +30,17 @@ export function DigitColumn({
   const animateToIndex = wrapsForward ? digitIndex + 10 : digitIndex;
   const direction = digitIndex >= previousDigitIndex ? 'up' : 'down';
 
-  const digitStyles = getStyles('digit');
-  const columnStyles = getStyles('digitColumn');
-
   return (
-    <span {...digitStyles} data-empty={empty || undefined} aria-hidden="true">
+    <span {...getStyles('digit')} data-empty={empty || undefined} aria-hidden="true">
       <span
         key={digit}
-        {...columnStyles}
-        style={{
-          ...columnStyles.style,
-          top: `${-digitIndex}em`,
-          ['--rn-roll-from' as any]: `translateY(${digitIndex - previousDigitIndex}em)`,
-          ['--rn-roll-to' as any]: `translateY(${digitIndex - animateToIndex}em)`,
-        }}
+        {...getStyles('digitColumn', {
+          style: {
+            '--rn-digit-offset': -digitIndex,
+            '--rn-roll-from': digitIndex - previousDigitIndex,
+            '--rn-roll-to': digitIndex - animateToIndex,
+          },
+        })}
         data-direction={direction}
       >
         {STRIP_CELLS.map((d, i) => (

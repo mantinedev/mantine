@@ -1,6 +1,12 @@
+import { use } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Radio } from '../Radio';
-import { RadioGroup, RadioGroupProps, RadioGroupStylesNames } from './RadioGroup';
+import {
+  RadioGroup,
+  RadioGroupContext,
+  RadioGroupProps,
+  RadioGroupStylesNames,
+} from './RadioGroup';
 
 const defaultProps: RadioGroupProps = {
   label: 'test-label',
@@ -29,6 +35,52 @@ describe('@mantine/core/RadioGroup', () => {
     children: true,
     displayName: '@mantine/core/RadioGroup',
     stylesApiSelectors: ['root', 'description', 'error', 'label', 'required'],
+  });
+
+  it('selects a numeric value without selecting its string equivalent', async () => {
+    function Selection() {
+      const value = use(RadioGroupContext)?.value;
+      return (
+        <output>
+          {typeof value}:{value}
+        </output>
+      );
+    }
+
+    const onChange = jest.fn();
+    render(
+      <RadioGroup<number | string> defaultValue="0" onChange={onChange}>
+        <Radio value="0" />
+        <Radio value={0} />
+        <Selection />
+      </RadioGroup>
+    );
+    const [first, second] = screen.getAllByRole('radio');
+    await userEvent.click(second);
+    expect(onChange).toHaveBeenCalledWith(0);
+    expect(second).toBeChecked();
+    expect(first).not.toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent('string:0');
+  });
+
+  it('sends the input event to a custom provider for numeric options', async () => {
+    const onChange = jest.fn();
+    render(
+      <RadioGroupContext
+        value={{
+          value: null,
+          size: undefined,
+          disabled: undefined,
+          name: 'choice',
+          onChange: (event) => onChange(typeof event === 'string' ? event : event.currentTarget),
+        }}
+      >
+        <Radio value={2} />
+      </RadioGroupContext>
+    );
+    const radio = screen.getByRole('radio');
+    await userEvent.click(radio);
+    expect(onChange).toHaveBeenCalledWith(radio);
   });
 
   it('supports uncontrolled state', async () => {
@@ -110,5 +162,23 @@ describe('@mantine/core/RadioGroup', () => {
       </RadioGroup>
     );
     expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it('sets aria-invalid and aria-required on the radiogroup element', () => {
+    const { rerender } = render(
+      <RadioGroup label="Group label" error="Pick one" required>
+        <Radio value="a" label="A" />
+      </RadioGroup>
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+
+    rerender(
+      <RadioGroup label="Group label" withAsterisk>
+        <Radio value="a" label="A" />
+      </RadioGroup>
+    );
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-required');
   });
 });

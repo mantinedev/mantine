@@ -35,6 +35,7 @@ interface UsePopoverOptions {
   disabled: boolean | undefined;
   preventPositionChangeWhenVisible: boolean | undefined;
   keepMounted: boolean | undefined;
+  keepMountedMode: 'activity' | 'display-none' | undefined;
 }
 
 function getDefaultMiddlewares(middlewares: PopoverMiddlewares | undefined): PopoverMiddlewares {
@@ -57,6 +58,7 @@ function getDefaultMiddlewares(middlewares: PopoverMiddlewares | undefined): Pop
 function getPopoverMiddlewares(
   options: UsePopoverOptions,
   getFloating: () => UseFloatingReturn<Element>,
+  widthRef: React.RefObject<PopoverWidth>,
   disableFlip: boolean,
   lockEnabled: boolean
 ) {
@@ -116,7 +118,7 @@ function getPopoverMiddlewares(
             }
           }
 
-          if (options.width === 'target') {
+          if (options.width === 'target' && widthRef.current === 'target') {
             Object.assign(styles, {
               width: `${rects.reference.width}px`,
             });
@@ -124,6 +126,15 @@ function getPopoverMiddlewares(
         },
       })
     );
+  }
+
+  if (options.keepMounted && options.keepMountedMode === 'display-none') {
+    middlewares.push({
+      name: 'dropdownDisplay',
+      fn: ({ elements }) => ({
+        data: { isDisplayNone: elements.floating.style.display === 'none' },
+      }),
+    });
   }
 
   return middlewares;
@@ -174,6 +185,11 @@ export function usePopover(options: UsePopoverOptions) {
     }
   };
 
+  const widthRef = useRef(options.width);
+  useIsomorphicEffect(() => {
+    widthRef.current = options.width;
+  }, [options.width]);
+
   const floating: UseFloatingReturn<Element> = useFloating({
     open: _opened,
     strategy: options.strategy,
@@ -181,11 +197,22 @@ export function usePopover(options: UsePopoverOptions) {
     middleware: getPopoverMiddlewares(
       options,
       () => floating,
+      widthRef,
       lockEnabled && lockedPlacement !== null,
       lockEnabled
     ),
     whileElementsMounted: !options.keepMounted ? autoUpdate : undefined,
   });
+  const { dropdownDisplay, hide: hideData } = floating.middlewareData;
+  const isPositioned = floating.isPositioned && !dropdownDisplay?.isDisplayNone;
+  const needsRemeasure =
+    floating.isPositioned && dropdownDisplay?.isDisplayNone && !hideData?.referenceHidden;
+
+  useIsomorphicEffect(() => {
+    if (needsRemeasure && floating.elements.floating?.style.display !== 'none') {
+      floating.update();
+    }
+  }, [needsRemeasure, floating.elements.floating, floating.update]);
 
   const placementRef = useRef(floating.placement);
   placementRef.current = floating.placement;
@@ -233,17 +260,10 @@ export function usePopover(options: UsePopoverOptions) {
       return () => cancelAnimationFrame(frame);
     }
 
-    if (floating.isPositioned) {
+    if (isPositioned) {
       setLockedPlacement(floating.placement);
     }
-  }, [
-    lockEnabled,
-    _opened,
-    floating.isPositioned,
-    floating.placement,
-    lockedPlacement,
-    floating.update,
-  ]);
+  }, [lockEnabled, _opened, isPositioned, floating.placement, lockedPlacement, floating.update]);
 
   const previousPlacementRef = useRef(floating.placement);
   useIsomorphicEffect(() => {
@@ -267,6 +287,7 @@ export function usePopover(options: UsePopoverOptions) {
 
   return {
     floating,
+    isPositioned,
     controlled: typeof options.opened === 'boolean',
     opened: _opened,
     onClose,

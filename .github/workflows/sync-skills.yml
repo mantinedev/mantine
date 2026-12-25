@@ -1,0 +1,56 @@
+name: Sync skills
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-skills
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Mantine skills
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: '10.0'
+          path: mantine
+          sparse-checkout: skills
+          persist-credentials: false
+
+      - name: Check out skills mirror
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: mantinedev/skills
+          ref: master
+          path: mirror
+          ssh-key: ${{ secrets.SKILLS_DEPLOY_KEY }}
+
+      - name: Mirror skills and plugin files
+        run: |
+          rsync -a --checksum --delete --delete-excluded \
+            --exclude='/README.md' --exclude='/.claude-plugin' --exclude='/.mcp.json' \
+            mantine/skills/ mirror/skills/
+          rsync -a --checksum --delete mantine/skills/.claude-plugin/ mirror/.claude-plugin/
+          cp mantine/skills/.mcp.json mirror/.mcp.json
+          sed '/^## Maintainers$/,$d' mantine/skills/README.md | sed '${/^$/d;}' > mirror/README.md
+
+      - name: Commit and push changes
+        working-directory: mirror
+        run: |
+          git add -A -- skills .claude-plugin .mcp.json README.md
+          if git diff --cached --quiet; then
+            echo "Skills mirror is already up to date"
+            exit 0
+          fi
+
+          version=$(jq -r .version ../mantine/package.json)
+          source_sha=$(git -C ../mantine rev-parse HEAD)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sync skills from mantine@$version" -m "Source: mantinedev/mantine@$source_sha"
+          git push origin HEAD:master

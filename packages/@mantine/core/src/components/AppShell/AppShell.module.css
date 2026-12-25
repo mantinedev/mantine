@@ -1,4 +1,12 @@
 .root {
+  --app-shell-footer-space: var(--app-shell-footer-offset, 0rem);
+
+  &[data-offset-footer] {
+    --app-shell-footer-space: calc(
+      var(--app-shell-footer-offset, 0rem) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
   &[data-resizing] {
     --app-shell-transition-duration: 0ms !important;
   }
@@ -43,9 +51,7 @@
   display: flex;
   flex-direction: column;
   top: var(--app-shell-header-offset, 0rem);
-  height: calc(
-    100dvh - var(--app-shell-header-offset, 0rem) - var(--app-shell-footer-offset, 0rem)
-  );
+  height: calc(100dvh - var(--app-shell-header-offset, 0rem) - var(--app-shell-footer-space, 0rem));
   background-color: var(--mantine-color-body);
   transition-property: transform, top, height;
 
@@ -121,7 +127,7 @@
   padding-inline-start: calc(var(--app-shell-navbar-offset, 0rem) + var(--app-shell-padding));
   padding-inline-end: calc(var(--app-shell-aside-offset, 0rem) + var(--app-shell-padding));
   padding-top: calc(var(--app-shell-header-offset, 0rem) + var(--app-shell-padding));
-  padding-bottom: calc(var(--app-shell-footer-offset, 0rem) + var(--app-shell-padding));
+  padding-bottom: calc(var(--app-shell-footer-space, 0rem) + var(--app-shell-padding));
   min-height: 100dvh;
   transition-property: padding;
 

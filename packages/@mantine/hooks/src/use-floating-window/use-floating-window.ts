@@ -1,10 +1,30 @@
 // Required to disable for webkit-user-select, although deprecated, it is still required for Safari support
 import { RefCallback, useCallback, useEffect, useRef, useState } from 'react';
+import { useIsomorphicEffect } from '../use-isomorphic-effect/use-isomorphic-effect';
 
-function useRefValue<T>(value: T) {
-  const ref = useRef(value);
-  ref.current = value;
-  return ref;
+let activeDrags = 0;
+let restoreSelection: () => void;
+
+function lockSelection(signal: AbortSignal) {
+  if (activeDrags === 0) {
+    const { style } = document.body;
+    const { userSelect, webkitUserSelect } = style;
+    const priority = style.getPropertyPriority('user-select');
+    restoreSelection = () => {
+      style.webkitUserSelect = webkitUserSelect;
+      style.setProperty('user-select', userSelect, priority);
+    };
+    style.userSelect = 'none';
+    style.webkitUserSelect = 'none';
+  }
+
+  activeDrags += 1;
+  signal.addEventListener('abort', () => {
+    activeDrags -= 1;
+    if (activeDrags === 0) {
+      restoreSelection();
+    }
+  });
 }
 
 interface FloatingWindowPositionConfig {
@@ -73,220 +93,168 @@ export function useFloatingWindow<T extends HTMLElement>(
   const [element, setElement] = useState<T | null>(null);
   const ref = useRef<T>(null);
   const pos = useRef({ x: 0, y: 0 });
-  const offset = useRef({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const isDraggingRef = useRef(false);
-  const initialized = useRef(false);
-  const enabledRef = useRefValue(options.enabled);
-  const onPositionChangeRef = useRefValue(options.onPositionChange);
-  const onDragStartRef = useRefValue(options.onDragStart);
-  const onDragEndRef = useRefValue(options.onDragEnd);
-
-  const setDragging = useCallback((value: boolean) => {
-    setIsDragging(value);
-    isDraggingRef.current = value;
-  }, []);
+  const optionsRef = useRef(options);
+  const initializedElement = useRef<T>(null);
+  const enabled = options.enabled !== false;
 
   const assignRef = useCallback((node: T | null) => {
-    if (node) {
-      ref.current = node;
-      setElement(node);
-    } else {
-      ref.current = null;
-      setElement(null);
-    }
+    ref.current = node;
+    setElement(node);
   }, []);
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!initialized.current && el) {
-      initialized.current = true;
-      pos.current = calculateInitialPosition(el, options);
-      el.style.left = `${pos.current.x}px`;
-      el.style.top = `${pos.current.y}px`;
-      el.style.right = 'unset';
-      el.style.bottom = 'unset';
+  useIsomorphicEffect(() => {
+    optionsRef.current = options;
+    const node = ref.current;
+    if (node && node !== initializedElement.current) {
+      pos.current = calculateInitialPosition(node, options);
+      node.style.left = `${pos.current.x}px`;
+      node.style.top = `${pos.current.y}px`;
+      node.style.right = 'unset';
+      node.style.bottom = 'unset';
     }
-
-    return () => {
-      initialized.current = false;
-    };
-  }, [
-    element,
-    options.constrainOffset,
-    options.initialPosition?.top,
-    options.initialPosition?.left,
-    options.initialPosition?.right,
-    options.initialPosition?.bottom,
-    options.constrainToViewport,
-  ]);
+    initializedElement.current = node;
+  });
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) {
+    if (!element || !enabled) {
       return;
     }
 
-    const controller = new AbortController();
-    const signal = controller.signal;
+    let drag: AbortController | undefined;
+    let offset: FloatingWindowPosition;
 
     const onStart = (e: MouseEvent | TouchEvent) => {
-      if (enabledRef.current === false) {
-        return;
-      }
-
       const point = 'touches' in e ? e.touches[0] : e;
-
-      if ('button' in e && e.button !== 0) {
+      if (drag || !point || ('button' in e && e.button !== 0)) {
         return;
       }
 
-      if (!getHandle(el, e.target, options)) {
+      if (!getHandle(element, e.target, optionsRef.current)) {
         return;
       }
 
-      setDragging(true);
-      document.body.style.userSelect = 'none';
-      document.body.style.webkitUserSelect = 'none';
+      drag = new AbortController();
+      const { signal } = drag;
+      setIsDragging(true);
+      lockSelection(signal);
 
-      const rect = el.getBoundingClientRect();
-
-      offset.current = {
+      const rect = element.getBoundingClientRect();
+      offset = {
         x: point.clientX - rect.left,
         y: point.clientY - rect.top,
       };
-
-      onDragStartRef.current?.();
 
       document.addEventListener('mousemove', onMove, { signal });
       document.addEventListener('mouseup', onEnd, { signal });
       document.addEventListener('touchmove', onMove, { signal, passive: false });
       document.addEventListener('touchend', onEnd, { signal });
       document.addEventListener('touchcancel', onEnd, { signal });
+      optionsRef.current.onDragStart?.();
     };
 
     const onMove = (e: MouseEvent | TouchEvent) => {
-      if (!isDraggingRef.current) {
+      const point = 'touches' in e ? e.touches[0] : e;
+      if (!point) {
         return;
       }
 
-      const point = 'touches' in e ? e.touches[0] : e;
-      e.preventDefault();
-
-      let x = point.clientX - offset.current.x;
-      let y = point.clientY - offset.current.y;
-
-      const constrained = getConstrainedPosition(el, { x, y }, options);
-      if (options.axis === 'x') {
-        x = constrained.x;
-        y = pos.current.y;
-      } else if (options.axis === 'y') {
-        x = pos.current.x;
-        y = constrained.y;
-      } else {
-        x = constrained.x;
-        y = constrained.y;
+      if (e.cancelable) {
+        e.preventDefault();
       }
 
+      const { axis } = optionsRef.current;
+      const { x, y } = getConstrainedPosition(
+        element,
+        {
+          x: axis === 'y' ? pos.current.x : point.clientX - offset.x,
+          y: axis === 'x' ? pos.current.y : point.clientY - offset.y,
+        },
+        optionsRef.current
+      );
       pos.current = { x, y };
-
-      if (ref.current) {
-        ref.current.style.left = `${x}px`;
-        ref.current.style.top = `${y}px`;
-      }
-
-      onPositionChangeRef.current?.({ x, y });
+      element.style.left = `${x}px`;
+      element.style.top = `${y}px`;
+      optionsRef.current.onPositionChange?.({ x, y });
     };
 
     const onEnd = () => {
-      if (isDraggingRef.current) {
-        setDragging(false);
-        document.body.style.userSelect = '';
-        document.body.style.webkitUserSelect = '';
-        onDragEndRef.current?.();
+      if (drag) {
+        drag.abort();
+        drag = undefined;
+        setIsDragging(false);
+        optionsRef.current.onDragEnd?.();
       }
     };
 
-    el.addEventListener('mousedown', onStart, { signal });
-    el.addEventListener('touchstart', onStart, { signal, passive: false });
+    element.addEventListener('mousedown', onStart);
+    element.addEventListener('touchstart', onStart, { passive: false });
 
     return () => {
-      controller.abort();
+      element.removeEventListener('mousedown', onStart);
+      element.removeEventListener('touchstart', onStart);
+      onEnd();
     };
-  }, [
-    options.constrainToViewport,
-    options.constrainOffset,
-    options.dragHandleSelector,
-    options.axis,
-    options.initialPosition?.top,
-    options.initialPosition?.left,
-    options.initialPosition?.right,
-    options.initialPosition?.bottom,
-    element,
-  ]);
+  }, [element, enabled]);
 
   useEffect(() => {
+    if (!element) {
+      return;
+    }
+
+    const update = () => {
+      pos.current = getConstrainedPosition(element, pos.current, optionsRef.current);
+      element.style.left = `${pos.current.x}px`;
+      element.style.top = `${pos.current.y}px`;
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [element, options.constrainToViewport, options.constrainOffset]);
+
+  const setPosition = useCallback((position: FloatingWindowPositionConfig) => {
     const el = ref.current;
     if (!el) {
       return;
     }
 
-    const observer = new ResizeObserver(() => {
-      // Re-clamp current position if element size changes
-      const constrained = getConstrainedPosition(el, pos.current, options);
-      pos.current = constrained;
-      el.style.left = `${constrained.x}px`;
-      el.style.top = `${constrained.y}px`;
-    });
+    const { constrainOffset, constrainToViewport, onPositionChange } = optionsRef.current;
+    const rect = el.getBoundingClientRect();
 
-    observer.observe(el);
+    let x: number | undefined;
+    let y: number | undefined;
 
-    return () => {
-      observer.disconnect();
-    };
-  }, [options.constrainToViewport, options.constrainOffset]);
+    if (position.left != null) {
+      x = position.left;
+    } else if (position.right != null) {
+      x = window.innerWidth - rect.width - position.right;
+    }
 
-  const setPosition = useCallback(
-    (position: FloatingWindowPositionConfig) => {
-      const el = ref.current;
-      if (!el) {
-        return;
-      }
+    if (position.top != null) {
+      y = position.top;
+    } else if (position.bottom != null) {
+      y = window.innerHeight - rect.height - position.bottom;
+    }
 
-      const offset = options.constrainOffset ?? 0;
-      const rect = el.getBoundingClientRect();
+    x = x ?? pos.current.x;
+    y = y ?? pos.current.y;
 
-      let x: number | undefined;
-      let y: number | undefined;
+    if (constrainToViewport) {
+      const clamped = clampToViewport(x, y, el, constrainOffset);
+      x = clamped.x;
+      y = clamped.y;
+    }
 
-      if (position.left != null) {
-        x = position.left;
-      } else if (position.right != null) {
-        x = window.innerWidth - rect.width - position.right;
-      }
-
-      if (position.top != null) {
-        y = position.top;
-      } else if (position.bottom != null) {
-        y = window.innerHeight - rect.height - position.bottom;
-      }
-
-      x = x ?? pos.current.x;
-      y = y ?? pos.current.y;
-
-      if (options.constrainToViewport) {
-        const clamped = clampToViewport(x, y, el, offset);
-        x = clamped.x;
-        y = clamped.y;
-      }
-
-      pos.current = { x, y };
-      el.style.left = `${x}px`;
-      el.style.top = `${y}px`;
-      onPositionChangeRef.current?.({ x, y });
-    },
-    [options.constrainToViewport, options.constrainOffset]
-  );
+    pos.current = { x, y };
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    onPositionChange?.({ x, y });
+  }, []);
 
   return {
     ref: assignRef,

@@ -116,6 +116,21 @@ export interface JsonViewerProps
   /** Label for copied state @default 'Copied' */
   copiedLabel?: string;
 
+  /** Accessible name of the copy all button, defaults to `${copyLabel} JSON` */
+  copyAllAriaLabel?: string;
+
+  /** Returns the size label for objects, arrays and array groups when `withSize` is set */
+  sizeLabel?: (count: number, type: 'object' | 'array') => string;
+
+  /** Returns the full label of the row that replaces entries hidden by `maxDisplayLength` */
+  truncatedLabel?: (hiddenCount: number, type: 'object' | 'array') => string;
+
+  /** Label for the button that expands a collapsed string @default 'show more' */
+  showMoreLabel?: string;
+
+  /** Label for the button that collapses an expanded string @default 'show less' */
+  showLessLabel?: string;
+
   /** Called when a value is selected/clicked */
   onValueSelect?: (path: string[], value: any) => void;
 
@@ -148,6 +163,11 @@ export type JsonViewerFactory = Factory<{
   vars: JsonViewerCssVariables;
 }>;
 
+function getEntryName(count: number, type: 'object' | 'array') {
+  const name = type === 'array' ? 'item' : 'key';
+  return count === 1 ? name : `${name}s`;
+}
+
 const defaultProps = {
   defaultExpandDepth: 1,
   maxDisplayLength: 100,
@@ -165,6 +185,11 @@ const defaultProps = {
   withBorder: false,
   copyLabel: 'Copy',
   copiedLabel: 'Copied',
+  sizeLabel: (count, type) => `${count} ${getEntryName(count, type)}`,
+  truncatedLabel: (hiddenCount, type) =>
+    `... ${hiddenCount} more ${getEntryName(hiddenCount, type)}`,
+  showMoreLabel: 'show more',
+  showLessLabel: 'show less',
   expandAllLabel: 'Expand all',
   collapseAllLabel: 'Collapse all',
   withControls: false,
@@ -215,6 +240,11 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
     withBorder,
     copyLabel,
     copiedLabel,
+    copyAllAriaLabel = `${copyLabel} JSON`,
+    sizeLabel,
+    truncatedLabel,
+    showMoreLabel,
+    showLessLabel,
     onValueSelect,
     expandAllLabel,
     collapseAllLabel,
@@ -308,7 +338,7 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
           <UnstyledButton
             {...getStyles('copyAllButton')}
             onClick={() => clipboard.copy(safeStringify(value))}
-            aria-label={clipboard.copied ? copiedLabel : `${copyLabel} JSON`}
+            aria-label={clipboard.copied ? copiedLabel : copyAllAriaLabel}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -384,6 +414,10 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
               groupArraysAfterLength={groupArraysAfterLength!}
               copyLabel={copyLabel!}
               copiedLabel={copiedLabel!}
+              sizeLabel={sizeLabel}
+              truncatedLabel={truncatedLabel}
+              showMoreLabel={showMoreLabel}
+              showLessLabel={showLessLabel}
               onValueSelect={onValueSelect}
               highlightItems={highlightItems}
               allExpanded={allExpanded!}

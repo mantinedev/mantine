@@ -309,6 +309,7 @@ export function Popover(_props: PopoverProps) {
     disabled,
     preventPositionChangeWhenVisible,
     keepMounted,
+    keepMountedMode,
   });
 
   useClickOutside(
@@ -364,6 +365,7 @@ export function Popover(_props: PopoverProps) {
         arrowX: popover.floating?.middlewareData?.arrow?.x,
         arrowY: popover.floating?.middlewareData?.arrow?.y,
         opened: popover.opened,
+        isPositioned: popover.isPositioned,
         arrowRef,
         transitionProps: { ...transitionProps, onExited, onEntered },
         width,

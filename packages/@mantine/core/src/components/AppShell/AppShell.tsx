@@ -237,7 +237,17 @@ export const AppShell = factory<AppShellFactory>((_props) => {
         {...getStyles('root')}
         id={_id}
         ref={useMergedRef(ref, rootRef)}
-        mod={[{ resizing: resizing || resize?.activeSection != null, layout, disabled, mode }, mod]}
+        mod={[
+          {
+            resizing: resizing || resize?.activeSection != null,
+            layout,
+            disabled,
+            mode,
+            'offset-footer':
+              !disabled && mode !== 'static' && footer && !footer.collapsed && footerOffset,
+          },
+          mod,
+        ]}
         {...others}
       />
     </AppShellProvider>

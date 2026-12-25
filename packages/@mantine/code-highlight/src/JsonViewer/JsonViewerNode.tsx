@@ -15,7 +15,7 @@ import {
   safeStringify,
   serializePath,
 } from './json-viewer-utils';
-import type { JsonViewerFactory, JsonViewerHighlightType } from './JsonViewer';
+import type { JsonViewerFactory, JsonViewerHighlightType, JsonViewerProps } from './JsonViewer';
 
 export interface JsonViewerNodeProps {
   value: any;
@@ -37,6 +37,10 @@ export interface JsonViewerNodeProps {
   groupArraysAfterLength: number | false;
   copyLabel: string;
   copiedLabel: string;
+  sizeLabel: NonNullable<JsonViewerProps['sizeLabel']>;
+  truncatedLabel: NonNullable<JsonViewerProps['truncatedLabel']>;
+  showMoreLabel: string;
+  showLessLabel: string;
   onValueSelect?: (path: string[], value: any) => void;
   highlightItems?: Record<string, JsonViewerHighlightType>;
   allExpanded: boolean;
@@ -144,6 +148,10 @@ function CollapsibleNode({
   groupArraysAfterLength,
   copyLabel,
   copiedLabel,
+  sizeLabel,
+  truncatedLabel,
+  showMoreLabel,
+  showLessLabel,
   onValueSelect,
   highlightItems,
   allExpanded,
@@ -152,6 +160,7 @@ function CollapsibleNode({
 }: JsonViewerNodeProps) {
   const pathStr = serializePath(path);
   const isArray = Array.isArray(value);
+  const type = isArray ? 'array' : 'object';
   const openBracket = isArray ? '[' : '{';
   const closeBracket = isArray ? ']' : '}';
   const highlightType = highlightItems?.[pathStr];
@@ -179,7 +188,6 @@ function CollapsibleNode({
     displayEntries = entries.slice(0, maxDisplayLength);
   }
 
-  const sizeLabel = isArray ? `${totalLength} items` : `${totalLength} keys`;
   const toggle = canCollapse ? () => togglePath(pathStr) : undefined;
 
   const sharedNodeProps: SharedNodeProps = {
@@ -197,6 +205,10 @@ function CollapsibleNode({
     groupArraysAfterLength,
     copyLabel,
     copiedLabel,
+    sizeLabel,
+    truncatedLabel,
+    showMoreLabel,
+    showLessLabel,
     onValueSelect,
     highlightItems,
     allExpanded,
@@ -224,11 +236,11 @@ function CollapsibleNode({
         </>
       )}
       {withTypes && (
-        <span {...getStyles('type')} data-value-type={isArray ? 'array' : 'object'}>
-          {isArray ? 'array' : 'object'}
+        <span {...getStyles('type')} data-value-type={type}>
+          {type}
         </span>
       )}
-      {withSize && <span {...getStyles('size')}>{sizeLabel}</span>}
+      {withSize && <span {...getStyles('size')}>{sizeLabel(totalLength, type)}</span>}
       {withCopy && (
         <CopyValueButton
           value={value}
@@ -269,7 +281,7 @@ function CollapsibleNode({
         {isTruncated && (
           <div {...getStyles('row')} data-jv-row>
             <span {...getStyles('size')}>
-              ... {totalLength - maxDisplayLength} more {isArray ? 'items' : 'keys'}
+              {truncatedLabel(totalLength - displayEntries.length, type)}
             </span>
           </div>
         )}
@@ -283,7 +295,7 @@ function CollapsibleNode({
   return (
     <div
       {...getStyles('node')}
-      data-type={isArray ? 'array' : 'object'}
+      data-type={type}
       data-jv-node-wrapper
       data-highlight={highlightType || undefined}
     >
@@ -373,7 +385,11 @@ function ArrayChunkNode({
         <span {...nodeProps.getStyles('bracket')}>[</span>
         {!isExpanded && <span {...nodeProps.getStyles('ellipsis')}>...</span>}
         {!isExpanded && <span {...nodeProps.getStyles('bracket')}>]</span>}
-        {nodeProps.withSize && <span {...nodeProps.getStyles('size')}>{entries.length} items</span>}
+        {nodeProps.withSize && (
+          <span {...nodeProps.getStyles('size')}>
+            {nodeProps.sizeLabel(entries.length, 'array')}
+          </span>
+        )}
       </div>
       {isExpanded && (
         <>
@@ -411,6 +427,8 @@ function PrimitiveNode({
   collapseStringsAfterLength,
   copyLabel,
   copiedLabel,
+  showMoreLabel,
+  showLessLabel,
   onValueSelect,
   highlightItems,
   isRoot,
@@ -482,7 +500,7 @@ function PrimitiveNode({
             {...getStyles('ellipsis')}
             data-clickable
           >
-            {isStringExpanded ? 'show less' : 'show more'}
+            {isStringExpanded ? showLessLabel : showMoreLabel}
           </UnstyledButton>
         )}
         {withTypes && (

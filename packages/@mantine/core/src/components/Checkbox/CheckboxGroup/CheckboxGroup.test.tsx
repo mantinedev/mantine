@@ -1,6 +1,12 @@
+import { use } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Checkbox } from '../Checkbox';
-import { CheckboxGroup, CheckboxGroupProps, CheckboxGroupStylesNames } from './CheckboxGroup';
+import {
+  CheckboxGroup,
+  CheckboxGroupContext,
+  CheckboxGroupProps,
+  CheckboxGroupStylesNames,
+} from './CheckboxGroup';
 
 const defaultProps: CheckboxGroupProps = {
   label: 'test-label',
@@ -46,6 +52,33 @@ describe('@mantine/core/CheckboxGroup', () => {
     expect(screen.getAllByRole('checkbox')[1]).toBeChecked();
     expect(screen.getAllByRole('checkbox')[0]).not.toBeChecked();
     expect(spy).toHaveBeenCalledWith(['test-value-2', 'test-value-1']);
+  });
+
+  it('preserves primitive values from custom controls and numeric checkboxes', async () => {
+    function CustomControl() {
+      const ctx = use(CheckboxGroupContext);
+      return (
+        <button type="button" onClick={() => ctx?.onChange(false)}>
+          Toggle false
+        </button>
+      );
+    }
+
+    const onChange = jest.fn();
+    render(
+      <CheckboxGroup<number | boolean> defaultValue={[1]} onChange={onChange}>
+        <CustomControl />
+        <Checkbox value={2} label="Two" />
+      </CheckboxGroup>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle false' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, false]);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Two' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, false, 2]);
+    expect(screen.getByRole('checkbox', { name: 'Two' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle false' }));
+    expect(onChange).toHaveBeenLastCalledWith([1, 2]);
   });
 
   it('supports maxSelectedValues prop', async () => {

@@ -60,11 +60,14 @@ export interface RangeSliderProps
   /** Maximum possible value @default 100 */
   max?: number;
 
-  /** Domain of the slider, defines the selectable value range independently of min/max. Useful when you want to display a wider track range (min/max) but restrict actual selection to a subset (domain). @default [min, max] */
+  /** Domain of the slider, defines the range displayed on the track independently of min/max. Useful when you want to display a wider track range (domain) but restrict actual selection to a subset (min/max). @default [min, max] */
   domain?: [number, number];
 
   /** Number by which value will be incremented/decremented with thumb drag and arrows @default 1 */
   step?: number;
+
+  /** Number by which the focused thumb is moved on `Shift + Arrow` and `PageUp`/`PageDown` keys. Ignored when `restrictToMarks` is set @default 10 × step */
+  largeStep?: number;
 
   /** Number of significant digits after the decimal point */
   precision?: number;
@@ -199,6 +202,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     minRange,
     maxRange,
     step,
+    largeStep,
     precision: _precision,
     defaultValue,
     name,
@@ -257,12 +261,26 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
   const root = useRef<HTMLDivElement>(null);
   const thumbIndex = useRef<number | undefined>(undefined);
   const [domainMin, domainMax] = domain || [min!, max!];
+  const minValue = Math.max(min!, domainMin);
+  const maxValue = Math.min(max!, domainMax);
   const positions = [
     getPosition({ value: _value[0], min: domainMin, max: domainMax }),
     getPosition({ value: _value[1], min: domainMin, max: domainMax }),
   ];
 
-  const precision = _precision ?? getPrecision(step);
+  const largeStepValue = largeStep ?? step * 10;
+  const precision =
+    _precision ??
+    getPrecision(
+      step,
+      largeStep ?? 0,
+      minValue,
+      maxValue,
+      domainMin,
+      domainMax,
+      minRange,
+      maxRange
+    );
 
   const _setValue = (val: RangeSliderValue) => {
     setValue(val);
@@ -310,25 +328,31 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
         }
       }
     } else {
-      const clampedVal = clamp(val, min!, max!);
+      const otherValue = clone[1 - index];
+      const rangeLimit = otherValue + (index === 0 ? -maxRange : maxRange);
+      const tolerance = Number.EPSILON * Math.max(Math.abs(val), Math.abs(otherValue));
+      const clampedVal = clamp(
+        Math.abs(val - rangeLimit) <= tolerance ? rangeLimit : val,
+        minValue,
+        maxValue
+      );
+      const roundedRange = getFloatingValue(minRange, precision);
+      const pushRange = roundedRange < minRange ? roundedRange + 10 ** -precision : roundedRange;
       clone[index] = clampedVal;
 
       if (index === 0) {
         if (clampedVal > clone[1] - (minRange - 0.000000001)) {
           if (pushOnOverlap) {
-            clone[1] = Math.min(val + minRange, max);
+            clone[1] = Math.min(clampedVal + pushRange, maxValue);
+            clone[0] = Math.max(minValue, clone[1] - pushRange);
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal > (max - (minRange - 0.000000001) || min)) {
-          clone[index] = valueRef.current[index];
-        }
-
-        if (clone[1] - val > maxRange) {
+        if (clampedVal < rangeLimit) {
           if (pushOnOverlap) {
-            clone[1] = val + maxRange;
+            clone[1] = clampedVal + maxRange;
           } else {
             clone[index] = valueRef.current[index];
           }
@@ -338,19 +362,16 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
       if (index === 1) {
         if (clampedVal < clone[0] + minRange) {
           if (pushOnOverlap) {
-            clone[0] = Math.max(val - minRange, min);
+            clone[0] = Math.max(clampedVal - pushRange, minValue);
+            clone[1] = Math.min(maxValue, clone[0] + pushRange);
           } else {
             clone[index] = valueRef.current[index];
           }
         }
 
-        if (clampedVal < clone[0] + minRange) {
-          clone[index] = valueRef.current[index];
-        }
-
-        if (clampedVal - clone[0] > maxRange) {
+        if (clampedVal > rangeLimit) {
           if (pushOnOverlap) {
-            clone[0] = val - maxRange;
+            clone[0] = clampedVal - maxRange;
           } else {
             clone[index] = valueRef.current[index];
           }
@@ -403,37 +424,14 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
     if (containerRef.current) {
       containerRef.current.focus();
       const rect = containerRef.current.getBoundingClientRect();
-      const changePosition = getClientPosition(event.nativeEvent, orientation);
-
-      const changeValue =
+      const position = getClientPosition(event.nativeEvent, orientation);
+      const trackPosition =
         orientation === 'vertical'
-          ? getChangeValue({
-              value: rect.bottom - changePosition,
-              max,
-              min,
-              step,
-              containerWidth: rect.height,
-            })
-          : getChangeValue({
-              value: changePosition - rect.left,
-              max,
-              min,
-              step,
-              containerWidth: rect.width,
-            });
+          ? (rect.bottom - position) / rect.height
+          : (dir === 'rtl' ? rect.right - position : position - rect.left) / rect.width;
 
-      const nearestHandle =
-        Math.abs(_value[0] - changeValue) > Math.abs(_value[1] - changeValue) ? 1 : 0;
-      const _nearestHandle =
-        orientation === 'vertical'
-          ? nearestHandle
-          : dir === 'ltr'
-            ? nearestHandle
-            : nearestHandle === 1
-              ? 0
-              : 1;
-
-      thumbIndex.current = _nearestHandle;
+      const midpoint = (positions[0] + positions[1]) / 2;
+      thumbIndex.current = trackPosition * 100 > midpoint ? 1 : 0;
     }
   };
 
@@ -453,10 +451,11 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           event.preventDefault();
           const focusedIndex = getFocusedThumbIndex();
           thumbs.current[focusedIndex].focus();
+          const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
             restrictToMarks && marks
               ? getNextMarkValue(valueRef.current[focusedIndex], marks)
-              : Math.min(Math.max(valueRef.current[focusedIndex] + step, domainMin), domainMax);
+              : Math.min(Math.max(valueRef.current[focusedIndex] + delta, minValue), maxValue);
           setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
           break;
         }
@@ -466,6 +465,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           const focusedIndex = getFocusedThumbIndex();
           thumbs.current[focusedIndex].focus();
 
+          const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
             restrictToMarks && marks
               ? (dir === 'rtl' ? getPreviousMarkValue : getNextMarkValue)(
@@ -475,11 +475,11 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
               : Math.min(
                   Math.max(
                     dir === 'rtl'
-                      ? valueRef.current[focusedIndex] - step
-                      : valueRef.current[focusedIndex] + step,
-                    domainMin
+                      ? valueRef.current[focusedIndex] - delta
+                      : valueRef.current[focusedIndex] + delta,
+                    minValue
                   ),
-                  domainMax
+                  maxValue
                 );
 
           setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
@@ -490,10 +490,11 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           event.preventDefault();
           const focusedIndex = getFocusedThumbIndex();
           thumbs.current[focusedIndex].focus();
+          const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
             restrictToMarks && marks
               ? getPreviousMarkValue(valueRef.current[focusedIndex], marks)
-              : Math.min(Math.max(valueRef.current[focusedIndex] - step, domainMin), domainMax);
+              : Math.min(Math.max(valueRef.current[focusedIndex] - delta, minValue), maxValue);
           setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
           break;
         }
@@ -503,6 +504,7 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           const focusedIndex = getFocusedThumbIndex();
           thumbs.current[focusedIndex].focus();
 
+          const delta = event.shiftKey ? largeStepValue : step;
           const nextValue =
             restrictToMarks && marks
               ? (dir === 'rtl' ? getNextMarkValue : getPreviousMarkValue)(
@@ -512,13 +514,43 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
               : Math.min(
                   Math.max(
                     dir === 'rtl'
-                      ? valueRef.current[focusedIndex] + step
-                      : valueRef.current[focusedIndex] - step,
-                    domainMin
+                      ? valueRef.current[focusedIndex] + delta
+                      : valueRef.current[focusedIndex] - delta,
+                    minValue
                   ),
-                  domainMax
+                  maxValue
                 );
 
+          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          break;
+        }
+
+        case 'PageUp': {
+          event.preventDefault();
+          const focusedIndex = getFocusedThumbIndex();
+          thumbs.current[focusedIndex].focus();
+          const nextValue =
+            restrictToMarks && marks
+              ? getNextMarkValue(valueRef.current[focusedIndex], marks)
+              : Math.min(
+                  Math.max(valueRef.current[focusedIndex] + largeStepValue, minValue),
+                  maxValue
+                );
+          setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
+          break;
+        }
+
+        case 'PageDown': {
+          event.preventDefault();
+          const focusedIndex = getFocusedThumbIndex();
+          thumbs.current[focusedIndex].focus();
+          const nextValue =
+            restrictToMarks && marks
+              ? getPreviousMarkValue(valueRef.current[focusedIndex], marks)
+              : Math.min(
+                  Math.max(valueRef.current[focusedIndex] - largeStepValue, minValue),
+                  maxValue
+                );
           setRangedValue(getFloatingValue(nextValue, precision), focusedIndex, true);
           break;
         }
