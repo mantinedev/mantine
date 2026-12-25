@@ -13,6 +13,13 @@ export default Layout(MDX_DATA.TagsInput);
 
 <Demo data={TagsInputDemos.usage} />
 
+## With suggestions
+
+Pass suggestions to the `data` prop. Users can select a suggestion with the keyboard or mouse, or enter a custom tag.
+To limit values to the available options, use [MultiSelect](/core/multi-select) instead.
+
+<Demo data={TagsInputDemos.data} />
+
 ## Controlled
 
 The `TagsInput` value must be an array of strings; other types are not supported.
@@ -112,14 +119,6 @@ Use `store.addTag()` to add a tag with the same validation as user input. Set `i
 
 <Demo data={TagsInputDemos.validation} />
 
-## With suggestions
-
-`TagsInput` can be used with suggestions, it will render suggestions list under input and allow to select
-suggestions with keyboard or mouse. Note that user is not limited to suggestions, it is still possible to
-enter custom values. If you want to allow values only from suggestions, use [MultiSelect](/core/multi-select) component instead.
-
-<Demo data={TagsInputDemos.data} />
-
 <ComboboxData component="TagsInput" />
 
 <ComboboxFiltering component="TagsInput" />
@@ -203,20 +202,18 @@ function Demo() {
 
 ## Scrollable dropdown
 
-By default, the options list is wrapped with [ScrollArea.Autosize](/core/scroll-area).
-You can control dropdown max-height with `maxDropdownHeight` prop if you do not change the default settings.
+By default, [ScrollArea.Autosize](/core/scroll-area) wraps the options list.
+Use `maxDropdownHeight` to limit its height and `scrollBehavior="smooth"` to animate scrolling during keyboard navigation.
 
-If you want to use native scrollbars, set `withScrollArea={false}`. Note that in this case,
-you will need to change dropdown styles with [Styles API](/styles/styles-api).
+For native scrollbars, set `withScrollArea={false}`. Use the [Styles API](/styles/styles-api)
+to apply `maxHeight` and `overflowY` to `options` so the scrollbar stays inside the dropdown:
 
 <Demo data={TagsInputDemos.scrollArea} />
-
-Set `scrollBehavior="smooth"` to animate the scroll when options are navigated with the keyboard.
 
 ## Fit dropdown to viewport height
 
 Set `floatingHeight="viewport"` to make the dropdown grow to fill the available vertical
-space in the viewport. The `flip` middleware is disabled in this mode – the dropdown
+space in the viewport. This disables the `flip` middleware. The dropdown
 always opens in the configured direction and is constrained to the viewport edges instead
 of flipping to the other side. Useful when working with large option lists:
 
