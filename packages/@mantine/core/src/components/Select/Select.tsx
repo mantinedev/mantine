@@ -23,6 +23,7 @@ import {
   OptionsFilter,
   useCombobox,
 } from '../Combobox';
+import { getComboboxAriaLabel } from '../Combobox/get-combobox-aria-label/get-combobox-aria-label';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { getOptionByLabel } from '../Combobox/get-options-lockup/get-option-by-label';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
@@ -431,8 +432,13 @@ export const Select = genericFactory<SelectFactory>((_props) => {
           withAlignedLabels={withAlignedLabels}
           nothingFoundMessage={nothingFoundMessage}
           unstyled={unstyled}
-          labelId={comboboxLabelId}
-          aria-label={comboboxLabelId ? undefined : others['aria-label']}
+          labelId={others['aria-labelledby'] || comboboxLabelId}
+          aria-label={getComboboxAriaLabel({
+            label: others.label,
+            labelId: comboboxLabelId,
+            ariaLabel: others['aria-label'],
+            ariaLabelledBy: others['aria-labelledby'],
+          })}
           renderOption={renderOption}
           scrollAreaProps={scrollAreaProps}
         />

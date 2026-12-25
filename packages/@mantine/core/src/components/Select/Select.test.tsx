@@ -653,6 +653,30 @@ describe('@mantine/core/Select', () => {
     });
   });
 
+  it('uses the same external label for the input and the listbox', () => {
+    render(
+      <>
+        <span id="framework">Framework</span>
+        <Select aria-labelledby="framework" data={['React']} dropdownOpened />
+      </>
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Framework');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Framework');
+  });
+
+  it('names the listbox with the rendered label when aria-labelledby references a missing element', () => {
+    render(
+      <Select
+        label="Test label"
+        aria-labelledby="missing-id"
+        data={['test-1', 'test-2']}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Test label');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <Select label="Test label" data={['test-1', 'test-2']} dropdownOpened />
