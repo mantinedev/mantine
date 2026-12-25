@@ -23,6 +23,7 @@ import {
   OptionsFilter,
   useCombobox,
 } from '../Combobox';
+import { getComboboxAriaLabel } from '../Combobox/get-combobox-aria-label/get-combobox-aria-label';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import {
   __BaseInputProps,
@@ -274,7 +275,12 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
         maxDropdownHeight={maxDropdownHeight}
         unstyled={unstyled}
         labelId={others['aria-labelledby'] || comboboxLabelId}
-        aria-label={comboboxLabelId ? undefined : others['aria-label']}
+        aria-label={getComboboxAriaLabel({
+          label: others.label,
+          labelId: comboboxLabelId,
+          ariaLabel: others['aria-label'],
+          ariaLabelledBy: others['aria-labelledby'],
+        })}
         renderOption={renderOption}
         scrollAreaProps={scrollAreaProps}
       />

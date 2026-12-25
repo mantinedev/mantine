@@ -664,6 +664,19 @@ describe('@mantine/core/Select', () => {
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Framework');
   });
 
+  it('names the listbox with the rendered label when aria-labelledby references a missing element', () => {
+    render(
+      <Select
+        label="Test label"
+        aria-labelledby="missing-id"
+        data={['test-1', 'test-2']}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Test label');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <Select label="Test label" data={['test-1', 'test-2']} dropdownOpened />
