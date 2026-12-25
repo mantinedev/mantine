@@ -1,9 +1,12 @@
 .navbar {
+  --navbar-gutter: 8px;
+
   position: sticky;
   z-index: 100;
   top: var(--docs-header-height);
   height: calc(100vh - var(--docs-header-height));
-  flex: 0 0 var(--docs-navbar-width);
+  flex: 0 0 calc(var(--docs-navbar-width) + var(--navbar-gutter));
+  margin-inline-start: calc(-1 * var(--navbar-gutter));
   border-inline-end: 1px solid var(--mantine-color-border);
   background-color: var(--mantine-color-body);
 
@@ -13,6 +16,7 @@
 }
 
 .categories {
+  padding-inline-start: var(--navbar-gutter, 0);
   padding-inline-end: var(--mantine-spacing-md);
 
   &:first-of-type {
@@ -38,14 +42,25 @@
 
   &:not([data-active]) {
     @mixin hover {
-      background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+      background-color: var(--mantine-color-hover);
       color: var(--mantine-color-bright);
     }
   }
 
   &[data-active] {
-    color: var(--mantine-primary-color-light-color);
-    background-color: var(--mantine-primary-color-light);
+    position: relative;
+    color: var(--mantine-color-bright);
+    background-color: var(--mantine-color-selected);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: -7px;
+      inset-block: 6px;
+      width: 3px;
+      border-radius: var(--mantine-radius-xl);
+      background-color: var(--mantine-primary-color-filled);
+    }
   }
 
   @mixin smaller-than $docs-mdx-breakpoint {
