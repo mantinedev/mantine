@@ -16,7 +16,7 @@ const cssCode = `.handle {
   width: 18px;
   height: 22px;
   border-radius: var(--mantine-radius-sm);
-  color: light-dark(var(--mantine-color-gray-5), var(--mantine-color-dark-3));
+  color: var(--mantine-color-neutral-5);
   cursor: grab;
   transition:
     background-color 100ms ease,
@@ -24,13 +24,13 @@ const cssCode = `.handle {
 }
 
 .handle:hover {
-  background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
-  color: light-dark(var(--mantine-color-gray-9), var(--mantine-color-dark-0));
+  background-color: var(--mantine-color-neutral-3);
+  color: var(--mantine-color-neutral-8);
 }
 
 .handle:active {
   cursor: grabbing;
-  background-color: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  background-color: var(--mantine-color-neutral-4);
 }`;
 
 const code = `
