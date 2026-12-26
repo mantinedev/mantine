@@ -1,85 +1,60 @@
-import { Box, Stack, Text } from '@mantine/core';
-import { useTilt } from '@mantine/hooks';
 import { MantineDemo } from '@mantinex/demo';
+import { creditCardSvg } from '../../../shared/tilt/credit-card';
+import { CardWithValues } from './_card-with-values';
 
 const code = `
-import { Box, Stack, Text } from '@mantine/core';
-import { useTilt } from '@mantine/hooks';
+import { Box, Group, Image, Stack } from '@mantine/core';
+import { useReducedMotion, useTilt } from '@mantine/hooks';
+import creditCard from './credit-card.svg';
 
 function Demo() {
-  const { ref, roll, tilt } = useTilt<HTMLDivElement>({
+  const { ref, roll, tilt, source } = useTilt<HTMLDivElement>({
     mouseRollAdjust: (value) => -value * 1.6,
     mouseTiltAdjust: (value) => -value * 1.6,
   });
+  const degrees = useReducedMotion() ? 0 : 20;
 
   return (
-    <Box ref={ref} style={{ perspective: 800, display: 'inline-block' }}>
-      <Stack
-        align="center"
-        justify="center"
-        gap={4}
-        p="xl"
-        style={{
-          transform: \`rotateX(\${roll * 20}deg) rotateY(\${tilt * 20}deg)\`,
-          transition: 'transform 100ms ease-out',
-          width: 320,
-          height: 220,
-          color: 'var(--mantine-color-white)',
-          borderRadius: 'var(--mantine-radius-lg)',
-          backgroundImage:
-            'linear-gradient(135deg, var(--mantine-color-teal-6), var(--mantine-color-cyan-7))',
-        }}
-      >
-        <Text fw={600} fz="lg">
-          The edge under the cursor lifts towards you
-        </Text>
-        <Text size="sm" opacity={0.8}>
-          roll: {roll.toFixed(2)} · tilt: {tilt.toFixed(2)}
-        </Text>
-      </Stack>
-    </Box>
+    <Stack w={360} maw="100%" my="md" gap="lg">
+      <Box ref={ref} style={{ perspective: 800 }}>
+        <Image
+          src={creditCard}
+          alt="Mantine credit card"
+          draggable={false}
+          radius="lg"
+          style={{
+            boxShadow: 'var(--mantine-shadow-lg)',
+            transform: \`rotateX(\${roll * degrees}deg) rotateY(\${tilt * degrees}deg)\`,
+            transition: 'transform 100ms ease-out',
+            pointerEvents: 'none',
+          }}
+        />
+      </Box>
+      <Group justify="center" fz="sm" dir="ltr">
+        <span>roll: {roll.toFixed(2)}</span>
+        <span>tilt: {tilt.toFixed(2)}</span>
+        <span>source: {source}</span>
+      </Group>
+    </Stack>
   );
 }
 `;
 
 function Demo() {
-  const { ref, roll, tilt } = useTilt<HTMLDivElement>({
-    mouseRollAdjust: (value) => -value * 1.6,
-    mouseTiltAdjust: (value) => -value * 1.6,
-  });
-
   return (
-    <Box ref={ref} style={{ perspective: 800, display: 'inline-block' }}>
-      <Stack
-        align="center"
-        justify="center"
-        gap={4}
-        p="xl"
-        style={{
-          transform: `rotateX(${roll * 20}deg) rotateY(${tilt * 20}deg)`,
-          transition: 'transform 100ms ease-out',
-          width: 320,
-          height: 220,
-          color: 'var(--mantine-color-white)',
-          borderRadius: 'var(--mantine-radius-lg)',
-          backgroundImage:
-            'linear-gradient(135deg, var(--mantine-color-teal-6), var(--mantine-color-cyan-7))',
-        }}
-      >
-        <Text fw={600} fz="lg">
-          The edge under the cursor lifts towards you
-        </Text>
-        <Text size="sm" opacity={0.8}>
-          roll: {roll.toFixed(2)} · tilt: {tilt.toFixed(2)}
-        </Text>
-      </Stack>
-    </Box>
+    <CardWithValues
+      mouseRollAdjust={(value) => -value * 1.6}
+      mouseTiltAdjust={(value) => -value * 1.6}
+    />
   );
 }
 
 export const adjust: MantineDemo = {
   type: 'code',
   component: Demo,
-  code,
+  code: [
+    { fileName: 'Demo.tsx', code, language: 'tsx' },
+    { fileName: 'credit-card.svg', code: creditCardSvg, language: 'html' },
+  ],
   centered: true,
 };

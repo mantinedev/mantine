@@ -1,57 +1,21 @@
-import { Stack, Text, Tilt, Title } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
-
-function Wrapper(props: any) {
-  return (
-    <Tilt radius="lg" w={320} maw="100%" {...props}>
-      <Stack
-        h={220}
-        p="xl"
-        c="white"
-        justify="center"
-        gap="xs"
-        style={{
-          borderRadius: 'var(--mantine-radius-lg)',
-          backgroundImage:
-            'linear-gradient(135deg, var(--mantine-color-blue-6), var(--mantine-color-cyan-6))',
-        }}
-      >
-        <Title order={3} ff="Outfit, sans-serif">
-          Tilt me
-        </Title>
-        <Text size="sm" lh={1.35} textWrap="balance">
-          Tweak the props to see how the effect changes.
-        </Text>
-      </Stack>
-    </Tilt>
-  );
-}
+import { creditCardSvg } from '../../../shared/tilt/credit-card';
+import { CreditCardDemo } from './_credit-card';
 
 const code = `
-import { Stack, Text, Tilt, Title } from '@mantine/core';
+import { Image, Tilt } from '@mantine/core';
+import creditCard from './credit-card.svg';
 
 function Demo() {
   return (
-    <Tilt radius="lg" w={320} maw="100%"{{props}}>
-      <Stack
-        h={220}
-        p="xl"
-        c="white"
-        justify="center"
-        gap="xs"
-        style={{
-          borderRadius: 'var(--mantine-radius-lg)',
-          backgroundImage:
-            'linear-gradient(135deg, var(--mantine-color-blue-6), var(--mantine-color-cyan-6))',
-        }}
-      >
-        <Title order={3} ff="Outfit, sans-serif">
-          Tilt me
-        </Title>
-        <Text size="sm" lh={1.35} textWrap="balance">
-          Tweak the props to see how the effect changes.
-        </Text>
-      </Stack>
+    <Tilt w={360} maw="100%" my="md" radius="lg"{{props}}>
+      <Image
+        src={creditCard}
+        alt="Mantine credit card"
+        draggable={false}
+        radius="lg"
+        style={{ boxShadow: 'var(--mantine-shadow-lg)' }}
+      />
     </Tilt>
   );
 }
@@ -59,8 +23,11 @@ function Demo() {
 
 export const configurator: MantineDemo = {
   type: 'configurator',
-  component: Wrapper,
-  code,
+  component: CreditCardDemo,
+  code: [
+    { fileName: 'Demo.tsx', code, language: 'tsx' },
+    { fileName: 'credit-card.svg', code: creditCardSvg, language: 'html' },
+  ],
   centered: true,
   controls: [
     { prop: 'maxRotate', type: 'number', initialValue: 15, min: 0, max: 40, libraryValue: 15 },
