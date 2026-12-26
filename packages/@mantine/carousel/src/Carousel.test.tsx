@@ -1,3 +1,4 @@
+import { DirectionProvider } from '@mantine/core';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Carousel, CarouselProps, CarouselStylesNames } from './Carousel';
 
@@ -52,6 +53,42 @@ describe('@mantine/carousel/Carousel', () => {
     await userEvent.click(screen.getByLabelText('Previous slide'));
     expect(onNextSlide).toHaveBeenCalledTimes(1);
     expect(onPreviousSlide).toHaveBeenCalledTimes(1);
+  });
+
+  describe('arrow keys', () => {
+    const setup = async (dir: 'ltr' | 'rtl', props?: CarouselProps) => {
+      const onNextSlide = jest.fn();
+      const onPreviousSlide = jest.fn();
+
+      render(
+        <DirectionProvider initialDirection={dir} detectDirection={false}>
+          <Carousel onNextSlide={onNextSlide} onPreviousSlide={onPreviousSlide} {...props} />
+        </DirectionProvider>
+      );
+
+      screen.getByLabelText('Next slide').focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      const left = [onNextSlide.mock.calls.length, onPreviousSlide.mock.calls.length];
+      await userEvent.keyboard('{ArrowRight}');
+      const total = [onNextSlide.mock.calls.length, onPreviousSlide.mock.calls.length];
+
+      return { left, total };
+    };
+
+    it('moves to the previous slide with ArrowLeft in LTR', async () => {
+      expect(await setup('ltr')).toEqual({ left: [0, 1], total: [1, 1] });
+    });
+
+    it('moves to the next slide with ArrowLeft in RTL', async () => {
+      expect(await setup('rtl')).toEqual({ left: [1, 0], total: [1, 1] });
+    });
+
+    it('does not mirror arrow keys of a vertical carousel in RTL', async () => {
+      expect(await setup('rtl', { orientation: 'vertical' })).toEqual({
+        left: [0, 1],
+        total: [1, 1],
+      });
+    });
   });
 
   it('renders controls if withControls is true', () => {
