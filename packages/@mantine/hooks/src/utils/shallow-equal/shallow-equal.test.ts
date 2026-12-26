@@ -30,4 +30,28 @@ describe('@mantine/hooks/shallow-equal', () => {
     expect(shallowEqual({ a: 1 }, withInheritedKey)).toBe(false);
     expect(shallowEqual(withInheritedKey, { a: 1 })).toBe(false);
   });
+
+  it('compares dates by time', () => {
+    expect(shallowEqual(new Date(2024, 0, 1), new Date(2024, 0, 1))).toBe(true);
+    expect(shallowEqual(new Date(2024, 0, 1), new Date(2024, 0, 2))).toBe(false);
+    expect(shallowEqual(new Date(NaN), new Date(NaN))).toBe(true);
+    expect(shallowEqual(new Date(2024, 0, 1), {})).toBe(false);
+    expect(shallowEqual({}, new Date(2024, 0, 1))).toBe(false);
+  });
+
+  it('compares maps by entries', () => {
+    const value = { a: 1 };
+    expect(shallowEqual(new Map([['a', value]]), new Map([['a', value]]))).toBe(true);
+    expect(shallowEqual(new Map([['a', value]]), new Map([['a', { a: 1 }]]))).toBe(false);
+    expect(shallowEqual(new Map([['a', undefined]]), new Map([['b', undefined]]))).toBe(false);
+    expect(shallowEqual(new Map([['a', 1]]), new Map())).toBe(false);
+    expect(shallowEqual(new Map(), {})).toBe(false);
+  });
+
+  it('compares sets by values', () => {
+    expect(shallowEqual(new Set([1, 2]), new Set([2, 1]))).toBe(true);
+    expect(shallowEqual(new Set([1, 2]), new Set([1, 3]))).toBe(false);
+    expect(shallowEqual(new Set([1]), new Set([1, 2]))).toBe(false);
+    expect(shallowEqual(new Set(), new Map())).toBe(false);
+  });
 });

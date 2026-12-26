@@ -53,4 +53,21 @@ describe('@mantine/hooks/use-shallow-effect', () => {
     hook.rerender({ cb: spy, deps: [{ a: 1 }] });
     expect(spy.mock.calls.length).toBe(1);
   });
+
+  it.each([
+    ['date', new Date(2024, 0, 1), new Date(2024, 0, 1), new Date(2024, 0, 2)],
+    ['set', new Set([1]), new Set([1]), new Set([2])],
+    ['map', new Map([['a', 1]]), new Map([['a', 1]]), new Map([['a', 2]])],
+  ])('is called when the contents of a %s dependency change', (_name, initial, same, changed) => {
+    const spy = jest.fn();
+    const hook = renderHook(({ value }) => useShallowEffect(spy, [value]), {
+      initialProps: { value: initial as unknown },
+    });
+
+    hook.rerender({ value: same });
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    hook.rerender({ value: changed });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
 });
