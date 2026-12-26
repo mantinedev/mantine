@@ -86,6 +86,7 @@ export const CloseButton = polymorphicFactory<CloseButtonFactory>((_props) => {
     disabled,
     variant,
     icon,
+    'aria-label': ariaLabel,
     mod,
     attributes,
     __staticSelector,
@@ -109,6 +110,7 @@ export const CloseButton = polymorphicFactory<CloseButtonFactory>((_props) => {
   return (
     <UnstyledButton
       {...others}
+      aria-label={ariaLabel ?? (children ? undefined : 'Close')}
       unstyled={unstyled}
       variant={variant}
       disabled={disabled}
