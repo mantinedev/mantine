@@ -250,7 +250,7 @@ export const Heatmap = factory<HeatmapFactory>((_props) => {
     // For split months, find the first column index that has this month and shift label by 1 column
     const firstMonth = monthsRange[monthIndex];
     const columns: HeatmapColumn[] = getColumns(datesRange, splitMonths);
-    const i = getFirstMonthColumnIndex(columns, firstMonth.month);
+    const i = getFirstMonthColumnIndex(columns, firstMonth.month, firstMonth.position);
     const base = i >= 0 ? i : monthPosition;
     // shift right by one column
     return (base + 1) * rectSizeWithGap + gap + weekdaysOffset;
