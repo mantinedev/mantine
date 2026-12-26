@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { AnyDateValue, ScheduleEventData } from '../../types';
 import { clampIntervalMinutes } from '../clamp-interval-minutes/clamp-interval-minutes';
+import { getDroppedEventEnd } from '../get-dropped-event-end/get-dropped-event-end';
 import { parseTimeString } from '../parse-time-string/parse-time-string';
 
 export interface CalculateDropTimeInput {
@@ -59,8 +60,6 @@ export function calculateDropTime({
   startTime,
   endTime,
 }: CalculateDropTimeInput): CalculateDropTimeResult {
-  const eventDuration = dayjs(draggedEvent.end).diff(dayjs(draggedEvent.start), 'millisecond');
-
   const parsedTime = parseTimeString(targetSlotTime);
   const targetDay = dayjs(targetDate).startOf('day');
 
@@ -121,7 +120,7 @@ export function calculateDropTime({
   }
 
   const newStart = finalTargetTime.toDate();
-  const newEnd = finalTargetTime.add(eventDuration, 'millisecond').toDate();
+  const newEnd = getDroppedEventEnd(draggedEvent, finalTargetTime).toDate();
 
   return {
     start: newStart,
