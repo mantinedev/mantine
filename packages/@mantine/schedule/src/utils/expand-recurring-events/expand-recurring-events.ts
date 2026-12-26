@@ -101,13 +101,25 @@ function getOccurrenceStartsInRange(
   }
 
   try {
-    const options = RRule.parseString(getRRuleString(event.recurrence.rrule));
+    const ruleString = getRRuleString(event.recurrence.rrule);
+    const options = RRule.parseString(ruleString);
     options.dtstart = toWallClockDate(dtstart);
+
+    const utcUntil = /(?:^|;)UNTIL=\d{8}T\d{6}Z(?:;|$)/i.test(ruleString) ? options.until : null;
+    if (utcUntil) {
+      const cutoff = dayjs(utcUntil);
+      const maxOffset = Math.max(cutoff.utcOffset(), cutoff.subtract(24, 'hour').utcOffset());
+      options.until = cutoff.add(maxOffset, 'minute').toDate();
+    }
+
     const rule = new RRule(options);
 
     const searchStart = new Date(toWallClockDate(rangeStart).getTime() - Math.max(0, durationMs));
     const results = rule.between(searchStart, toWallClockDate(rangeEnd), true);
-    return results.slice(0, expansionLimit);
+    const starts = utcUntil
+      ? results.filter((date) => !fromWallClockDate(date).isAfter(utcUntil))
+      : results;
+    return starts.slice(0, expansionLimit);
   } catch {
     return [];
   }
