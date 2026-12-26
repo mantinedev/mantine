@@ -89,8 +89,14 @@ export interface PinInputProps
   /** Sets `aria-invalid` attribute and applies error styles to all inputs @category state */
   error?: boolean;
 
+  /** Applies warning styles to all inputs @category state */
+  warning?: boolean;
+
   /** Applies success styles to all inputs @category state */
   success?: boolean;
+
+  /** Determines whether the input text matches the error, warning or success color @default false @category state */
+  withStateTextColor?: boolean;
 
   /** Determines which values can be entered @default 'alphanumeric' @category behavior */
   type?: 'alphanumeric' | 'number' | RegExp;
@@ -176,7 +182,9 @@ export const PinInput = factory<PinInputFactory>((props) => {
     manageFocus,
     autoFocus,
     error,
+    warning,
     success,
+    withStateTextColor,
     radius,
     disabled,
     oneTimeCode,
@@ -420,7 +428,9 @@ export const PinInput = factory<PinInputFactory>((props) => {
             type={inputType || (mask ? 'password' : type === 'number' ? 'tel' : 'text')}
             radius={radius}
             error={error}
+            warning={warning}
             success={success}
+            withStateTextColor={withStateTextColor}
             variant={variant}
             disabled={disabled}
             ref={(node) => {

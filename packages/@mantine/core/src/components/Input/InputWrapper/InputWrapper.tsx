@@ -16,6 +16,7 @@ import {
   useProps,
   useStyles,
 } from '../../../core';
+import { getInputState } from '../get-input-state';
 import {
   InputDescription,
   InputDescriptionCssVariables,
@@ -40,12 +41,19 @@ import {
   InputSuccessProps,
   InputSuccessStylesNames,
 } from '../InputSuccess/InputSuccess';
+import {
+  InputWarning,
+  InputWarningCssVariables,
+  InputWarningProps,
+  InputWarningStylesNames,
+} from '../InputWarning/InputWarning';
 import { InputWrapperContext } from '../InputWrapper.context';
 import { getInputOffsets } from './get-input-offsets/get-input-offsets';
 import classes from '../Input.module.css';
 
 export type InputWrapperCssVariables = InputLabelCssVariables &
   InputErrorCssVariables &
+  InputWarningCssVariables &
   InputSuccessCssVariables &
   InputDescriptionCssVariables;
 
@@ -55,6 +63,7 @@ export type InputWrapperStylesNames =
   | InputLabelStylesNames
   | InputDescriptionStylesNames
   | InputErrorStylesNames
+  | InputWarningStylesNames
   | InputSuccessStylesNames;
 
 export interface __InputWrapperProps {
@@ -66,6 +75,9 @@ export interface __InputWrapperProps {
 
   /** Contents of `Input.Error` component. If not set, error is not displayed. */
   error?: React.ReactNode;
+
+  /** Contents of `Input.Warning` component. If not set, warning is not displayed. */
+  warning?: React.ReactNode;
 
   /** Contents of `Input.Success` component. If not set, success is not displayed. */
   success?: React.ReactNode;
@@ -84,6 +96,9 @@ export interface __InputWrapperProps {
 
   /** Props passed down to the `Input.Error` component */
   errorProps?: InputErrorProps & DataAttributes & PlaceholderPolymorphicProps;
+
+  /** Props passed down to the `Input.Warning` component */
+  warningProps?: InputWarningProps & DataAttributes & PlaceholderPolymorphicProps;
 
   /** Props passed down to the `Input.Success` component */
   successProps?: InputSuccessProps & DataAttributes & PlaceholderPolymorphicProps;
@@ -105,13 +120,13 @@ export interface InputWrapperProps
   /** Static id used as base to generate `aria-` attributes, by default generates random id */
   id?: string;
 
-  /** Controls size of `Input.Label`, `Input.Description` and `Input.Error` components */
+  /** Controls the size of the label, description and validation message */
   size?: MantineFontSize;
 
   /** Root element for the label. Use `'div'` when wrapper contains multiple input elements and you need to handle `htmlFor` manually. @default 'label' */
   labelElement?: 'label' | 'div';
 
-  /** If set, `children` are rendered inside a block `div` with the same spacing from description and error as inputs have. Use with children that are not inputs: `Dropzone`, `SegmentedControl`, `RichTextEditor`, a group of buttons. @default false */
+  /** If set, `children` are rendered inside a block `div` with the same spacing from the description and validation message as inputs have. Use with children that are not inputs: `Dropzone`, `SegmentedControl`, `RichTextEditor`, a group of buttons. @default false */
   withBlockChildren?: boolean;
 }
 
@@ -128,26 +143,34 @@ const defaultProps = {
   inputWrapperOrder: ['label', 'description', 'input', 'error'],
 } satisfies Partial<InputWrapperProps>;
 
-const varsResolver = createVarsResolver<InputWrapperFactory>((_, { size }) => ({
-  label: {
-    '--input-label-size': getFontSize(size),
-    '--input-asterisk-color': undefined,
-  },
+function getMessageSize(size: MantineFontSize | undefined) {
+  return size === undefined ? undefined : `calc(${getFontSize(size)} - ${rem(2)})`;
+}
 
-  error: {
-    '--input-error-size': size === undefined ? undefined : `calc(${getFontSize(size)} - ${rem(2)})`,
-  },
+const varsResolver = createVarsResolver<InputWrapperFactory>(
+  (_, { size, errorProps, warningProps, successProps }) => ({
+    label: {
+      '--input-label-size': getFontSize(size),
+      '--input-asterisk-color': undefined,
+    },
 
-  success: {
-    '--input-success-size':
-      size === undefined ? undefined : `calc(${getFontSize(size)} - ${rem(2)})`,
-  },
+    error: {
+      '--input-error-size': getMessageSize(errorProps?.size ?? size),
+    },
 
-  description: {
-    '--input-description-size':
-      size === undefined ? undefined : `calc(${getFontSize(size)} - ${rem(2)})`,
-  },
-}));
+    warning: {
+      '--input-warning-size': getMessageSize(warningProps?.size ?? size),
+    },
+
+    success: {
+      '--input-success-size': getMessageSize(successProps?.size ?? size),
+    },
+
+    description: {
+      '--input-description-size': getMessageSize(size),
+    },
+  })
+);
 
 export const InputWrapper = factory<InputWrapperFactory>((_props) => {
   const props = useProps('InputWrapper', defaultProps, _props);
@@ -165,11 +188,13 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
     inputWrapperOrder,
     label,
     error,
+    warning,
     success,
     description,
     labelProps,
     descriptionProps,
     errorProps,
+    warningProps,
     successProps,
     labelElement,
     withBlockChildren,
@@ -205,18 +230,21 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
 
   const idBase = useId(id);
   const isRequired = typeof withAsterisk === 'boolean' ? withAsterisk : required;
-  const errorId = errorProps?.id || `${idBase}-error`;
-  const successId = successProps?.id || `${idBase}-success`;
+  const state = getInputState(error, warning, success);
+  const message = state && props[state];
+  const messageProps =
+    state && { error: errorProps, warning: warningProps, success: successProps }[state];
+  const messageId = state && (messageProps?.id || `${idBase}-${state}`);
   const descriptionId = descriptionProps?.id || `${idBase}-description`;
   const inputId = idBase;
-  const hasError = !!error && typeof error !== 'boolean';
-  const hasSuccess = !!success && typeof success !== 'boolean' && !error;
+  const hasMessage = !!message && typeof message !== 'boolean';
   const hasDescription = !!description;
-  const errorRendered = hasError && inputWrapperOrder.includes('error');
-  const successRendered = hasSuccess && inputWrapperOrder.includes('error');
+  const messageRendered = hasMessage && inputWrapperOrder.includes('error');
   const descriptionRendered = hasDescription && inputWrapperOrder.includes('description');
-  const _describedBy = `${errorRendered ? errorId : ''} ${successRendered ? successId : ''} ${descriptionRendered ? descriptionId : ''}`;
-  const describedBy = _describedBy.trim().length > 0 ? _describedBy.trim() : undefined;
+  const describedBy =
+    [messageRendered && messageId, descriptionRendered && descriptionId]
+      .filter(Boolean)
+      .join(' ') || undefined;
   const labelId = labelProps?.id || `${idBase}-label`;
 
   const _label = label && (
@@ -247,7 +275,7 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
 
   const offsets = getInputOffsets(inputWrapperOrder, {
     hasDescription,
-    hasError: hasError || hasSuccess,
+    hasError: hasMessage,
   });
 
   const _input = withBlockChildren ? (
@@ -262,29 +290,40 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
     <Fragment key="input">{inputContainer(children)}</Fragment>
   );
 
-  const _error = hasError && (
-    <InputError
-      {...errorProps}
-      {...sharedProps}
-      size={errorProps?.size || sharedProps.size}
-      key="error"
-      id={errorProps?.id || errorId}
-    >
-      {error}
-    </InputError>
-  );
+  const renderMessage = () => {
+    if (!hasMessage) {
+      return null;
+    }
 
-  const _success = hasSuccess && (
-    <InputSuccess
-      {...successProps}
-      {...sharedProps}
-      size={successProps?.size || sharedProps.size}
-      key="success"
-      id={successProps?.id || successId}
-    >
-      {success}
-    </InputSuccess>
-  );
+    const sharedMessageProps = {
+      ...sharedProps,
+      size: messageProps?.size ?? sharedProps.size,
+      id: messageId,
+    };
+
+    switch (state) {
+      case 'error':
+        return (
+          <InputError key="error" {...errorProps} {...sharedMessageProps}>
+            {error}
+          </InputError>
+        );
+      case 'warning':
+        return (
+          <InputWarning key="warning" {...warningProps} {...sharedMessageProps}>
+            {warning}
+          </InputWarning>
+        );
+      case 'success':
+        return (
+          <InputSuccess key="success" {...successProps} {...sharedMessageProps}>
+            {success}
+          </InputSuccess>
+        );
+      default:
+        return null;
+    }
+  };
 
   const content = inputWrapperOrder.map((part) => {
     switch (part) {
@@ -295,7 +334,7 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
       case 'description':
         return _description;
       case 'error':
-        return _error || _success;
+        return renderMessage();
       default:
         return null;
     }
@@ -314,7 +353,7 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
       <Box
         variant={variant}
         size={size}
-        mod={[{ error: !!error, success: !!success && !error }, mod]}
+        mod={[state, mod]}
         id={labelElement === 'label' ? undefined : id}
         {...getStyles('root')}
         {...others}

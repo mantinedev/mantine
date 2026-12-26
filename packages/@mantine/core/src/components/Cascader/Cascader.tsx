@@ -340,14 +340,18 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     labelProps,
     descriptionProps,
     errorProps,
+    warningProps,
     successProps,
     wrapperProps,
     description,
     label,
     error,
+    warning,
     success,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     name,
     form,
     id,
@@ -707,12 +711,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
           <InputBase
             id={_id}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={clearButton}
             __clearable={_clearable}
@@ -749,6 +748,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             unstyled={unstyled}
             pointer={!searchable}
             error={error}
+            warning={warning}
             success={success}
             attributes={attributes}
             className={className}
@@ -767,12 +767,15 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             labelProps={labelProps}
             descriptionProps={descriptionProps}
             errorProps={errorProps}
+            warningProps={warningProps}
             successProps={successProps}
             wrapperProps={wrapperProps}
             description={description}
             label={label}
             withErrorStyles={withErrorStyles}
+            withWarningStyles={withWarningStyles}
             withSuccessStyles={withSuccessStyles}
+            withStateTextColor={withStateTextColor}
             placeholder={placeholder}
             required={required}
             mod={mod}

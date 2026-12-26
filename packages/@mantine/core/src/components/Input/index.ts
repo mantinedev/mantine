@@ -46,6 +46,12 @@ import type {
   InputSuccessStylesNames,
 } from './InputSuccess/InputSuccess';
 import type {
+  InputWarningCssVariables,
+  InputWarningFactory,
+  InputWarningProps,
+  InputWarningStylesNames,
+} from './InputWarning/InputWarning';
+import type {
   __InputWrapperProps,
   InputWrapperFactory,
   InputWrapperProps,
@@ -57,6 +63,7 @@ export { InputWrapper } from './InputWrapper/InputWrapper';
 export { InputDescription } from './InputDescription/InputDescription';
 export { InputError } from './InputError/InputError';
 export { InputSuccess } from './InputSuccess/InputSuccess';
+export { InputWarning } from './InputWarning/InputWarning';
 export { InputLabel } from './InputLabel/InputLabel';
 export { InputPlaceholder } from './InputPlaceholder/InputPlaceholder';
 export { InputClearButton } from './InputClearButton/InputClearButton';
@@ -89,6 +96,10 @@ export type {
   InputSuccessCssVariables,
   InputSuccessStylesNames,
   InputSuccessFactory,
+  InputWarningProps,
+  InputWarningCssVariables,
+  InputWarningStylesNames,
+  InputWarningFactory,
   InputLabelProps,
   InputLabelCssVariables,
   InputLabelStylesNames,

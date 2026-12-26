@@ -226,11 +226,13 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     labelProps,
     descriptionProps,
     errorProps,
+    warningProps,
     successProps,
     wrapperProps,
     description,
     label,
     error,
+    warning,
     success,
     maxValues,
     searchable,
@@ -240,7 +242,9 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     checkIconPosition,
     hidePickedOptions,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     name,
     form,
     id,
@@ -523,12 +527,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             disabled={disabled}
             radius={radius}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={clearButton}
             __clearable={_clearable}
@@ -550,14 +549,18 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             labelProps={labelProps}
             descriptionProps={descriptionProps}
             errorProps={errorProps}
+            warningProps={warningProps}
             successProps={successProps}
             wrapperProps={wrapperProps}
             description={description}
             label={label}
             error={error}
+            warning={warning}
             success={success}
             withErrorStyles={withErrorStyles}
+            withWarningStyles={withWarningStyles}
             withSuccessStyles={withSuccessStyles}
+            withStateTextColor={withStateTextColor}
             __stylesApiProps={{
               ...props,
               rightSectionPointerEvents: rightSectionPointerEvents || 'none',

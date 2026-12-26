@@ -176,7 +176,6 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     defaultSearchValue,
     onSearchChange,
     allowDeselect,
-    error,
     rightSectionPointerEvents,
     id,
     clearable,
@@ -373,12 +372,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
           <InputBase
             id={_id}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={<Combobox.ClearButton {...clearButtonProps} onClear={handleClear} />}
             __clearable={_clearable}
@@ -429,7 +423,6 @@ export const Select = genericFactory<SelectFactory>((_props) => {
             styles={resolvedStyles}
             unstyled={unstyled}
             pointer={!searchable}
-            error={error}
             attributes={attributes}
           />
         </Combobox.Target>

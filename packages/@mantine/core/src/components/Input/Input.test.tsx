@@ -7,6 +7,7 @@ import { InputError } from './InputError/InputError';
 import { InputLabel } from './InputLabel/InputLabel';
 import { InputPlaceholder } from './InputPlaceholder/InputPlaceholder';
 import { InputSuccess } from './InputSuccess/InputSuccess';
+import { InputWarning } from './InputWarning/InputWarning';
 import { InputWrapper } from './InputWrapper/InputWrapper';
 
 const defaultProps: InputProps = {
@@ -63,6 +64,27 @@ describe('@mantine/core/Input', () => {
     expect(getInputWrapper(container)).not.toHaveAttribute('data-error');
   });
 
+  it('applies warning styles before success styles without marking the input invalid', () => {
+    const { container, rerender } = render(<Input warning success />);
+    expect(getInputWrapper(container)).toHaveAttribute('data-warning');
+    expect(screen.getByRole('textbox')).toHaveAttribute('data-warning');
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('data-success');
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-invalid');
+
+    rerender(<Input warning success withWarningStyles={false} />);
+    expect(getInputWrapper(container)).not.toHaveAttribute('data-warning');
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('data-warning');
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('data-success');
+  });
+
+  it('only applies the state text color when requested', () => {
+    const { container, rerender } = render(<Input error />);
+    expect(getInputWrapper(container)).not.toHaveAttribute('data-with-state-text-color');
+
+    rerender(<Input error withStateTextColor />);
+    expect(getInputWrapper(container)).toHaveAttribute('data-with-state-text-color');
+  });
+
   it('sets data-success attribute based on success prop', () => {
     const { rerender, container } = render(<Input success />);
     expect(screen.getByRole('textbox')).toHaveAttribute('data-success');
@@ -73,9 +95,10 @@ describe('@mantine/core/Input', () => {
     expect(getInputWrapper(container)).not.toHaveAttribute('data-success');
   });
 
-  it('does not set data-success when error is also set', () => {
-    const { container } = render(<Input error success />);
+  it('prioritizes error over warning and success', () => {
+    const { container } = render(<Input error warning success />);
     expect(screen.getByRole('textbox')).toHaveAttribute('data-error');
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('data-warning');
     expect(screen.getByRole('textbox')).not.toHaveAttribute('data-success');
     expect(getInputWrapper(container)).toHaveAttribute('data-error');
     expect(getInputWrapper(container)).not.toHaveAttribute('data-success');
@@ -295,6 +318,7 @@ describe('@mantine/core/Input', () => {
     expect(Input.Label).toBe(InputLabel);
     expect(Input.Description).toBe(InputDescription);
     expect(Input.Error).toBe(InputError);
+    expect(Input.Warning).toBe(InputWarning);
     expect(Input.Success).toBe(InputSuccess);
     expect(Input.Placeholder).toBe(InputPlaceholder);
     expect(Input.ClearButton).toBe(InputClearButton);

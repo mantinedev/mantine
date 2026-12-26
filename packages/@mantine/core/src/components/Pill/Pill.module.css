@@ -32,6 +32,7 @@
   background-color: var(--mantine-color-neutral-0);
 
   &:where([data-within-input]) {
+    color: var(--input-color, var(--mantine-color-text));
     --pill-fz: calc(var(--input-fz) - rem(1px));
     --pill-height: calc(var(--input-height) - rem(8px));
     --pill-radius: max(calc(var(--input-radius) - rem(3px)), 0px);

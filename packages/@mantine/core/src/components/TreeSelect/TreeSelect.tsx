@@ -340,14 +340,18 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     labelProps,
     descriptionProps,
     errorProps,
+    warningProps,
     successProps,
     wrapperProps,
     description,
     label,
     error,
+    warning,
     success,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     loading,
     loadingPosition,
     loaderProps,
@@ -999,12 +1003,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               disabled={disabled}
               radius={radius}
               __defaultRightSection={
-                <Combobox.Chevron
-                  size={size}
-                  error={error}
-                  unstyled={unstyled}
-                  color={chevronColor}
-                />
+                <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
               }
               __clearSection={clearButton}
               __clearable={_clearable}
@@ -1026,14 +1025,18 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               labelProps={labelProps}
               descriptionProps={descriptionProps}
               errorProps={errorProps}
+              warningProps={warningProps}
               successProps={successProps}
               wrapperProps={wrapperProps}
               description={description}
               label={label}
               error={error}
+              warning={warning}
               success={success}
               withErrorStyles={withErrorStyles}
+              withWarningStyles={withWarningStyles}
               withSuccessStyles={withSuccessStyles}
+              withStateTextColor={withStateTextColor}
               __stylesApiProps={{
                 ...props,
                 rightSectionPointerEvents: rightSectionPointerEvents || 'none',
@@ -1125,12 +1128,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
           <InputBase
             id={_id}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={clearButton}
             __clearable={_clearable}
@@ -1163,6 +1161,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
             unstyled={unstyled}
             pointer={!searchable}
             error={error}
+            warning={warning}
             success={success}
             attributes={attributes}
             className={className}
@@ -1184,12 +1183,15 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
             labelProps={labelProps}
             descriptionProps={descriptionProps}
             errorProps={errorProps}
+            warningProps={warningProps}
             successProps={successProps}
             wrapperProps={wrapperProps}
             description={description}
             label={label}
             withErrorStyles={withErrorStyles}
+            withWarningStyles={withWarningStyles}
             withSuccessStyles={withSuccessStyles}
+            withStateTextColor={withStateTextColor}
             placeholder={placeholder}
             required={required}
             mod={mod}

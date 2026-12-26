@@ -155,7 +155,10 @@
   --combobox-chevron-size-xl: 28px;
   --combobox-chevron-size: var(--combobox-chevron-size-sm);
 
-  --_combobox-chevron-color: var(--combobox-chevron-color, var(--mantine-color-dimmed));
+  --_combobox-chevron-color: var(
+    --combobox-chevron-color,
+    var(--input-section-color, var(--mantine-color-dimmed))
+  );
 
   width: var(--combobox-chevron-size);
   height: var(--combobox-chevron-size);

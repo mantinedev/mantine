@@ -29,7 +29,7 @@ const defaultProps = {
 } satisfies Partial<NativeSelectProps>;
 
 export const NativeSelect = factory<NativeSelectFactory>((props) => {
-  const { data, children, size, error, rightSection, unstyled, ...others } = useProps(
+  const { data, children, size, rightSection, unstyled, ...others } = useProps(
     ['Input', 'InputWrapper', 'NativeSelect'],
     defaultProps,
     props
@@ -46,11 +46,8 @@ export const NativeSelect = factory<NativeSelectFactory>((props) => {
       __staticSelector="NativeSelect"
       size={size}
       pointer
-      error={error}
       unstyled={unstyled}
-      rightSection={
-        rightSection || <ComboboxChevron size={size} error={error} unstyled={unstyled} />
-      }
+      rightSection={rightSection || <ComboboxChevron size={size} unstyled={unstyled} />}
     >
       {children || options}
     </InputBase>
