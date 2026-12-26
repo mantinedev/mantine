@@ -19,6 +19,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'This framework is unsupported',
+  warning: 'This framework has limited support',
   success: 'This framework is supported',
   render: (props) => (
     <NativeSelect

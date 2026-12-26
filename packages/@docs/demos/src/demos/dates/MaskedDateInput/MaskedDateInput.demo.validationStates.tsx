@@ -18,6 +18,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'This date is unavailable',
+  warning: 'Limited availability on this date',
   success: 'This date is available',
   render: (props) => <MaskedDateInput label="Start date" defaultValue="2026-06-15" {...props} />,
 });

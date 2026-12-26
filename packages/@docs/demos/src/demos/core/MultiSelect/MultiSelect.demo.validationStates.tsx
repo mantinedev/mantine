@@ -19,6 +19,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'These frameworks are incompatible',
+  warning: 'Using both frameworks may increase bundle size',
   success: 'These frameworks are compatible',
   render: (props) => (
     <MultiSelect

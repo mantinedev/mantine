@@ -7,6 +7,8 @@ const FILES_PATHS = getPaths([
   'packages/@mantine/core/src/components/Input/InputWrapper/InputWrapper.tsx',
   'packages/@mantine/core/src/components/Input/InputDescription/InputDescription.tsx',
   'packages/@mantine/core/src/components/Input/InputError/InputError.tsx',
+  'packages/@mantine/core/src/components/Input/InputWarning/InputWarning.tsx',
+  'packages/@mantine/core/src/components/Input/InputSuccess/InputSuccess.tsx',
 
   // Button
   'packages/@mantine/core/src/components/Button/ButtonGroup/ButtonGroup.tsx',

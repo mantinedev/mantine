@@ -5,23 +5,34 @@ import { inputValidationControls, InputValidationControls } from '../../../share
 
 const messages = {
   error: 'Incorrect code',
+  warning: 'This code expires in 30 seconds',
   success: 'Code verified',
 };
 
-const code = `
+const messageComponents = { error: 'Error', warning: 'Warning', success: 'Success' } as const;
+
+function getCode({
+  state = 'error',
+  withMessage,
+  withStateTextColor,
+}: Partial<InputValidationControls>) {
+  const message = `Input.${messageComponents[state]}`;
+  if (!withMessage) {
+    return `
 import { PinInput } from '@mantine/core';
 
 function Demo() {
-  return <PinInput aria-label="Verification code" defaultValue="1234" error />;
+  return (
+    <PinInput
+      aria-label="Verification code"
+      defaultValue="1234"
+      ${state}${withStateTextColor ? '\n      withStateTextColor' : ''}
+    />
+  );
 }
 `;
-
-function getCode({ state = 'error', withMessage }: Partial<InputValidationControls>) {
-  if (!withMessage) {
-    return code.replace('error', state);
   }
 
-  const message = state === 'error' ? 'Input.Error' : 'Input.Success';
   return `
 import { useId } from 'react';
 import { Input, PinInput } from '@mantine/core';
@@ -35,7 +46,7 @@ function Demo() {
         aria-label="Verification code"
         aria-describedby={messageId}
         defaultValue="1234"
-        ${state}
+        ${state}${withStateTextColor ? '\n        withStateTextColor' : ''}
       />
       <${message} id={messageId} mt={5}>${messages[state]}</${message}>
     </div>
@@ -44,10 +55,10 @@ function Demo() {
 `;
 }
 
-function Wrapper({ state, withMessage }: InputValidationControls) {
+function Wrapper({ state, withMessage, withStateTextColor }: InputValidationControls) {
   const messageId = useId();
-  const Message = state === 'error' ? Input.Error : Input.Success;
-  const inputProps = { [state]: true };
+  const Message = Input[messageComponents[state]];
+  const inputProps = { [state]: true, withStateTextColor };
 
   return (
     <div>

@@ -80,7 +80,7 @@ the input is focused:
 
 ## withBlockChildren
 
-`Input.Wrapper` adds spacing between the description, the error and inputs only.
+`Input.Wrapper` adds spacing between the description, the input and the validation message.
 Set `withBlockChildren` to render other children, for example `SegmentedControl` or `Dropzone`,
 in a block container with the same spacing:
 
@@ -107,14 +107,18 @@ function AsteriskDemo() {
 }
 ```
 
-## Error and success states
+## Error, warning and success states
 
 For custom inputs, pass the message to `Input.Wrapper` and the corresponding boolean prop to `Input`.
-To display only the message, set `withErrorStyles={false}` or `withSuccessStyles={false}`.
+The `error` entry in `inputWrapperOrder` sets the position of all validation messages.
+To show only the message, set `withErrorStyles`, `withWarningStyles` or `withSuccessStyles` to `false`.
 
-On inputs like `TextInput`, set `error` or `success` to `true` to style the input without a message.
+Errors take precedence over warnings, and warnings take precedence over success.
+Only errors mark the input as invalid.
+
+On components like `TextInput`, set `error`, `warning` or `success` to `true` to style the input without a message.
 Pass a React node instead to display a message below the input.
-If both props are set, `error` takes precedence:
+Set `withStateTextColor` to match the text color to the state:
 
 <Demo data={TextInputDemos.validationStates} />
 

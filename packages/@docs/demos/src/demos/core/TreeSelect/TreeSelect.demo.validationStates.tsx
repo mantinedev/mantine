@@ -22,6 +22,7 @@ export const validationStates = getInputValidationDemo({
   code,
   dataCode,
   error: 'This product is out of stock',
+  warning: 'Only one item left in stock',
   success: 'This product is in stock',
   render: (props) => <TreeSelect label="Product" defaultValue="iphone" data={data} {...props} />,
 });

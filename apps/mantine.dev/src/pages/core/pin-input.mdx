@@ -72,10 +72,11 @@ function OneTimeCodeInput() {
 }
 ```
 
-## Error and success states
+## Error, warning and success states
 
-Set `error` or `success` to `true` to style all fields.
-Render the message with `Input.Error` or `Input.Success`.
+Set `error`, `warning` or `success` to `true` to style all fields.
+Set `withStateTextColor` to match the text color to the state.
+Render the message with `Input.Error`, `Input.Warning` or `Input.Success`.
 Use `aria-describedby` to associate the message with the group:
 
 <Demo data={PinInputDemos.validationStates} />
