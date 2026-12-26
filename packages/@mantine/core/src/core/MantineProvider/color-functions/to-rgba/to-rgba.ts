@@ -58,11 +58,23 @@ function rgbStringToRgba(color: string): RGBA {
   return { r, g, b, a: a === undefined ? 1 : a };
 }
 
-function hslStringToRgba(hslaString: string): RGBA {
-  const hslaRegex =
-    /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
+const DEGREES_IN_UNIT: Record<string, number> = {
+  deg: 1,
+  grad: 360 / 400,
+  rad: 180 / Math.PI,
+  turn: 360,
+};
 
-  const matches = hslaString.match(hslaRegex);
+// hsl(120, 100%, 50%, 0.5)
+const HSL_COMMA_REGEXP =
+  /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(deg|grad|rad|turn)?\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
+
+// hsl(120deg 100% 50% / 0.5)
+const HSL_SPACE_REGEXP =
+  /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(deg|grad|rad|turn)?\s+((?:\d*\.)?\d+%?)\s+((?:\d*\.)?\d+%?)\s*(?:\/\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
+
+function hslStringToRgba(hslaString: string): RGBA {
+  const matches = hslaString.match(HSL_COMMA_REGEXP) || hslaString.match(HSL_SPACE_REGEXP);
   if (!matches) {
     return {
       r: 0,
@@ -72,10 +84,12 @@ function hslStringToRgba(hslaString: string): RGBA {
     };
   }
 
-  const h = ((parseFloat(matches[1]) % 360) + 360) % 360;
-  const s = parseFloat(matches[2]) / 100;
-  const l = parseFloat(matches[3]) / 100;
-  const a = matches[4] ? parseFloat(matches[4]) / (matches[4].endsWith('%') ? 100 : 1) : undefined;
+  const [, hue, hueUnit = 'deg', saturation, lightness, alpha] = matches;
+  const degrees = parseFloat(hue) * DEGREES_IN_UNIT[hueUnit.toLowerCase()];
+  const h = ((degrees % 360) + 360) % 360;
+  const s = parseFloat(saturation) / 100;
+  const l = parseFloat(lightness) / 100;
+  const a = alpha ? parseFloat(alpha) / (alpha.endsWith('%') ? 100 : 1) : undefined;
 
   const chroma = (1 - Math.abs(2 * l - 1)) * s;
   const huePrime = h / 60;

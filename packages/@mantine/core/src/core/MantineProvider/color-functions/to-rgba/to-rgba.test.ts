@@ -85,6 +85,31 @@ describe('@mantine/core/to-rgba', () => {
     expect(toRgba('rgb(100% 0% 50% / 50%)')).toStrictEqual({ r: 255, g: 0, b: 127.5, a: 0.5 });
   });
 
+  it('returns the correct rgba values when given a space-separated hsl string', () => {
+    expect(toRgba('hsl(120 100% 50%)')).toStrictEqual({ r: 0, g: 255, b: 0, a: 1 });
+    expect(toRgba('hsl(120 100 50)')).toStrictEqual({ r: 0, g: 255, b: 0, a: 1 });
+    expect(toRgba('hsl(240 100% 50% / 0.5)')).toStrictEqual({ r: 0, g: 0, b: 255, a: 0.5 });
+    expect(toRgba('hsla( -240 100% 50%/50% )')).toStrictEqual({ r: 0, g: 255, b: 0, a: 0.5 });
+  });
+
+  it.each(['120deg', '-240DEG', '0.33333333333turn', '2.09439510239rad', '133.333333333grad'])(
+    'supports the hue unit in %s',
+    (hue) => {
+      const green = { r: 0, g: 255, b: 0, a: 1 };
+      expect(toRgba(`hsl(${hue}, 100%, 50%)`)).toStrictEqual(green);
+      expect(toRgba(`hsl(${hue} 100% 50%)`)).toStrictEqual(green);
+    }
+  );
+
+  it.each([
+    'hsl(120, 100% 50%)',
+    'hsl(120 100% 50%, 0.5)',
+    'hsl(120foo 100% 50%)',
+    'hsl(120 100%)',
+  ])('does not parse %s', (color) => {
+    expect(toRgba(color)).toStrictEqual({ r: 0, g: 0, b: 0, a: 1 });
+  });
+
   it('returns the correct rgba values when given an hsl string', () => {
     expect(toRgba('hsl(0, 0%, 0%)')).toStrictEqual({ r: 0, g: 0, b: 0, a: 1 });
     expect(toRgba('hsl(120, 100%, 50%)')).toStrictEqual({ r: 0, g: 255, b: 0, a: 1 });
