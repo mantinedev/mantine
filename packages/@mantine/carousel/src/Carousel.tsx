@@ -259,15 +259,19 @@ export const Carousel = factory<CarouselFactory>((_props) => {
     onNextSlide?.();
   }, [embla]);
 
+  const isMirrored = orientation === 'horizontal' && dir === 'rtl';
+  const forwardKey = isMirrored ? 'ArrowLeft' : 'ArrowRight';
+  const backwardKey = isMirrored ? 'ArrowRight' : 'ArrowLeft';
+
   const handleKeydown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (withKeyboardEvents) {
-        if (event.key === 'ArrowRight') {
+        if (event.key === forwardKey) {
           event.preventDefault();
           handleNext();
         }
 
-        if (event.key === 'ArrowLeft') {
+        if (event.key === backwardKey) {
           event.preventDefault();
           handlePrevious();
         }
@@ -283,7 +287,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
         }
       }
     },
-    [embla, handleNext, handlePrevious]
+    [embla, handleNext, handlePrevious, forwardKey, backwardKey]
   );
 
   useEffect(() => {
@@ -317,8 +321,8 @@ export const Carousel = factory<CarouselFactory>((_props) => {
   const handleIndicatorKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
       const isHorizontal = orientation === 'horizontal';
-      const nextKey = isHorizontal ? 'ArrowRight' : 'ArrowDown';
-      const prevKey = isHorizontal ? 'ArrowLeft' : 'ArrowUp';
+      const nextKey = isHorizontal ? forwardKey : 'ArrowDown';
+      const prevKey = isHorizontal ? backwardKey : 'ArrowUp';
 
       if (event.key === nextKey) {
         event.preventDefault();
@@ -352,7 +356,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
         lastIndicator?.focus();
       }
     },
-    [orientation, slidesCount, handleScroll]
+    [orientation, slidesCount, handleScroll, forwardKey, backwardKey]
   );
 
   const indicators = Array(slidesCount)
