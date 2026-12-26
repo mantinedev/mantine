@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { useScroller } from './use-scroller';
 
 function Test({ onClick }: { onClick: () => void }) {
@@ -33,6 +33,34 @@ function ConditionalScroller({
       </button>
     </>
   );
+}
+
+function AsyncItemsScroller({ count }: { count: number }) {
+  const scroller = useScroller<HTMLDivElement>();
+  return (
+    <>
+      <div ref={scroller.ref} data-testid="container">
+        <div>
+          {Array.from({ length: count }, (_, index) => (
+            <span key={index}>Item {index}</span>
+          ))}
+        </div>
+      </div>
+      <button type="button" disabled={!scroller.canScrollStart}>
+        Scroll start
+      </button>
+      <button type="button" disabled={!scroller.canScrollEnd}>
+        Scroll end
+      </button>
+    </>
+  );
+}
+
+function mockScrollWidth(container: HTMLElement, getScrollWidth: () => number) {
+  Object.defineProperties(container, {
+    scrollWidth: { configurable: true, get: getScrollWidth },
+    clientWidth: { configurable: true, value: 100 },
+  });
 }
 
 function fireWithPageX(
@@ -78,6 +106,26 @@ describe('@mantine/hooks/use-scroller', () => {
       expect(screen.getByRole('button', { name: 'Scroll end' })).toBeEnabled();
     }
   );
+
+  it('updates scroll state when items are added to the content', async () => {
+    const { rerender } = render(<AsyncItemsScroller count={1} />);
+    let scrollWidth = 100;
+    mockScrollWidth(screen.getByTestId('container'), () => scrollWidth);
+    fireEvent.scroll(screen.getByTestId('container'), { target: { scrollLeft: 0 } });
+    expect(screen.getByRole('button', { name: 'Scroll end' })).toBeDisabled();
+
+    scrollWidth = 300;
+    await act(async () => {
+      rerender(<AsyncItemsScroller count={20} />);
+    });
+    expect(screen.getByRole('button', { name: 'Scroll end' })).toBeEnabled();
+
+    scrollWidth = 100;
+    await act(async () => {
+      rerender(<AsyncItemsScroller count={1} />);
+    });
+    expect(screen.getByRole('button', { name: 'Scroll end' })).toBeDisabled();
+  });
 
   it('stops listening to a replaced container', () => {
     const onScrollStateChange = jest.fn();
