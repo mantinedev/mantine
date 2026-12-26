@@ -1,28 +1,31 @@
-import { Box, Stack, Text, Tilt, Title } from '@mantine/core';
+import { Stack, Text, Tilt, Title } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Box, Stack, Text, Tilt, Title } from '@mantine/core';
+import { Stack, Text, Tilt, Title } from '@mantine/core';
 
 function Demo() {
   return (
-    <Tilt withGlare radius="lg">
-      <Box
-        w={320}
+    <Tilt withGlare radius="lg" w={320} maw="100%">
+      <Stack
         h={220}
         p="xl"
         c="white"
+        justify="center"
+        gap="xs"
         style={{
           borderRadius: 'var(--mantine-radius-lg)',
           backgroundImage:
             'linear-gradient(135deg, var(--mantine-color-indigo-6), var(--mantine-color-grape-6))',
         }}
       >
-        <Stack justify="center" h="100%" gap={4}>
-          <Title order={3}>Glare</Title>
-          <Text>A light reflection follows the pointer across the surface.</Text>
-        </Stack>
-      </Box>
+        <Title order={3} ff="Outfit, sans-serif">
+          Glare
+        </Title>
+        <Text size="sm" lh={1.35} textWrap="balance">
+          A light reflection follows the pointer across the surface.
+        </Text>
+      </Stack>
     </Tilt>
   );
 }
@@ -30,23 +33,26 @@ function Demo() {
 
 function Demo() {
   return (
-    <Tilt withGlare radius="lg">
-      <Box
-        w={320}
+    <Tilt withGlare radius="lg" w={320} maw="100%">
+      <Stack
         h={220}
         p="xl"
         c="white"
+        justify="center"
+        gap="xs"
         style={{
           borderRadius: 'var(--mantine-radius-lg)',
           backgroundImage:
             'linear-gradient(135deg, var(--mantine-color-indigo-6), var(--mantine-color-grape-6))',
         }}
       >
-        <Stack justify="center" h="100%" gap={4}>
-          <Title order={3}>Glare</Title>
-          <Text>A light reflection follows the pointer across the surface.</Text>
-        </Stack>
-      </Box>
+        <Title order={3} ff="Outfit, sans-serif">
+          Glare
+        </Title>
+        <Text size="sm" lh={1.35} textWrap="balance">
+          A light reflection follows the pointer across the surface.
+        </Text>
+      </Stack>
     </Tilt>
   );
 }

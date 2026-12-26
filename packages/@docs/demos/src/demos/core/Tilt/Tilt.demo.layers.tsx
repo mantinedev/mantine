@@ -1,17 +1,16 @@
-import { Box, Text, Tilt, Title } from '@mantine/core';
+import { Box, Stack, Text, Tilt, Title } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Box, Text, Tilt, Title } from '@mantine/core';
+import { Box, Stack, Text, Tilt, Title } from '@mantine/core';
 
 function Demo() {
   return (
-    <Tilt maxRotate={14} radius="lg">
+    <Tilt maxRotate={14} radius="lg" w={320} maw="100%">
       <Box
         style={{
           position: 'relative',
           overflow: 'hidden',
-          width: 320,
           height: 220,
           borderRadius: 'var(--mantine-radius-lg)',
           backgroundImage: 'linear-gradient(160deg, #1b1f3b 0%, #3b2f63 60%, #7b3fa0 100%)',
@@ -34,21 +33,15 @@ function Demo() {
         </Tilt.Layer>
 
         {/* Foreground text pops out the most */}
-        <Tilt.Layer
-          depth={1.4}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Title order={2} c="white">
-            PARALLAX
-          </Title>
-          <Text c="rgba(255, 255, 255, 0.7)">depth in motion</Text>
+        <Tilt.Layer depth={1.4}>
+          <Stack h={120} align="center" justify="center" gap="xs">
+            <Title order={2} ff="Outfit, sans-serif" c="white">
+              PARALLAX
+            </Title>
+            <Text size="sm" lh={1.35} c="rgba(255, 255, 255, 0.7)">
+              depth in motion
+            </Text>
+          </Stack>
         </Tilt.Layer>
       </Box>
     </Tilt>
@@ -58,12 +51,11 @@ function Demo() {
 
 function Demo() {
   return (
-    <Tilt maxRotate={14} radius="lg">
+    <Tilt maxRotate={14} radius="lg" w={320} maw="100%">
       <Box
         style={{
           position: 'relative',
           overflow: 'hidden',
-          width: 320,
           height: 220,
           borderRadius: 'var(--mantine-radius-lg)',
           backgroundImage: 'linear-gradient(160deg, #1b1f3b 0%, #3b2f63 60%, #7b3fa0 100%)',
@@ -84,21 +76,15 @@ function Demo() {
           />
         </Tilt.Layer>
 
-        <Tilt.Layer
-          depth={1.4}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Title order={2} c="white">
-            PARALLAX
-          </Title>
-          <Text c="rgba(255, 255, 255, 0.7)">depth in motion</Text>
+        <Tilt.Layer depth={1.4}>
+          <Stack h={120} align="center" justify="center" gap="xs">
+            <Title order={2} ff="Outfit, sans-serif" c="white">
+              PARALLAX
+            </Title>
+            <Text size="sm" lh={1.35} c="rgba(255, 255, 255, 0.7)">
+              depth in motion
+            </Text>
+          </Stack>
         </Tilt.Layer>
       </Box>
     </Tilt>
