@@ -3,6 +3,7 @@ import { FolderIcon } from './FolderIcon';
 import { FolderOpenIcon } from './FolderOpenIcon';
 import { HtmlIcon } from './HtmlIcon';
 import { MarkdownIcon } from './MarkdownIcon';
+import { SvgIcon } from './SvgIcon';
 import { TypeScriptIcon } from './TypeScriptIcon';
 
 export function getCodeFileIcon(fileName: string) {
@@ -16,6 +17,10 @@ export function getCodeFileIcon(fileName: string) {
 
   if (fileName.endsWith('.html')) {
     return <HtmlIcon size={14} />;
+  }
+
+  if (fileName.endsWith('.svg')) {
+    return <SvgIcon size={14} />;
   }
 
   if (fileName.endsWith('.md') || fileName.endsWith('.mdx')) {
