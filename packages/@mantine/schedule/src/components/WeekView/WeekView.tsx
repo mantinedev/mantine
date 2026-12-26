@@ -61,6 +61,7 @@ import {
   previousWeek,
   toDateString,
 } from '../../utils';
+import { getDroppedEventEnd } from '../../utils/get-dropped-event-end/get-dropped-event-end';
 import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
 import { AgendaView, AgendaViewStylesNames } from '../AgendaView/AgendaView';
 import {
@@ -656,9 +657,11 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
     onEventDragStart,
     onEventDragEnd,
     calculateDropTarget: (targetDay: string, draggedEvent: ScheduleEventData) => {
-      const eventDuration = dayjs(draggedEvent.end).diff(dayjs(draggedEvent.start), 'millisecond');
       const newStart = dayjs(targetDay).startOf('day');
-      return { start: newStart.toDate(), end: newStart.add(eventDuration, 'millisecond').toDate() };
+      return {
+        start: newStart.toDate(),
+        end: getDroppedEventEnd(draggedEvent, newStart).toDate(),
+      };
     },
     onExternalDrop: onExternalEventDrop ? handleExternalAllDayDrop : undefined,
     events: expandedEvents,

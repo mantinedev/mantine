@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { DateStringValue, ScheduleEventData } from '../../types';
+import { getDroppedEventEnd } from '../get-dropped-event-end/get-dropped-event-end';
 
 export interface CalculateMonthDropDateInput {
   /** The event being dragged */
@@ -21,8 +22,6 @@ export function calculateMonthDropDate({
   draggedEvent,
   targetDay,
 }: CalculateMonthDropDateInput): CalculateMonthDropDateResult {
-  const eventDuration = dayjs(draggedEvent.end).diff(dayjs(draggedEvent.start), 'millisecond');
-
   const originalStartTime = dayjs(draggedEvent.start);
   const targetDayStart = dayjs(targetDay).startOf('day');
 
@@ -32,7 +31,7 @@ export function calculateMonthDropDate({
     .second(originalStartTime.second())
     .millisecond(originalStartTime.millisecond());
 
-  const newEnd = newStart.add(eventDuration, 'millisecond');
+  const newEnd = getDroppedEventEnd(draggedEvent, newStart);
 
   return {
     start: newStart.toDate(),
