@@ -195,9 +195,12 @@ export function useScroller<T extends HTMLElement = HTMLDivElement>(
         if (node.firstElementChild) {
           resizeObserver.observe(node.firstElementChild);
         }
+        const mutationObserver = new MutationObserver(updateScrollState);
+        mutationObserver.observe(node, { childList: true, subtree: true, characterData: true });
         return () => {
           node.removeEventListener('scroll', updateScrollState);
           resizeObserver.disconnect();
+          mutationObserver.disconnect();
           containerRef.current = null;
         };
       }
