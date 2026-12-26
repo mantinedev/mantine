@@ -11,7 +11,7 @@ export function TimelineBase({ noIcon, ...props }: Partial<TimelineProps> & { no
   return (
     <Timeline active={1} bulletSize={24} lineWidth={2} {...props}>
       <Timeline.Item bullet={displayIcon ? <GitBranchIcon size={13} /> : null} title="New branch">
-        <Text c="dimmed" size="sm">
+        <Text size="xs">
           You&apos;ve created new branch{' '}
           <Text variant="link" component="span" inherit>
             fix-notifications
@@ -24,7 +24,7 @@ export function TimelineBase({ noIcon, ...props }: Partial<TimelineProps> & { no
       </Timeline.Item>
 
       <Timeline.Item bullet={displayIcon ? <GitCommitIcon size={13} /> : null} title="Commits">
-        <Text c="dimmed" size="sm">
+        <Text size="xs">
           You&apos;ve pushed 23 commits to{' '}
           <Text variant="link" component="span" inherit>
             fix-notifications
@@ -41,7 +41,7 @@ export function TimelineBase({ noIcon, ...props }: Partial<TimelineProps> & { no
         bullet={displayIcon ? <GitPullRequestIcon size={13} /> : null}
         lineVariant="dashed"
       >
-        <Text c="dimmed" size="sm">
+        <Text size="xs">
           You&apos;ve submitted a pull request{' '}
           <Text variant="link" component="span" inherit>
             Fix incorrect notification message (#187)
@@ -56,7 +56,7 @@ export function TimelineBase({ noIcon, ...props }: Partial<TimelineProps> & { no
         title="Code review"
         bullet={displayIcon ? <ChatCircleDotsIcon size={13} /> : null}
       >
-        <Text c="dimmed" size="sm">
+        <Text size="xs">
           <Text variant="link" component="span" inherit>
             Robert Gluesticker
           </Text>{' '}

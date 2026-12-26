@@ -6,9 +6,6 @@ const code = `
 import { Text, Timeline, Tooltip } from '@mantine/core';
 import { GitBranchIcon, GitCommitIcon, GitPullRequestIcon } from '@phosphor-icons/react';
 
-// Timeline cannot see through your component, so the index must reach
-// Timeline.Item: either forward the props the wrapper receives, as here,
-// or declare index={1} on Timeline.Item directly
 function ReviewedItem({ index, children }: { index?: number; children?: React.ReactNode }) {
   return (
     <Tooltip label="Reviewed by Robert Gluesticker" position="right">
@@ -23,15 +20,15 @@ function Demo() {
   return (
     <Timeline active={1} bulletSize={24} lineWidth={2}>
       <Timeline.Item bullet={<GitBranchIcon size={12} />} title="New branch">
-        <Text c="dimmed" size="sm">You&apos;ve created a new branch</Text>
+        <Text size="xs">You&apos;ve created a new branch</Text>
       </Timeline.Item>
 
       <ReviewedItem>
-        <Text c="dimmed" size="sm">You&apos;ve pushed 23 commits</Text>
+        <Text size="xs">You&apos;ve pushed 23 commits</Text>
       </ReviewedItem>
 
       <Timeline.Item bullet={<GitPullRequestIcon size={12} />} title="Pull request">
-        <Text c="dimmed" size="sm">You&apos;ve submitted a pull request</Text>
+        <Text size="xs">You&apos;ve submitted a pull request</Text>
       </Timeline.Item>
     </Timeline>
   );
@@ -53,21 +50,15 @@ function Demo() {
     <Box maw={320} mx="auto">
       <Timeline active={1} bulletSize={24} lineWidth={2}>
         <Timeline.Item bullet={<GitBranchIcon size={12} />} title="New branch">
-          <Text c="dimmed" size="sm">
-            You&apos;ve created a new branch
-          </Text>
+          <Text size="xs">You&apos;ve created a new branch</Text>
         </Timeline.Item>
 
         <ReviewedItem>
-          <Text c="dimmed" size="sm">
-            You&apos;ve pushed 23 commits
-          </Text>
+          <Text size="xs">You&apos;ve pushed 23 commits</Text>
         </ReviewedItem>
 
         <Timeline.Item bullet={<GitPullRequestIcon size={12} />} title="Pull request">
-          <Text c="dimmed" size="sm">
-            You&apos;ve submitted a pull request
-          </Text>
+          <Text size="xs">You&apos;ve submitted a pull request</Text>
         </Timeline.Item>
       </Timeline>
     </Box>

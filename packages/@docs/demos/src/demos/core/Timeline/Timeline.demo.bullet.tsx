@@ -10,9 +10,7 @@ function Demo() {
   return (
     <Timeline bulletSize={24}>
       <Timeline.Item title="Default bullet">
-        <Text c="dimmed" size="sm">
-          Default bullet without anything
-        </Text>
+        <Text size="xs">Default bullet without anything</Text>
       </Timeline.Item>
       <Timeline.Item
         title="Avatar"
@@ -24,14 +22,10 @@ function Demo() {
           />
         }
       >
-        <Text c="dimmed" size="sm">
-          Timeline bullet as avatar image
-        </Text>
+        <Text size="xs">Timeline bullet as avatar image</Text>
       </Timeline.Item>
       <Timeline.Item title="Icon" bullet={<SunIcon size={13} />}>
-        <Text c="dimmed" size="sm">
-          Timeline bullet as icon
-        </Text>
+        <Text size="xs">Timeline bullet as icon</Text>
       </Timeline.Item>
       <Timeline.Item
         title="ThemeIcon"
@@ -46,9 +40,7 @@ function Demo() {
           </ThemeIcon>
         }
       >
-        <Text c="dimmed" size="sm">
-          Timeline bullet as ThemeIcon component
-        </Text>
+        <Text size="xs">Timeline bullet as ThemeIcon component</Text>
       </Timeline.Item>
     </Timeline>
   );
@@ -59,9 +51,7 @@ function Demo() {
   return (
     <Timeline bulletSize={24}>
       <Timeline.Item title="Default bullet">
-        <Text c="dimmed" size="sm">
-          Default bullet without anything
-        </Text>
+        <Text size="xs">Default bullet without anything</Text>
       </Timeline.Item>
       <Timeline.Item
         title="Avatar"
@@ -73,14 +63,10 @@ function Demo() {
           />
         }
       >
-        <Text c="dimmed" size="sm">
-          Timeline bullet as avatar image
-        </Text>
+        <Text size="xs">Timeline bullet as avatar image</Text>
       </Timeline.Item>
       <Timeline.Item title="Icon" bullet={<SunIcon size={13} />}>
-        <Text c="dimmed" size="sm">
-          Timeline bullet as icon
-        </Text>
+        <Text size="xs">Timeline bullet as icon</Text>
       </Timeline.Item>
       <Timeline.Item
         title="ThemeIcon"
@@ -95,9 +81,7 @@ function Demo() {
           </ThemeIcon>
         }
       >
-        <Text c="dimmed" size="sm">
-          Timeline bullet as ThemeIcon component
-        </Text>
+        <Text size="xs">Timeline bullet as ThemeIcon component</Text>
       </Timeline.Item>
     </Timeline>
   );
