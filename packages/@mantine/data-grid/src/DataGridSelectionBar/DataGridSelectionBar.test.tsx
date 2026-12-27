@@ -61,6 +61,18 @@ const q = (container: HTMLElement, selector: string) =>
 const select = (ids: string[]) =>
   act(() => lastStore!.table.setRowSelection(Object.fromEntries(ids.map((id) => [id, true]))));
 
+const flushFrame = () =>
+  act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+async function activateClear(name = 'Clear selection', key = '{Enter}') {
+  const button = screen.getByRole('button', { name });
+  button.focus();
+  expect(button).toHaveFocus();
+  await userEvent.keyboard(key);
+  await flushFrame();
+  return button;
+}
+
 describe('@mantine/data-grid/DataGridSelectionBar', () => {
   it('renders nothing while the selection is empty', () => {
     const { container } = render(<Grid />);
@@ -100,13 +112,133 @@ describe('@mantine/data-grid/DataGridSelectionBar', () => {
     expect(order).toEqual(['count', 'Delete', 'close']);
   });
 
-  it('clears the selection through the close button', async () => {
+  it('clears the selection without focusing the grid on pointer activation', async () => {
     const { container } = render(<Grid />);
     select(['0', '1', '3']);
     await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    await flushFrame();
     expect(lastStore!.rowSelection).toEqual({});
     expect(q(container, 'selectionBar')).not.toBeInTheDocument();
     expect(q(container, 'toolbar')).not.toHaveAttribute('data-hidden');
+    expect(screen.getByRole('checkbox', { name: 'Select all rows' })).not.toHaveFocus();
+  });
+
+  it.each([
+    { action: 'Clear selection', key: '{Enter}', target: 'Select all rows' },
+    { action: 'Clear members', key: ' ', target: 'Select members' },
+  ])('returns focus to $target when $action disappears', async ({ action, key, target }) => {
+    function SharedGrids() {
+      const store = useDataGrid({ data, columns, withRowSelection: true });
+      return (
+        <>
+          <DataGrid store={store}>
+            <DataGrid.Toolbar />
+            <DataGrid.SelectionBar />
+          </DataGrid>
+          <DataGrid
+            store={store}
+            virtualize="rows"
+            height={200}
+            labels={{ selectAll: 'Select members' }}
+          >
+            <DataGrid.SelectionBar floating withCloseButton={false}>
+              <DataGrid.ClearSelection>Clear members</DataGrid.ClearSelection>
+            </DataGrid.SelectionBar>
+          </DataGrid>
+        </>
+      );
+    }
+
+    render(<SharedGrids />);
+    const header = screen.getByRole('checkbox', { name: target });
+    header.focus();
+    await userEvent.keyboard(' ');
+    expect(header).toBeChecked();
+
+    const clear = await activateClear(action, key);
+    expect(clear).not.toBeInTheDocument();
+    expect(header).not.toBeChecked();
+    expect(header).not.toBePartiallyChecked();
+    expect(header).toHaveFocus();
+  });
+
+  it('skips disabled radios when there is no select-all control', async () => {
+    render(
+      <Grid
+        storeOptions={{
+          enableMultiRowSelection: false,
+          enableRowSelection: (row) => row.id !== '0',
+        }}
+      />
+    );
+    select(['1']);
+    await activateClear();
+    const radios = screen.getAllByRole('radio', { name: 'Select row' });
+    expect(radios[0]).toBeDisabled();
+    expect(radios[1]).toHaveFocus();
+  });
+
+  it('returns focus to the list entry when there are no selection controls', async () => {
+    render(<Grid listView selectOnRowClick />);
+    select(['0']);
+    await activateClear();
+    expect(screen.getAllByRole('listitem')[0]).toHaveFocus();
+  });
+
+  it('keeps focus on the action when the controlled selection is retained', async () => {
+    const onRowSelectionChange = jest.fn();
+    render(<Grid storeOptions={{ rowSelection: { '0': true }, onRowSelectionChange }} />);
+    const clear = await activateClear();
+    expect(onRowSelectionChange).toHaveBeenCalledTimes(1);
+    expect(clear).toHaveFocus();
+  });
+
+  it('returns focus when a controlled selection is cleared after the next frame', async () => {
+    const onRowSelectionChange = jest.fn();
+    const { rerender } = render(
+      <Grid storeOptions={{ rowSelection: { '0': true }, onRowSelectionChange }} />
+    );
+    const clear = await activateClear();
+    expect(clear).toHaveFocus();
+    rerender(<Grid storeOptions={{ rowSelection: {}, onRowSelectionChange }} />);
+    await flushFrame();
+    expect(screen.getByRole('checkbox', { name: 'Select all rows' })).toHaveFocus();
+  });
+
+  it('cancels a pending clear handoff after leaving and returning to the button', async () => {
+    const onRowSelectionChange = jest.fn();
+    const { rerender } = render(
+      <Grid storeOptions={{ rowSelection: { '0': true }, onRowSelectionChange }} />
+    );
+    const clear = await activateClear();
+    screen.getByRole('checkbox', { name: 'Select all rows' }).focus();
+    clear.focus();
+    rerender(<Grid storeOptions={{ rowSelection: {}, onRowSelectionChange }} />);
+    await flushFrame();
+    expect(screen.getByRole('checkbox', { name: 'Select all rows' })).not.toHaveFocus();
+  });
+
+  it('respects focus moved by the custom clear action', async () => {
+    const onClick = () =>
+      queueMicrotask(() => screen.getByRole('button', { name: 'After' }).focus());
+    render(
+      <>
+        <Grid
+          barProps={{
+            floating: true,
+            withCloseButton: false,
+            children: (
+              <DataGrid.ClearSelection onClick={onClick}>Clear members</DataGrid.ClearSelection>
+            ),
+          }}
+        />
+        <button type="button">After</button>
+      </>
+    );
+    select(['0']);
+    const clear = await activateClear('Clear members', ' ');
+    expect(clear).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
   });
 
   it.each([true, false])(

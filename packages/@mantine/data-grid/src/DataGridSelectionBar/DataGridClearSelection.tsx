@@ -8,8 +8,7 @@ import {
   useProps,
 } from '@mantine/core';
 import { useDataGridContext } from '../DataGrid.context';
-import { clearSelectionAnchor } from '../DataGridBody/row-selection';
-import { getSelectedCount } from '../get-selected-count';
+import { useClearSelection } from './clear-selection';
 import classes from '../DataGrid.module.css';
 
 export type DataGridClearSelectionStylesNames = 'clearSelection';
@@ -39,8 +38,9 @@ export const DataGridClearSelection = factory<DataGridClearSelectionFactory>((pr
     ...others
   } = useProps('DataGridClearSelection', null, props);
   const ctx = useDataGridContext();
+  const { count, handleClearSelection } = useClearSelection(ctx);
 
-  if (!getSelectedCount(ctx.store.rowSelection)) {
+  if (!count) {
     return null;
   }
 
@@ -50,8 +50,7 @@ export const DataGridClearSelection = factory<DataGridClearSelectionFactory>((pr
       {...others}
       onClick={(event) => {
         onClick?.(event);
-        ctx.table.resetRowSelection(true);
-        clearSelectionAnchor(ctx.table.store);
+        handleClearSelection(event);
       }}
     >
       {children ?? ctx.labels.selectionBarClear}

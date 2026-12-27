@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   Box,
   BoxProps,
@@ -11,7 +12,9 @@ import {
   UnstyledButton,
   useProps,
 } from '@mantine/core';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import { useDataGridContext } from '../DataGrid.context';
+import { isFocusedKeyboardClick, restoreGridFocus } from '../hooks/grid-dom';
 import { ChipCloseIcon, ChipPlusIcon } from '../icons';
 import classes from '../DataGrid.module.css';
 
@@ -70,6 +73,37 @@ export type DataGridFilterChipFactory = Factory<{
 const isEmptyNode = (value: React.ReactNode) =>
   value === undefined || value === null || value === '' || value === false;
 
+export function useFilterClearButton(
+  visible: boolean,
+  props?: Pick<React.DOMAttributes<HTMLButtonElement>, 'onClick' | 'onBlur'>,
+  onClear?: () => void
+) {
+  const groupRef = useRef<HTMLElement | null>(null);
+
+  useIsomorphicEffect(() => {
+    const group = groupRef.current;
+    groupRef.current = null;
+
+    if (visible || !group) {
+      return;
+    }
+
+    restoreGridFocus(group.querySelectorAll<HTMLButtonElement>('[data-dg-filter-control]'));
+  }, [visible]);
+
+  return {
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+      groupRef.current = isFocusedKeyboardClick(event) ? event.currentTarget.parentElement : null;
+      props?.onClick?.(event);
+      onClear?.();
+    },
+    onBlur: (event: React.FocusEvent<HTMLButtonElement>) => {
+      groupRef.current = null;
+      props?.onBlur?.(event);
+    },
+  };
+}
+
 export const DataGridFilterChip = factory<DataGridFilterChipFactory>((props) => {
   const {
     className,
@@ -92,11 +126,14 @@ export const DataGridFilterChip = factory<DataGridFilterChipFactory>((props) => 
 
   const ctx = useDataGridContext();
   const active = activeProp ?? !isEmptyNode(value);
+  const showClear = active && !!onClear;
+  const clearHandlers = useFilterClearButton(showClear, clearButtonProps, onClear);
   const stylesApi = { classNames, styles };
 
   const control = (
     <UnstyledButton
       disabled={disabled}
+      data-dg-filter-control
       {...controlProps}
       {...ctx.getStyles('filterChipControl', {
         ...stylesApi,
@@ -143,7 +180,7 @@ export const DataGridFilterChip = factory<DataGridFilterChipFactory>((props) => 
       ) : (
         control
       )}
-      {active && onClear && (
+      {showClear && (
         <UnstyledButton
           aria-label={ctx.labels.clearFilter}
           disabled={disabled}
@@ -152,10 +189,7 @@ export const DataGridFilterChip = factory<DataGridFilterChipFactory>((props) => 
             ...stylesApi,
             className: clearButtonProps?.className,
           })}
-          onClick={(event) => {
-            clearButtonProps?.onClick?.(event);
-            onClear();
-          }}
+          {...clearHandlers}
         >
           <ChipCloseIcon />
         </UnstyledButton>

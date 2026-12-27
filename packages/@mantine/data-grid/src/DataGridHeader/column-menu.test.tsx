@@ -1,8 +1,11 @@
+import { useState } from 'react';
+import { act } from '@testing-library/react';
 import { DirectionProvider, Menu } from '@mantine/core';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { createDataGridColumnHelper, DataGridColumnDef } from '../DataGrid.types';
 import { DataGridStore, useDataGrid, UseDataGridOptions } from '../hooks';
+import { mockVirtualViewport } from '../virtual-test-utils';
 
 interface Person {
   name: string;
@@ -41,7 +44,144 @@ function getMenuButtons() {
   return screen.queryAllByRole('button', { name: 'Column menu' });
 }
 
+async function hideColumn(index: number) {
+  getMenuButtons()[index].focus();
+  await userEvent.keyboard('{Enter}');
+  const item = await screen.findByRole('menuitem', { name: 'Hide column' });
+  item.focus();
+  await userEvent.keyboard('{Enter}');
+  await act(async () => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  });
+}
+
 describe('@mantine/data-grid/DataGridHeader column menu', () => {
+  it('describes each menu with its rendered column header without changing the action label', () => {
+    render(
+      <Grid
+        columns={[
+          { accessorKey: 'name', header: () => <strong>Full name</strong>, enableSorting: true },
+          { accessorKey: 'age', header: 'Age', enableSorting: false },
+        ]}
+        storeOptions={{ withSorting: true, withColumnVisibility: true }}
+        labels={{ columnMenu: 'Options' }}
+      />
+    );
+    const buttons = screen.getAllByRole('button', { name: 'Options' });
+    expect(buttons[0]).toHaveAccessibleDescription('Full name');
+    expect(buttons[1]).toHaveAccessibleDescription('Age');
+  });
+
+  it.each([0, 1])('focuses the remaining menu after hiding column %s with Enter', async (index) => {
+    render(<Grid storeOptions={{ withColumnVisibility: true }} />);
+    const buttons = getMenuButtons();
+    await hideColumn(index);
+    expect(buttons[index]).not.toBeInTheDocument();
+    expect(getMenuButtons()).toHaveLength(1);
+    expect(getMenuButtons()[0]).toHaveFocus();
+  });
+
+  it('prefers the following menu to the preceding one in a virtual grid', async () => {
+    const restore = mockVirtualViewport();
+    try {
+      render(
+        <Grid
+          columns={[
+            ...columns.slice(0, 2),
+            { id: 'score', header: 'Score', accessorFn: (person) => person.age * 2 },
+          ]}
+          virtualize="rows"
+          height={300}
+          storeOptions={{ withColumnVisibility: true }}
+        />
+      );
+      await hideColumn(1);
+      expect(getMenuButtons()).toHaveLength(2);
+      expect(getMenuButtons()[1]).toHaveFocus();
+    } finally {
+      restore();
+    }
+  });
+
+  it('uses the row tab stop in the same grid when no column menus remain', async () => {
+    const { container } = render(
+      <>
+        <Grid
+          columns={[
+            { accessorKey: 'name', header: 'Name' },
+            { accessorKey: 'age', header: 'Age', meta: { disableColumnMenu: true } },
+          ]}
+          storeOptions={{ withColumnVisibility: true }}
+        />
+        <Grid storeOptions={{ withColumnVisibility: true }} />
+      </>
+    );
+    await hideColumn(0);
+    expect(container.querySelector('tr[data-row-id="0"]')).toHaveFocus();
+  });
+
+  it('keeps focus on the menu trigger when the controlled column stays visible', async () => {
+    render(
+      <Grid
+        storeOptions={{
+          withColumnVisibility: true,
+          columnVisibility: {},
+          onColumnVisibilityChange: () => {},
+        }}
+      />
+    );
+    await hideColumn(0);
+    expect(getMenuButtons()).toHaveLength(2);
+    expect(getMenuButtons()[0]).toHaveFocus();
+  });
+
+  it('returns focus when a controlled column is hidden after the menu closes', async () => {
+    const options = { withColumnVisibility: true, onColumnVisibilityChange: jest.fn() };
+    const { rerender } = render(<Grid storeOptions={{ ...options, columnVisibility: {} }} />);
+    await hideColumn(0);
+    expect(getMenuButtons()[0]).toHaveFocus();
+    rerender(<Grid storeOptions={{ ...options, columnVisibility: { name: false } }} />);
+    await act(async () => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    });
+    expect(getMenuButtons()).toHaveLength(1);
+    expect(getMenuButtons()[0]).toHaveFocus();
+  });
+
+  it('respects an explicit focus redirect on column removal', async () => {
+    function ControlledGrid() {
+      const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
+      return (
+        <>
+          <button type="button">Exit</button>
+          <Grid
+            storeOptions={{
+              withColumnVisibility: true,
+              columnVisibility,
+              onColumnVisibilityChange: (value) => {
+                setColumnVisibility(value);
+                screen.getByRole('button', { name: 'Exit' }).focus();
+              },
+            }}
+          />
+        </>
+      );
+    }
+
+    render(<ControlledGrid />);
+    await hideColumn(0);
+    expect(getMenuButtons()).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Exit' })).toHaveFocus();
+  });
+
+  it('does not move pointer focus to an unrelated column', async () => {
+    render(<Grid storeOptions={{ withColumnVisibility: true }} />);
+    await userEvent.click(getMenuButtons()[0]);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Hide column' }));
+    expect(getMenuButtons()).toHaveLength(1);
+    expect(getMenuButtons()[0]).not.toHaveFocus();
+  });
+
   it('renders a kebab in every data column header when withColumnMenu is set', () => {
     const { container } = render(<Grid storeOptions={{ withSorting: true }} />);
     expect(getMenuButtons()).toHaveLength(2);

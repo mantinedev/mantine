@@ -11,9 +11,8 @@ import {
   useProps,
 } from '@mantine/core';
 import { useDataGridContext } from '../DataGrid.context';
-import { clearSelectionAnchor } from '../DataGridBody/row-selection';
 import { formatLabel } from '../format-label';
-import { getSelectedCount } from '../get-selected-count';
+import { useClearSelection } from './clear-selection';
 import { ViewportSelectionBar } from './ViewportSelectionBar';
 import classes from '../DataGrid.module.css';
 
@@ -66,7 +65,7 @@ export const DataGridSelectionBar = factory<DataGridSelectionBarFactory>((props)
   } = useProps('DataGridSelectionBar', defaultProps, props);
 
   const ctx = useDataGridContext();
-  const count = getSelectedCount(ctx.store.rowSelection);
+  const { count, handleClearSelection } = useClearSelection(ctx);
 
   const bar = (
     <Box
@@ -86,8 +85,7 @@ export const DataGridSelectionBar = factory<DataGridSelectionBarFactory>((props)
           {...closeButtonProps}
           onClick={(event) => {
             closeButtonProps?.onClick?.(event);
-            ctx.table.resetRowSelection(true);
-            clearSelectionAnchor(ctx.table.store);
+            handleClearSelection(event);
           }}
           {...ctx.getStyles('selectionBarClose', {
             className: closeButtonProps?.className,

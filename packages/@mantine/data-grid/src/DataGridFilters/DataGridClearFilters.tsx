@@ -8,6 +8,7 @@ import {
   useProps,
 } from '@mantine/core';
 import { useDataGridContext } from '../DataGrid.context';
+import { useFilterClearButton } from './DataGridFilterChip';
 import classes from '../DataGrid.module.css';
 
 export type DataGridClearFiltersStylesNames = 'clearFilters';
@@ -33,13 +34,14 @@ export const DataGridClearFilters = factory<DataGridClearFiltersFactory>((props)
     styles,
     vars: _vars,
     children,
-    onClick,
     ...others
   } = useProps('DataGridClearFilters', null, props);
 
   const ctx = useDataGridContext();
+  const visible = ctx.store.columnFilters.length > 0;
+  const clearHandlers = useFilterClearButton(visible, others, () => ctx.store.setColumnFilters([]));
 
-  if (ctx.store.columnFilters.length === 0) {
+  if (!visible) {
     return null;
   }
 
@@ -47,10 +49,7 @@ export const DataGridClearFilters = factory<DataGridClearFiltersFactory>((props)
     <UnstyledButton
       {...ctx.getStyles('clearFilters', { className, classNames, style, styles })}
       {...others}
-      onClick={(event) => {
-        onClick?.(event);
-        ctx.store.setColumnFilters([]);
-      }}
+      {...clearHandlers}
     >
       {children ?? ctx.labels.clearFilters}
     </UnstyledButton>

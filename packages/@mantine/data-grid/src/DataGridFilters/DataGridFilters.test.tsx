@@ -354,6 +354,90 @@ describe('@mantine/data-grid/DataGridFilters', () => {
       expect(lastStore!.columnFilters).toEqual([]);
       expect(names()).toHaveLength(4);
       expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remote' })).not.toHaveFocus();
+    });
+  });
+
+  describe('clear button focus', () => {
+    const columnFilters = [{ id: 'team', value: ['Core'] }];
+    const storeOptions = { tableOptions: { initialState: { columnFilters } } };
+
+    it('returns focus to the cleared chip without reopening its editor', async () => {
+      render(
+        <Grid storeOptions={storeOptions}>
+          <DataGrid.TextFilter column="name" />
+          <DataGrid.SelectFilter column="team" />
+          <DataGrid.ClearFilters />
+        </Grid>
+      );
+      const clear = screen.getByRole('button', { name: 'Clear Team filter' });
+      clear.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(clear).not.toBeInTheDocument();
+      const control = screen.getByRole('button', { name: 'Team' });
+      expect(control).toHaveFocus();
+      expect(control).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('focuses an enabled filter in the same group after clearing all filters', async () => {
+      render(
+        <Grid>
+          <DataGrid.TextFilter column="name" />
+          <div>
+            <DataGrid.FilterChip label="Archived" disabled />
+            <DataGrid.ToggleFilter column="remote" />
+            <DataGrid.ClearFilters />
+          </div>
+          <button type="button">After</button>
+        </Grid>
+      );
+      const toggle = screen.getByRole('button', { name: 'Remote' });
+      toggle.focus();
+      await userEvent.keyboard(' ');
+      await userEvent.tab();
+      const clear = screen.getByRole('button', { name: 'Clear filters' });
+      expect(clear).toHaveFocus();
+      await userEvent.keyboard(' ');
+      expect(clear).not.toBeInTheDocument();
+      expect(toggle).toHaveFocus();
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(toggle).toHaveFocus();
+    });
+
+    describe.each(['Clear Team filter', 'Clear filters'])('%s', (name) => {
+      it('keeps focus when the controlled filter is retained', async () => {
+        const onColumnFiltersChange = jest.fn();
+        render(
+          <Grid storeOptions={{ columnFilters, onColumnFiltersChange }}>
+            <DataGrid.SelectFilter column="team" />
+            <DataGrid.ClearFilters />
+          </Grid>
+        );
+        const clear = screen.getByRole('button', { name });
+        clear.focus();
+        await userEvent.keyboard('{Enter}');
+        expect(onColumnFiltersChange).toHaveBeenCalledTimes(1);
+        expect(clear).toHaveFocus();
+      });
+
+      it('respects focus moved by the click handler', async () => {
+        const onClick = () => screen.getByRole('button', { name: 'After' }).focus();
+        render(
+          <Grid storeOptions={storeOptions}>
+            <DataGrid.SelectFilter column="team" clearButtonProps={{ onClick }} />
+            <DataGrid.ClearFilters onClick={onClick} />
+            <button type="button">After</button>
+          </Grid>
+        );
+        const clear = screen.getByRole('button', { name });
+        clear.focus();
+        await userEvent.keyboard(' ');
+        expect(clear).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+      });
     });
   });
 
@@ -381,6 +465,7 @@ describe('@mantine/data-grid/DataGridFilters', () => {
       expect(chip(container)).toHaveTextContent('TeamDocs + Design');
       await userEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
       expect(names()).toHaveLength(4);
+      expect(screen.getByRole('button', { name: 'Team' })).not.toHaveFocus();
     });
   });
 });
