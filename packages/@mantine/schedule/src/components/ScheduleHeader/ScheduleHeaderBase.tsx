@@ -140,6 +140,7 @@ export function ScheduleHeaderBase({
             {...stylesApiProps}
             data-type="agenda"
             active={agendaActive}
+            aria-pressed={agendaActive}
             onClick={onAgendaClick}
             aria-label={getLabel('agenda', labels) as string}
           >
@@ -154,6 +155,7 @@ export function ScheduleHeaderBase({
             {...stylesApiProps}
             data-type="agenda"
             active={agendaActive}
+            aria-pressed={agendaActive}
             onClick={onAgendaClick}
             aria-label={getLabel('agenda', labels) as string}
             className={classes.compactAgendaControl}

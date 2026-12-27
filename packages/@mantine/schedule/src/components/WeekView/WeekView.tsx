@@ -787,7 +787,23 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
   const daySlotsContainersRef = useRef<(HTMLDivElement | null)[]>([]);
   const mergedViewportRef = useMergedRef(viewportRef, scrollAreaProps?.viewportRef);
 
-  const firstSlotIndex = { dayIndex: 0, slotIndex: 0 };
+  const slotPropsByDay = weekdays.map((day) => {
+    if (!getTimeSlotProps || agendaOpen) {
+      return undefined;
+    }
+
+    const dayGroup = dayjs(day).format('YYYY-MM-DD');
+    return slots.map((slot) =>
+      getTimeSlotProps({
+        start: `${dayGroup} ${slot.startTime}`,
+        end: `${dayGroup} ${slot.endTime}`,
+      })
+    );
+  });
+  const firstSlotIndices = slotPropsByDay.map((slotProps) =>
+    slots.findIndex((_, index) => !slotProps?.[index]?.disabled)
+  );
+  const firstDayIndex = firstSlotIndices.findIndex((index) => index !== -1);
 
   useIsomorphicEffect(() => {
     if (!startScrollTime || !viewportRef.current) {
@@ -886,7 +902,10 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
       allDaySlotsRef.current[dayIndex - 1]?.focus();
     } else if (direction === 'ArrowDown') {
       event.preventDefault();
-      slotsRef.current?.[dayIndex]?.[0]?.focus();
+      const slotIndex = firstSlotIndices[dayIndex];
+      if (slotIndex !== -1) {
+        slotsRef.current[dayIndex]?.[slotIndex]?.focus();
+      }
     }
   };
 
@@ -918,6 +937,8 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
   const weekdaysLabels = weekdays.map((day, dayIndex) => (
     <UnstyledButton
       {...getStyles('weekViewDayLabel')}
+      data-schedule-view="day"
+      data-schedule-entry={dayIndex === 0 || undefined}
       key={day}
       ref={(node) => {
         weekdaysRef.current[dayIndex] = node!;
@@ -1096,7 +1117,8 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
         withEventsDragAndDrop={withDragHandlers}
         mode={mode}
         slotsRef={slotsRef}
-        firstSlotIndex={firstSlotIndex}
+        firstSlotIndex={firstSlotIndices[dayIndex]}
+        withTabStop={dayIndex === firstDayIndex}
         onSlotKeyDown={handleSlotKeyDown}
         onSlotClick={handleTimeSlotClick}
         onFirstSlotArrowUp={
@@ -1131,7 +1153,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
         daySlotsContainerRef={(node) => {
           daySlotsContainersRef.current[dayIndex] = node;
         }}
-        getTimeSlotProps={getTimeSlotProps}
+        slotProps={slotPropsByDay[dayIndex]}
       >
         {backgroundEventNodes}
         {dayEvents}

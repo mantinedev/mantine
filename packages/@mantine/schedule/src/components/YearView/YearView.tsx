@@ -18,17 +18,8 @@ import {
 } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
 import { DateStringValue, ScheduleEventData, ScheduleMode, ScheduleViewLevel } from '../../types';
-import {
-  expandRecurringEvents,
-  getMonthDays,
-  getMonthsByQuarter,
-  isSameMonth,
-  toDateString,
-} from '../../utils';
-import {
-  getHiddenWeekendColumns,
-  getVisibleWeekDays,
-} from '../../utils/get-visible-week-days/get-visible-week-days';
+import { expandRecurringEvents, getMonthsByQuarter, toDateString } from '../../utils';
+import { getHiddenWeekendColumns } from '../../utils/get-visible-week-days/get-visible-week-days';
 import { MonthYearSelectProps } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
@@ -253,31 +244,6 @@ export const YearView = factory<YearViewFactory>((_props) => {
     recurrenceExpansionLimit,
   ]);
 
-  const getFirstDayIndex = (month: string): { weekIndex: number; dayIndex: number } | undefined => {
-    const weeks = getMonthDays({
-      month: dayjs(month).format('YYYY-MM-DD'),
-      firstDayOfWeek: resolvedFirstDayOfWeek,
-      consistentWeeks: true,
-    });
-
-    for (let weekIndex = 0; weekIndex < weeks.length; weekIndex++) {
-      const week = getVisibleWeekDays({
-        week: weeks[weekIndex],
-        weekendDays: resolvedWeekendDays,
-        withWeekendDays,
-      });
-
-      for (let dayIndex = 0; dayIndex < week.length; dayIndex++) {
-        const dayDate = week[dayIndex];
-        if (isSameMonth(dayDate, month)) {
-          return { weekIndex, dayIndex };
-        }
-      }
-    }
-
-    return undefined;
-  };
-
   let globalMonthIndex = 0;
   const months = getMonthsByQuarter(dayjs(date).format('YYYY-MM-DD'))
     .flat()
@@ -312,7 +278,6 @@ export const YearView = factory<YearViewFactory>((_props) => {
           mode={mode}
           withOutsideDays={withOutsideDays}
           renderDay={renderDay}
-          firstDayIndex={getFirstDayIndex(month)}
           __getDayRef={(weekIndex, dayIndex, node) => {
             if (!Array.isArray(daysRef.current[currentMonthIndex])) {
               daysRef.current[currentMonthIndex] = [];

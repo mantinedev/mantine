@@ -477,25 +477,6 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
     return null;
   }
 
-  const firstDayIndex = (() => {
-    for (let weekIndex = 0; weekIndex < monthDays.length; weekIndex++) {
-      const week = monthDays[weekIndex];
-      let visibleDayIndex = -1;
-      for (let dayIndex = 0; dayIndex < week.length; dayIndex++) {
-        if (hiddenColumnSet.has(dayIndex)) {
-          continue;
-        }
-        visibleDayIndex += 1;
-        const day = week[dayIndex];
-        const outside = !isSameMonth(date, day);
-        if (!outside || withOutsideDays) {
-          return { weekIndex, dayIndex: visibleDayIndex };
-        }
-      }
-    }
-    return { weekIndex: 0, dayIndex: 0 };
-  })();
-
   const weekdays = withWeekDays
     ? getWeekdaysNames({
         locale: ctx.getLocale(locale),
@@ -516,6 +497,8 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
     .map((week) => week.filter((_, index) => !hiddenColumnSet.has(index)))
     .flat();
 
+  let firstEnabledDay: DateStringValue | undefined;
+  let firstEnabledInsideDay: DateStringValue | undefined;
   const weeks = monthDays.map((week, weekIndex) => {
     daysRef.current[weekIndex] = [];
 
@@ -538,8 +521,17 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
           );
         }
 
-        const isFirstDay =
-          weekIndex === firstDayIndex.weekIndex && dayIndex === firstDayIndex.dayIndex;
+        if (firstEnabledDay === undefined && !dayProps.disabled) {
+          firstEnabledDay = day;
+        }
+        if (
+          firstEnabledInsideDay === undefined &&
+          !outside &&
+          !dayProps.disabled &&
+          mode !== 'static'
+        ) {
+          firstEnabledInsideDay = day;
+        }
 
         const isDropTarget = dragDrop.isDropTarget(day);
         const flatIndex = weekIndex * columnsCount + dayIndex;
@@ -601,7 +593,10 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
               dayProps.mod,
             ]}
             data-outside={outside || undefined}
-            tabIndex={mode === 'static' ? -1 : isFirstDay ? 0 : -1}
+            tabIndex={mode !== 'static' && day === firstEnabledDay ? 0 : -1}
+            data-schedule-entry={
+              day === firstEnabledInsideDay ? 'preferred' : day === firstEnabledDay || undefined
+            }
             onDragOver={withDragHandlers ? (e) => dragDrop.handleDragOver(e, day) : undefined}
             onDragLeave={withDragHandlers ? dragDrop.handleDragLeave : undefined}
             onDrop={withDragHandlers ? (e) => dragDrop.handleDrop(e, day) : undefined}
@@ -733,6 +728,7 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
         {withWeekNumbers && (
           <UnstyledButton
             key={weekNumber}
+            data-schedule-view="week"
             aria-label={getLabel('weekNumber', labels)(weekNumber)}
             {...weekNumberProps}
             onClick={
