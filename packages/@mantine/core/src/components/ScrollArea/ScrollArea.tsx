@@ -468,6 +468,8 @@ export const ScrollAreaAutosize = factory<ScrollAreaAutosizeFactory>((props) => 
     vars,
     onBottomReached,
     onTopReached,
+    onLeftReached,
+    onRightReached,
     startScrollPosition,
     verticalScrollbarPosition,
     onOverflowChange,
@@ -549,6 +551,8 @@ export const ScrollAreaAutosize = factory<ScrollAreaAutosizeFactory>((props) => 
           scrollFadeSize={scrollFadeSize}
           onBottomReached={onBottomReached}
           onTopReached={onTopReached}
+          onLeftReached={onLeftReached}
+          onRightReached={onRightReached}
           startScrollPosition={startScrollPosition}
           verticalScrollbarPosition={verticalScrollbarPosition}
           data-autosize="true"
