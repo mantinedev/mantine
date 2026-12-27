@@ -223,7 +223,7 @@ export function useTimePicker({
   });
 
   useDidUpdate(() => {
-    if (value === '') {
+    if (value === '' && hiddenInputValue.valid) {
       acceptChange.current = false;
       setHours(null);
       setMinutes(null);

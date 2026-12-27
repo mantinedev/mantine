@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { TimePicker, TimePickerProps, TimePickerStylesNames } from './TimePicker';
 
@@ -146,6 +146,34 @@ describe('@mantine/dates/TimePicker', () => {
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenLastCalledWith('');
+  });
+
+  it('keeps other fields when one field is cleared with backspace in controlled mode', async () => {
+    function Controlled() {
+      const [value, setValue] = useState('10:30');
+      return (
+        <>
+          <TimePicker {...defaultProps} value={value} onChange={setValue} />
+          <button type="button" onClick={() => setValue('')}>
+            Reset
+          </button>
+        </>
+      );
+    }
+
+    render(<Controlled />);
+    await userEvent.click(screen.getByLabelText('test-minutes'));
+    await userEvent.keyboard('{Backspace}');
+    expect(screen.getByLabelText('test-hours')).toHaveValue('10');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('');
+
+    await userEvent.keyboard('45');
+    expect(screen.getByLabelText('test-hours')).toHaveValue('10');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('45');
+
+    await userEvent.click(screen.getByText('Reset'));
+    expect(screen.getByLabelText('test-hours')).toHaveValue('');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('');
   });
 
   it('handles left/right arrow keys correctly', async () => {
