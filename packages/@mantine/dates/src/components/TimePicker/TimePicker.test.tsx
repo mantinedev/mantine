@@ -93,6 +93,41 @@ describe('@mantine/dates/TimePicker', () => {
     expect(hoursInput.selectionEnd).toBe(2);
   });
 
+  it('displays value set externally after partial input', async () => {
+    const { rerender } = render(
+      <TimePicker {...defaultProps} format="24h" value="" onChange={() => {}} />
+    );
+
+    await userEvent.type(screen.getByLabelText('test-hours'), '12');
+    expect(screen.getByLabelText('test-hours')).toHaveValue('12');
+
+    rerender(
+      <>
+        <TimePicker {...defaultProps} format="24h" value="08:15" onChange={() => {}} />
+      </>
+    );
+
+    expect(screen.getByLabelText('test-hours')).toHaveValue('08');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('15');
+  });
+
+  it('calls onChange with empty string when a field is cleared after value was set externally', async () => {
+    const spy = jest.fn();
+    const { rerender } = render(
+      <TimePicker {...defaultProps} format="24h" value="" onChange={spy} />
+    );
+
+    rerender(
+      <>
+        <TimePicker {...defaultProps} format="24h" value="10:30" onChange={spy} />
+      </>
+    );
+
+    await userEvent.click(screen.getByLabelText('test-minutes'));
+    await userEvent.keyboard('{Backspace}');
+    expect(spy).toHaveBeenLastCalledWith('');
+  });
+
   it('handles backspace key correctly', async () => {
     render(<TimePicker {...defaultProps} withSeconds format="24h" />);
 

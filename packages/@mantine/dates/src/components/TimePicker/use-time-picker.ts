@@ -57,7 +57,6 @@ export function useTimePicker({
     amPmLabels,
   });
 
-  const acceptChange = useRef(true);
   const wasInvalidBefore = useRef(!initialTimeString.valid);
 
   const [hours, setHours] = useState<number | null>(parsedTime.hours);
@@ -106,7 +105,6 @@ export function useTimePicker({
     });
 
     if (timeString.valid) {
-      acceptChange.current = false;
       wasInvalidBefore.current = false;
       if (field === 'hours') {
         setHours(val);
@@ -122,18 +120,13 @@ export function useTimePicker({
       }
 
       onChange?.(timeString.value);
-    } else {
-      acceptChange.current = false;
-      if (!wasInvalidBefore.current) {
-        onChange?.('');
-        wasInvalidBefore.current = true;
-      }
+    } else if (!wasInvalidBefore.current) {
+      onChange?.('');
+      wasInvalidBefore.current = true;
     }
   };
 
   const setTimeString = (timeString: string) => {
-    acceptChange.current = false;
-
     const parsedTime = getParsedTime({ time: timeString, amPmLabels, format });
     setHours(parsedTime.hours);
     setMinutes(parsedTime.minutes);
@@ -175,7 +168,6 @@ export function useTimePicker({
   };
 
   const clear = () => {
-    acceptChange.current = false;
     setHours(null);
     setMinutes(null);
     setSeconds(null);
@@ -195,7 +187,6 @@ export function useTimePicker({
     const parsedTime = (pasteSplit || getParsedTime)({ time: pastedValue, format, amPmLabels });
     const timeString = getTimeString({ ...parsedTime, format, withSeconds, amPmLabels });
     if (timeString.valid) {
-      acceptChange.current = false;
       const defaultMax = type === 'duration' ? undefined : '23:59:59';
       const clamped = clampTime(
         timeString.value,
@@ -224,23 +215,23 @@ export function useTimePicker({
 
   useDidUpdate(() => {
     if (value === '') {
-      acceptChange.current = false;
       setHours(null);
       setMinutes(null);
       setSeconds(null);
       setAmPm(null);
-      acceptChange.current = true;
+      wasInvalidBefore.current = true;
       return;
     }
 
-    if (acceptChange.current && typeof value === 'string') {
-      const parsedTime = getParsedTime({ time: value || '', amPmLabels, format });
+    if (typeof value === 'string' && value !== hiddenInputValue.value) {
+      const parsedTime = getParsedTime({ time: value, amPmLabels, format });
       setHours(parsedTime.hours);
       setMinutes(parsedTime.minutes);
       setSeconds(parsedTime.seconds);
       setAmPm(parsedTime.amPm);
+      const next = getTimeString({ ...parsedTime, format, withSeconds, amPmLabels });
+      wasInvalidBefore.current = !next.valid;
     }
-    acceptChange.current = true;
   }, [value]);
 
   return {
