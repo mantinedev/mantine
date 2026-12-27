@@ -1,7 +1,9 @@
 import dayjs from 'dayjs';
-import { RefObject, useEffect, useRef } from 'react';
+import { RefObject } from 'react';
+import { usePendingPageFocus } from '../../../hooks/use-pending-control-focus/use-pending-page-focus';
 import { DateStringValue, DayOfWeek } from '../../../types';
 import { getMonthDays } from '../../Month/get-month-days/get-month-days';
+import { shiftCalendarDate } from '../shift-calendar-date/shift-calendar-date';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -34,6 +36,8 @@ interface UseDaysNavigationInput {
   month: DateStringValue;
   dir: 'ltr' | 'rtl';
   numberOfColumns: number;
+  columnsToScroll: number;
+  gridKey: string;
   firstDayOfWeek: DayOfWeek;
   consistentWeeks: boolean;
   daysRefs: RefObject<HTMLButtonElement[][][]>;
@@ -49,22 +53,29 @@ interface UseDaysNavigationInput {
 interface PendingFocus {
   date: DateStringValue;
   step: number;
-  month: DateStringValue;
   weekControls: boolean;
-  revert?: boolean;
+  canRevert: boolean;
+}
+
+interface ShiftedWeek {
+  column: number;
+  start: DateStringValue;
+  end: DateStringValue;
 }
 
 interface FocusDateInput {
   date: DateStringValue;
   step: number;
   weekControls: boolean;
-  allowCrossing: boolean;
+  event?: React.KeyboardEvent<HTMLButtonElement>;
 }
 
 export function useDaysNavigation({
   month,
   dir,
   numberOfColumns,
+  columnsToScroll,
+  gridKey,
   firstDayOfWeek,
   consistentWeeks,
   daysRefs,
@@ -76,8 +87,6 @@ export function useDaysNavigation({
   onPrevious,
   onNext,
 }: UseDaysNavigationInput) {
-  const pending = useRef<PendingFocus | null>(null);
-
   const getGrids = () =>
     Array.from({ length: numberOfColumns }, (_, index) =>
       getMonthDays({
@@ -105,7 +114,7 @@ export function useDaysNavigation({
         const refs = weekControls ? weekControlsRefs : daysRefs;
         const node = refs.current?.[levelIndex]?.[rowIndex]?.[cellIndex];
 
-        if (node && !node.hasAttribute('data-hidden')) {
+        if (node?.isConnected && !node.hasAttribute('data-hidden')) {
           nodes.push(node);
         }
       });
@@ -114,7 +123,8 @@ export function useDaysNavigation({
     return nodes;
   };
 
-  const crossPeriod = (date: DateStringValue, step: number, weekControls: boolean) => {
+  const crossPeriod = (origin: HTMLElement, request: PendingFocus) => {
+    const { date, step, canRevert } = request;
     const edge = step < 0 ? 'previous' : 'next';
     const handler = edge === 'previous' ? onPrevious : onNext;
     const disabled = edge === 'previous' ? previousDisabled : nextDisabled;
@@ -123,19 +133,20 @@ export function useDaysNavigation({
       return;
     }
 
-    if (minDate && dayjs(date).isBefore(minDate, 'day')) {
+    if (canRevert && minDate && dayjs(date).isBefore(minDate, 'day')) {
       return;
     }
 
-    if (maxDate && dayjs(date).isAfter(maxDate, 'day')) {
+    if (canRevert && maxDate && dayjs(date).isAfter(maxDate, 'day')) {
       return;
     }
 
-    pending.current = { date, step, month, weekControls };
+    const nextMonth = shiftCalendarDate(month, step < 0 ? -1 : 1, 'month', columnsToScroll);
+    requestFocus(origin, nextMonth, request);
     handler();
   };
 
-  const focusDate = ({ date, step, weekControls, allowCrossing }: FocusDateInput) => {
+  const focusDate = ({ date, step, weekControls, event }: FocusDateInput) => {
     const grids = getGrids();
     let current = date;
 
@@ -143,7 +154,10 @@ export function useDaysNavigation({
       const nodes = getRenderedNodes(grids, current, weekControls);
 
       if (nodes.length === 0) {
-        allowCrossing && crossPeriod(current, step, weekControls);
+        if (event && (step < 0 ? onPrevious : onNext)) {
+          event.preventDefault();
+          crossPeriod(event.currentTarget, { date: current, step, weekControls, canRevert: true });
+        }
         return false;
       }
 
@@ -151,6 +165,7 @@ export function useDaysNavigation({
       const node = enabled.find((item) => !item.hasAttribute('data-outside')) || enabled[0];
 
       if (node) {
+        event?.preventDefault();
         node.focus();
         return true;
       }
@@ -161,40 +176,36 @@ export function useDaysNavigation({
     return false;
   };
 
-  const revertCrossing = (request: PendingFocus) => {
-    const handler = request.step < 0 ? onNext : onPrevious;
-    const disabled = request.step < 0 ? nextDisabled : previousDisabled;
-
-    if (!handler || disabled) {
-      return;
-    }
-
-    pending.current = {
-      date: addDays(request.date, -request.step),
-      step: -request.step,
-      month,
-      weekControls: request.weekControls,
-      revert: true,
-    };
-    handler();
-  };
-
-  useEffect(() => {
-    const request = pending.current;
-    pending.current = null;
-
-    if (request && request.month !== month) {
-      const focused = focusDate({
-        date: request.date,
-        step: request.step,
-        weekControls: request.weekControls,
-        allowCrossing: false,
-      });
-
-      if (!focused && !request.revert) {
-        revertCrossing(request);
+  const { requestFocus, cancelOnBlur } = usePendingPageFocus<PendingFocus | ShiftedWeek>({
+    period: month,
+    gridKey,
+    onAccept: (request, owner) => {
+      if ('column' in request) {
+        const weeks = getGrids()[request.column];
+        for (const [index, week] of weeks.entries()) {
+          const node = weekControlsRefs.current?.[request.column]?.[index]?.[0];
+          if (
+            week[6] >= request.start &&
+            week[0] <= request.end &&
+            node?.isConnected &&
+            isFocusable(node)
+          ) {
+            node.focus();
+            break;
+          }
+        }
+        return;
       }
-    }
+
+      if (!focusDate(request) && request.canRevert) {
+        crossPeriod(owner, {
+          date: addDays(request.date, -request.step),
+          step: -request.step,
+          weekControls: request.weekControls,
+          canRevert: false,
+        });
+      }
+    },
   });
 
   const getFocusedDate = () => {
@@ -206,10 +217,15 @@ export function useDaysNavigation({
       for (let levelIndex = 0; levelIndex < grids.length; levelIndex += 1) {
         for (let rowIndex = 0; rowIndex < grids[levelIndex].length; rowIndex += 1) {
           const row = refs.current?.[levelIndex]?.[rowIndex] || [];
-          const cellIndex = row.indexOf(document.activeElement as HTMLButtonElement);
+          const cellIndex = row.findIndex(
+            (control) =>
+              control && (control.getRootNode() as Document | ShadowRoot).activeElement === control
+          );
 
           if (cellIndex !== -1) {
             return {
+              origin: row[cellIndex],
+              column: levelIndex,
               date: grids[levelIndex][rowIndex][weekControls ? 0 : cellIndex],
               weekControls,
             };
@@ -224,13 +240,23 @@ export function useDaysNavigation({
   const preserveFocusOnShift = (shift: (date: DateStringValue) => DateStringValue) => {
     const focused = getFocusedDate();
 
-    if (focused) {
-      pending.current = {
+    if (!focused) {
+      return;
+    }
+
+    if (focused.weekControls) {
+      requestFocus(focused.origin, shift(month), {
+        column: focused.column,
+        start: shift(focused.date),
+        end: shift(addDays(focused.date, 6)),
+      });
+    } else {
+      requestFocus(focused.origin, shift(month), {
         date: shift(focused.date),
-        step: focused.weekControls ? 7 : 1,
-        month,
-        weekControls: focused.weekControls,
-      };
+        step: 1,
+        weekControls: false,
+        canRevert: false,
+      });
     }
   };
 
@@ -244,13 +270,12 @@ export function useDaysNavigation({
       return;
     }
 
-    event.preventDefault();
     const step = STEPS[direction];
     focusDate({
       date: addDays(payload.date, step),
       step,
       weekControls: false,
-      allowCrossing: true,
+      event,
     });
   };
 
@@ -264,15 +289,14 @@ export function useDaysNavigation({
       return;
     }
 
-    event.preventDefault();
     const step = STEPS[direction];
     focusDate({
       date: addDays(payload.date, step),
       step,
       weekControls: true,
-      allowCrossing: true,
+      event,
     });
   };
 
-  return { handleDayKeyDown, handleWeekControlKeyDown, preserveFocusOnShift };
+  return { handleDayKeyDown, handleWeekControlKeyDown, preserveFocusOnShift, cancelOnBlur };
 }

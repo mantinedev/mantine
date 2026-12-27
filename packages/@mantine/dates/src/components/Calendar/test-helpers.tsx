@@ -30,6 +30,7 @@ export function CalendarTestProvider({ overrides = {}, children }: CalendarTestP
   const value: CalendarContextValue = {
     controller,
     level: 'month',
+    columnsToScroll: 1,
     locale: 'en',
     minDate: undefined,
     maxDate: undefined,

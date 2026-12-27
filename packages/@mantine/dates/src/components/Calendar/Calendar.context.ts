@@ -63,6 +63,7 @@ export interface CalendarWeekControls {
 export interface CalendarContextValue {
   controller: CalendarController;
   level: CalendarLevel;
+  columnsToScroll: number;
   locale: string;
   minDate: DateStringValue | undefined;
   maxDate: DateStringValue | undefined;
