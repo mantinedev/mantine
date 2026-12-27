@@ -1327,6 +1327,87 @@ describe('@mantine/core/Mentions', () => {
       expect(container.querySelector('input')).toHaveAttribute('role', 'combobox');
     });
 
+    it('exposes non-interactive single-line values without a popup', async () => {
+      await renderWithAct(
+        <>
+          <Mentions singleLine disabled label="Discarded" />
+          <Mentions singleLine readOnly label="Owner" defaultValue="@[Walter White](walter)">
+            <Mention data={users} />
+          </Mentions>
+          <Mentions singleLine mode="static" label="Archive" defaultValue="Archived" />
+        </>
+      );
+      const discarded = screen.getByRole('textbox', { name: 'Discarded' });
+      const owner = screen.getByRole('textbox', { name: 'Owner' });
+      const archive = screen.getByRole('textbox', { name: 'Archive' });
+      for (const field of [discarded, owner, archive]) {
+        expect(field).not.toHaveAttribute('aria-expanded');
+        expect(field).not.toHaveAttribute('aria-haspopup');
+        expect(field).not.toHaveAttribute('aria-autocomplete');
+      }
+
+      expect(discarded).toBeDisabled();
+      await userEvent.tab();
+      expect(owner).toHaveFocus();
+      expect(owner).toHaveAttribute('readonly');
+      await userEvent.keyboard('@');
+      expect(owner).toHaveValue('Walter White');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      await userEvent.tab();
+      expect(archive).toHaveFocus();
+      expect(archive).toHaveAttribute('readonly');
+    });
+
+    it('keeps authored semantics on a read-only field', async () => {
+      await renderWithAct(
+        <Mentions
+          singleLine
+          readOnly
+          label="Owner"
+          role="searchbox"
+          aria-haspopup="listbox"
+          attributes={{ field: { 'aria-haspopup': false } }}
+        />
+      );
+      const input = screen.getByRole('searchbox', { name: 'Owner' });
+      expect(input).toHaveAttribute('aria-haspopup', 'false');
+      expect(input).not.toHaveAttribute('aria-expanded');
+    });
+
+    it('clears suggestion semantics when locked even if the store stays open', async () => {
+      function Controlled({ readOnly }: { readOnly?: boolean }) {
+        const store = useCombobox({ opened: true });
+        return (
+          <Mentions singleLine label="Owner" readOnly={readOnly} comboboxProps={{ store }}>
+            <Mention data={users} />
+          </Mentions>
+        );
+      }
+
+      const { rerender } = await renderWithAct(<Controlled />);
+      const input = screen.getByRole('combobox', { name: 'Owner' });
+      await userEvent.type(input, '@');
+      const list = await screen.findByRole('listbox');
+      expect(input).toHaveAttribute('aria-controls', list.id);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(input).toHaveAttribute('aria-activedescendant');
+
+      rerender(<Controlled readOnly />);
+      expect(screen.getByRole('textbox', { name: 'Owner' })).toBe(input);
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue('@');
+      expect(input).not.toHaveAttribute('aria-expanded');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+      rerender(<Controlled />);
+      expect(screen.getByRole('combobox', { name: 'Owner' })).toBe(input);
+      await userEvent.keyboard('w');
+      expect(input).toHaveAttribute('aria-controls', (await screen.findByRole('listbox')).id);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('does not advertise a popup when no suggestions can open', async () => {
       const { container, rerender } = await renderWithAct(
         <Mentions {...defaultProps} mode="static" />

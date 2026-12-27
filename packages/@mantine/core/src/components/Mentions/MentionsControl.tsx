@@ -29,17 +29,20 @@ export function MentionsControl({
     .join(' ')
     .split(/\s+/)
     .filter(Boolean);
+  const suggestionProps = {
+    role: singleLine ? 'combobox' : undefined,
+    'aria-autocomplete': inline ? 'inline' : 'list',
+    'aria-haspopup': inline ? undefined : 'listbox',
+    'aria-expanded': singleLine ? !!listId : undefined,
+    'aria-controls': listId,
+    'aria-activedescendant': activeDescendant,
+  } as const;
   const sharedProps = {
     ref: controlRef as any,
     id: ctx.inputId,
     ...others,
+    ...(interactive && suggestionProps),
     'aria-describedby': Array.from(new Set(descriptionIds)).join(' ') || undefined,
-    role: singleLine ? 'combobox' : undefined,
-    'aria-autocomplete': interactive ? (inline ? 'inline' : 'list') : undefined,
-    'aria-haspopup': interactive && !inline ? 'listbox' : undefined,
-    'aria-expanded': singleLine ? !!listId : undefined,
-    'aria-controls': listId,
-    'aria-activedescendant': activeDescendant,
     'data-mantine-stop-propagation': popupVisible || undefined,
   } as const;
 
