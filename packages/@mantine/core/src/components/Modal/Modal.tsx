@@ -99,7 +99,9 @@ export function ModalOutlet() {
 ModalOutlet.displayName = '@mantine/core/ModalOutlet';
 
 export const Modal = factory<ModalFactory>((_props) => {
+  const props = useProps('Modal', defaultProps, _props);
   const {
+    __defaultLabel,
     title,
     withOverlay,
     overlayProps,
@@ -118,7 +120,7 @@ export const Modal = factory<ModalFactory>((_props) => {
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
     ...others
-  } = useProps('Modal', defaultProps, _props);
+  }: typeof props & { __defaultLabel?: string } = props;
   const hasHeader = !!title || withCloseButton;
   const stackEntry = useOverlayStackEntry(ModalStackContext, {
     stackId,
@@ -132,6 +134,10 @@ export const Modal = factory<ModalFactory>((_props) => {
   const stackTransitionProps = stackEntry.hasSameKindSiblings
     ? { ...transitionProps, transition: STACK_TRANSITION }
     : transitionProps;
+  const contentProps = {
+    ...stackEntry.contentProps,
+    __defaultLabel: title ? undefined : __defaultLabel,
+  };
 
   return (
     <ModalRoot
@@ -148,7 +154,7 @@ export const Modal = factory<ModalFactory>((_props) => {
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
-        {...stackEntry.contentProps}
+        {...contentProps}
       >
         {hasHeader && (
           <ModalHeader>

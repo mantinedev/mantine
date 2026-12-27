@@ -107,6 +107,11 @@ const defaultProps = {
   maxHeight: 400,
 } satisfies Partial<SpotlightRootProps>;
 
+const modalProps = {
+  __staticSelector: 'Spotlight',
+  __defaultLabel: 'Command palette',
+};
+
 export const SpotlightRoot = factory<SpotlightRootFactory>((_props) => {
   const props = useProps('SpotlightRoot', defaultProps, _props);
   const {
@@ -201,7 +206,7 @@ export const SpotlightRoot = factory<SpotlightRootFactory>((_props) => {
           },
         }}
         __vars={{ '--spotlight-max-height': scrollable ? rem(maxHeight) : undefined }}
-        __staticSelector="Spotlight"
+        {...modalProps}
         data-scrollable={scrollable || undefined}
       >
         {children}
