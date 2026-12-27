@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { use, useCallback, useRef, useState } from 'react';
 import {
   BoxProps,
   createVarsResolver,
@@ -8,6 +8,8 @@ import {
   Factory,
   Input,
   InputVariant,
+  InputWrapperContext,
+  PlaceholderPolymorphicProps,
   Popover,
   PopoverProps,
   StylesApiProps,
@@ -108,6 +110,37 @@ const varsResolver = createVarsResolver<EmojiPickerInputFactory>(() => ({
   root: {},
 }));
 
+function EmojiPickerInputButton({
+  valueId,
+  descriptionIds,
+  inputComponent: Component,
+  renderButton,
+  ...others
+}: React.ComponentProps<'button'> & {
+  valueId?: string;
+  descriptionIds?: string;
+  inputComponent: React.ElementType;
+  renderButton?: PlaceholderPolymorphicProps['renderRoot'];
+}) {
+  const { labelId, describedBy } = use(InputWrapperContext);
+  const hasLabel = labelId || others['aria-label'] || others['aria-labelledby'];
+  const ids = [
+    hasLabel ? valueId : undefined,
+    describedBy,
+    others['aria-describedby'],
+    descriptionIds,
+  ]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const buttonProps = {
+    ...others,
+    'aria-describedby': Array.from(new Set(ids)).join(' ') || undefined,
+  };
+  return renderButton ? renderButton(buttonProps) : <Component {...buttonProps} />;
+}
+
 export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
   const props = useProps('EmojiPickerInput', defaultProps, _props);
   const {
@@ -152,9 +185,11 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     mod,
     attributes,
     rightSection,
+    component,
+    renderRoot,
     ref,
     ...others
-  } = props;
+  }: typeof props & PlaceholderPolymorphicProps = props;
 
   const { styleProps, rest } = extractStyleProps(others);
   const inputRef = useRef<HTMLButtonElement>(null);
@@ -233,12 +268,20 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     }
   };
 
+  const _id = useId(id);
+  const valueId = selectedEmoji
+    ? attributes?.inputValue?.id || `${_id}-value`
+    : placeholder
+      ? `${_id}-value`
+      : undefined;
   const inputContent = selectedEmoji ? (
-    <span {...getStyles('inputValue')}>
+    <span {...getStyles('inputValue')} id={valueId}>
       <span {...getStyles('inputEmoji')}>{displayedEmoji}</span>
       <span {...getStyles('inputEmojiName')}>{selectedEmoji.name}</span>
     </span>
-  ) : null;
+  ) : (
+    <Input.Placeholder id={valueId}>{placeholder}</Input.Placeholder>
+  );
 
   const clearButton =
     clearable && selectedEmoji && !readOnly && !disabled ? (
@@ -253,8 +296,6 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
         }}
       />
     ) : undefined;
-
-  const _id = useId(id);
 
   const wrapperProps = {
     label,
@@ -304,7 +345,12 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
       >
         <Popover.Target>
           <Input
-            component="button"
+            component={EmojiPickerInputButton}
+            inputComponent={component || 'button'}
+            renderButton={renderRoot}
+            valueId={valueId}
+            descriptionIds={rest['aria-describedby']}
+            aria-disabled={readOnly || undefined}
             type="button"
             pointer
             {...rest}
@@ -324,7 +370,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
             attributes={attributes}
             aria-expanded={opened}
           >
-            {inputContent || <Input.Placeholder>{placeholder}</Input.Placeholder>}
+            {inputContent}
           </Input>
         </Popover.Target>
 

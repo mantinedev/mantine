@@ -480,8 +480,9 @@ export const EmojiPicker = factory<EmojiPickerFactory>((_props) => {
           itemOffsets={model.itemOffsets}
           columns={cols}
           skinTone={skinTone}
-          focusedIndex={keyboardActive ? activeIndex : -1}
-          focusedItemIndex={keyboardActive ? getEmojiItemIndex(model, activeIndex) : -1}
+          activeIndex={activeIndex}
+          activeItemIndex={getEmojiItemIndex(model, activeIndex)}
+          keyboardActive={keyboardActive}
           idPrefix={idPrefix}
           gridId={gridId}
           onActiveDescendantChange={setActiveDescendant}
