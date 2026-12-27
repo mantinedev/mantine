@@ -34,7 +34,7 @@ export interface PaginationProps extends PaginationRootProps {
   /** If set, next/previous controls are displayed @default true @category appearance */
   withControls?: boolean;
 
-  /** Props passed down to next/previous/first/last controls */
+  /** Props passed down to first, previous, next and last controls. Return an `aria-label` for each control to localize its default name or label a custom icon. */
   getControlProps?: (control: 'first' | 'previous' | 'last' | 'next') => Record<string, any>;
 
   /** Next control icon component @category appearance */

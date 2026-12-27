@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { act, fireEvent } from '@testing-library/react';
 import { UseSplitterReturnValue } from '@mantine/hooks';
-import { render, screen, tests } from '@mantine-tests/core';
+import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Splitter, SplitterProps, SplitterStylesNames } from './Splitter';
 
 const defaultProps: SplitterProps = {
@@ -340,6 +340,108 @@ describe('@mantine/core/Splitter', () => {
     expect(onCollapseChange).toHaveBeenLastCalledWith(0, false);
     expect(screen.getByText('Sidebar')).not.toHaveAttribute('data-collapsed');
     expect(screen.getByText('Sidebar')).not.toHaveAttribute('inert');
+  });
+
+  it('moves focus from a collapsing pane to the handle that can reopen it', async () => {
+    const ref = createRef<UseSplitterReturnValue>();
+    render(
+      <Splitter splitterRef={ref} getHandleProps={() => ({ 'aria-label': 'Outline' })}>
+        <Splitter.Pane defaultSize={35} collapsible>
+          <button type="button" onClick={() => ref.current!.collapse(0)}>
+            Hide outline
+          </button>
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={65}>Draft</Splitter.Pane>
+      </Splitter>
+    );
+
+    const handle = screen.getByRole('separator', { name: 'Outline' });
+    screen.getByRole('button').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(handle).toHaveFocus();
+    expect(handle).toHaveAttribute('aria-valuenow', '0');
+
+    await userEvent.keyboard('{Enter}');
+    expect(handle).toHaveFocus();
+    expect(handle).toHaveAttribute('aria-valuenow', '35');
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button')).toHaveFocus();
+  });
+
+  it('recovers focus when a controlled trailing pane becomes zero without collapsing', () => {
+    const layout = (sizes: number[]) => (
+      <Splitter sizes={sizes}>
+        <Splitter.Pane defaultSize={35}>Outline</Splitter.Pane>
+        <Splitter.Pane defaultSize={65}>
+          <button type="button">Hide draft</button>
+        </Splitter.Pane>
+      </Splitter>
+    );
+    const { rerender } = render(layout([35, 65]));
+    screen.getByRole('button').focus();
+    rerender(layout([100, 0]));
+    expect(screen.getByRole('separator')).toHaveFocus();
+  });
+
+  it('preserves focus on rejection and respects app focus when the size is committed later', () => {
+    const ref = createRef<UseSplitterReturnValue>();
+    const onSizeChange = jest.fn();
+    const layout = (sizes: number[]) => (
+      <Splitter sizes={sizes} splitterRef={ref} onSizeChange={onSizeChange}>
+        <Splitter.Pane defaultSize={35} collapsible>
+          <button type="button">Hide outline</button>
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={65}>
+          <input aria-label="Draft" />
+        </Splitter.Pane>
+      </Splitter>
+    );
+    const { rerender } = render(layout([35, 65]));
+    const button = screen.getByRole('button');
+    button.focus();
+    act(() => ref.current!.collapse(0));
+    expect(onSizeChange).toHaveBeenCalledWith([0, 100]);
+    expect(button).toHaveFocus();
+
+    const draft = screen.getByRole('textbox');
+    draft.focus();
+    rerender(layout([0, 100]));
+    expect(draft).toHaveFocus();
+  });
+
+  it('tries the other handle when the nearest one cannot take focus', () => {
+    const ref = createRef<UseSplitterReturnValue>();
+    render(
+      <Splitter splitterRef={ref}>
+        <Splitter.Pane defaultSize={20}>Outline</Splitter.Pane>
+        <Splitter.Pane defaultSize={50} collapsible>
+          <input aria-label="Draft" />
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={30}>Log</Splitter.Pane>
+      </Splitter>
+    );
+    const [previous, next] = screen.getAllByRole('separator');
+    jest.spyOn(next, 'focus').mockImplementation(() => {});
+    screen.getByRole('textbox').focus();
+    act(() => ref.current!.collapse(1));
+    expect(previous).toHaveFocus();
+  });
+
+  it('skips a disabled handle next to the pane losing focus', () => {
+    const ref = createRef<UseSplitterReturnValue>();
+    render(
+      <Splitter splitterRef={ref} getHandleProps={(index) => ({ disabled: index === 1 })}>
+        <Splitter.Pane defaultSize={20}>Outline</Splitter.Pane>
+        <Splitter.Pane defaultSize={50} collapsible>
+          <input aria-label="Draft" />
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={30}>Log</Splitter.Pane>
+      </Splitter>
+    );
+
+    screen.getByRole('textbox').focus();
+    act(() => ref.current!.collapse(1));
+    expect(screen.getAllByRole('separator')[0]).toHaveFocus();
   });
 
   it('collapses and expands panes with splitterRef', () => {

@@ -1,4 +1,5 @@
-import { SplitterPaneSize } from '@mantine/hooks';
+import { useRef } from 'react';
+import { SplitterPaneSize, useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import {
   Box,
   BoxProps,
@@ -60,13 +61,61 @@ export const SplitterPane = factory<SplitterPaneFactory>((_props) => {
     collapseThreshold,
     __index,
     mod,
+    ref,
     ...others
   } = props;
 
   const ctx = useSplitterContext();
+  const paneRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRef(ref, paneRef);
+  const blurredOnInert = useRef(false);
   const isCollapsed = ctx.collapsed[__index!];
   const size = ctx.sizes[__index!];
   const isEmpty = size != null && parseFloat(String(size)) === 0;
+
+  useIsomorphicEffect(() => {
+    const pane = paneRef.current;
+    const blurred = blurredOnInert.current;
+    blurredOnInert.current = false;
+    if (!pane || __index == null || others.inert !== undefined) {
+      return;
+    }
+
+    if (!isEmpty) {
+      const handleBlur = (event: FocusEvent) => {
+        blurredOnInert.current = !event.relatedTarget && pane.hasAttribute('inert');
+      };
+      pane.addEventListener('blur', handleBlur, true);
+      return () => pane.removeEventListener('blur', handleBlur, true);
+    }
+
+    const root = pane.getRootNode() as Document | ShadowRoot;
+    const active = root.activeElement;
+    const lostFocus = blurred && active === pane.ownerDocument.body && !active.matches(':focus');
+    if (
+      !pane.hasAttribute('inert') ||
+      (!pane.contains(active) && !lostFocus) ||
+      pane.parentElement?.querySelector(':scope > [role="separator"][data-active]')
+    ) {
+      return;
+    }
+
+    for (const index of [__index, __index - 1]) {
+      const handle = pane.parentElement?.querySelector<HTMLElement>(
+        `:scope > [role="separator"][data-index="${index}"]`
+      );
+      if (
+        handle &&
+        handle.tabIndex >= 0 &&
+        !handle.closest('[hidden], [inert], [aria-hidden="true"]')
+      ) {
+        handle.focus({ preventScroll: true });
+        if (root.activeElement !== active) {
+          break;
+        }
+      }
+    }
+  }, [isEmpty, __index, others.inert]);
 
   const sizeStyle = ctx.getPaneStyle(__index!);
 
@@ -79,6 +128,7 @@ export const SplitterPane = factory<SplitterPaneFactory>((_props) => {
         styles,
         props,
       })}
+      ref={mergedRef}
       mod={[{ collapsed: isCollapsed || undefined }, mod]}
       inert={isEmpty || undefined}
       {...others}
