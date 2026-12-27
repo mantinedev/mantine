@@ -51,6 +51,36 @@ describe('@mantine/core/AngleSlider', () => {
     expect(onChange).toHaveBeenLastCalledWith(15);
   });
 
+  it('calls onChangeEnd with the closest mark value when restrictToMarks is set', () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <AngleSlider {...restrictedProps} onChange={onChange} onChangeEnd={onChangeEnd} />
+    );
+    const root = container.querySelector<HTMLElement>('.mantine-AngleSlider-root')!;
+    mockRect(root);
+
+    fireEvent.mouseDown(root, pointAt(100));
+    fireEvent.mouseUp(document, pointAt(100));
+    expect(onChange).toHaveBeenLastCalledWith(90);
+    expect(onChangeEnd.mock.calls).toEqual([[90]]);
+  });
+
+  it('does not call onChange and onChangeEnd on pointer events when disabled', () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <AngleSlider disabled onChange={onChange} onChangeEnd={onChangeEnd} />
+    );
+    const root = container.querySelector<HTMLElement>('.mantine-AngleSlider-root')!;
+    mockRect(root);
+
+    fireEvent.mouseDown(root, pointAt(100));
+    fireEvent.mouseUp(document, pointAt(100));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onChangeEnd).not.toHaveBeenCalled();
+  });
+
   it('wraps keyboard values for steps that do not divide 360', () => {
     const onChange = jest.fn();
     const { rerender } = render(<AngleSlider value={357} step={7} onChange={onChange} />);
