@@ -55,6 +55,60 @@ describe('@mantine/core/Chip', () => {
     expect(spy).toHaveBeenLastCalledWith(false);
   });
 
+  it('sets aria-readonly only on read-only checkboxes', () => {
+    const { rerender } = render(<Chip {...defaultProps} readOnly />);
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-readonly', 'true');
+
+    rerender(<Chip {...defaultProps} />);
+    expect(screen.getByRole('checkbox')).not.toHaveAttribute('aria-readonly');
+
+    rerender(<Chip {...defaultProps} readOnly type="radio" />);
+    expect(screen.getByRole('radio')).not.toHaveAttribute('aria-readonly');
+
+    rerender(<Chip {...defaultProps} readOnly attributes={{ input: { type: 'radio' } }} />);
+    expect(screen.getByRole('radio')).not.toHaveAttribute('aria-readonly');
+  });
+
+  it('uses the input type set by Chip.Group for aria-readonly', () => {
+    render(
+      <>
+        <Chip.Group multiple>
+          <Chip value="ferry" type="radio" readOnly>
+            Ferry
+          </Chip>
+        </Chip.Group>
+        <Chip.Group>
+          <Chip value="train" type="checkbox" readOnly>
+            Train
+          </Chip>
+        </Chip.Group>
+      </>
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'Ferry' })).toHaveAttribute(
+      'aria-readonly',
+      'true'
+    );
+    expect(screen.getByRole('radio', { name: 'Train' })).not.toHaveAttribute('aria-readonly');
+  });
+
+  it('allows attributes.input and direct props to override aria-readonly', () => {
+    const { rerender } = render(
+      <Chip {...defaultProps} readOnly attributes={{ input: { 'aria-readonly': false } }} />
+    );
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-readonly', 'false');
+
+    rerender(
+      <Chip
+        {...defaultProps}
+        readOnly
+        aria-readonly={false}
+        attributes={{ input: { 'aria-readonly': true } }}
+      />
+    );
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-readonly', 'false');
+  });
+
   it('does not toggle controlled chip on click when readOnly is set', async () => {
     const spy = jest.fn();
     render(

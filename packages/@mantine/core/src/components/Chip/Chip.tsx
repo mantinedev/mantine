@@ -200,6 +200,12 @@ export const Chip = factory<ChipFactory>((_props) => {
       }
     : {};
 
+  const inputProps = {
+    type,
+    name: name ?? (ctx?.multiple ? undefined : ctx?.name),
+    ...getStyles('input'),
+  };
+  const inputType = contextProps.type ?? inputProps.type;
   const _checked = contextProps.checked || _value;
 
   return (
@@ -213,9 +219,8 @@ export const Chip = factory<ChipFactory>((_props) => {
       {...wrapperProps}
     >
       <input
-        type={type}
-        name={name ?? (ctx?.multiple ? undefined : ctx?.name)}
-        {...getStyles('input')}
+        aria-readonly={(inputType === 'checkbox' && readOnly) || undefined}
+        {...inputProps}
         checked={_checked}
         onChange={(event) => !readOnly && setValue(event.currentTarget.checked)}
         id={uuid}

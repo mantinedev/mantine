@@ -131,10 +131,21 @@ describe('@mantine/core/RadioGroup', () => {
     const spy = jest.fn();
     render(<RadioGroup {...defaultProps} value="test-value-1" onChange={spy} readOnly={false} />);
 
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-readonly');
     expect(screen.getAllByRole('radio')[0]).toBeChecked();
     await userEvent.click(screen.getAllByRole('radio')[1]);
 
     expect(spy).toHaveBeenCalledWith('test-value-2');
+  });
+
+  it('sets aria-readonly only on the radiogroup while readOnly is enabled', () => {
+    const { container, rerender } = render(<RadioGroup {...defaultProps} readOnly />);
+    const group = screen.getByRole('radiogroup');
+    expect(group).toHaveAttribute('aria-readonly', 'true');
+    expect(Array.from(container.querySelectorAll('[aria-readonly]'))).toEqual([group]);
+
+    rerender(<RadioGroup {...defaultProps} />);
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-readonly');
   });
 
   it('links group to the label with aria-labelledby only when label is rendered', () => {

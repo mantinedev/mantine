@@ -189,22 +189,45 @@ export const Switch = factory<SwitchFactory>((_props) => {
 
   const { styleProps, rest } = extractStyleProps(others);
   const uuid = useId(id);
-  const descriptionId = description ? `${uuid}-description` : undefined;
-  const errorId = error && typeof error !== 'boolean' ? `${uuid}-error` : undefined;
-  const describedBy =
-    [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
+  const wrapperId = wrapperProps?.id ?? uuid;
+  const descriptionId = description
+    ? (attributes?.description?.id ?? `${wrapperId}-description`)
+    : undefined;
+  const errorId =
+    error && typeof error !== 'boolean'
+      ? (attributes?.error?.id ?? `${wrapperId}-error`)
+      : undefined;
+  const descriptionIds = [
+    descriptionId,
+    errorId,
+    rest['aria-describedby'],
+    attributes?.input?.['aria-describedby'],
+  ]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const ariaLabel = String(attributes?.input?.['aria-label'] ?? rest['aria-label'] ?? '').trim();
+  const ariaLabelledBy = attributes?.input?.['aria-labelledby'] ?? rest['aria-labelledby'];
+  const hasLabel =
+    typeof label === 'string' ? !!label.trim() : !!label && typeof label !== 'boolean';
+  const labelId =
+    hasLabel && (descriptionId || errorId) && !ariaLabel && !ariaLabelledBy
+      ? attributes?.label?.id || `${uuid}-label`
+      : undefined;
+  const inlineAttributes = {
+    ...attributes,
+    body: { htmlFor: attributes?.input?.id ?? uuid, ...attributes?.body },
+    label: labelId ? { ...attributes?.label, id: labelId } : attributes?.label,
+  };
 
   const formField = useFormField<boolean>(onChange);
+  const _readOnly = readOnly || ctx?.readOnly;
 
   const withContextProps = {
     checked:
       (ctx?.rawValue ?? ctx?.value)?.includes(rest.value as string) ??
       (formField.subscribed ? (formField.value ?? defaultChecked ?? false) : checked),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-      if (readOnly) {
-        return;
-      }
-
       ctx?.onChange(event, rest.value);
       onChange?.(event);
     },
@@ -223,7 +246,6 @@ export const Switch = factory<SwitchFactory>((_props) => {
       {...getStyles('root')}
       __staticSelector="Switch"
       __stylesApiProps={resolvedProps}
-      id={uuid}
       size={_size}
       labelPosition={labelPosition}
       label={label}
@@ -239,22 +261,23 @@ export const Switch = factory<SwitchFactory>((_props) => {
       variant={variant}
       ref={rootRef}
       mod={mod}
-      attributes={attributes}
+      attributes={inlineAttributes}
       inert={rest.inert}
       {...styleProps}
       {...wrapperProps}
+      id={wrapperId}
     >
       <input
         aria-invalid={!!error || undefined}
         {...rest}
         {...withContextProps}
         disabled={_disabled}
-        readOnly={readOnly}
-        aria-readonly={readOnly || undefined}
+        readOnly={_readOnly}
+        aria-readonly={_readOnly || undefined}
         checked={_checked}
         data-checked={_checked || undefined}
         onChange={(event) => {
-          if (readOnly) {
+          if (_readOnly) {
             return;
           }
 
@@ -265,8 +288,9 @@ export const Switch = factory<SwitchFactory>((_props) => {
         type="checkbox"
         role="switch"
         inert={rest.inert}
-        aria-describedby={describedBy}
+        aria-labelledby={labelId || rest['aria-labelledby']}
         {...getStyles('input')}
+        aria-describedby={Array.from(new Set(descriptionIds)).join(' ') || undefined}
       />
 
       <Box

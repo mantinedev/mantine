@@ -26,6 +26,14 @@ function roundValueTo(value: number, to: number) {
   return Number(rounded.toFixed(precision));
 }
 
+function getEmptyRatingRole(props: React.HTMLAttributes<HTMLDivElement>) {
+  const hasName = [props['aria-label'], props['aria-labelledby'], props.title].some((value) =>
+    String(value ?? '').trim()
+  );
+
+  return props.role ?? (hasName ? 'img' : undefined);
+}
+
 const TOUCH_MOVE_THRESHOLD = 10;
 const EMULATED_CLICK_TIMEOUT = 500;
 
@@ -173,6 +181,7 @@ export const Rating = factory<RatingFactory>((_props) => {
   const _name = useId(name);
   const _id = useId(id);
   const rootRef = useRef<HTMLDivElement>(null);
+  const arrowPressed = useRef(false);
   const touchStartPosition = useRef<{ x: number; y: number } | null>(null);
   const lastTouchTimestamp = useRef(0);
 
@@ -299,10 +308,17 @@ export const Rating = factory<RatingFactory>((_props) => {
     onTouchEnd?.(event);
   };
 
-  const handleItemBlur = () => isOutside && setHovered(-1);
+  const handleItemBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    if (!rootRef.current?.contains(event.relatedTarget)) {
+      arrowPressed.current = false;
+    }
+    if (isOutside) {
+      setHovered(-1);
+    }
+  };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement> | number) => {
-    if (interactive) {
+    if (interactive && (arrowPressed.current || !isOutside)) {
       if (typeof event === 'number') {
         setHovered(event);
       } else {
@@ -316,6 +332,9 @@ export const Rating = factory<RatingFactory>((_props) => {
       return;
     }
 
+    if (isOutside) {
+      setHovered(-1);
+    }
     applyValue(typeof event === 'number' ? event : parseFloat(event.target.value));
   };
 
@@ -352,6 +371,7 @@ export const Rating = factory<RatingFactory>((_props) => {
                 fractionValue={fractionValue}
                 value={symbolValue}
                 name={_name}
+                arrowPressed={arrowPressed}
                 onChange={handleChange}
                 onBlur={handleItemBlur}
                 onInputChange={handleInputChange}
@@ -363,11 +383,21 @@ export const Rating = factory<RatingFactory>((_props) => {
       );
     });
 
+  const rootStyles = getStyles('root');
+  const rootAttributes =
+    !readOnly && items.length === 0
+      ? { role: getEmptyRatingRole({ ...rootStyles, ...others }) }
+      : {
+          role: readOnly ? 'img' : 'radiogroup',
+          'aria-label': readOnly ? getSymbolLabel(stableValueRounded) : undefined,
+          'aria-disabled': !readOnly && disabled ? true : undefined,
+        };
+
   return (
     <RatingProvider value={{ getStyles }}>
       <Box
         ref={useMergedRef(rootRef, ref)}
-        {...getStyles('root')}
+        {...rootStyles}
         onMouseMove={handleMouseMove}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -378,9 +408,7 @@ export const Rating = factory<RatingFactory>((_props) => {
         variant={variant}
         size={size}
         id={_id}
-        role={readOnly ? 'img' : 'radiogroup'}
-        aria-label={readOnly ? getSymbolLabel(stableValueRounded) : undefined}
-        aria-disabled={!readOnly && disabled ? true : undefined}
+        {...rootAttributes}
         mod={[{ disabled }, mod]}
         {...others}
       >

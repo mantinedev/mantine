@@ -117,6 +117,144 @@ describe('@mantine/core/CheckboxGroup', () => {
     expect(checkboxes[0]).not.toBeChecked();
   });
 
+  it('skips disabled group cards on Tab and prevents changes to the submitted value', async () => {
+    const onChange = jest.fn();
+    const onCardChange = jest.fn();
+    const onCardClick = jest.fn();
+    const { container } = render(
+      <form>
+        <CheckboxGroup name="extras" disabled defaultValue={['hosting']} onChange={onChange}>
+          <Checkbox.Card value="hosting">Hosting</Checkbox.Card>
+          <Checkbox.Card
+            value="training"
+            disabled={false}
+            onClick={onCardClick}
+            onChange={onCardChange}
+          >
+            Training
+          </Checkbox.Card>
+        </CheckboxGroup>
+        <button type="button">After</button>
+      </form>
+    );
+
+    const hosting = screen.getByRole('checkbox', { name: 'Hosting' });
+    const training = screen.getByRole('checkbox', { name: 'Training' });
+    const form = container.querySelector('form')!;
+    const initialValues = new FormData(form).getAll('extras');
+
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    expect(hosting).toBeDisabled();
+    expect(training).toBeDisabled();
+
+    await userEvent.click(training);
+    expect(onCardClick).not.toHaveBeenCalled();
+    expect(onCardChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(hosting).toBeChecked();
+    expect(training).not.toBeChecked();
+    expect(new FormData(form).getAll('extras')).toEqual(initialValues);
+  });
+
+  it('skips unselected cards at the limit and lets users remove checked cards', async () => {
+    const onChange = jest.fn();
+    const onCardChange = jest.fn();
+    render(
+      <>
+        <CheckboxGroup<number | string>
+          defaultValue={[0]}
+          maxSelectedValues={2}
+          onChange={onChange}
+        >
+          <Checkbox value={0} label="Number zero" />
+          <Checkbox.Card value="email">Email</Checkbox.Card>
+          <Checkbox.Card value="0" disabled={false} onChange={onCardChange}>
+            String zero
+          </Checkbox.Card>
+        </CheckboxGroup>
+        <button type="button">After</button>
+      </>
+    );
+
+    const email = screen.getByRole('checkbox', { name: 'Email' });
+    const zero = screen.getByRole('checkbox', { name: 'String zero' });
+    await userEvent.click(email);
+    expect(onChange).toHaveBeenLastCalledWith([0, 'email']);
+    expect(email).toBeChecked();
+    expect(email).toBeEnabled();
+    expect(zero).toBeDisabled();
+
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await userEvent.click(zero);
+    expect(onCardChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(email);
+    expect(onChange).toHaveBeenLastCalledWith([0]);
+    expect(email).not.toBeChecked();
+    expect(zero).toBeEnabled();
+    await userEvent.click(zero);
+    expect(onChange).toHaveBeenLastCalledWith([0, '0']);
+    expect(zero).toBeChecked();
+    expect(email).toBeDisabled();
+  });
+
+  it('exposes read-only checkboxes and cards and keeps their selection on activation', async () => {
+    const onChange = jest.fn();
+    const onCheckboxChange = jest.fn();
+    const onCardChange = jest.fn();
+    const onClick = jest.fn();
+    const children = (
+      <>
+        <Checkbox value="hosting" label="Hosting" onChange={onCheckboxChange} />
+        <Checkbox.Card value="training" onChange={onCardChange} onClick={onClick}>
+          Training
+        </Checkbox.Card>
+      </>
+    );
+    const { rerender } = render(
+      <CheckboxGroup readOnly defaultValue={['hosting']} onChange={onChange}>
+        {children}
+      </CheckboxGroup>
+    );
+
+    const hosting = screen.getByRole('checkbox', { name: 'Hosting' });
+    const training = screen.getByRole('checkbox', { name: 'Training' });
+    expect(hosting).toBeChecked();
+    expect(training).not.toBeChecked();
+
+    await userEvent.tab();
+    expect(hosting).toHaveFocus();
+    expect(hosting).toHaveAttribute('aria-readonly', 'true');
+    await userEvent.keyboard('[Space]');
+    expect(hosting).toBeChecked();
+
+    await userEvent.tab();
+    expect(training).toHaveFocus();
+    expect(training).toHaveAttribute('aria-readonly', 'true');
+    await userEvent.keyboard('[Space]');
+    expect(training).not.toBeChecked();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onCardChange).not.toHaveBeenCalled();
+    expect(onCheckboxChange).not.toHaveBeenCalled();
+
+    rerender(
+      <CheckboxGroup defaultValue={['hosting']} onChange={onChange}>
+        {children}
+      </CheckboxGroup>
+    );
+    expect(hosting).not.toHaveAttribute('aria-readonly');
+    expect(training).not.toHaveAttribute('aria-readonly');
+    await userEvent.click(training);
+    expect(onChange).toHaveBeenCalledWith(['hosting', 'training']);
+    expect(onCardChange).toHaveBeenCalledWith(true);
+    await userEvent.click(hosting);
+    expect(onCheckboxChange).toHaveBeenCalledTimes(1);
+  });
+
   it('derives Checkbox.Card aria-checked from group value and calls group onChange on click', async () => {
     const spy = jest.fn();
     render(
