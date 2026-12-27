@@ -20,7 +20,9 @@ import {
   ComboboxVirtualizerProps,
   useCombobox,
 } from '../Combobox';
+import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { OptionsStatus } from '../Combobox/OptionsDropdown/OptionsStatus';
 import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import {
   __BaseInputProps,
@@ -660,9 +662,14 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
       event.key === 'Backspace' &&
       _searchValue.length === 0 &&
       isMulti &&
+      !event.defaultPrevented &&
       !event.nativeEvent.isComposing &&
-      !readOnly
+      canInteract
     ) {
+      if (!searchable) {
+        event.preventDefault();
+      }
+
       const arr = (_value as string[]) || [];
       let removableIndex = arr.length - 1;
       while (removableIndex >= 0 && isNodeDisabled(arr[removableIndex])) {
@@ -844,6 +851,18 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
   }
 
   const isEmpty = flatNodes.length === 0;
+  const { attributes: comboboxAttributes } = useProps('Combobox', null, {
+    attributes,
+    ...comboboxProps,
+  });
+  const optionsLabel = comboboxAttributes?.options?.['aria-label'];
+  const fieldLabelId =
+    rest['aria-labelledby'] ||
+    (rest['aria-label']
+      ? undefined
+      : getComboboxLabelId({ id: _id, label, labelProps, inputWrapperOrder }));
+  const optionsLabelId =
+    comboboxAttributes?.options?.['aria-labelledby'] || (optionsLabel ? undefined : fieldLabelId);
 
   const isSelectedNode = (value: string) =>
     mode === 'single'
@@ -931,16 +950,25 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
   const renderDropdown = (options: React.ReactNode) => (
     <Combobox.Dropdown hidden={readOnly || disabled}>
-      <Combobox.Options
-        className={classes.optionsWrapper}
-        aria-multiselectable={isMulti || undefined}
-      >
-        {options}
-        {isEmpty && nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
-      </Combobox.Options>
+      {!isEmpty && (
+        <Combobox.Options
+          className={classes.optionsWrapper}
+          labelledBy={optionsLabelId}
+          aria-label={optionsLabel || rest['aria-label']}
+          aria-multiselectable={isMulti || undefined}
+        >
+          {options}
+        </Combobox.Options>
+      )}
+      {!!nothingFoundMessage && (
+        <OptionsStatus visible={isEmpty} className={classes.optionsWrapper}>
+          <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
+        </OptionsStatus>
+      )}
     </Combobox.Dropdown>
   );
 
+  const optionAttributes = comboboxAttributes?.option;
   const dropdown = virtualizer ? (
     <VirtualDropdown
       virtualizer={virtualizer}
@@ -963,7 +991,12 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         offsetScrollbars="y"
         {...scrollAreaProps}
       >
-        {flatNodes.map((_, index) => renderRow(index))}
+        {flatNodes.map((_, index) =>
+          renderRow(index, {
+            'aria-posinset': optionAttributes?.['aria-posinset'] ?? index + 1,
+            'aria-setsize': optionAttributes?.['aria-setsize'] ?? flatNodes.length,
+          })
+        )}
       </ScrollArea.Autosize>
     )
   );
@@ -1061,6 +1094,8 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                   <PillsInput.Field
                     {...rest}
                     id={_id}
+                    form={form}
+                    required={required && searchable && canInteract && !hasValue}
                     placeholder={placeholder}
                     type={!searchable && !placeholder ? 'hidden' : 'visible'}
                     {...getStyles('inputField')}
@@ -1127,6 +1162,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         <Combobox.Target targetType={searchable ? 'input' : 'button'} autoComplete={autoComplete}>
           <InputBase
             id={_id}
+            form={form}
             __defaultRightSection={
               <Combobox.Chevron
                 size={size}

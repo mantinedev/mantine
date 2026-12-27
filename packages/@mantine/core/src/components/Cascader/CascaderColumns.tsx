@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useCallbackRef } from '@mantine/hooks';
+import { useCallbackRef, useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { GetStylesApi } from '../../core';
 import { AccordionChevron } from '../Accordion';
 import { CheckIcon } from '../Checkbox/CheckIcon';
 import { useComboboxContext } from '../Combobox/Combobox.context';
+import { usePopoverContext } from '../Popover/Popover.context';
 import { PopoverScrollArea } from '../Popover/PopoverScrollArea/PopoverScrollArea';
 import { ScrollAreaProps } from '../ScrollArea';
 import { UnstyledButton } from '../UnstyledButton';
@@ -28,6 +29,7 @@ export interface CascaderColumnsProps {
   value: string[] | null;
   keyboardNav: boolean;
   currentOptionId: string | undefined;
+  onCurrentOptionHiddenChange?: (hidden: boolean) => void;
   withCheckIcon: boolean | undefined;
   checkIconPosition: 'left' | 'right' | undefined;
   renderOption: ((option: CascaderOption, level: number) => React.ReactNode) | undefined;
@@ -35,8 +37,13 @@ export interface CascaderColumnsProps {
   maxDisplayedLevels: number | undefined;
   previousLevelsControlLabel: string | undefined;
   nextLevelsControlLabel: string | undefined;
+  previousLevelsControlRef: React.RefObject<HTMLButtonElement | null>;
+  nextLevelsControlRef: React.RefObject<HTMLButtonElement | null>;
+  onLevelsControlBlur: React.FocusEventHandler<HTMLButtonElement>;
+  returnFocusOnEscape: boolean;
   maxDropdownHeight: number | string | undefined;
   nothingFoundMessage: React.ReactNode;
+  hideEmptyStatus: boolean;
   getStyles: CascaderColumnsGetStyles;
   unstyled: boolean | undefined;
   scrollAreaProps: ScrollAreaProps | undefined;
@@ -78,6 +85,7 @@ export function CascaderColumns({
   value,
   keyboardNav,
   currentOptionId,
+  onCurrentOptionHiddenChange,
   withCheckIcon,
   checkIconPosition,
   renderOption,
@@ -85,8 +93,13 @@ export function CascaderColumns({
   maxDisplayedLevels,
   previousLevelsControlLabel,
   nextLevelsControlLabel,
+  previousLevelsControlRef,
+  nextLevelsControlRef,
+  onLevelsControlBlur,
+  returnFocusOnEscape,
   maxDropdownHeight,
   nothingFoundMessage,
+  hideEmptyStatus,
   getStyles,
   unstyled,
   scrollAreaProps,
@@ -150,6 +163,11 @@ export function CascaderColumns({
     ? visibleColumns.map((_, index) => getCascaderColumnId(listId, windowStart + index)).join(' ')
     : undefined;
   const activeIndexPath = getCascaderIndexPath(data, activePath);
+  const currentOptionHidden =
+    activePath.length > 0 &&
+    (currentLevel < windowStart ||
+      currentLevel >= windowEnd ||
+      activeIndexPath.length !== activePath.length);
 
   useEffect(() => {
     if (keyboardNav) {
@@ -181,20 +199,87 @@ export function CascaderColumns({
     return () => document.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
-  useEffect(() => {
+  useIsomorphicEffect(() => {
     if (!visibleColumnIds) {
       return undefined;
     }
 
     ctx.setListId(visibleColumnIds);
-    return () => ctx.setListId((current) => (current === visibleColumnIds ? null : current));
-  }, [visibleColumnIds]);
+    onCurrentOptionHiddenChange?.(currentOptionHidden);
+    return () => {
+      ctx.setListId((current) => (current === visibleColumnIds ? null : current));
+      onCurrentOptionHiddenChange?.(false);
+    };
+  }, [visibleColumnIds, currentOptionHidden, onCurrentOptionHiddenChange]);
 
   useEffect(() => {
     if (currentOptionId) {
       currentOptionRef.current?.scrollIntoView({ block: 'nearest' });
     }
   }, [currentOptionId]);
+
+  const popover = usePopoverContext();
+  const controlProps: React.ComponentProps<'button'> = getStyles('columnsOverflow');
+  const previousRef = useMergedRef(previousLevelsControlRef, controlProps.ref);
+  const nextRef = useMergedRef(nextLevelsControlRef, controlProps.ref);
+
+  useIsomorphicEffect(() => {
+    if (popover.opened) {
+      setOffsetForActivePath((current) =>
+        current.offset === 0 ? current : { ...current, offset: 0 }
+      );
+    }
+  }, [popover.opened]);
+
+  const focusTargetFromControl = () => {
+    if (
+      previousLevelsControlRef.current?.matches(':focus') ||
+      nextLevelsControlRef.current?.matches(':focus')
+    ) {
+      ctx.store.targetRef.current?.focus({ preventScroll: true });
+    }
+  };
+
+  const renderLevelsControl = (position: 'start' | 'end') => {
+    const previous = position === 'start';
+    const label = previous ? previousLevelsControlLabel : nextLevelsControlLabel;
+
+    return (
+      <UnstyledButton
+        {...controlProps}
+        ref={previous ? previousRef : nextRef}
+        data-position={position}
+        tabIndex={-1}
+        unstyled={unstyled}
+        aria-label={label}
+        title={label}
+        onMouseDown={(event) => event.preventDefault()}
+        onBlur={(event) => {
+          onLevelsControlBlur(event);
+          controlProps.onBlur?.(event);
+        }}
+        onKeyDown={(event) => {
+          controlProps.onKeyDown?.(event);
+          if (
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing &&
+            (event.key === 'Tab' ||
+              (event.key === 'Escape' && popover.closeOnEscape && returnFocusOnEscape))
+          ) {
+            focusTargetFromControl();
+          }
+        }}
+        onClick={() => {
+          focusTargetFromControl();
+          setWindowOffset((current) =>
+            previous ? Math.min(maxOffset, current + 1) : Math.max(0, current - 1)
+          );
+        }}
+      >
+        <AccordionChevron />
+      </UnstyledButton>
+    );
+  };
 
   return (
     <div
@@ -212,23 +297,11 @@ export function CascaderColumns({
         }
       }}
     >
-      {hiddenBefore > 0 && (
-        <UnstyledButton
-          {...getStyles('columnsOverflow')}
-          data-position="start"
-          tabIndex={-1}
-          unstyled={unstyled}
-          aria-label={previousLevelsControlLabel}
-          title={previousLevelsControlLabel}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setWindowOffset((current) => Math.min(maxOffset, current + 1))}
-        >
-          <AccordionChevron />
-        </UnstyledButton>
-      )}
+      {hiddenBefore > 0 && renderLevelsControl('start')}
 
       {visibleColumns.map((options, index) => {
         const level = windowStart + index;
+        const isEmpty = options.length === 0;
         const isLastColumn = index === visibleColumns.length - 1 && hiddenAfter === 0;
         const parentOption =
           level > 0
@@ -249,17 +322,22 @@ export function CascaderColumns({
             <PopoverScrollArea
               mah={maxDropdownHeight}
               scrollbarSize="var(--combobox-padding)"
-              role="listbox"
+              role={isEmpty ? 'status' : 'listbox'}
+              aria-hidden={(isEmpty && hideEmptyStatus) || undefined}
               id={getCascaderColumnId(listId, level)}
-              aria-labelledby={level === 0 ? labelId : undefined}
+              aria-labelledby={level === 0 && !isEmpty ? labelId : undefined}
               aria-label={
-                parentOption ? getCascaderOptionText(parentOption) : labelId ? undefined : ariaLabel
+                parentOption
+                  ? getCascaderOptionText(parentOption)
+                  : labelId || isEmpty
+                    ? undefined
+                    : ariaLabel
               }
               {...scrollAreaProps}
               offsetScrollbars={scrollAreaProps?.offsetScrollbars !== false}
               {...getStyles('columnScroll')}
             >
-              {options.length === 0 ? (
+              {isEmpty ? (
                 <div {...getStyles('columnEmpty')}>{nothingFoundMessage}</div>
               ) : (
                 options.map((option, optionIndex) => {
@@ -360,20 +438,7 @@ export function CascaderColumns({
         );
       })}
 
-      {hiddenAfter > 0 && (
-        <UnstyledButton
-          {...getStyles('columnsOverflow')}
-          data-position="end"
-          tabIndex={-1}
-          unstyled={unstyled}
-          aria-label={nextLevelsControlLabel}
-          title={nextLevelsControlLabel}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setWindowOffset((current) => Math.max(0, current - 1))}
-        >
-          <AccordionChevron />
-        </UnstyledButton>
-      )}
+      {hiddenAfter > 0 && renderLevelsControl('end')}
     </div>
   );
 }

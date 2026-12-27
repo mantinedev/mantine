@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import type { ComboboxStore } from '../Combobox';
 
 interface UseMentionsDropdownInput {
   combobox: ComboboxStore;
   shouldOpen: boolean;
   hasOptions: boolean;
+  queryKey: string;
   optionsKey: string;
 }
 
@@ -12,34 +13,35 @@ export function useMentionsDropdown({
   combobox,
   shouldOpen,
   hasOptions,
+  queryKey,
   optionsKey,
 }: UseMentionsDropdownInput) {
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const selectedOptionId = useSyncExternalStore(
+    combobox.subscribeToSelectedOptionId,
+    combobox.getSelectedOptionId,
+    () => null
+  );
 
   useEffect(() => {
-    if (!shouldOpen) {
-      combobox.closeDropdown();
-      setSelectedOptionId(null);
-      return;
-    }
-
-    if (!combobox.dropdownOpened) {
+    if (shouldOpen) {
       combobox.openDropdown();
-      return;
+    } else {
+      combobox.closeDropdown();
     }
+  }, [shouldOpen, queryKey, combobox.openDropdown, combobox.closeDropdown]);
 
+  useEffect(() => {
     if (hasOptions) {
-      setSelectedOptionId(combobox.selectFirstOption());
+      combobox.selectFirstOption();
     } else {
       combobox.resetSelectedOption();
-      setSelectedOptionId(null);
     }
-  }, [shouldOpen, combobox.dropdownOpened, hasOptions, optionsKey]);
+  }, [hasOptions, queryKey, optionsKey, combobox.selectFirstOption, combobox.resetSelectedOption]);
 
   return {
     selectedOptionId,
-    selectNext: () => setSelectedOptionId(combobox.selectNextOption()),
-    selectPrevious: () => setSelectedOptionId(combobox.selectPreviousOption()),
+    selectNext: combobox.selectNextOption,
+    selectPrevious: combobox.selectPreviousOption,
     activeDescendant:
       combobox.dropdownOpened && hasOptions ? (selectedOptionId ?? undefined) : undefined,
   };

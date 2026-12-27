@@ -24,6 +24,7 @@ import {
 } from '../Combobox';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { OptionsStatus } from '../Combobox/OptionsDropdown/OptionsStatus';
 import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import {
   __BaseInputProps,
@@ -33,8 +34,10 @@ import {
   InputVariant,
 } from '../Input';
 import { InputBase } from '../InputBase';
+import { usePopoverContext } from '../Popover/Popover.context';
 import { PopoverScrollArea } from '../Popover/PopoverScrollArea/PopoverScrollArea';
 import { ScrollAreaProps } from '../ScrollArea';
+import { VisuallyHidden } from '../VisuallyHidden';
 import { CascaderColumns, getCascaderOptionId } from './CascaderColumns';
 import { flattenCascaderPaths } from './flatten-cascader-paths';
 import {
@@ -268,6 +271,16 @@ function defaultRenderSearchOption(
   ));
 }
 
+function CascaderStatus({ children }: { children: React.ReactNode }) {
+  const ctx = usePopoverContext();
+
+  return (
+    <VisuallyHidden role="status" aria-live="polite">
+      {ctx.opened && !ctx.disabled && !ctx.referenceHidden ? children : null}
+    </VisuallyHidden>
+  );
+}
+
 export const Cascader = factory<CascaderFactory>((_props) => {
   const props = useProps(['Input', 'InputWrapper', 'Cascader'], defaultProps as any, _props);
   const {
@@ -484,6 +497,19 @@ export const Cascader = factory<CascaderFactory>((_props) => {
 
   const canInteract = !readOnly && !disabled;
 
+  const previousLevelsControlRef = useRef<HTMLButtonElement>(null);
+  const nextLevelsControlRef = useRef<HTMLButtonElement>(null);
+  const isLevelsControl = (target: EventTarget | null) =>
+    !!target &&
+    (target === previousLevelsControlRef.current || target === nextLevelsControlRef.current);
+
+  const handleBlur = ({ relatedTarget }: React.FocusEvent<HTMLElement>) => {
+    const target = (comboboxProps?.store ?? store).targetRef.current;
+    if (!relatedTarget || (relatedTarget !== target && !isLevelsControl(relatedTarget))) {
+      store.closeDropdown();
+    }
+  };
+
   const handleSearchChange = (nextValue: string) => {
     setSearchValue(nextValue);
     store.resetSelectedOption();
@@ -557,13 +583,27 @@ export const Cascader = factory<CascaderFactory>((_props) => {
   const hasValue = Array.isArray(cascader.value) && cascader.value.length > 0;
   const _clearable = clearable && hasValue && !disabled && !readOnly;
 
-  const listId = _id ? `${_id}-cascader-list` : undefined;
+  const labelId =
+    rest['aria-labelledby'] ||
+    (rest['aria-label']
+      ? undefined
+      : getComboboxLabelId({ id: _id, label, labelProps, inputWrapperOrder }));
+  const listId = _id && canInteract && data.length > 0 ? `${_id}-cascader-list` : undefined;
   const currentOptionId =
-    !showFlatList && store.dropdownOpened && cascader.keyboardNav && cascader.activePath.length > 0
+    !showFlatList &&
+    !cascader.currentOptionHidden &&
+    store.dropdownOpened &&
+    cascader.keyboardNav &&
+    cascader.activePath.length > 0
       ? getCascaderOptionId(listId, getCascaderIndexPath(data, cascader.activePath))
       : undefined;
 
   const hasOptions = showFlatList ? flatListItems.length > 0 : data.length > 0;
+  const hasTextMessage =
+    !!nothingFoundMessage &&
+    (typeof nothingFoundMessage === 'string' ||
+      typeof nothingFoundMessage === 'number' ||
+      typeof nothingFoundMessage === 'bigint');
 
   const renderFlatRow = (index: number, virtualProps?: VirtualRowProps) => {
     const flatPath = flatListItems[index];
@@ -600,12 +640,11 @@ export const Cascader = factory<CascaderFactory>((_props) => {
       style={showFlatList ? undefined : { padding: 0 }}
     >
       {showFlatList ? (
-        <Combobox.Options aria-label={typeof label === 'string' ? label : undefined}>
-          {options}
-          {flatListItems.length === 0 && nothingFoundMessage && (
-            <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
-          )}
-        </Combobox.Options>
+        hasOptions && (
+          <Combobox.Options labelledBy={labelId} aria-label={rest['aria-label']}>
+            {options}
+          </Combobox.Options>
+        )
       ) : (
         <CascaderColumns
           data={data}
@@ -613,6 +652,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
           value={cascader.value}
           keyboardNav={cascader.keyboardNav}
           currentOptionId={currentOptionId}
+          onCurrentOptionHiddenChange={cascader.setCurrentOptionHidden}
           withCheckIcon={withCheckIcon}
           checkIconPosition={checkIconPosition}
           renderOption={renderOption}
@@ -620,8 +660,13 @@ export const Cascader = factory<CascaderFactory>((_props) => {
           maxDisplayedLevels={maxDisplayedLevels}
           previousLevelsControlLabel={previousLevelsControlLabel}
           nextLevelsControlLabel={nextLevelsControlLabel}
+          previousLevelsControlRef={previousLevelsControlRef}
+          nextLevelsControlRef={nextLevelsControlRef}
+          onLevelsControlBlur={handleBlur}
+          returnFocusOnEscape={comboboxProps?.returnFocus !== false}
           maxDropdownHeight={maxDropdownHeight}
           nothingFoundMessage={nothingFoundMessage}
+          hideEmptyStatus={hasTextMessage}
           getStyles={getStyles}
           unstyled={unstyled}
           scrollAreaProps={scrollAreaProps}
@@ -634,10 +679,15 @@ export const Cascader = factory<CascaderFactory>((_props) => {
           }}
           onPointerActivity={() => cascader.setKeyboardNav(false)}
           listId={listId}
-          labelId={getComboboxLabelId({ id: _id, label, labelProps, inputWrapperOrder })}
+          labelId={labelId}
           ariaLabel={rest['aria-label']}
           safeAreaPolygon={expandTrigger === 'hover' ? safeAreaPolygon : false}
         />
+      )}
+      {!!nothingFoundMessage && (showFlatList || hasOptions) && (
+        <OptionsStatus visible={!hasOptions} {...(hasTextMessage && { 'aria-hidden': true })}>
+          <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
+        </OptionsStatus>
       )}
     </Combobox.Dropdown>
   );
@@ -704,6 +754,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
         >
           <InputBase
             id={_id}
+            form={form}
             __defaultRightSection={
               <Combobox.Chevron
                 size={size}
@@ -732,13 +783,18 @@ export const Cascader = factory<CascaderFactory>((_props) => {
               handleSearchChange(event.currentTarget.value);
             }}
             onFocus={(event) => {
-              if (openOnFocus && searchable && canInteract) {
+              if (
+                openOnFocus &&
+                searchable &&
+                canInteract &&
+                !isLevelsControl(event.relatedTarget)
+              ) {
                 store.openDropdown();
               }
               onFocus?.(event);
             }}
             onBlur={(event) => {
-              store.closeDropdown();
+              handleBlur(event);
               onBlur?.(event);
             }}
             onClick={(event) => {
@@ -787,6 +843,9 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             mod={mod}
           />
         </Combobox.Target>
+        {hasTextMessage && (
+          <CascaderStatus>{canInteract && !hasOptions ? nothingFoundMessage : null}</CascaderStatus>
+        )}
         {dropdown}
       </Combobox>
       <Combobox.HiddenInput

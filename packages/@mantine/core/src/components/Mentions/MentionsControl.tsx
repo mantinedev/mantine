@@ -5,8 +5,9 @@ export interface MentionsControlProps extends React.ComponentPropsWithoutRef<'te
   singleLine: boolean;
   controlRef: React.Ref<HTMLTextAreaElement | HTMLInputElement>;
   interactive: boolean;
-  dropdownOpened: boolean;
-  listId: string | null;
+  inline: boolean;
+  listId: string | undefined;
+  statusId: string | undefined;
   activeDescendant: string | undefined;
   popupVisible: boolean;
 }
@@ -15,26 +16,32 @@ export function MentionsControl({
   singleLine,
   controlRef,
   interactive,
-  dropdownOpened,
+  inline,
   listId,
+  statusId,
   activeDescendant,
   popupVisible,
   ...others
 }: MentionsControlProps) {
   const ctx = use(InputWrapperContext);
+  const describedBy = others['aria-describedby'];
+  const descriptionIds = [describedBy === '' ? undefined : ctx.describedBy, describedBy, statusId]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
   const sharedProps = {
     ref: controlRef as any,
     id: ctx.inputId,
-    'aria-describedby': ctx.describedBy,
     ...others,
+    'aria-describedby': Array.from(new Set(descriptionIds)).join(' ') || undefined,
     role: singleLine ? 'combobox' : undefined,
-    'aria-autocomplete': interactive ? ('list' as const) : undefined,
-    'aria-haspopup': interactive ? ('listbox' as const) : undefined,
-    'aria-expanded': singleLine ? dropdownOpened : undefined,
-    'aria-controls': dropdownOpened ? (listId ?? undefined) : undefined,
+    'aria-autocomplete': interactive ? (inline ? 'inline' : 'list') : undefined,
+    'aria-haspopup': interactive && !inline ? 'listbox' : undefined,
+    'aria-expanded': singleLine ? !!listId : undefined,
+    'aria-controls': listId,
     'aria-activedescendant': activeDescendant,
-    'data-mantine-stop-propagation': dropdownOpened || popupVisible || undefined,
-  };
+    'data-mantine-stop-propagation': popupVisible || undefined,
+  } as const;
 
   return singleLine ? (
     <input {...(sharedProps as React.ComponentPropsWithoutRef<'input'>)} />

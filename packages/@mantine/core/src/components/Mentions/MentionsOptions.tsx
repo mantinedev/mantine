@@ -1,7 +1,5 @@
-import type { GetStylesApi } from '../../core';
 import { Combobox, ComboboxVirtualizerProps } from '../Combobox';
 import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
-import type { MentionsFactory } from './Mentions';
 import type { ResolvedMentionSource } from './resolve-sources';
 import type { MentionsQueryState } from './use-mentions-query';
 
@@ -12,10 +10,6 @@ export interface MentionsOptionsProps {
   source: ResolvedMentionSource | null;
   optionIdPrefix: string;
   selectedOptionId: string | null;
-  nothingFoundMessage: React.ReactNode;
-  loadingMessage: React.ReactNode;
-  errorMessage: React.ReactNode;
-  getStyles: GetStylesApi<MentionsFactory>;
 }
 
 export function MentionsOptions({
@@ -25,31 +19,11 @@ export function MentionsOptions({
   source,
   optionIdPrefix,
   selectedOptionId,
-  nothingFoundMessage,
-  loadingMessage,
-  errorMessage,
-  getStyles,
 }: MentionsOptionsProps) {
-  if (queryState.error) {
-    return (
-      <Combobox.Empty {...getStyles('nothingFound')}>
-        {source?.props.renderError?.(query, queryState.error) ?? errorMessage}
-      </Combobox.Empty>
-    );
-  }
-
-  if (queryState.loading) {
-    return <Combobox.Empty {...getStyles('nothingFound')}>{loadingMessage}</Combobox.Empty>;
-  }
-
-  if (queryState.items.length === 0) {
-    const empty = source?.props.renderEmpty?.(query) ?? nothingFoundMessage;
-    return empty ? <Combobox.Empty {...getStyles('nothingFound')}>{empty}</Combobox.Empty> : null;
-  }
-
   const renderRow = (index: number, virtualProps?: VirtualRowProps) => {
     const item = queryState.items[index];
-    const optionId = virtualProps?.id ?? `${optionIdPrefix}-${index}`;
+    const optionId =
+      virtualProps?.id ?? `${optionIdPrefix}-${item.id.replace(/[\s%]/g, encodeURIComponent)}`;
     return (
       <Combobox.Option {...virtualProps} value={item.id} key={item.id} id={optionId}>
         {source?.props.renderSuggestion?.({

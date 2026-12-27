@@ -61,6 +61,7 @@ export function useCascader({
   onSelect,
 }: UseCascaderInput) {
   const [keyboardNav, setKeyboardNav] = useState(false);
+  const [currentOptionHidden, setCurrentOptionHidden] = useState(false);
   const typeahead = useRef('');
   const typeaheadTimeout = useRef(-1);
 
@@ -205,7 +206,11 @@ export function useCascader({
           return true;
         }
         case forwardKey: {
-          if (currentOption && cascaderOptionHasChildren(currentOption)) {
+          if (
+            currentOption &&
+            !currentOption.disabled &&
+            cascaderOptionHasChildren(currentOption)
+          ) {
             expandOption(currentLevel, currentOption);
           }
           return true;
@@ -221,14 +226,16 @@ export function useCascader({
             return false;
           }
 
-          activateOption(currentLevel, currentOption);
+          if (!currentOption.disabled && !currentOptionHidden) {
+            activateOption(currentLevel, currentOption);
+          }
           return true;
         }
         default:
           return false;
       }
     },
-    [data, activePath, searchable, dir, expandOption, activateOption]
+    [data, activePath, searchable, dir, expandOption, activateOption, currentOptionHidden]
   );
 
   const pathOptions = useMemo(() => getCascaderPathOptions(data, _value), [data, _value]);
@@ -242,6 +249,8 @@ export function useCascader({
     resetActivePath,
     keyboardNav,
     setKeyboardNav,
+    currentOptionHidden,
+    setCurrentOptionHidden,
     handleOptionClick,
     handleOptionMouseEnter,
     handleColumnsKeyDown,
