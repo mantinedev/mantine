@@ -218,6 +218,60 @@ describe('@mantine/core/Tree/use-tree-keyboard-drag-drop', () => {
     expect(getItem('src')).toHaveAccessibleDescription('Move with Ctrl and arrows');
   });
 
+  it('omits hidden handles and child rows from keyboard move announcements', async () => {
+    render(
+      <Demo
+        withDragHandle
+        labels={{
+          dragDropMove: ({ node, position, target }) => `Moving ${node} ${position} ${target}`,
+        }}
+        renderNode={({ node, elementProps, dragHandleProps }) => (
+          <div {...elementProps}>
+            <span {...dragHandleProps}>Grip </span>
+            <span>{node.label}</span>
+          </div>
+        )}
+      />
+    );
+
+    getItem('src').focus();
+    await userEvent.keyboard('{Control>}{ArrowDown}{/Control}');
+    expect(getLiveRegion()).toHaveTextContent('Picked up src.');
+    expect(getLiveRegion()).toHaveTextContent('Moving src before README.md');
+
+    await userEvent.keyboard('{ArrowRight}');
+    expect(getLiveRegion()).toHaveTextContent('Moving src inside lib');
+
+    await userEvent.keyboard('{Enter}');
+    expect(getLiveRegion()).toHaveTextContent('Dropped src inside lib');
+    expect(getItem('src')).toHaveFocus();
+  });
+
+  it('respects the item aria-label and skips hidden text in custom labels', async () => {
+    render(
+      <Demo
+        renderNode={({ node, elementProps }) => (
+          <div {...elementProps}>
+            <span aria-hidden={false}>
+              File {node.label}
+              <span hidden> draft</span>
+            </span>
+          </div>
+        )}
+      />
+    );
+
+    getItem('lib').setAttribute('aria-label', 'Library');
+    getItem('readme').focus();
+    await userEvent.keyboard('{Control>}{ArrowUp}{/Control}');
+    expect(getLiveRegion()).toHaveTextContent('File README.md before Library');
+
+    await userEvent.keyboard('{Escape}');
+    expect(getLiveRegion()).toHaveTextContent(
+      'Move cancelled, File README.md returned to its original position'
+    );
+  });
+
   it('uses custom announcement labels', async () => {
     render(<Demo labels={{ dragDropStart: (node) => `Started ${node}.` }} />);
 

@@ -66,6 +66,18 @@ function getLabelElement(item: HTMLElement) {
   return label || item;
 }
 
+function getLabelText(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return node.textContent || '';
+  }
+
+  if (node instanceof Element && node.matches('[aria-hidden="true"], [hidden]')) {
+    return '';
+  }
+
+  return Array.from(node.childNodes, getLabelText).join('');
+}
+
 function getNodeName(root: Element, value: string) {
   const item = findTreeItem(root, value);
 
@@ -81,7 +93,7 @@ function getNodeName(root: Element, value: string) {
 
   return Array.from(item.childNodes)
     .filter((node) => !(node instanceof Element && node.getAttribute('role') === 'group'))
-    .map((node) => node.textContent)
+    .map(getLabelText)
     .join('')
     .trim();
 }
