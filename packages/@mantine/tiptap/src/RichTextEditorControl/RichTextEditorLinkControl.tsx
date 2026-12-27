@@ -178,6 +178,8 @@ export const RichTextEditorLinkControl = factory<RichTextEditorLinkControlFactor
                 zIndex={10000}
               >
                 <UnstyledButton
+                  aria-label={ctx.labels.linkEditorExternalLink}
+                  aria-pressed={external ?? false}
                   onClick={() => setExternal((e) => !e)}
                   data-active={external || undefined}
                   {...ctx.getStyles('linkEditorExternalControl', stylesApiProps)}

@@ -1,7 +1,9 @@
-import { act, waitFor } from '@testing-library/react';
+import { createRef } from 'react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { Editor, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import type { ColorPickerProps, PopoverProps } from '@mantine/core';
 import { createContextContainer, render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Link } from './extensions/Link';
 import { RichTextEditor, RichTextEditorProps, RichTextEditorStylesNames } from './RichTextEditor';
@@ -249,6 +251,269 @@ describe('@mantine/tiptap/RichTextEditorControl', () => {
     await userEvent.click(bold);
     await userEvent.click(screen.getByLabelText('Set text color #ff0000'));
     expect(screen.getByRole('toolbar')).toBeInTheDocument();
+  });
+});
+
+describe('@mantine/tiptap/RichTextEditorColorPickerControl', () => {
+  async function openCustomPicker({
+    colorPickerProps,
+    popoverProps,
+    content = '<p>a<span style="color: #1c7ed6">b</span></p>',
+  }: {
+    colorPickerProps?: ColorPickerProps;
+    popoverProps?: PopoverProps;
+    content?: string;
+  } = {}) {
+    let editor: Editor | null = null;
+    render(
+      <TestEditor content={content} onEditor={(e) => (editor = e)}>
+        <RichTextEditor.ColorPicker
+          colors={['#1c7ed6']}
+          popoverProps={popoverProps}
+          colorPickerProps={{
+            hueLabel: 'Hue',
+            saturationLabel: 'Saturation',
+            alphaLabel: 'Alpha',
+            ...colorPickerProps,
+          }}
+        />
+      </TestEditor>
+    );
+
+    const target = screen.getByRole('button', { name: 'Text color' });
+    await waitFor(() => expect(editor).not.toBeNull());
+    act(() => {
+      editor!.commands.setTextSelection({ from: 2, to: 3 });
+    });
+    const { doc, selection } = editor!.state;
+    if (!popoverProps?.opened) {
+      act(() => target.focus());
+      await userEvent.keyboard('{Enter}');
+    }
+
+    await waitFor(() => expect(screen.getByLabelText('Set text color #1c7ed6')).toHaveFocus());
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Color picker' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const save = screen.getByRole('button', { name: 'Save' });
+    const hue = screen.getByRole('slider', { name: 'Hue' });
+    return { editor: editor!, target, doc, selection, save, hue };
+  }
+
+  async function waitForEditorFocusFrame() {
+    await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  }
+
+  it.each(['Enter', 'Space'])('returns focus to Text color on Cancel with %s', async (key) => {
+    let editor: Editor | null = null;
+    render(
+      <TestEditor onEditor={(e) => (editor = e)}>
+        <RichTextEditor.ColorPicker colors={['#ff0000']} />
+      </TestEditor>
+    );
+
+    const target = screen.getByRole('button', { name: 'Text color' });
+    await waitFor(() => expect(editor).not.toBeNull());
+    act(() => {
+      editor!.commands.setTextSelection({ from: 1, to: 6 });
+      target.focus();
+    });
+    const { doc, selection } = editor!.state;
+
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByLabelText('Set text color #ff0000')).toHaveFocus());
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await userEvent.keyboard(`[${key}]`);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(target).toHaveFocus();
+    expect(target).toHaveAttribute('aria-expanded', 'false');
+    expect(editor!.state.doc.eq(doc)).toBe(true);
+    expect(editor!.state.selection.eq(selection)).toBe(true);
+  });
+
+  it('does not focus Text color on pointer cancellation', async () => {
+    render(
+      <TestEditor>
+        <RichTextEditor.ColorPicker colors={['#ff0000']} />
+      </TestEditor>
+    );
+
+    const target = screen.getByRole('button', { name: 'Text color' });
+    await userEvent.click(target);
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(target).not.toHaveFocus();
+  });
+
+  it('keeps Hue focused across live color changes and returns to Text color on Save', async () => {
+    const { editor, target, selection, hue, save } = await openCustomPicker();
+    const onBlur = jest.fn();
+    hue.addEventListener('blur', onBlur);
+    await userEvent.tab({ shift: true });
+    await userEvent.tab({ shift: true });
+    expect(hue).toHaveFocus();
+    expect(hue).toHaveAttribute('aria-valuetext', '208°');
+
+    await userEvent.keyboard('{ArrowRight}');
+    expect(editor.getAttributes('textStyle').color).toBe('#1c47d6');
+    await waitForEditorFocusFrame();
+    expect(hue).toHaveFocus();
+    expect(hue).toHaveAttribute('aria-valuenow', '226');
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.keyboard('{ArrowRight}');
+    await waitForEditorFocusFrame();
+    expect(hue).toHaveFocus();
+    expect(onBlur).not.toHaveBeenCalled();
+    expect(hue).toHaveAttribute('aria-valuenow', '244');
+    expect(editor.getAttributes('textStyle').color).toBe('#281cd6');
+    expect(editor.getText()).toBe('ab');
+    expect(editor.state.doc.rangeHasMark(1, 2, editor.schema.marks.textStyle)).toBe(false);
+    expect(editor.state.selection.eq(selection)).toBe(true);
+    const { doc } = editor.state;
+
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(save).toHaveFocus();
+    await userEvent.keyboard('[Space]');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(target).toHaveFocus();
+    expect(editor.state.doc.eq(doc)).toBe(true);
+    expect(editor.state.selection.eq(selection)).toBe(true);
+  });
+
+  it.each([
+    ['Saturation', 'Home', 'rgba(214, 214, 214, 1)'],
+    ['Alpha', 'ArrowLeft', 'rgba(28, 126, 214, 0.95)'],
+  ])('keeps %s focused on %s while updating the selection', async (name, key, color) => {
+    const onChangeEnd = jest.fn();
+    const { editor, selection } = await openCustomPicker({
+      colorPickerProps: { format: 'rgba', onChangeEnd },
+    });
+    const slider = screen.getByRole('slider', { name });
+    act(() => slider.focus());
+    await userEvent.keyboard(`{${key}}`);
+    await waitForEditorFocusFrame();
+    expect(slider).toHaveFocus();
+    expect(onChangeEnd).toHaveBeenCalledWith(color);
+    expect(editor.getAttributes('textStyle').color).toBe(color);
+    expect(editor.state.selection.eq(selection)).toBe(true);
+  });
+
+  it('respects a focus move made by the picker key handler before the color changes', async () => {
+    const { editor, hue, save } = await openCustomPicker({
+      colorPickerProps: {
+        onKeyDownCapture: () => screen.getByRole('button', { name: 'Save' }).focus(),
+      },
+    });
+    act(() => hue.focus());
+    await userEvent.keyboard('{ArrowRight}');
+    await waitForEditorFocusFrame();
+    expect(editor.getAttributes('textStyle').color).toBe('#1c47d6');
+    expect(save).toHaveFocus();
+  });
+
+  it('preserves the custom picker wrapper ref when observing keyboard changes', async () => {
+    const ref = jest.fn();
+    const { hue } = await openCustomPicker({
+      colorPickerProps: { attributes: { wrapper: { ref } } },
+    });
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(ref.mock.calls[0][0]).toContainElement(hue);
+    act(() => hue.focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(hue).toHaveFocus();
+    expect(ref).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves controlled picker changes and keyboard handlers to the caller', async () => {
+    const ref = createRef<HTMLDivElement>();
+    const onChange = jest.fn();
+    const onKeyDown = jest.fn();
+    const onKeyDownCapture = jest.fn();
+    const { editor, doc, hue } = await openCustomPicker({
+      colorPickerProps: { ref, value: '#1c7ed6', onChange, onKeyDown, onKeyDownCapture },
+    });
+    expect(ref.current).toContainElement(hue);
+    act(() => hue.focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('#1c47d6');
+    expect(onKeyDownCapture).toHaveBeenCalledTimes(1);
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(editor.state.doc.eq(doc)).toBe(true);
+    expect(hue).toHaveFocus();
+  });
+
+  it('still focuses the editor for a drag on a focused slider after a stopped key', async () => {
+    const { editor, hue, selection } = await openCustomPicker({
+      colorPickerProps: { onKeyDown: (event) => event.stopPropagation() },
+    });
+    act(() => hue.focus());
+    await userEvent.keyboard('{Shift}');
+    const rect = jest
+      .spyOn(hue, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 100, 20));
+    fireEvent.mouseDown(hue, { clientX: 10, clientY: 5 });
+    fireEvent.mouseMove(document, { clientX: 50, clientY: 5 });
+    fireEvent.mouseUp(document);
+    rect.mockRestore();
+    await waitFor(() => expect(editor.view.dom).toHaveFocus());
+    expect(editor.getAttributes('textStyle').color).toBe('#1cd6d6');
+    expect(editor.state.selection.eq(selection)).toBe(true);
+  });
+
+  it('returns to Text color on Enter on Save without applying a color', async () => {
+    const { editor, doc, selection, target, save } = await openCustomPicker({
+      content: '<p>ab</p>',
+    });
+    await userEvent.tab();
+    expect(save).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('slider', { name: 'Saturation' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(save).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(target).toHaveFocus();
+    expect(target).toHaveAttribute('aria-expanded', 'false');
+    expect(editor.state.doc.eq(doc)).toBe(true);
+    expect(editor.state.selection.eq(selection)).toBe(true);
+  });
+
+  it('keeps focus on Save when the caller keeps the popover open', async () => {
+    const { target, save } = await openCustomPicker({ popoverProps: { opened: true } });
+    act(() => save.focus());
+    await userEvent.keyboard('{Enter}');
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    expect(save).toHaveFocus();
+  });
+
+  it('respects an explicit returnFocus opt-out on Save', async () => {
+    const { target, save } = await openCustomPicker({ popoverProps: { returnFocus: false } });
+    act(() => save.focus());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(target).not.toHaveFocus();
+  });
+
+  it('does not override a focus move made during Save activation', async () => {
+    const { editor, save } = await openCustomPicker();
+    act(() => save.focus());
+    save.addEventListener('click', () => editor.view.dom.focus(), { once: true });
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(editor.view.dom).toHaveFocus();
+  });
+
+  it('does not focus Text color on pointer Save', async () => {
+    const { target, save } = await openCustomPicker();
+    await userEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(target).not.toHaveFocus();
   });
 });
 
