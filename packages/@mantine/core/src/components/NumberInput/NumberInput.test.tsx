@@ -507,6 +507,34 @@ describe('@mantine/core/NumberInput', () => {
     expectValue('10');
   });
 
+  it('does not round max with more decimals than step', async () => {
+    const spy = jest.fn();
+    render(<NumberInput defaultValue={99} max={99.99} onChange={spy} />);
+
+    focusInput();
+    await enterText('{arrowup}');
+    expect(spy).toHaveBeenLastCalledWith(99.99);
+    expectValue('99.99');
+  });
+
+  it('does not round min with more decimals than step', async () => {
+    const spy = jest.fn();
+    render(<NumberInput defaultValue={1} min={0.25} onChange={spy} />);
+
+    focusInput();
+    await enterText('{arrowdown}');
+    expect(spy).toHaveBeenLastCalledWith(0.25);
+    expectValue('0.25');
+  });
+
+  it('does not round min with more decimals than step when empty value is incremented', async () => {
+    const spy = jest.fn();
+    const { container } = render(<NumberInput min={0.01} onChange={spy} />);
+
+    await clickIncrement(container);
+    expect(spy).toHaveBeenLastCalledWith(0.01);
+  });
+
   it('respects min when using arrow down key', async () => {
     const spy = jest.fn();
     render(<NumberInput defaultValue={1} min={0} onChange={spy} />);

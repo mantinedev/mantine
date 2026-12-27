@@ -586,7 +586,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         val = (Math.round(Number(_value) * factor) + Math.round(effectiveStep * factor)) / factor;
       }
 
-      const formattedValue = val.toFixed(maxPrecision);
+      const formattedValue = val.toFixed(Math.max(maxPrecision, getDecimalPlaces(val)));
       setValue(parseFloat(formattedValue));
       onValueChange?.(
         { floatValue: parseFloat(formattedValue), formattedValue, value: formattedValue },
@@ -663,7 +663,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         val = minValue !== undefined && decrementedValue < minValue ? minValue : decrementedValue;
       }
 
-      const formattedValue = val.toFixed(maxPrecision);
+      const formattedValue = val.toFixed(Math.max(maxPrecision, getDecimalPlaces(val)));
       setValue(parseFloat(formattedValue));
       onValueChange?.(
         { floatValue: parseFloat(formattedValue), formattedValue, value: formattedValue },
