@@ -155,15 +155,16 @@ export function showNotification(
 }
 
 export function hideNotification(id: string, store: NotificationsStore = notificationsStore) {
-  updateNotificationsState(store, (notifications) =>
-    notifications.filter((notification) => {
-      if (notification.id === id) {
-        notification.onClose?.(notification);
-        return false;
-      }
+  const { notifications: visible, queue } = store.getState();
 
-      return true;
-    })
+  for (const notification of [...visible, ...queue]) {
+    if (notification.id === id) {
+      notification.onClose?.(notification);
+    }
+  }
+
+  updateNotificationsState(store, (notifications) =>
+    notifications.filter((notification) => notification.id !== id)
   );
 
   return id;
