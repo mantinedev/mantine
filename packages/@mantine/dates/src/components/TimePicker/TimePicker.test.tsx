@@ -28,6 +28,190 @@ describe('@mantine/dates/TimePicker', () => {
     componentName: 'TimePicker',
   });
 
+  it('names the focused time parts and returns focus to hours after clearing', async () => {
+    const onClick = jest.fn();
+    render(
+      <TimePicker
+        label="Departure"
+        format="12h"
+        withSeconds
+        defaultValue="20:01:10"
+        clearable
+        clearButtonProps={{ onClick }}
+      />
+    );
+
+    await userEvent.tab();
+    const hours = screen.getByRole('spinbutton', { name: 'Hours' });
+    expect(screen.getByRole('group', { name: 'Departure' })).toContainElement(hours);
+    expect(hours).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('spinbutton', { name: 'Minutes' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('spinbutton', { name: 'Seconds' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('combobox', { name: 'AM/PM' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Clear value' })).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(hours).toHaveFocus();
+    expect(hours).toHaveValue('');
+  });
+
+  it('passes the group name and guidance to a custom time root', () => {
+    render(
+      <TimePicker
+        id="arrival"
+        label="Arrival"
+        description="Local time"
+        renderRoot={(props) => <div {...props} data-custom-root />}
+      />
+    );
+    const group = screen.getByRole('group', { name: 'Arrival' });
+    expect(group).toHaveAttribute('data-custom-root');
+    expect(group).toHaveAttribute('id', 'arrival');
+    expect(group).toHaveAccessibleDescription('Local time');
+    expect(group).not.toHaveAttribute('hoursinputid');
+    expect(group).toContainElement(screen.getByRole('spinbutton', { name: 'Hours' }));
+  });
+
+  it('links the label to hours and describes the group with rendered feedback', async () => {
+    const props: TimePickerProps = {
+      id: 'journey',
+      label: 'Departure',
+      labelProps: { id: 'journey-label' },
+      description: 'Station time',
+      descriptionProps: { id: 'note' },
+      errorProps: { id: 'problem' },
+      successProps: { id: 'confirmation' },
+      hoursInputProps: { id: 'start-hour', 'aria-label': 'Heures' },
+      inputWrapperOrder: ['error', 'input', 'description', 'label'],
+    };
+    const { rerender } = render(<TimePicker {...props} error="After closing" />);
+    const group = screen.getByRole('group', { name: 'Departure' });
+    const hours = screen.getByRole('spinbutton', { name: 'Heures' });
+    expect(group).toHaveAttribute('id', 'journey');
+    expect(hours).toHaveAttribute('id', 'start-hour');
+    await userEvent.click(screen.getByText('Departure'));
+    expect(hours).toHaveFocus();
+    expect(group).toHaveAccessibleDescription('After closing Station time');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+
+    rerender(<TimePicker {...props} success="Available" />);
+    expect(hours).toHaveFocus();
+    expect(group).toHaveAccessibleDescription('Available Station time');
+    expect(group).not.toHaveAttribute('aria-invalid');
+
+    rerender(<TimePicker {...props} inputWrapperOrder={['input']} error="After closing" />);
+    expect(group).not.toHaveAttribute('aria-labelledby');
+    expect(group).not.toHaveAttribute('aria-describedby');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('preserves native labels for individual parts and falls back when they are removed', () => {
+    const Picker = () => (
+      <TimePicker
+        format="12h"
+        withSeconds
+        hoursInputProps={{ id: 'arrival' }}
+        minutesInputProps={{ id: 'arrival-minutes' }}
+        secondsInputProps={{ id: 'arrival-seconds' }}
+        amPmSelectProps={{ id: 'arrival-period' }}
+      />
+    );
+
+    const { rerender } = render(
+      <>
+        <Picker />
+        <label htmlFor="arrival">Arrival</label>
+        <label htmlFor="arrival-minutes">Minute of arrival</label>
+        <label htmlFor="arrival-seconds">Second of arrival</label>
+        <label htmlFor="arrival-period">Period of arrival</label>
+      </>
+    );
+    const [hours, minutes, seconds] = screen.getAllByRole('spinbutton');
+    const period = screen.getByRole('combobox');
+    expect(hours).toHaveAccessibleName('Arrival');
+    expect(minutes).toHaveAccessibleName('Minute of arrival');
+    expect(seconds).toHaveAccessibleName('Second of arrival');
+    expect(period).toHaveAccessibleName('Period of arrival');
+
+    rerender(
+      <>
+        <Picker />
+      </>
+    );
+    expect(hours).toHaveAccessibleName('Hours');
+    expect(minutes).toHaveAccessibleName('Minutes');
+    expect(seconds).toHaveAccessibleName('Seconds');
+    expect(period).toHaveAccessibleName('AM/PM');
+  });
+
+  it('preserves a native label with the id of an omitted wrapper label', () => {
+    const field = (label?: string) => (
+      <>
+        <label id="arrival-label" htmlFor="arrival-hours">
+          Departure hours
+        </label>
+        <TimePicker
+          id="arrival"
+          label={label}
+          inputWrapperOrder={label ? ['input'] : undefined}
+          hoursInputProps={{ id: 'arrival-hours' }}
+        />
+      </>
+    );
+    const { rerender } = render(field());
+    const hours = screen.getByRole('spinbutton', { name: 'Departure hours' });
+    rerender(field('Arrival'));
+    expect(hours).toHaveAccessibleName('Departure hours');
+  });
+
+  it('distinguishes the hours label from a wrapper label with an overridden id', () => {
+    render(<TimePicker label="Departure" wrapperProps={{ id: 'schedule' }} />);
+    const group = screen.getByRole('group', { name: 'Departure' });
+    expect(group).toContainElement(screen.getByRole('spinbutton', { name: 'Hours' }));
+  });
+
+  it('respects external labels, descriptions and individual field names', () => {
+    render(
+      <>
+        <span id="arrival">Arrival</span>
+        <span id="zone">Local time</span>
+        <span id="unit">Secondes</span>
+        <TimePicker
+          id="arrival-hour"
+          label="Time"
+          aria-labelledby="arrival"
+          aria-describedby="zone help"
+          description="Include seconds"
+          descriptionProps={{ id: 'help' }}
+          format="12h"
+          withDropdown
+          withSeconds
+          hoursInputLabel="Heures"
+          hoursInputProps={{ id: 'arrival-hour' }}
+          minutesInputProps={{ 'aria-label': 'Minutes d’arrivée' }}
+          secondsInputProps={{ 'aria-labelledby': 'unit' }}
+          amPmSelectProps={{ 'aria-label': 'Période' }}
+        />
+      </>
+    );
+
+    expect(screen.getByRole('group', { name: 'Arrival' })).toHaveAccessibleDescription(
+      'Local time Include seconds'
+    );
+    expect(document.querySelectorAll('#arrival-hour')).toHaveLength(1);
+    expect(screen.getByRole('spinbutton', { name: 'Heures' })).toHaveAttribute(
+      'id',
+      'arrival-hour'
+    );
+    expect(screen.getByRole('spinbutton', { name: 'Minutes d’arrivée' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Secondes' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Période' })).toBeInTheDocument();
+  });
+
   it('manages focus properly (24h format)', async () => {
     render(<TimePicker {...defaultProps} withSeconds format="24h" />);
 
@@ -689,8 +873,11 @@ describe('@mantine/dates/TimePicker', () => {
     await userEvent.type(screen.getByLabelText('test-seconds'), '4');
     expect(screen.getByLabelText('test-seconds')).toHaveValue('');
 
-    await userEvent.type(screen.getByLabelText('test-am-pm'), 'A');
-    expect(screen.getByLabelText('test-am-pm')).toHaveValue('');
+    const period = screen.getByRole('combobox', { name: 'test-am-pm' });
+    expect(period).toBeEnabled();
+    expect(period).toHaveAttribute('aria-readonly', 'true');
+    await userEvent.type(period, 'A');
+    expect(period).toHaveValue('');
   });
 
   it('does not change value on paste when readOnly', async () => {
@@ -1002,11 +1189,105 @@ describe('@mantine/dates/TimePicker', () => {
     render(<TimePicker {...defaultProps} withDropdown presets={['12:30', '15:45']} />);
 
     await userEvent.click(screen.getByLabelText('test-hours'));
-    const preset = screen.getByText('12:30');
+    const preset = screen.getByRole('button', { name: '12:30', pressed: false });
     await userEvent.click(preset);
 
     expect(screen.getByLabelText('test-hours')).toHaveValue('12');
-    expect(screen.getByText('12:30')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '12:30', pressed: true })).toBeInTheDocument();
+  });
+
+  it.each([true, false])(
+    'keeps choices available on focus transfer (withinPortal: %s)',
+    async (withinPortal) => {
+      const onChange = jest.fn();
+      const onBlur = jest.fn();
+      const onDismiss = jest.fn();
+      render(
+        <>
+          <TimePicker
+            {...defaultProps}
+            withDropdown
+            presets={['08:30', '15:30']}
+            min="09:00"
+            defaultValue="09:00"
+            onBlur={onBlur}
+            onChange={onChange}
+            popoverProps={{ withinPortal, onDismiss }}
+          />
+          <button type="button">After</button>
+        </>
+      );
+      await userEvent.tab();
+      await userEvent.keyboard('{ArrowRight}');
+      const unavailable = screen.getByRole('button', { name: '08:30' });
+      const preset = screen.getByRole('button', { name: '15:30' });
+      act(() => unavailable.focus());
+      expect(unavailable).toHaveFocus();
+      expect(onBlur).toHaveBeenCalledTimes(1);
+      await userEvent.keyboard(' ');
+      expect(onChange).not.toHaveBeenCalled();
+      act(() => preset.focus());
+      await userEvent.keyboard('{Enter}');
+      expect(preset).toHaveFocus();
+      expect(preset).toHaveAttribute('aria-pressed', 'true');
+      expect(onChange).toHaveBeenCalledWith('15:30');
+      await userEvent.keyboard('{Escape}');
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(onDismiss).toHaveBeenCalledWith('escape-key');
+      expect(screen.getByLabelText('test-minutes')).toHaveFocus();
+      expect(preset).not.toBeInTheDocument();
+      await userEvent.tab();
+      expect(screen.getByText('After')).toHaveFocus();
+    }
+  );
+
+  it('returns to the originating field when a focused preset closes the dropdown', async () => {
+    render(
+      <TimePicker {...defaultProps} withDropdown closeDropdownOnPresetSelect presets={['15:30']} />
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    const preset = screen.getByRole('button', { name: '15:30' });
+    act(() => preset.focus());
+    expect(preset).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(screen.getByLabelText('test-minutes')).toHaveFocus();
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('30');
+    expect(preset).not.toBeInTheDocument();
+  });
+
+  it('respects closeOnEscape and dismisses when focus leaves the choices', async () => {
+    render(
+      <>
+        <TimePicker
+          {...defaultProps}
+          withDropdown
+          presets={['15:30']}
+          popoverProps={{ closeOnEscape: false }}
+        />
+        <button type="button">After</button>
+      </>
+    );
+    await userEvent.tab();
+    const preset = screen.getByRole('button', { name: '15:30' });
+    act(() => preset.focus());
+    await userEvent.keyboard('{Escape}');
+    expect(preset).toHaveFocus();
+    const after = screen.getByText('After');
+    act(() => after.focus());
+    expect(after).toHaveFocus();
+    expect(preset).not.toBeInTheDocument();
+  });
+
+  it('exposes the current choices in the dropdown as the time changes', async () => {
+    render(<TimePicker withDropdown hoursStep={2} minutesStep={15} defaultValue="10:30" />);
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: '10' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '30' })).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('button', { name: '10' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '12' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('closes the dropdown after selecting a preset when closeDropdownOnPresetSelect is set', async () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { act } from '@testing-library/react';
+import { flushSync } from 'react-dom';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import {
   MaskedDateInput,
@@ -72,6 +73,169 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(spinButtons[0]).toHaveAttribute('aria-label', 'test-year');
     expect(spinButtons[1]).toHaveAttribute('aria-label', 'test-month');
     expect(spinButtons[2]).toHaveAttribute('aria-label', 'test-day');
+  });
+
+  it('targets the first custom field id after reordering unless htmlFor is set', async () => {
+    const props: MaskedDateInputProps = {
+      label: 'Filing date',
+      withDropdown: false,
+      dayInputProps: { id: 'filing-day' },
+      monthInputProps: { id: 'filing-month' },
+      yearInputProps: { id: 'filing-year' },
+    };
+    const { rerender } = render(<MaskedDateInput {...props} />);
+    await userEvent.click(screen.getByText('Filing date'));
+    expect(screen.getByRole('spinbutton', { name: 'Day' })).toHaveFocus();
+
+    rerender(<MaskedDateInput {...props} fieldsOrder={['month', 'day', 'year']} />);
+    await userEvent.click(screen.getByText('Filing date'));
+    expect(screen.getByRole('spinbutton', { name: 'Month' })).toHaveFocus();
+
+    const reordered: MaskedDateInputProps = {
+      ...props,
+      id: 'filing-year',
+      fieldsOrder: ['year', 'month', 'day'],
+    };
+    rerender(<MaskedDateInput {...reordered} />);
+    expect(document.querySelectorAll('#filing-year')).toHaveLength(1);
+    const year = screen.getByRole('spinbutton', { name: 'Year' });
+    expect(year).toHaveAttribute('id', 'filing-year');
+    await userEvent.click(screen.getByText('Filing date'));
+    expect(year).toHaveFocus();
+
+    rerender(<MaskedDateInput {...reordered} labelProps={{ htmlFor: 'filing-day' }} />);
+    await userEvent.click(screen.getByText('Filing date'));
+    expect(screen.getByRole('spinbutton', { name: 'Day' })).toHaveFocus();
+  });
+
+  it('tracks a native label updated independently of the date input', async () => {
+    function Label() {
+      const [visible, setVisible] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setVisible(!visible)}>
+            Toggle label
+          </button>
+          {visible && <label htmlFor="arrival-day">Arrival day</label>}
+        </>
+      );
+    }
+    render(
+      <>
+        <Label />
+        <MaskedDateInput dayInputProps={{ id: 'arrival-day' }} />
+      </>
+    );
+    const day = screen.getByRole('spinbutton', { name: 'Arrival day' });
+    const toggle = screen.getByRole('button', { name: 'Toggle label' });
+    await userEvent.click(toggle);
+    expect(day).toHaveAccessibleName('Day');
+    await userEvent.click(toggle);
+    expect(day).toHaveAccessibleName('Arrival day');
+  });
+
+  it('describes the named date group with external guidance and current wrapper feedback', () => {
+    const field = (props: MaskedDateInputProps) => (
+      <>
+        <span id="office">London</span>
+        <span id="title">Revised arrival</span>
+        <MaskedDateInput
+          label="Arrival"
+          aria-describedby="office"
+          description="Local time"
+          descriptionProps={{ id: 'guide' }}
+          errorProps={{ id: 'problem' }}
+          successProps={{ id: 'confirmation' }}
+          {...props}
+        />
+      </>
+    );
+    const { rerender } = render(field({ error: 'Unavailable' }));
+    const group = screen.getByRole('group', { name: 'Arrival' });
+    expect(group).toContainElement(screen.getByRole('spinbutton', { name: 'Day' }));
+    expect(group).toHaveAccessibleDescription(/London/);
+    expect(group).toHaveAccessibleDescription(/Local time/);
+    expect(group).toHaveAccessibleDescription(/Unavailable/);
+    expect(group).toBeInvalid();
+
+    rerender(
+      field({
+        success: 'Confirmed',
+        'aria-labelledby': 'title',
+        'aria-describedby': 'office guide',
+      })
+    );
+    expect(group).toHaveAccessibleName('Revised arrival');
+    expect(group).toHaveAccessibleDescription(/London/);
+    expect(group).toHaveAccessibleDescription(/Local time/);
+    expect(group).toHaveAccessibleDescription(/Confirmed/);
+    expect(group).not.toHaveAccessibleDescription(/Unavailable/);
+    expect(group).not.toHaveAccessibleDescription(/Local time.*Local time/);
+    expect(group).not.toBeInvalid();
+
+    rerender(field({ 'aria-invalid': true, inputWrapperOrder: ['label', 'input'] }));
+    expect(group).toHaveAccessibleName('Arrival');
+    expect(group).toHaveAccessibleDescription('London');
+    expect(group).toBeInvalid();
+  });
+
+  it('updates date, time and period names when individual labels change or are removed', () => {
+    const field = (withLabels: boolean, props?: MaskedDateInputProps) => (
+      <>
+        <span id="year-label">Closing year</span>
+        <MaskedDateInput
+          withTime
+          withSeconds
+          format="12h"
+          label="Deadline"
+          labelProps={{ id: 'deadline-label' }}
+          inputWrapperOrder={['input']}
+          aria-label="Submission deadline"
+          dayInputProps={{ id: 'day' }}
+          monthInputProps={{ 'aria-label': 'Closing month' }}
+          yearInputProps={{ 'aria-labelledby': 'year-label' }}
+          hoursInputProps={{ 'aria-label': 'Closing hour' }}
+          minutesInputLabel="Closing minute"
+          secondsInputProps={{ id: 'second' }}
+          amPmSelectProps={{ id: 'period' }}
+          {...props}
+        />
+        {withLabels && (
+          <>
+            <label id="deadline-label" htmlFor="day">
+              Closing day
+            </label>
+            <label htmlFor="second">Closing second</label>
+            <label htmlFor="period">Closing period</label>
+          </>
+        )}
+      </>
+    );
+    const { rerender } = render(
+      field(true, {
+        dayInputLabel: 'Due day',
+        amPmSelectProps: { id: 'period', 'aria-label': 'Session period' },
+      })
+    );
+    const [day, month, year, hours, minutes, seconds] = screen.getAllByRole('spinbutton');
+    const period = screen.getByRole('combobox');
+    expect(screen.getByRole('group', { name: 'Submission deadline' })).toContainElement(day);
+    expect(day).toHaveAccessibleName('Due day');
+    expect(month).toHaveAccessibleName('Closing month');
+    expect(year).toHaveAccessibleName('Closing year');
+    expect(hours).toHaveAccessibleName('Closing hour');
+    expect(minutes).toHaveAccessibleName('Closing minute');
+    expect(seconds).toHaveAccessibleName('Closing second');
+    expect(period).toHaveAccessibleName('Session period');
+
+    rerender(field(true));
+    expect(day).toHaveAccessibleName('Closing day');
+    expect(period).toHaveAccessibleName('Closing period');
+
+    rerender(field(false));
+    expect(day).toHaveAccessibleName('Day');
+    expect(seconds).toHaveAccessibleName('Seconds');
+    expect(period).toHaveAccessibleName('AM/PM');
   });
 
   it('renders custom date separator', () => {
@@ -301,6 +465,11 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(spy).toHaveBeenLastCalledWith(null);
   });
 
+  it('gives the clear button a default accessible name', () => {
+    render(<MaskedDateInput clearable defaultValue="2024-06-15" />);
+    expect(screen.getByRole('button', { name: 'Clear value' })).toBeInTheDocument();
+  });
+
   it('focuses the first field in fieldsOrder when clear button is clicked', async () => {
     render(
       <MaskedDateInput
@@ -479,6 +648,31 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByLabelText('test-year')).toHaveValue('');
   });
 
+  it('exposes the read-only period until editing is enabled', async () => {
+    const onChange = jest.fn();
+    const props: MaskedDateInputProps = {
+      ...defaultProps,
+      withTime: true,
+      format: '12h',
+      defaultValue: '2030-04-12 15:45:00',
+      onChange,
+    };
+    const { rerender } = render(<MaskedDateInput {...props} readOnly />);
+    const period = screen.getByRole('combobox', { name: 'test-am-pm' });
+    expect(period).toBeEnabled();
+    expect(period).toHaveAttribute('aria-readonly', 'true');
+    await userEvent.selectOptions(period, 'AM');
+    expect(period).toHaveValue('PM');
+    expect(onChange).not.toHaveBeenCalled();
+
+    rerender(<MaskedDateInput {...props} />);
+    expect(period).not.toHaveAttribute('aria-readonly');
+    await userEvent.keyboard('{Home}');
+    expect(period).toHaveValue('AM');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('2030-04-12 03:45:00');
+  });
+
   it('calls onChange with YYYY-MM-DD HH:mm:ss format when withTime is set', async () => {
     const spy = jest.fn();
     render(<MaskedDateInput {...defaultProps} withTime withSeconds onChange={spy} />);
@@ -493,13 +687,76 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(spy).toHaveBeenCalledWith('2024-06-15 10:30:45');
   });
 
-  it('keeps a controlled entry that leaves the minDate/maxDate range', async () => {
+  it('retains day and month digits when the browser flushes between input listeners', async () => {
+    const onChange = jest.fn();
+    render(<MaskedDateInput label="Departure" withDropdown={false} onChange={onChange} />);
+    const group = screen.getByRole('group', { name: 'Departure' });
+    const flushBetweenListeners = () => flushSync(() => {});
+    group.addEventListener('input', flushBetweenListeners);
+    try {
+      await userEvent.tab();
+      await userEvent.keyboard('29022032');
+    } finally {
+      group.removeEventListener('input', flushBetweenListeners);
+    }
+
+    expect(screen.getByRole('spinbutton', { name: 'Day' })).toHaveValue('29');
+    expect(screen.getByRole('spinbutton', { name: 'Month' })).toHaveValue('02');
+    expect(screen.getByRole('spinbutton', { name: 'Year' })).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith('2032-02-29');
+  });
+
+  it('does not reject the first digit of a day being entered within the allowed range', async () => {
+    render(
+      <MaskedDateInput
+        label="Departure"
+        defaultValue="2030-04-15"
+        minDate="2030-04-10"
+        maxDate="2030-04-20"
+        withDropdown={false}
+      />
+    );
+    const group = screen.getByRole('group', { name: 'Departure' });
+    const day = screen.getByRole('spinbutton', { name: 'Day' });
+    await userEvent.tab();
+    await userEvent.keyboard('1');
+    expect(day).toHaveValue('01');
+    expect(group).not.toBeInvalid();
+    await userEvent.keyboard('6');
+    expect(day).toHaveValue('16');
+    expect(group).not.toBeInvalid();
+
+    await userEvent.keyboard('{ArrowLeft}1{ArrowRight}');
+    expect(day).toHaveValue('01');
+    expect(group).toBeInvalid();
+  });
+
+  it('marks a rejected single-digit day when it completes the last segment', async () => {
+    render(
+      <MaskedDateInput
+        label="Departure"
+        defaultValue="2030-04-15"
+        minDate="2030-04-10"
+        fieldsOrder={['year', 'month', 'day']}
+        withDropdown={false}
+      />
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}4');
+    const day = screen.getByRole('spinbutton', { name: 'Day' });
+    expect(day).toHaveFocus();
+    expect(day).toHaveValue('04');
+    expect(screen.getByRole('group', { name: 'Departure' })).toBeInvalid();
+  });
+
+  it('marks a complete out-of-range date as invalid until it is corrected on exit', async () => {
     const spy = jest.fn();
     function Controlled() {
       const [value, setValue] = useState<string | null>('2024-06-15');
       return (
         <MaskedDateInput
           {...defaultProps}
+          label="Arrival"
           value={value}
           onChange={(next) => {
             spy(next);
@@ -512,14 +769,27 @@ describe('@mantine/dates/MaskedDateInput', () => {
     }
 
     render(<Controlled />);
+    const group = screen.getByRole('group', { name: 'Arrival' });
+    const year = screen.getByLabelText('test-year');
+    expect(group).not.toBeInvalid();
     act(() => {
-      screen.getByLabelText('test-year').focus();
+      year.focus();
     });
     await userEvent.keyboard('{ArrowUp}');
 
     expect(spy).toHaveBeenLastCalledWith(null);
     expect(screen.getByLabelText('test-day')).toHaveValue('15');
-    expect(screen.getByLabelText('test-year')).toHaveValue('2025');
+    expect(year).toHaveValue('2025');
+    expect(group).toBeInvalid();
+
+    await userEvent.tab();
+    expect(year).toHaveValue('2024');
+    expect(spy).toHaveBeenLastCalledWith('2024-12-31');
+    expect(group).not.toBeInvalid();
+
+    await userEvent.type(year, '{Backspace}');
+    expect(year).toHaveValue('');
+    expect(group).not.toBeInvalid();
   });
 
   it('clamps an out-of-range date on blur while retaining its time', async () => {

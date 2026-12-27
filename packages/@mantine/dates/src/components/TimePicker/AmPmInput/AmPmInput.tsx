@@ -202,6 +202,7 @@ export function AmPmInput({
 
   return (
     <select
+      aria-readonly={readOnly || undefined}
       {...ctx.getStyles('field', { className, style })}
       value={value ? labels[value] : ''}
       onChange={(event) => !readOnly && onChange(getAmPmFromLabel(event.target.value, labels))}

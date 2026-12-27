@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { use, useRef, useState } from 'react';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -14,6 +14,8 @@ import {
   getFontSize,
   InputBase,
   InputVariant,
+  InputWrapperContext,
+  PlaceholderPolymorphicProps,
   Popover,
   PopoverProps,
   ScrollAreaProps,
@@ -24,6 +26,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useId, useMergedRef } from '@mantine/hooks';
+import { useInputLabel } from '../../hooks/use-input-label/use-input-label';
 import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import { getDatesPopoverMiddlewares } from '../PickerInputBase/get-dates-popover-middlewares/get-dates-popover-middlewares';
 import { SpinInput } from '../SpinInput';
@@ -125,16 +128,16 @@ export interface TimePickerProps
   /** Determines whether the seconds input should be displayed @default false @category appearance */
   withSeconds?: boolean;
 
-  /** `aria-label` of hours input @category accessibility */
+  /** `aria-label` of hours input @default 'Hours' @category accessibility */
   hoursInputLabel?: string;
 
-  /** `aria-label` of minutes input @category accessibility */
+  /** `aria-label` of minutes input @default 'Minutes' @category accessibility */
   minutesInputLabel?: string;
 
-  /** `aria-label` of seconds input @category accessibility */
+  /** `aria-label` of seconds input @default 'Seconds' @category accessibility */
   secondsInputLabel?: string;
 
-  /** `aria-label` of am/pm input @category accessibility */
+  /** `aria-label` of am/pm input @default 'AM/PM' @category accessibility */
   amPmInputLabel?: string;
 
   /** Labels used for am/pm values @default { am: 'AM', pm: 'PM' } @category appearance */
@@ -253,6 +256,29 @@ const varsResolver = createVarsResolver<TimePickerFactory>((_theme, { size, pres
 
 const DURATION_HOURS_MAX = Infinity;
 
+function TimePickerGroup({
+  hoursInputId,
+  rootProps: { component: Component = 'div', renderRoot },
+  ...props
+}: React.ComponentProps<'div'> & { hoursInputId: string; rootProps: PlaceholderPolymorphicProps }) {
+  const ctx = use(InputWrapperContext);
+  const id = props.id ?? ctx.inputId;
+  const descriptionIds = [props['aria-describedby'], ctx.describedBy]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const groupProps = {
+    role: 'group',
+    'aria-labelledby': props['aria-label'] ? undefined : ctx.labelId,
+    ...props,
+    id: id === hoursInputId ? undefined : id,
+    'aria-describedby': Array.from(new Set(descriptionIds)).join(' ') || undefined,
+  };
+
+  return renderRoot ? renderRoot(groupProps) : <Component {...groupProps} />;
+}
+
 export const TimePicker = factory<TimePickerFactory>((_props) => {
   const props = useProps(['Input', 'InputWrapper', 'TimePicker'], defaultProps, _props);
   const {
@@ -301,6 +327,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     name,
     form,
     hiddenInputProps,
+    id,
     labelProps,
     pasteSplit,
     hoursRef,
@@ -318,8 +345,10 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     secondsPlaceholder,
     minHoursDigits,
     controller: controllerProp,
+    component,
+    renderRoot,
     ...others
-  } = props;
+  } = props as typeof props & PlaceholderPolymorphicProps;
 
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<TimePickerFactory>({
     classNames,
@@ -364,8 +393,44 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
   const _secondsRef = useMergedRef(controller.refs.seconds, secondsRef);
   const _amPmRef = useMergedRef(controller.refs.amPm, amPmRef);
 
-  const hoursInputId = useId();
+  const inputId = useId(others.wrapperProps?.id ?? id);
+  const labelId =
+    others.label && others.inputWrapperOrder?.includes('label') !== false
+      ? labelProps?.id || `${inputId}-label`
+      : undefined;
+  const hoursInputId = useId(hoursInputProps?.id);
+  const hoursLabel = useInputLabel(
+    controller.refs.hours,
+    hoursInputLabel,
+    hoursInputProps,
+    'Hours',
+    labelId
+  );
+  const minutesLabel = useInputLabel(
+    controller.refs.minutes,
+    minutesInputLabel,
+    minutesInputProps,
+    'Minutes',
+    labelId
+  );
+  const secondsLabel = useInputLabel(
+    controller.refs.seconds,
+    secondsInputLabel,
+    secondsInputProps,
+    'Seconds',
+    labelId
+  );
+  const amPmLabel = useInputLabel(
+    controller.refs.amPm,
+    amPmInputLabel,
+    amPmSelectProps,
+    'AM/PM',
+    labelId
+  );
   const hasFocusRef = useRef(false);
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const dropdownOriginRef = useRef<HTMLElement>(null);
   const [dropdownOpened, setDropdownOpened] = useState(false);
 
   const handleFocus = (event: React.FocusEvent<any>) => {
@@ -380,6 +445,13 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     popoverProps?.onChange?.(false);
   };
 
+  const restoreFieldFocus = () => {
+    const dropdown = dropdownRef.current;
+    if (dropdown?.contains(dropdown.ownerDocument.activeElement)) {
+      dropdownOriginRef.current?.focus({ preventScroll: true });
+    }
+  };
+
   const handlePresetSelect = (timeString: string) => {
     controller.setValue(
       controller.min || controller.max
@@ -389,6 +461,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
 
     if (closeDropdownOnPresetSelect) {
       closeDropdown();
+      restoreFieldFocus();
     }
   };
 
@@ -453,7 +526,13 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
       >
         <Popover.Target>
           <InputBase
-            component="div"
+            component={TimePickerGroup}
+            rootProps={{ component, renderRoot }}
+            id={inputId}
+            hoursInputId={hoursInputId}
+            withAria={false}
+            aria-invalid={others.error ? true : undefined}
+            aria-busy={others.loading || undefined}
             size={size}
             disabled={disabled}
             onClick={(event) => {
@@ -478,17 +557,24 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
               }
             }}
             onFocusCapture={(event) => {
-              setDropdownOpened(true);
+              if (!dropdownRef.current?.contains(event.relatedTarget)) {
+                setDropdownOpened(true);
+              }
               onFocusCapture?.(event);
             }}
             onBlurCapture={(event) => {
-              setDropdownOpened(false);
+              if (dropdownRef.current?.contains(event.relatedTarget)) {
+                dropdownOriginRef.current = event.target;
+              } else {
+                setDropdownOpened(false);
+              }
               onBlurCapture?.(event);
             }}
             rightSection={rightSection}
             __clearSection={
               <CloseButton
                 variant="transparent"
+                __defaultLabel="Clear value"
                 {...clearButtonProps}
                 size={clearButtonProps?.size ?? size ?? 'sm'}
                 onClick={(event) => {
@@ -513,9 +599,8 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
             {...others}
           >
             <div {...getStyles('fieldsRoot')} dir="ltr">
-              <div {...getStyles('fieldsGroup')} onBlur={handleBlur}>
+              <div {...getStyles('fieldsGroup')} ref={fieldsRef} onBlur={handleBlur}>
                 <SpinInput
-                  id={hoursInputId}
                   {...hoursInputProps}
                   {...getStyles('field', {
                     className: hoursInputProps?.className,
@@ -533,7 +618,8 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   disableAutoAdvance={isDuration}
                   step={hoursStep}
                   ref={_hoursRef}
-                  aria-label={hoursInputLabel}
+                  id={hoursInputId}
+                  aria-label={hoursLabel}
                   readOnly={readOnly}
                   disabled={disabled}
                   onPaste={getPasteHandler(hoursInputProps?.onPaste)}
@@ -566,7 +652,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   onNextInput={() =>
                     controller.withSeconds ? controller.focus('seconds') : controller.focus('amPm')
                   }
-                  aria-label={minutesInputLabel}
+                  aria-label={minutesLabel}
                   tabIndex={-1}
                   readOnly={readOnly}
                   disabled={disabled}
@@ -596,7 +682,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                       ref={_secondsRef}
                       onPreviousInput={() => controller.focus('minutes')}
                       onNextInput={() => controller.focus('amPm')}
-                      aria-label={secondsInputLabel}
+                      aria-label={secondsLabel}
                       tabIndex={-1}
                       readOnly={readOnly}
                       disabled={disabled}
@@ -618,7 +704,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                     value={controller.amPm}
                     onChange={controller.setAmPm}
                     ref={_amPmRef}
-                    aria-label={amPmInputLabel}
+                    aria-label={amPmLabel}
                     onPreviousInput={() =>
                       controller.withSeconds
                         ? controller.focus('seconds')
@@ -647,6 +733,25 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
           </InputBase>
         </Popover.Target>
         <Popover.Dropdown
+          ref={dropdownRef}
+          onKeyDownCapture={(event) => {
+            if (
+              event.key === 'Escape' &&
+              !event.defaultPrevented &&
+              popoverProps?.closeOnEscape !== false
+            ) {
+              restoreFieldFocus();
+            }
+          }}
+          onBlur={(event) => {
+            if (
+              !event.currentTarget.contains(event.relatedTarget) &&
+              !fieldsRef.current?.contains(event.relatedTarget)
+            ) {
+              dropdownOriginRef.current = null;
+              setDropdownOpened(false);
+            }
+          }}
           {...getStyles('dropdown')}
           onMouseDown={(event) => event.preventDefault()}
         >

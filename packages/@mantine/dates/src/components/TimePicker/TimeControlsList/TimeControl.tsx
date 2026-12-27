@@ -15,6 +15,7 @@ export function TimeControl({ value, active, disabled, onSelect }: TimeControlPr
   return (
     <UnstyledButton
       mod={{ active, disabled }}
+      aria-pressed={active}
       aria-disabled={disabled || undefined}
       onClick={() => !disabled && onSelect(value)}
       onMouseDown={(event) => event.preventDefault()}

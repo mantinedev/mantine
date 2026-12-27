@@ -27,6 +27,7 @@ export function TimePresetControl({
   return (
     <UnstyledButton
       mod={{ active, disabled }}
+      aria-pressed={active}
       aria-disabled={disabled || undefined}
       tabIndex={-1}
       onClick={() => !disabled && onChange(value)}
