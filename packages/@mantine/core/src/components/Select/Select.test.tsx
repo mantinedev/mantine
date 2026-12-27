@@ -585,6 +585,52 @@ describe('@mantine/core/Select', () => {
     expect(document.querySelector('input[name="test-select"]')).toHaveValue('test-1');
   });
 
+  it('validates an external required field and submits the selected value once', async () => {
+    render(
+      <>
+        <form id="booking" aria-label="Booking" />
+        <Select
+          form="booking"
+          name="guest"
+          data={[{ value: '1', label: 'Ada' }]}
+          searchable
+          required
+        />
+      </>
+    );
+    const form = screen.getByRole<HTMLFormElement>('form');
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    expect(form).toBeInvalid();
+
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(input.form).toBe(form);
+    expect(input).toHaveValue('Ada');
+    expect(form).toBeValid();
+    expect(new FormData(form).getAll('guest')).toEqual(['1']);
+  });
+
+  it('allows overriding the form of the field and hidden input independently', () => {
+    render(
+      <>
+        <form id="search" aria-label="Search" />
+        <form id="selection" aria-label="Selection" />
+        <Select
+          {...defaultProps}
+          form="booking"
+          name="guest"
+          defaultValue="test-1"
+          attributes={{ input: { form: 'search' } }}
+          hiddenInputProps={{ form: 'selection' }}
+        />
+      </>
+    );
+    const search = screen.getByRole<HTMLFormElement>('form', { name: 'Search' });
+    const selection = screen.getByRole<HTMLFormElement>('form', { name: 'Selection' });
+    expect(screen.getByRole<HTMLInputElement>('combobox').form).toBe(search);
+    expect(new FormData(selection).getAll('guest')).toEqual(['test-1']);
+  });
+
   it('allows selecting multiple Selects with react testing library', async () => {
     render(
       <>

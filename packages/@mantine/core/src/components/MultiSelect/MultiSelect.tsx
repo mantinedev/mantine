@@ -586,6 +586,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
                   aria-busy={loading || undefined}
                   {...rest}
                   id={_id}
+                  form={form}
                   placeholder={placeholder}
                   type={!searchable && !placeholder ? 'hidden' : 'visible'}
                   {...getStyles('inputField')}

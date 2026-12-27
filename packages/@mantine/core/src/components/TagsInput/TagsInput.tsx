@@ -338,6 +338,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     classNames,
     styles,
     unstyled,
+    attributes,
   });
 
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<TagsInputFactory>({
@@ -569,6 +570,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
                   aria-busy={loading || undefined}
                   {...rest}
                   ref={_ref}
+                  form={form}
                   {...getStyles('inputField')}
                   unstyled={unstyled}
                   onKeyDown={handleInputKeydown}

@@ -998,6 +998,37 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.getByRole('combobox')).not.toHaveAttribute('required');
   });
 
+  it('validates an external required field and submits the selected value once', async () => {
+    render(
+      <>
+        <form id="booking" aria-label="Booking" />
+        <MultiSelect form="booking" name="guest" data={['Ada']} searchable required />
+      </>
+    );
+    const form = screen.getByRole<HTMLFormElement>('form');
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    expect(form).toBeInvalid();
+
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(input.form).toBe(form);
+    expect(form).toBeValid();
+    expect(new FormData(form).getAll('guest')).toEqual(['Ada']);
+  });
+
+  it('allows overriding the form of the field and hidden input independently', () => {
+    const { container } = render(
+      <MultiSelect
+        {...defaultProps}
+        form="booking"
+        attributes={{ inputField: { form: 'search' } }}
+        hiddenInputProps={{ form: 'selection' }}
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAttribute('form', 'search');
+    expect(container.querySelector('input[type="hidden"]')).toHaveAttribute('form', 'selection');
+  });
+
   it('uses the external field name for the listbox, including after filtering', async () => {
     render(
       <>

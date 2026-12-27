@@ -371,6 +371,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
         >
           <InputBase
             id={_id}
+            form={form}
             __defaultRightSection={
               <Combobox.Chevron
                 size={size}

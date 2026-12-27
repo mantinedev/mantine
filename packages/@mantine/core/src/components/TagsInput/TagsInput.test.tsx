@@ -798,6 +798,60 @@ describe('@mantine/core/TagsInput', () => {
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Travel notes');
   });
 
+  it('validates an external required field and submits the accepted tag once', async () => {
+    render(
+      <>
+        <form id="booking" aria-label="Booking" />
+        <TagsInput form="booking" name="guest" required />
+      </>
+    );
+    const form = screen.getByRole<HTMLFormElement>('form');
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    expect(form).toBeInvalid();
+
+    await userEvent.type(input, 'Ada{Enter}');
+    expect(input.form).toBe(form);
+    expect(form).toBeValid();
+    expect(new FormData(form).getAll('guest')).toEqual(['Ada']);
+  });
+
+  it('allows overriding the form of the field and hidden input independently', () => {
+    const { container } = render(
+      <TagsInput
+        form="booking"
+        attributes={{ inputField: { form: 'search' } }}
+        hiddenInputProps={{ form: 'selection' }}
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAttribute('form', 'search');
+    expect(container.querySelector('input[type="hidden"]')).toHaveAttribute('form', 'selection');
+  });
+
+  it('keeps field guidance from attributes when validation changes', () => {
+    const props: TagsInputProps = {
+      label: 'Members',
+      description: 'Use the directory',
+      descriptionProps: { id: 'hint' },
+      attributes: { inputField: { 'aria-describedby': 'policy hint' } },
+    };
+    const { rerender } = render(
+      <>
+        <span id="policy">Only staff</span>
+        <TagsInput {...props} error="Choose a member" />
+      </>
+    );
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAccessibleDescription('Choose a member Use the directory Only staff');
+
+    rerender(
+      <>
+        <span id="policy">Only staff</span>
+        <TagsInput {...props} success="Team updated" value={['Ada']} />
+      </>
+    );
+    expect(input).toHaveAccessibleDescription('Team updated Use the directory Only staff');
+  });
+
   it('exposes loading on the field before suggestions arrive and while refreshing them', () => {
     const { rerender } = render(<TagsInput label="Herbs" loading dropdownOpened />);
     const input = screen.getByRole('combobox');

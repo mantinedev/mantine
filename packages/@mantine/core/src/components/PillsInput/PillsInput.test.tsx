@@ -95,6 +95,70 @@ describe('@mantine/core/PillsInput', () => {
     expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-required');
   });
 
+  it('preserves the validation state of a standalone field', () => {
+    render(<PillsInput.Field aria-label="Team tags" aria-required aria-invalid />);
+    const field = screen.getByRole('textbox', { name: 'Team tags' });
+    expect(field).toBeInvalid();
+    expect(field).toBeRequired();
+  });
+
+  it('keeps field descriptions alongside the current wrapper messages without duplicate ids', () => {
+    const { rerender } = render(
+      <>
+        <p id="policy">Include a department</p>
+        <PillsInput
+          label="Team tags"
+          description="Use commas"
+          descriptionProps={{ id: 'hint' }}
+          error="Add a tag"
+        >
+          <PillsInput.Field aria-describedby="policy hint" />
+        </PillsInput>
+      </>
+    );
+    const field = screen.getByRole('textbox', { name: 'Team tags' });
+    expect(field).toHaveAccessibleDescription('Add a tag Use commas Include a department');
+    expect(field.getAttribute('aria-describedby')!.split(/\s+/)).toHaveLength(3);
+
+    rerender(
+      <>
+        <p id="policy">Include a department</p>
+        <PillsInput label="Team tags" success="Tag saved">
+          <PillsInput.Field aria-describedby="policy" />
+        </PillsInput>
+      </>
+    );
+    expect(field).toHaveAccessibleDescription('Tag saved Include a department');
+  });
+
+  it('lets explicit false field states override wrapper defaults', () => {
+    render(
+      <PillsInput label="Team tags" error required loading>
+        <PillsInput.Field aria-invalid={false} aria-required={false} aria-busy={false} />
+      </PillsInput>
+    );
+    const field = screen.getByRole('textbox', { name: 'Team tags' });
+    expect(field).toHaveAttribute('aria-invalid', 'false');
+    expect(field).toHaveAttribute('aria-required', 'false');
+    expect(field).toHaveAttribute('aria-busy', 'false');
+  });
+
+  it('exposes loading on the field until the update is complete', () => {
+    const { rerender } = render(
+      <PillsInput label="Members" loading>
+        <PillsInput.Field />
+      </PillsInput>
+    );
+    const field = screen.getByRole('textbox', { name: 'Members' });
+    expect(field).toHaveAttribute('aria-busy', 'true');
+    rerender(
+      <PillsInput label="Members">
+        <PillsInput.Field />
+      </PillsInput>
+    );
+    expect(field).not.toHaveAttribute('aria-busy');
+  });
+
   it('calls onMouseDown passed to the field', async () => {
     const spy = jest.fn();
     render(
