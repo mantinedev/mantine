@@ -1,4 +1,5 @@
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { HeadlessMantineProvider } from '../../core';
 import { CloseButton, CloseButtonProps, CloseButtonStylesNames } from './CloseButton';
 import { CloseIcon } from './CloseIcon';
 
@@ -41,6 +42,19 @@ describe('@mantine/core/CloseButton', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(button);
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps default labels accessible without showing text in headless mode', () => {
+    render(
+      <HeadlessMantineProvider>
+        <CloseButton __defaultLabel="Close" />
+      </HeadlessMantineProvider>
+    );
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(screen.getByText('Close')).toHaveStyle({
+      position: 'absolute',
+      clipPath: 'inset(50%)',
+    });
   });
 
   it('allows rendering custom icon', () => {

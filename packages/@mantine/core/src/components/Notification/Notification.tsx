@@ -206,6 +206,7 @@ export const Notification = factory<NotificationFactory>((_props) => {
 
       {withCloseButton && (
         <CloseButton
+          __defaultLabel="Dismiss notification"
           variant="transparent"
           size="sm"
           iconSize={16}

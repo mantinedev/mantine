@@ -1,4 +1,5 @@
 import {
+  Box,
   BoxProps,
   createVarsResolver,
   getRadius,
@@ -12,8 +13,7 @@ import {
   useProps,
   useStyles,
 } from '../../core';
-import { UnstyledButton } from '../UnstyledButton';
-import { VisuallyHidden } from '../VisuallyHidden';
+import { ButtonLabel, useUnstyledButtonProps } from '../UnstyledButton/UnstyledButton';
 import { CloseIcon } from './CloseIcon';
 import classes from './CloseButton.module.css';
 
@@ -110,25 +110,37 @@ export const CloseButton = polymorphicFactory<CloseButtonFactory>((_props) => {
     varsResolver,
   });
 
+  const buttonProps = useUnstyledButtonProps({
+    'aria-disabled': dataDisabled || undefined,
+    ...others,
+    unstyled,
+    variant,
+    disabled,
+    mod: [{ disabled: disabled || dataDisabled }, mod],
+    ...getStyles('root', { variant, active: !disabled && !dataDisabled }),
+    children: (
+      <>
+        {icon || <CloseIcon />}
+        {children}
+      </>
+    ),
+  });
+  if (
+    !__defaultLabel ||
+    icon ||
+    children != null ||
+    'title' in buttonProps ||
+    'aria-label' in buttonProps ||
+    'aria-labelledby' in buttonProps
+  ) {
+    return <Box {...buttonProps} />;
+  }
+
   return (
-    <UnstyledButton
-      aria-disabled={dataDisabled || undefined}
-      {...others}
-      unstyled={unstyled}
-      variant={variant}
-      disabled={disabled}
-      mod={[{ disabled: disabled || dataDisabled }, mod]}
-      {...getStyles('root', { variant, active: !disabled && !dataDisabled })}
-    >
-      {icon || <CloseIcon />}
-      {__defaultLabel &&
-        !icon &&
-        children == null &&
-        !('title' in others) &&
-        !('aria-label' in others) &&
-        !('aria-labelledby' in others) && <VisuallyHidden>{__defaultLabel}</VisuallyHidden>}
-      {children}
-    </UnstyledButton>
+    <Box {...buttonProps}>
+      {buttonProps.children}
+      <ButtonLabel>{__defaultLabel}</ButtonLabel>
+    </Box>
   );
 });
 

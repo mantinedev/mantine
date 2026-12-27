@@ -23,6 +23,14 @@ describe('@mantine/core/Notification', () => {
     stylesApiSelectors: ['root', 'icon', 'body', 'title', 'description', 'closeButton'],
   });
 
+  it('names the default close button and preserves a custom name', () => {
+    const { rerender } = render(<Notification>Changes saved</Notification>);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Dismiss notification');
+
+    rerender(<Notification closeButtonProps={{ title: 'Schließen' }}>Changes saved</Notification>);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Schließen');
+  });
+
   it('renders close button based on withCloseButton prop', () => {
     const { container, rerender } = render(
       <Notification {...defaultProps} withCloseButton={false} />

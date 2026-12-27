@@ -25,7 +25,9 @@ export type ActionBarCloseButtonFactory = Factory<{
   compound: true;
 }>;
 
-const defaultProps: Partial<ActionBarCloseButtonProps> = {};
+const defaultProps = {
+  __defaultLabel: 'Close',
+} satisfies Partial<ActionBarCloseButtonProps>;
 
 export const ActionBarCloseButton = factory<ActionBarCloseButtonFactory>((_props) => {
   const props = useProps('ActionBarCloseButton', defaultProps, _props);
