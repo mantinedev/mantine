@@ -865,15 +865,53 @@ describe('@mantine/core/NumberInput', () => {
     expect(inputs[1]).toHaveValue('10');
   });
 
+  it.each([
+    { props: { defaultValue: 12.5, readOnly: true, decimalSeparator: ',' }, text: '34.6' },
+    { props: { value: 12.5, readOnly: true }, text: '34,6' },
+    { props: { defaultValue: 12.5, disabled: true }, text: '34,6' },
+  ])('does not intercept a paste with $props', ({ props, text }) => {
+    const onChange = jest.fn();
+    const onValueChange = jest.fn();
+    const onPaste = jest.fn();
+    const onNativeChange = jest.fn();
+    render(
+      <NumberInput {...props} onChange={onChange} onValueChange={onValueChange} onPaste={onPaste} />
+    );
+
+    const input = getInput() as HTMLInputElement;
+    const value = input.value;
+    input.setSelectionRange(0, value.length);
+    input.addEventListener('change', onNativeChange);
+    const notIntercepted = fireEvent.paste(input, { clipboardData: { getData: () => text } });
+
+    expect(notIntercepted).toBe(true);
+    expect(onPaste).toHaveBeenCalledTimes(1);
+    expect(onNativeChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onValueChange).not.toHaveBeenCalled();
+    expectValue(value);
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(value.length);
+  });
+
   it('converts decimal separators in pasted values when decimalSeparator is set', () => {
     const spy = jest.fn();
-    render(<NumberInput onChange={spy} decimalSeparator="," />);
+    const onPaste = jest.fn();
+    render(
+      <NumberInput
+        onChange={spy}
+        decimalSeparator=","
+        onPaste={(event) => onPaste(event.defaultPrevented)}
+      />
+    );
 
     focusInput();
     fireEvent.paste(getInput(), {
       clipboardData: { getData: () => '10.02' },
     });
 
+    expect(onPaste).toHaveBeenCalledTimes(1);
+    expect(onPaste).toHaveBeenCalledWith(true);
     expect(spy).toHaveBeenLastCalledWith(10.02);
     expectValue('10,02');
   });
