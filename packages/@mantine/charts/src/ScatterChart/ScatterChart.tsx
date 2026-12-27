@@ -180,6 +180,27 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
     data: item.data.map((point) => ({ ...point, name: item.name })),
   }));
 
+  const getAnnouncementSeries = (point: Record<string, unknown>) => {
+    const leftUnit = yAxisProps?.unit ?? unit?.y;
+    const rightUnit = rightYAxisProps?.unit ?? unit?.y;
+    const yAxisId =
+      scatterProps?.yAxisId ??
+      (leftUnit !== rightUnit
+        ? mappedData.find((item) => item.data.some((entry) => entry === point))?.yAxisId
+        : undefined);
+    const units = {
+      x: xAxisProps?.unit ?? unit?.x,
+      y: (yAxisId ?? 0) === (rightYAxisProps?.yAxisId ?? 'right') ? rightUnit : leftUnit,
+    };
+
+    return (['x', 'y'] as const).map((axis) => ({
+      name: dataKey[axis],
+      label: labels?.[axis],
+      unit: units[axis],
+      valueFormatter: getFormatter(axis),
+    }));
+  };
+
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<ScatterChartFactory>({
     classNames,
     styles,
@@ -318,15 +339,7 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
           {...scatterChartProps}
         >
           {(scatterChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer
-              labelKey="name"
-              series={(['x', 'y'] as const).map((axis) => ({
-                name: dataKey[axis],
-                label: labels?.[axis],
-                unit: unit?.[axis],
-                valueFormatter: getFormatter(axis),
-              }))}
-            />
+            <ChartAnnouncer labelKey="name" series={getAnnouncementSeries} />
           )}
           {referenceAreasItems}
           <CartesianGrid

@@ -1,3 +1,4 @@
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { Label } from 'recharts';
 import { render, tests } from '@mantine-tests/core';
 import { CompositeChart, CompositeChartProps, CompositeChartStylesNames } from './CompositeChart';
@@ -20,6 +21,72 @@ describe('@mantine/charts/CompositeChart', () => {
     displayName: '@mantine/charts/CompositeChart',
     stylesApiSelectors: ['root'],
   });
+
+  describe('keyboard announcements', () => {
+    beforeEach(() => {
+      jest
+        .spyOn(Element.prototype, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(0, 0, 400, 300));
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('announces the resolved unit of each bar, line and area', async () => {
+      const { getByRole } = render(
+        <CompositeChart
+          {...defaultProps}
+          dataKey="shift"
+          data={[
+            { shift: 'Morning', cargo: 32, delay: 7, reserve: 4 },
+            { shift: 'Night', cargo: 45, delay: 2, reserve: 0 },
+          ]}
+          series={[
+            { name: 'cargo', label: 'Freight', type: 'bar', color: 'blue' },
+            { name: 'delay', label: 'Delay', type: 'line', color: 'red', yAxisId: 'right' },
+            { name: 'reserve', label: 'Reserve', type: 'area', color: 'teal' },
+          ]}
+          withRightYAxis
+          barProps={{ unit: ' tons' }}
+          lineProps={(item) => ({ unit: item.name === 'delay' ? ' minutes' : ' hours' })}
+          areaProps={{ unit: ' crates' }}
+          valueFormatter={(value) => value.toFixed(1)}
+        />
+      );
+      const chart = getByRole('application');
+      const status = getByRole('status');
+      act(() => chart.focus());
+      await waitFor(() =>
+        expect(status.textContent).toBe(
+          'Morning, Freight: 32.0 tons, Delay: 7.0 minutes, Reserve: 4.0 crates'
+        )
+      );
+      fireEvent.keyDown(chart, { key: 'ArrowRight' });
+      await waitFor(() =>
+        expect(status.textContent).toBe(
+          'Night, Freight: 45.0 tons, Delay: 2.0 minutes, Reserve: 0.0 crates'
+        )
+      );
+    });
+
+    it.each([
+      { unit: ' cases', expected: 'Mar 22, test: 110 cases' },
+      { unit: '', expected: 'Mar 22, test: 110 tons' },
+    ])('uses tooltip precedence with chart unit "$unit"', async ({ unit, expected }) => {
+      const { getByRole } = render(
+        <CompositeChart {...defaultProps} unit={unit} lineProps={{ unit: ' tons' }} />
+      );
+      act(() => getByRole('application').focus());
+      await waitFor(() => expect(getByRole('status').textContent).toBe(expected));
+    });
+
+    it('respects the composed chart accessibility opt-out', () => {
+      const { queryByRole } = render(
+        <CompositeChart {...defaultProps} composedChartProps={{ accessibilityLayer: false }} />
+      );
+      expect(queryByRole('status')).not.toBeInTheDocument();
+    });
+  });
+
   it('renders yAxisProps.children and rightYAxisProps.children on their own axes', () => {
     const rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
       width: 400,
