@@ -22,6 +22,7 @@ import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { useDragDropHandlers } from '../../hooks/use-drag-drop-handlers';
 import { useHorizontalEventResize } from '../../hooks/use-horizontal-event-resize';
 import { useNow } from '../../hooks/use-now';
+import { useResourceSlotLabels } from '../../hooks/use-resource-slot-labels';
 import { useSlotDragSelect } from '../../hooks/use-slot-drag-select';
 import { getLabel, ScheduleLabelsOverride } from '../../labels';
 import {
@@ -504,9 +505,14 @@ function ResourcesWeekTimeGrid(
 
   const resolvedLocale = ctx.getLocale(locale);
   const slotDateTimeLabels = useMemo(
-    () => getSlotDateTimeLabels({ dates: weekdays, slots, locale: resolvedLocale }),
+    () => getSlotDateTimeLabels({ dates: weekdays, slots, locale: resolvedLocale }).flat(),
     [weekdays, slots, resolvedLocale]
   );
+  const slotLabels = useResourceSlotLabels({
+    resources: orderedResources,
+    prefix: getLabel('resourceSlot', labels),
+    dateTimeLabels: slotDateTimeLabels,
+  });
 
   const totalSlotsPerDay = slots.length;
 
@@ -1188,14 +1194,13 @@ function ResourcesWeekTimeGrid(
     return (
       <ResourcesWeekViewRow
         key={resource.id}
-        slotDateTimeLabels={slotDateTimeLabels}
+        slotLabels={slotLabels.rows[resourceIndex]}
         resource={resource}
         intervalMinutes={intervalMinutes}
         resourceIndex={resourceIndex}
         weekdays={weekdays}
         slots={slots}
         getStyles={getStyles}
-        labels={labels}
         highlightBusinessHours={highlightBusinessHours}
         businessHours={businessHours}
         withEventsDragAndDrop={withDragHandlers}
@@ -1389,6 +1394,7 @@ function ResourcesWeekTimeGrid(
             )}
           </div>
         </ScrollArea>
+        {slotLabels.elements}
       </Box>
     </Box>
   );
