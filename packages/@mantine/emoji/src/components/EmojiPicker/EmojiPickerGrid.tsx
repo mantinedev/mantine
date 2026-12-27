@@ -21,6 +21,7 @@ interface EmojiPickerGridProps {
   onActiveDescendantChange: (id: string | undefined) => void;
   emojiSize: number;
   emptyContent: React.ReactNode;
+  emptyDescriptionId?: string;
   onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   onPointerIndex: (index: number) => void;
   onEmojiClick: (index: number) => void;
@@ -49,6 +50,7 @@ export function EmojiPickerGrid({
   onActiveDescendantChange,
   emojiSize,
   emptyContent,
+  emptyDescriptionId,
   onKeyDown,
   onPointerIndex,
   onEmojiClick,
@@ -118,31 +120,60 @@ export function EmojiPickerGrid({
     }
   };
 
+  let attributes = scrollAreaProps?.attributes;
+  let viewportProps = scrollAreaProps?.viewportProps;
+  const descriptionText =
+    (attributes?.viewport?.['aria-description'] ?? viewportProps?.['aria-description']) ||
+    (attributes?.viewport?.title ?? viewportProps?.title);
+
+  if (emptyDescriptionId && !descriptionText) {
+    const ids = [
+      viewportProps?.['aria-describedby'],
+      attributes?.viewport?.['aria-describedby'],
+      emptyDescriptionId,
+    ]
+      .join(' ')
+      .split(/\s+/)
+      .filter(Boolean);
+    const description = { 'aria-describedby': Array.from(new Set(ids)).join(' ') };
+    if (attributes?.viewport) {
+      attributes = { ...attributes, viewport: { ...attributes.viewport, ...description } };
+    } else {
+      viewportProps = { ...viewportProps, ...description };
+    }
+  }
+
   return (
     <ScrollArea
       scrollbars="y"
       {...scrollAreaProps}
+      attributes={attributes}
       {...ctx.getStyles('content', {
         style: { height: DEFAULT_SCROLL_AREA_HEIGHT, ...scrollAreaProps?.style },
       })}
       renderRoot={({ children, ...props }) => (
         <div {...props}>
           {children}
-          <div aria-live="polite" aria-atomic="true" {...(!hasEmojis && ctx.getStyles('empty'))}>
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            {...(!hasEmojis && ctx.getStyles('empty'))}
+            {...(emptyDescriptionId && { id: emptyDescriptionId })}
+          >
             {!hasEmojis && emptyContent}
           </div>
         </div>
       )}
       viewportRef={viewportRef}
       viewportProps={{
-        ...scrollAreaProps?.viewportProps,
+        ...viewportProps,
         onFocus: (event) => {
           setShowEntryTarget(event.target === event.currentTarget);
-          scrollAreaProps?.viewportProps?.onFocus?.(event);
+          viewportProps?.onFocus?.(event);
         },
         onBlur: (event) => {
           setShowEntryTarget(false);
-          scrollAreaProps?.viewportProps?.onBlur?.(event);
+          viewportProps?.onBlur?.(event);
         },
         ...(hasEmojis
           ? {

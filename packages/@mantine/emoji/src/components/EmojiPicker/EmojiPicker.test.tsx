@@ -620,6 +620,81 @@ describe('@mantine/emoji/EmojiPicker', () => {
     );
   });
 
+  it('describes the empty focus target when there is no search field or emoji grid', () => {
+    const props = {
+      withSearch: false,
+      withPreview: false,
+      withSkinToneSelector: false,
+      labels: { noResults: 'Keine gespeicherten Reaktionen' },
+    };
+    const { container, getByRole, getByText, rerender } = render(
+      <EmojiPicker {...props} data={{ categories: [], emojis: {} }} />
+    );
+    const viewport = container.querySelector<HTMLElement>('[data-scrollarea-viewport]')!;
+    const notice = getByText(props.labels.noResults);
+    expect(viewport).toHaveAttribute('tabindex', '-1');
+    expect(document.getElementById(viewport.getAttribute('aria-describedby')!)).toBe(notice);
+    act(() => viewport.focus());
+    expect(viewport).toHaveFocus();
+    expect(viewport).toHaveAccessibleDescription(props.labels.noResults);
+
+    rerender(<EmojiPicker {...props} data={testData} searchValue="zzz" />);
+    expect(getByText(props.labels.noResults)).toBe(notice);
+    expect(viewport).toHaveFocus();
+    expect(viewport).toHaveAccessibleDescription(props.labels.noResults);
+
+    rerender(<EmojiPicker {...props} data={testData} searchValue="" />);
+    expect(getByRole('grid')).toBe(viewport);
+    expect(viewport).toHaveFocus();
+    expect(viewport).not.toHaveAttribute('aria-describedby');
+    expect(notice).toBeEmptyDOMElement();
+  });
+
+  it('combines viewport descriptions with the custom empty notice once', () => {
+    const picker = (withScope: boolean) => (
+      <>
+        <span id="hint">Private</span>
+        <span id="scope">This workspace</span>
+        <EmojiPicker
+          data={{ categories: [], emojis: {} }}
+          withSearch={false}
+          emptySearchContent={<span>Keine Treffer</span>}
+          attributes={{ empty: { id: 'notice', lang: 'de' } }}
+          scrollAreaProps={{
+            viewportProps: { id: 'saved', 'aria-label': 'Reactions', 'aria-describedby': 'hint' },
+            attributes: {
+              viewport: withScope ? { 'aria-describedby': 'scope  hint' } : { lang: 'en' },
+            },
+          }}
+        />
+      </>
+    );
+    const { container, getByText, rerender } = render(picker(true));
+    const viewport = container.querySelector('[data-scrollarea-viewport]');
+    const notice = getByText('Keine Treffer').closest('[aria-live="polite"]');
+    expect(notice).toHaveAttribute('id', 'notice');
+    expect(notice).toHaveAttribute('lang', 'de');
+    expect(viewport).toHaveAttribute('id', 'saved');
+    expect(viewport).toHaveAttribute('aria-label', 'Reactions');
+    expect(viewport).toHaveAccessibleDescription('Private This workspace Keine Treffer');
+
+    rerender(picker(false));
+    expect(viewport).toHaveAccessibleDescription('Private Keine Treffer');
+  });
+
+  it.each(['aria-description', 'title'] as const)('does not mask a viewport %s', (attribute) => {
+    const { container } = render(
+      <EmojiPicker
+        data={{ categories: [], emojis: {} }}
+        withSearch={false}
+        scrollAreaProps={{ viewportProps: { [attribute]: 'Save a reaction first' } }}
+      />
+    );
+    const viewport = container.querySelector('[data-scrollarea-viewport]');
+    expect(viewport).toHaveAttribute(attribute, 'Save a reaction first');
+    expect(viewport).not.toHaveAttribute('aria-describedby');
+  });
+
   it('renders empty search content inside the scroll area', async () => {
     const { container } = render(
       <EmojiPicker data={boundaryData} scrollAreaProps={{ style: { height: 500 } }} />
@@ -650,6 +725,9 @@ describe('@mantine/emoji/EmojiPicker', () => {
       expect(getByText(message).closest('[aria-live="polite"]')).toBe(region);
       expect(queryByText('No emojis found')).not.toBeInTheDocument();
       expect(queryByRole('grid')).not.toBeInTheDocument();
+      expect(container.querySelector('[data-scrollarea-viewport]')).not.toHaveAttribute(
+        'aria-describedby'
+      );
       expect(search).not.toHaveAttribute('aria-controls');
       expect(search).not.toHaveAttribute('aria-activedescendant');
 

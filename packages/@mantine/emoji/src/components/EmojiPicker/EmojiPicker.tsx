@@ -231,6 +231,7 @@ export const EmojiPicker = factory<EmojiPickerFactory>((_props) => {
     style,
     styles,
     unstyled,
+    attributes,
     vars,
     data,
     onEmojiSelect,
@@ -264,6 +265,7 @@ export const EmojiPicker = factory<EmojiPickerFactory>((_props) => {
     classNames,
     styles,
     unstyled,
+    attributes: { empty: attributes?.empty },
     vars,
     varsResolver,
     stable: true,
@@ -338,6 +340,12 @@ export const EmojiPicker = factory<EmojiPickerFactory>((_props) => {
   );
 
   const flattenedItems = isSearching ? searchItems : categoryItems;
+  const customEmptyId = attributes?.empty?.id;
+  const emptyId =
+    typeof customEmptyId === 'string' && /^\S+$/.test(customEmptyId)
+      ? customEmptyId
+      : `${baseId}-empty`;
+  const describeEmpty = !withSearch && flattenedItems.length === 0;
 
   const navCategories = useMemo(
     () =>
@@ -488,6 +496,7 @@ export const EmojiPicker = factory<EmojiPickerFactory>((_props) => {
           onActiveDescendantChange={setActiveDescendant}
           emojiSize={emojiSize ?? getSizeValues(size).emojiSize}
           emptyContent={emptySearchContent || mergedLabels.noResults}
+          emptyDescriptionId={describeEmpty ? emptyId : undefined}
           onKeyDown={handleGridKeyDown}
           onPointerIndex={setPointerIndex}
           onEmojiClick={handleEmojiClick}
