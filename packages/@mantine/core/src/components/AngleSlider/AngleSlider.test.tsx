@@ -165,6 +165,104 @@ describe('@mantine/core/AngleSlider', () => {
     expect(getSlider()).not.toHaveAttribute('aria-valuetext');
   });
 
+  it('associates external labels and instructions with the focused slider', async () => {
+    render(
+      <>
+        <span id="object">Antenna</span>
+        <span id="field">bearing</span>
+        <span id="help">Measured clockwise from north.</span>
+        <AngleSlider
+          withLabel={false}
+          defaultValue={45}
+          aria-labelledby="object field"
+          aria-describedby="help"
+        />
+      </>
+    );
+
+    await userEvent.tab();
+    const slider = screen.getByRole('slider', { name: 'Antenna bearing' });
+    expect(slider).toHaveFocus();
+    expect(slider).toHaveAccessibleDescription('Measured clockwise from north.');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(slider).toHaveAttribute('aria-valuenow', '46');
+    expect(slider).toHaveAccessibleName('Antenna bearing');
+    expect(slider).toHaveAccessibleDescription('Measured clockwise from north.');
+  });
+
+  it('preserves thumb overrides for the name, description and value text', () => {
+    render(
+      <>
+        <span id="name">Compass</span>
+        <span id="help">From north</span>
+        <AngleSlider
+          aria-labelledby="name"
+          aria-valuetext="Zero"
+          attributes={{
+            thumb: {
+              'aria-label': 'Bearing',
+              'aria-describedby': 'help',
+              'aria-valuetext': 'North',
+            },
+          }}
+        />
+      </>
+    );
+
+    expect(getSlider()).toHaveAccessibleName('Bearing');
+    expect(getSlider()).toHaveAccessibleDescription('From north');
+    expect(getSlider()).toHaveAttribute('aria-valuetext', 'North');
+  });
+
+  it('includes reachable marks beyond the step grid in the accessible range', async () => {
+    const { container } = render(
+      <AngleSlider
+        name="wind"
+        aria-label="Wind direction"
+        defaultValue={90}
+        step={120}
+        restrictToMarks
+        marks={[
+          { value: 0, label: 'North' },
+          { value: 90, label: 'East' },
+          { value: 180, label: 'South' },
+          { value: 270, label: 'West' },
+        ]}
+      />
+    );
+
+    const slider = getSlider();
+    expect(slider).toHaveAttribute('aria-valuemin', '0');
+    expect(slider).toHaveAttribute('aria-valuemax', '270');
+    slider.focus();
+    await userEvent.keyboard('{ArrowRight}{PageUp}');
+    expect(slider).toHaveAttribute('aria-valuenow', '270');
+    expect(slider).toHaveAttribute('aria-valuetext', 'West');
+    expect(container.querySelector('input[name="wind"]')).toHaveValue('270');
+  });
+
+  it('includes the controlled value until a new value is accepted', () => {
+    const props = {
+      'aria-label': 'Bearing',
+      'aria-valuetext': 'Custom bearing',
+      restrictToMarks: true,
+      step: 120,
+      marks: [{ value: 330 }, { value: 45 }, { value: 210 }],
+    };
+    const onChange = jest.fn();
+    const { rerender } = render(<AngleSlider {...props} value={357} onChange={onChange} />);
+    fireEvent.keyDown(getSlider(), { key: 'End' });
+    expect(onChange).toHaveBeenCalledWith(210);
+    expect(getSlider()).toHaveAttribute('aria-valuenow', '357');
+    expect(getSlider()).toHaveAttribute('aria-valuetext', 'Custom bearing');
+    expect(getSlider()).toHaveAttribute('aria-valuemin', '45');
+    expect(getSlider()).toHaveAttribute('aria-valuemax', '357');
+
+    rerender(<AngleSlider {...props} value={210} onChange={onChange} />);
+    expect(getSlider()).toHaveAttribute('aria-valuemax', '330');
+    expect(getSlider()).toHaveAttribute('aria-valuenow', '210');
+  });
+
   it('sets aria-valuemax to the largest value on the grid', () => {
     const { rerender } = render(<AngleSlider aria-label="a" />);
     expect(getSlider()).toHaveAttribute('aria-valuemax', '359');

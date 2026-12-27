@@ -42,6 +42,7 @@ import {
   getPreviousMarkValue,
 } from '../utils/get-step-mark-value/get-step-mark-value';
 import { getThumbSize } from '../utils/get-thumb-size/get-thumb-size';
+import { getMarkBounds, getThumbValues } from '../utils/get-thumb-values/get-thumb-values';
 import classes from '../Slider.module.css';
 
 export interface SliderProps
@@ -272,7 +273,15 @@ export const Slider = factory<SliderFactory>((_props) => {
   const minValue = Math.max(min!, domainMin);
   const maxValue = Math.min(max!, domainMax);
   const position = getPosition({ value: _value, min: domainMin, max: domainMax });
-  const scaledValue = scale!(_value);
+  const thumbValues = getThumbValues(
+    _value,
+    scale,
+    restrictToMarks
+      ? getMarkBounds(getKeyboardMarks(marks, min, max, domainMin, domainMax))
+      : [minValue, maxValue],
+    restrictToMarks ? marks : undefined
+  );
+  const scaledValue = thumbValues.value;
   const _label = typeof label === 'function' ? label(scaledValue) : label;
   const largeStepValue = largeStep ?? step * 10;
   const precision = _precision ?? getPrecision(step, minValue, maxValue, domainMin, domainMax);
@@ -545,9 +554,7 @@ export const Slider = factory<SliderFactory>((_props) => {
         >
           <Thumb
             applyKey={handleKeyDown}
-            max={domainMax}
-            min={domainMin}
-            value={scaledValue}
+            {...thumbValues}
             position={position}
             dragging={active}
             label={_label}

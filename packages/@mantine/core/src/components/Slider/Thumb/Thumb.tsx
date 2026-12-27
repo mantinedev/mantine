@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useMergedRef } from '@mantine/hooks';
 import { Box } from '../../../core';
 import { Transition, TransitionOverride } from '../../Transition';
+import { VisuallyHidden } from '../../VisuallyHidden/VisuallyHidden';
 import { useSliderContext } from '../Slider.context';
 import { getThumbKeyHandlers } from '../utils/get-thumb-key-handlers/get-thumb-key-handlers';
 
 export interface ThumbProps extends Omit<React.ComponentProps<'div'>, 'value'> {
-  max: number;
-  min: number;
+  ariaValues: { min: number; now: number; max: number } | undefined;
   value: number;
   position: number;
   dragging: boolean;
@@ -27,9 +27,17 @@ export interface ThumbProps extends Omit<React.ComponentProps<'div'>, 'value'> {
   style?: React.CSSProperties;
 }
 
+function getAriaProps(props: React.ComponentProps<'div'>) {
+  return Object.fromEntries(Object.entries(props).filter(([key]) => key.startsWith('aria-')));
+}
+
+function preventDisabledClick(event: React.MouseEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 export function Thumb({
-  max,
-  min,
+  ariaValues,
   value,
   position,
   label,
@@ -66,21 +74,33 @@ export function Thumb({
 
   const isVisible = labelAlwaysOn || dragging || focused || (showLabelOnHover && isHovered);
   const valueText = typeof thumbValueText === 'function' ? thumbValueText(value) : thumbValueText;
+  const thumbProps: React.ComponentProps<'div'> = {
+    ...others,
+    tabIndex: 0,
+    role: 'slider',
+    'aria-label': thumbLabel,
+    'aria-valuemax': ariaValues?.max,
+    'aria-valuemin': ariaValues?.min,
+    'aria-valuenow': ariaValues?.now,
+    'aria-valuetext': valueText,
+    'aria-disabled': disabled,
+    'aria-orientation': orientation,
+    ...thumbStyles,
+  };
 
-  return (
+  const thumb = (
     <Box<'div'>
-      {...others}
-      tabIndex={disabled ? -1 : 0}
-      role="slider"
-      aria-label={thumbLabel}
-      aria-valuemax={max}
-      aria-valuemin={min}
-      aria-valuenow={value}
-      aria-valuetext={valueText}
-      aria-disabled={disabled}
-      aria-orientation={orientation}
+      {...thumbProps}
+      {...(disabled && {
+        role: undefined,
+        tabIndex: undefined,
+        inert: true,
+        'aria-hidden': true,
+        'aria-label': undefined,
+        'aria-labelledby': undefined,
+        onClickCapture: preventDisabledClick,
+      })}
       __vars={{ '--slider-thumb-offset': `${position}%` }}
-      {...thumbStyles}
       ref={useMergedRef(ref, thumbStyles.ref)}
       mod={{ dragging, disabled }}
       onFocus={(event) => {
@@ -108,6 +128,26 @@ export function Thumb({
         )}
       </Transition>
     </Box>
+  );
+
+  return (
+    <>
+      {thumb}
+      {disabled && (
+        <VisuallyHidden
+          {...getAriaProps(thumbProps)}
+          role={thumbProps.role}
+          aria-disabled
+          title={thumbProps.title}
+          lang={thumbProps.lang}
+          dir={thumbProps.dir}
+          hidden={thumbProps.hidden}
+          inert={thumbProps.inert}
+          style={{ position: 'absolute', pointerEvents: 'none' }}
+          onClick={preventDisabledClick}
+        />
+      )}
+    </>
   );
 }
 

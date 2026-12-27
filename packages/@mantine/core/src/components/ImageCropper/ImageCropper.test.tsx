@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { render, screen, tests } from '@mantine-tests/core';
 import { ImageCropper, ImageCropperProps, ImageCropperStylesNames } from './ImageCropper';
 import { ImageCropperControls } from './ImageCropperControls';
@@ -112,9 +113,63 @@ describe('@mantine/core/ImageCropper', () => {
 
     rerender(<ImageCropper src={src} withControls />);
     expect(container.querySelector('.mantine-ImageCropper-controls')).not.toBeNull();
-    expect(screen.getByLabelText('Rotate')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rotate' })).not.toHaveAttribute('aria-pressed');
+    expect(screen.getByRole('button', { name: 'Reset' })).not.toHaveAttribute('aria-pressed');
     expect(screen.getByLabelText('Flip horizontal')).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Zoom' })).toBeInTheDocument();
+  });
+
+  it.each(['Flip horizontal', 'Flip vertical'])(
+    'toggles the pressed state of %s with Enter and Space',
+    async (name) => {
+      const user = userEvent.setup();
+      render(<ImageCropper src={src} withControls />);
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+
+      button.focus();
+      await user.keyboard('{Enter}');
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      await user.keyboard(' ');
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+    }
+  );
+
+  it('reflects the initial flip states on mount and after reset', async () => {
+    const user = userEvent.setup();
+    render(<ImageCropper src={src} withControls defaultFlip={{ horizontal: true }} />);
+    const horizontal = screen.getByRole('button', { name: 'Flip horizontal' });
+    const vertical = screen.getByRole('button', { name: 'Flip vertical' });
+    expect(horizontal).toHaveAttribute('aria-pressed', 'true');
+    expect(vertical).toHaveAttribute('aria-pressed', 'false');
+
+    horizontal.focus();
+    await user.keyboard('{Enter}');
+    await user.tab();
+    await user.keyboard(' ');
+    expect(horizontal).toHaveAttribute('aria-pressed', 'false');
+    expect(vertical).toHaveAttribute('aria-pressed', 'true');
+
+    screen.getByRole('button', { name: 'Reset' }).focus();
+    await user.keyboard(' ');
+    expect(horizontal).toHaveAttribute('aria-pressed', 'true');
+    expect(vertical).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps the pressed states in sync with the controlled flip value', () => {
+    const props = { src, withControls: true, onFlipChange: jest.fn() };
+    const { rerender } = render(<ImageCropper {...props} flip={{ vertical: true }} />);
+    const horizontal = screen.getByRole('button', { name: 'Flip horizontal' });
+    const vertical = screen.getByRole('button', { name: 'Flip vertical' });
+
+    fireEvent.click(horizontal);
+    expect(props.onFlipChange).toHaveBeenCalledWith({ horizontal: true, vertical: true });
+    expect(horizontal).toHaveAttribute('aria-pressed', 'false');
+    expect(vertical).toHaveAttribute('aria-pressed', 'true');
+
+    rerender(<ImageCropper {...props} flip={{ horizontal: true }} />);
+    expect(horizontal).toHaveAttribute('aria-pressed', 'true');
+    expect(vertical).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('renders the rule-of-thirds grid only when withGrid is set', () => {

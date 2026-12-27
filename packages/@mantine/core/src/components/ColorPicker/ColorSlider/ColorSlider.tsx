@@ -148,11 +148,13 @@ export const ColorSlider = factory<ColorSliderFactory>((_props) => {
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     switch (event.key) {
+      case 'ArrowUp':
       case 'ArrowRight': {
         handleArrow(event, { x: position.x + 0.05, y: position.y });
         break;
       }
 
+      case 'ArrowDown':
       case 'ArrowLeft': {
         handleArrow(event, { x: position.x - 0.05, y: position.y });
         break;
