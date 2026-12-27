@@ -82,12 +82,18 @@ export function useCellSelection<T extends HTMLElement>(
 
   useEffect(() => {
     const element = ref.current;
-    if (!isFocused || !element || document.activeElement === element) {
+    if (!isFocused || !element) {
       return;
     }
-    const active = document.activeElement;
-    const grid = element.closest(GRID_ELEMENT_SELECTOR);
-    if (!active || active === document.body || grid?.contains(active)) {
+    const active = (element.getRootNode() as Document | ShadowRoot).activeElement;
+    const doc = element.ownerDocument;
+    if (
+      !doc.activeElement ||
+      doc.activeElement === doc.body ||
+      (active !== element &&
+        active?.matches('td[data-column-id], [role="gridcell"]') &&
+        active.closest(GRID_ELEMENT_SELECTOR) === element.closest(GRID_ELEMENT_SELECTOR))
+    ) {
       element.focus();
     }
   }, [isFocused]);
@@ -105,7 +111,15 @@ export function useCellSelection<T extends HTMLElement>(
         : dir === 'rtl' && direction === 'right'
           ? 'left'
           : direction;
-    moveCellSelection(ctx, logicalDirection, event.shiftKey);
+    const origin =
+      ctx.editingMode === 'cell' &&
+      !ctx.table.store.state.cellSelection.length &&
+      cell.getCanEdit() &&
+      event.currentTarget ===
+        (event.currentTarget.getRootNode() as Document | ShadowRoot).activeElement
+        ? cell
+        : undefined;
+    moveCellSelection(ctx, logicalDirection, event.shiftKey, origin);
   };
 
   const onFocus = (event: React.FocusEvent) => {

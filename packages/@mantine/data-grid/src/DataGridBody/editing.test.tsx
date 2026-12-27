@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, useState } from 'react';
 import { fireEvent } from '@testing-library/react';
 import { Portal } from '@mantine/core';
 import { render, screen } from '@mantine-tests/core';
@@ -60,6 +60,25 @@ const editorsOf = (element: HTMLElement) =>
 const flush = () => act(async () => {});
 const flushFrame = () =>
   act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+function createPendingSave() {
+  let reject!: (error: Error) => void;
+  const promise = new Promise<void>((_, rejectSave) => {
+    reject = rejectSave;
+  });
+  return { onEditSave: jest.fn().mockReturnValueOnce(promise), reject };
+}
+
+function simulateDisabledEditorBlur(editor: HTMLInputElement) {
+  expect(editor).toBeDisabled();
+  act(() => {
+    editor.disabled = false;
+    editor.blur();
+    editor.disabled = true;
+    editor.setSelectionRange(0, 0);
+  });
+  expect(document.body).toHaveFocus();
+}
 
 describe('@mantine/data-grid/editing', () => {
   let restoreViewport: () => void;
@@ -251,7 +270,7 @@ describe('@mantine/data-grid/editing', () => {
       expect(onEditSave).not.toHaveBeenCalled();
     });
 
-    it('marks an invalid draft, shows the message and blocks the save', () => {
+    it('marks an invalid draft, shows the message and blocks the save', async () => {
       const onEditSave = jest.fn();
       const { container } = render(<Grid storeOptions={{ onEditSave }} />);
       fireEvent.doubleClick(cellsOf(container, 0)[1]);
@@ -263,12 +282,16 @@ describe('@mantine/data-grid/editing', () => {
       expect(cell()).toHaveAttribute('data-invalid');
       expect(cell()).toHaveAttribute('aria-invalid', 'true');
       expect(screen.getByText('Must be positive')).toBeInTheDocument();
+      await flush();
+      expect(editor()).toHaveAccessibleDescription('Must be positive');
       fireEvent.keyDown(editor(), { key: 'Enter' });
       expect(onEditSave).not.toHaveBeenCalled();
       expect(cell()).toHaveAttribute('data-editing');
 
       fireEvent.change(editor(), { target: { value: '4' } });
       expect(cell()).not.toHaveAttribute('data-invalid');
+      await flush();
+      expect(editor()).not.toHaveAccessibleDescription();
       fireEvent.keyDown(editor(), { key: 'Enter' });
       expect(onEditSave).toHaveBeenCalledWith(
         expect.objectContaining({ newRow: { id: 'a', name: 'Alice', age: '4' } })
@@ -276,22 +299,17 @@ describe('@mantine/data-grid/editing', () => {
     });
 
     it('marks the row saving while the promise is pending and invalid after a rejection', async () => {
-      let reject!: (error: unknown) => void;
-      const onEditSave = jest.fn(
-        () =>
-          new Promise<void>((_, r) => {
-            reject = r;
-          })
-      );
+      const { onEditSave, reject } = createPendingSave();
       const onEditSaveError = jest.fn();
       const { container } = render(<Grid storeOptions={{ onEditSave, onEditSaveError }} />);
       fireEvent.doubleClick(cellsOf(container, 0)[0]);
-      fireEvent.change(editorsOf(cellsOf(container, 0)[0])[0], { target: { value: 'Al' } });
-      fireEvent.keyDown(editorsOf(cellsOf(container, 0)[0])[0], { key: 'Enter' });
+      const editor = editorsOf(container)[0];
+      fireEvent.change(editor, { target: { value: 'Al' } });
+      fireEvent.keyDown(editor, { key: 'Enter' });
 
       expect(rowsOf(container)[0]).toHaveAttribute('data-saving');
       expect(rowsOf(container)[0]).toHaveAttribute('aria-busy', 'true');
-      expect(editorsOf(cellsOf(container, 0)[0])[0]).toBeDisabled();
+      expect(editor).toBeDisabled();
       expect(cellsOf(container, 0)[0]).not.toHaveAttribute('data-saving');
 
       reject(new Error('nope'));
@@ -300,10 +318,13 @@ describe('@mantine/data-grid/editing', () => {
       expect(rowsOf(container)[0]).not.toHaveAttribute('data-saving');
       expect(cellsOf(container, 0)[0]).toHaveAttribute('data-editing');
       expect(cellsOf(container, 0)[0]).toHaveAttribute('data-invalid');
-      expect(editorsOf(cellsOf(container, 0)[0])[0]).toHaveValue('Al');
+      expect(editor).toHaveValue('Al');
+      expect(editor).toHaveAttribute('aria-invalid', 'true');
+      expect(editor).not.toHaveAttribute('data-error');
 
-      fireEvent.change(editorsOf(cellsOf(container, 0)[0])[0], { target: { value: 'Ali' } });
+      fireEvent.change(editor, { target: { value: 'Ali' } });
       expect(cellsOf(container, 0)[0]).not.toHaveAttribute('data-invalid');
+      expect(editor).not.toHaveAttribute('aria-invalid', 'true');
     });
 
     it('renders a custom editComponent with the full payload', () => {
@@ -807,6 +828,122 @@ describe('@mantine/data-grid/editing', () => {
   });
 
   describe('keyboard', () => {
+    describe.each([
+      { body: 'table', props: {}, getRows: rowsOf },
+      { body: 'virtual', props: { virtualize: 'rows', height: 300 }, getRows: virtualRowsOf },
+    ] as const)('rejected saves in the $body body', ({ props, getRows }) => {
+      it('lets focus leave a rejected draft without resubmitting it and saves a correction on blur', async () => {
+        const { onEditSave, reject } = createPendingSave();
+        const { container } = render(
+          <>
+            <Grid {...props} storeOptions={{ onEditSave }} />
+            <button type="button">Outside</button>
+          </>
+        );
+        const outside = screen.getByRole('button', { name: 'Outside' });
+        const row = getRows(container)[0];
+        fireEvent.keyDown(row, { key: 'F2' });
+        const editor = editorsOf(row)[0];
+        fireEvent.change(editor, { target: { value: 'Alicia' } });
+        fireEvent.keyDown(editor, { key: 'Enter' });
+        simulateDisabledEditorBlur(editor);
+        reject(new Error('Rejected'));
+        await flush();
+        expect(editor).toHaveFocus();
+
+        act(() => outside.focus());
+        expect(outside).toHaveFocus();
+        expect(onEditSave).toHaveBeenCalledTimes(1);
+        expect(editor).toBeEnabled();
+        expect(editor).toHaveValue('Alicia');
+        expect(editor).toHaveAttribute('aria-invalid', 'true');
+
+        act(() => editor.focus());
+        fireEvent.change(editor, { target: { value: 'Alison' } });
+        act(() => outside.focus());
+        expect(outside).toHaveFocus();
+        expect(onEditSave).toHaveBeenCalledTimes(2);
+        expect(onEditSave.mock.calls[1][0].newRow.name).toBe('Alison');
+        expect(editor).not.toBeInTheDocument();
+      });
+
+      it.each([
+        { editingMode: 'cell', draft: 'Alicia', end: 4, direction: 'backward' },
+        { editingMode: 'row', draft: '42', end: 1, direction: 'none' },
+      ] as const)(
+        'preserves the submitting editor and its selection for a keyboard retry ($editingMode)',
+        async ({ editingMode, draft, end, direction }) => {
+          const { onEditSave, reject } = createPendingSave();
+          const { container } = render(
+            <Grid {...props} storeOptions={{ editingMode, onEditSave }} />
+          );
+          const row = getRows(container)[0];
+          fireEvent.keyDown(row, { key: 'F2' });
+          const [first, second] = editorsOf(row);
+          if (editingMode === 'row') {
+            fireEvent.keyDown(first, { key: 'Tab' });
+          }
+          const editor = editingMode === 'row' ? second : first;
+          expect(editor).toHaveFocus();
+          fireEvent.change(editor, { target: { value: draft } });
+          editor.setSelectionRange(1, end, direction);
+          fireEvent.keyDown(editor, { key: 'Enter' });
+          simulateDisabledEditorBlur(editor);
+
+          reject(new Error('Rejected'));
+          await flush();
+          expect(editor).toBeEnabled();
+          expect(editor).toHaveFocus();
+          expect(editor).toHaveValue(draft);
+          expect(editor.selectionStart).toBe(1);
+          expect(editor.selectionEnd).toBe(end);
+          expect(editor.selectionDirection).toBe(direction);
+          expect(editor.getAttribute('aria-invalid') === 'true').toBe(editingMode === 'cell');
+
+          fireEvent.change(editor, { target: { value: `${draft}1` } });
+          fireEvent.keyDown(editor, { key: 'Enter' });
+          expect(onEditSave).toHaveBeenCalledTimes(2);
+          expect(row).toHaveFocus();
+        }
+      );
+    });
+
+    it.each([
+      { trigger: 'Enter', blurOutside: false },
+      { trigger: 'Enter', blurOutside: true },
+      { trigger: 'blur', blurOutside: true },
+    ])(
+      'does not reclaim focus after a rejected $trigger save (blur outside: $blurOutside)',
+      async ({ trigger, blurOutside }) => {
+        const { onEditSave, reject } = createPendingSave();
+        const { container } = render(
+          <>
+            <Grid storeOptions={{ onEditSave }} />
+            <button type="button">Outside</button>
+          </>
+        );
+        const outside = screen.getByRole('button', { name: 'Outside' });
+        fireEvent.keyDown(rowsOf(container)[0], { key: 'F2' });
+        const editor = editorsOf(container)[0];
+        fireEvent.change(editor, { target: { value: 'Alicia' } });
+        if (trigger !== 'blur') {
+          fireEvent.keyDown(editor, { key: 'Enter' });
+          simulateDisabledEditorBlur(editor);
+        }
+        act(() => outside.focus());
+        expect(outside).toHaveFocus();
+        if (blurOutside) {
+          outside.blur();
+        }
+
+        reject(new Error('Rejected'));
+        await flush();
+        expect(onEditSave).toHaveBeenCalledTimes(1);
+        expect(blurOutside ? document.body : outside).toHaveFocus();
+        expect(editor).toHaveAttribute('aria-invalid', 'true');
+      }
+    );
+
     it.each(['row', 'cell'] as const)(
       'focuses the first rendered editor after a covered cell (%s)',
       (editingMode) => {
@@ -902,6 +1039,57 @@ describe('@mantine/data-grid/editing', () => {
       fireEvent.keyDown(cell, { key: 'Enter' });
       expect(lastStore!.editing).toEqual({ rowId: 'b', columnId: 'age', values: {} });
       expect(editorsOf(cellsOf(container, 1)[1])[0]).toHaveFocus();
+    });
+
+    it.each([
+      { body: 'table', props: {} },
+      { body: 'virtual', props: { virtualize: 'rows', height: 300 } },
+    ] as const)('moves right after saving new data in the $body body', async ({ body, props }) => {
+      const editColumns = [columns[2], columns[0], columns[1]];
+
+      function EditableGrid() {
+        const [people, setPeople] = useState(data);
+        return (
+          <Grid
+            {...props}
+            storeOptions={{
+              data: people,
+              columns: editColumns,
+              withCellSelection: true,
+              onEditSave: ({ newRow }) =>
+                setPeople((current) => current.map((row) => (row.id === newRow.id ? newRow : row))),
+            }}
+          />
+        );
+      }
+
+      const { container } = render(<EditableGrid />);
+      const cell = (column: string) =>
+        container.querySelector<HTMLElement>(`[data-row-id="a"] [data-column-id="${column}"]`)!;
+      await flush();
+      act(() => cell('id').focus());
+      fireEvent.keyDown(cell('id'), { key: 'ArrowRight' });
+      expect(cell('name')).toHaveFocus();
+      fireEvent.keyDown(cell('name'), { key: 'Enter' });
+      const editor = editorsOf(cell('name'))[0];
+      expect(editor).toHaveFocus();
+      fireEvent.change(editor, { target: { value: 'Alicia' } });
+      fireEvent.keyDown(editor, { key: 'Enter' });
+      await flush();
+      expect(cell('name')).toHaveTextContent('Alicia');
+      expect(cell('name')).toHaveFocus();
+      expect(lastStore!.getCellSelection()).toEqual([]);
+
+      fireEvent.keyDown(cell('name'), { key: 'ArrowRight' });
+      expect(cell('age')).toHaveFocus();
+      expect(cell('age')).toHaveAttribute('data-focused');
+      expect(cell('age')).toHaveAttribute('tabindex', '0');
+      expect(lastStore!.table.getSelectedCellIds()).toEqual(['a_age']);
+      expect(
+        container.querySelectorAll('[data-row-id] [data-column-id][tabindex="0"]')
+      ).toHaveLength(1);
+      expect(cell('age')).toHaveAttribute('data-selected');
+      expect(cell('age').getAttribute('aria-selected')).toBe(body === 'virtual' ? 'true' : null);
     });
 
     it('returns focus to the row or the cell when editing ends', () => {

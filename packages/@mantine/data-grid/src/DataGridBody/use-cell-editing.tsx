@@ -22,6 +22,15 @@ function focusElement(element: HTMLElement | null | undefined) {
   }
 }
 
+function getEditorSelection(input: EventTarget) {
+  if (!(input instanceof HTMLInputElement) || input.ownerDocument.activeElement !== input) {
+    return null;
+  }
+
+  const { value, selectionStart, selectionEnd, selectionDirection } = input;
+  return { input, value, selectionStart, selectionEnd, selectionDirection };
+}
+
 function getRowEditorFocusables(rowElement: HTMLElement) {
   return Array.from(rowElement.querySelectorAll<HTMLElement>('[data-editing]')).flatMap((cell) =>
     Array.from(cell.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
@@ -54,8 +63,9 @@ export function useCellEditing<T extends HTMLElement>(
   const canEdit = ctx.withEditing && cell.getCanEdit();
   const isEditing = canEdit && cell.getIsEditing();
   const isSaving = isEditing && row.getIsSaving();
+  const isRejected = isEditing && editing?.status === 'rejected';
   const error = isEditing ? cell.getEditingError() : undefined;
-  const invalid = error !== undefined || (isEditing && editing?.status === 'rejected');
+  const invalid = error !== undefined || isRejected;
   const status =
     meta?.utility || meta?.type === 'actions'
       ? undefined
@@ -70,8 +80,13 @@ export function useCellEditing<T extends HTMLElement>(
   const editCellRef = useRef<HTMLDivElement>(null);
   const wasEditingRef = useRef(false);
   const focusMovedRef = useRef(false);
+  const savedSelectionRef = useRef<ReturnType<typeof getEditorSelection>>(null);
 
   useEffect(() => {
+    if (!meta?.editComponent && (isSaving || isRejected)) {
+      return;
+    }
+
     const element = elementRef.current;
     if (
       isFocusTarget ||
@@ -82,6 +97,44 @@ export function useCellEditing<T extends HTMLElement>(
       focusElement(editCellRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR));
     }
   }, [isFocusTarget, focusFirstEditor]);
+
+  useEffect(() => {
+    const selection = savedSelectionRef.current;
+    if (!selection) {
+      return undefined;
+    }
+
+    const { input, value, selectionStart, selectionEnd, selectionDirection } = selection;
+    const doc = input.ownerDocument;
+    if (isSaving) {
+      const cancel = () => {
+        savedSelectionRef.current = null;
+      };
+      doc.addEventListener('focusin', cancel, true);
+      doc.addEventListener('pointerdown', cancel, true);
+      return () => {
+        doc.removeEventListener('focusin', cancel, true);
+        doc.removeEventListener('pointerdown', cancel, true);
+      };
+    }
+
+    savedSelectionRef.current = null;
+    if (isRejected && editCellRef.current?.contains(input)) {
+      if (doc.activeElement === doc.body) {
+        input.focus({ preventScroll: true });
+      }
+      if (
+        doc.activeElement === input &&
+        input.value === value &&
+        (input.selectionStart !== selectionStart ||
+          input.selectionEnd !== selectionEnd ||
+          input.selectionDirection !== selectionDirection)
+      ) {
+        input.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
+      }
+    }
+    return undefined;
+  }, [isSaving, isRejected]);
 
   useEffect(() => {
     if (wasEditingRef.current && !isEditing && !focusMovedRef.current) {
@@ -143,7 +196,10 @@ export function useCellEditing<T extends HTMLElement>(
     } else if (!event.defaultPrevented) {
       if (event.key === 'Enter') {
         event.preventDefault();
-        row.saveEditing();
+        const selection = meta?.editComponent ? null : getEditorSelection(event.target);
+        if (row.saveEditing()) {
+          savedSelectionRef.current = selection;
+        }
       } else if (event.key === 'Escape') {
         event.preventDefault();
         row.cancelEditing();
@@ -176,7 +232,7 @@ export function useCellEditing<T extends HTMLElement>(
             }
             if (ctx.table.options.cellEditOnBlur === 'cancel') {
               row.cancelEditing();
-            } else {
+            } else if (!isRejected || meta?.editComponent) {
               onSave();
             }
           };
@@ -221,6 +277,11 @@ export function useCellEditing<T extends HTMLElement>(
             variant="unstyled"
             data-editor
             aria-label={getColumnLabel(column)}
+            attributes={
+              isRejected && ctx.editingMode === 'cell'
+                ? { input: { 'aria-invalid': true } }
+                : undefined
+            }
             value={String(value ?? '')}
             onChange={(event) => onChange(event.currentTarget.value)}
             disabled={isSaving}
