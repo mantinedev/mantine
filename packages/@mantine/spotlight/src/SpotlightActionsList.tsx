@@ -9,6 +9,7 @@ import {
   ScrollAreaAutosizeProps,
   useProps,
 } from '@mantine/core';
+import { useIsomorphicEffect, useMergedRef, useMutationObserver } from '@mantine/hooks';
 import { useSpotlightContext } from './Spotlight.context';
 import { spotlightActions } from './spotlight.store';
 import classes from './Spotlight.module.css';
@@ -47,17 +48,30 @@ export const SpotlightActionsList = factory<SpotlightActionsListFactory>((props)
   const ctx = useSpotlightContext();
   const generatedId = `mantine-${useId().replace(/:/g, '')}`;
   const listId = id || generatedId;
+  const virtualized = typeof totalActionsCount === 'number';
+  const observerRef = useMutationObserver<HTMLDivElement>(
+    () => spotlightActions.syncSelectedAction(ctx.store),
+    { childList: true, subtree: true }
+  );
+  const mergedViewportRef = useMergedRef(viewportRef, virtualized ? undefined : observerRef);
 
-  useEffect(() => {
+  useIsomorphicEffect(() => {
     spotlightActions.setListId(listId, ctx.store);
-    return () => spotlightActions.setListId('', ctx.store);
-  }, []);
+  }, [listId, ctx.store]);
 
-  useEffect(() => {
-    if (typeof totalActionsCount !== 'number') {
+  useIsomorphicEffect(() => () => spotlightActions.setListId('', ctx.store), [ctx.store]);
+
+  useIsomorphicEffect(() => {
+    if (!virtualized) {
       if (ctx.store.getState().totalActionsCount !== null) {
         spotlightActions.setTotalActionsCount(null, ctx.store);
       }
+      spotlightActions.syncSelectedAction(ctx.store);
+    }
+  }, [children, ctx.store, listId, virtualized]);
+
+  useEffect(() => {
+    if (!virtualized) {
       return;
     }
 
@@ -71,9 +85,9 @@ export const SpotlightActionsList = factory<SpotlightActionsListFactory>((props)
     } else if (selected === -1 && totalActionsCount > 0 && ctx.query.trim().length > 0) {
       spotlightActions.selectAction(0, ctx.store);
     }
-  }, [totalActionsCount]);
+  }, [totalActionsCount, ctx.store]);
 
-  useEffect(() => () => spotlightActions.setTotalActionsCount(null, ctx.store), []);
+  useEffect(() => () => spotlightActions.setTotalActionsCount(null, ctx.store), [ctx.store]);
 
   return (
     <ScrollArea.Autosize
@@ -84,7 +98,7 @@ export const SpotlightActionsList = factory<SpotlightActionsListFactory>((props)
       id={listId}
       role="listbox"
       aria-label="Search results"
-      viewportRef={viewportRef}
+      viewportRef={mergedViewportRef}
       {...others}
     >
       {children}
