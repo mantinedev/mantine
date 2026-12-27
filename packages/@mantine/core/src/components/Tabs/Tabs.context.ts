@@ -1,5 +1,12 @@
+import { createContext } from 'react';
 import { createSafeContext, GetStylesApi } from '../../core';
 import type { TabsFactory } from './Tabs';
+
+export const TabsListContext = createContext<{
+  tabStop: string | null;
+  setFocusedValue: (value: string | null) => void;
+  registerTab: (value: string, tabIndex?: number) => () => void;
+} | null>(null);
 
 export interface TabsContextValue {
   id: string;

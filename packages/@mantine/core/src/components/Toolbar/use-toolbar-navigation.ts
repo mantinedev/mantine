@@ -6,17 +6,24 @@ interface UseToolbarNavigationOptions {
   dir: 'ltr' | 'rtl';
 }
 
+function getActiveElement(node: HTMLElement) {
+  const root = node.getRootNode() as Document | ShadowRoot;
+  return root.activeElement ?? node.ownerDocument.activeElement;
+}
+
 export function useToolbarNavigation({ orientation, loop, dir }: UseToolbarNavigationOptions) {
   const toolbarRef = useRef<HTMLDivElement>(null);
   const activeItemRef = useRef<HTMLElement | null>(null);
+  const itemHasFocus = useRef(false);
 
   const getFocusableItems = useCallback((): HTMLElement[] => {
-    if (!toolbarRef.current) {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) {
       return [];
     }
     return Array.from(
-      toolbarRef.current.querySelectorAll<HTMLElement>('[data-toolbar-toggle]:not([data-disabled])')
-    );
+      toolbar.querySelectorAll<HTMLElement>('[data-toolbar-toggle]:not([data-disabled])')
+    ).filter((item) => item.closest('[data-toolbar]') === toolbar);
   }, []);
 
   const syncTabIndex = useCallback(() => {
@@ -29,6 +36,8 @@ export function useToolbarNavigation({ orientation, loop, dir }: UseToolbarNavig
     items.forEach((item) => {
       item.setAttribute('tabindex', item === tabStop ? '0' : '-1');
     });
+
+    return tabStop;
   }, [getFocusableItems]);
 
   useEffect(() => {
@@ -39,7 +48,21 @@ export function useToolbarNavigation({ orientation, loop, dir }: UseToolbarNavig
       return undefined;
     }
 
-    const observer = new MutationObserver(syncTabIndex);
+    const observer = new MutationObserver(() => {
+      const tabStop = syncTabIndex();
+      const item = activeItemRef.current;
+      if (itemHasFocus.current && item && item !== tabStop) {
+        itemHasFocus.current = false;
+        const activeElement = getActiveElement(node);
+        if (
+          !activeElement ||
+          activeElement === node.ownerDocument.body ||
+          (activeElement === item && item.hasAttribute('data-disabled'))
+        ) {
+          tabStop?.focus();
+        }
+      }
+    });
     observer.observe(node, { childList: true, subtree: true, attributeFilter: ['data-disabled'] });
 
     return () => observer.disconnect();
@@ -47,12 +70,12 @@ export function useToolbarNavigation({ orientation, loop, dir }: UseToolbarNavig
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      const items = getFocusableItems();
-      if (items.length === 0) {
+      if (event.defaultPrevented || event.target !== getActiveElement(event.currentTarget)) {
         return;
       }
 
-      const currentIndex = items.findIndex((item) => item === document.activeElement);
+      const items = getFocusableItems();
+      const currentIndex = items.findIndex((item) => item === event.target);
       if (currentIndex === -1) {
         return;
       }
@@ -102,13 +125,26 @@ export function useToolbarNavigation({ orientation, loop, dir }: UseToolbarNavig
   const handleItemFocus = useCallback(
     (event: React.FocusEvent<HTMLDivElement>) => {
       const target = event.target as HTMLElement;
-      if (getFocusableItems().includes(target)) {
+      if (
+        getActiveElement(event.currentTarget) === target &&
+        getFocusableItems().includes(target)
+      ) {
         activeItemRef.current = target;
+        itemHasFocus.current = true;
         syncTabIndex();
       }
     },
     [getFocusableItems, syncTabIndex]
   );
 
-  return { toolbarRef, handleKeyDown, handleItemFocus };
+  const handleItemBlur = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
+    if (
+      event.target === activeItemRef.current &&
+      (event.relatedTarget || (event.target.isConnected && !event.target.matches(':disabled')))
+    ) {
+      itemHasFocus.current = false;
+    }
+  }, []);
+
+  return { toolbarRef, handleKeyDown, handleItemFocus, handleItemBlur };
 }

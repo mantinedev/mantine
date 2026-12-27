@@ -4,6 +4,10 @@ export function getSafeId(uid: string, errorMessage: string) {
       throw new Error(errorMessage);
     }
 
+    if (/[\t\n\f\r ]/.test(value)) {
+      return `${uid}_${value.replace(/[\t\n\f\r %]/g, encodeURIComponent)}`;
+    }
+
     return `${uid}-${value}`;
   };
 }
