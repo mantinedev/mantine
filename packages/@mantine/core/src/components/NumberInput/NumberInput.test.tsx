@@ -727,6 +727,19 @@ describe('@mantine/core/NumberInput', () => {
     expect(inputs[1]).toHaveValue('10');
   });
 
+  it('does not change value on paste when readOnly is set', () => {
+    const spy = jest.fn();
+    render(<NumberInput defaultValue={10} readOnly onChange={spy} />);
+
+    focusInput();
+    fireEvent.paste(getInput(), {
+      clipboardData: { getData: () => '1,234.56' },
+    });
+
+    expect(spy).not.toHaveBeenCalled();
+    expectValue('10');
+  });
+
   it('converts decimal separators in pasted values when decimalSeparator is set', () => {
     const spy = jest.fn();
     render(<NumberInput onChange={spy} decimalSeparator="," />);

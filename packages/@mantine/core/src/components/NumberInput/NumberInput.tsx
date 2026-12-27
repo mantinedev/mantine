@@ -688,7 +688,7 @@ export const NumberInput = genericFactory<NumberInputFactory>(
         thousandsGroupStyle: others.thousandsGroupStyle,
       });
 
-      if (modifiedText !== pastedText) {
+      if (!readOnly && modifiedText !== pastedText) {
         event.preventDefault();
 
         const input = inputRef.current;
