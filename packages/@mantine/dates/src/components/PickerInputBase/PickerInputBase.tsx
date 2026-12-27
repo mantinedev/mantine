@@ -198,6 +198,17 @@ function PickerInputButton({
   return renderRoot ? renderRoot(props) : <Component {...props} />;
 }
 
+function getReadOnlyPillIds(inputId: string, labels: string[] = [], pillId?: string) {
+  return labels.map((_, index) => {
+    if (index === 0 && pillId && pillId !== inputId && !/\s/.test(pillId)) {
+      return pillId;
+    }
+
+    const id = `${inputId}-pill-${index}`;
+    return id === pillId ? `${id}-value` : id;
+  });
+}
+
 function PickerPillsTarget({
   inputId,
   children,
@@ -446,6 +457,19 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
       ? wrapperProps.labelProps?.id || `${inputId}-label`
       : undefined;
   const fieldAttributes = inputProps.attributes?.[withPills ? 'inputField' : 'input'];
+  const fieldDescription =
+    (fieldAttributes?.['aria-description'] ?? ariaProps['aria-description']) ||
+    fieldAttributes?.title;
+  const pillIds =
+    withPills && readOnly && !disabled && !fieldDescription
+      ? getReadOnlyPillIds(inputId, pillsLabels, inputProps.attributes?.pill?.id)
+      : undefined;
+  const pillDescriptionProps = pillIds && {
+    'aria-describedby':
+      [...pillIds, fieldAttributes?.['aria-describedby'], ariaProps['aria-describedby']]
+        .filter(Boolean)
+        .join(' ') || undefined,
+  };
   const labelledBy = ariaProps['aria-labelledby'] ?? fieldAttributes?.['aria-labelledby'];
   const ariaLabel = ariaProps['aria-label'] ?? fieldAttributes?.['aria-label'];
   const valueId =
@@ -530,6 +554,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
               removeButtonProps={{ 'aria-label': `Remove ${label}` }}
               onRemove={() => onRemovePill?.(index)}
               {...getStyles('pill')}
+              {...(pillIds && { id: pillIds[index] })}
             >
               {label}
             </Pill>
@@ -544,6 +569,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
             unstyled={unstyled}
             onKeyDown={handleFieldKeyDown}
             {...getStyles('inputField')}
+            {...pillDescriptionProps}
             aria-expanded={undefined}
             ref={mergedFieldRef}
           />
