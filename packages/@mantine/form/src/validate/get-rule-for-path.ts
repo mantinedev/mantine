@@ -14,12 +14,12 @@ export function getRuleForPath<T>(
   for (let i = 0; i < segments.length; i++) {
     const segment = segments[i];
 
-    if (/^\d+$/.test(segment)) {
-      continue;
-    }
-
     if (current == null || typeof current !== 'object') {
       return null;
+    }
+
+    if (/^\d+$/.test(segment)) {
+      continue;
     }
 
     current = current[segment];

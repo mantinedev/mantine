@@ -43,6 +43,16 @@ describe('@mantine/form/validate-field-value', () => {
     ).toStrictEqual({ hasError: true, error: 'error-b' });
   });
 
+  it('does not call array rule with the value of array item', async () => {
+    const rule = jest.fn((value: string[]) => (value.includes('') ? 'error-a' : null));
+
+    expect(await validateFieldValue('a.0', { a: rule }, { a: ['1', '2'] })).toStrictEqual({
+      hasError: false,
+      error: null,
+    });
+    expect(rule.mock.calls.every(([value]) => Array.isArray(value))).toBe(true);
+  });
+
   it('validates array field with rules record', async () => {
     expect(
       await validateFieldValue(

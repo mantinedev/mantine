@@ -106,6 +106,22 @@ function tests(mode: FormMode) {
 
     expect(hook.result.current.errors).toStrictEqual({});
   });
+
+  it('does not validate array item with the rule of the array', async () => {
+    const hook = renderHook(() =>
+      useForm({
+        mode,
+        validateInputOnChange: true,
+        initialValues: { a: ['1', '2'] },
+        validate: { a: (value) => (value.includes('') ? 'error-a' : null) },
+      })
+    );
+
+    await act(async () => {
+      hook.result.current.setFieldValue('a.0', '3');
+    });
+    expect(hook.result.current.errors).toStrictEqual({});
+  });
 }
 
 describe('@mantine/form/validateInputOnChange-controlled', () => {
