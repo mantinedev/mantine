@@ -96,7 +96,7 @@ function getOccurrenceStartsInRange(
   durationMs: number
 ) {
   const dtstart = dayjs(event.recurrence?.dtstart || event.start);
-  if (!dtstart.isValid() || !event.recurrence) {
+  if (!dtstart.isValid() || !event.recurrence || !Math.trunc(expansionLimit)) {
     return [];
   }
 
@@ -108,17 +108,25 @@ function getOccurrenceStartsInRange(
     const utcUntil = /(?:^|;)UNTIL=\d{8}T\d{6}Z(?:;|$)/i.test(ruleString) ? options.until : null;
     if (utcUntil) {
       const cutoff = dayjs(utcUntil);
-      const maxOffset = Math.max(cutoff.utcOffset(), cutoff.subtract(24, 'hour').utcOffset());
-      options.until = cutoff.add(maxOffset, 'minute').toDate();
+      const previousDay = cutoff.subtract(24, 'hour');
+      options.until = new Date(
+        Math.max(
+          toWallClockDate(cutoff).getTime(),
+          toWallClockDate(previousDay).getTime() + 86400000
+        )
+      );
     }
 
     const rule = new RRule(options);
 
     const searchStart = new Date(toWallClockDate(rangeStart).getTime() - Math.max(0, durationMs));
-    const results = rule.between(searchStart, toWallClockDate(rangeEnd), true);
-    const starts = utcUntil
-      ? results.filter((date) => !fromWallClockDate(date).isAfter(utcUntil))
-      : results;
+    const starts: Date[] = [];
+    rule.between(searchStart, toWallClockDate(rangeEnd), true, (date) => {
+      if (!utcUntil || !fromWallClockDate(date).isAfter(utcUntil)) {
+        starts.push(date);
+      }
+      return expansionLimit < 0 || starts.length < expansionLimit;
+    });
     return starts.slice(0, expansionLimit);
   } catch {
     return [];
