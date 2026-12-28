@@ -137,6 +137,35 @@ export function ControlsList({
 
   const data = getListData(input);
   const controlInTabOrder = getControlInTabOrder(input, data);
+  const describeYear =
+    ctx.withYearDescription &&
+    ((kind === 'months' && format === 'MMM') || (kind === 'quarters' && format === '[Q]Q')) &&
+    label &&
+    /^\d{4}$/.test(label) &&
+    period.startsWith(`${label}-`);
+
+  const getControlContent = (
+    date: DateStringValue,
+    props: ReturnType<GetControlProps> | undefined
+  ) => {
+    const children = props?.children ?? formatLabel(format, date, ctx.locale);
+    if (
+      describeYear &&
+      date.startsWith(`${label}-`) &&
+      typeof children === 'string' &&
+      children.trim() &&
+      !children.includes(label) &&
+      props &&
+      !('data-hidden' in props) &&
+      Object.keys(props).every(
+        (key) => key === 'selected' || key.startsWith('data-') || /^on[A-Z]/.test(key)
+      )
+    ) {
+      return { children, 'aria-description': label };
+    }
+
+    return { children };
+  };
 
   const rows = data.map((row, rowIndex) => {
     const cells = row.map((date, cellIndex) => {
@@ -174,9 +203,8 @@ export function ControlsList({
               ctx.onControlMouseEnter?.(event, date);
             }}
             tabIndex={isSameControl(kind, date, controlInTabOrder) ? 0 : -1}
-          >
-            {controlProps?.children ?? formatLabel(format, date, ctx.locale)}
-          </PickerControl>
+            {...getControlContent(date, controlProps)}
+          />
         </td>
       );
     });

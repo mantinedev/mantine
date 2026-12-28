@@ -1,6 +1,7 @@
 import { Box, GetStylesApiOptions, MantineSize } from '@mantine/core';
 import { getPresetFontSize } from '../../../utils/get-preset-font-size/get-preset-font-size';
 import { useDatesDropdownContext } from '../../PickerInputBase/DatesDropdown.context';
+import { PickerRootContext } from '../Calendar.context';
 import { PresetsList, PresetsListPreset } from './PresetsList';
 import classes from './Presets.module.css';
 
@@ -41,7 +42,12 @@ export function Presets({
   const dropdown = useDatesDropdownContext();
 
   if (!presets) {
-    return <>{children}</>;
+    if (rootSelector !== 'monthPickerRoot' && rootSelector !== 'quarterPickerRoot') {
+      return <>{children}</>;
+    }
+
+    const root = rootProps?.component || rootProps?.renderRoot ? null : rootSelector;
+    return <PickerRootContext value={root}>{children}</PickerRootContext>;
   }
 
   const rootStyles = getStyles(rootSelector);

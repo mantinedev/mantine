@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { use, useEffect, useRef } from 'react';
 import {
   Box,
   BoxProps,
@@ -7,6 +7,8 @@ import {
   factory,
   StylesApiProps,
   useController,
+  useMantineStylesTransform,
+  useMantineTheme,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -24,7 +26,9 @@ import {
   CalendarControlHandler,
   CalendarProvider,
   CalendarStylesApiProps,
+  PickerRootContext,
   useCalendarOptions,
+  useOptionalCalendarContext,
 } from './Calendar.context';
 import { DecadeLevelSettings, MonthLevelSettings, YearLevelSettings } from './Calendar.types';
 import {
@@ -557,9 +561,34 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     onMonthMouseEnter?.(event, payload);
   };
 
+  const pickerRoot = use(PickerRootContext);
+  const parent = useOptionalCalendarContext();
+  const { components } = useMantineTheme();
+  const stylesTransform = useMantineStylesTransform();
+  const withYearDescription =
+    _level === 'year' &&
+    !parent &&
+    (yearBody === 'months'
+      ? pickerRoot === 'monthPickerRoot' && __staticSelector === 'MonthPicker'
+      : pickerRoot === 'quarterPickerRoot' && __staticSelector === 'QuarterPicker') &&
+    (yearLabelFormat ?? 'YYYY') === 'YYYY' &&
+    !withNativeLevelSelect &&
+    levelHandlers.levelControlAriaLabel == null &&
+    (!headerControlsOrder || headerControlsOrder.includes('level')) &&
+    !stylesTransform &&
+    !components[stylesApiProps.__staticSelector] &&
+    !components.Calendar &&
+    !components.CalendarHeader &&
+    !components.PickerControl &&
+    !components.UnstyledButton &&
+    (!attributes ||
+      (Object.getPrototypeOf(attributes) === Object.prototype &&
+        Object.getOwnPropertyNames(attributes).length === 0));
+
   const contextValue: CalendarContextValue = {
     controller: calendar,
     level: _level,
+    withYearDescription,
     columnsToScroll: _columnsToScroll,
     locale: _locale,
     minDate: _minDate,

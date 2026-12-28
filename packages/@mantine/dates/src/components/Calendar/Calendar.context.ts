@@ -63,6 +63,7 @@ export interface CalendarWeekControls {
 export interface CalendarContextValue {
   controller: CalendarController;
   level: CalendarLevel;
+  withYearDescription?: boolean;
   columnsToScroll: number;
   locale: string;
   minDate: DateStringValue | undefined;
@@ -79,6 +80,7 @@ export interface CalendarContextValue {
 }
 
 const CalendarContext = createContext<CalendarContextValue | null>(null);
+export const PickerRootContext = createContext<string | null>(null);
 
 export const CalendarProvider = CalendarContext.Provider;
 
