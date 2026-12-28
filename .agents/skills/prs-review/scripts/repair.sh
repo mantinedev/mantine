@@ -7,10 +7,10 @@ fail() {
 }
 
 if [[ ! ${1:-} =~ ^[1-9][0-9]*$ || ! ${2:-} =~ ^[1-9][0-9]*$ ||
-      ! ${3:-} =~ ^[a-f0-9]{40}$ || ! ${4:-} =~ ^[a-f0-9]{40}$ ||
+      ! ${3:-} =~ ^(master|[0-9]+\.[0-9]+|v[0-9]+)$ || ! ${4:-} =~ ^[a-f0-9]{40}$ ||
       ${5:-} != *:* ]] ||
    [[ $# != 5 && ( $# != 7 || $6 != --push || ! $7 =~ ^[a-f0-9]{40}$ ) ]]; then
-  fail "usage: repair.sh <pr> <issue> <base-sha> <head-sha> <fork:branch> [--push <fix-sha>]"
+  fail "usage: repair.sh <pr> <issue> <base-ref> <head-sha> <fork:branch> [--push <fix-sha>]"
 fi
 
 pr=$1
@@ -27,15 +27,28 @@ body=$(mktemp)
 trap 'rm -f "$body"' EXIT
 
 check_pr() {
-  local info heading
-  info=$(gh api "repos/mantinedev/mantine/pulls/$pr")
+  local info heading attempt
+  for attempt in 1 2 3; do
+    info=$(gh api "repos/mantinedev/mantine/pulls/$pr")
+    if [[ $1 != "$head" || $attempt == 3 ]] || jq -e '.mergeable != null' <<<"$info" >/dev/null; then
+      break
+    fi
+    sleep 3
+  done
   jq -e --arg base "$base" --arg head "$1" --arg target "$target" '
     .state == "open" and .draft == false and .labels == [] and
-    .base.repo.full_name == "mantinedev/mantine" and .base.sha == $base and
+    .base.repo.full_name == "mantinedev/mantine" and .base.ref == $base and
     .head.sha == $head and (.head.repo.full_name + ":" + .head.ref) == $target and
     .head.repo.fork == true and .head.repo.owner.login == .user.login and
     .user.login != "rtivital" and .maintainer_can_modify == true
   ' <<<"$info" >/dev/null || fail "PR #$pr changed or is not an editable contributor fork"
+  if [[ $1 == "$head" ]]; then
+    case $(jq -r '.mergeable' <<<"$info") in
+      true) ;;
+      false) fail "PR #$pr: CONFLICTING with $base" ;;
+      *) fail "PR #$pr: UNKNOWN mergeability" ;;
+    esac
+  fi
   jq -r '.body | gsub("\r\n"; "\n") | sub("\n+$"; "")' <<<"$info" >"$body"
   "$scripts/../../contribute/scripts/check-issue.sh" "$issue" "$body"
   while IFS= read -r heading; do
