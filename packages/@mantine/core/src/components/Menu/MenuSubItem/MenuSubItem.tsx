@@ -17,7 +17,7 @@ import { getMenuArrowKeys } from '../get-menu-arrow-keys';
 import { getMenuItemActivation } from '../get-menu-item-activation';
 import { getMenuItemVars } from '../get-menu-item-vars';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
-import { useMenuContext } from '../Menu.context';
+import { useMenuItemContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
 
@@ -71,7 +71,7 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
     ...others
   } = useProps('MenuSubItem', null, props);
 
-  const ctx = useMenuContext();
+  const ctx = useMenuItemContext();
   const subCtx = use(SubMenuContext);
   const theme = useMantineTheme();
   const { dir } = useDirection();
@@ -92,7 +92,7 @@ export const MenuSubItem = polymorphicFactory<MenuSubItemFactory>((props) => {
     onClick: _others.onClick,
     onActivate: (event) => {
       if (closeMenuOnClick) {
-        ctx.closeDropdownImmediately();
+        ctx.closeDropdownImmediately(event.nativeEvent);
       } else if (!subCtx?.opened || event.detail === 0 || !event.currentTarget.matches(':hover')) {
         openSubmenu();
       }

@@ -210,6 +210,205 @@ describe('@mantine/core/Menu', () => {
     expectClosed();
   });
 
+  it.each([true, false])(
+    'keeps focus moved by an item activation and returns on the next Escape, withinPortal=%s',
+    async (withinPortal) => {
+      const { container } = render(
+        <>
+          <TestContainer
+            withinPortal={withinPortal}
+            withInitialFocusPlaceholder={false}
+            hideDetached={false}
+          />
+          <input aria-label="After" />
+        </>,
+        undefined,
+        { env: 'default' }
+      );
+
+      const trigger = getControl();
+      const after = screen.getByLabelText('After');
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      const item = await screen.findByRole('menuitem', { name: 'test-item-1' });
+      expect(container.contains(item)).toBe(!withinPortal);
+      await waitFor(() => expect(item).toHaveFocus());
+      item.addEventListener('click', () => after.focus(), { once: true });
+      const onBlur = jest.fn();
+      after.addEventListener('blur', onBlur);
+      await userEvent.keyboard('{Enter}');
+      await waitFor(expectClosed);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(after).toHaveFocus();
+      expect(onBlur).not.toHaveBeenCalled();
+
+      await userEvent.tab({ shift: true });
+      expect(trigger).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() =>
+        expect(screen.getByRole('menuitem', { name: 'test-item-1' })).toHaveFocus()
+      );
+      await userEvent.keyboard('{Escape}');
+      await waitFor(expectClosed);
+      expect(trigger).toHaveFocus();
+    }
+  );
+
+  it.each([true, false])(
+    'keeps a redirect from an item capture handler, withinPortal=%s',
+    async (withinPortal) => {
+      render(
+        <>
+          <Menu
+            withinPortal={withinPortal}
+            withInitialFocusPlaceholder={false}
+            transitionProps={{ duration: 0 }}
+            hideDetached={false}
+          >
+            <Menu.Target>
+              <button type="button">Actions</button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item onClickCapture={() => screen.getByLabelText('After').focus()}>
+                Edit
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          <input aria-label="After" />
+        </>,
+        undefined,
+        { env: 'default' }
+      );
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(screen.getByRole('menuitem')).toHaveFocus());
+      await userEvent.keyboard('{Enter}');
+      await waitFor(expectClosed);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(screen.getByLabelText('After')).toHaveFocus();
+    }
+  );
+
+  it('returns to the trigger if the redirected control is removed in the closing commit', async () => {
+    function Demo() {
+      const [mounted, setMounted] = useState(true);
+      return (
+        <>
+          <Menu transitionProps={{ duration: 0 }} withInitialFocusPlaceholder={false}>
+            <Menu.Target>
+              <button type="button">Actions</button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item
+                onClick={() => {
+                  screen.getByLabelText('After').focus();
+                  setMounted(false);
+                }}
+              >
+                Edit
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          {mounted && <input aria-label="After" />}
+        </>
+      );
+    }
+
+    render(<Demo />);
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('menuitem')).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    expectClosed();
+    expect(screen.queryByLabelText('After')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus());
+  });
+
+  it.each([true, false])(
+    'keeps a focus redirect when Enter forwards a click, nested target=%s',
+    async (nested) => {
+      const activate = jest.fn();
+      render(
+        <>
+          <Menu transitionProps={{ duration: 0 }} withInitialFocusPlaceholder={false}>
+            <Menu.Target>
+              <button type="button">Actions</button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    screen.getByLabelText('After').focus();
+                    event.currentTarget.click();
+                  }
+                }}
+                onClick={activate}
+              >
+                <span tabIndex={-1}>Edit</span>
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          <input aria-label="After" />
+        </>
+      );
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(screen.getByRole('menuitem')).toHaveFocus());
+      if (nested) {
+        screen.getByText('Edit').focus();
+      }
+      await userEvent.keyboard('{Enter}');
+      expectClosed();
+      expect(activate).toHaveBeenCalledTimes(1);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(screen.getByLabelText('After')).toHaveFocus();
+    }
+  );
+
+  it('returns focus when a click leaves a pre-existing outside focus unchanged', async () => {
+    render(
+      <>
+        <TestContainer trapFocus={false} />
+        <input aria-label="After" />
+      </>
+    );
+    const trigger = getControl();
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    const after = screen.getByLabelText('After');
+    after.focus();
+    const atClick = jest.fn(() => document.activeElement);
+    const item = screen.getByText('test-item-1');
+    item.addEventListener('click', atClick);
+    await userEvent.click(item);
+    expect(atClick).toHaveReturnedWith(after);
+    expectClosed();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('does not suppress a later focus return after a controlled close was declined', async () => {
+    const view = (opened: boolean) => (
+      <>
+        <TestContainer opened={opened} withInitialFocusPlaceholder={false} />
+        <input aria-label="After" />
+      </>
+    );
+    const { rerender } = render(view(false));
+    const trigger = getControl();
+    trigger.focus();
+    rerender(view(true));
+    const item = screen.getByRole('menuitem', { name: 'test-item-1' });
+    await waitFor(() => expect(item).toHaveFocus());
+    const after = screen.getByLabelText('After');
+    item.addEventListener('click', () => after.focus());
+    await userEvent.keyboard('{Enter}');
+    expectOpened();
+    expect(after).toHaveFocus();
+    rerender(view(false));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
   it('does not close menu when item is clicked and closeOnItemClick={false}', async () => {
     render(<TestContainer defaultOpened closeOnItemClick={false} />);
     await userEvent.click(screen.getByText('test-item-1'));

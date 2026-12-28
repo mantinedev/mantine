@@ -16,7 +16,7 @@ import { getMenuArrowKeys } from '../get-menu-arrow-keys';
 import { getMenuItemActivation } from '../get-menu-item-activation';
 import { getMenuItemVars } from '../get-menu-item-vars';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
-import { useMenuContext } from '../Menu.context';
+import { useMenuItemContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
 
@@ -80,7 +80,7 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
     ...others
   } = useProps('MenuItem', null, props);
 
-  const ctx = useMenuContext();
+  const ctx = useMenuItemContext();
   const subCtx = use(SubMenuContext);
   const theme = useMantineTheme();
   const { dir } = useDirection();
@@ -92,9 +92,9 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
     dataDisabled,
     ariaDisabled: _others['aria-disabled'],
     onClick: _others.onClick,
-    onActivate: () => {
+    onActivate: (event) => {
       if (closeMenuOnClick ?? ctx.closeOnItemClick) {
-        ctx.closeDropdownImmediately();
+        ctx.closeDropdownImmediately(event.nativeEvent);
       }
     },
   });
