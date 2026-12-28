@@ -123,7 +123,7 @@ export const LightboxNavigation = factory<LightboxNavigationFactory>((props) => 
         data-inactive={!canPrev || undefined}
         mod="reduce-motion"
         tabIndex={0}
-        onClick={ctx.prev}
+        onClick={(event) => ctx.onNavigationClick(event, ctx.prev)}
       >
         <PrevIcon />
       </UnstyledButton>
@@ -135,7 +135,7 @@ export const LightboxNavigation = factory<LightboxNavigationFactory>((props) => 
         data-inactive={!canNext || undefined}
         mod="reduce-motion"
         tabIndex={0}
-        onClick={ctx.next}
+        onClick={(event) => ctx.onNavigationClick(event, ctx.next)}
       >
         <NextIcon />
       </UnstyledButton>

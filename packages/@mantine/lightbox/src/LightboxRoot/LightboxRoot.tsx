@@ -22,7 +22,9 @@ import {
 } from '@mantine/core';
 import {
   useFocusReturn,
+  useForceUpdate,
   useId,
+  useIsomorphicEffect,
   useMergedRef,
   useReducedMotion,
   useUncontrolled,
@@ -33,7 +35,7 @@ import { useLightboxFullscreen } from '../hooks/use-lightbox-fullscreen';
 import { useLightboxKeyboard } from '../hooks/use-lightbox-keyboard';
 import { useLightboxLockScroll } from '../hooks/use-lightbox-lock-scroll';
 import { useLightboxZoom } from '../hooks/use-lightbox-zoom';
-import { LightboxContextProvider } from '../lightbox.context';
+import { LightboxContextProvider, LightboxContextValue } from '../lightbox.context';
 import { LightboxLabels, LightboxSlideData } from '../lightbox.types';
 import { getSlideAccessibleName, isImageSlide } from '../slide-utils';
 import classes from '../Lightbox.module.css';
@@ -237,6 +239,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
     attributes,
     mod,
     onClick,
+    onKeyDown,
     onPointerDown,
     ref,
     ...others
@@ -257,7 +260,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
 
   const _labels = useMemo(() => ({ ...DEFAULT_LABELS, ...labels }), [labels]);
 
-  const [_currentIndex, setCurrentIndex] = useUncontrolled({
+  const [_currentIndex, setCurrentIndex, controlled] = useUncontrolled({
     value: currentIndex,
     defaultValue: 0,
     finalValue: 0,
@@ -266,26 +269,34 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
 
   const currentIndexRef = useRef(_currentIndex);
   const suppressSelectRef = useRef<number | null>(null);
+  const keyboardRequestIndex = useRef<number | null>(null);
+  const forceUpdate = useForceUpdate();
   const pointerDownRef = useRef<{ target: EventTarget; x: number; y: number } | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const mergedContentRef = useMergedRef(ref, contentRef);
 
   const [startIndex, setStartIndex] = useState(_currentIndex);
   const [prevOpened, setPrevOpened] = useState(opened);
+  const [zoomSession, setZoomSession] = useState(0);
 
   if (opened !== prevOpened) {
     setPrevOpened(opened);
     if (opened) {
       setStartIndex(_currentIndex);
+      setZoomSession((session) => session + 1);
     }
   }
 
   const { dir } = useDirection();
 
   const currentSlide = slides[_currentIndex];
+  const zoomImage =
+    withZoom && zoomMaxScale! > 1 && currentSlide && isImageSlide(currentSlide)
+      ? currentSlide
+      : null;
 
   const zoom = useLightboxZoom({
-    enabled: !!withZoom && zoomMaxScale! > 1 && !!currentSlide && isImageSlide(currentSlide),
+    enabled: !!zoomImage,
     maxScale: zoomMaxScale!,
     currentIndex: _currentIndex,
   });
@@ -375,7 +386,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
     }
   }, [setIndex, slides.length]);
 
-  useLightboxKeyboard({
+  const { getHandoffRef, trackKeyTarget, trackSlideActivation } = useLightboxKeyboard({
     opened,
     enabled: withKeyboardEvents!,
     dir,
@@ -387,8 +398,52 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
     onLast: handleLast,
     onToggleFullscreen: withFullscreen ? toggleFullscreen : undefined,
     onToggleThumbnails: withThumbnails ? toggleThumbnails : undefined,
-    onToggleZoom: withZoom ? zoom.toggleZoom : undefined,
+    onToggleZoom: withZoom ? zoom.toggleZoomFromKeyboard : undefined,
     onZoomPan: withZoom ? zoom.panZoom : undefined,
+  });
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    trackKeyTarget(event.target);
+    onKeyDown?.(event);
+  };
+
+  const syncEmbla = useCallback(
+    (index: number, jump: boolean) => {
+      if (embla && embla.selectedScrollSnap() !== index) {
+        suppressSelectRef.current = index;
+        embla.scrollTo(index, jump);
+        suppressSelectRef.current = null;
+      }
+    },
+    [embla]
+  );
+
+  const onNavigationClick = useCallback<LightboxContextValue['onNavigationClick']>(
+    (event, action) => {
+      if (event.detail === 0) {
+        if (event.currentTarget.getAttribute('aria-disabled') === 'true') {
+          return;
+        }
+
+        if (controlled && currentSlide) {
+          syncEmbla(_currentIndex, true);
+          keyboardRequestIndex.current = _currentIndex;
+          forceUpdate();
+        }
+      }
+
+      action();
+    },
+    [controlled, currentSlide, _currentIndex, syncEmbla, forceUpdate]
+  );
+
+  useIsomorphicEffect(() => {
+    const requestedFrom = keyboardRequestIndex.current;
+    keyboardRequestIndex.current = null;
+
+    if (opened && controlled && requestedFrom === _currentIndex && slides[_currentIndex]) {
+      syncEmbla(_currentIndex, true);
+    }
   });
 
   useEffect(() => {
@@ -404,13 +459,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
       }
     };
 
-    const onReInit = () => {
-      if (embla.selectedScrollSnap() !== currentIndexRef.current) {
-        suppressSelectRef.current = currentIndexRef.current;
-        embla.scrollTo(currentIndexRef.current, true);
-        suppressSelectRef.current = null;
-      }
-    };
+    const onReInit = () => syncEmbla(currentIndexRef.current, true);
 
     embla.on('select', onSelect);
     embla.on('reInit', onReInit);
@@ -418,15 +467,13 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
       embla.off('select', onSelect);
       embla.off('reInit', onReInit);
     };
-  }, [embla, setCurrentIndex]);
+  }, [embla, setCurrentIndex, syncEmbla]);
 
   useEffect(() => {
-    if (embla && opened && embla.selectedScrollSnap() !== _currentIndex) {
-      suppressSelectRef.current = _currentIndex;
-      embla.scrollTo(_currentIndex, !animateSlides);
-      suppressSelectRef.current = null;
+    if (opened) {
+      syncEmbla(_currentIndex, !animateSlides);
     }
-  }, [_currentIndex, embla, opened, animateSlides]);
+  }, [_currentIndex, syncEmbla, opened, animateSlides]);
 
   useEffect(() => {
     if (slides.length > 0 && _currentIndex > slides.length - 1) {
@@ -477,6 +524,8 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
       setIndex,
       next: handleNext,
       prev: handlePrev,
+      onNavigationClick,
+      getHandoffRef,
       embla: embla ?? null,
       emblaRef,
       withZoom: !!withZoom,
@@ -489,12 +538,24 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
       isFullscreen,
       toggleFullscreen,
       zoomed: zoom.zoomed,
+      zoomFeedback:
+        opened && withKeyboardEvents && zoomImage
+          ? {
+              session: zoomSession,
+              index: _currentIndex,
+              src: zoomImage.src,
+              srcSet: zoomImage.srcSet,
+              sizes: zoomImage.sizes,
+              scale: zoom.scale,
+              fromKeyboard: zoom.fromKeyboard,
+            }
+          : null,
       toggleZoom: zoom.toggleZoom,
       getImageZoomProps: zoom.getImageProps,
       onClose,
       loop: !!loop,
       closeOnSwipeDown: !!closeOnSwipeDown,
-      transitionDuration: transitionDuration!,
+      transitionDuration: reduceMotion ? 0 : transitionDuration!,
     }),
     [
       getStyles,
@@ -505,6 +566,8 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
       setIndex,
       handleNext,
       handlePrev,
+      onNavigationClick,
+      getHandoffRef,
       embla,
       emblaRef,
       withZoom,
@@ -517,10 +580,14 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
       isFullscreen,
       toggleFullscreen,
       zoom,
+      zoomImage,
+      zoomSession,
+      withKeyboardEvents,
       onClose,
       loop,
       closeOnSwipeDown,
       transitionDuration,
+      reduceMotion,
     ]
   );
 
@@ -547,6 +614,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
                     tabIndex={-1}
                     data-mantine-stop-propagation
                     {...others}
+                    {...(onKeyDown && { onKeyDown: handleKeyDown })}
                     mod={mod}
                     onPointerDown={(event) => {
                       onPointerDown?.(event);
@@ -558,6 +626,9 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
                     }}
                     onClick={(event) => {
                       onClick?.(event);
+                      if (currentSlide?.type === 'custom') {
+                        trackSlideActivation(event);
+                      }
                       const pressed = pointerDownRef.current;
                       pointerDownRef.current = null;
 
@@ -577,7 +648,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
                     {withInitialFocusPlaceholder && <FocusTrap.InitialFocus />}
 
                     <VisuallyHidden role="status" aria-live="polite" aria-atomic="true">
-                      {slides.length > 0
+                      {currentSlide
                         ? `${_labels.slideLabel(_currentIndex + 1, slides.length)}${currentSlideLabel ? `: ${currentSlideLabel}` : ''}`
                         : null}
                     </VisuallyHidden>

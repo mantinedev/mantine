@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import {
   BoxProps,
@@ -11,6 +11,7 @@ import {
   useDirection,
   useProps,
 } from '@mantine/core';
+import { useMergedRef } from '@mantine/hooks';
 import { useLightboxContext } from '../lightbox.context';
 import { getSlideThumbSrc } from '../slide-utils';
 import classes from '../Lightbox.module.css';
@@ -44,6 +45,10 @@ export const LightboxThumbnails = factory<LightboxThumbnailsFactory>((props) => 
 
   const ctx = useLightboxContext();
   const stylesApiProps = { classNames, styles };
+  const { getHandoffRef } = ctx;
+  const lastRef = useRef<HTMLButtonElement>(null);
+  const thumbnailRef = useMemo(() => getHandoffRef(lastRef), [getHandoffRef]);
+  const lastThumbnailRef = useMergedRef(thumbnailRef, lastRef);
 
   const { dir } = useDirection();
 
@@ -66,11 +71,13 @@ export const LightboxThumbnails = factory<LightboxThumbnailsFactory>((props) => 
 
   const thumbnails = ctx.slides.map((slide, index) => {
     const active = index === ctx.currentIndex;
+    const last = ctx.thumbnailsVisible && index === ctx.slides.length - 1;
     const thumbSrc = getSlideThumbSrc(slide);
 
     return (
       <UnstyledButton
         key={index}
+        ref={last ? lastThumbnailRef : thumbnailRef}
         {...ctx.getStyles('thumbnail', stylesApiProps)}
         mod="reduce-motion"
         tabIndex={0}
