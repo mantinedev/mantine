@@ -150,6 +150,43 @@ describe('@mantine/core/Splitter', () => {
     expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', 'horizontal');
   });
 
+  it('reports the resolved pane size in pixels only in pixel mode', () => {
+    const { rerender } = render(<Splitter {...defaultProps} />);
+    const handle = screen.getByRole('separator');
+    const root = handle.parentElement!;
+    jest.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 602, 200));
+    jest.spyOn(handle, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 2, 200));
+    expect(handle).not.toHaveAttribute('aria-valuetext');
+
+    rerender(<Splitter {...defaultProps} step="10px" />);
+    expect(handle).toHaveAttribute('aria-valuetext', '300 px');
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(handle).toHaveAttribute('aria-valuenow', '310');
+    expect(handle).toHaveAttribute('aria-valuetext', '310 px');
+    fireEvent.keyDown(handle, { key: 'End' });
+    expect(handle).toHaveAttribute('aria-valuetext', '540 px');
+
+    rerender(<Splitter {...defaultProps} sizes={[100, '420px']} />);
+    expect(handle).toHaveAttribute('aria-valuetext', '180 px');
+  });
+
+  it('allows handle attributes and per-handle props to override pixel value text', () => {
+    render(
+      <Splitter
+        attributes={{ handle: { 'aria-valuetext': 'Shared width' } }}
+        getHandleProps={(index) => (index === 0 ? { 'aria-valuetext': 'Sidebar width' } : {})}
+      >
+        <Splitter.Pane defaultSize="180px">Sidebar</Splitter.Pane>
+        <Splitter.Pane defaultSize={50}>Content</Splitter.Pane>
+        <Splitter.Pane defaultSize={50}>Details</Splitter.Pane>
+      </Splitter>
+    );
+
+    const [first, second] = screen.getAllByRole('separator');
+    expect(first).toHaveAttribute('aria-valuetext', 'Sidebar width');
+    expect(second).toHaveAttribute('aria-valuetext', 'Shared width');
+  });
+
   it('renders percentage panes with percent flex-basis', () => {
     render(
       <Splitter>

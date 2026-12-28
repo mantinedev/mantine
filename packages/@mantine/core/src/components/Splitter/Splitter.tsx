@@ -228,6 +228,7 @@ export const Splitter = factory<SplitterFactory>((_props) => {
       const isActive = splitter.activeHandle === index - 1;
       items.push(
         <Box
+          aria-valuetext={splitter.pixelMode ? `${handleProps['aria-valuenow']} px` : undefined}
           {...getStyles('handle', { className: handleClassName, style: handleStyle })}
           key={`handle-${index - 1}`}
           aria-controls={getPaneId(index - 1)}
