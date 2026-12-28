@@ -70,7 +70,7 @@ export function VirtualizedSearchableTanstack() {
 
   return (
     <Combobox store={store} resetSelectionOnOptionHover={false}>
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           placeholder="Search options"
           aria-label="Search options"
@@ -79,12 +79,10 @@ export function VirtualizedSearchableTanstack() {
             setSearch(event.currentTarget.value);
             store.openDropdown();
           }}
-          onFocus={() => store.openDropdown()}
           onBlur={() => {
             store.closeDropdown();
             setSearch(value);
           }}
-          onClick={() => store.openDropdown()}
         />
       </Combobox.Target>
       <Combobox.Dropdown hidden={filteredData.length === 0}>

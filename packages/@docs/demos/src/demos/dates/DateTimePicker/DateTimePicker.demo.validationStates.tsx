@@ -18,6 +18,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'This time slot is unavailable',
+  warning: 'Only one appointment left at this time',
   success: 'This time slot is available',
   render: (props) => (
     <DateTimePicker label="Appointment" defaultValue="2026-06-15 14:30:00" {...props} />

@@ -23,6 +23,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'This emoji is unavailable',
+  warning: 'This emoji may not appear on older devices',
   success: 'Emoji accepted',
   render: (props) => (
     <EmojiPickerInput

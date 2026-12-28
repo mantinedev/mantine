@@ -374,12 +374,117 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.getByRole('listbox')).toBeVisible();
   });
 
-  it('does not open dropdown on focus when openOnFocus is false', async () => {
+  it('opens on mouse press but not focus when openOnFocus is false', async () => {
+    const user = userEvent.setup();
     render(<MultiSelect {...defaultProps} searchable openOnFocus={false} />);
-    await userEvent.tab();
-    expect(screen.getByRole('combobox')).toHaveFocus();
+    const input = screen.getByRole('combobox');
+    await user.tab();
+    expect(input).toHaveFocus();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('listbox')).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+    await user.click(input);
+    expect(screen.getByRole('listbox')).toBeVisible();
   });
+
+  it('toggles on mouse press on the pills wrapper and the non-searchable field', async () => {
+    const user = userEvent.setup();
+    render(<MultiSelect {...defaultProps} />);
+    const input = screen.getByRole('combobox');
+    await user.pointer({ target: input.closest('[data-pills]')!, keys: '[MouseLeft>]' });
+    expect(input).toHaveFocus();
+    expect(screen.getByRole('listbox')).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    await user.pointer('[/MouseLeft]');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('opens on initial autoFocus when searchable', async () => {
+    render(<MultiSelect {...defaultProps} searchable autoFocus />);
+    expect(screen.getByRole('combobox')).toHaveFocus();
+    expect(await screen.findByRole('listbox')).toBeVisible();
+  });
+
+  it('focuses the field on click-only activation so Escape can close the dropdown', async () => {
+    render(<MultiSelect {...defaultProps} searchable openOnFocus={false} />);
+    const input = screen.getByRole('combobox');
+    fireEvent.click(input);
+    expect(input).toHaveFocus();
+    expect(await screen.findByRole('listbox')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('toggles once even when the field stops pointerup propagation', async () => {
+    render(<MultiSelect {...defaultProps} onPointerUp={(event) => event.stopPropagation()} />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(input);
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each(['[MouseLeft]', '[TouchA]'])(
+    'does not open a searchable input on a prevented %s press',
+    async (keys) => {
+      const onDropdownOpen = jest.fn();
+      render(
+        <MultiSelect
+          {...defaultProps}
+          searchable
+          onPointerDown={(event) => event.preventDefault()}
+          onDropdownOpen={onDropdownOpen}
+        />
+      );
+      await userEvent.pointer({ target: screen.getByRole('combobox'), keys });
+      expect(onDropdownOpen).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not open when interacting with a draggable pill or its remove button', async () => {
+    const user = userEvent.setup();
+    const onDropdownOpen = jest.fn();
+    const { container } = render(
+      <MultiSelect
+        {...defaultProps}
+        defaultValue={['test-1']}
+        searchable
+        withPillsReorder
+        onDropdownOpen={onDropdownOpen}
+      />
+    );
+    await user.pointer({
+      target: screen.getByRole('group', { name: 'test-1' }),
+      keys: '[MouseLeft>]',
+    });
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+    await user.pointer('[/MouseLeft]');
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+    await user.click(container.querySelector('.mantine-Pill-remove')!);
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+  });
+
+  it.each([{ disabled: true }, { readOnly: true }])(
+    'does not open on focus or press when the combobox is %o',
+    async (comboboxProps) => {
+      const onDropdownOpen = jest.fn();
+      render(
+        <MultiSelect
+          {...defaultProps}
+          searchable
+          comboboxProps={comboboxProps}
+          onDropdownOpen={onDropdownOpen}
+        />
+      );
+      await userEvent.tab();
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(onDropdownOpen).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps the focused field and external store open state across readOnly changes', async () => {
     const ref = createRef<HTMLInputElement>();

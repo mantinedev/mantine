@@ -212,7 +212,6 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     onSearchChange,
     readOnly,
     disabled,
-    onFocus,
     onBlur,
     radius,
     rightSection,
@@ -229,11 +228,13 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     labelProps,
     descriptionProps,
     errorProps,
+    warningProps,
     successProps,
     wrapperProps,
     description,
     label,
     error,
+    warning,
     success,
     maxValues,
     searchable,
@@ -243,7 +244,9 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     checkIconPosition,
     hidePickedOptions,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     name,
     form,
     id,
@@ -522,7 +525,11 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
         {...comboboxProps}
         store={store}
       >
-        <Combobox.DropdownTarget>
+        <Combobox.DropdownTarget
+          toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={searchable && openOnFocus && canInteract}
+        >
           <PillsInput
             {...styleProps}
             __staticSelector="MultiSelect"
@@ -536,12 +543,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             disabled={disabled}
             radius={radius}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={clearButton}
             __clearable={_clearable}
@@ -563,25 +565,24 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
             labelProps={labelProps}
             descriptionProps={descriptionProps}
             errorProps={errorProps}
+            warningProps={warningProps}
             successProps={successProps}
             wrapperProps={wrapperProps}
             description={description}
             label={label}
             error={error}
+            warning={warning}
             success={success}
             withErrorStyles={withErrorStyles}
+            withWarningStyles={withWarningStyles}
             withSuccessStyles={withSuccessStyles}
+            withStateTextColor={withStateTextColor}
             __stylesApiProps={{
               ...props,
               rightSectionPointerEvents: rightSectionPointerEvents || 'none',
               multiline: true,
             }}
             pointer={!searchable}
-            onClick={() => {
-              if (canInteract) {
-                searchable ? store.openDropdown() : store.toggleDropdown();
-              }
-            }}
             data-expanded={store.dropdownOpened || undefined}
             id={_id}
             required={required}
@@ -609,10 +610,6 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
                   {...fieldProps}
                   {...pillDescription.fieldProps}
                   unstyled={unstyled}
-                  onFocus={(event) => {
-                    onFocus?.(event);
-                    openOnFocus && searchable && canInteract && store.openDropdown();
-                  }}
                   onBlur={(event) => {
                     onBlur?.(event);
                     store.closeDropdown();

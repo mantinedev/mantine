@@ -91,7 +91,7 @@ export function AsyncAutocomplete() {
       withinPortal={false}
       store={store}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label="Pick value or type anything"
           placeholder="Search groceries"
@@ -102,9 +102,7 @@ export function AsyncAutocomplete() {
             store.resetSelectedOption();
             store.openDropdown();
           }}
-          onClick={() => store.openDropdown()}
           onFocus={() => {
-            store.openDropdown();
             if (data === null) {
               fetchOptions(value);
             }

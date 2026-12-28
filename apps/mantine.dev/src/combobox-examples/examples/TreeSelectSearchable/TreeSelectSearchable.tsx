@@ -262,7 +262,7 @@ export function TreeSelectSearchable() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           placeholder="Search technologies"
           aria-label="Search technologies"
@@ -272,8 +272,6 @@ export function TreeSelectSearchable() {
             store.openDropdown();
             store.resetSelectedOption();
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => {
             store.closeDropdown();
             if (value) {

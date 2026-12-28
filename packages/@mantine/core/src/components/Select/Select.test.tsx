@@ -326,14 +326,71 @@ describe('@mantine/core/Select', () => {
     expect(onClear).not.toHaveBeenCalled();
   });
 
-  it('opens/closes dropdown on input click', async () => {
-    render(<Select {...defaultProps} />);
-    expect(screen.queryByRole('listbox')).toBe(null);
-    await userEvent.click(screen.getByRole('combobox'));
+  it('toggles the dropdown on mouse press without toggling again on release', async () => {
+    const user = userEvent.setup();
+    const onClick = jest.fn();
+    render(<Select {...defaultProps} onClick={onClick} />);
+    const input = screen.getByRole('combobox');
+
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    expect(input).toHaveFocus();
     expect(screen.getByRole('listbox')).toBeVisible();
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(screen.queryByRole('listbox')).toBe(null);
+    expect(onClick).not.toHaveBeenCalled();
+    await user.pointer('[/MouseLeft]');
+    expect(screen.getByRole('listbox')).toBeVisible();
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.pointer('[/MouseLeft]');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
+
+  it('waits for a tap before opening on touch screens', async () => {
+    const user = userEvent.setup();
+    render(<Select {...defaultProps} />);
+    await user.pointer({ target: screen.getByRole('combobox'), keys: '[TouchA>]' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.pointer('[/TouchA]');
+    expect(screen.getByRole('listbox')).toBeVisible();
+  });
+
+  it('supports click-only activation after releasing the mouse outside the input', async () => {
+    const user = userEvent.setup();
+    render(<Select {...defaultProps} />);
+    const input = screen.getByRole('combobox');
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    await user.pointer({ target: document.body, keys: '[/MouseLeft]' });
+    await user.keyboard('{Escape}');
+    fireEvent.click(input, { detail: 1 });
+    expect(await screen.findByRole('listbox')).toBeVisible();
+  });
+
+  it('ignores secondary mouse buttons and Ctrl+click', async () => {
+    const user = userEvent.setup();
+    const onDropdownOpen = jest.fn();
+    render(<Select {...defaultProps} onDropdownOpen={onDropdownOpen} />);
+    const input = screen.getByRole('combobox');
+    await user.pointer({ target: input, keys: '[MouseRight][MouseMiddle]' });
+    await user.keyboard('{Control>}');
+    await user.click(input);
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+  });
+
+  it.each([{ readOnly: true }, { disabled: true }, { fieldsetDisabled: true }])(
+    'ignores presses when interaction is disabled: %j',
+    async ({ fieldsetDisabled, ...props }) => {
+      const onDropdownOpen = jest.fn();
+      render(
+        <fieldset disabled={fieldsetDisabled}>
+          <Select {...defaultProps} {...props} onDropdownOpen={onDropdownOpen} />
+        </fieldset>
+      );
+      await userEvent.click(screen.getByRole(props.readOnly ? 'textbox' : 'combobox'));
+      expect(onDropdownOpen).not.toHaveBeenCalled();
+    }
+  );
 
   it('closes dropdown when focus leaves non-searchable select', async () => {
     render(
@@ -697,11 +754,59 @@ describe('@mantine/core/Select', () => {
     expect(screen.getByRole('listbox')).toBeVisible();
   });
 
-  it('does not open dropdown on focus when openOnFocus is false', async () => {
+  it('opens a searchable dropdown on mouse press even when openOnFocus is false', async () => {
+    const user = userEvent.setup();
     render(<Select {...defaultProps} searchable openOnFocus={false} />);
-    await userEvent.tab();
-    expect(screen.getByRole('combobox')).toHaveFocus();
+    const input = screen.getByRole('combobox');
+    await user.tab();
+    expect(input).toHaveFocus();
     expect(screen.queryByRole('listbox')).toBe(null);
+
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('listbox')).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+    await user.click(input);
+    expect(screen.getByRole('listbox')).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('listbox')).toBeVisible();
+    await user.keyboard('{Escape}');
+    await user.pointer('[/MouseLeft]');
+    expect(screen.queryByRole('listbox')).toBe(null);
+  });
+
+  it.each(['[MouseLeft]', '[TouchA]'])(
+    'requests opening a controlled searchable dropdown only once per %s press',
+    async (keys) => {
+      const onDropdownOpen = jest.fn();
+      render(
+        <Select
+          {...defaultProps}
+          searchable
+          dropdownOpened={false}
+          onDropdownOpen={onDropdownOpen}
+        />
+      );
+      await userEvent.pointer({ target: screen.getByRole('combobox'), keys });
+      expect(onDropdownOpen).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('ignores secondary and Ctrl-clicks on searchable inputs without disabling focus opening', async () => {
+    const user = userEvent.setup();
+    const onDropdownOpen = jest.fn();
+    render(<Select {...defaultProps} searchable onDropdownOpen={onDropdownOpen} />);
+    const input = screen.getByRole('combobox');
+    await user.pointer({ target: input, keys: '[MouseRight]' });
+    await user.click(document.body);
+    await user.keyboard('{Control>}');
+    await user.click(input);
+    await user.keyboard('{/Control}');
+    expect(onDropdownOpen).not.toHaveBeenCalled();
+    await user.click(document.body);
+    await user.tab();
+    expect(onDropdownOpen).toHaveBeenCalledTimes(1);
   });
 
   it('does not open dropdown on focus when openOnFocus is true but not searchable', async () => {

@@ -1,16 +1,16 @@
 .root {
   position: relative;
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+  background-color: var(--mantine-color-neutral-2);
   width: fit-content;
   padding: var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-md);
 }
 
 .indicator {
-  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  background-color: var(--mantine-color-neutral-1);
   border-radius: var(--mantine-radius-md);
   box-shadow: var(--mantine-shadow-md);
-  border: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+  border: 1px solid var(--mantine-color-neutral-4);
 }
 
 .controlsGroup {
@@ -23,16 +23,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+  color: var(--mantine-color-neutral-6);
   border-radius: var(--mantine-radius-md);
 
   &[data-active] {
-    color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+    color: var(--mantine-color-neutral-9);
   }
 
   @mixin hover {
-    color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
-    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-7));
+    color: var(--mantine-color-neutral-9);
+    background-color: var(--mantine-color-neutral-3);
   }
 
   & svg {

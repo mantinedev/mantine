@@ -17,52 +17,36 @@ function Demo() {
       <Timeline.Item
         bullet={<GitBranchIcon size={12} />}
         title="New branch"
-        opposite={
-          <Text size="sm" c="dimmed">
-            2 hours ago
-          </Text>
-        }
+        opposite={<Text size="xs">2 hours ago</Text>}
       >
-        <Text c="dimmed" size="sm">You&apos;ve created new branch <Text variant="link" component="span" inherit>fix-notifications</Text> from master</Text>
+        <Text size="xs">You&apos;ve created new branch <Text variant="link" component="span" inherit>fix-notifications</Text> from master</Text>
       </Timeline.Item>
 
       <Timeline.Item
         bullet={<GitCommitIcon size={12} />}
         title="Commits"
-        opposite={
-          <Text size="sm" c="dimmed">
-            52 minutes ago
-          </Text>
-        }
+        opposite={<Text size="xs">52 minutes ago</Text>}
         alternate
       >
-        <Text c="dimmed" size="sm">You&apos;ve pushed 23 commits to <Text variant="link" component="span" inherit>fix-notifications branch</Text></Text>
+        <Text size="xs">You&apos;ve pushed 23 commits to <Text variant="link" component="span" inherit>fix-notifications branch</Text></Text>
       </Timeline.Item>
 
       <Timeline.Item
         title="Pull request"
         bullet={<GitPullRequestIcon size={12} />}
         lineVariant="dashed"
-        opposite={
-          <Text size="sm" c="dimmed">
-            34 minutes ago
-          </Text>
-        }
+        opposite={<Text size="xs">34 minutes ago</Text>}
       >
-        <Text c="dimmed" size="sm">You&apos;ve submitted a pull request <Text variant="link" component="span" inherit>Fix incorrect notification message (#187)</Text></Text>
+        <Text size="xs">You&apos;ve submitted a pull request <Text variant="link" component="span" inherit>Fix incorrect notification message (#187)</Text></Text>
       </Timeline.Item>
 
       <Timeline.Item
         title="Code review"
         bullet={<ChatCircleDotsIcon size={12} />}
-        opposite={
-          <Text size="sm" c="dimmed">
-            12 minutes ago
-          </Text>
-        }
+        opposite={<Text size="xs">12 minutes ago</Text>}
         alternate
       >
-        <Text c="dimmed" size="sm"><Text variant="link" component="span" inherit>Robert Gluesticker</Text> left a code review on your pull request</Text>
+        <Text size="xs"><Text variant="link" component="span" inherit>Robert Gluesticker</Text> left a code review on your pull request</Text>
       </Timeline.Item>
     </Timeline>
   );
@@ -75,13 +59,9 @@ function Demo() {
       <Timeline.Item
         bullet={<GitBranchIcon size={12} />}
         title="New branch"
-        opposite={
-          <Text size="sm" c="dimmed">
-            2 hours ago
-          </Text>
-        }
+        opposite={<Text size="xs">2 hours ago</Text>}
       >
-        <Text c="dimmed" size="sm">
+        <Text size="xs">
           You&apos;ve created new branch{' '}
           <Text variant="link" component="span" inherit>
             fix-notifications
@@ -93,14 +73,10 @@ function Demo() {
       <Timeline.Item
         bullet={<GitCommitIcon size={12} />}
         title="Commits"
-        opposite={
-          <Text size="sm" c="dimmed">
-            52 minutes ago
-          </Text>
-        }
+        opposite={<Text size="xs">52 minutes ago</Text>}
         alternate
       >
-        <Text c="dimmed" size="sm">
+        <Text size="xs">
           You&apos;ve pushed 23 commits to{' '}
           <Text variant="link" component="span" inherit>
             fix-notifications branch
@@ -112,13 +88,9 @@ function Demo() {
         title="Pull request"
         bullet={<GitPullRequestIcon size={12} />}
         lineVariant="dashed"
-        opposite={
-          <Text size="sm" c="dimmed">
-            34 minutes ago
-          </Text>
-        }
+        opposite={<Text size="xs">34 minutes ago</Text>}
       >
-        <Text c="dimmed" size="sm">
+        <Text size="xs">
           You&apos;ve submitted a pull request{' '}
           <Text variant="link" component="span" inherit>
             Fix incorrect notification message (#187)
@@ -129,14 +101,10 @@ function Demo() {
       <Timeline.Item
         title="Code review"
         bullet={<ChatCircleDotsIcon size={12} />}
-        opposite={
-          <Text size="sm" c="dimmed">
-            12 minutes ago
-          </Text>
-        }
+        opposite={<Text size="xs">12 minutes ago</Text>}
         alternate
       >
-        <Text c="dimmed" size="sm">
+        <Text size="xs">
           <Text variant="link" component="span" inherit>
             Robert Gluesticker
           </Text>{' '}

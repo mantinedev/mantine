@@ -87,7 +87,7 @@ function Demo() {
 
 ## Example: 3D card
 
-Nested layers with different multipliers create depth:
+Rotate the card and translate a reflection across its surface with the same `roll` and `tilt` values:
 
 <Demo data={UseTiltDemos.card} />
 
@@ -108,15 +108,16 @@ function Demo() {
 
 ## React to the whole page
 
-By default, the values change only while the target element is hovered. Set `trackWindow: true`
-to react to the pointer anywhere on the page. The values are then not clamped: they grow the
-further the cursor is from the element.
+Set `trackWindow: true` to track the pointer anywhere on the page.
+Outside the element, `roll` and `tilt` can exceed the usual range.
+This example clamps the values to limit the album's rotation:
 
 <Demo data={UseTiltDemos.page} />
 
 ## Adjusting values
 
-Adjust each input source separately to amplify, clamp or reverse its movement:
+Adjust each input source separately to amplify, clamp or reverse its movement.
+This example reverses and amplifies mouse input so the edge under the pointer lifts toward you:
 
 <Demo data={UseTiltDemos.adjust} />
 

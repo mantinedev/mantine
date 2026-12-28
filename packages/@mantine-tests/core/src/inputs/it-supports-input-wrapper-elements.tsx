@@ -29,6 +29,19 @@ export function itSupportsInputWrapperElements<Props>(
     expect(inputWrapperQueries.getError(container).textContent).toBe('test-error');
   });
 
+  it(`${name}: warning and warningProps`, () => {
+    const { container } = render(
+      <options.component
+        {...options.props}
+        error={undefined}
+        warning="test-warning"
+        warningProps={{ 'data-test-warning': true }}
+      />
+    );
+    expect(inputWrapperQueries.getWarning(container)).toHaveTextContent('test-warning');
+    expect(inputWrapperQueries.getWarning(container)).toHaveAttribute('data-test-warning');
+  });
+
   it(`${name}: success`, () => {
     const { container } = render(
       <options.component {...options.props} error={undefined} success="test-success" />

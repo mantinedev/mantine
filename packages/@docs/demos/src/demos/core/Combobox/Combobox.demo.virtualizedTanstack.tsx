@@ -68,8 +68,8 @@ function Demo() {
 
   return (
     <Combobox store={store} resetSelectionOnOptionHover={false} keepMounted>
-      <Combobox.Target>
-        <InputBase component="button" onClick={() => store.toggleDropdown()} pointer>
+      <Combobox.Target targetType="button" toggleOnPress>
+        <InputBase component="button" pointer>
           {value || <Input.Placeholder>Pick a value</Input.Placeholder>}
         </InputBase>
       </Combobox.Target>
@@ -174,8 +174,8 @@ function Demo() {
 
   return (
     <Combobox store={store} resetSelectionOnOptionHover={false} keepMounted>
-      <Combobox.Target>
-        <InputBase component="button" onClick={() => store.toggleDropdown()} pointer>
+      <Combobox.Target targetType="button" toggleOnPress>
+        <InputBase component="button" pointer>
           {value || <Input.Placeholder>Pick a value</Input.Placeholder>}
         </InputBase>
       </Combobox.Target>
@@ -225,5 +225,4 @@ export const virtualizedTanstack: MantineDemo = {
   code,
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
 };

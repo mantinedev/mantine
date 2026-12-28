@@ -39,9 +39,10 @@ export const inputValidationControls: ConfiguratorControlOptions[] = [
   {
     type: 'segmented',
     prop: 'state',
-    data: ['error', 'success'],
+    data: ['error', 'warning', 'success'],
     initialValue: 'error',
     libraryValue: 'error',
   },
   { type: 'boolean', prop: 'withMessage', initialValue: true, libraryValue: false },
+  { type: 'boolean', prop: 'withStateTextColor', initialValue: false, libraryValue: false },
 ];

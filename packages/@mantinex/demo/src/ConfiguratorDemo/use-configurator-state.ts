@@ -3,9 +3,10 @@ import { useMantineTheme } from '@mantine/core';
 import { useDemoColor } from '../DemoColorProvider';
 import type { ConfiguratorControlOptions } from './ConfiguratorDemo';
 
-export function useConfiguratorState(controls: ConfiguratorControlOptions[]) {
+export function useConfiguratorState(controls: ConfiguratorControlOptions[], syncColor = true) {
   const theme = useMantineTheme();
-  const demoColor = useDemoColor();
+  const colorContext = useDemoColor();
+  const demoColor = syncColor ? colorContext : null;
   const selection = demoColor?.selection;
   const colorControls = controls.filter((control) => control.type === 'color');
   const sharedColorControl =

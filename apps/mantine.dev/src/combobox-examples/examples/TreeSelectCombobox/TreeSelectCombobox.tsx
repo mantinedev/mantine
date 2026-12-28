@@ -219,13 +219,12 @@ export function TreeSelectCombobox() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           pointer
           rightSection={<Combobox.Chevron />}
-          onClick={() => store.toggleDropdown()}
           onKeyDown={handleKeyDown}
           onBlur={() => store.closeDropdown()}
           rightSectionPointerEvents="none"

@@ -2,22 +2,10 @@ import { Switch } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import classes from './Switch.demo.styles.module.css';
 
-const cssCode = `.track {
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease;
-
-  input:checked + & {
-    background-color: var(--mantine-color-lime-5);
-    border-color: var(--mantine-color-lime-5);
-
-    & > .thumb {
-      background-color: var(--mantine-color-black);
-
-      &::before {
-        background-color: var(--mantine-color-lime-5);
-      }
-    }
+const cssCode = `.root {
+  &[data-checked] {
+    --switch-color: var(--mantine-color-lime-5);
+    --switch-contrast-color: var(--mantine-color-black);
   }
 }`;
 
@@ -42,5 +30,4 @@ export const styles: MantineDemo = {
     { fileName: 'Demo.tsx', code, language: 'tsx' },
   ],
   centered: true,
-  defaultExpanded: false,
 };

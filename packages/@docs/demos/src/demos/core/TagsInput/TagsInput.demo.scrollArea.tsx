@@ -23,7 +23,10 @@ function Demo() {
         placeholder="Pick value or enter anything"
         data={data}
         withScrollArea={false}
-        styles={{ dropdown: { maxHeight: 200, overflowY: 'auto' } }}
+        styles={{
+          dropdown: { paddingInlineEnd: 'var(--combobox-padding)' },
+          options: { maxHeight: 200, overflowY: 'auto' },
+        }}
         mt="md"
       />
     </>
@@ -50,7 +53,10 @@ function Demo() {
         placeholder="Pick value or enter anything"
         data={data}
         withScrollArea={false}
-        styles={{ dropdown: { maxHeight: 200, overflowY: 'auto' } }}
+        styles={{
+          dropdown: { paddingInlineEnd: 'var(--combobox-padding)' },
+          options: { maxHeight: 200, overflowY: 'auto' },
+        }}
         mt="md"
       />
     </>

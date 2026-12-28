@@ -38,8 +38,8 @@ function Demo() {
 const cssCode = `
 .tab {
   position: relative;
-  border: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
-  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  border: 1px solid var(--mantine-color-neutral-4);
+  background-color: var(--mantine-color-neutral-1);
 
   &:first-of-type {
     border-radius: 4px 0 0 4px;
@@ -67,7 +67,7 @@ const cssCode = `
   }
 
   @mixin hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-5));
+    background-color: var(--mantine-color-neutral-2);
   }
 
   &[data-active] {

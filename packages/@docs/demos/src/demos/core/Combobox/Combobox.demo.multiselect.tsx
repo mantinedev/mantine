@@ -41,8 +41,8 @@ function Demo() {
 
   return (
     <Combobox store={store} onOptionSubmit={handleValueSelect}>
-      <Combobox.DropdownTarget>
-        <PillsInput pointer onClick={() => store.toggleDropdown()}>
+      <Combobox.DropdownTarget toggleOnPress>
+        <PillsInput pointer>
           <Pill.Group>
             {values.length > 0 ? (
               values
@@ -109,8 +109,8 @@ function Demo() {
 
   return (
     <Combobox store={store} onOptionSubmit={handleValueSelect}>
-      <Combobox.DropdownTarget>
-        <PillsInput pointer onClick={() => store.toggleDropdown()}>
+      <Combobox.DropdownTarget toggleOnPress>
+        <PillsInput pointer>
           <Pill.Group>
             {values.length > 0 ? (
               values
@@ -146,6 +146,5 @@ export const multiselect: MantineDemo = {
   component: Demo,
   code,
   centered: true,
-  defaultExpanded: false,
   maxWidth: 340,
 };

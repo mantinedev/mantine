@@ -341,7 +341,12 @@ export function ProjectIconSettings() {
           width={DROPDOWN_WIDTH}
           position="bottom-start"
         >
-          <Combobox.Target withAriaAttributes={false} withKeyboardNavigation={false}>
+          <Combobox.Target
+            targetType="button"
+            toggleOnPress
+            withAriaAttributes={false}
+            withKeyboardNavigation={false}
+          >
             <InputBase
               readOnly
               label="Project icon"
@@ -365,7 +370,6 @@ export function ProjectIconSettings() {
               rightSectionPointerEvents={value ? 'all' : 'none'}
               aria-haspopup="listbox"
               aria-expanded={combobox.dropdownOpened}
-              onClick={() => combobox.toggleDropdown()}
               onKeyDown={onTargetKeyDown}
               className={classes.trigger}
             />

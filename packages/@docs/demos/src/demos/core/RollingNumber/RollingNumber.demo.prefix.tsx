@@ -12,6 +12,7 @@ function Demo() {
   return (
     <>
       <RollingNumber
+        c="bright"
         value={value}
         prefix="$ "
         suffix=" USD"
@@ -21,9 +22,15 @@ function Demo() {
         fz="32px"
       />
       <Group mt="md">
-        <Button onClick={() => setValue((v) => +(v + 10.5).toFixed(2))}>+10.50</Button>
-        <Button onClick={() => setValue((v) => +(v - 10.5).toFixed(2))}>-10.50</Button>
-        <Button onClick={() => setValue(+(Math.random() * 10000).toFixed(2))}>Random</Button>
+        <Button variant="default" onClick={() => setValue((v) => +(v + 10.5).toFixed(2))}>
+          +10.50
+        </Button>
+        <Button variant="default" onClick={() => setValue((v) => +(v - 10.5).toFixed(2))}>
+          -10.50
+        </Button>
+        <Button variant="default" onClick={() => setValue(+(Math.random() * 10000).toFixed(2))}>
+          Random
+        </Button>
       </Group>
     </>
   );
@@ -36,6 +43,7 @@ function Demo() {
   return (
     <>
       <RollingNumber
+        c="bright"
         value={value}
         prefix="$ "
         suffix=" USD"
@@ -45,9 +53,15 @@ function Demo() {
         fz="32px"
       />
       <Group mt="md">
-        <Button onClick={() => setValue((v) => +(v + 10.5).toFixed(2))}>+10.50</Button>
-        <Button onClick={() => setValue((v) => +(v - 10.5).toFixed(2))}>-10.50</Button>
-        <Button onClick={() => setValue(+(Math.random() * 10000).toFixed(2))}>Random</Button>
+        <Button variant="default" onClick={() => setValue((v) => +(v + 10.5).toFixed(2))}>
+          +10.50
+        </Button>
+        <Button variant="default" onClick={() => setValue((v) => +(v - 10.5).toFixed(2))}>
+          -10.50
+        </Button>
+        <Button variant="default" onClick={() => setValue(+(Math.random() * 10000).toFixed(2))}>
+          Random
+        </Button>
       </Group>
     </>
   );

@@ -64,15 +64,23 @@ export const PillsInput = factory<PillsInputFactory>((_props) => {
         onMouseDown={(event) => {
           event.preventDefault();
           onMouseDown?.(event);
-          fieldRef.current?.focus();
+          if (event.button === 0 && !event.ctrlKey) {
+            fieldRef.current?.focus();
+          }
         }}
         onClick={(event) => {
-          event.preventDefault();
           const fieldset = event.currentTarget.closest('fieldset');
           if (!fieldset?.disabled) {
-            fieldRef.current?.focus();
+            if (
+              (event.detail === 0 || event.target !== fieldRef.current) &&
+              !event.ctrlKey &&
+              !event.defaultPrevented
+            ) {
+              fieldRef.current?.focus();
+            }
             onClick?.(event);
           }
+          event.preventDefault();
         }}
         {...others}
         multiline

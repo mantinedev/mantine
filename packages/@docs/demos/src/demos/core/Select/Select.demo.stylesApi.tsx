@@ -21,7 +21,6 @@ function Demo() {
       leftSection={<AtIcon size={18} />}
       label="Select"
       description="Description"
-      error="Error"
       placeholder="Select"
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },
@@ -42,7 +41,6 @@ function Demo(props: any) {
       label="Select"
       description="Description"
       placeholder="Select"
-      error="Error"
       comboboxProps={previewPopoverProps}
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },

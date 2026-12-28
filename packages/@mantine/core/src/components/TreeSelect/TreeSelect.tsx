@@ -326,9 +326,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     chevronAriaLabels,
     variant,
     onKeyDown,
-    onFocus,
     onBlur,
-    onClick,
     readOnly,
     disabled,
     radius,
@@ -346,14 +344,18 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     labelProps,
     descriptionProps,
     errorProps,
+    warningProps,
     successProps,
     wrapperProps,
     description,
     label,
     error,
+    warning,
     success,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     loading,
     loadingPosition,
     loaderProps,
@@ -876,7 +878,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     rest['aria-labelledby'] ||
     (rest['aria-label']
       ? undefined
-      : getComboboxLabelId({ id: _id, label, labelProps, inputWrapperOrder }));
+      : getComboboxLabelId({ id: wrapperProps?.id || _id, label, labelProps, inputWrapperOrder }));
   const optionsLabelId =
     comboboxAttributes?.options?.['aria-labelledby'] || (optionsLabel ? undefined : fieldLabelId);
 
@@ -1032,7 +1034,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
           onOptionSubmit={handleOptionSubmit}
           {...comboboxProps}
         >
-          <Combobox.DropdownTarget>
+          <Combobox.DropdownTarget
+            toggleOnPress={!searchable && canInteract}
+            openOnPress={searchable && canInteract}
+            openOnFocus={searchable && openOnFocus && canInteract}
+          >
             <PillsInput
               {...styleProps}
               __staticSelector="TreeSelect"
@@ -1046,12 +1052,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               disabled={disabled}
               radius={radius}
               __defaultRightSection={
-                <Combobox.Chevron
-                  size={size}
-                  error={error}
-                  unstyled={unstyled}
-                  color={chevronColor}
-                />
+                <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
               }
               __clearSection={clearButton}
               __clearable={_clearable}
@@ -1073,25 +1074,24 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               labelProps={labelProps}
               descriptionProps={descriptionProps}
               errorProps={errorProps}
+              warningProps={warningProps}
               successProps={successProps}
               wrapperProps={wrapperProps}
               description={description}
               label={label}
               error={error}
+              warning={warning}
               success={success}
               withErrorStyles={withErrorStyles}
+              withWarningStyles={withWarningStyles}
               withSuccessStyles={withSuccessStyles}
+              withStateTextColor={withStateTextColor}
               __stylesApiProps={{
                 ...props,
                 rightSectionPointerEvents: rightSectionPointerEvents || 'none',
                 multiline: true,
               }}
               pointer={!searchable}
-              onClick={() => {
-                if (canInteract) {
-                  searchable ? store.openDropdown() : store.toggleDropdown();
-                }
-              }}
               data-expanded={store.dropdownOpened || undefined}
               id={_id}
               required={required}
@@ -1118,12 +1118,6 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                     {...fieldProps}
                     {...pillDescription.fieldProps}
                     unstyled={unstyled}
-                    onFocus={(event) => {
-                      onFocus?.(event);
-                      if (openOnFocus && searchable && canInteract) {
-                        store.openDropdown();
-                      }
-                    }}
                     onBlur={(event) => {
                       onBlur?.(event);
                       store.closeDropdown();
@@ -1177,17 +1171,18 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         onOptionSubmit={handleOptionSubmit}
         {...comboboxProps}
       >
-        <Combobox.Target targetType={searchable ? 'input' : 'button'} {...targetProps}>
+        <Combobox.Target
+          targetType={searchable ? 'input' : 'button'}
+          toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={openOnFocus && searchable && canInteract}
+          {...targetProps}
+        >
           <InputBase
             id={_id}
             form={form}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={clearButton}
             __clearable={_clearable}
@@ -1210,22 +1205,10 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
               handleSearchChange(event.currentTarget.value);
               store.openDropdown();
             }}
-            onFocus={(event) => {
-              if (openOnFocus && searchable && canInteract) {
-                store.openDropdown();
-              }
-              onFocus?.(event);
-            }}
             onBlur={(event) => {
               store.closeDropdown();
               handleSearchChange(_value ? getNodeLabel(_value as string) : '');
               onBlur?.(event);
-            }}
-            onClick={(event) => {
-              if (canInteract) {
-                searchable ? store.openDropdown() : store.toggleDropdown();
-              }
-              onClick?.(event);
             }}
             onKeyDown={handleKeyDown}
             classNames={resolvedClassNames}
@@ -1233,6 +1216,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
             unstyled={unstyled}
             pointer={!searchable}
             error={error}
+            warning={warning}
             success={success}
             attributes={attributes}
             className={className}
@@ -1254,12 +1238,15 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
             labelProps={labelProps}
             descriptionProps={descriptionProps}
             errorProps={errorProps}
+            warningProps={warningProps}
             successProps={successProps}
             wrapperProps={wrapperProps}
             description={description}
             label={label}
             withErrorStyles={withErrorStyles}
+            withWarningStyles={withWarningStyles}
             withSuccessStyles={withSuccessStyles}
+            withStateTextColor={withStateTextColor}
             placeholder={placeholder}
             required={required}
             mod={mod}

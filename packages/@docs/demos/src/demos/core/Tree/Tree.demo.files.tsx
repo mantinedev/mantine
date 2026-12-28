@@ -23,7 +23,7 @@ const cssCode = `.root {
   }
 
   &:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background-color: var(--mantine-color-neutral-2);
     color: var(--mantine-color-bright);
   }
 }`;

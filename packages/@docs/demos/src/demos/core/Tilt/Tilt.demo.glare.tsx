@@ -1,59 +1,36 @@
-import { Box, Stack, Text, Tilt, Title } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
+import { creditCardSvg } from '../../../shared/tilt/credit-card';
+import { CreditCardDemo } from './_credit-card';
 
 const code = `
-import { Box, Stack, Text, Tilt, Title } from '@mantine/core';
+import { Image, Tilt } from '@mantine/core';
+import creditCard from './credit-card.svg';
 
 function Demo() {
   return (
-    <Tilt withGlare radius="lg">
-      <Box
-        w={320}
-        h={220}
-        p="xl"
-        c="white"
-        style={{
-          borderRadius: 'var(--mantine-radius-lg)',
-          backgroundImage:
-            'linear-gradient(135deg, var(--mantine-color-indigo-6), var(--mantine-color-grape-6))',
-        }}
-      >
-        <Stack justify="center" h="100%" gap={4}>
-          <Title order={3}>Glare</Title>
-          <Text>A light reflection follows the pointer across the surface.</Text>
-        </Stack>
-      </Box>
+    <Tilt w={360} maw="100%" my="md" radius="lg" withGlare>
+      <Image
+        src={creditCard}
+        alt="Mantine credit card"
+        draggable={false}
+        radius="lg"
+        style={{ boxShadow: 'var(--mantine-shadow-lg)' }}
+      />
     </Tilt>
   );
 }
 `;
 
 function Demo() {
-  return (
-    <Tilt withGlare radius="lg">
-      <Box
-        w={320}
-        h={220}
-        p="xl"
-        c="white"
-        style={{
-          borderRadius: 'var(--mantine-radius-lg)',
-          backgroundImage:
-            'linear-gradient(135deg, var(--mantine-color-indigo-6), var(--mantine-color-grape-6))',
-        }}
-      >
-        <Stack justify="center" h="100%" gap={4}>
-          <Title order={3}>Glare</Title>
-          <Text>A light reflection follows the pointer across the surface.</Text>
-        </Stack>
-      </Box>
-    </Tilt>
-  );
+  return <CreditCardDemo withGlare />;
 }
 
 export const glare: MantineDemo = {
   type: 'code',
   component: Demo,
-  code,
+  code: [
+    { fileName: 'Demo.tsx', code, language: 'tsx' },
+    { fileName: 'credit-card.svg', code: creditCardSvg, language: 'html' },
+  ],
   centered: true,
 };

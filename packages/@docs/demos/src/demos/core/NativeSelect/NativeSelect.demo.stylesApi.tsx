@@ -7,7 +7,7 @@ const code = `
 import { NativeSelect } from '@mantine/core';
 
 function Demo() {
-  return <NativeSelect{{props}} data={['React', 'Angular']} label="NativeSelect label" description="NativeSelect description" error="NativeSelect error" withAsterisk />;
+  return <NativeSelect{{props}} data={['React', 'Angular']} label="NativeSelect label" description="NativeSelect description" withAsterisk />;
 }
 `;
 
@@ -18,7 +18,6 @@ function Demo(props: any) {
       data={['React', 'Angular']}
       label="NativeSelect label"
       description="NativeSelect description"
-      error="NativeSelect error"
       withAsterisk
     />
   );

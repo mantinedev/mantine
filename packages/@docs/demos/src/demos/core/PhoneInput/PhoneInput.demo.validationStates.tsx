@@ -19,6 +19,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'This number is already registered',
+  warning: 'Check the country code before continuing',
   success: 'Phone number verified',
   render: (props) => (
     <PhoneInput label="Phone number" defaultCountry="us" defaultValue="+12025550123" {...props} />

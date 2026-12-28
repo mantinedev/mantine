@@ -141,6 +141,12 @@ describe('@mantine/core/TagsInput', () => {
     const field = screen.getByRole('textbox', { name: 'Fruit' });
     expect(field).toHaveAccessibleDescription('Saved Pear');
     expect(document.querySelectorAll('#note')).toHaveLength(1);
+    rerender(<TagsInput {...props} warning="Check" warningProps={{ id: 'note' }} />);
+    expect(field).toHaveAccessibleDescription('Check Pear');
+    expect(document.querySelectorAll('#note')).toHaveLength(1);
+    rerender(<TagsInput {...props} warning="Check" />);
+    expect(field).toHaveAccessibleDescription('Check Pear');
+    expect(document.getElementById('note')).toHaveTextContent('Pear');
     rerender(<TagsInput {...props} error="Retry" />);
     expect(field).toHaveAccessibleDescription('Retry Pear');
     expect(document.getElementById('note')).toHaveTextContent('Pear');
@@ -455,6 +461,21 @@ describe('@mantine/core/TagsInput', () => {
     expect(onOptionSubmit).not.toHaveBeenCalled();
     expect(input).toHaveValue('wood');
     expect(document.querySelector('input[name="materials"]')).toHaveValue('Glass');
+  });
+
+  it('opens on mouse press on the wrapper or field when openOnFocus is false', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput {...defaultProps} openOnFocus={false} />);
+    const input = screen.getByRole('combobox');
+    await user.tab();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    for (const target of [input, input.closest('[data-pills]')!]) {
+      await user.pointer({ target, keys: '[MouseLeft>]' });
+      expect(screen.getByRole('listbox')).toBeVisible();
+      await user.pointer('[/MouseLeft]');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      await user.keyboard('{Escape}');
+    }
   });
 
   it('does not open the dropdown when readOnly is set', async () => {

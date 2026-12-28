@@ -24,14 +24,18 @@ const countries = [
 
 export function MobileBottomSheet() {
   const isMobile = useMediaQuery('(max-width: 48em)');
+  const [value, setValue] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
 
   const store = useCombobox({
     onDropdownClose: () => store.resetSelectedOption(),
-    onDropdownOpen: () => store.updateSelectedOptionIndex('active'),
+    onDropdownOpen: () => {
+      if (isMobile) {
+        setSearch('');
+      }
+      store.updateSelectedOptionIndex('active');
+    },
   });
-
-  const [value, setValue] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
 
   useDidUpdate(() => {
     setSearch(value || '');
@@ -66,21 +70,24 @@ export function MobileBottomSheet() {
   if (isMobile) {
     return (
       <Combobox store={store} onOptionSubmit={handleSubmit}>
-        <InputBase
-          component="button"
-          type="button"
-          pointer
-          rightSection={<Combobox.Chevron />}
-          rightSectionPointerEvents="none"
-          aria-haspopup="dialog"
-          aria-expanded={store.dropdownOpened}
-          onClick={() => {
-            setSearch('');
-            store.openDropdown();
-          }}
+        <Combobox.Target
+          targetType="button"
+          openOnPress
+          withAriaAttributes={false}
+          withKeyboardNavigation={false}
         >
-          {value || <Input.Placeholder>Pick country</Input.Placeholder>}
-        </InputBase>
+          <InputBase
+            component="button"
+            type="button"
+            pointer
+            rightSection={<Combobox.Chevron />}
+            rightSectionPointerEvents="none"
+            aria-haspopup="dialog"
+            aria-expanded={store.dropdownOpened}
+          >
+            {value || <Input.Placeholder>Pick country</Input.Placeholder>}
+          </InputBase>
+        </Combobox.Target>
 
         <Drawer
           opened={store.dropdownOpened}
@@ -118,7 +125,7 @@ export function MobileBottomSheet() {
 
   return (
     <Combobox store={store} onOptionSubmit={handleSubmit} withinPortal={false}>
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <InputBase
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
@@ -130,8 +137,6 @@ export function MobileBottomSheet() {
             store.updateSelectedOptionIndex();
             setSearch(event.currentTarget.value);
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => {
             store.closeDropdown();
             setSearch(value || '');

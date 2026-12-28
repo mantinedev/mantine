@@ -47,7 +47,7 @@ export function SelectLimit() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <InputBase
           rightSection={<Combobox.Chevron />}
           value={search}
@@ -56,8 +56,6 @@ export function SelectLimit() {
             store.updateSelectedOptionIndex();
             setSearch(event.currentTarget.value);
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => {
             store.closeDropdown();
             setSearch(value || '');

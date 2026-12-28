@@ -32,7 +32,7 @@ function Demo() {
         </Splitter.Pane>
       </Splitter>
       <Group mt="md">
-        <Button size="xs" onClick={() => splitterRef.current?.toggleCollapse(0)}>
+        <Button variant="default" size="xs" onClick={() => splitterRef.current?.toggleCollapse(0)}>
           Toggle sidebar
         </Button>
       </Group>
@@ -59,7 +59,7 @@ function Demo() {
         </Splitter.Pane>
       </Splitter>
       <Group mt="md">
-        <Button size="xs" onClick={() => splitterRef.current?.toggleCollapse(0)}>
+        <Button variant="default" size="xs" onClick={() => splitterRef.current?.toggleCollapse(0)}>
           Toggle sidebar
         </Button>
       </Group>

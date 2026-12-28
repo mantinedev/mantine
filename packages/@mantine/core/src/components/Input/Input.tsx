@@ -19,6 +19,7 @@ import {
   useStyles,
 } from '../../core';
 import { Loader, LoaderProps } from '../Loader/Loader';
+import { getInputState } from './get-input-state';
 import { InputContext } from './Input.context';
 import {
   InputClearButton,
@@ -57,7 +58,20 @@ import {
   InputPlaceholderStylesNames,
   InputPlaceholderFactory,
 } from './InputPlaceholder/InputPlaceholder';
-import { InputSuccess } from './InputSuccess/InputSuccess';
+import {
+  InputSuccess,
+  InputSuccessProps,
+  InputSuccessStylesNames,
+  InputSuccessCssVariables,
+  InputSuccessFactory,
+} from './InputSuccess/InputSuccess';
+import {
+  InputWarning,
+  InputWarningProps,
+  InputWarningStylesNames,
+  InputWarningCssVariables,
+  InputWarningFactory,
+} from './InputWarning/InputWarning';
 import { InputWrapperContext } from './InputWrapper.context';
 import {
   __InputWrapperProps,
@@ -139,11 +153,17 @@ export interface __InputProps {
   /** Determines whether the input should use the theme cursor type. Use when input acts as a button-like trigger (e.g., `component="button"` for Select/DatePicker). @default false */
   pointer?: boolean;
 
-  /** Determines whether the input should have red border and red text color when the `error` prop is set @default true */
+  /** Determines whether the input has error styles when the `error` prop is set @default true */
   withErrorStyles?: boolean;
 
-  /** Determines whether the input should have green border when the `success` prop is set @default true */
+  /** Determines whether the input has warning styles when the `warning` prop is set @default true */
+  withWarningStyles?: boolean;
+
+  /** Determines whether the input has success styles when the `success` prop is set @default true */
   withSuccessStyles?: boolean;
+
+  /** Determines whether the input text matches the error, warning or success color @default false */
+  withStateTextColor?: boolean;
 
   /** HTML `size` attribute for the input element (number of visible characters) */
   inputSize?: string;
@@ -188,6 +208,9 @@ export interface InputProps extends BoxProps, __InputProps, StylesApiProps<Input
   /** Determines whether the input should have error styles and `aria-invalid` attribute */
   error?: React.ReactNode;
 
+  /** Determines whether the input should have warning styles */
+  warning?: React.ReactNode;
+
   /** Determines whether the input should have success styles */
   success?: React.ReactNode;
 
@@ -218,6 +241,7 @@ export type InputFactory = PolymorphicFactory<{
   staticComponents: {
     Label: typeof InputLabel;
     Error: typeof InputError;
+    Warning: typeof InputWarning;
     Success: typeof InputSuccess;
     Description: typeof InputDescription;
     Placeholder: typeof InputPlaceholder;
@@ -232,7 +256,9 @@ const defaultProps = {
   rightSectionPointerEvents: 'none',
   withAria: true,
   withErrorStyles: true,
+  withWarningStyles: true,
   withSuccessStyles: true,
+  withStateTextColor: false,
   size: 'sm',
   loading: false,
   loadingPosition: 'right',
@@ -279,6 +305,7 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     size,
     wrapperProps,
     error,
+    warning,
     success,
     disabled,
     leftSection,
@@ -297,7 +324,9 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     id,
     withAria,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     mod,
     inputSize,
     attributes,
@@ -343,6 +372,14 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     varsResolver,
   });
 
+  const state = getInputState(error, warning, success);
+  const stateStyles = {
+    error: withErrorStyles,
+    warning: withWarningStyles,
+    success: withSuccessStyles,
+  };
+  const stateMod = state && stateStyles[state] ? state : undefined;
+
   const ariaAttributes = withAria
     ? {
         disabled,
@@ -383,9 +420,9 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
         {...styleProps}
         {...wrapperProps}
         mod={[
+          stateMod,
           {
-            error: !!error && withErrorStyles,
-            success: !!success && !error && withSuccessStyles,
+            withStateTextColor,
             pointer,
             disabled,
             multiline,
@@ -417,11 +454,7 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
           {...fieldProps}
           {...ariaAttributes}
           required={required}
-          mod={{
-            disabled,
-            error: !!error && withErrorStyles,
-            success: !!success && !error && withSuccessStyles,
-          }}
+          mod={[stateMod, { disabled }]}
           variant={variant}
           __size={inputSize}
           {...getStyles('input')}
@@ -461,6 +494,7 @@ Input.varsResolver = varsResolver;
 Input.Wrapper = InputWrapper;
 Input.Label = InputLabel;
 Input.Error = InputError;
+Input.Warning = InputWarning;
 Input.Success = InputSuccess;
 Input.Description = InputDescription;
 Input.Placeholder = InputPlaceholder;
@@ -491,6 +525,20 @@ export namespace Input {
     export type StylesNames = InputErrorStylesNames;
     export type CssVariables = InputErrorCssVariables;
     export type Factory = InputErrorFactory;
+  }
+
+  export namespace Warning {
+    export type Props = InputWarningProps;
+    export type StylesNames = InputWarningStylesNames;
+    export type CssVariables = InputWarningCssVariables;
+    export type Factory = InputWarningFactory;
+  }
+
+  export namespace Success {
+    export type Props = InputSuccessProps;
+    export type StylesNames = InputSuccessStylesNames;
+    export type CssVariables = InputSuccessCssVariables;
+    export type Factory = InputSuccessFactory;
   }
 
   export namespace Label {

@@ -50,14 +50,13 @@ export function SelectAsync() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
           aria-label="Pick value"
           pointer
           rightSection={loading ? <Loader size={18} /> : <Combobox.Chevron />}
-          onClick={() => store.toggleDropdown()}
           onBlur={() => store.closeDropdown()}
           rightSectionPointerEvents="none"
         >

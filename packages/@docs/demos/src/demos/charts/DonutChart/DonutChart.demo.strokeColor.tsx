@@ -5,7 +5,7 @@ import classes from './DonutChart.demo.strokeColor.module.css';
 
 const cssCode = `
 .root {
-  --card-bg: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+  --card-bg: var(--mantine-color-neutral-3);
 
   background-color: var(--card-bg);
   padding: var(--mantine-spacing-md);

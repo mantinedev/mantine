@@ -1,29 +1,7 @@
-import { useEffect, useState } from 'react';
-import { useDisclosure, useInterval } from '@mantine/hooks';
-import { Button } from '../Button';
-import { Modal } from '../Modal';
+import { useState } from 'react';
 import { FloatingIndicator } from './FloatingIndicator';
 
 export default { title: 'FloatingIndicator' };
-
-export function WithinModal() {
-  const [opened, { open, close }] = useDisclosure(false);
-
-  return (
-    <>
-      <Modal
-        opened={opened}
-        onClose={close}
-        title="Authentication"
-        transitionProps={{ transition: 'pop' }}
-      >
-        <Usage />
-      </Modal>
-
-      <Button onClick={open}>Open modal</Button>
-    </>
-  );
-}
 
 export function Usage() {
   const [active, setActive] = useState(1);
@@ -86,60 +64,6 @@ export function Usage() {
         >
           Indicator
         </FloatingIndicator>
-      </div>
-    </div>
-  );
-}
-
-export function ResizableTarget() {
-  const [targetRef, setTargetRef] = useState<HTMLDivElement | null>(null);
-  const [parentRef, setParentRef] = useState<HTMLDivElement | null>(null);
-
-  return (
-    <div style={{ padding: 40 }}>
-      <div ref={(node) => setParentRef(node!)} style={{ position: 'relative' }}>
-        <div ref={(node) => setTargetRef(node!)} style={{ padding: 20, background: 'pink' }}>
-          Resizable target
-        </div>
-        <FloatingIndicator target={targetRef} parent={parentRef} c="red" bg="gray">
-          Indicator
-        </FloatingIndicator>
-      </div>
-    </div>
-  );
-}
-
-export function ScaledElement() {
-  const [targetRef, setTargetRef] = useState<HTMLDivElement | null>(null);
-  const [parentRef, setParentRef] = useState<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(1);
-  const interval = useInterval(() => setScale(Math.random()), 500);
-
-  useEffect(() => {
-    interval.start();
-  }, []);
-
-  return (
-    <div style={{ padding: 40 }}>
-      <div ref={(node) => setParentRef(node!)} style={{ position: 'relative' }}>
-        <div
-          ref={(node) => setTargetRef(node!)}
-          style={{
-            padding: 20,
-            background: 'pink',
-            width: 200,
-            height: 200,
-            transition: 'transform 100ms',
-            transform: `scale(${scale})`,
-          }}
-        >
-          Resizable target
-        </div>
-        <FloatingIndicator
-          target={targetRef}
-          parent={parentRef}
-          style={{ background: 'rgba(0, 0, 0, 0.2)' }}
-        />
       </div>
     </div>
   );

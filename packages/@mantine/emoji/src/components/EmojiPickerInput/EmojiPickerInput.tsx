@@ -167,6 +167,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     label,
     description,
     error,
+    warning,
     success,
     required,
     className,
@@ -175,6 +176,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     size,
     variant,
     errorProps,
+    warningProps,
     successProps,
     labelProps,
     descriptionProps,
@@ -301,6 +303,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     label,
     description,
     error,
+    warning,
     success,
     required,
     classNames: resolvedClassNames,
@@ -308,6 +311,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     __staticSelector: 'EmojiPickerInput',
     __stylesApiProps: props,
     errorProps,
+    warningProps,
     successProps,
     labelProps,
     descriptionProps,
@@ -362,6 +366,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
             rightSection={rightSection || clearButton}
             disabled={disabled}
             error={error}
+            warning={warning}
             success={success}
             size={size}
             variant={variant}

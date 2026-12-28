@@ -335,7 +335,6 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     openOnFocus,
     variant,
     onKeyDown,
-    onFocus,
     onBlur,
     onClick,
     readOnly,
@@ -355,14 +354,18 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     labelProps,
     descriptionProps,
     errorProps,
+    warningProps,
     successProps,
     wrapperProps,
     description,
     label,
     error,
+    warning,
     success,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     name,
     form,
     id,
@@ -595,7 +598,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     rest['aria-labelledby'] ||
     (rest['aria-label']
       ? undefined
-      : getComboboxLabelId({ id: _id, label, labelProps, inputWrapperOrder }));
+      : getComboboxLabelId({ id: wrapperProps?.id || _id, label, labelProps, inputWrapperOrder }));
   const listId = _id && canInteract && data.length > 0 ? `${_id}-cascader-list` : undefined;
   const currentOptionId =
     !showFlatList &&
@@ -756,6 +759,9 @@ export const Cascader = factory<CascaderFactory>((_props) => {
       >
         <Combobox.Target
           targetType={searchable ? 'input' : 'button'}
+          toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={openOnFocus && searchable && canInteract}
           withKeyboardNavigation={showFlatList}
           {...targetProps}
           {...(showFlatList || readOnly ? null : { 'aria-activedescendant': currentOptionId })}
@@ -764,12 +770,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             id={_id}
             form={form}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={clearButton}
             __clearable={_clearable}
@@ -791,17 +792,6 @@ export const Cascader = factory<CascaderFactory>((_props) => {
 
               handleSearchChange(event.currentTarget.value);
             }}
-            onFocus={(event) => {
-              if (
-                openOnFocus &&
-                searchable &&
-                canInteract &&
-                !isLevelsControl(event.relatedTarget)
-              ) {
-                store.openDropdown();
-              }
-              onFocus?.(event);
-            }}
             onBlur={(event) => {
               handleBlur(event);
               onBlur?.(event);
@@ -809,11 +799,6 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             onClick={(event) => {
               if (canInteract) {
                 cascader.setKeyboardNav(false);
-                if (searchable) {
-                  store.openDropdown();
-                } else {
-                  store.toggleDropdown();
-                }
               }
               onClick?.(event);
             }}
@@ -823,6 +808,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             unstyled={unstyled}
             pointer={!searchable}
             error={error}
+            warning={warning}
             success={success}
             attributes={attributes}
             className={className}
@@ -841,12 +827,15 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             labelProps={labelProps}
             descriptionProps={descriptionProps}
             errorProps={errorProps}
+            warningProps={warningProps}
             successProps={successProps}
             wrapperProps={wrapperProps}
             description={description}
             label={label}
             withErrorStyles={withErrorStyles}
+            withWarningStyles={withWarningStyles}
             withSuccessStyles={withSuccessStyles}
+            withStateTextColor={withStateTextColor}
             placeholder={placeholder}
             required={required}
             mod={mod}

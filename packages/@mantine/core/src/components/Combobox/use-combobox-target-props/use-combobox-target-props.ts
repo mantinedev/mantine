@@ -4,6 +4,7 @@ import { useComboboxContext } from '../Combobox.context';
 import { ComboboxStore } from '../use-combobox/use-combobox';
 import { isVirtualizedComboboxStore } from '../use-combobox/use-virtualized-combobox';
 import { getNavigationItems } from '../use-combobox/virtual-options';
+import { useComboboxPress } from './use-combobox-press';
 
 const TYPEAHEAD_TIMEOUT = 500;
 const LEADING_NON_ALPHANUMERIC = /^[^\p{L}\p{N}]+/u;
@@ -50,10 +51,18 @@ function isPrintableKey(event: React.KeyboardEvent) {
 
 interface UseComboboxTargetPropsInput {
   targetType: 'input' | 'button' | undefined;
+  toggleOnPress?: boolean;
+  openOnPress?: boolean;
+  openOnFocus?: boolean;
   withAriaAttributes: boolean | undefined;
   withKeyboardNavigation: boolean | undefined;
   withExpandedAttribute: boolean | undefined;
   onKeyDown: React.KeyboardEventHandler<HTMLInputElement> | undefined;
+  onFocus?: React.FocusEventHandler<HTMLInputElement>;
+  onMouseDown?: React.MouseEventHandler<HTMLInputElement>;
+  onPointerDown?: React.PointerEventHandler<HTMLInputElement>;
+  onPointerUp?: React.PointerEventHandler<HTMLInputElement>;
+  onPointerCancel?: React.PointerEventHandler<HTMLInputElement>;
   onClick: React.MouseEventHandler<HTMLInputElement> | undefined;
   autoComplete: string | undefined;
   readOnly?: boolean;
@@ -61,11 +70,19 @@ interface UseComboboxTargetPropsInput {
 
 export function useComboboxTargetProps({
   onKeyDown,
+  onFocus,
+  onMouseDown,
+  onPointerDown,
+  onPointerUp,
+  onPointerCancel,
   onClick,
   withKeyboardNavigation,
   withAriaAttributes,
   withExpandedAttribute,
   targetType,
+  toggleOnPress,
+  openOnPress,
+  openOnFocus,
   autoComplete,
   readOnly,
 }: UseComboboxTargetPropsInput) {
@@ -218,20 +235,19 @@ export function useComboboxTargetProps({
       }
     : {};
 
-  const handleClick = (event: React.MouseEvent<HTMLInputElement>) => {
-    // Safari does not give keyboard focus to non-text-input elements (including
-    // readOnly inputs rendered as buttons) on click, which prevents onKeyDown
-    // from firing. Explicitly focus the target when targetType is 'button'.
-    if (targetType === 'button') {
-      event.currentTarget.focus();
-    }
-
-    onClick?.(event);
-  };
+  const pressProps = useComboboxPress<HTMLInputElement>({
+    store: ctx.store,
+    disabled: ctx.readOnly || popover.disabled,
+    targetType,
+    toggleOnPress,
+    openOnPress,
+    openOnFocus,
+    handlers: { onFocus, onPointerDown, onPointerUp, onPointerCancel, onMouseDown, onClick },
+  });
 
   return {
     ...ariaAttributes,
     onKeyDown: handleKeyDown,
-    onClick: handleClick,
+    ...pressProps,
   };
 }

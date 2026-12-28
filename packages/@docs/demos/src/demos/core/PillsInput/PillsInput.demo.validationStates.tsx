@@ -22,6 +22,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'This tag is unavailable',
+  warning: 'This tag is rarely used',
   success: 'Tag accepted',
   render: (props) => (
     <PillsInput label="Tags" {...props}>

@@ -43,8 +43,8 @@ export function MaxDisplayedItems() {
 
   return (
     <Combobox store={store} onOptionSubmit={handleValueSelect} withinPortal={false}>
-      <Combobox.DropdownTarget>
-        <PillsInput pointer onClick={() => store.toggleDropdown()}>
+      <Combobox.DropdownTarget toggleOnPress>
+        <PillsInput pointer>
           <Pill.Group>
             {value.length > 0 ? (
               <>

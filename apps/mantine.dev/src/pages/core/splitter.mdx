@@ -1,4 +1,4 @@
-import { SplitterDemos } from '@docs/demos';
+import { SplitterDemos, UseSplitterDemos } from '@docs/demos';
 import { Layout } from '@/layout';
 import { MDX_DATA } from '@/mdx';
 
@@ -86,7 +86,7 @@ Use `splitterRef` prop to collapse, expand and resize panes programmatically:
 
 ```tsx
 import { useRef } from 'react';
-import { Splitter } from '@mantine/core';
+import { Button, Splitter } from '@mantine/core';
 import { UseSplitterReturnValue } from '@mantine/hooks';
 
 function Demo() {
@@ -94,9 +94,9 @@ function Demo() {
 
   return (
     <>
-      <button onClick={() => splitterRef.current?.collapse(0)}>
+      <Button variant="default" onClick={() => splitterRef.current?.collapse(0)}>
         Collapse first pane
-      </button>
+      </Button>
       <Splitter splitterRef={splitterRef}>
         <Splitter.Pane defaultSize={50} min={20} collapsible>
           First pane
@@ -150,4 +150,6 @@ function Demo() {
 ## use-splitter hook
 
 `Splitter` is built on top of the [use-splitter](/hooks/use-splitter/) hook.
-Use the hook directly when you need full control over the layout and styling.
+Use the hook directly when you need full control over the layout and styling:
+
+<Demo data={UseSplitterDemos.usage} />

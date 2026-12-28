@@ -1,6 +1,8 @@
 import { act, useEffect, useState } from 'react';
-import { waitFor } from '@testing-library/react';
+import { fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { Box } from '../../core';
+import { PillsInput } from '../PillsInput';
 import { TextInput } from '../TextInput';
 import { Combobox, ComboboxProps } from './Combobox';
 import { ComboboxStore, useCombobox } from './use-combobox/use-combobox';
@@ -260,6 +262,356 @@ describe('@mantine/core/Combobox', () => {
     render(<TestCombobox targetType="button" />);
     expect(screen.getByRole('combobox')).not.toHaveAttribute('aria-autocomplete');
   });
+
+  it('leaves mouse activation to the child by default', async () => {
+    render(<TestCombobox targetType="button" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('toggles from the whole DropdownTarget and keeps focus on the nested EventsTarget', async () => {
+    const user = userEvent.setup();
+    const onPointerUpCapture = jest.fn();
+    const onClick = jest.fn();
+    render(
+      <Combobox>
+        <Combobox.DropdownTarget toggleOnPress>
+          <Box onPointerUpCapture={onPointerUpCapture} onClick={onClick}>
+            <span>Pick values</span>
+            <button type="button">Remove</button>
+            <Combobox.EventsTarget>
+              <input onPointerUp={(event) => event.stopPropagation()} />
+            </Combobox.EventsTarget>
+          </Box>
+        </Combobox.DropdownTarget>
+        <Combobox.Dropdown>
+          <Combobox.Options aria-label="Options" />
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+
+    const field = screen.getByRole('combobox');
+    await user.pointer({ target: screen.getByText('Pick values'), keys: '[MouseLeft>]' });
+    expect(field).toHaveFocus();
+    expect(field).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer('[/MouseLeft]');
+    expect(field).toHaveAttribute('aria-expanded', 'true');
+    await user.click(field);
+    expect(field).toHaveAttribute('aria-expanded', 'false');
+    expect(onPointerUpCapture).toHaveBeenCalledTimes(2);
+    expect(onClick).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(field).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('does not open a disabled DropdownTarget when the nested field receives focus', async () => {
+    render(
+      <Combobox>
+        <Combobox.DropdownTarget openOnPress openOnFocus>
+          <div aria-disabled>
+            <Combobox.EventsTarget>
+              <input />
+            </Combobox.EventsTarget>
+          </div>
+        </Combobox.DropdownTarget>
+      </Combobox>
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('combobox')).not.toHaveAttribute('data-expanded');
+  });
+
+  it('focuses the nested EventsTarget on touch and click-only activations of a DropdownTarget', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox>
+        <Combobox.DropdownTarget toggleOnPress>
+          <div>
+            <span>Pick values</span>
+            <Combobox.EventsTarget>
+              <input />
+            </Combobox.EventsTarget>
+          </div>
+        </Combobox.DropdownTarget>
+      </Combobox>
+    );
+    const field = screen.getByRole('combobox');
+    const wrapper = screen.getByText('Pick values');
+    await user.pointer({ target: wrapper, keys: '[TouchA]' });
+    expect(field).toHaveFocus();
+    expect(field).toHaveAttribute('data-expanded');
+    await user.keyboard('{Escape}');
+    expect(field).not.toHaveAttribute('data-expanded');
+    await user.tab();
+    fireEvent.click(wrapper);
+    expect(field).toHaveFocus();
+    expect(field).toHaveAttribute('data-expanded');
+  });
+
+  it('does not toggle again after a held pen press opens the dropdown on focus', async () => {
+    render(
+      <Combobox>
+        <Combobox.Target toggleOnPress openOnFocus>
+          <input />
+        </Combobox.Target>
+      </Combobox>
+    );
+    const input = screen.getByRole('combobox');
+    const pen = (type: string) =>
+      Object.assign(new MouseEvent(type, { bubbles: true }), { pointerType: 'pen', pointerId: 2 });
+    fireEvent(input, pen('pointerdown'));
+    await act(async () => input.focus());
+    expect(input).toHaveAttribute('data-expanded');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    fireEvent(input, pen('pointerup'));
+    fireEvent.click(input, { detail: 1 });
+    expect(input).toHaveAttribute('data-expanded');
+  });
+
+  it('does not open on click-time focus after a prevented press on a pills wrapper', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox>
+        <Combobox.DropdownTarget openOnPress openOnFocus>
+          <PillsInput onPointerDown={(event) => event.preventDefault()}>
+            <span>Pick values</span>
+            <Combobox.EventsTarget>
+              <PillsInput.Field />
+            </Combobox.EventsTarget>
+          </PillsInput>
+        </Combobox.DropdownTarget>
+      </Combobox>
+    );
+    await user.pointer({ target: screen.getByText('Pick values'), keys: '[MouseLeft>]' });
+    await user.pointer('[/MouseLeft]');
+    expect(screen.getByRole('combobox')).not.toHaveAttribute('data-expanded');
+  });
+
+  it.each(['legacy', 'tree'] as const)(
+    'treats all separate EventsTargets as inside presses in %s mode',
+    async (dismissMode) => {
+      const user = userEvent.setup();
+      const onDismiss = jest.fn();
+      render(
+        <Combobox onDismiss={onDismiss} dismissMode={dismissMode}>
+          <Combobox.DropdownTarget>
+            <div>Anchor</div>
+          </Combobox.DropdownTarget>
+          <Combobox.EventsTarget openOnPress>
+            <input />
+          </Combobox.EventsTarget>
+          <Combobox.EventsTarget openOnPress>
+            <input />
+          </Combobox.EventsTarget>
+          <Combobox.Dropdown>
+            <Combobox.Options aria-label="Options" />
+          </Combobox.Dropdown>
+        </Combobox>
+      );
+
+      const [first, second] = screen.getAllByRole('combobox');
+      await user.click(first);
+      expect(first).toHaveAttribute('aria-expanded', 'true');
+      await user.click(second);
+      await user.click(first);
+      expect(onDismiss).not.toHaveBeenCalled();
+      await user.click(document.body);
+      expect(onDismiss).toHaveBeenCalledWith('outside-press');
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+    }
+  );
+
+  it('ignores a nested button when pressing a custom target', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox>
+        <Combobox.Target openOnPress openOnFocus>
+          <Box tabIndex={0}>
+            <button type="button">Clear</button>
+          </Box>
+        </Combobox.Target>
+      </Combobox>
+    );
+    const target = screen.getByRole('combobox');
+    const button = screen.getByRole('button', { name: 'Clear' });
+    await user.click(button);
+    expect(target).not.toHaveAttribute('data-expanded');
+    await user.pointer({ target: button, keys: '[MouseLeft>]' });
+    act(() => target.focus());
+    await user.pointer('[/MouseLeft]');
+    expect(target).not.toHaveAttribute('data-expanded');
+  });
+
+  it('allows a separate programmatic click to toggle after keyboard focus opens a button', async () => {
+    render(
+      <Combobox>
+        <Combobox.Target targetType="button" toggleOnPress openOnFocus>
+          <button type="button">Pick</button>
+        </Combobox.Target>
+      </Combobox>
+    );
+    const target = screen.getByRole('combobox');
+    act(() => target.focus());
+    expect(target).toHaveAttribute('data-expanded');
+    act(() => target.click());
+    expect(target).not.toHaveAttribute('data-expanded');
+  });
+
+  it('opens a separate EventsTarget on press without toggling or losing focus handlers', async () => {
+    const user = userEvent.setup();
+    const onFocus = jest.fn();
+    render(
+      <Combobox>
+        <Combobox.DropdownTarget>
+          <div>Anchor</div>
+        </Combobox.DropdownTarget>
+        <Combobox.EventsTarget openOnPress openOnFocus>
+          <input onFocus={onFocus} />
+        </Combobox.EventsTarget>
+        <Combobox.Dropdown>
+          <Combobox.Options aria-label="Options" />
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+
+    const target = screen.getByRole('combobox');
+    await user.tab();
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer('[/MouseLeft]');
+    await user.click(target);
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    expect(onFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves text selected by the input focus handler on the first press', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox>
+        <Combobox.Target openOnPress openOnFocus>
+          <input defaultValue="Selected value" onFocus={(event) => event.currentTarget.select()} />
+        </Combobox.Target>
+      </Combobox>
+    );
+
+    const target = screen.getByRole<HTMLInputElement>('combobox');
+    await user.click(target);
+    expect(target.selectionStart).toBe(0);
+    expect(target.selectionEnd).toBe(target.value.length);
+
+    await user.pointer({ target, offset: 3, keys: '[MouseLeft]' });
+    expect(target.selectionStart).toBe(3);
+    expect(target.selectionEnd).toBe(3);
+  });
+
+  it('does not open an aria-disabled target on focus or press', async () => {
+    render(
+      <Combobox>
+        <Combobox.Target openOnPress openOnFocus>
+          <input aria-disabled />
+        </Combobox.Target>
+      </Combobox>
+    );
+    const target = screen.getByRole('combobox');
+    await userEvent.tab();
+    expect(target).toHaveFocus();
+    await userEvent.click(target);
+    expect(target).not.toHaveAttribute('data-expanded');
+  });
+
+  it('does not toggle twice when a click-only activation focuses the target', async () => {
+    render(
+      <Combobox>
+        <Combobox.Target targetType="button" toggleOnPress openOnFocus>
+          <button type="button">Pick</button>
+        </Combobox.Target>
+      </Combobox>
+    );
+    const target = screen.getByRole('combobox');
+    await act(async () => target.click());
+    expect(target).toHaveFocus();
+    expect(target).toHaveAttribute('data-expanded');
+
+    await act(async () => target.blur());
+    expect(target).toHaveAttribute('data-expanded');
+    await act(async () => target.click());
+    expect(target).toHaveFocus();
+    expect(target).not.toHaveAttribute('data-expanded');
+  });
+
+  it('toggles a separate EventsTarget on press and preserves child handlers', async () => {
+    const user = userEvent.setup();
+    const onDismiss = jest.fn();
+    const onPointerDown = jest.fn();
+    const onMouseDown = jest.fn();
+    const onPointerUp = jest.fn();
+    const onClick = jest.fn();
+    render(
+      <Combobox onDismiss={onDismiss}>
+        <Combobox.DropdownTarget>
+          <div>Anchor</div>
+        </Combobox.DropdownTarget>
+        <Combobox.EventsTarget targetType="button" toggleOnPress>
+          <button
+            type="button"
+            onPointerDown={onPointerDown}
+            onMouseDown={onMouseDown}
+            onPointerUp={onPointerUp}
+            onClick={onClick}
+          >
+            Pick
+          </button>
+        </Combobox.EventsTarget>
+        <Combobox.Dropdown>
+          <Combobox.Options aria-label="Options" />
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+
+    const target = screen.getByRole('combobox');
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(onPointerDown).toHaveBeenCalledTimes(1);
+    expect(onMouseDown).toHaveBeenCalledTimes(1);
+    expect(target).toHaveFocus();
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer('[/MouseLeft]');
+    expect(onPointerUp).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer({ target, keys: '[TouchA]' });
+    expect(target).toHaveAttribute('aria-expanded', 'false');
+    expect(onDismiss).not.toHaveBeenCalled();
+    await user.keyboard(' ');
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.click(document.body);
+    expect(onDismiss).toHaveBeenCalledWith('outside-press');
+    expect(target).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each(['[MouseLeft]', '[TouchA]'])(
+    'respects a prevented %s press without swallowing the child click',
+    async (keys) => {
+      const onClick = jest.fn();
+      render(
+        <Combobox>
+          <Combobox.Target targetType="button" toggleOnPress>
+            <button
+              type="button"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={onClick}
+            >
+              Pick
+            </button>
+          </Combobox.Target>
+        </Combobox>
+      );
+      const target = screen.getByRole('combobox');
+      await userEvent.pointer({ target, keys });
+      expect(target).not.toHaveAttribute('data-expanded');
+      expect(onClick).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('opens dropdown and moves highlight with ArrowDown and ArrowUp, skipping disabled options', async () => {
     render(<TestCombobox />);

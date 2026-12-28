@@ -9,6 +9,7 @@ export { TypeScriptIcon } from './TypeScriptIcon';
 export { TypeScriptCircleIcon } from './TypeScriptCircleIcon';
 export { CssIcon } from './CssIcon';
 export { HtmlIcon } from './HtmlIcon';
+export { SvgIcon } from './SvgIcon';
 export { MarkdownIcon } from './MarkdownIcon';
 export { FolderIcon } from './FolderIcon';
 export { FolderOpenIcon } from './FolderOpenIcon';

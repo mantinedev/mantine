@@ -43,6 +43,15 @@ describe('@mantine/core/PinInput', () => {
     expect(getInputs(container)).toHaveLength(4);
   });
 
+  it('applies warning and state text color to every field', () => {
+    const { container } = render(<PinInput warning withStateTextColor />);
+    for (const input of getInputs(container)) {
+      expect(input).toHaveAttribute('data-warning');
+      expect(input).not.toHaveAttribute('aria-invalid');
+      expect(input.parentElement).toHaveAttribute('data-with-state-text-color');
+    }
+  });
+
   it('renders with defaultValue', () => {
     const { container } = render(<PinInput length={4} defaultValue="1234" />);
     expect(getInputValues(container)).toEqual(['1', '2', '3', '4']);

@@ -18,6 +18,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'This username is taken',
+  warning: 'This username is similar to an existing one',
   success: 'This username is available',
   render: (props) => <TextInput label="Username" defaultValue="mantine" {...props} />,
 });

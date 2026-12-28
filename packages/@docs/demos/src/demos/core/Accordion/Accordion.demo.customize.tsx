@@ -26,11 +26,11 @@ function Demo() {
 
 const cssCode = `.root {
   border-radius: var(--mantine-radius-sm);
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  background-color: var(--mantine-color-neutral-2);
 }
 
 .item {
-  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  background-color: var(--mantine-color-neutral-2);
   border: 1px solid transparent;
   position: relative;
   z-index: 0;
@@ -40,7 +40,7 @@ const cssCode = `.root {
     transform: scale(1.03);
     z-index: 1;
     background-color: var(--mantine-color-body);
-    border-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+    border-color: var(--mantine-color-neutral-4);
     box-shadow: var(--mantine-shadow-md);
     border-radius: var(--mantine-radius-md);
   }

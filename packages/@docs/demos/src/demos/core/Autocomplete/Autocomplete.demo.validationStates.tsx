@@ -19,6 +19,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'Delivery is unavailable in this city',
+  warning: 'Delivery to this city may take longer',
   success: 'We deliver to this city',
   render: (props) => (
     <Autocomplete

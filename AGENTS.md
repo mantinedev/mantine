@@ -1,5 +1,7 @@
 # Working on Mantine
 
+Check `git status --short --untracked-files=all --no-renames` before editing. Track your own changes and use separate worktrees for concurrent tasks that touch the same files.
+
 ## Agent skills
 
 - [contribute](.agents/skills/contribute/SKILL.md) – Verify and publish a community pull request from a fork.
@@ -12,7 +14,7 @@
 
 ## Reviews and releases
 
-- [parallel-review](.agents/skills/parallel-review/SKILL.md) – Run independent reviews once at final verification when enabled locally.
+- [parallel-review](.agents/skills/parallel-review/SKILL.md) – When enabled, review this task’s diff once at final verification: Astra alone for documentation-only changes (including demos), all four reviewers otherwise.
 - [cycle-review](.agents/skills/cycle-review/SKILL.md) – Review and fix a feature or package in rounds, starting in the browser.
 - [screen-reader-validation](.agents/skills/screen-reader-validation/SKILL.md) – Validate component accessibility with WAI-ARIA, temporary stories and real Safari VoiceOver tests.
 - [release-review](.agents/skills/release-review/SKILL.md) – Review a release branch against its base, test changed demos across browsers and fix confirmed regressions.

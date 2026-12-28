@@ -41,7 +41,7 @@ export function AutocompleteSelectFirstOption() {
       store={store}
       withinPortal={false}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label="Pick value or type anything"
           placeholder="Pick value or type anything"
@@ -50,8 +50,6 @@ export function AutocompleteSelectFirstOption() {
             setValue(event.currentTarget.value);
             store.openDropdown();
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => store.closeDropdown()}
         />
       </Combobox.Target>

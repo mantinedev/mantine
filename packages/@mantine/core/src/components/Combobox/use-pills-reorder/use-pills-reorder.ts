@@ -7,6 +7,8 @@ export interface PillReorderProps {
   tabIndex: number;
   'data-mantine-pill-index': number;
   'aria-keyshortcuts': string;
+  onPointerDown?: React.PointerEventHandler<HTMLElement>;
+  onClick?: React.MouseEventHandler<HTMLElement>;
   onMouseDown: (event: React.MouseEvent<HTMLElement>) => void;
   onDragStart: (event: React.DragEvent<HTMLElement>) => void;
   onDragOver: (event: React.DragEvent<HTMLElement>) => void;
@@ -130,6 +132,8 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
       tabIndex: -1,
       'data-mantine-pill-index': index,
       'aria-keyshortcuts': 'Alt+ArrowLeft Alt+ArrowRight',
+      onPointerDown: (event) => event.stopPropagation(),
+      onClick: (event) => event.stopPropagation(),
       onMouseDown: (event) => {
         if (event.button === 0) {
           event.stopPropagation();

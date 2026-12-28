@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--mantine-color-text);
+  color: var(--input-section-color, var(--mantine-color-text));
   background-color: transparent;
   cursor: var(--mantine-cursor-type);
 
@@ -47,10 +47,6 @@
     background-color: transparent;
     cursor: not-allowed;
     opacity: var(--mantine-disabled-opacity);
-  }
-
-  .root[data-error] :where(&) {
-    color: var(--mantine-color-error);
   }
 
   @mixin hover {

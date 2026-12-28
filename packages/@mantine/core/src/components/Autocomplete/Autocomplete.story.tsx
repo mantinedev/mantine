@@ -42,20 +42,3 @@ export function Usage() {
     </div>
   );
 }
-
-export function WithFormData() {
-  return (
-    <div style={{ padding: 40 }}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          const formData = new FormData(event.currentTarget);
-          console.log('Checkbox group value:', formData.get('framework'));
-        }}
-      >
-        <Autocomplete name="framework" defaultValue="React" data={['React', 'Angular']} />
-        <button type="submit">Submit</button>
-      </form>
-    </div>
-  );
-}

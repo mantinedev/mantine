@@ -54,7 +54,7 @@ export function VirtualizedOptions() {
 
   return (
     <Combobox store={store} resetSelectionOnOptionHover={false} keepMounted>
-      <Combobox.Target targetType="button">
+      <Combobox.Target targetType="button" toggleOnPress>
         <InputBase
           component="button"
           type="button"
@@ -62,7 +62,6 @@ export function VirtualizedOptions() {
           aria-label="Pick a value"
           rightSection={<Combobox.Chevron />}
           rightSectionPointerEvents="none"
-          onClick={() => store.toggleDropdown()}
           onBlur={() => store.closeDropdown()}
         >
           {value || <Input.Placeholder>Pick a value</Input.Placeholder>}

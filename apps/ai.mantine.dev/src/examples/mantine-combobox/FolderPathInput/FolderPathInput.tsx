@@ -101,7 +101,7 @@ export function FolderPathInput() {
         >
           <Stack gap="md">
             <Combobox store={combobox} onOptionSubmit={handleOption} position="bottom-start">
-              <Combobox.Target>
+              <Combobox.Target openOnPress openOnFocus>
                 <TextInput
                   label="Save to"
                   placeholder="projects/web/forms"
@@ -109,8 +109,6 @@ export function FolderPathInput() {
                   error={touched || !context.validSegment ? error : undefined}
                   className={classes.field}
                   onChange={(event) => updatePath(event.currentTarget.value)}
-                  onFocus={() => combobox.openDropdown()}
-                  onClick={() => combobox.openDropdown()}
                   onBlur={() => {
                     setTouched(true);
                     combobox.closeDropdown();

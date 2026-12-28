@@ -105,7 +105,7 @@ export function DropdownFloatingHeight() {
       store={store}
       floatingHeight="viewport"
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label="Pick a country"
           placeholder="Pick a country"
@@ -115,8 +115,6 @@ export function DropdownFloatingHeight() {
             store.openDropdown();
             store.updateSelectedOptionIndex();
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => store.closeDropdown()}
         />
       </Combobox.Target>

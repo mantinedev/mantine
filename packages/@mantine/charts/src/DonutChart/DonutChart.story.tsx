@@ -16,35 +16,3 @@ export function Usage() {
     </div>
   );
 }
-
-export function ChartLabel() {
-  return (
-    <div style={{ padding: 40 }}>
-      <DonutChart data={data} chartLabel="Some label" />
-    </div>
-  );
-}
-
-export function WithLabels() {
-  return (
-    <div style={{ padding: 40 }}>
-      <DonutChart data={data} withLabels size={200} thickness={40} />
-    </div>
-  );
-}
-
-export function Semicircle() {
-  return (
-    <div style={{ padding: 40 }}>
-      <DonutChart data={data} startAngle={180} endAngle={0} h={250} withLabels bg="red" />
-    </div>
-  );
-}
-
-export function SegmentTooltip() {
-  return (
-    <div style={{ padding: 40 }}>
-      <DonutChart data={data} tooltipDataSource="segment" />
-    </div>
-  );
-}

@@ -290,6 +290,7 @@
   --mantine-color-surface-input: var(--mantine-color-dark-7);
   --mantine-color-body: var(--mantine-color-surface-page);
   --mantine-color-error: var(--mantine-color-red-5);
+  --mantine-color-warning: var(--mantine-color-yellow-5);
   --mantine-color-success: var(--mantine-color-teal-5);
   --mantine-color-placeholder: var(--mantine-color-neutral-5);
   --mantine-color-anchor: var(--mantine-color-blue-4);
@@ -688,6 +689,7 @@
   --mantine-color-surface-input: var(--mantine-color-white);
   --mantine-color-body: var(--mantine-color-surface-page);
   --mantine-color-error: var(--mantine-color-red-6);
+  --mantine-color-warning: var(--mantine-color-orange-8);
   --mantine-color-success: var(--mantine-color-green-6);
   --mantine-color-placeholder: var(--mantine-color-neutral-5);
   --mantine-color-anchor: var(--mantine-color-blue-6);

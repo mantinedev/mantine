@@ -145,9 +145,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     defaultDropdownOpened,
     onDropdownClose,
     onDropdownOpen,
-    onFocus,
     onBlur,
-    onClick,
     onKeyDown,
     onChange,
     data,
@@ -179,7 +177,6 @@ export const Select = genericFactory<SelectFactory>((_props) => {
     defaultSearchValue,
     onSearchChange,
     allowDeselect,
-    error,
     rightSectionPointerEvents,
     id,
     clearable,
@@ -374,6 +371,9 @@ export const Select = genericFactory<SelectFactory>((_props) => {
       >
         <Combobox.Target
           targetType={searchable ? 'input' : 'button'}
+          toggleOnPress={!searchable && canInteract}
+          openOnPress={searchable && canInteract}
+          openOnFocus={openOnFocus && searchable && canInteract}
           {...targetProps}
           withExpandedAttribute
         >
@@ -381,12 +381,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
             id={_id}
             form={form}
             __defaultRightSection={
-              <Combobox.Chevron
-                size={size}
-                error={error}
-                unstyled={unstyled}
-                color={chevronColor}
-              />
+              <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
             __clearSection={<Combobox.ClearButton {...clearButtonProps} onClear={handleClear} />}
             __clearable={_clearable}
@@ -428,10 +423,6 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               store.openDropdown();
               selectFirstOptionOnChange && store.selectFirstOption();
             }}
-            onFocus={(event) => {
-              openOnFocus && !!searchable && canInteract && store.openDropdown();
-              onFocus?.(event);
-            }}
             onBlur={(event) => {
               if (autoSelectOnBlur && canInteract) {
                 store.clickSelectedOption();
@@ -442,17 +433,10 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               handleSearchChange(optionLockup ? optionLockup.label || '' : '');
               onBlur?.(event);
             }}
-            onClick={(event) => {
-              if (canInteract) {
-                searchable ? store.openDropdown() : store.toggleDropdown();
-              }
-              onClick?.(event);
-            }}
             classNames={resolvedClassNames}
             styles={resolvedStyles}
             unstyled={unstyled}
             pointer={!searchable}
-            error={error}
             attributes={attributes}
           />
         </Combobox.Target>

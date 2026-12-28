@@ -11,11 +11,17 @@ function Demo() {
 
   return (
     <>
-      <RollingNumber value={value} fz="36px" />
+      <RollingNumber c="bright" value={value} fz="36px" />
       <Group mt="md">
-        <Button onClick={() => setValue((v) => v + 1)}>Increment</Button>
-        <Button onClick={() => setValue((v) => v - 1)}>Decrement</Button>
-        <Button onClick={() => setValue(Math.floor(Math.random() * 10000))}>Random</Button>
+        <Button variant="default" onClick={() => setValue((v) => v + 1)}>
+          Increment
+        </Button>
+        <Button variant="default" onClick={() => setValue((v) => v - 1)}>
+          Decrement
+        </Button>
+        <Button variant="default" onClick={() => setValue(Math.floor(Math.random() * 10000))}>
+          Random
+        </Button>
       </Group>
     </>
   );
@@ -27,11 +33,17 @@ function Demo() {
 
   return (
     <>
-      <RollingNumber value={value} fz="36px" />
+      <RollingNumber c="bright" value={value} fz="36px" />
       <Group mt="md">
-        <Button onClick={() => setValue((v) => v + 1)}>Increment</Button>
-        <Button onClick={() => setValue((v) => v - 1)}>Decrement</Button>
-        <Button onClick={() => setValue(Math.floor(Math.random() * 10000))}>Random</Button>
+        <Button variant="default" onClick={() => setValue((v) => v + 1)}>
+          Increment
+        </Button>
+        <Button variant="default" onClick={() => setValue((v) => v - 1)}>
+          Decrement
+        </Button>
+        <Button variant="default" onClick={() => setValue(Math.floor(Math.random() * 10000))}>
+          Random
+        </Button>
       </Group>
     </>
   );

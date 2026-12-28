@@ -52,8 +52,8 @@ export function ButtonSearch() {
           store.focusTarget();
         }}
       >
-        <Combobox.Target withAriaAttributes={false}>
-          <Button onClick={() => store.toggleDropdown()}>Pick item</Button>
+        <Combobox.Target targetType="button" toggleOnPress withAriaAttributes={false}>
+          <Button>Pick item</Button>
         </Combobox.Target>
 
         <Combobox.Dropdown>

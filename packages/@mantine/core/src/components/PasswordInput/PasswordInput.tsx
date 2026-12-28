@@ -105,6 +105,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
     vars,
     required,
     error,
+    warning,
     success,
     leftSection,
     disabled,
@@ -115,6 +116,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
     label,
     size,
     errorProps,
+    warningProps,
     successProps,
     descriptionProps,
     labelProps,
@@ -136,7 +138,9 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
     leftSectionProps,
     leftSectionPointerEvents,
     withErrorStyles,
+    withWarningStyles,
     withSuccessStyles,
+    withStateTextColor,
     loading,
     loadingPosition,
     loaderProps,
@@ -179,9 +183,6 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
   });
 
   const { styleProps, rest } = extractStyleProps(others);
-  const errorId = errorProps?.id || `${uuid}-error`;
-  const successId = successProps?.id || `${uuid}-success`;
-  const descriptionId = descriptionProps?.id || `${uuid}-description`;
 
   const visibilityToggleButton = (
     <ActionIcon<'button'>
@@ -223,6 +224,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
       id={uuid}
       label={label}
       error={error}
+      warning={warning}
       success={success}
       description={description}
       size={size}
@@ -236,9 +238,10 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
       inputContainer={inputContainer}
       variant={variant}
       labelProps={{ ...labelProps, htmlFor: uuid }}
-      descriptionProps={{ ...descriptionProps, id: descriptionId }}
-      errorProps={{ ...errorProps, id: errorId }}
-      successProps={{ ...successProps, id: successId }}
+      descriptionProps={descriptionProps}
+      errorProps={errorProps}
+      warningProps={warningProps}
+      successProps={successProps}
       mod={mod}
       attributes={attributes}
       {...getStyles('root')}
@@ -249,6 +252,7 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
         component="div"
         dir={dir}
         error={error}
+        warning={warning}
         success={success}
         leftSection={leftSection}
         size={size}
@@ -272,7 +276,9 @@ export const PasswordInput = factory<PasswordInputFactory>((_props) => {
         loaderProps={loaderProps}
         withAria={false}
         withErrorStyles={withErrorStyles}
+        withWarningStyles={withWarningStyles}
         withSuccessStyles={withSuccessStyles}
+        withStateTextColor={withStateTextColor}
         attributes={attributes}
       >
         <PasswordInputField

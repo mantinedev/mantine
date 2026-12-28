@@ -33,13 +33,13 @@ function Demo() {
         Current sizes: [{sizes.map((s) => Math.round(s)).join(', ')}]
       </Text>
       <Group mt="xs">
-        <Button size="xs" onClick={() => setSizes([30, 70])}>
+        <Button variant="default" size="xs" onClick={() => setSizes([30, 70])}>
           30 / 70
         </Button>
-        <Button size="xs" onClick={() => setSizes([50, 50])}>
+        <Button variant="default" size="xs" onClick={() => setSizes([50, 50])}>
           50 / 50
         </Button>
-        <Button size="xs" onClick={() => setSizes([70, 30])}>
+        <Button variant="default" size="xs" onClick={() => setSizes([70, 30])}>
           70 / 30
         </Button>
       </Group>
@@ -68,9 +68,15 @@ function Demo() {
         Current sizes: [{sizes.map((s) => Math.round(s)).join(', ')}]
       </Text>
       <Group mt="xs">
-        <Button size="xs" onClick={() => setSizes([30, 70])}>30 / 70</Button>
-        <Button size="xs" onClick={() => setSizes([50, 50])}>50 / 50</Button>
-        <Button size="xs" onClick={() => setSizes([70, 30])}>70 / 30</Button>
+        <Button variant="default" size="xs" onClick={() => setSizes([30, 70])}>
+          30 / 70
+        </Button>
+        <Button variant="default" size="xs" onClick={() => setSizes([50, 50])}>
+          50 / 50
+        </Button>
+        <Button variant="default" size="xs" onClick={() => setSizes([70, 30])}>
+          70 / 30
+        </Button>
       </Group>
     </>
   );

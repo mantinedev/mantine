@@ -128,14 +128,20 @@ describe('@mantine/core/Cascader', () => {
     componentName: 'Cascader',
   });
 
-  it('opens/closes dropdown on input click', async () => {
-    render(<Cascader {...defaultProps} />);
-    expect(screen.queryByRole('option', { name: 'Asia' })).toBe(null);
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(screen.getByRole('option', { name: 'Asia' })).toBeVisible();
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(screen.queryByRole('option', { name: 'Asia' })).toBe(null);
-  });
+  it.each([true, false])(
+    'opens on mouse press and only toggles non-searchable inputs (searchable=%s)',
+    async (searchable) => {
+      const user = userEvent.setup();
+      render(<Cascader {...defaultProps} searchable={searchable} openOnFocus={false} />);
+      const input = screen.getByRole('combobox');
+      await user.pointer({ target: input, keys: '[MouseLeft>]' });
+      expect(screen.getByRole('option', { name: 'Asia' })).toBeVisible();
+      await user.pointer('[/MouseLeft]');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      await user.click(input);
+      expect(input).toHaveAttribute('aria-expanded', String(searchable));
+    }
+  );
 
   it('sets aria-expanded and aria-controls on the target when columns are displayed', async () => {
     render(<Cascader {...defaultProps} />);
@@ -213,6 +219,21 @@ describe('@mantine/core/Cascader', () => {
   it('uses the direct accessible name for a flat list', () => {
     render(<Cascader data={data} withColumns={false} aria-label="Itinerary" dropdownOpened />);
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Itinerary');
+  });
+
+  it.each([true, false])('uses the wrapper label for the popup withColumns=%s', (withColumns) => {
+    render(
+      <Cascader
+        id="route"
+        label="Destination"
+        wrapperProps={{ id: 'outer' }}
+        data={data}
+        withColumns={withColumns}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Destination');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Destination');
   });
 
   it('controls dropdown state with dropdownOpened prop', () => {

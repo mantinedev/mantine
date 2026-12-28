@@ -66,7 +66,7 @@ export function DropdownFooter() {
         store={store}
         withinPortal={false}
       >
-        <Combobox.Target>
+        <Combobox.Target openOnPress openOnFocus>
           <TextInput
             label="Pick value or type anything"
             placeholder="Pick value or type anything"
@@ -76,8 +76,6 @@ export function DropdownFooter() {
               store.openDropdown();
               store.updateSelectedOptionIndex();
             }}
-            onClick={() => store.openDropdown()}
-            onFocus={() => store.openDropdown()}
           />
         </Combobox.Target>
 

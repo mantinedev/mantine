@@ -130,7 +130,7 @@ function AirportField({
         }
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <TextInput
           label={label}
           withAsterisk
@@ -145,9 +145,7 @@ function AirportField({
             if (value && !editing) {
               event.currentTarget.select();
             }
-            combobox.openDropdown();
           }}
-          onClick={() => combobox.openDropdown()}
           onChange={(event) => {
             setEditing(true);
             setQuery(event.currentTarget.value);

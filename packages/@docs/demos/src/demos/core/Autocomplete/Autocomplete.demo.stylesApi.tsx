@@ -21,7 +21,6 @@ function Demo() {
       leftSection={<AtIcon size={18} />}
       label="Autocomplete"
       description="Description"
-      error="Error"
       placeholder="Autocomplete"
       data={[
         { group: 'Frontend', items: ['React', 'Angular'] },
@@ -41,7 +40,6 @@ function Demo(props: any) {
       withAsterisk
       label="Autocomplete"
       description="Description"
-      error="Error"
       placeholder="Autocomplete"
       comboboxProps={previewPopoverProps}
       data={[

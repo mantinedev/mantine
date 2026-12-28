@@ -6,7 +6,7 @@ import classes from './TipTap.demo.typographyStyles.module.css';
 
 const cssCode = `.root {
   h2 {
-    color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+    color: var(--mantine-color-neutral-6);
     font-size: var(--mantine-font-size-xl);
   }
 

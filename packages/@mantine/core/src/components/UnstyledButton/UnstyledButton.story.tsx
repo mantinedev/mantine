@@ -23,16 +23,3 @@ export function Usage() {
     </MantineThemeProvider>
   );
 }
-
-export function PropsInStyles() {
-  return (
-    <UnstyledButton
-      variant="xl"
-      classNames={(_theme, props) => ({
-        root: `${props.__staticSelector}----test`,
-      })}
-    >
-      Hello
-    </UnstyledButton>
-  );
-}

@@ -170,11 +170,13 @@ function Demo() {
 }
 ```
 
-## Tab as a link
+<div id="tab-as-a-link" style={{ scrollMarginTop: 'var(--docs-header-height)' }} />
 
-You can render `Tabs.Tab` as an `a` element by using the `renderRoot` prop. This gives you
-native link behavior: right-click to open in a new tab, middle-click, and `href` for
-crawlers and accessibility.
+## Tabs as links
+
+Use `renderRoot` to render `Tabs.Tab` as a native link.
+Screen readers still announce it as a tab because of `role="tab"`.
+Without a matching `Tabs.Panel`, `Tabs.Tab` omits `aria-controls`.
 
 ```tsx
 import { Tabs } from '@mantine/core';
@@ -194,12 +196,6 @@ function Demo() {
           renderRoot={(props) => <a href="/about" {...props} />}
         >
           About
-        </Tabs.Tab>
-        <Tabs.Tab
-          value="contacts"
-          renderRoot={(props) => <a href="/contacts" {...props} />}
-        >
-          Contacts
         </Tabs.Tab>
       </Tabs.List>
     </Tabs>
@@ -386,16 +382,6 @@ Use [Scroller](/core/scroller) component to make the tabs list scrollable when t
 ## Accessibility
 
 The Tabs component follows [WAI-ARIA recommendations](https://www.w3.org/TR/wai-aria-practices/examples/tabs/tabs-2/tabs.html) on accessibility.
-
-### Tabs as links
-
-When `Tabs.Tab` is rendered as a link (`<a>` tag), the `role="tab"` attribute overrides
-the implicit link role. Screen readers will announce the element as a "tab", not a "link".
-This is the expected behavior per the WAI-ARIA specification.
-
-When using tabs as navigation links without `Tabs.Panel` components, the `aria-controls` attribute
-on each tab references a panel element that does not exist in the DOM. This is a minor
-accessibility consideration – most screen readers handle this gracefully.
 
 If you use `Tabs.Tab` without text content, for example, only with an icon, then set `aria-label`
 or use the [VisuallyHidden](/core/visually-hidden) component:

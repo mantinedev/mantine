@@ -42,12 +42,17 @@ describe('@mantine/core/ComboboxPopover', () => {
     providerName: null,
   });
 
-  it('opens/closes dropdown on target click', async () => {
+  it('toggles on mouse press without toggling again on release', async () => {
+    const user = userEvent.setup();
     render(<ComboboxPopover {...defaultProps} />);
-    expect(screen.queryByRole('listbox')).toBe(null);
-    await userEvent.click(screen.getByRole('combobox'));
+    const button = screen.getByRole('combobox');
+    await user.pointer({ target: button, keys: '[MouseLeft>]' });
     expect(screen.getByRole('listbox')).toBeVisible();
-    await userEvent.click(screen.getByRole('combobox'));
+    await user.pointer('[/MouseLeft]');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer({ target: button, keys: '[MouseLeft>]' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.pointer('[/MouseLeft]');
     expect(screen.queryByRole('listbox')).toBe(null);
   });
 
@@ -57,6 +62,22 @@ describe('@mantine/core/ComboboxPopover', () => {
     await userEvent.click(screen.getByRole('combobox'));
     await userEvent.click(screen.getByRole('option', { name: 'test-1' }));
     expect(spy).toHaveBeenCalledWith('test-1');
+  });
+
+  it('toggles once when a nested element stops pointerup propagation', async () => {
+    const onPointerUpCapture = jest.fn();
+    render(
+      <ComboboxPopover data={['test-1']}>
+        <ComboboxPopover.Target>
+          <button type="button" onPointerUpCapture={onPointerUpCapture}>
+            <span onPointerUp={(event) => event.stopPropagation()}>Pick</span>
+          </button>
+        </ComboboxPopover.Target>
+      </ComboboxPopover>
+    );
+    await userEvent.click(screen.getByText('Pick'));
+    expect(onPointerUpCapture).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('supports controlled single value state', async () => {

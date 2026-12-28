@@ -27,6 +27,15 @@ export interface ComboboxTargetProps {
    * */
   targetType?: 'button' | 'input';
 
+  /** If set, toggles the dropdown on primary mouse press or on click for other input methods @default false */
+  toggleOnPress?: boolean;
+
+  /** If set, opens the dropdown on press without closing it on subsequent presses. Takes precedence over `toggleOnPress`. @default false */
+  openOnPress?: boolean;
+
+  /** If set, opens the dropdown when the target receives focus @default false */
+  openOnFocus?: boolean;
+
   /** Input autocomplete attribute */
   autoComplete?: string;
 }
@@ -54,6 +63,9 @@ export const ComboboxTarget = factory<ComboboxTargetFactory>((props) => {
     withAriaAttributes,
     withExpandedAttribute,
     targetType,
+    toggleOnPress,
+    openOnPress,
+    openOnFocus,
     autoComplete,
     ref,
     ...others
@@ -67,16 +79,25 @@ export const ComboboxTarget = factory<ComboboxTargetFactory>((props) => {
   }
 
   const ctx = useComboboxContext();
+  const childProps = child.props as React.InputHTMLAttributes<HTMLInputElement>;
 
   const targetProps = useComboboxTargetProps({
     targetType,
+    toggleOnPress,
+    openOnPress,
+    openOnFocus,
     withAriaAttributes,
     withKeyboardNavigation,
     withExpandedAttribute,
-    onKeyDown: (child.props as any).onKeyDown,
-    onClick: (child.props as any).onClick,
+    onKeyDown: childProps.onKeyDown,
+    onFocus: childProps.onFocus,
+    onMouseDown: childProps.onMouseDown,
+    onPointerDown: childProps.onPointerDown,
+    onPointerUp: childProps.onPointerUp,
+    onPointerCancel: childProps.onPointerCancel,
+    onClick: childProps.onClick,
     autoComplete,
-    readOnly: (child.props as any).readOnly,
+    readOnly: childProps.readOnly,
   });
 
   const clonedElement = cloneElement(child, {

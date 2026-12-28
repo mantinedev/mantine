@@ -51,7 +51,7 @@ export function SelectCreatable() {
         store.closeDropdown();
       }}
     >
-      <Combobox.Target>
+      <Combobox.Target openOnPress openOnFocus>
         <InputBase
           rightSection={<Combobox.Chevron />}
           value={search}
@@ -60,8 +60,6 @@ export function SelectCreatable() {
             store.updateSelectedOptionIndex();
             setSearch(event.currentTarget.value);
           }}
-          onClick={() => store.openDropdown()}
-          onFocus={() => store.openDropdown()}
           onBlur={() => {
             store.closeDropdown();
             setSearch(value || '');

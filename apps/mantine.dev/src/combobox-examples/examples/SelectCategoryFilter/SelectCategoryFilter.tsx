@@ -77,14 +77,13 @@ export function SelectCategoryFilter() {
           store.focusTarget();
         }}
       >
-        <Combobox.Target targetType="button">
+        <Combobox.Target targetType="button" toggleOnPress>
           <InputBase
             component="button"
             type="button"
             pointer
             rightSection={<Combobox.Chevron />}
             rightSectionPointerEvents="none"
-            onClick={() => store.toggleDropdown()}
             aria-label="Pick value"
             onKeyDown={(event) => {
               if (!store.isDropdownOpened()) {

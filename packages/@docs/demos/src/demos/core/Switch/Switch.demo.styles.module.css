@@ -1,18 +1,6 @@
-.track {
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease;
-
-  input:checked + & {
-    background-color: var(--mantine-color-lime-5);
-    border-color: var(--mantine-color-lime-5);
-
-    & > .thumb {
-      background-color: var(--mantine-color-black);
-
-      &::before {
-        background-color: var(--mantine-color-lime-5);
-      }
-    }
+.root {
+  &[data-checked] {
+    --switch-color: var(--mantine-color-lime-5);
+    --switch-contrast-color: var(--mantine-color-black);
   }
 }

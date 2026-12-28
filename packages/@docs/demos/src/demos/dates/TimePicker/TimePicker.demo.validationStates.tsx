@@ -18,6 +18,7 @@ function Demo() {
 export const validationStates = getInputValidationDemo({
   code,
   error: 'This time is unavailable',
+  warning: 'This time is outside business hours',
   success: 'This time is available',
   render: (props) => <TimePicker label="Start time" defaultValue="14:30" {...props} />,
 });

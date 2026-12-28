@@ -21,7 +21,7 @@ const cssCode = `
 .button {
   &:disabled,
   &[data-disabled] {
-    border-color: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+    border-color: var(--mantine-color-neutral-4);
     background-color: transparent;
   }
 }

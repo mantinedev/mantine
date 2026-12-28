@@ -53,8 +53,8 @@ function Demo() {
           store.closeDropdown();
         }}
       >
-        <Combobox.Target withAriaAttributes={false}>
-          <Button onClick={() => store.toggleDropdown()}>Pick item</Button>
+        <Combobox.Target targetType="button" toggleOnPress withAriaAttributes={false}>
+          <Button>Pick item</Button>
         </Combobox.Target>
 
         <Combobox.Dropdown>
@@ -120,8 +120,8 @@ function Demo() {
           store.closeDropdown();
         }}
       >
-        <Combobox.Target withAriaAttributes={false}>
-          <Button onClick={() => store.toggleDropdown()}>Pick item</Button>
+        <Combobox.Target targetType="button" toggleOnPress withAriaAttributes={false}>
+          <Button>Pick item</Button>
         </Combobox.Target>
 
         <Combobox.Dropdown>
@@ -144,6 +144,5 @@ export const buttonSearch: MantineDemo = {
   component: Demo,
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
   code,
 };

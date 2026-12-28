@@ -1,6 +1,7 @@
 import { cloneElement, useId } from 'react';
 import { filterProps, useProps } from '../../core';
 import type { __InputWrapperProps } from '../Input';
+import { getInputState } from '../Input/get-input-state';
 import type { PillProps } from '../Pill';
 import type { PillsInputFieldProps } from './PillsInputField/PillsInputField';
 
@@ -21,7 +22,7 @@ interface ReadOnlyPillDescriptionOptions {
 
 function getReservedIds(inputId: string, input: ReadOnlyPillDescriptionOptions['input']) {
   const id = input.wrapperProps?.id || inputId;
-  const { inputWrapperOrder, label, description, error, success } = input;
+  const { inputWrapperOrder, label, description, error, warning, success } = input;
   const reserved = new Set([id]);
 
   if (label && (!inputWrapperOrder || inputWrapperOrder.includes('label'))) {
@@ -30,12 +31,13 @@ function getReservedIds(inputId: string, input: ReadOnlyPillDescriptionOptions['
   if (description && (!inputWrapperOrder || inputWrapperOrder.includes('description'))) {
     reserved.add(input.descriptionProps?.id || `${id}-description`);
   }
-  if (!inputWrapperOrder || inputWrapperOrder.includes('error')) {
-    if (error && typeof error !== 'boolean') {
-      reserved.add(input.errorProps?.id || `${id}-error`);
-    } else if (!error && success && typeof success !== 'boolean') {
-      reserved.add(input.successProps?.id || `${id}-success`);
-    }
+  const state = getInputState(error, warning, success);
+  if (
+    state &&
+    typeof input[state] !== 'boolean' &&
+    inputWrapperOrder?.includes('error') !== false
+  ) {
+    reserved.add(input[`${state}Props`]?.id || `${id}-${state}`);
   }
 
   return reserved;
