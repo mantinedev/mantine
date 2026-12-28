@@ -1,0 +1,29 @@
+# PR outcomes
+
+## Feature requests
+
+List each confirmed open feature issue for the maintainer to convert manually in GitHub. Leave issues untouched. Even without an issue, keep the PR open and add `Feature request` with `gh pr edit <number> --add-label 'Feature request'`. Skip checkout, bug verification, repairs and CI.
+
+## Close an invalid report
+
+Require evidence that the reported behavior is not a bug and that faithful attempts on the trusted base failed to reproduce it. Check the reported version, environment, later comments and relevant variations. Missing steps, a broken sandbox, an already fixed bug or different results across versions are inconclusive. Recheck both threads for new evidence. Never close a PR that also fixes a valid issue.
+
+Comment on **both** the issue and PR with the expected behavior, tested version and SHA, exact setup, steps, variations, observed results and why the report is invalid. End with “If you can reproduce this, please open a new issue with a minimal reproduction.” Use `gh pr comment` and `gh issue comment` with `--body-file`. Confirm both comments before `gh pr close <number>` and `gh issue close <issue> --reason 'not planned'`. Confirm both closed. Keep the branch. For standalone PRs perform only the PR steps.
+
+## Repair or request changes
+
+Require a specific failure attributable to the submitted head. Compare the actual PR body with the [contribute template](../../contribute/references/pull-request.md): completed sections with concrete evidence, matching open issue on a `Fixes` or `Refs` line and exact version footer. A mention or copied footer alone is insufficient.
+
+- **Not prepared with `contribute`:** Comment once addressing `@author`, explaining the failure and expected result. Ask them to complete and update this PR with the [Mantine `contribute` skill](https://mantine.dev/contribute/#contribute-with-a-coding-agent), including reproduction and regression checks. Then `gh pr edit <number> --add-label 'Changes requested'`. Leave the branch and issue alone.
+- **Prepared with `contribute`:** Complete the existing PR as follows. Stop on missing edit permission or failed preflight. Never relabel a blocked repair as author work.
+
+1. From the main checkout run `.agents/skills/prs-review/scripts/repair.sh <number> <issue> "$BASE_SHA" "$HEAD_SHA" "$fork:$branch"` using the snapshot's fork and branch. This only checks eligibility and the remote tip.
+2. In the clean review worktree check out that PR branch locally with `git switch -c "pr-review/$number" "$HEAD_SHA"`. Make the smallest correction and cover the demonstrated failure. Follow [documentation rules](../../write-documentation/SKILL.md) where relevant. Replay the original and nearby cases. Review the full diff against base, [verify](../../verify/SKILL.md), then [commit](../../commit/SKILL.md) only the validated correction.
+3. Record the full `FIX_SHA`. Recheck the body, issue and committed diff against what passed. Run the same helper from the main checkout with `--push "$FIX_SHA"` appended. It permits one direct child of the expected remote tip only. If publication is uncertain, preserve the worktree and check GitHub before doing anything else.
+4. Set `HEAD_SHA` to the confirmed new tip. [Require CI](checks.md#require-ci) there. Fix any attributable failures on the same local branch, repeating the gates with the new parent. Never verify a stale or failing revision.
+
+## Verify the final head
+
+After local checks and CI pass on the same full SHA, post the exact [verification message](checks.md#verification-message) with `gh pr comment <number> --body-file <file>`. For repairs, append a short list of specific changes you pushed and their regression results to that same comment. Confirm the comment before `gh pr edit <number> --add-label Verified`.
+
+Recheck `Verified`, the full head and `baseRefName`. Only for PRs targeting `master`, [mark each confirmed open issue](../../resolve-issue/SKILL.md#mark-the-issue) `Fixed in patch`. Leave the PR open.
