@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Tabs } from '../Tabs';
 import { Scroller, ScrollerProps, ScrollerStylesNames } from './Scroller';
@@ -135,6 +137,90 @@ describe('@mantine/core/Scroller', () => {
     expect(screen.queryByRole('button', { name: 'Scroll left' })).not.toBeInTheDocument();
   });
 
+  it('exposes the unavailable pinned direction without removing the focused control', async () => {
+    const { container } = render(<Scroller {...defaultProps} showStartControl showEndControl />);
+    const viewport = container.querySelector<HTMLElement>('.mantine-Scroller-container')!;
+    Object.defineProperties(viewport, {
+      clientWidth: { value: 100 },
+      scrollWidth: { value: 300 },
+    });
+    fireEvent.scroll(viewport);
+
+    const start = screen.getByRole('button', { name: 'Scroll left' });
+    const end = screen.getByRole('button', { name: 'Scroll right' });
+    await userEvent.tab();
+    expect(start).toHaveFocus();
+    expect(start).toHaveAttribute('aria-disabled', 'true');
+    expect(end).not.toHaveAttribute('aria-disabled');
+
+    await userEvent.tab();
+    expect(end).toHaveFocus();
+    viewport.scrollLeft = 200;
+    fireEvent.scroll(viewport);
+    expect(start).not.toHaveAttribute('aria-disabled');
+    expect(end).toHaveAttribute('aria-disabled', 'true');
+    expect(end).toHaveFocus();
+
+    viewport.scrollLeft = 100;
+    fireEvent.scroll(viewport);
+    expect(start).not.toHaveAttribute('aria-disabled');
+    expect(end).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('preserves caller availability and actions on pinned controls', async () => {
+    const onClick = jest.fn();
+    render(
+      <Scroller
+        {...defaultProps}
+        showStartControl
+        showEndControl
+        startControlProps={{ onClick }}
+        endControlProps={{ 'aria-disabled': false }}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Scroll left' })).not.toHaveAttribute(
+      'aria-disabled'
+    );
+    expect(screen.getByRole('button', { name: 'Scroll right' })).toHaveAttribute(
+      'aria-disabled',
+      'false'
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps independent native button actions available at the scroll limit', () => {
+    const endControlProps = {
+      'aria-label': 'Actions',
+      command: '--details',
+      commandfor: 'details',
+    };
+    render(
+      <Scroller
+        showStartControl
+        showEndControl
+        startControlProps={{ popoverTarget: 'details' }}
+        endControlProps={endControlProps}
+      >
+        <div id="details" popover="auto" />
+      </Scroller>
+    );
+    expect(screen.getByRole('button', { name: 'Scroll left' })).not.toHaveAttribute(
+      'aria-disabled'
+    );
+    expect(screen.getByRole('button', { name: 'Actions' })).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('respects independent native actions supplied through the button theme', () => {
+    render(<Scroller {...defaultProps} showStartControl />, {
+      components: { UnstyledButton: { defaultProps: { type: 'submit' } } },
+    });
+    const button = screen.getByRole('button', { name: 'Scroll left' });
+    expect(button).toHaveAttribute('type', 'submit');
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+
   it('moves focus to the other control when the focused control is hidden', () => {
     const { rerender } = render(<Scroller {...defaultProps} showStartControl showEndControl />);
     const end = screen.getByLabelText('Scroll right');
@@ -144,6 +230,150 @@ describe('@mantine/core/Scroller', () => {
     expect(screen.getByLabelText('Scroll left')).toHaveFocus();
 
     rerender(<Scroller {...defaultProps} />);
+    expect(document.body).toHaveFocus();
+  });
+
+  it('returns to the content button when closing a preview hides the last control', async () => {
+    function Preview() {
+      const [opened, setOpened] = useState(false);
+      return (
+        <Scroller
+          showEndControl={opened}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setOpened(false);
+            }
+          }}
+        >
+          <button type="button" aria-expanded={opened} onClick={() => setOpened(!opened)}>
+            Details
+          </button>
+          {opened && <span>Rain at noon</span>}
+        </Scroller>
+      );
+    }
+
+    render(
+      <>
+        <Preview />
+        <input aria-label="After" />
+      </>
+    );
+    const details = screen.getByRole('button', { name: 'Details' });
+    await userEvent.tab();
+    expect(details).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Scroll right' })).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: 'Scroll right' })).not.toBeInTheDocument();
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    expect(details).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('textbox', { name: 'After' })).toHaveFocus();
+  });
+
+  it('moves focus to the surviving control inside a shadow root', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'closed' });
+    const view = (showEndControl: boolean) =>
+      createPortal(
+        <Scroller {...defaultProps} showStartControl showEndControl={showEndControl} />,
+        shadow
+      );
+
+    try {
+      const { rerender } = render(view(true));
+      const end = shadow.querySelector<HTMLButtonElement>('[data-position="end"]')!;
+      act(() => end.focus());
+      expect(shadow.activeElement).toBe(end);
+      rerender(view(false));
+      expect(shadow.activeElement).toBe(shadow.querySelector('[data-position="start"]'));
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('returns to the origin if the other visible control cannot receive focus', async () => {
+    const view = (showEndControl: boolean) => (
+      <Scroller
+        showStartControl
+        startControlProps={{ disabled: true }}
+        showEndControl={showEndControl}
+      >
+        <button type="button">Details</button>
+      </Scroller>
+    );
+    const { rerender } = render(view(true));
+    await userEvent.tab();
+    const origin = screen.getByRole('button', { name: 'Details' });
+    expect(origin).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Scroll right' })).toHaveFocus();
+    rerender(view(false));
+    expect(origin).toHaveFocus();
+  });
+
+  it('does not return to a previous keyboard target after a pointer click', async () => {
+    const onClick = jest.fn();
+    const content = <button type="button">Details</button>;
+    const { rerender } = render(
+      <Scroller showEndControl endControlProps={{ onClick }}>
+        {content}
+      </Scroller>
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Details' })).toHaveFocus();
+    const control = screen.getByRole('button', { name: 'Scroll right' });
+    await userEvent.click(control);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(control).toHaveFocus();
+
+    rerender(<Scroller>{content}</Scroller>);
+    expect(document.body).toHaveFocus();
+  });
+
+  it('remembers the origin when switching to Tab on a pointer-focused button', async () => {
+    const content = <button type="button">Details</button>;
+    const { rerender } = render(<Scroller showEndControl>{content}</Scroller>);
+    const origin = screen.getByRole('button', { name: 'Details' });
+    await userEvent.tab();
+    await userEvent.click(origin);
+    expect(origin).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Scroll right' })).toHaveFocus();
+    rerender(<Scroller>{content}</Scroller>);
+    expect(origin).toHaveFocus();
+  });
+
+  it('returns to a clicked disclosure when the browser tabs past it without focusing it', () => {
+    const content = <button type="button">Details</button>;
+    const { rerender } = render(<Scroller showEndControl>{content}</Scroller>);
+    const origin = screen.getByRole('button', { name: 'Details' });
+    fireEvent.click(origin, { detail: 1 });
+    expect(document.body).toHaveFocus();
+    const end = screen.getByRole('button', { name: 'Scroll right' });
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => end.focus());
+    rerender(<Scroller>{content}</Scroller>);
+    expect(origin).toHaveFocus();
+  });
+
+  it('forgets a clicked disclosure when the user moves to a different region first', () => {
+    const view = (showEndControl: boolean) => (
+      <>
+        <Scroller showEndControl={showEndControl}>
+          <button type="button">Details</button>
+        </Scroller>
+        <input aria-label="After" />
+      </>
+    );
+    const { rerender } = render(view(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }), { detail: 1 });
+    act(() => screen.getByRole('textbox').focus());
+    act(() => screen.getByRole('button', { name: 'Scroll right' }).focus());
+    rerender(view(false));
     expect(document.body).toHaveFocus();
   });
 
