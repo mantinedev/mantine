@@ -131,6 +131,68 @@ describe('@mantine/core/OverflowList', () => {
     const renderTestItem = (item: string) => <div>{item}</div>;
     const renderTestOverflow = (items: string[]) => <div>{`+${items.length}`}</div>;
 
+    it('skips unavailable or ambiguous controls when revealing items', () => {
+      const props = {
+        className: ROOT_CLASS,
+        gap: 0,
+        data: [
+          <span key="a">A</span>,
+          <button key="b" type="button" disabled>
+            B
+          </button>,
+          <a key="c" href="#c" aria-disabled="true">
+            C
+          </a>,
+          <button key="d" type="button" tabIndex={-1}>
+            D
+          </button>,
+          <span key="e" aria-hidden>
+            <a href="#e">E</a>
+          </span>,
+          <span key="actions">
+            <button type="button">Edit</button>
+            <button type="button">Remove</button>
+          </span>,
+          <a key="link" href="#more">
+            More
+          </a>,
+        ],
+        renderItem: (item: React.ReactElement) => <div>{item}</div>,
+        renderOverflow: (items: React.ReactElement[]) => (
+          <button type="button">{`+${items.length}`}</button>
+        ),
+      };
+      const { rerender } = render(<OverflowList {...props} maxVisibleItems={0} />);
+      screen.getByRole('button').focus();
+      rerender(<OverflowList {...props} />);
+      expect(screen.getByRole('link', { name: 'More' })).toHaveFocus();
+    });
+
+    it('tries the next revealed action if a control cannot receive focus', () => {
+      const props = {
+        className: ROOT_CLASS,
+        gap: 0,
+        data: ['First', 'Next'],
+        renderItem: (item: string) => (
+          <button
+            type="button"
+            ref={(node) => {
+              if (node && item === 'First') {
+                jest.spyOn(node, 'focus').mockImplementation(() => {});
+              }
+            }}
+          >
+            {item}
+          </button>
+        ),
+        renderOverflow: () => <button type="button">More</button>,
+      };
+      const { rerender } = render(<OverflowList {...props} maxVisibleItems={0} />);
+      screen.getByText('More').focus();
+      rerender(<OverflowList {...props} />);
+      expect(screen.getByText('Next')).toHaveFocus();
+    });
+
     it('limits visible items with maxVisibleItems', async () => {
       render(
         <OverflowList
@@ -808,6 +870,134 @@ describe('@mantine/core/OverflowList', () => {
 
         expect(await screen.findByText('+3')).toBeInTheDocument();
         expect(screen.getAllByText(/^w30/)).toHaveLength(1);
+      });
+
+      const actions = {
+        className: ROOT_CLASS,
+        gap: 0,
+        data: ['w30-a', 'w30-b', 'w30-c'],
+        renderItem: (item: string) => <button type="button">{item}</button>,
+        renderOverflow: (items: string[]) => <button type="button">{`+${items.length}`}</button>,
+      };
+
+      it.each(['start', 'end'] as const)(
+        'moves focus to the %s indicator when maxVisibleItems hides the focused item',
+        (collapseFrom) => {
+          const view = (limit: number) => (
+            <OverflowList {...actions} collapseFrom={collapseFrom} maxVisibleItems={limit} />
+          );
+          const { rerender } = render(view(3));
+          screen.getByText('w30-b').focus();
+          rerender(view(2));
+          expect(screen.getByText('w30-b')).toHaveFocus();
+          rerender(view(1));
+          expect(screen.getByText('+2')).toHaveFocus();
+        }
+      );
+
+      it.each(['start', 'end'] as const)(
+        'moves focus to the nearest revealed link when the %s indicator disappears',
+        async (collapseFrom) => {
+          containerWidth = 55;
+          const onClick = jest.fn();
+          const { container } = render(
+            <OverflowList
+              {...actions}
+              collapseFrom={collapseFrom}
+              renderItem={(item) => (
+                <div>
+                  <span>
+                    <a href={`#${item}`} onClick={onClick}>
+                      {item}
+                    </a>
+                  </span>
+                </div>
+              )}
+            />
+          );
+          screen.getByText('+2').focus();
+          containerWidth = 100;
+          await notify([container.querySelector(`.${ROOT_CLASS}`)!]);
+          expect(screen.getByRole('link', { name: 'w30-b' })).toHaveFocus();
+          expect(onClick).not.toHaveBeenCalled();
+        }
+      );
+
+      it.each(['start', 'end'] as const)(
+        'moves focus to the %s indicator when the item no longer fits beside it',
+        async (collapseFrom) => {
+          const { container } = render(<OverflowList {...actions} collapseFrom={collapseFrom} />);
+          screen.getByText('w30-b').focus();
+          containerWidth = 65;
+          await notify([container.querySelector(`.${ROOT_CLASS}`)!]);
+          expect(screen.getByText('+2')).toHaveFocus();
+        }
+      );
+
+      it('moves focus to a wrapped trigger when all items collapse', async () => {
+        const { container } = render(
+          <OverflowList
+            {...actions}
+            collapseFrom="start"
+            renderOverflow={(items) => <div>{actions.renderOverflow(items)}</div>}
+          />
+        );
+        screen.getByText('w30-a').focus();
+        containerWidth = 25;
+        await notify([container.querySelector(`.${ROOT_CLASS}`)!]);
+        expect(screen.getByRole('button', { name: '+3' })).toHaveFocus();
+      });
+
+      it('respects focus redirected during removal of the indicator', async () => {
+        containerWidth = 55;
+        const after = createRef<HTMLInputElement>();
+        const handleRef = (node: HTMLButtonElement | null) => {
+          if (!node) {
+            after.current?.focus();
+          }
+        };
+        const { container } = render(
+          <>
+            <OverflowList
+              {...actions}
+              renderOverflow={(items) => (
+                <button ref={handleRef} type="button">{`+${items.length}`}</button>
+              )}
+            />
+            <input ref={after} aria-label="After" />
+          </>
+        );
+        screen.getByText('+2').focus();
+        containerWidth = 100;
+        await notify([container.querySelector(`.${ROOT_CLASS}`)!]);
+        expect(after.current).toHaveFocus();
+      });
+
+      it('does not move focus when the removed button has no visible focus', async () => {
+        const { container } = render(<OverflowList {...actions} />);
+        const item = screen.getByText('w30-c');
+        const matches = item.matches.bind(item);
+        jest
+          .spyOn(item, 'matches')
+          .mockImplementation((selector) => selector !== ':focus-visible' && matches(selector));
+        item.focus();
+        containerWidth = 55;
+        await notify([container.querySelector(`.${ROOT_CLASS}`)!]);
+        expect(screen.getByText('+2')).not.toHaveFocus();
+        expect(document.body).toHaveFocus();
+      });
+
+      it('leaves a text indicator and the list out of the tab order', async () => {
+        const { container } = render(
+          <OverflowList {...actions} renderOverflow={renderTestOverflow} />
+        );
+        const root = container.querySelector(`.${ROOT_CLASS}`)!;
+        screen.getByText('w30-c').focus();
+        containerWidth = 55;
+        await notify([root]);
+        expect(screen.getByText('+2')).not.toHaveAttribute('tabindex');
+        expect(root).not.toHaveAttribute('tabindex');
+        expect(document.body).toHaveFocus();
       });
 
       it('keeps the overflow indicator mounted when a resize does not change the split', async () => {

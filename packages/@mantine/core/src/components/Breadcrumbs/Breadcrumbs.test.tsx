@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Anchor } from '../Anchor';
 import { Breadcrumbs, BreadcrumbsProps, BreadcrumbsStylesNames } from './Breadcrumbs';
@@ -115,6 +117,48 @@ describe('@mantine/core/Breadcrumbs', () => {
     await userEvent.click(docs);
     expect(handleClick).toHaveBeenCalledTimes(1);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('returns to the revealed parent link when a keyboard preview removes the menu', async () => {
+    const preview = jest.fn();
+    function Trail() {
+      const [revealed, setRevealed] = useState(false);
+      return (
+        <Breadcrumbs collapse minVisibleItems={revealed ? 3 : 1}>
+          <a href="#home">Home</a>
+          <Anchor
+            href="#work"
+            onClick={(event) => {
+              event.preventDefault();
+              preview();
+              setRevealed(true);
+            }}
+          >
+            Work
+          </Anchor>
+          <span aria-current="page">Atlas</span>
+        </Breadcrumbs>
+      );
+    }
+
+    const rect = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 100, 20));
+    try {
+      render(<Trail />);
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus());
+      await userEvent.keyboard('{ArrowDown}');
+      expect(screen.getByRole('menuitem', { name: 'Work' })).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(preview).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Work' })).toHaveFocus();
+      expect(screen.getByText('Atlas')).toHaveAttribute('aria-current', 'page');
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it('keeps a non-interactive current page disabled when collapsing from the end', async () => {
