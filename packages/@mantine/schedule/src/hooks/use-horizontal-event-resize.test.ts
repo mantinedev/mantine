@@ -88,6 +88,24 @@ describe('@mantine/schedule/use-horizontal-event-resize', () => {
     );
   });
 
+  it('measures the pointer from the right edge in rtl direction', () => {
+    const onEventResize = jest.fn();
+    const { result } = renderHook(() =>
+      useHorizontalEventResize({
+        enabled: true,
+        startTime: '09:00:00',
+        endTime: '17:00:00',
+        intervalMinutes: 30,
+        onEventResize,
+        dir: 'rtl',
+      })
+    );
+    dragEnd(result, makeContainer(), 480 - 120);
+    expect(onEventResize).toHaveBeenCalledWith(
+      expect.objectContaining({ newStart: '2024-01-15 09:00:00', newEnd: '2024-01-15 11:00:00' })
+    );
+  });
+
   it('uses one resize step as the minimum event size', () => {
     const onEventResize = jest.fn();
     const { result } = renderHook(() =>

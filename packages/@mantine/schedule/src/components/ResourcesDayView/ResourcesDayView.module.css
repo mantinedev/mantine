@@ -318,7 +318,7 @@
   pointer-events: none;
   top: 37px;
   bottom: 0;
-  left: var(--indicator-left-offset);
+  inset-inline-start: var(--indicator-left-offset);
   width: 2px;
   z-index: 3;
 
@@ -428,11 +428,11 @@
   }
 
   &:where([data-edge='start']) {
-    left: -2px;
+    inset-inline-start: -2px;
   }
 
   &:where([data-edge='end']) {
-    right: -2px;
+    inset-inline-end: -2px;
   }
 }
 
@@ -479,11 +479,11 @@
     background-color: var(--bg-event-color);
 
     &:where([data-edge='start']) {
-      left: 0;
+      inset-inline-start: 0;
     }
 
     &:where([data-edge='end']) {
-      right: 0;
+      inset-inline-end: 0;
     }
   }
 

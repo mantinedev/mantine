@@ -967,7 +967,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             withEndHandle: true,
             style: {
               top: topValue,
-              left: `calc(${dayLeftPercent}% + 1px)`,
+              insetInlineStart: `calc(${dayLeftPercent}% + 1px)`,
               width: `calc(${dayWidthPercent}% - 2px)`,
               height: heightValue,
             },
@@ -989,7 +989,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             style={{
               position: 'absolute',
               bottom: 1,
-              left: `calc(${dayLeftPercent}% + 1px)`,
+              insetInlineStart: `calc(${dayLeftPercent}% + 1px)`,
               width: `calc(${dayWidthPercent}% - 2px)`,
               height: 18,
               zIndex: 4,
@@ -1072,7 +1072,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             !segment.clipEnd && segment.hanging !== 'end' && segment.hanging !== 'both',
           style: {
             top: topValue,
-            left: `calc(${segmentLeftPercent}% + 1px)`,
+            insetInlineStart: `calc(${segmentLeftPercent}% + 1px)`,
             width: `calc(${segmentWidthPercent}% - 2px)`,
             height: heightValue,
           },

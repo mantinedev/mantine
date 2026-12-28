@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { createEvent, fireEvent } from '@testing-library/react';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { ResourcesMonthView, ResourcesMonthViewProps } from './ResourcesMonthView';
@@ -1498,6 +1499,53 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       expect(canDropEvent).toHaveBeenCalledTimes(1);
       expect(canDropEvent).toHaveBeenCalledWith(expect.objectContaining({ resourceId: 'room-b' }));
       expect(onEventDrop).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('rtl direction', () => {
+    const event = { start: '2025-01-02 09:00:00', end: '2025-01-02 10:00:00', color: 'blue' };
+
+    it('positions events from the inline start', () => {
+      const { container } = render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <ResourcesMonthView
+            {...defaultProps}
+            maxEventsPerTimeSlot={1}
+            events={[
+              { ...event, id: 1, title: 'Event 1', resourceId: 'room-a' },
+              { ...event, id: 2, title: 'Event 2', resourceId: 'room-a' },
+              {
+                ...event,
+                id: 3,
+                title: 'Multi-day',
+                resourceId: 'room-b',
+                start: '2025-01-02 09:00:00',
+                end: '2025-01-04 10:00:00',
+              },
+            ]}
+          />
+        </DirectionProvider>
+      );
+
+      const elements = [
+        container.querySelector<HTMLElement>(
+          '.mantine-ResourcesMonthView-resourcesMonthViewEventWrapper'
+        )!,
+        screen.getByRole('button', { name: /\+1 more/ }),
+      ];
+
+      for (const element of elements) {
+        expect(element.style.left).toBe('');
+        expect(parseFloat(element.style.insetInlineStart.replace('calc(', ''))).toBeCloseTo(
+          100 / 31
+        );
+      }
+
+      const multiDayEvent = eventWrapper(screen.getByText('Multi-day'));
+      expect(multiDayEvent.style.left).toBe('');
+      expect(parseFloat(multiDayEvent.style.insetInlineStart.replace('calc(', ''))).toBeCloseTo(
+        100 / 31
+      );
     });
   });
 });

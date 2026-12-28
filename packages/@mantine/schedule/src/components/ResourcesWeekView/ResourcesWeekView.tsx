@@ -650,6 +650,7 @@ function ResourcesWeekTimeGrid(
     canResizeEventTo,
     onEventPlacementRejected,
     withBackgroundEvents: withInteractiveBackgroundEvents,
+    dir,
   });
 
   const withDragHandlers = (withEventsDragAndDrop || !!onExternalEventDrop) && mode !== 'static';
@@ -877,7 +878,7 @@ function ResourcesWeekTimeGrid(
             }
             {...getStyles('resourcesWeekViewBackgroundEvent', {
               style: {
-                left: `${dayOffsetPercent + (effectiveLeft / 100) * dayWidthPercent}%`,
+                insetInlineStart: `${dayOffsetPercent + (effectiveLeft / 100) * dayWidthPercent}%`,
                 width: `${(effectiveWidth / 100) * dayWidthPercent}%`,
                 top: 0,
                 height: '100%',
@@ -1051,7 +1052,7 @@ function ResourcesWeekTimeGrid(
                 onEventClick={onEventClick}
                 style={{
                   position: 'absolute',
-                  left: `calc(${leftPercent}% + 1px)`,
+                  insetInlineStart: `calc(${leftPercent}% + 1px)`,
                   width: `calc(${rightPercent - leftPercent}% - 2px)`,
                   bottom: 0,
                   height: '22px',
@@ -1080,7 +1081,7 @@ function ResourcesWeekTimeGrid(
           key={`all-day-${bar.event.id}-${bar.startDayIndex}`}
           {...getStyles('resourcesWeekViewAllDayEvent', {
             style: {
-              left: `calc(${leftPercent}% + 1px)`,
+              insetInlineStart: `calc(${leftPercent}% + 1px)`,
               width: `calc(${widthPercent}% - 2px)`,
               top: `calc(${bar.row} * (var(--resources-week-view-all-day-height) + 2px) + 2px)`,
             },

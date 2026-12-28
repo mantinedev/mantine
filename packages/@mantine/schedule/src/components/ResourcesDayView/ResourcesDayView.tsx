@@ -632,6 +632,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
     canResizeEventTo,
     onEventPlacementRejected,
     withBackgroundEvents: withInteractiveBackgroundEvents,
+    dir,
   });
 
   const withDragHandlers = (withEventsDragAndDrop || !!onExternalEventDrop) && mode !== 'static';
@@ -835,7 +836,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
           }
           {...getStyles('resourcesDayViewBackgroundEvent', {
             style: {
-              left: `${resizePosition ? resizePosition.left : event.position.top}%`,
+              insetInlineStart: `${resizePosition ? resizePosition.left : event.position.top}%`,
               width: `${resizePosition ? resizePosition.width : event.position.height}%`,
               top: 0,
               height: '100%',
@@ -1024,7 +1025,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
                   onEventClick={onEventClick}
                   style={{
                     position: 'absolute',
-                    left: `calc(${leftPercent}% + 1px)`,
+                    insetInlineStart: `calc(${leftPercent}% + 1px)`,
                     width: `calc(${rightPercent - leftPercent}% - 2px)`,
                     bottom: 0,
                     height: '22px',

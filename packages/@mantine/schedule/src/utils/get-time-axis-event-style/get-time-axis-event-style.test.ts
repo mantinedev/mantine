@@ -4,8 +4,8 @@ describe('@mantine/schedule/get-time-axis-event-style', () => {
   it('anchors both edges to the real start and end so the box spans the exact time range', () => {
     const result = getTimeAxisEventStyle({ start: 10, span: 20 });
 
-    expect(result.left).toBe('10%');
-    expect(result.right).toBe('70%');
+    expect(result.insetInlineStart).toBe('10%');
+    expect(result.insetInlineEnd).toBe('70%');
     expect(result.minWidth).toBe('1px');
   });
 
@@ -14,16 +14,16 @@ describe('@mantine/schedule/get-time-axis-event-style', () => {
     const short = getTimeAxisEventStyle({ start: 29, span: 1 });
 
     // Both events end at 30% — their trailing edges must resolve identically
-    expect(long.right).toBe('70%');
-    expect(short.right).toBe('70%');
+    expect(long.insetInlineEnd).toBe('70%');
+    expect(short.insetInlineEnd).toBe('70%');
   });
 
   it('anchors the leading edge to the real start so the box never starts before the event', () => {
     const long = getTimeAxisEventStyle({ start: 10, span: 20 });
     const short = getTimeAxisEventStyle({ start: 10, span: 1 });
 
-    expect(long.left).toBe('10%');
-    expect(short.left).toBe('10%');
+    expect(long.insetInlineStart).toBe('10%');
+    expect(short.insetInlineStart).toBe('10%');
   });
 
   it('exposes the minimum visible size so very short events do not collapse to zero', () => {
@@ -38,8 +38,8 @@ describe('@mantine/schedule/get-time-axis-event-style', () => {
     expect(result.top).toBe('10%');
     expect(result.bottom).toBe('70%');
     expect(result.minHeight).toBe('4px');
-    expect(result).not.toHaveProperty('left');
-    expect(result).not.toHaveProperty('right');
+    expect(result).not.toHaveProperty('insetInlineStart');
+    expect(result).not.toHaveProperty('insetInlineEnd');
   });
 
   it('anchors both edges for the vertical axis', () => {

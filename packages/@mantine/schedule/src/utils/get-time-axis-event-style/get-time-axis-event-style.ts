@@ -13,8 +13,8 @@ export interface GetTimeAxisEventStyleInput {
 }
 
 export interface HorizontalEventStyle {
-  left: string;
-  right: string;
+  insetInlineStart: string;
+  insetInlineEnd: string;
   minWidth: string;
 }
 
@@ -43,5 +43,5 @@ export function getTimeAxisEventStyle({
 
   return axis === 'vertical'
     ? { top: leadingInset, bottom: trailingInset, minHeight: min }
-    : { left: leadingInset, right: trailingInset, minWidth: min };
+    : { insetInlineStart: leadingInset, insetInlineEnd: trailingInset, minWidth: min };
 }

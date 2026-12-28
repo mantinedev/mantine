@@ -39,6 +39,7 @@ export interface UseHorizontalEventResizeInput extends EventResizeValidationOpti
   }) => void;
   canResizeEvent?: (event: ScheduleEventData) => boolean;
   withBackgroundEvents?: boolean;
+  dir?: 'ltr' | 'rtl';
 }
 
 export function useHorizontalEventResize({
@@ -55,6 +56,7 @@ export function useHorizontalEventResize({
   canResizeEventTo,
   onEventPlacementRejected,
   withBackgroundEvents = false,
+  dir = 'ltr',
 }: UseHorizontalEventResizeInput) {
   const [resizeState, setResizeState] = useState<ResizeState | null>(null);
   const [resizeValid, setResizeValid] = useState(true);
@@ -222,7 +224,7 @@ export function useHorizontalEventResize({
 
       const containerRect = state.container.getBoundingClientRect();
       const rawPercent = getDayRelativePercent({
-        clientX: e.clientX,
+        clientX: dir === 'rtl' ? containerRect.left + containerRect.right - e.clientX : e.clientX,
         containerLeft: containerRect.left,
         containerWidth: containerRect.width,
         dayIndex: state.dayIndex,

@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { act, createEvent, fireEvent } from '@testing-library/react';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { toDateString } from '../../utils';
@@ -1517,6 +1518,86 @@ describe('@mantine/schedule/ResourcesWeekView', () => {
       expect(canDropEvent).toHaveBeenCalledTimes(1);
       expect(canDropEvent).toHaveBeenCalledWith(expect.objectContaining({ resourceId: 'room-b' }));
       expect(onEventDrop).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('rtl direction', () => {
+    const event = { start: '2025-01-14 09:00:00', end: '2025-01-14 10:00:00', color: 'blue' };
+
+    it('positions events from the inline start', () => {
+      const { container } = render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <ResourcesWeekView
+            {...defaultProps}
+            maxEventsPerTimeSlot={1}
+            events={[
+              { ...event, id: 1, title: 'Event 1', resourceId: 'room-a' },
+              { ...event, id: 2, title: 'Event 2', resourceId: 'room-a' },
+              { ...event, id: 3, title: 'Background', resourceId: 'room-a', display: 'background' },
+              {
+                ...event,
+                id: 4,
+                title: 'All day',
+                resourceId: 'room-b',
+                start: '2025-01-14 00:00:00',
+                end: '2025-01-15 00:00:00',
+              },
+            ]}
+          />
+        </DirectionProvider>
+      );
+
+      const elements = [
+        container.querySelector<HTMLElement>(
+          '.mantine-ResourcesWeekView-resourcesWeekViewEventWrapper'
+        )!,
+        container.querySelector<HTMLElement>(
+          '.mantine-ResourcesWeekView-resourcesWeekViewBackgroundEvent'
+        )!,
+        screen.getByRole('button', { name: /\+1 more/ }),
+      ];
+
+      for (const element of elements) {
+        expect(element.style.left).toBe('');
+        expect(parseFloat(element.style.insetInlineStart.replace('calc(', ''))).toBeCloseTo(
+          (1.25 / 7) * 100
+        );
+      }
+
+      const allDayEvent = container.querySelector<HTMLElement>(
+        '.mantine-ResourcesWeekView-resourcesWeekViewAllDayEvent'
+      )!;
+      expect(allDayEvent.style.left).toBe('');
+      expect(parseFloat(allDayEvent.style.insetInlineStart.replace('calc(', ''))).toBeCloseTo(
+        100 / 7
+      );
+    });
+
+    it('resizes events from the inline end', () => {
+      const onEventResize = jest.fn();
+      const { container } = render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <ResourcesWeekView
+            {...defaultProps}
+            events={[{ ...event, id: 1, title: 'Event', resourceId: 'room-a' }]}
+            withEventResize
+            onEventResize={onEventResize}
+          />
+        </DirectionProvider>
+      );
+
+      const row = container.querySelector<HTMLElement>(
+        '.mantine-ResourcesWeekView-resourcesWeekViewRowSlots'
+      )!;
+      row.getBoundingClientRect = () => ({ left: 0, right: 2800, width: 2800 }) as DOMRect;
+
+      fireEvent.pointerDown(row.querySelector('[data-edge="end"]')!);
+      fireEvent(document, new MouseEvent('pointermove', { clientX: 2800 - 700 }));
+      fireEvent(document, new MouseEvent('pointerup'));
+
+      expect(onEventResize).toHaveBeenCalledWith(
+        expect.objectContaining({ newStart: '2025-01-14 09:00:00', newEnd: '2025-01-14 11:00:00' })
+      );
     });
   });
 });
