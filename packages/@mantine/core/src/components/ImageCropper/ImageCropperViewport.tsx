@@ -1,6 +1,6 @@
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { useMergedRef, useResizeObserver } from '@mantine/hooks';
-import type { ImageCropperPoint } from './compute-crop-area';
+import type { ImageCropperArea, ImageCropperPoint } from './compute-crop-area';
 import { CropCorner, getCornerDirection } from './crop-window';
 import { useImageCropperContext } from './ImageCropper.context';
 
@@ -9,6 +9,35 @@ export interface ImageCropperViewportProps extends React.ComponentPropsWithoutRe
 const KEYBOARD_PAN_STEP = 10;
 const KEYBOARD_PAN_STEP_LARGE = 50;
 const corners: CropCorner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
+function allowsCropDescription(props: ImageCropperViewportProps) {
+  return (
+    (!('role' in props) || props.role === 'group') &&
+    !('aria-describedby' in props) &&
+    !('aria-description' in props) &&
+    !('title' in props)
+  );
+}
+
+function getCropDescription(pixels: ImageCropperArea | undefined, zoom: number) {
+  if (!pixels) {
+    return null;
+  }
+
+  const { x, y, width, height, rotation } = pixels;
+  if (
+    ![x, y, width, height, zoom, rotation].every(Number.isFinite) ||
+    x < 0 ||
+    y < 0 ||
+    width <= 0 ||
+    height <= 0 ||
+    zoom <= 0
+  ) {
+    return null;
+  }
+
+  return `x ${x} px, y ${y} px, ${width} × ${height} px, ${zoom}×, ${rotation}°`;
+}
 
 interface CropperPointer {
   id: number;
@@ -52,6 +81,7 @@ export const ImageCropperViewport = forwardRef<HTMLDivElement, ImageCropperViewp
     const { cropCenter, resizeCrop, moveCrop, setContainerSize, panBy, wheelZoom, pinchZoom } =
       controller.__internal;
 
+    const descriptionId = useId();
     const [resizeRef, rect] = useResizeObserver<HTMLDivElement>();
     const nodeRef = useRef<HTMLDivElement>(null);
     const overlayRef = useRef<HTMLDivElement>(null);
@@ -253,10 +283,20 @@ export const ImageCropperViewport = forwardRef<HTMLDivElement, ImageCropperViewp
     const aspectStyle = controller.aspectRatio
       ? { aspectRatio: `${controller.aspectRatio}`, ...style }
       : style;
+    const viewportStyles = ctx.getStyles('viewport', {
+      className,
+      style: aspectStyle,
+      focusable: true,
+    });
+    const description =
+      allowsCropDescription(viewportStyles) && allowsCropDescription(others)
+        ? getCropDescription(controller.__internal.cropPixels, controller.zoom)
+        : null;
 
     return (
       <div
-        {...ctx.getStyles('viewport', { className, style: aspectStyle, focusable: true })}
+        aria-describedby={description ? descriptionId : undefined}
+        {...viewportStyles}
         ref={useMergedRef(ref, resizeRef, nodeRef)}
         role="group"
         aria-label="Image cropper"
@@ -322,6 +362,11 @@ export const ImageCropperViewport = forwardRef<HTMLDivElement, ImageCropperViewp
               />
             ))}
         </div>
+        {description && (
+          <span id={descriptionId} hidden>
+            {description}
+          </span>
+        )}
       </div>
     );
   }

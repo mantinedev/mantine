@@ -10,7 +10,7 @@ export const ImageCropperImage = forwardRef<HTMLImageElement, ImageCropperImageP
   ({ className, style, onLoad, onError, src: srcProp, alt = '', ...others }, ref) => {
     const ctx = useImageCropperContext();
     const { crop, zoom, rotation, flip } = ctx.controller;
-    const { registerImage, mediaSize } = ctx.controller.__internal;
+    const { registerImage, mediaSize, syncCropDescription } = ctx.controller.__internal;
     const src = srcProp ?? ctx.src;
     const imageRef = useRef<HTMLImageElement>(null);
     const mergedRef = useMergedRef(ref, imageRef);
@@ -41,9 +41,63 @@ export const ImageCropperImage = forwardRef<HTMLImageElement, ImageCropperImageP
       ? { width: mediaSize.width, height: mediaSize.height }
       : { visibility: 'hidden' };
 
+    const imageStyles = ctx.getStyles('image', {
+      className,
+      style: { ...sizeStyle, transform, ...style },
+    });
+    const { srcSet, sizes } = { ...imageStyles, ...others };
+    const sourceSizes = srcSet ? sizes : undefined;
+
+    const checkingSource = useRef(false);
+
+    useIsomorphicEffect(() => {
+      const image = imageRef.current;
+      const view = image?.ownerDocument.defaultView;
+      if (!image || !view || !syncCropDescription) {
+        return;
+      }
+
+      let frame: number | undefined;
+      const recheck = () => {
+        checkingSource.current = true;
+        if (frame !== undefined) {
+          view.cancelAnimationFrame(frame);
+        }
+        frame = view.requestAnimationFrame(() => {
+          frame = undefined;
+          checkingSource.current = false;
+          if (imageRef.current === image) {
+            syncCropDescription(image);
+          }
+        });
+      };
+
+      if (srcSet || checkingSource.current) {
+        syncCropDescription(null);
+        recheck();
+      }
+      if (srcSet || image.parentElement?.localName === 'picture') {
+        view.addEventListener('resize', recheck);
+      }
+      return () => {
+        checkingSource.current = !!srcSet;
+        if (frame !== undefined) {
+          view.cancelAnimationFrame(frame);
+        }
+        view.removeEventListener('resize', recheck);
+      };
+    }, [src, srcSet, sourceSizes, syncCropDescription]);
+
+    useIsomorphicEffect(() => {
+      const image = imageRef.current;
+      if (!checkingSource.current && (srcSet || image?.parentElement?.localName === 'picture')) {
+        syncCropDescription?.(image);
+      }
+    });
+
     return (
       <img
-        {...ctx.getStyles('image', { className, style: { ...sizeStyle, transform, ...style } })}
+        {...imageStyles}
         ref={mergedRef}
         src={src}
         alt={alt}

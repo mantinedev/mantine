@@ -84,6 +84,8 @@ interface PinchPosition {
 
 export interface ImageCropperInternal {
   cropCenter: ImageCropperPoint;
+  cropPixels?: ImageCropperArea;
+  syncCropDescription?: (image: HTMLImageElement | null) => void;
   resizeCrop: (corner: CropCorner, width: number) => void;
   moveCrop: (deltaX: number, deltaY: number) => void;
   mediaSize: ImageCropperSize | null;
@@ -249,6 +251,7 @@ export function useImageCropper(
   const [cropWindow, setCropWindow] = useState(INITIAL_CROP_WINDOW);
   const [container, setContainer] = useState<ImageCropperSize>(EMPTY_CONTAINER);
   const [source, setSource] = useState<ImageCropperSource | null>(null);
+  const [canDescribeImage, setCanDescribeImage] = useState(false);
 
   const offset = useMemo(
     () =>
@@ -279,6 +282,7 @@ export function useImageCropper(
   const crop = geometry ? geometry.crop : offset;
   const cropSize = geometry ? geometry.cropSize : null;
   const cropData = geometry ? geometry.cropData : null;
+  const cropPixels = canDescribeImage ? cropData?.pixels : undefined;
   const mediaWidth = geometry?.media.width;
   const mediaHeight = geometry?.media.height;
 
@@ -293,6 +297,7 @@ export function useImageCropper(
   const resetRef = useRef<() => void>(() => {});
   const containerRef = useRef<ImageCropperSize>(EMPTY_CONTAINER);
   const imageRef = useRef<ImageCropperRegisteredImage | null>(null);
+  const canDescribeImageRef = useRef(false);
   const previousImageRef = useRef<ImageCropperRegisteredImage | null>(null);
   const lastEmittedRef = useRef<ImageCropperCropData | null>(null);
   const cropMediaWidthRef = useRef(0);
@@ -470,12 +475,32 @@ export function useImageCropper(
     [rescaleCrop]
   );
 
+  const syncCropDescription = useCallback((image: HTMLImageElement | null) => {
+    const registered = imageRef.current;
+    const ready =
+      !!image?.complete &&
+      !!image.currentSrc &&
+      registered?.element === image &&
+      registered.src === image.currentSrc &&
+      registered.naturalWidth === image.naturalWidth &&
+      registered.naturalHeight === image.naturalHeight &&
+      (image.src === image.currentSrc ||
+        !!image.srcset?.trim() ||
+        image.parentElement?.localName === 'picture');
+
+    if (ready !== canDescribeImageRef.current) {
+      canDescribeImageRef.current = ready;
+      setCanDescribeImage(ready);
+    }
+  }, []);
+
   const registerImage = useCallback(
     (image: HTMLImageElement | null) => {
       if (!image || !image.naturalWidth || !image.naturalHeight) {
         if (imageRef.current) {
           imageRef.current = null;
           setSource(null);
+          syncCropDescription(null);
         }
         return;
       }
@@ -491,6 +516,7 @@ export function useImageCropper(
 
       imageRef.current = next;
       previousImageRef.current = next;
+      syncCropDescription(image);
 
       if (isAlreadyRegistered) {
         return;
@@ -505,7 +531,7 @@ export function useImageCropper(
 
       rescaleCrop(measureMedia(next, containerRef.current)?.width ?? 0);
     },
-    [rescaleCrop]
+    [rescaleCrop, syncCropDescription]
   );
 
   const getCropData = useCallback(
@@ -562,6 +588,8 @@ export function useImageCropper(
   const __internal = useMemo<ImageCropperInternal>(
     () => ({
       cropCenter: geometry?.cropCenter ?? DEFAULT_CROP,
+      cropPixels,
+      syncCropDescription,
       resizeCrop,
       moveCrop,
       mediaSize:
@@ -576,6 +604,8 @@ export function useImageCropper(
     }),
     [
       geometry?.cropCenter,
+      cropPixels,
+      syncCropDescription,
       resizeCrop,
       moveCrop,
       mediaWidth,
