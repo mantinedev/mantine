@@ -21,7 +21,7 @@ export function useTooltipAutoFocus({ autoFocus, opened, step }: UseTooltipAutoF
 
   useEffect(() => {
     const node = nodeRef.current;
-    if (opened && node?.isConnected && isFocusLost()) {
+    if (opened && node?.isConnected && (isFocusLost() || node.querySelector(':focus:disabled'))) {
       node.focus({ preventScroll: true });
     }
   }, [step]);

@@ -182,6 +182,8 @@ export const TourRoot = factory<TourRootFactory>((_props) => {
   const bodyMounted = registeredBodyId !== null;
 
   const { currentStep, setStep, close, targetRef } = useTourState({
+    tourId: id,
+    compound: true,
     active,
     onClose,
     step: stepProp,
@@ -211,7 +213,12 @@ export const TourRoot = factory<TourRootFactory>((_props) => {
     classNames,
     styles,
     unstyled,
-    attributes,
+    attributes: {
+      ...attributes,
+      tooltip: { ...attributes?.tooltip, 'data-mantine-tour-tooltip': id },
+      navigation: { ...attributes?.navigation, 'data-mantine-tour-control': id },
+      closeButton: { ...attributes?.closeButton, 'data-mantine-tour-control': id },
+    },
     vars,
     varsResolver,
   });
