@@ -55,6 +55,29 @@ describe('@mantine/carousel/Carousel', () => {
     expect(onPreviousSlide).toHaveBeenCalledTimes(1);
   });
 
+  it.each([true, false])(
+    'handles arrow keys after withKeyboardEvents changes from %s',
+    async (withKeyboardEvents) => {
+      const onNextSlide = jest.fn();
+      const { rerender } = render(
+        <Carousel withKeyboardEvents={withKeyboardEvents} onNextSlide={onNextSlide} />
+      );
+      const control = screen.getByLabelText('Next slide');
+      control.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(onNextSlide).toHaveBeenCalledTimes(withKeyboardEvents ? 1 : 0);
+
+      rerender(
+        <>
+          <Carousel withKeyboardEvents={!withKeyboardEvents} onNextSlide={onNextSlide} />
+        </>
+      );
+      expect(screen.getByLabelText('Next slide')).toBe(control);
+      await userEvent.keyboard('{ArrowRight}');
+      expect(onNextSlide).toHaveBeenCalledTimes(1);
+    }
+  );
+
   describe('arrow keys', () => {
     const setup = async (dir: 'ltr' | 'rtl', props?: CarouselProps) => {
       const onNextSlide = jest.fn();
@@ -89,6 +112,36 @@ describe('@mantine/carousel/Carousel', () => {
         total: [1, 1],
       });
     });
+
+    it('uses the direction of the carousel when it differs from the provider', async () => {
+      expect(await setup('rtl', { dir: 'ltr', emblaOptions: { direction: 'ltr' } })).toEqual({
+        left: [0, 1],
+        total: [1, 1],
+      });
+    });
+
+    it.each([
+      ['LTR', 'ltr', undefined, 3],
+      ['RTL', 'rtl', undefined, 1],
+      ['LTR inside RTL', 'rtl', 'ltr', 3],
+      ['RTL inside LTR', 'ltr', 'rtl', 1],
+    ] as const)(
+      'moves focus from the second indicator with ArrowRight in %s',
+      async (_name, providerDirection, direction, expected) => {
+        await setup(providerDirection, {
+          ...(direction && { dir: direction, emblaOptions: { direction } }),
+          withIndicators: true,
+          // There is no layout in jsdom, so Embla finds no slides to create indicators for
+          getEmblaApi: (embla) => {
+            embla.scrollSnapList = () => [0, 0.5, 1];
+          },
+        });
+
+        screen.getByLabelText('Go to slide 2').focus();
+        await userEvent.keyboard('{ArrowRight}');
+        expect(screen.getByLabelText(`Go to slide ${expected}`)).toHaveFocus();
+      }
+    );
   });
 
   it('renders controls if withControls is true', () => {

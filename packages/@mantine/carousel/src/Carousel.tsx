@@ -259,7 +259,9 @@ export const Carousel = factory<CarouselFactory>((_props) => {
     onNextSlide?.();
   }, [embla]);
 
-  const isMirrored = orientation === 'horizontal' && dir === 'rtl';
+  // `emblaOptions.direction` overrides the direction of the provider
+  const direction = emblaOptions?.direction ?? dir;
+  const isMirrored = orientation === 'horizontal' && direction === 'rtl';
   const forwardKey = isMirrored ? 'ArrowLeft' : 'ArrowRight';
   const backwardKey = isMirrored ? 'ArrowRight' : 'ArrowLeft';
 
@@ -287,7 +289,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
         }
       }
     },
-    [embla, handleNext, handlePrevious, forwardKey, backwardKey]
+    [embla, handleNext, handlePrevious, forwardKey, backwardKey, withKeyboardEvents]
   );
 
   useEffect(() => {
