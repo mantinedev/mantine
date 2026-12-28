@@ -170,6 +170,40 @@ describe('@mantine/dropzone/Dropzone', () => {
     );
   });
 
+  it('skips the native file input in both tab directions even when required', async () => {
+    const view = (activateOnKeyboard: boolean) => (
+      <>
+        <button type="button">Before</button>
+        <Dropzone
+          {...defaultProps}
+          activateOnKeyboard={activateOnKeyboard}
+          inputProps={{ required: true }}
+        >
+          Upload notes
+        </Dropzone>
+        <button type="button">After</button>
+      </>
+    );
+    const { rerender } = render(view(true));
+    const root = screen.getByRole('button', { name: 'Upload notes' });
+    await userEvent.tab();
+    expect(screen.getByText('Before')).toHaveFocus();
+    await userEvent.tab();
+    expect(root).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByText('After')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(root).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByText('Before')).toHaveFocus();
+
+    rerender(view(false));
+    await userEvent.tab();
+    expect(screen.getByText('After')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByText('Before')).toHaveFocus();
+  });
+
   it('sets aria-disabled when disabled', () => {
     const { container, rerender } = render(<Dropzone {...defaultProps} />);
     const root = container.querySelector('.mantine-Dropzone-root')!;

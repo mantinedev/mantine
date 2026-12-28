@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BasePortalProps,
   Box,
@@ -13,7 +13,7 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import { Dropzone, DropzoneProps, DropzoneStylesNames, DropzoneVariant } from './Dropzone';
 import classes from './Dropzone.module.css';
 
@@ -55,6 +55,62 @@ const defaultProps = {
   withinPortal: true,
 } satisfies Partial<DropzoneFullScreenProps>;
 
+function useFileValidation(visible: boolean, inert: boolean) {
+  const restoreRef = useRef<((inert: boolean) => void) | null>(null);
+
+  useIsomorphicEffect(() => {
+    if (visible || inert) {
+      restoreRef.current?.(inert);
+    }
+  }, [visible, inert]);
+
+  useIsomorphicEffect(() => () => restoreRef.current?.(true), []);
+
+  return (event: React.SyntheticEvent<HTMLDivElement>) => {
+    const wrapper = event.currentTarget;
+    const file = event.target as HTMLInputElement;
+    const root = file.parentElement;
+    if (
+      visible ||
+      inert ||
+      restoreRef.current ||
+      file.type !== 'file' ||
+      root?.parentElement !== wrapper
+    ) {
+      return;
+    }
+
+    const wrapperVisibility = wrapper.style.visibility;
+    const inputVisibility = file.style.visibility;
+    const siblings = Array.from(root.children).filter(
+      (child) => child !== file && !child.hasAttribute('inert')
+    );
+    siblings.forEach((child) => child.setAttribute('inert', ''));
+    wrapper.style.visibility = 'hidden';
+    file.style.visibility = 'visible';
+    wrapper.removeAttribute('inert');
+    file.getBoundingClientRect();
+
+    const restore = () => restoreRef.current?.(true);
+    const timeout = window.setTimeout(() => {
+      if ((file.getRootNode() as Document | ShadowRoot).activeElement !== file) {
+        restore();
+      }
+    }, 0);
+
+    restoreRef.current = (restoreInert) => {
+      window.clearTimeout(timeout);
+      file.removeEventListener('blur', restore);
+      wrapper.toggleAttribute('inert', restoreInert);
+      wrapper.style.visibility = wrapperVisibility;
+      file.style.visibility = inputVisibility;
+      siblings.forEach((child) => child.removeAttribute('inert'));
+      restoreRef.current = null;
+    };
+    file.addEventListener('blur', restore);
+  };
+}
+
 export const DropzoneFullScreen = factory<DropzoneFullScreenFactory>((_props) => {
   const props = useProps('DropzoneFullScreen', defaultProps, _props);
   const {
@@ -95,12 +151,12 @@ export const DropzoneFullScreen = factory<DropzoneFullScreenFactory>((_props) =>
   });
 
   const [counter, setCounter] = useState(0);
-  const [visible, { open, close }] = useDisclosure(false);
+  const visible = active && counter > 0;
+  const handleInvalid = useFileValidation(visible, !!attributes?.fullScreen?.inert);
 
   const handleDragEnter = (event: DragEvent) => {
     if (event.dataTransfer?.types.includes('Files')) {
       setCounter((prev) => prev + 1);
-      open();
     }
   };
 
@@ -111,11 +167,8 @@ export const DropzoneFullScreen = factory<DropzoneFullScreenFactory>((_props) =>
   };
 
   useEffect(() => {
-    counter === 0 && close();
-  }, [counter]);
-
-  useEffect(() => {
     if (!active) {
+      setCounter(0);
       return undefined;
     }
 
@@ -134,6 +187,11 @@ export const DropzoneFullScreen = factory<DropzoneFullScreenFactory>((_props) =>
         {...getStyles('fullScreen', {
           style: { opacity: visible ? 1 : 0, pointerEvents: visible ? 'all' : 'none', zIndex },
         })}
+        inert={!visible || attributes?.fullScreen?.inert}
+        onInvalidCapture={(event) => {
+          handleInvalid(event);
+          attributes?.fullScreen?.onInvalidCapture?.(event);
+        }}
       >
         <Dropzone
           activateOnClick={false}
@@ -144,12 +202,10 @@ export const DropzoneFullScreen = factory<DropzoneFullScreenFactory>((_props) =>
           className={classes.dropzone}
           onDrop={(files: any) => {
             onDrop?.(files);
-            close();
             setCounter(0);
           }}
           onReject={(files: any) => {
             onReject?.(files);
-            close();
             setCounter(0);
           }}
         />
