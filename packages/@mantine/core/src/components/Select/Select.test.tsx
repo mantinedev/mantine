@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { createRef, useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
 import {
   externalInputFill,
@@ -10,8 +10,10 @@ import {
   tests,
   userEvent,
 } from '@mantine-tests/core';
+import { type ComboboxVirtualizerProps, useCombobox } from '../Combobox';
 import { Input } from '../Input';
 import { Select, SelectProps, SelectStylesNames } from './Select';
+import { useSelect } from './use-select/use-select';
 
 const defaultProps: SelectProps = {
   ...inputDefaultProps,
@@ -305,10 +307,11 @@ describe('@mantine/core/Select', () => {
     { clearable: true, onKeyDown: (event: React.KeyboardEvent) => event.preventDefault() },
   ])('does not clear a protected selection with Backspace or Delete: %j', async (props) => {
     const onClear = jest.fn();
+    const readOnly = 'readOnly' in props && props.readOnly;
     render(<Select {...defaultProps} {...props} defaultValue="test-1" onClear={onClear} />);
     await userEvent.tab();
     await userEvent.keyboard('{Backspace}{Delete}');
-    expect(screen.getByRole('combobox')).toHaveValue('test-1');
+    expect(screen.getByRole(readOnly ? 'textbox' : 'combobox')).toHaveValue('test-1');
     expect(onClear).not.toHaveBeenCalled();
   });
 
@@ -712,10 +715,233 @@ describe('@mantine/core/Select', () => {
   it('does not open the dropdown when readOnly is set', async () => {
     const onDropdownOpen = jest.fn();
     render(<Select {...defaultProps} searchable readOnly onDropdownOpen={onDropdownOpen} />);
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('textbox'));
     expect(screen.queryByRole('listbox')).toBe(null);
     expect(onDropdownOpen).not.toHaveBeenCalled();
   });
+
+  it('keeps a read-only field focusable and submits only its selected value', async () => {
+    const onKeyDown = jest.fn();
+    const props = {
+      data: [{ value: 'vue', label: 'Vue' }],
+      defaultValue: 'vue',
+      form: 'settings',
+      searchable: true,
+      clearable: true,
+      required: true,
+    };
+    render(
+      <>
+        <form id="settings" aria-label="Settings" />
+        <Select {...props} name="disabled" label="Disabled" disabled />
+        <Select {...props} name="both" label="Both" disabled readOnly />
+        <Select
+          {...props}
+          name="library"
+          label="Library"
+          description="Saved choice"
+          error="Unavailable"
+          onKeyDown={onKeyDown}
+          readOnly
+        />
+      </>
+    );
+    const form = screen.getByRole<HTMLFormElement>('form');
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Library' });
+    expect(screen.getByRole('combobox', { name: 'Disabled' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Both' })).toBeDisabled();
+    await userEvent.tab();
+    expect(input).toHaveFocus();
+    expect(input).toHaveAccessibleDescription('Unavailable Saved choice');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('autocomplete', 'off');
+    expect(input).toBeRequired();
+    expect(input.willValidate).toBe(false);
+    expect(input.form).toBe(form);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(input).toHaveValue('Vue');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear value' })).not.toBeInTheDocument();
+    expect(Array.from(new FormData(form).entries())).toEqual([['library', 'vue']]);
+  });
+
+  it.each([false, true])(
+    'keeps focus and the open store across readOnly changes (searchable: %s)',
+    async (searchable) => {
+      const ref = createRef<HTMLInputElement>();
+      const onChange = jest.fn();
+      const onDropdownClose = jest.fn();
+      function Field({ readOnly }: { readOnly?: boolean }) {
+        const store = useSelect({ onChange, onDropdownClose });
+        const ignoredStore = useCombobox();
+        return (
+          <Select
+            ref={ref}
+            label="Library"
+            labelProps={{ id: 'library-label' }}
+            data={['React', 'Vue']}
+            store={store}
+            comboboxProps={{ store: ignoredStore }}
+            autoComplete="organization"
+            searchable={searchable}
+            readOnly={readOnly}
+          />
+        );
+      }
+
+      const { rerender } = render(<Field />, {
+        components: { ComboboxTarget: { defaultProps: { autoComplete: 'country-name' } } },
+      });
+      const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Library' });
+      expect(input.readOnly).toBe(!searchable);
+      await userEvent.tab();
+      await userEvent.keyboard(searchable ? 'Re' : '[Space]');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'React' }).id
+      );
+
+      rerender(<Field readOnly />);
+      expect(screen.getByRole('textbox', { name: 'Library' })).toBe(input);
+      expect(ref.current).toBe(input);
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('readonly');
+      expect(input).toHaveAttribute('autocomplete', 'organization');
+      expect(input).toHaveAttribute('data-expanded', 'true');
+      expect(input).toHaveAttribute('data-mantine-stop-propagation', 'true');
+      expect(input).not.toHaveAttribute('role');
+      expect(input).not.toHaveAttribute('aria-haspopup');
+      expect(input).not.toHaveAttribute('aria-expanded');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).not.toHaveAttribute('aria-autocomplete');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+      expect(input).toHaveValue(searchable ? 'Re' : '');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onDropdownClose).not.toHaveBeenCalled();
+
+      rerender(<Field />);
+      expect(screen.getByRole('combobox', { name: 'Library', expanded: true })).toBe(input);
+      expect(input).toHaveFocus();
+      expect(input.readOnly).toBe(!searchable);
+      expect(input).toHaveAttribute('aria-haspopup', 'listbox');
+      const listbox = screen.getByRole('listbox', { name: 'Library' });
+      expect(input).toHaveAttribute('aria-controls', listbox.id);
+      expect(input.getAttribute('aria-autocomplete')).toBe(searchable ? 'list' : null);
+      await userEvent.keyboard(searchable ? '{End}a{ArrowDown}' : 'r');
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'React' }).id
+      );
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveValue('React');
+      expect(onChange).toHaveBeenCalledWith('React', { value: 'React', label: 'React' });
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('keeps authored semantics and themed autocomplete on a read-only field', () => {
+    render(
+      <Select
+        searchable
+        role="searchbox"
+        aria-haspopup="dialog"
+        aria-autocomplete="none"
+        attributes={{ input: { 'aria-haspopup': false } }}
+      />,
+      {
+        components: {
+          Select: { defaultProps: { readOnly: true } },
+          ComboboxTarget: { defaultProps: { autoComplete: 'country-name' } },
+        },
+      }
+    );
+    const input = screen.getByRole('searchbox');
+    expect(input).toHaveAttribute('readonly');
+    expect(input).toHaveAttribute('autocomplete', 'country-name');
+    expect(input).toHaveAttribute('aria-haspopup', 'false');
+    expect(input).toHaveAttribute('aria-autocomplete', 'none');
+    expect(input).not.toHaveAttribute('aria-expanded');
+  });
+
+  it('respects the target ARIA opt-out on a read-only field', () => {
+    render(<Select {...defaultProps} readOnly dropdownOpened autoComplete="organization" />, {
+      components: { ComboboxTarget: { defaultProps: { withAriaAttributes: false } } },
+    });
+    const input = screen.getByRole('textbox');
+    expect(input).not.toHaveAttribute('autocomplete');
+    expect(input).not.toHaveAttribute('data-expanded');
+    expect(input).not.toHaveAttribute('data-mantine-stop-propagation');
+  });
+
+  it.each([
+    { searchable: false, readOnly: true },
+    { searchable: true, readOnly: true },
+    { searchable: false, readOnly: false },
+    { searchable: true, readOnly: false },
+  ])(
+    'only submits virtual highlights on blur while interactive (searchable: $searchable, readOnly: $readOnly)',
+    async ({ searchable, readOnly }) => {
+      function OneRow({ count, renderRow, selectedRowIndex }: ComboboxVirtualizerProps) {
+        return count > 0 ? renderRow(Math.max(0, selectedRowIndex)) : null;
+      }
+
+      const onChange = jest.fn();
+      const onOptionSubmit = jest.fn();
+      const onBlur = jest.fn();
+      const onDropdownClose = jest.fn();
+      const data = [
+        { value: 'vue', label: 'Vue' },
+        { value: 'angular', label: 'Angular', disabled: true },
+        { value: 'react', label: 'React' },
+      ];
+      const view = (locked: boolean) => (
+        <form aria-label="Settings">
+          <Select
+            name="library"
+            label="Library"
+            data={data}
+            defaultValue="vue"
+            virtualizer={OneRow}
+            searchable={searchable}
+            readOnly={locked}
+            autoSelectOnBlur
+            onOptionSubmit={onOptionSubmit}
+            onChange={onChange}
+            onBlur={onBlur}
+            onDropdownClose={onDropdownClose}
+          />
+          <button type="button">After</button>
+        </form>
+      );
+      const { rerender } = render(view(false));
+      const input = screen.getByRole('combobox');
+      await userEvent.tab();
+      await userEvent.keyboard(searchable ? '{ArrowDown}' : '[Space]{ArrowDown}');
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'React' }).id
+      );
+      expect(input).toHaveValue('Vue');
+
+      rerender(view(readOnly));
+      expect(input).toHaveFocus();
+      expect(screen.queryAllByRole('option')).toHaveLength(readOnly ? 0 : 1);
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+      expect(onBlur).toHaveBeenCalledTimes(1);
+      expect(onOptionSubmit).toHaveBeenCalledTimes(readOnly ? 0 : 1);
+      expect(onChange).toHaveBeenCalledTimes(readOnly ? 0 : 1);
+      expect(input).toHaveValue(readOnly ? 'Vue' : 'React');
+      const form = screen.getByRole<HTMLFormElement>('form');
+      expect(new FormData(form).get('library')).toBe(readOnly ? 'vue' : 'react');
+    }
+  );
 
   it('selects highlighted option on blur when autoSelectOnBlur is true', async () => {
     render(<Select {...defaultProps} searchable autoSelectOnBlur />);
@@ -989,8 +1215,8 @@ describe('@mantine/core/Select', () => {
 
     it('does not change the value of a readOnly Select', async () => {
       render(<Select {...autofillProps} readOnly defaultValue="Armenia" />);
-      await externalInputFill(screen.getByRole('combobox'), 'Germany');
-      expect(screen.getByRole('combobox')).toHaveValue('Armenia');
+      await externalInputFill(screen.getByRole('textbox'), 'Germany');
+      expect(screen.getByRole('textbox')).toHaveValue('Armenia');
       expect(getHiddenInput()).toHaveValue('Armenia');
     });
 
@@ -1016,6 +1242,34 @@ describe('@mantine/core/Select', () => {
     const getHiddenInput = () => document.querySelector('input[name="test-select"]');
     const autofill = (value: string, inputType?: string) =>
       focusedAutofill(screen.getByRole('combobox'), value, inputType);
+
+    it.each([undefined, 'insertReplacementText'])(
+      'ignores a focused read-only replacement with inputType %s',
+      async (inputType) => {
+        const onInput = jest.fn();
+        const onSearchChange = jest.fn();
+        const onDropdownOpen = jest.fn();
+        render(
+          <Select
+            {...autofillProps}
+            label="Country"
+            readOnly
+            defaultValue="Armenia"
+            onInput={onInput}
+            onSearchChange={onSearchChange}
+            onDropdownOpen={onDropdownOpen}
+          />
+        );
+        const input = screen.getByLabelText(/Country/);
+        onSearchChange.mockClear();
+        await focusedAutofill(input, 'Germany', inputType);
+        expect(onInput).toHaveBeenCalledTimes(1);
+        expect(onSearchChange).not.toHaveBeenCalled();
+        expect(onDropdownOpen).not.toHaveBeenCalled();
+        expect(input).toHaveValue('Armenia');
+        expect(getHiddenInput()).toHaveValue('Armenia');
+      }
+    );
 
     it('selects the option with a matching label (Chrome, Safari)', async () => {
       const spy = jest.fn();

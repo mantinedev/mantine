@@ -26,6 +26,7 @@ import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combob
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
 import { OptionsStatus } from '../Combobox/OptionsDropdown/OptionsStatus';
 import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
+import { useComboboxInputTarget } from '../Combobox/use-combobox-target-props/use-combobox-input-target';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -430,6 +431,13 @@ export const Cascader = factory<CascaderFactory>((_props) => {
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
+  const { targetProps, fieldProps } = useComboboxInputTarget({
+    target: 'ComboboxTarget',
+    store: comboboxProps?.store ?? store,
+    readOnly,
+    autoComplete,
+  });
+
   const displayString = useMemo(() => {
     if (cascader.pathOptions.length === 0 || !cascader.value) {
       return '';
@@ -749,8 +757,8 @@ export const Cascader = factory<CascaderFactory>((_props) => {
         <Combobox.Target
           targetType={searchable ? 'input' : 'button'}
           withKeyboardNavigation={showFlatList}
-          autoComplete={autoComplete}
-          {...(showFlatList ? null : { 'aria-activedescendant': currentOptionId })}
+          {...targetProps}
+          {...(showFlatList || readOnly ? null : { 'aria-activedescendant': currentOptionId })}
         >
           <InputBase
             id={_id}
@@ -770,6 +778,7 @@ export const Cascader = factory<CascaderFactory>((_props) => {
             rightSectionPointerEvents={rightSectionPointerEvents || 'none'}
             {...rest}
             {...styleProps}
+            {...fieldProps}
             size={size}
             __staticSelector="Cascader"
             disabled={disabled}
