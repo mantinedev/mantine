@@ -215,6 +215,128 @@ describe('@mantine/tiptap/RichTextEditorContent', () => {
     render(<TestEditor content="<p>Editor text</p>" />);
     expect(screen.getByText('Editor text')).toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    'exposes silent editability changes on the actual textbox with typography %s',
+    async (withTypographyStyles) => {
+      const onUpdate = jest.fn();
+      const editor = new Editor({
+        extensions: [StarterKit],
+        content: '<p>Approved</p>',
+        editable: false,
+        editorProps: { attributes: { 'aria-label': 'Published body' } },
+        onUpdate,
+      });
+      const ref = createRef<HTMLDivElement>();
+      const { unmount } = render(
+        <RichTextEditor editor={editor} withTypographyStyles={withTypographyStyles}>
+          <RichTextEditor.Content ref={ref} />
+        </RichTextEditor>
+      );
+      const host = screen.getByRole('textbox', { name: 'Published body' });
+      expect(host).toBe(editor.view.dom);
+      expect(host.parentElement).toBe(ref.current);
+      expect(ref.current).not.toHaveAttribute('aria-readonly');
+      expect(host).toHaveAttribute('aria-readonly', 'true');
+
+      await act(async () => editor.setEditable(true, false));
+      expect(host).not.toHaveAttribute('aria-readonly');
+      await act(async () => editor.setEditable(false, false));
+      expect(host).toHaveAttribute('aria-readonly', 'true');
+      expect(onUpdate).not.toHaveBeenCalled();
+      expect(editor.getHTML()).toBe('<p>Approved</p>');
+
+      unmount();
+      expect(host).not.toHaveAttribute('aria-readonly');
+      expect(editor.isDestroyed).toBe(false);
+      editor.destroy();
+    }
+  );
+
+  it('preserves caller semantics when the host changes role or takes over the read-only state', async () => {
+    const editor = new Editor({
+      extensions: [StarterKit],
+      editable: false,
+      editorProps: { attributes: { role: 'document' } },
+    });
+    const { unmount } = render(
+      <RichTextEditor editor={editor}>
+        <RichTextEditor.Content />
+      </RichTextEditor>
+    );
+    const host = editor.view.dom;
+    expect(host).not.toHaveAttribute('aria-readonly');
+    const setAttributes = (attributes: Record<string, string>) =>
+      editor.setOptions({ editorProps: { attributes } });
+    await act(async () => setAttributes({ role: 'textbox' }));
+    expect(host).toHaveAttribute('aria-readonly', 'true');
+    await act(async () => setAttributes({ role: 'document' }));
+    expect(host).not.toHaveAttribute('aria-readonly');
+    await act(async () => setAttributes({ role: 'textbox', 'aria-readonly': 'false' }));
+    expect(host).toHaveAttribute('aria-readonly', 'false');
+    await act(async () => setAttributes({ role: 'textbox' }));
+    expect(host).toHaveAttribute('aria-readonly', 'true');
+    act(() => setAttributes({ role: 'textbox', 'aria-readonly': 'true' }));
+    unmount();
+    expect(host).toHaveAttribute('aria-readonly', 'true');
+    editor.destroy();
+  });
+
+  it('restores the read-only fallback when a caller adds and withdraws an override in one update', async () => {
+    const editor = new Editor({ extensions: [StarterKit], editable: false });
+    const { unmount } = render(
+      <RichTextEditor editor={editor}>
+        <RichTextEditor.Content />
+      </RichTextEditor>
+    );
+    const host = editor.view.dom;
+    const override = { editorProps: { attributes: { 'aria-readonly': 'false' } } };
+    expect(host).toHaveAttribute('aria-readonly', 'true');
+
+    await act(async () => {
+      editor.setOptions(override);
+      editor.setOptions({ editorProps: { attributes: {} } });
+    });
+    expect(host).toHaveAttribute('aria-readonly', 'true');
+
+    await act(async () => {
+      editor.setEditable(true, false);
+      editor.setOptions(override);
+    });
+    expect(host).toHaveAttribute('aria-readonly', 'false');
+    unmount();
+    expect(host).toHaveAttribute('aria-readonly', 'false');
+    editor.destroy();
+  });
+
+  it('releases the previous textbox on editor replacement and leaves an external removal intact', async () => {
+    const first = new Editor({ extensions: [StarterKit], editable: false });
+    const second = new Editor({ extensions: [StarterKit], editable: false });
+    const view = (editor: Editor | null) => (
+      <RichTextEditor editor={editor}>
+        <RichTextEditor.Content />
+      </RichTextEditor>
+    );
+    const { rerender, unmount } = render(view(null));
+    rerender(view(first));
+    const firstHost = first.view.dom;
+    expect(firstHost).toHaveAttribute('aria-readonly', 'true');
+    rerender(view(second));
+    const secondHost = second.view.dom;
+    expect(firstHost).not.toHaveAttribute('aria-readonly');
+    expect(secondHost).toHaveAttribute('aria-readonly', 'true');
+
+    await act(async () => secondHost.removeAttribute('aria-readonly'));
+    expect(secondHost).not.toHaveAttribute('aria-readonly');
+    await act(async () => second.setEditable(true));
+    await act(async () => second.setEditable(false));
+    expect(secondHost).toHaveAttribute('aria-readonly', 'true');
+    rerender(view(null));
+    expect(secondHost).not.toHaveAttribute('aria-readonly');
+    unmount();
+    first.destroy();
+    second.destroy();
+  });
 });
 
 describe('@mantine/tiptap/RichTextEditorControl', () => {
