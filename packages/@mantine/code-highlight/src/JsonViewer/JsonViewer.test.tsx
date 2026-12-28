@@ -1,4 +1,7 @@
 import { act, fireEvent } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { MantineProvider } from '@mantine/core';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { JsonViewer, JsonViewerProps, JsonViewerStylesNames, serializePath } from './JsonViewer';
 
@@ -358,26 +361,35 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       expect(screen.getByRole('tree', { name: 'response' })).toBeInTheDocument();
     });
 
-    it('sets aria-expanded on collapsible rows and wraps children in role=group', async () => {
+    it('links expanded rows to their own child groups until collapsed', async () => {
       const { container } = render(
         <JsonViewer value={{ nested: { val: 'revealed' } }} defaultExpandDepth={1} />
       );
 
+      const root = container.querySelector('[data-root]')!;
+      const rootGroup = screen.getByRole('group');
       const nestedRow = getRow(/nested/);
+      expect(root).toHaveAttribute('aria-owns', rootGroup.id);
       expect(nestedRow.tagName).toBe('DIV');
       expect(nestedRow).toHaveAttribute('aria-expanded', 'false');
+      expect(nestedRow).not.toHaveAttribute('aria-owns');
       expect(nestedRow).toHaveAttribute('aria-level', '2');
-      expect(getRow(/nested/).closest('[role="group"]')).toBe(
-        container.querySelector('[role="group"]')
-      );
+      expect(nestedRow.closest('[role="group"]')).toBe(rootGroup);
 
       await userEvent.click(nestedRow);
 
       expect(nestedRow).toHaveAttribute('aria-expanded', 'true');
       const groups = container.querySelectorAll('[role="group"]');
       expect(groups).toHaveLength(2);
+      expect(nestedRow).toHaveAttribute('aria-owns', groups[1].id);
       expect(groups[1].contains(getRow(/"revealed"/))).toBe(true);
       expect(getRow(/"revealed"/)).toHaveAttribute('aria-level', '3');
+      expect(getRow(/"revealed"/)).not.toHaveAttribute('aria-owns');
+
+      await userEvent.click(nestedRow);
+      expect(nestedRow).not.toHaveAttribute('aria-owns');
+      expect(groups[1]).not.toBeInTheDocument();
+      expect(root).toHaveAttribute('aria-owns', rootGroup.id);
     });
 
     it('sets aria-expanded and aria-level on array chunk rows', async () => {
@@ -394,9 +406,71 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       expect(chunk).toHaveAttribute('aria-expanded', 'true');
       expect(chunk).toHaveAttribute('aria-level', '2');
       expect(getRow('1')).toHaveAttribute('aria-level', '3');
+      const firstGroup = getRow('1').closest('[role="group"]')!;
+      const secondGroup = getRow('4').closest('[role="group"]')!;
+      expect(chunk).toHaveAttribute('aria-owns', firstGroup.id);
+      expect(getRow('[3...5]')).toHaveAttribute('aria-owns', secondGroup.id);
 
       await userEvent.click(chunk);
       expect(chunk).toHaveAttribute('aria-expanded', 'false');
+      expect(chunk).not.toHaveAttribute('aria-owns');
+      expect(firstGroup).not.toBeInTheDocument();
+      expect(getRow('[3...5]')).toHaveAttribute('aria-owns', secondGroup.id);
+    });
+
+    it('preserves caller row refs and ownership when a branch becomes a leaf', () => {
+      const ref = jest.fn();
+      const viewer = (value: unknown) => (
+        <JsonViewer
+          value={value}
+          groupArraysAfterLength={2}
+          allExpanded
+          attributes={{ row: { ref, 'aria-owns': 'custom' } }}
+        />
+      );
+      const { rerender } = render(viewer([1, 2, 3]));
+      const [rootGroup, firstGroup] = screen.getAllByRole('group');
+      const root = screen.getAllByRole('treeitem')[0];
+      const chunk = getRow('[0...1]');
+      expect(ref).toHaveBeenCalledWith(root);
+      expect(ref).toHaveBeenCalledWith(chunk);
+      expect(root).toHaveAttribute('aria-owns', `custom ${rootGroup.id}`);
+      expect(chunk).toHaveAttribute('aria-owns', `custom ${firstGroup.id}`);
+
+      rerender(viewer([]));
+      expect(screen.queryByRole('group')).not.toBeInTheDocument();
+      expect(screen.getByRole('treeitem')).toHaveAttribute('aria-owns', 'custom');
+      rerender(viewer(1));
+      expect(screen.getByRole('treeitem')).toHaveAttribute('aria-owns', 'custom');
+    });
+
+    it('keeps group ids unique across viewers and stable through hydration', async () => {
+      const props = { value: [1, 2, 3], groupArraysAfterLength: 2, allExpanded: true };
+      const ui = (
+        <MantineProvider env="test">
+          <JsonViewer {...props} />
+          <JsonViewer {...props} />
+        </MantineProvider>
+      );
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(ui);
+      const getGroupIds = () =>
+        Array.from(container.querySelectorAll('[role="group"]'), (group) => {
+          expect(group.previousElementSibling).toHaveAttribute('aria-owns', group.id);
+          return group.id;
+        });
+      const ids = getGroupIds();
+      expect(ids).toHaveLength(6);
+      expect(new Set(ids).size).toBe(ids.length);
+      let root: ReturnType<typeof hydrateRoot>;
+      await act(async () => {
+        root = hydrateRoot(container, ui);
+      });
+      try {
+        expect(getGroupIds()).toEqual(ids);
+      } finally {
+        act(() => root.unmount());
+      }
     });
 
     it('does not emit aria-selected unless onValueSelect is provided', () => {
@@ -497,6 +571,93 @@ describe('@mantine/code-highlight/JsonViewer', () => {
   });
 
   describe('keyboard navigation', () => {
+    it('moves to the first and last visible rows in this tree with Home and End', async () => {
+      const onValueSelect = jest.fn();
+      const onExpandedPathsChange = jest.fn();
+      render(
+        <>
+          <JsonViewer value={0} />
+          <JsonViewer
+            rootName="response"
+            value={{ first: 1, nested: { leaf: 2 }, omitted: 3 }}
+            maxDisplayLength={2}
+            onValueSelect={onValueSelect}
+            onExpandedPathsChange={onExpandedPathsChange}
+          />
+          <JsonViewer value={4} />
+        </>
+      );
+
+      const root = getRow('response');
+      root.focus();
+      await userEvent.keyboard('{End}');
+      expect(getRow('nested')).toHaveFocus();
+      expect(onExpandedPathsChange).not.toHaveBeenCalled();
+
+      await userEvent.keyboard('{Home}');
+      expect(root).toHaveFocus();
+
+      await userEvent.keyboard('{End}{ArrowRight}{End}');
+      expect(getRow('leaf')).toHaveFocus();
+      await userEvent.keyboard('{Home}');
+      expect(root).toHaveFocus();
+      expect(onExpandedPathsChange).toHaveBeenCalledTimes(1);
+      expect(onValueSelect).not.toHaveBeenCalled();
+    });
+
+    it('moves to the last range or its last item depending on expansion', async () => {
+      render(<JsonViewer value={['Birch', 'Cedar', 'Maple']} groupArraysAfterLength={2} />);
+
+      getRow('[0...1]').focus();
+      await userEvent.keyboard('{End}');
+      expect(getRow('[2...2]')).toHaveFocus();
+      await userEvent.keyboard('{Enter}{End}');
+      expect(getRow('"Maple"')).toHaveFocus();
+    });
+
+    it('prevents scrolling at either boundary and preserves the viewer key handler', () => {
+      const onKeyDown = jest.fn();
+      render(<JsonViewer value={[]} onKeyDown={onKeyDown} />);
+
+      const root = screen.getByRole('treeitem');
+      root.focus();
+      expect(fireEvent.keyDown(root, { key: 'Home', code: 'Home' })).toBe(false);
+      expect(fireEvent.keyDown(root, { key: 'End', code: 'End' })).toBe(false);
+      expect(root).toHaveFocus();
+      expect(onKeyDown).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves modified Home and End and nested button keys alone', () => {
+      render(
+        <JsonViewer value={{ message: longString, last: 1 }} collapseStringsAfterLength={5} />
+      );
+
+      const row = getRow('message');
+      row.focus();
+      expect(fireEvent.keyDown(row, { key: 'Home', ctrlKey: true })).toBe(true);
+      expect(fireEvent.keyDown(row, { key: 'Home', altKey: true })).toBe(true);
+      expect(fireEvent.keyDown(row, { key: 'End', metaKey: true })).toBe(true);
+      expect(fireEvent.keyDown(row, { key: 'End', shiftKey: true })).toBe(true);
+      expect(row).toHaveFocus();
+
+      const button = screen.getByRole('button', { name: 'show more' });
+      button.focus();
+      expect(fireEvent.keyDown(button, { key: 'Home' })).toBe(true);
+      expect(fireEvent.keyDown(button, { key: 'End' })).toBe(true);
+      expect(button).toHaveFocus();
+    });
+
+    it('respects Home and End cancellation in a capture handler', async () => {
+      render(
+        <JsonViewer value={{ a: 1, b: 2 }} onKeyDownCapture={(event) => event.preventDefault()} />
+      );
+
+      const row = getRow('a');
+      row.focus();
+      await userEvent.keyboard('{Home}{End}');
+      expect(row).toHaveFocus();
+    });
+
     it('moves focus with ArrowDown and ArrowUp', async () => {
       render(<JsonViewer value={{ a: 1, b: 2 }} defaultExpandDepth={1} />);
 
@@ -573,6 +734,194 @@ describe('@mantine/code-highlight/JsonViewer', () => {
 
       expect(screen.getByRole('button', { name: 'show less' })).toBeInTheDocument();
       expect(onValueSelect).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tree tab order', () => {
+    const getTabStops = () => screen.getAllByRole('treeitem').filter((row) => row.tabIndex === 0);
+
+    it('exits from an arrow-focused row in either direction and reenters at the root', async () => {
+      render(
+        <>
+          <button type="button">Before</button>
+          <JsonViewer rootName="Response" value={{ profile: { city: 'Oslo' }, pending: [] }} />
+          <button type="button">After</button>
+        </>
+      );
+
+      const before = screen.getByText('Before');
+      const root = getRow('Response');
+      before.focus();
+      await userEvent.tab();
+      expect(root).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      expect(getRow('pending')).toHaveFocus();
+      expect(getTabStops()).toEqual([getRow('pending')]);
+      await userEvent.tab({ shift: true });
+      expect(before).toHaveFocus();
+      expect(getTabStops()).toEqual([root]);
+
+      await userEvent.tab();
+      expect(root).toHaveFocus();
+      await userEvent.keyboard('{ArrowRight}');
+      await userEvent.tab();
+      expect(screen.getByText('After')).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(root).toHaveFocus();
+    });
+
+    it('tabs back from a chunk to the controls without changing another viewer', async () => {
+      render(
+        <>
+          <JsonViewer rootName="First" value={{ id: 1 }} />
+          <JsonViewer rootName="Second" value={[1, 2, 3]} groupArraysAfterLength={2} withControls />
+        </>
+      );
+
+      getRow('Second').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(getTabStops()).toEqual([getRow('First'), getRow('[0...1]')]);
+      await userEvent.tab({ shift: true });
+      expect(screen.getByText('Collapse all')).toHaveFocus();
+      expect(getTabStops()).toEqual([getRow('First'), getRow('Second')]);
+    });
+
+    it('keeps the row stop while traversing copy and disclosure buttons', async () => {
+      render(
+        <>
+          <button type="button">Before</button>
+          <JsonViewer
+            rootName="Response"
+            value={{ id: 1, message: longString, done: true }}
+            collapseStringsAfterLength={5}
+            withCopy
+          />
+          <button type="button">After</button>
+        </>
+      );
+
+      const disclosure = screen.getByRole('button', { name: 'show more' });
+      const copy = getRow('message').querySelector<HTMLElement>('[data-jv-copy]')!;
+      getRow('id').focus();
+      await userEvent.tab();
+      expect(disclosure).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+
+      await act(async () => {
+        copy.focus();
+      });
+      expect(copy).toHaveAttribute('tabindex', '-1');
+      expect(getTabStops()).toEqual([getRow('id')]);
+      await userEvent.tab({ shift: true });
+      expect(disclosure).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(getRow('id')).toHaveFocus();
+
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      await userEvent.tab({ shift: true });
+      expect(disclosure).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(screen.getByText('Before')).toHaveFocus();
+
+      screen.getByText('After').focus();
+      await userEvent.tab({ shift: true });
+      expect(disclosure).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(getRow('Response')).toHaveFocus();
+    });
+
+    it('restores root entry only when controlled collapse removes the focused row', async () => {
+      const value = { profile: { city: 'Oslo' } };
+      const viewer = (expandedPaths: string[]) => (
+        <JsonViewer value={value} rootName="Response" expandedPaths={expandedPaths} />
+      );
+      const { rerender } = render(viewer([]));
+
+      getRow('Response').focus();
+      await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+      expect(getRow('profile')).toHaveFocus();
+      expect(getRow('profile')).toHaveAttribute('aria-expanded', 'false');
+      rerender(viewer([serializePath(['profile'])]));
+      expect(getTabStops()).toEqual([getRow('profile')]);
+      await userEvent.keyboard('{ArrowRight}');
+      expect(getRow('city')).toHaveFocus();
+      expect(getTabStops()).toEqual([getRow('city')]);
+
+      rerender(viewer([]));
+      expect(screen.queryByText('city')).not.toBeInTheDocument();
+      expect(getTabStops()).toEqual([getRow('Response')]);
+      expect(screen.getByRole('tree').contains(document.activeElement)).toBe(false);
+    });
+
+    it('keeps focus on a disclosure when the previous row disappears', async () => {
+      const viewer = (value: Record<string, unknown>) => (
+        <JsonViewer value={value} rootName="Response" collapseStringsAfterLength={5} />
+      );
+      const { rerender } = render(viewer({ id: 1, message: longString }));
+      getRow('id').focus();
+      await userEvent.tab();
+      const disclosure = screen.getByRole('button', { name: 'show more' });
+      expect(disclosure).toHaveFocus();
+
+      rerender(viewer({ message: longString }));
+      expect(disclosure).toHaveFocus();
+      expect(getTabStops()).toEqual([getRow('Response')]);
+      await userEvent.tab({ shift: true });
+      expect(getRow('Response')).toHaveFocus();
+    });
+
+    it('preserves caller refs, focus handlers and cancellation of native Tab', async () => {
+      const ref = jest.fn();
+      const contentRef = jest.fn();
+      const onFocusCapture = jest.fn();
+      const onBlurCapture = jest.fn();
+      const onValueSelect = jest.fn();
+      render(
+        <JsonViewer
+          ref={ref}
+          value={{ id: 1 }}
+          attributes={{ content: { ref: contentRef, onFocusCapture, onBlurCapture } }}
+          onValueSelect={onValueSelect}
+          onKeyDown={(event) => {
+            if (event.key === 'Tab') {
+              event.preventDefault();
+            }
+          }}
+        />
+      );
+
+      const tree = screen.getByRole('tree');
+      expect(ref).toHaveBeenCalledWith(tree.closest('[data-jv-root]'));
+      expect(contentRef).toHaveBeenCalledWith(tree);
+      const row = getRow('id');
+      await userEvent.click(row);
+      expect(onValueSelect).toHaveBeenCalledWith(['id'], 1);
+      expect(onFocusCapture).toHaveBeenCalledTimes(1);
+      await userEvent.tab({ shift: true });
+      expect(row).toHaveFocus();
+      expect(getTabStops()).toEqual([row]);
+      row.blur();
+      expect(onBlurCapture).toHaveBeenCalledTimes(1);
+      expect(getTabStops()).toEqual([screen.getAllByRole('treeitem')[0]]);
+    });
+
+    it('leaves selected text available to native copy on an arrow-focused row', async () => {
+      const writeText = mockClipboard();
+      render(<JsonViewer value={{ name: 'John' }} withCopy />);
+      screen.getAllByRole('treeitem')[0].focus();
+      await userEvent.keyboard('{ArrowDown}');
+      const row = getRow('name');
+      const selection = window.getSelection()!;
+      selection.selectAllChildren(row.querySelector('[data-value-type]')!);
+      try {
+        expect(fireEvent.keyDown(row, { key: 'c', code: 'KeyC', ctrlKey: true })).toBe(true);
+        expect(selection.toString()).toBe('"John"');
+        expect(writeText).not.toHaveBeenCalled();
+      } finally {
+        selection.removeAllRanges();
+      }
     });
   });
 
@@ -995,6 +1344,8 @@ describe('@mantine/code-highlight/JsonViewer', () => {
       const arr = getRow(/^emptyArray/);
       expect(obj).not.toHaveAttribute('aria-expanded');
       expect(arr).not.toHaveAttribute('aria-expanded');
+      expect(obj).not.toHaveAttribute('aria-owns');
+      expect(arr).not.toHaveAttribute('aria-owns');
       expect(obj.textContent).toContain('{}');
       expect(arr.textContent).toContain('[]');
       expect(screen.getByText('0 keys')).toBeInTheDocument();
