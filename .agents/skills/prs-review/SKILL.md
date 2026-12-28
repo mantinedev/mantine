@@ -13,10 +13,14 @@ Save the entire result before any writes. No date cutoff or search limit.
 
 ```bash
 gh api --paginate 'repos/mantinedev/mantine/pulls?state=open&sort=created&direction=asc&per_page=100' \
-  --jq '.[] | select(.labels == []) | [.number, .user.login, .draft, .base.ref, .base.sha, .head.repo.full_name, .head.ref, .head.sha] | @tsv'
+  --jq '.[] | select(.labels == []) | [.number, .user.login, .draft, .base.ref, .head.repo.full_name, .head.ref, .head.sha] | @tsv'
 ```
 
-Report drafts and `rtivital` submissions as skipped. Before and after each write, recheck PR and issue states, labels, fork, refs and full SHAs against the snapshot plus your confirmed changes. Stop that PR on drift, denied writes or missing labels; undo only your own new label if the head raced. Never repeat a posted comment.
+Review PRs targeting `master` or release branches (`X.Y` or `vX`, e.g. `9.10`, `10.0`, `v8`). Report drafts, `rtivital` submissions and other targets as skipped without writes.
+
+Before and after each write, recheck PR and issue states, draft status, labels, fork, branch names and full head SHA against the snapshot plus your confirmed changes. Target branch advances are fine. Stop that PR on drift, denied writes or missing labels; undo only your own new label if the head raced. Never repeat a posted comment.
+
+Check [mergeability](references/checks.md#pin-and-screen) before review and before each write on an open PR. On `CONFLICTING`, [request conflict resolution](references/outcomes.md#merge-conflicts) and skip the PR. Only `MERGEABLE` proceeds to review.
 
 ## Schedule reviewers
 

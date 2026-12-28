@@ -1,5 +1,11 @@
 # PR outcomes
 
+## Merge conflicts
+
+Skip review, repairs, labels and CI. Check the full PR thread for an existing conflict request. If none, confirm `CONFLICTING` again and post once with `gh pr comment <number> --repo mantinedev/mantine --body-file <file>`. Confirm and report the comment URL. Leave the PR and issues open.
+
+> @author, please resolve the merge conflicts with `<target branch>` and push the update to this PR so we can review it. Thanks!
+
 ## Feature requests
 
 List each confirmed open feature issue for the maintainer to convert manually in GitHub. Leave issues untouched. Even without an issue, keep the PR open and add `Feature request` with `gh pr edit <number> --add-label 'Feature request'`. Skip checkout, bug verification, repairs and CI.
@@ -15,9 +21,9 @@ Comment on **both** the issue and PR with the expected behavior, tested version 
 Require a specific failure attributable to the submitted head. Compare the actual PR body with the [contribute template](../../contribute/references/pull-request.md): completed sections with concrete evidence, matching open issue on a `Fixes` or `Refs` line and exact version footer. A mention or copied footer alone is insufficient.
 
 - **Not prepared with `contribute`:** Comment once addressing `@author`, explaining the failure and expected result. Ask them to complete and update this PR with the [Mantine `contribute` skill](https://mantine.dev/contribute/#contribute-with-a-coding-agent), including reproduction and regression checks. Then `gh pr edit <number> --add-label 'Changes requested'`. Leave the branch and issue alone.
-- **Prepared with `contribute`:** Complete the existing PR as follows. Stop on missing edit permission or failed preflight. Never relabel a blocked repair as author work.
+- **Prepared with `contribute`:** Complete the existing PR as follows. On `CONFLICTING` from either helper invocation, [request conflict resolution](#merge-conflicts). Stop on missing edit permission or failed preflight. Never relabel a blocked repair as author work.
 
-1. From the main checkout run `.agents/skills/prs-review/scripts/repair.sh <number> <issue> "$BASE_SHA" "$HEAD_SHA" "$fork:$branch"` using the snapshot's fork and branch. This only checks eligibility and the remote tip.
+1. From the main checkout run `.agents/skills/prs-review/scripts/repair.sh <number> <issue> "$BASE_REF" "$HEAD_SHA" "$fork:$branch"` using the snapshot's target branch, fork and head branch. This only checks eligibility and the remote tip.
 2. In the clean review worktree check out that PR branch locally with `git switch -c "pr-review/$number" "$HEAD_SHA"`. Make the smallest correction and cover the demonstrated failure. Follow [documentation rules](../../write-documentation/SKILL.md) where relevant. Replay the original and nearby cases. Review the full diff against base, [verify](../../verify/SKILL.md), then [commit](../../commit/SKILL.md) only the validated correction.
 3. Record the full `FIX_SHA`. Recheck the body, issue and committed diff against what passed. Run the same helper from the main checkout with `--push "$FIX_SHA"` appended. It permits one direct child of the expected remote tip only. If publication is uncertain, preserve the worktree and check GitHub before doing anything else.
 4. Set `HEAD_SHA` to the confirmed new tip. [Require CI](checks.md#require-ci) there. Fix any attributable failures on the same local branch, repeating the gates with the new parent. Never verify a stale or failing revision.
