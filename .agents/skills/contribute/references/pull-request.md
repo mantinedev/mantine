@@ -17,4 +17,4 @@
 - **Browser:** <Interactions tested and observed results, or why browser checks do not apply>
 - **Checks:** <Focused test commands and results, including the full npm test result>
 
-Prepared with the Mantine `contribute` skill (v1).
+Prepared with the Mantine `contribute` skill (v1.1).

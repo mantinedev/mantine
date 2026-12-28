@@ -12,14 +12,15 @@ Use the main checkout's `.agents/skills/resolve-issue/scripts` for both helpers.
 
 ## Compare base and head
 
-Give the assigned review subagent the PR number, screened SHAs, issue threads, labels, concerns, `port` (2361 for serial review), when it may run heavy checks and this section. Request evidence only, no further delegation. Leave the worktree for the caller. If subagents are unavailable, compare yourself and report the gap. Use [verify](../../verify/SKILL.md) resource limits throughout.
+Give the assigned review subagent the calling skill name, PR number, `BASE_REF`, screened SHAs, issue threads, labels, concerns, `port` (2361 for serial review), when it may run heavy checks and this section. Request evidence only, no further delegation. Leave the worktree for the caller. If subagents are unavailable, compare yourself and report the gap. Use [verify](../../verify/SKILL.md) resource limits throughout.
 
 1. From the main checkout run `pr-worktree.sh <number> "$BASE_SHA"`. Confirm `.worktrees/pr-<number>` is at that SHA. In it, run `npm run setup` to generate docs and sponsor data for typechecking. Use its own immutable install and private caches.
 2. Compare expected and actual results on the unchanged base using the reporter's setup and public API. Try the latest steps, plausible variations and a [nearby working case](../../contribute/references/checklist.md). Use a failing test or compile a consumer for types. For docs compare rendered pages with actual behavior and skip bug reproduction.
 3. For UI, add an untracked `PrRepro.story.tsx`. Require `lsof -nP -iTCP:"$port" -sTCP:LISTEN` to be empty. Run `npm run storybook:worktree -- --port "$port"` and confirm the printed port. Record PID, steps, DOM, console and screenshots in an isolated headless browser. Stop your server before switching revisions or running heavy checks.
-4. Only after confirming the problem, `git switch --detach "$HEAD_SHA"`, confirm `HEAD`, run `yarn install --immutable` and restart with fresh caches. Refresh generated data with `npm run setup` if its inputs changed. Replay identical inputs. Require a root-cause fix without special cases or regressions.
-5. Review manually and with `codex review --base "$BASE_SHA"`. Check accessibility, types, edge cases, regression coverage and conventions. Flag dependencies, deprecated aliases, implementation comments, churn and patch changelog edits. Public JSDoc: short sentence and `@default`, no links.
-6. Remove fixtures and [verify](../../verify/SKILL.md) with check-only formatting and the base review above. Require a clean tracked diff. Attribute defects to this head with expected vs observed results; compare failed checks against base. Missing independent review or evidence blocks verification.
+4. For `prs-review` only, after reproducing a bug on `master`, [check upcoming releases](../../contribute/references/upcoming-releases.md) using the main checkout's `contribute` skill. If fixed or inconclusive, return evidence to the caller before testing the head.
+5. Only after confirming the problem, `git switch --detach "$HEAD_SHA"`, confirm `HEAD`, run `yarn install --immutable` and restart with fresh caches. Refresh generated data with `npm run setup` if its inputs changed. Replay identical inputs. Require a root-cause fix without special cases or regressions.
+6. Review manually and with `codex review --base "$BASE_SHA"`. Check accessibility, types, edge cases, regression coverage and conventions. Flag dependencies, deprecated aliases, implementation comments, churn and patch changelog edits. Public JSDoc: short sentence and `@default`, no links.
+7. Remove fixtures and [verify](../../verify/SKILL.md) with check-only formatting and the base review above. Require a clean tracked diff. Attribute defects to this head with expected vs observed results; compare failed checks against base. Missing independent review or evidence blocks verification.
 
 ## Require CI
 
