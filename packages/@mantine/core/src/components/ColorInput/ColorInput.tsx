@@ -94,6 +94,10 @@ const defaultProps = {
   leftSectionPointerEvents: 'none',
 } satisfies Partial<ColorInputProps>;
 
+function addMissingHash(color: string) {
+  return /^[0-9A-F]+$/i.test(color) && isColorValid(color) ? `#${color}` : color;
+}
+
 const varsResolver = createVarsResolver<ColorInputFactory>((_, { size }) => ({
   eyeDropperIcon: {
     '--ci-eye-dropper-icon-size': getSize(size, 'ci-eye-dropper-icon-size'),
@@ -216,7 +220,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
 
   useEffect(() => {
     if (isColorValid(_value) || _value.trim() === '') {
-      setLastValidValue(_value);
+      setLastValidValue(addMissingHash(_value));
     }
   }, [_value]);
 
@@ -275,7 +279,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
               leftSection ||
               (withPreview ? (
                 <ColorSwatch
-                  color={isColorValid(_value) ? _value : '#fff'}
+                  color={isColorValid(_value) ? addMissingHash(_value) : '#fff'}
                   size="var(--ci-preview-size)"
                   {...getStyles('colorPreview')}
                 />
@@ -297,7 +301,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
         >
           <ColorPicker
             __staticSelector="ColorInput"
-            value={_value}
+            value={addMissingHash(_value)}
             onChange={setValue}
             onChangeEnd={onChangeEnd}
             format={format}

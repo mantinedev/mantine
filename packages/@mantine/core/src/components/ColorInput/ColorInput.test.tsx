@@ -51,6 +51,59 @@ describe('@mantine/core/ColorInput', () => {
     expect(input).toHaveValue('hsl(210, 50%, 40%)');
   });
 
+  it.each([
+    ['hex', 'ff0000', '#ff0000'],
+    ['hex', 'F00', '#F00'],
+    ['hexa', 'ff000080', '#ff000080'],
+    ['hexa', 'f008', '#f008'],
+  ] as const)('adds missing # to %s color %s on blur', (format, entered, expected) => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <MantineProvider>
+        <ColorInput defaultValue="#00ff00" format={format} onChange={onChange} />
+      </MantineProvider>
+    );
+
+    const input = container.querySelector('input')!;
+    fireEvent.change(input, { target: { value: entered } });
+    expect(input).toHaveValue(entered);
+
+    fireEvent.blur(input);
+    expect(input).toHaveValue(expected);
+    expect(onChange.mock.calls).toStrictEqual([[entered], [expected]]);
+  });
+
+  it('does not change a hex color without # on blur when fixOnBlur is false', () => {
+    const { container } = render(
+      <MantineProvider>
+        <ColorInput defaultValue="#00ff00" fixOnBlur={false} />
+      </MantineProvider>
+    );
+
+    const input = container.querySelector('input')!;
+    fireEvent.change(input, { target: { value: 'ff0000' } });
+    fireEvent.blur(input);
+
+    expect(input).toHaveValue('ff0000');
+  });
+
+  it('previews a hex color entered without #', () => {
+    const { container } = render(
+      <MantineProvider>
+        <ColorInput defaultValue="#00ff00" popoverProps={{ opened: true, withinPortal: false }} />
+      </MantineProvider>
+    );
+
+    fireEvent.change(container.querySelector('input')!, { target: { value: 'ff0000' } });
+
+    expect(
+      container.querySelector('.mantine-ColorInput-colorPreview .mantine-ColorSwatch-colorOverlay')
+    ).toHaveStyle({ backgroundColor: '#ff0000' });
+    expect(container.querySelector('.mantine-ColorInput-thumb')).toHaveStyle({
+      backgroundColor: '#ff0000',
+    });
+  });
+
   it('passes fullWidth prop to ColorPicker', () => {
     const { container } = render(
       <MantineProvider>
