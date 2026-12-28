@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useEditorState } from '@tiptap/react';
 import {
   ActionIcon,
@@ -15,7 +15,7 @@ import {
   Tooltip,
   useProps,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { useDisclosure, useMergedRef } from '@mantine/hooks';
 import { IconCheck, IconCircleOff, IconColorPicker, IconPalette, IconX } from '../icons/Icons';
 import { useRichTextEditorContext } from '../RichTextEditor.context';
 import { RichTextEditorControl } from './RichTextEditorControl';
@@ -39,6 +39,8 @@ export function RichTextEditorColorPickerControl(props: RichTextEditorColorPicke
   );
 
   const { editor, labels, getStyles, variant } = useRichTextEditorContext();
+  const targetRef = useRef<HTMLElement>(null);
+  const sliderKeyDown = useRef<KeyboardEvent>(null);
   const [opened, { toggle, close }] = useDisclosure(false);
   const [state, setState] = useState<'palette' | 'colorPicker'>('palette');
   const currentColor =
@@ -48,14 +50,56 @@ export function RichTextEditorColorPickerControl(props: RichTextEditorColorPicke
         editor && !editor.isDestroyed ? editor.getAttributes('textStyle').color || null : null,
     }) || 'var(--mantine-color-text)';
 
+  const observeSliderKeys = useCallback((node: HTMLDivElement | null) => {
+    if (!node) {
+      return undefined;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      sliderKeyDown.current = (event.target as Element).matches('[role="slider"]') ? event : null;
+    };
+
+    node.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      node.removeEventListener('keydown', handleKeyDown, true);
+      sliderKeyDown.current = null;
+    };
+  }, []);
+  const pickerRef = useMergedRef<HTMLDivElement>(
+    colorPickerProps?.ref === undefined
+      ? colorPickerProps?.attributes?.wrapper?.ref
+      : colorPickerProps.ref,
+    observeSliderKeys
+  );
+
   const handleChange = (value: string, shouldClose = true) => {
-    (editor?.chain() as any)?.focus().setColor(value).run();
+    const event = sliderKeyDown.current;
+    sliderKeyDown.current = null;
+    const adjustingSlider =
+      !shouldClose &&
+      event?.eventPhase === Event.BUBBLING_PHASE &&
+      (event.defaultPrevented || !event.cancelable);
+    const chain = editor?.chain();
+    const command = adjustingSlider ? chain : chain?.focus();
+    (command as any)?.setColor(value).run();
     shouldClose && close();
   };
 
   const handleClear = () => {
     (editor?.chain() as any)?.focus().unsetColor().run();
     close();
+  };
+
+  const handleClose = (event: React.MouseEvent<HTMLButtonElement>) => {
+    close();
+    if (
+      event.detail === 0 &&
+      event.currentTarget.matches(':focus') &&
+      popoverProps?.opened === undefined &&
+      popoverProps?.returnFocus === undefined
+    ) {
+      targetRef.current?.focus({ preventScroll: true });
+    }
   };
 
   const controls = colors.map((color, index) => (
@@ -80,7 +124,7 @@ export function RichTextEditorColorPickerControl(props: RichTextEditorColorPicke
       onChange={(_opened) => !_opened && close()}
       {...popoverProps}
     >
-      <Popover.Target>
+      <Popover.Target ref={targetRef}>
         <RichTextEditorControl
           {...others}
           variant={variant}
@@ -104,6 +148,7 @@ export function RichTextEditorColorPickerControl(props: RichTextEditorColorPicke
             defaultValue={currentColor}
             onChange={(value) => handleChange(value, false)}
             {...colorPickerProps}
+            ref={pickerRef}
           />
         )}
 
@@ -112,7 +157,7 @@ export function RichTextEditorColorPickerControl(props: RichTextEditorColorPicke
             {state === 'palette' && (
               <ActionIcon
                 variant="default"
-                onClick={close}
+                onClick={handleClose}
                 title={labels.colorPickerCancel}
                 aria-label={labels.colorPickerCancel}
               >
@@ -152,7 +197,7 @@ export function RichTextEditorColorPickerControl(props: RichTextEditorColorPicke
             {state === 'colorPicker' && (
               <ActionIcon
                 variant="default"
-                onClick={close}
+                onClick={handleClose}
                 title={labels.colorPickerSave}
                 aria-label={labels.colorPickerSave}
               >

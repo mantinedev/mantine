@@ -17,6 +17,13 @@ import {
 import { useDataGridContext } from '../DataGrid.context';
 import { canReorderColumn, getReorderNeighbours, moveColumn } from '../DataGridHeader/move-column';
 import {
+  isFocusedKeyboardClick,
+  queryOwned,
+  restoreGridFocus,
+  SCROLL_CONTAINER_SELECTOR,
+  useGridFocusOnRemoval,
+} from '../hooks/grid-dom';
+import {
   ArrowDownIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -68,13 +75,37 @@ const kebabVars = () => ({
 
 const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
 
+function restoreColumnFocus(container: HTMLElement, index: number) {
+  const menus = queryOwned(container, '[data-dg-column-menu]');
+  restoreGridFocus([
+    ...menus.slice(index),
+    ...menus.slice(0, index).reverse(),
+    ...queryOwned(
+      container,
+      '[data-row-id][tabindex="0"], [data-row-id] [data-column-id][tabindex="0"]'
+    ),
+  ]);
+}
+
 export const DataGridColumnMenu = factory<DataGridColumnMenuFactory>((props) => {
-  const { className, style, classNames, styles, column, menuProps, children, ...others } = useProps(
+  const {
+    className,
+    style,
+    classNames,
+    styles,
+    column,
+    menuProps,
+    children,
+    __descriptionId,
+    ...others
+  } = useProps(
     'DataGridColumnMenu',
     defaultProps,
-    props
+    props as typeof props & { __descriptionId?: string }
   );
 
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const onRemoval = useGridFocusOnRemoval(column.getIsVisible());
   const ctx = useDataGridContext();
   const { labels, table } = ctx;
   const { dir } = useDirection();
@@ -170,7 +201,29 @@ export const DataGridColumnMenu = factory<DataGridColumnMenuFactory>((props) => 
           </Menu.Item>
         )}
         {canHide && (
-          <Menu.Item leftSection={<EyeOffIcon />} onClick={() => column.toggleVisibility(false)}>
+          <Menu.Item
+            leftSection={<EyeOffIcon />}
+            onClick={(event) => {
+              const trigger = triggerRef.current;
+              const container = isFocusedKeyboardClick(event)
+                ? trigger?.closest<HTMLElement>(SCROLL_CONTAINER_SELECTOR)
+                : null;
+              const index =
+                container && trigger
+                  ? queryOwned(container, '[data-dg-column-menu]').indexOf(trigger)
+                  : -1;
+
+              if (trigger && container && index !== -1) {
+                onRemoval(trigger, () => {
+                  if (container.isConnected && !column.getIsVisible()) {
+                    restoreColumnFocus(container, index);
+                  }
+                });
+              }
+
+              column.toggleVisibility(false);
+            }}
+          >
             {labels.columnMenuHide}
           </Menu.Item>
         )}
@@ -217,7 +270,14 @@ export const DataGridColumnMenu = factory<DataGridColumnMenuFactory>((props) => 
     >
       <Menu withinPortal position="bottom-end" {...menuProps}>
         <Menu.Target>
-          <ActionIcon variant="subtle" aria-label={labels.columnMenu} vars={kebabVars}>
+          <ActionIcon
+            ref={triggerRef}
+            data-dg-column-menu
+            variant="subtle"
+            aria-label={labels.columnMenu}
+            aria-describedby={__descriptionId}
+            vars={kebabVars}
+          >
             <KebabIcon />
           </ActionIcon>
         </Menu.Target>

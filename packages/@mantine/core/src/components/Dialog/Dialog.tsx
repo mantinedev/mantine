@@ -132,6 +132,7 @@ export const Dialog = factory<DialogFactory>((_props) => {
           >
             {withCloseButton && (
               <CloseButton
+                __defaultLabel="Close"
                 {...closeButtonProps}
                 unstyled={unstyled}
                 {...getStyles('closeButton', {

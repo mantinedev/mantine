@@ -121,6 +121,45 @@ describe('@mantine/code-highlight/CodeHighlightTabs', () => {
     expect(getDisplayedCode(container)).toBe('const a = 1');
   });
 
+  it.each([false, true])(
+    'waits for controlled expansion before moving focus (withExpandButton=%s)',
+    async (withExpandButton) => {
+      const onExpandedChange = jest.fn();
+      const onTabChange = jest.fn();
+      const view = (expanded: boolean) => (
+        <CodeHighlightTabs
+          code={files}
+          defaultActiveTab={1}
+          onTabChange={onTabChange}
+          expanded={expanded}
+          onExpandedChange={onExpandedChange}
+          withExpandButton={withExpandButton}
+          expandCodeLabel="Show source"
+          collapseCodeLabel="Fold source"
+        />
+      );
+      const { rerender } = render(view(false));
+      const panel = screen.getByRole('tabpanel', { name: 'b.tsx' });
+      const lower = screen.getByText('Show source');
+      lower.focus();
+      await userEvent.keyboard('[Space]');
+      expect(onExpandedChange).toHaveBeenCalledTimes(1);
+      expect(onExpandedChange).toHaveBeenCalledWith(true);
+      expect(lower).toHaveFocus();
+      expect(lower).toHaveAttribute('aria-expanded', 'false');
+
+      rerender(view(true));
+      expect(lower).toHaveAttribute('data-hidden');
+      const target = withExpandButton
+        ? screen.getByRole('button', { name: 'Fold source' })
+        : panel.querySelector('[data-scrollarea-viewport]');
+      expect(target).toHaveFocus();
+      expect(panel).toHaveAccessibleName('b.tsx');
+      expect(panel).toHaveTextContent(files[1].code);
+      expect(onTabChange).not.toHaveBeenCalled();
+    }
+  );
+
   it('supports controlled activeTab', async () => {
     const spy = jest.fn();
     const { container, rerender } = render(
@@ -153,17 +192,127 @@ describe('@mantine/code-highlight/CodeHighlightTabs', () => {
     expect(screen.getByRole('tab', { name: 'a.tsx' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('renders tabs with duplicate or missing file names', () => {
-    render(
+  it('names the selected panel from the file tab when filenames are missing or repeated', async () => {
+    const onTabChange = jest.fn();
+    const { rerender } = render(
       <CodeHighlightTabs
+        onTabChange={onTabChange}
         code={[
           { fileName: 'a.tsx', code: '1' },
           { fileName: 'a.tsx', code: '2' },
           { code: '3' },
-          { code: '4' },
+          { fileName: '  ', code: '4' },
         ]}
       />
     );
-    expect(screen.getAllByRole('tab')).toHaveLength(4);
+
+    expect(screen.getByRole('tablist')).toHaveAccessibleName('Files');
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(4);
+    expect(screen.getAllByRole('tab', { name: 'a.tsx' })).toHaveLength(2);
+    expect(tabs[0].id).not.toBe(tabs[1].id);
+    expect(tabs[2]).toHaveAccessibleName('File 3');
+    expect(tabs[2].textContent).toBe('');
+    expect(tabs[3]).toHaveAccessibleName('File 4');
+
+    const panel = screen.getByRole('tabpanel');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(tabs[3]).toHaveFocus();
+    expect(panel).toHaveAccessibleName('File 4');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(tabs[2]).toHaveFocus();
+    expect(panel).toHaveAccessibleName('File 3');
+    expect(panel).toHaveAttribute('aria-labelledby', tabs[2].id);
+    expect(onTabChange.mock.calls).toEqual([[3], [2]]);
+
+    rerender(<CodeHighlightTabs code={files} />);
+    expect(tabs[2]).toHaveFocus();
+    expect(panel).toHaveAccessibleName('c.tsx');
+    expect(tabs[2]).not.toHaveAttribute('aria-label');
+  });
+
+  it('preserves authored file and list names and icon content', () => {
+    const { rerender } = render(
+      <CodeHighlightTabs
+        code={[{ code: 'Source' }]}
+        attributes={{ files: { title: 'Archivos' }, file: { title: 'Ejemplo' } }}
+      />
+    );
+    expect(screen.getByRole('tablist')).toHaveAccessibleName('Archivos');
+    expect(screen.getByRole('tab')).toHaveAccessibleName('Ejemplo');
+
+    rerender(
+      <CodeHighlightTabs
+        code={[{ code: 'Source' }]}
+        attributes={{ files: { 'aria-label': 'Sources' }, file: { 'aria-label': 'Exemple' } }}
+      />
+    );
+    expect(screen.getByRole('tablist')).toHaveAccessibleName('Sources');
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Exemple');
+
+    rerender(<CodeHighlightTabs code={[{ code: 'Source', icon: <span>Index</span> }]} />);
+    expect(screen.getByRole('tab')).toHaveAccessibleName('Index');
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Index');
+  });
+
+  it('keeps a file name provided by the themed button', () => {
+    render(<CodeHighlightTabs code={[{ code: 'Source' }]} />, {
+      components: { UnstyledButton: { defaultProps: { 'aria-label': 'Configuration' } } },
+    });
+    expect(screen.getByRole('tab')).toHaveAccessibleName('Configuration');
+  });
+
+  it('names files with decorative icons and preserves names from generated icons', async () => {
+    render(
+      <CodeHighlightTabs
+        getFileIcon={(name) => (name === ' ' ? null : <span role="img" aria-label="Archive" />)}
+        code={[
+          { code: '1', icon: <svg aria-hidden="true" /> },
+          { code: '2', fileName: ' ' },
+          { code: '3', fileName: '  ' },
+          { code: '4', icon: <span /> },
+        ]}
+      />
+    );
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs[0]).toHaveAccessibleName('File 1');
+    expect(tabs[1]).toHaveAccessibleName('File 2');
+    expect(tabs[2]).toHaveAccessibleName('Archive');
+    expect(tabs[3]).toHaveAccessibleName('File 4');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('File 2');
+  });
+
+  it('keeps the fallback names when optional labels are undefined', () => {
+    render(
+      <CodeHighlightTabs
+        code={[{ code: '1' }]}
+        attributes={{ file: { 'aria-label': undefined }, files: { 'aria-label': undefined } }}
+      />
+    );
+    expect(screen.getByRole('tablist')).toHaveAccessibleName('Files');
+    expect(screen.getByRole('tab')).toHaveAccessibleName('File 1');
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('File 1');
+  });
+
+  it('does not request an extra icon when activating the selected file', async () => {
+    const getFileIcon = jest.fn(() => <span>Archive</span>);
+    render(
+      <CodeHighlightTabs
+        code={[
+          { fileName: 'Index', code: '1' },
+          { fileName: ' ', code: '2' },
+        ]}
+        getFileIcon={getFileIcon}
+      />
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Archive' })).toHaveFocus();
+    getFileIcon.mockClear();
+    await userEvent.keyboard('{Enter}');
+    expect(getFileIcon).not.toHaveBeenCalled();
   });
 });

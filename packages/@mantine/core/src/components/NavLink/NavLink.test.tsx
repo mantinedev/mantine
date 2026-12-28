@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { NavLink, NavLinkProps, NavLinkStylesNames } from './NavLink';
 
@@ -107,6 +107,112 @@ describe('@mantine/core/NavLink', () => {
     const controls = screen.getByRole('link').getAttribute('aria-controls');
     expect(controls).toBeTruthy();
     expect(document.getElementById(controls!)).toContainElement(screen.getByText('test-dropdown'));
+  });
+
+  it.each([0, 200])(
+    'links the panel only while expanded with keepMounted=false and a %ims transition',
+    async (transitionDuration) => {
+      render(
+        <NavLink label="Guides" keepMounted={false}>
+          <NavLink href="#examples" label="Examples" />
+        </NavLink>,
+        { components: { Collapse: { defaultProps: { transitionDuration } } } }
+      );
+
+      const control = screen.getByRole('button', { name: 'Guides' });
+      expect(control).toHaveAttribute('aria-expanded', 'false');
+      expect(control).not.toHaveAttribute('aria-controls');
+      expect(screen.queryByText('Examples')).not.toBeInTheDocument();
+
+      await userEvent.tab();
+      await userEvent.keyboard('[Enter]');
+      const child = await screen.findByText('Examples');
+      const controls = control.getAttribute('aria-controls');
+      expect(control).toHaveAttribute('aria-expanded', 'true');
+      expect(controls).toBeTruthy();
+      expect(document.getElementById(controls!)).toContainElement(child);
+
+      await userEvent.keyboard('[Space]');
+      expect(control).toHaveAttribute('aria-expanded', 'false');
+      expect(control).not.toHaveAttribute('aria-controls');
+      await waitFor(() => expect(child).not.toBeInTheDocument());
+      const closedPanel = document.getElementById(controls!);
+      expect(closedPanel?.getAttribute('aria-hidden')).toBe(
+        transitionDuration === 0 ? undefined : 'true'
+      );
+
+      await userEvent.keyboard('[Enter]');
+      const reopenedChild = await screen.findByText('Examples');
+      expect(control).toHaveAttribute('aria-controls', controls);
+      expect(document.getElementById(controls!)).toContainElement(reopenedChild);
+    }
+  );
+
+  it('follows controlled opened changes when reduced motion removes the panel', async () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = (query) =>
+      query === '(prefers-reduced-motion: reduce)'
+        ? { ...matchMedia(query), matches: true }
+        : matchMedia(query);
+
+    try {
+      const onChange = jest.fn();
+      const getLink = (opened: boolean) => (
+        <NavLink {...defaultProps} opened={opened} onChange={onChange} keepMounted={false}>
+          <div>test-dropdown</div>
+        </NavLink>
+      );
+      const { rerender } = render(
+        getLink(false),
+        { respectReducedMotion: true },
+        { env: 'default' }
+      );
+      const control = screen.getByRole('link');
+      expect(control).not.toHaveAttribute('aria-controls');
+      await userEvent.click(control);
+      expect(onChange).toHaveBeenCalledWith(true);
+      expect(control).toHaveAttribute('aria-expanded', 'false');
+      expect(control).not.toHaveAttribute('aria-controls');
+
+      rerender(getLink(true));
+      const controls = control.getAttribute('aria-controls');
+      expect(controls).toBeTruthy();
+      expect(document.getElementById(controls!)).toContainElement(
+        screen.getByText('test-dropdown')
+      );
+
+      rerender(getLink(false));
+      expect(control).toHaveAttribute('aria-expanded', 'false');
+      expect(control).not.toHaveAttribute('aria-controls');
+      expect(document.getElementById(controls!)).toBeNull();
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
+  it('uses the supplied collapse id and respects explicit aria-controls overrides', () => {
+    const { rerender } = render(
+      <NavLink label="Guides" opened attributes={{ collapse: { id: 'guides-panel' } }}>
+        <div>Examples</div>
+      </NavLink>
+    );
+    const control = screen.getByRole('button');
+    expect(control).toHaveAttribute('aria-controls', 'guides-panel');
+    expect(document.getElementById('guides-panel')).toContainElement(screen.getByText('Examples'));
+
+    rerender(
+      <NavLink label="Guides" opened={false} attributes={{ root: { 'aria-controls': 'custom' } }}>
+        <div id="custom">Examples</div>
+      </NavLink>
+    );
+    expect(control).toHaveAttribute('aria-controls', 'custom');
+
+    rerender(
+      <NavLink label="Guides" opened aria-controls="custom">
+        <div id="custom">Examples</div>
+      </NavLink>
+    );
+    expect(control).toHaveAttribute('aria-controls', 'custom');
   });
 
   it('does not set aria-expanded on link without children', () => {

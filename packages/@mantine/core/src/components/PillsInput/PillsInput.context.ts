@@ -7,6 +7,7 @@ export interface PillsInputContextValue {
   size: MantineSize | (string & {});
   disabled: boolean | undefined;
   required: boolean | undefined;
+  loading?: boolean;
   hasError: boolean | undefined;
   variant: InputVariant | (string & {}) | undefined;
 }

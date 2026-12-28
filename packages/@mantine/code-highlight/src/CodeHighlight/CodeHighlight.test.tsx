@@ -131,7 +131,7 @@ describe('@mantine/code-highlight/CodeHighlight', () => {
     expect(scrollarea).toHaveAttribute('data-collapsed');
   });
 
-  it('expands code with the show code button', async () => {
+  it('expands on pointer click without moving focus to the code', async () => {
     const { container } = render(<CodeHighlight {...defaultProps} />);
     const showCodeButton = container.querySelector('.mantine-CodeHighlight-showCodeButton')!;
     expect(showCodeButton).toHaveAttribute('aria-expanded', 'false');
@@ -141,6 +141,92 @@ describe('@mantine/code-highlight/CodeHighlight', () => {
       'data-collapsed'
     );
     expect(showCodeButton).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('[data-scrollarea-viewport]')).not.toHaveFocus();
+  });
+
+  it('makes the revealed viewport focusable only for the handoff', async () => {
+    const onExpandedChange = jest.fn();
+    const { container } = render(
+      <>
+        <CodeHighlight
+          {...defaultProps}
+          withCopyButton={false}
+          onExpandedChange={onExpandedChange}
+        />
+        <button type="button">After</button>
+      </>
+    );
+    const lower = screen.getByRole('button', { name: 'Expand code' });
+    const viewport = container.querySelector('[data-scrollarea-viewport]')!;
+
+    await userEvent.tab();
+    expect(lower).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(onExpandedChange).toHaveBeenCalledTimes(1);
+    expect(onExpandedChange).toHaveBeenCalledWith(true);
+    expect(lower).toHaveAttribute('data-hidden');
+    expect(viewport).toHaveFocus();
+    expect(viewport).toHaveAttribute('tabindex', '-1');
+
+    screen.getByRole('button', { name: 'After' }).focus();
+    expect(viewport).not.toHaveAttribute('tabindex');
+  });
+
+  it('respects a viewport tab index provided by the author', async () => {
+    const { container } = render(
+      <CodeHighlight
+        {...defaultProps}
+        attributes={{ scrollarea: { viewportProps: { tabIndex: 0 } } }}
+      />
+    );
+    const viewport = container.querySelector<HTMLElement>('[data-scrollarea-viewport]')!;
+    screen.getByRole('button', { name: 'Expand code' }).focus();
+    await userEvent.keyboard('[Space]');
+    expect(viewport).toHaveFocus();
+    viewport.blur();
+    expect(viewport).toHaveAttribute('tabindex', '0');
+  });
+
+  it('preserves focus moved by onExpandedChange', async () => {
+    const onBlur = jest.fn();
+    render(
+      <>
+        <CodeHighlight
+          {...defaultProps}
+          attributes={{ showCodeButton: { onBlur } }}
+          onExpandedChange={() => screen.getByRole('button', { name: 'After' }).focus()}
+        />
+        <button type="button">After</button>
+      </>
+    );
+    const lower = screen.getByRole('button', { name: 'Expand code' });
+    lower.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(lower).toHaveAttribute('data-hidden');
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('cancels a pending handoff when focus leaves before controlled expansion', async () => {
+    const view = (expanded: boolean) => (
+      <>
+        <CodeHighlight {...defaultProps} expanded={expanded} withExpandButton />
+        <button type="button">After</button>
+      </>
+    );
+    const { rerender } = render(view(false));
+    const lower = screen.getByText('Expand code');
+    lower.focus();
+    await userEvent.keyboard('[Space]');
+    expect(lower).toHaveFocus();
+    expect(lower).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.tab();
+    const after = screen.getByRole('button', { name: 'After' });
+    expect(after).toHaveFocus();
+    rerender(view(true));
+    expect(lower).toHaveAttribute('data-hidden');
+    expect(after).toHaveFocus();
   });
 
   it('supports controlled expanded state', async () => {

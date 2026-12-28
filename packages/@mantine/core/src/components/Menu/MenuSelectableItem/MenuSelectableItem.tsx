@@ -6,7 +6,7 @@ import { getMenuArrowKeys } from '../get-menu-arrow-keys';
 import { getMenuItemActivation } from '../get-menu-item-activation';
 import { getMenuItemVars } from '../get-menu-item-vars';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
-import { useMenuContext } from '../Menu.context';
+import { useMenuItemContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 
 export interface MenuSelectableItemProps {
@@ -46,7 +46,7 @@ export function MenuSelectableItem({
   buttonRef,
   others,
 }: MenuSelectableItemProps) {
-  const ctx = useMenuContext();
+  const ctx = useMenuItemContext();
   const subCtx = use(SubMenuContext);
   const theme = useMantineTheme();
   const { dir } = useDirection();
@@ -57,10 +57,10 @@ export function MenuSelectableItem({
     dataDisabled,
     ariaDisabled: others['aria-disabled'],
     onClick: others.onClick,
-    onActivate: () => {
+    onActivate: (event) => {
       onSelect();
       if (closeMenuOnClick) {
-        ctx.closeDropdownImmediately();
+        ctx.closeDropdownImmediately(event.nativeEvent);
       }
     },
   });

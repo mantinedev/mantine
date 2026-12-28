@@ -1,5 +1,5 @@
 import { createRef, useState } from 'react';
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { SetFloatingWindowPosition } from '@mantine/hooks';
 import { render, screen, tests } from '@mantine-tests/core';
 import { FloatingWindow, FloatingWindowProps, FloatingWindowStylesNames } from './FloatingWindow';
@@ -17,15 +17,15 @@ const dimensions = {
 
 // jsdom does not lay out elements, so `getBoundingClientRect` is mocked to
 // reflect the sizes that the component assigns to the root element
-function mockRootSize(width: number, height: number) {
+function mockRootSize(width: number, height: number, trackPosition = false) {
   return jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement
   ) {
     return {
-      width: parseFloat(this.style.width) || width,
-      height: parseFloat(this.style.height) || height,
-      top: 0,
-      left: 0,
+      width: this.style.width ? parseFloat(this.style.width) : width,
+      height: this.style.height ? parseFloat(this.style.height) : height,
+      top: trackPosition ? parseFloat(this.style.top) || 0 : 0,
+      left: trackPosition ? parseFloat(this.style.left) || 0 : 0,
       right: 0,
       bottom: 0,
       x: 0,
@@ -46,6 +46,8 @@ describe('@mantine/core/FloatingWindow', () => {
   });
 
   it('renders ResizeHandle with correct ARIA attributes', () => {
+    const rect = mockRootSize(200, 150);
+
     render(
       <FloatingWindow dimensions={{ initialWidth: 200, minWidth: 100, maxWidth: 400 }}>
         <FloatingWindow.ResizeHandle>
@@ -55,10 +57,13 @@ describe('@mantine/core/FloatingWindow', () => {
     );
 
     const handle = screen.getByRole('separator');
+    expect(handle).toHaveAttribute('aria-orientation', 'vertical');
     expect(handle).toHaveAttribute('aria-valuenow', '200');
     expect(handle).toHaveAttribute('aria-valuemin', '100');
     expect(handle).toHaveAttribute('aria-valuemax', '400');
     expect(handle).toHaveAttribute('tabindex', '0');
+
+    rect.mockRestore();
   });
 
   it('renders ResizeHandle children', () => {
@@ -99,11 +104,13 @@ describe('@mantine/core/FloatingWindow', () => {
   });
 
   it('supports height dimensions', () => {
-    const rect = mockRootSize(200, 150);
+    const rect = mockRootSize(200, 300);
+    const onSizeChange = jest.fn();
 
     render(
       <FloatingWindow
         dimensions={{ initialHeight: 400, minHeight: 80, maxHeight: 300 }}
+        onSizeChange={onSizeChange}
         withinPortal={false}
       >
         <FloatingWindow.ResizeHandle>
@@ -116,15 +123,291 @@ describe('@mantine/core/FloatingWindow', () => {
     expect(root.style.getPropertyValue('--floating-window-height')).toBe('300px');
 
     const handle = screen.getByRole('separator');
+    expect(handle).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(handle).toHaveAttribute('aria-valuemin', '80');
+    expect(handle).toHaveAttribute('aria-valuenow', '300');
+    expect(handle).toHaveAttribute('aria-valuemax', '300');
+
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(onSizeChange).not.toHaveBeenCalled();
 
     fireEvent.keyDown(handle, { key: 'Home' });
     expect(root.style.height).toBe('80px');
+    expect(handle).toHaveAttribute('aria-valuenow', '80');
 
     fireEvent.keyDown(handle, { key: 'ArrowDown' });
     expect(root.style.height).toBe('90px');
+    expect(handle).toHaveAttribute('aria-valuenow', '90');
 
     fireEvent.keyDown(handle, { key: 'End' });
     expect(root.style.height).toBe('300px');
+    expect(handle).toHaveAttribute('aria-valuenow', '300');
+    expect(onSizeChange).toHaveBeenCalledTimes(3);
+    expect(onSizeChange).toHaveBeenLastCalledWith({ width: 200, height: 300 });
+
+    rect.mockRestore();
+  });
+
+  it('measures a bounds-only height in a portal and tracks the rendered size during drag', () => {
+    const rect = mockRootSize(240, 160);
+    const onSizeChange = jest.fn();
+
+    render(
+      <FloatingWindow
+        enabled={false}
+        dimensions={{ minHeight: 140, maxHeight: 200 }}
+        onSizeChange={onSizeChange}
+      >
+        <FloatingWindow.ResizeHandle aria-label="Resize notes height" />
+      </FloatingWindow>,
+      undefined,
+      { env: 'default' }
+    );
+
+    const handle = screen.getByRole('separator', { name: 'Resize notes height' });
+    expect(handle.closest('[data-portal]')).toBeInTheDocument();
+    expect(handle).toHaveAttribute('aria-valuenow', '160');
+    expect(onSizeChange).not.toHaveBeenCalled();
+    fireEvent.mouseDown(handle, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(document, { clientX: 10, clientY: 20 });
+    expect(handle).toHaveAttribute('aria-valuenow', '180');
+    expect(onSizeChange).toHaveBeenCalledTimes(1);
+    expect(onSizeChange).toHaveBeenCalledWith({ width: 240, height: 180 });
+    fireEvent.mouseUp(document);
+
+    rect.mockRestore();
+  });
+
+  it('uses the measured width before input, after parent updates and at zero', async () => {
+    const rect = mockRootSize(240, 160);
+    const onSizeChange = jest.fn();
+    const windowAt = (width?: number) => (
+      <FloatingWindow
+        dimensions={{ minWidth: 0, maxWidth: 280 }}
+        style={{ width }}
+        onSizeChange={onSizeChange}
+        withinPortal={false}
+      >
+        <FloatingWindow.ResizeHandle />
+      </FloatingWindow>
+    );
+    const { rerender } = render(windowAt());
+    const handle = screen.getByRole('separator');
+    expect(handle).toHaveAttribute('aria-valuenow', '240');
+    expect(onSizeChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(handle).toHaveAttribute('aria-valuenow', '250');
+    rerender(windowAt(228));
+    await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '228'));
+    expect(onSizeChange).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(handle, { key: 'Home' });
+    expect(handle).toHaveAttribute('aria-valuenow', '0');
+    expect(onSizeChange).toHaveBeenLastCalledWith({ width: 0, height: 160 });
+
+    rect.mockRestore();
+  });
+
+  it('tracks content sizing and changes to CSS bounds without emitting resize callbacks', () => {
+    const originalResizeObserver = window.ResizeObserver;
+    const observers = new Set<() => void>();
+    const onSizeChange = jest.fn();
+    let width = 240;
+    const rect = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ width, height: 160, left: 0, top: 0 }) as DOMRect);
+    const windowWith = (maxWidth: number) => (
+      <FloatingWindow
+        dimensions={{ minWidth: 220, maxWidth }}
+        constrainToViewport={false}
+        onSizeChange={onSizeChange}
+        withinPortal={false}
+      >
+        <FloatingWindow.ResizeHandle />
+      </FloatingWindow>
+    );
+
+    window.ResizeObserver = class implements ResizeObserver {
+      constructor(private callback: ResizeObserverCallback) {}
+      notify = () => this.callback([], this);
+      observe() {
+        observers.add(this.notify);
+      }
+      unobserve() {
+        observers.delete(this.notify);
+      }
+      disconnect() {
+        this.unobserve();
+      }
+    };
+
+    try {
+      const { rerender, unmount } = render(windowWith(280));
+      const handle = screen.getByRole('separator');
+      width = 260.5;
+      act(() => observers.forEach((notify) => notify()));
+      expect(handle).toHaveAttribute('aria-valuenow', '260.5');
+      width = 250;
+      rerender(windowWith(250));
+      expect(handle).toHaveAttribute('aria-valuenow', '250');
+      expect(handle).toHaveAttribute('aria-valuemax', '250');
+      width = 260.5;
+      rerender(windowWith(280));
+      expect(handle).toHaveAttribute('aria-valuenow', '260.5');
+      expect(handle).toHaveAttribute('aria-valuemax', '280');
+      expect(onSizeChange).not.toHaveBeenCalled();
+      unmount();
+      expect(observers.size).toBe(0);
+    } finally {
+      window.ResizeObserver = originalResizeObserver;
+      rect.mockRestore();
+    }
+  });
+
+  it('tracks the width limit across movement and viewport changes', async () => {
+    const rect = mockRootSize(240, 160, true);
+    const onSizeChange = jest.fn();
+    const viewport = Object.getOwnPropertyDescriptor(window, 'innerWidth')!;
+
+    try {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 600 });
+      render(
+        <FloatingWindow
+          data-testid="window"
+          initialPosition={{ left: 320, top: 90 }}
+          constrainOffset={10}
+          dimensions={{ initialWidth: 240, minWidth: 220, maxWidth: 400 }}
+          onSizeChange={onSizeChange}
+          withinPortal={false}
+        >
+          <FloatingWindow.ResizeHandle />
+        </FloatingWindow>
+      );
+
+      const handle = screen.getByRole('separator');
+      await waitFor(() => expect(handle).toHaveAttribute('aria-valuemax', '270'));
+      fireEvent.keyDown(handle, { key: 'End' });
+      expect(handle).toHaveAttribute('aria-valuenow', '270');
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 640 });
+      fireEvent(window, new Event('resize'));
+      expect(handle).toHaveAttribute('aria-valuemax', '310');
+      fireEvent.keyDown(screen.getByTestId('window'), { key: 'ArrowLeft' });
+      await waitFor(() => expect(handle).toHaveAttribute('aria-valuemax', '320'));
+      expect(onSizeChange).toHaveBeenCalledTimes(1);
+      fireEvent.keyDown(handle, { key: 'End' });
+      expect(handle).toHaveAttribute('aria-valuenow', '320');
+      expect(onSizeChange).toHaveBeenLastCalledWith({ width: 320, height: 160 });
+
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 260 });
+      fireEvent(window, new Event('resize'));
+      expect(handle).toHaveAttribute('aria-valuenow', '320');
+      expect(handle).toHaveAttribute('aria-valuemax', '320');
+      expect(onSizeChange).toHaveBeenCalledTimes(2);
+      fireEvent.keyDown(handle, { key: 'End' });
+      expect(handle).toHaveAttribute('aria-valuenow', '240');
+      expect(handle).toHaveAttribute('aria-valuemax', '240');
+      expect(onSizeChange).toHaveBeenLastCalledWith({ width: 240, height: 160 });
+    } finally {
+      Object.defineProperty(window, 'innerWidth', viewport);
+      rect.mockRestore();
+    }
+  });
+
+  it('keeps End at the current height when only the viewport limits growth', async () => {
+    const rect = mockRootSize(240, 160, true);
+    const onSizeChange = jest.fn();
+    const windowWith = (constrainToViewport: boolean) => (
+      <FloatingWindow
+        initialPosition={{ left: 40, top: 90 }}
+        constrainToViewport={constrainToViewport}
+        constrainOffset={10}
+        dimensions={{ minHeight: 140 }}
+        onSizeChange={onSizeChange}
+        withinPortal={false}
+      >
+        <FloatingWindow.ResizeHandle />
+      </FloatingWindow>
+    );
+
+    const { rerender } = render(windowWith(true));
+    const handle = screen.getByRole('separator');
+    await waitFor(() =>
+      expect(handle).toHaveAttribute('aria-valuemax', String(window.innerHeight - 100))
+    );
+    expect(handle).toHaveAttribute('aria-valuenow', '160');
+    fireEvent.keyDown(handle, { key: 'End' });
+    expect(onSizeChange).toHaveBeenCalledWith({ width: 240, height: 160 });
+    rerender(windowWith(false));
+    expect(handle).not.toHaveAttribute('aria-valuemax');
+    expect(handle).toHaveAttribute('aria-valuemin', '140');
+    expect(handle).toHaveAttribute('aria-valuenow', '160');
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    expect(onSizeChange).toHaveBeenLastCalledWith({ width: 240, height: 170 });
+    expect(handle).toHaveAttribute('aria-valuenow', '170');
+    expect(handle).not.toHaveAttribute('aria-valuemax');
+
+    rect.mockRestore();
+  });
+
+  it('switches between measured limits and explicit bounds matching the dimension props', () => {
+    const rect = mockRootSize(240, 160);
+    const limit = window.innerWidth - 270;
+    const windowWith = (custom: boolean) => (
+      <FloatingWindow
+        enabled={false}
+        constrainOffset={limit}
+        dimensions={{ minWidth: 250, maxWidth: 400 }}
+        withinPortal={false}
+      >
+        <FloatingWindow.ResizeHandle
+          {...(custom && { 'aria-valuemin': 250, 'aria-valuenow': 300, 'aria-valuemax': 400 })}
+        />
+      </FloatingWindow>
+    );
+
+    try {
+      const { rerender } = render(windowWith(false));
+      const handle = screen.getByRole('separator');
+      expect(handle).toHaveAttribute('aria-valuemin', '240');
+      expect(handle).toHaveAttribute('aria-valuemax', '270');
+      rerender(windowWith(true));
+      expect(handle).toHaveAttribute('aria-valuemin', '250');
+      expect(handle).toHaveAttribute('aria-valuenow', '300');
+      expect(handle).toHaveAttribute('aria-valuemax', '400');
+      rerender(windowWith(false));
+      expect(handle).toHaveAttribute('aria-valuemin', '240');
+      expect(handle).toHaveAttribute('aria-valuenow', '240');
+      expect(handle).toHaveAttribute('aria-valuemax', '270');
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('does not replace a supplied range or value text with pixel measurements', () => {
+    const rect = mockRootSize(240, 160);
+    const onSizeChange = jest.fn();
+    render(
+      <FloatingWindow
+        dimensions={{ initialWidth: 240, minWidth: 220, maxWidth: 280 }}
+        onSizeChange={onSizeChange}
+        withinPortal={false}
+      >
+        <FloatingWindow.ResizeHandle
+          aria-valuemin={22}
+          aria-valuenow={24}
+          aria-valuemax={28}
+          aria-valuetext="24 columns"
+        />
+      </FloatingWindow>
+    );
+
+    const handle = screen.getByRole('separator');
+    expect(handle).toHaveAttribute('aria-valuenow', '24');
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(onSizeChange).toHaveBeenCalledWith({ width: 250, height: 160 });
+    expect(handle).toHaveAttribute('aria-valuemin', '22');
+    expect(handle).toHaveAttribute('aria-valuenow', '24');
+    expect(handle).toHaveAttribute('aria-valuemax', '28');
+    expect(handle).toHaveAttribute('aria-valuetext', '24 columns');
 
     rect.mockRestore();
   });
@@ -257,6 +540,8 @@ describe('@mantine/core/FloatingWindow', () => {
 
     fireEvent.keyDown(handle, { key: 'ArrowDown' });
     expect(onSizeChange).toHaveBeenLastCalledWith({ width: 210, height: 160 });
+    expect(handle).toHaveAttribute('aria-valuenow', '210');
+    expect(handle).not.toHaveAttribute('aria-orientation');
 
     fireEvent.keyDown(handle, { key: 'End' });
     expect(onSizeChange).toHaveBeenLastCalledWith({ width: 400, height: 300 });
@@ -442,40 +727,74 @@ describe('@mantine/core/FloatingWindow', () => {
     rect.mockRestore();
   });
 
-  it('removes aria-valuenow when width resizing is no longer configured', () => {
+  it('switches from two axes to the remaining measured axis without moving focus', () => {
     const rect = mockRootSize(200, 150);
-
-    function Wrapper() {
-      const [widthEnabled, setWidthEnabled] = useState(true);
-      return (
-        <>
-          <button type="button" onClick={() => setWidthEnabled(false)}>
-            disable width
-          </button>
-          <FloatingWindow
-            dimensions={
-              widthEnabled ? dimensions : { initialHeight: 150, minHeight: 80, maxHeight: 300 }
-            }
-            withinPortal={false}
-          >
-            <FloatingWindow.ResizeHandle>
-              <div>handle</div>
-            </FloatingWindow.ResizeHandle>
-          </FloatingWindow>
-        </>
-      );
-    }
-
-    render(<Wrapper />);
-
+    const onSizeChange = jest.fn();
+    const windowWith = (config?: FloatingWindowProps['dimensions']) => (
+      <FloatingWindow dimensions={config} onSizeChange={onSizeChange} withinPortal={false}>
+        <FloatingWindow.ResizeHandle />
+      </FloatingWindow>
+    );
+    const { rerender } = render(windowWith(dimensions));
     const handle = screen.getByRole('separator');
+    handle.focus();
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     expect(handle).toHaveAttribute('aria-valuenow', '210');
 
-    fireEvent.click(screen.getByText('disable width'));
+    rerender(windowWith({ initialHeight: 150, minHeight: 80, maxHeight: 300 }));
+    expect(handle).toHaveFocus();
+    expect(handle).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(handle).toHaveAttribute('aria-valuemin', '80');
+    expect(handle).toHaveAttribute('aria-valuenow', '150');
+    expect(handle).toHaveAttribute('aria-valuemax', '300');
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(onSizeChange).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    expect(handle).toHaveAttribute('aria-valuenow', '160');
+
+    rerender(windowWith({ initialWidth: 190, minWidth: 100, maxWidth: 400 }));
+    expect(handle).toHaveFocus();
+    expect(handle).toHaveAttribute('aria-orientation', 'vertical');
+    expect(handle).toHaveAttribute('aria-valuemin', '100');
+    expect(handle).toHaveAttribute('aria-valuenow', '210');
+    expect(handle).toHaveAttribute('aria-valuemax', '400');
+    expect(onSizeChange).toHaveBeenCalledTimes(2);
+
+    rerender(windowWith());
+    expect(handle).toHaveFocus();
+    expect(handle).toHaveAttribute('aria-disabled', 'true');
+    expect(handle).not.toHaveAttribute('aria-valuemin');
     expect(handle).not.toHaveAttribute('aria-valuenow');
+    expect(handle).not.toHaveAttribute('aria-valuemax');
+    expect(handle).not.toHaveAttribute('aria-orientation');
+    expect(fireEvent.keyDown(handle, { key: 'ArrowLeft' })).toBe(true);
+    expect(onSizeChange).toHaveBeenCalledTimes(2);
+
+    rerender(windowWith({ minWidth: 0, maxWidth: 400 }));
+    expect(handle).toHaveFocus();
+    expect(handle).not.toHaveAttribute('aria-disabled');
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(onSizeChange).toHaveBeenCalledTimes(3);
 
     rect.mockRestore();
+  });
+
+  it('preserves explicit availability and range metadata when resizing is unavailable', () => {
+    render(
+      <FloatingWindow withinPortal={false} dimensions={{}}>
+        <FloatingWindow.ResizeHandle
+          aria-label="Panel size"
+          aria-disabled={false}
+          aria-valuenow={55}
+          tabIndex={-1}
+        />
+      </FloatingWindow>
+    );
+
+    const handle = screen.getByRole('separator', { name: 'Panel size' });
+    expect(handle).toHaveAttribute('aria-disabled', 'false');
+    expect(handle).toHaveAttribute('aria-valuenow', '55');
+    expect(handle).toHaveAttribute('tabindex', '-1');
   });
 
   it('finishes an active resize on touchcancel', () => {

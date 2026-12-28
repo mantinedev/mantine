@@ -21,6 +21,7 @@ export interface SwitchGroupContextValue<Value extends Primitive = string> {
   ) => void;
   size: MantineSize | (string & {}) | undefined;
   isDisabled?: (value: Value, selected?: boolean) => boolean;
+  readOnly?: boolean;
 }
 
 export const SwitchGroupContext = createContext<SwitchGroupContextValue | null>(null);
@@ -153,6 +154,7 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
         onChange: handleChange,
         size,
         isDisabled,
+        readOnly,
       }}
     >
       <Input.Wrapper

@@ -456,7 +456,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
         <UnstyledButton
           key={dayDate}
           aria-label={ariaLabel}
-          aria-selected={isSelected || undefined}
+          aria-pressed={mode !== 'static' && shouldRender ? !!isSelected : undefined}
           {...dayProps}
           {...getStyles('mobileMonthViewDay', {
             className: dayProps.className,
@@ -479,6 +479,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
             dayProps.mod,
           ]}
           tabIndex={mode === 'static' || !shouldRender ? -1 : isTabStop ? 0 : -1}
+          data-schedule-entry={isTabStop || undefined}
           onClick={mode === 'static' || !shouldRender ? undefined : handleDayClick}
           onFocus={mode === 'static' || !shouldRender ? dayProps.onFocus : handleDayFocus}
           onKeyDown={mode === 'static' || !shouldRender ? undefined : handleDayKeyDown}
@@ -620,6 +621,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     <>
       <UnstyledButton
         {...getStyles('mobileMonthViewHeaderBackButton')}
+        data-schedule-view="year"
         onClick={onYearClick}
         mod={{ static: mode === 'static' }}
         tabIndex={mode === 'static' ? -1 : 0}

@@ -41,6 +41,7 @@ export const PillsInput = factory<PillsInputFactory>((_props) => {
     size,
     disabled,
     required,
+    loading,
     __staticSelector,
     error,
     variant,
@@ -50,7 +51,9 @@ export const PillsInput = factory<PillsInputFactory>((_props) => {
   const fieldRef = useRef<HTMLInputElement>(null);
 
   return (
-    <PillsInputContext value={{ fieldRef, size, disabled, required, hasError: !!error, variant }}>
+    <PillsInputContext
+      value={{ fieldRef, size, disabled, required, loading, hasError: !!error, variant }}
+    >
       <InputBase
         size={size}
         error={error}
@@ -83,6 +86,7 @@ export const PillsInput = factory<PillsInputFactory>((_props) => {
         multiline
         disabled={disabled}
         required={required}
+        loading={loading}
         __staticSelector={__staticSelector || 'PillsInput'}
         withAria={false}
       >

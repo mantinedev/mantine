@@ -1,5 +1,5 @@
 import type { DataGridContextValue } from '../DataGrid.context';
-import type { DataGridRow } from '../DataGrid.types';
+import type { DataGridCell, DataGridRow } from '../DataGrid.types';
 import { flattenRowSections } from './row-sections';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
@@ -31,7 +31,8 @@ function getAnchor(
 export function moveCellSelection(
   ctx: DataGridContextValue,
   direction: Direction,
-  extend: boolean
+  extend: boolean,
+  origin?: DataGridCell<any>
 ) {
   const { table, rowSections } = ctx;
   const active = table.store.state.cellSelection.at(-1);
@@ -42,14 +43,14 @@ export function moveCellSelection(
       table.moveCellSelection(direction);
     }
   };
-  if (!active) {
+  const rowId = extend ? active?.focusRowId : (active?.anchorRowId ?? origin?.row.id);
+  const columnId = extend ? active?.focusColumnId : (active?.anchorColumnId ?? origin?.column.id);
+  if (rowId === undefined || columnId === undefined) {
     moveNative();
     return;
   }
 
   const vertical = direction === 'up' || direction === 'down';
-  const rowId = extend ? active.focusRowId : active.anchorRowId;
-  const columnId = extend ? active.focusColumnId : active.anchorColumnId;
   const row =
     table.getPrePaginatedRowModel().rowsById[rowId] ?? table.getCoreRowModel().rowsById[rowId];
   const pinned = ctx.withRowPinning && row?.getIsPinned();
@@ -58,7 +59,7 @@ export function moveCellSelection(
       rowSections.bottom.length > 0 ||
       table.store.state.grouping.length > 0
     : !!pinned;
-  if (!visualOrder && typeof table.options.enableCellSelection !== 'function') {
+  if (active && !visualOrder && typeof table.options.enableCellSelection !== 'function') {
     moveNative();
     return;
   }
@@ -82,7 +83,7 @@ export function moveCellSelection(
       withSpans
     );
     if (target && !target.cell.row.getIsGrouped() && target.cell.getCanSelect()) {
-      if (!visualOrder && !skipped) {
+      if (active && !visualOrder && !skipped) {
         moveNative();
       } else if (extend) {
         const endpoint = { focusRowId: target.cell.row.id, focusColumnId: target.cell.column.id };

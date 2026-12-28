@@ -97,13 +97,13 @@ export interface ColorPickerProps
   /** If set, interactive elements (sliders thumbs and swatches) are focusable with keyboard @default true @category behavior */
   focusable?: boolean;
 
-  /** Saturation slider `aria-label` @category accessibility */
+  /** Saturation slider `aria-label` @default 'Saturation and brightness' @category accessibility */
   saturationLabel?: string;
 
-  /** Hue slider `aria-label` @category accessibility */
+  /** Hue slider `aria-label` @default 'Hue' @category accessibility */
   hueLabel?: string;
 
-  /** Alpha slider `aria-label` @category accessibility */
+  /** Alpha slider `aria-label` @default 'Opacity' @category accessibility */
   alphaLabel?: string;
 
   /** Called when one of the color swatches is clicked @category behavior */
@@ -126,6 +126,9 @@ export type ColorPickerFactory = Factory<{
 const defaultProps = {
   swatchesPerRow: 10,
   withPicker: true,
+  saturationLabel: 'Saturation and brightness',
+  hueLabel: 'Hue',
+  alphaLabel: 'Opacity',
   focusable: true,
   size: 'md',
   __staticSelector: 'ColorPicker',
@@ -248,6 +251,8 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
     setValue(convertHsvaTo(formatRef.current, parsed));
   }, [format]);
 
+  const hasHiddenAlpha = !withAlpha && parsed.a !== 1 && _value === convertHsvaTo(format, parsed);
+
   return (
     <ColorPickerContext value={{ getStyles, unstyled }}>
       <Box
@@ -261,7 +266,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
         {withPicker && (
           <>
             <Saturation
-              value={parsed}
+              value={hasHiddenAlpha ? { ...parsed, a: 1 } : parsed}
               onChange={handleChange}
               onChangeEnd={({ s, v }) =>
                 onChangeEnd?.(convertHsvaTo(formatRef.current, { ...parsed, s: s!, v: v! }))

@@ -213,7 +213,7 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
   const theme = useMantineTheme();
   const seriesKeys = dataKeysProp!;
   const seriesLabels = { open: 'Open', high: 'High', low: 'Low', close: 'Close', ...labels };
-  const tooltipSeries = [
+  const tooltipSeries: { name: keyof CandlestickChartDataKeys; label: string }[] = [
     { name: 'open', label: seriesLabels.open },
     { name: 'high', label: seriesLabels.high },
     { name: 'low', label: seriesLabels.low },
@@ -246,6 +246,14 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
   const downColorResolved = getThemeColor(downColor, theme);
 
   const candleStyles = getStyles('candle');
+
+  const isRenderableCandle = (entry: Record<string, unknown>) =>
+    [
+      entry[seriesKeys.open],
+      entry[seriesKeys.high],
+      entry[seriesKeys.low],
+      entry[seriesKeys.close],
+    ].every(isRenderableValue);
 
   const renderCandle = (shapeProps: BarShapeProps) => {
     const { x, y, width, height, payload } = shapeProps as BarShapeProps & {
@@ -388,10 +396,11 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
         >
           {(composedChartProps?.accessibilityLayer ?? accessibilityLayer) && (
             <ChartAnnouncer
-              series={Object.entries(seriesKeys).map(([key, name]) => ({
-                name,
-                label: seriesLabels[key as keyof CandlestickChartDataKeys],
-              }))}
+              series={(point) =>
+                isRenderableCandle(point)
+                  ? tooltipSeries.map(({ name, label }) => ({ name: seriesKeys[name], label }))
+                  : []
+              }
               valueFormatter={valueFormatter}
               unit={unit}
             />
@@ -468,23 +477,14 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
               content={({ label, payload, labelFormatter }) => {
                 const entry = payload?.[0]?.payload as Record<string, any> | undefined;
 
-                if (!entry) {
+                // Rows the candle renderer skipped must not produce a tooltip either,
+                // otherwise `valueFormatter` is handed undefined or a string.
+                if (!entry || !isRenderableCandle(entry)) {
                   return null;
                 }
 
                 const open = entry[seriesKeys.open];
                 const close = entry[seriesKeys.close];
-
-                // Rows the candle renderer skipped must not produce a tooltip either,
-                // otherwise `valueFormatter` is handed undefined or a string.
-                if (
-                  ![open, close, entry[seriesKeys.high], entry[seriesKeys.low]].every(
-                    isRenderableValue
-                  )
-                ) {
-                  return null;
-                }
-
                 const color = getThemeColor(close >= open ? upColor : downColor, theme);
 
                 const ohlcPayload = [

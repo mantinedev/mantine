@@ -17,6 +17,7 @@ export interface CheckboxGroupContextValue<Value extends Primitive = string> {
   onChange: (event: React.ChangeEvent<HTMLInputElement> | Value) => void;
   size: MantineSize | (string & {}) | undefined;
   isDisabled?: (value: Value) => boolean;
+  readOnly?: boolean;
 }
 
 export const CheckboxGroupContext = createContext<CheckboxGroupContextValue<Primitive> | null>(
@@ -109,7 +110,7 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
   const handleChange: CheckboxGroupContextValue<Primitive>['onChange'] = (event) => {
     const itemValue = isPrimitive(event) ? event : event.currentTarget.value;
 
-    if (readOnly) {
+    if (readOnly || disabled) {
       return;
     }
 
@@ -141,7 +142,9 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
   const hiddenInputValue = _value.join(hiddenInputValuesSeparator);
 
   return (
-    <CheckboxGroupContext value={{ value: _value, onChange: handleChange, size, isDisabled }}>
+    <CheckboxGroupContext
+      value={{ value: _value, onChange: handleChange, size, isDisabled, readOnly }}
+    >
       <Input.Wrapper
         size={size}
         {...wrapperProps}

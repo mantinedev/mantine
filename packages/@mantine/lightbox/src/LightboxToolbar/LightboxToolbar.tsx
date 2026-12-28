@@ -1,3 +1,4 @@
+import { useMemo, useRef } from 'react';
 import {
   Box,
   BoxProps,
@@ -43,6 +44,9 @@ export const LightboxToolbar = factory<LightboxToolbarFactory>((props) => {
   const ctx = useLightboxContext();
   const stylesApiProps = { classNames, styles };
   const currentSlide = ctx.slides[ctx.currentIndex];
+  const { getHandoffRef } = ctx;
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const downloadRef = useMemo(() => getHandoffRef(closeRef), [getHandoffRef]);
 
   const defaultItems: ToolbarItem[] = [];
 
@@ -84,12 +88,22 @@ export const LightboxToolbar = factory<LightboxToolbarFactory>((props) => {
       : (toolbarItems ?? defaultItems);
   const getToggleProps = (item: ToolbarItem) =>
     item.key === 'thumbnails' && ctx.withThumbnails
-      ? { 'aria-expanded': ctx.thumbnailsVisible, 'aria-controls': ctx.thumbnailsId }
+      ? {
+          'aria-expanded': ctx.thumbnailsVisible,
+          'aria-controls':
+            ctx.thumbnailsVisible || ctx.transitionDuration > 0 ? ctx.thumbnailsId : undefined,
+        }
       : null;
+
+  const defaultRefs: Record<string, React.Ref<HTMLButtonElement> | undefined> = {
+    download: downloadRef,
+    close: closeRef,
+  };
 
   const renderItem = (item: ToolbarItem) => (
     <UnstyledButton
       key={item.key}
+      ref={toolbarItems ? undefined : defaultRefs[item.key]}
       {...ctx.getStyles('toolbarButton', stylesApiProps)}
       mod="reduce-motion"
       tabIndex={0}

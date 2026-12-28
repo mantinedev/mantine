@@ -163,6 +163,10 @@ export function DataGridVirtualBody({
   const columns = useVirtualColumns({
     enabled: ctx.withColumnVirtualization,
     withColumnPinning: ctx.withColumnPinning,
+    focusedCell:
+      ctx.withColumnVirtualization && ctx.withCellSelection
+        ? ctx.table.getFocusedCell()
+        : undefined,
     visibleColumns,
     columnSizing,
     scrollContainerRef,

@@ -101,6 +101,27 @@ const varsResolver = createVarsResolver<AngleSliderFactory>((_, { size, thumbSiz
   },
 }));
 
+function getAriaRange(markValues: number[] | null, value: number, maxValue: number) {
+  let min = Infinity;
+  let max = -Infinity;
+
+  for (const mark of markValues ?? []) {
+    if (Number.isFinite(mark)) {
+      min = Math.min(min, mark);
+      max = Math.max(max, mark);
+    }
+  }
+
+  if (min === Infinity) {
+    min = 0;
+    max = maxValue;
+  }
+
+  return Number.isFinite(value)
+    ? { min: Math.min(min, value), max: Math.max(max, value) }
+    : { min, max };
+}
+
 export const AngleSlider = factory<AngleSliderFactory>((_props) => {
   const props = useProps('AngleSlider', defaultProps, _props);
   const {
@@ -126,6 +147,9 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
     name,
     hiddenInputProps,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    'aria-valuetext': ariaValuetext,
     tabIndex,
     onScrubStart,
     onScrubEnd,
@@ -144,21 +168,19 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
     onChange,
   });
 
+  const markValues =
+    restrictToMarks && Array.isArray(marks) ? marks.map((mark) => mark.value) : null;
+
   const update = (val: number) => {
     if (rootRef.current && !disabled && !readOnly) {
-      const newValue =
-        restrictToMarks && Array.isArray(marks)
-          ? findClosestNumber(
-              val,
-              marks.map((mark) => mark.value)
-            )
-          : val;
-
-      setValue(newValue);
+      setValue(markValues ? findClosestNumber(val, markValues) : val);
     }
   };
 
   const maxValue = getLastRadialStep(step);
+  const ariaRange = restrictToMarks
+    ? getAriaRange(markValues, _value, maxValue)
+    : { min: 0, max: maxValue };
 
   const { ref: radialMoveRef } = useRadialMove(update, {
     step,
@@ -188,7 +210,6 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
 
     event.preventDefault();
 
-    const markValues = restrictToMarks && Array.isArray(marks) ? marks.map((m) => m.value) : null;
     const delta =
       event.key === 'PageUp' || event.key === 'PageDown' || event.shiftKey
         ? (largeStep ?? step * 10)
@@ -250,14 +271,16 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
       <div
         tabIndex={tabIndex ?? (disabled ? -1 : 0)}
         role="slider"
-        aria-valuemax={maxValue}
-        aria-valuemin={0}
+        aria-valuemax={ariaRange.max}
+        aria-valuemin={ariaRange.min}
         aria-valuenow={_value}
-        aria-valuetext={valueText}
+        aria-valuetext={ariaValuetext ?? valueText}
         aria-disabled={disabled || undefined}
         aria-readonly={readOnly || undefined}
         onKeyDown={handleKeyDown}
         aria-label={ariaLabel}
+        aria-labelledby={attributes?.thumb?.['aria-label'] ? undefined : ariaLabelledby}
+        aria-describedby={ariaDescribedby}
         {...getStyles('thumb', { style: { transform: `rotate(${_value}deg)` } })}
       />
       <input type="hidden" name={name} value={_value} {...hiddenInputProps} />

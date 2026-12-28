@@ -1,4 +1,4 @@
-import { Children, useCallback, useEffect, useState } from 'react';
+import { Children, useCallback, useEffect, useRef, useState } from 'react';
 import { EmblaCarouselType, EmblaOptionsType, EmblaPluginType } from 'embla-carousel';
 import useEmblaCarousel from 'embla-carousel-react';
 import {
@@ -22,9 +22,10 @@ import {
   useStyles,
   VisuallyHidden,
 } from '@mantine/core';
-import { clamp, useId } from '@mantine/hooks';
+import { useId, useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { CarouselProvider, CarouselContextValue } from './Carousel.context';
 import { CarouselSlide } from './CarouselSlide/CarouselSlide';
+import { CarouselSlides } from './CarouselSlides';
 import {
   CarouselContainerVariables,
   CarouselVariables,
@@ -237,6 +238,9 @@ export const Carousel = factory<CarouselFactory>((_props) => {
 
   const [selected, setSelected] = useState(0);
   const [slidesCount, setSlidesCount] = useState(0);
+  const indicatorsRef = useRef<HTMLDivElement>(null);
+  const mergedIndicatorsRef = useMergedRef(indicatorsRef, attributes?.indicators?.ref);
+  const removedIndicator = useRef<Element | null>(null);
 
   const handleScroll = useCallback((index: number) => embla && embla.scrollTo(index), [embla]);
 
@@ -261,6 +265,15 @@ export const Carousel = factory<CarouselFactory>((_props) => {
 
   const handleKeydown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.isContentEditable ||
+        target.matches('input, textarea, select') ||
+        indicatorsRef.current?.contains(target)
+      ) {
+        return;
+      }
+
       if (withKeyboardEvents) {
         if (event.key === 'ArrowRight') {
           event.preventDefault();
@@ -304,12 +317,36 @@ export const Carousel = factory<CarouselFactory>((_props) => {
   useEffect(() => {
     if (embla) {
       embla.reInit();
-      setSlidesCount(embla.scrollSnapList().length);
-      setSelected((currentSelected) =>
-        clamp(currentSelected, 0, Children.toArray(children).length - 1)
-      );
+      const count = embla.scrollSnapList().length;
+      const group = indicatorsRef.current;
+      const active = (group?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+      if (
+        group &&
+        active?.parentElement === group &&
+        Array.from(group.children).indexOf(active) >= count
+      ) {
+        removedIndicator.current = active;
+      }
+
+      setSlidesCount(count);
+      setSelected(embla.selectedScrollSnap());
     }
   }, [Children.toArray(children).length, emblaOptions?.slidesToScroll]);
+
+  useIsomorphicEffect(() => {
+    const group = indicatorsRef.current;
+    const previous = removedIndicator.current;
+    removedIndicator.current = null;
+    if (group && previous && !previous.isConnected) {
+      const active = (group.getRootNode() as Document | ShadowRoot).activeElement;
+      if (!active || active === group.ownerDocument.body) {
+        const buttons = group.querySelectorAll<HTMLButtonElement>(
+          ':scope > button:enabled:not([aria-disabled="true"])'
+        );
+        buttons[buttons.length - 1]?.focus();
+      }
+    }
+  }, [slidesCount]);
 
   const canScrollPrev = embla?.canScrollPrev() || false;
   const canScrollNext = embla?.canScrollNext() || false;
@@ -467,18 +504,19 @@ export const Carousel = factory<CarouselFactory>((_props) => {
           data-type={type}
           data-orientation={orientation}
         >
-          <div
+          <CarouselSlides
             {...getStyles('container', { className: responsiveClassName })}
             id={slidesId}
             data-orientation={orientation}
           >
             {children}
-          </div>
+          </CarouselSlides>
         </div>
 
         {withIndicators && (
           <div
             {...getStyles('indicators')}
+            ref={mergedIndicatorsRef}
             role="group"
             aria-label="Slides"
             data-orientation={orientation}

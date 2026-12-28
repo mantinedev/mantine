@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import { Box, createEventHandler, GetStylesApi, UnstyledButton } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
 import { getLabel, ScheduleLabelsOverride } from '../../labels';
-import { DateStringValue, DateTimeStringValue, DayOfWeek, ScheduleMode } from '../../types';
+import { DateStringValue, DayOfWeek, ScheduleMode } from '../../types';
 import {
   BusinessHoursValue,
   clampIntervalMinutes,
@@ -72,7 +72,8 @@ export interface WeekViewDayProps {
   slotsRef?: WeekViewControlsRef;
 
   /** Index of the first focusable slot */
-  firstSlotIndex?: { dayIndex: number; slotIndex: number };
+  firstSlotIndex: number;
+  withTabStop: boolean;
 
   /** Keyboard event handler for slots */
   onSlotKeyDown?: (
@@ -100,11 +101,8 @@ export interface WeekViewDayProps {
   /** Ref callback for the day slots container */
   daySlotsContainerRef?: (node: HTMLDivElement | null) => void;
 
-  /** Function to get additional props for each time slot */
-  getTimeSlotProps?: (data: {
-    start: DateTimeStringValue;
-    end: DateTimeStringValue;
-  }) => Record<string, any> | undefined;
+  /** Additional props for each time slot */
+  slotProps?: (Record<string, any> | undefined)[];
 }
 
 export function WeekViewDay({
@@ -128,13 +126,14 @@ export function WeekViewDay({
   mode,
   slotsRef,
   firstSlotIndex,
+  withTabStop,
   onSlotKeyDown,
   onFirstSlotArrowUp,
   withDragSlotSelect,
   onSlotPointerDown,
   isSlotDragSelected,
   daySlotsContainerRef,
-  getTimeSlotProps,
+  slotProps,
 }: WeekViewDayProps) {
   const ctx = useDatesContext();
   const dayOfWeek = dayjs(day).day() as DayOfWeek;
@@ -144,18 +143,15 @@ export function WeekViewDay({
 
   const items = slots.map((slot, slotIndex) => {
     const isDropTarget = dropTargetSlotIndex === slotIndex;
-    const isFirstSlot =
-      firstSlotIndex?.dayIndex === dayIndex && firstSlotIndex?.slotIndex === slotIndex;
+    const isFirstSlot = slotIndex === firstSlotIndex;
     const isDragSelected = isSlotDragSelected?.(slotIndex, dayGroup) || false;
-    const slotStart = `${dayGroup} ${slot.startTime}` as DateTimeStringValue;
-    const slotEnd = `${dayGroup} ${slot.endTime}` as DateTimeStringValue;
     const {
       onClick: externalOnClick,
       onKeyDown: externalOnKeyDown,
       onPointerDown: externalOnPointerDown,
       onDragOver: externalOnDragOver,
       ...externalSlotProps
-    } = getTimeSlotProps?.({ start: slotStart, end: slotEnd }) || {};
+    } = slotProps?.[slotIndex] || {};
 
     const handleClick =
       mode === 'static'
@@ -197,12 +193,12 @@ export function WeekViewDay({
           ...businessHoursState.vars,
         }}
         aria-label={`${getLabel('timeSlot', labels)} ${dayGroup} ${slot.startTime} - ${slot.endTime}`}
-        tabIndex={mode === 'static' ? -1 : isFirstSlot ? 0 : -1}
+        tabIndex={mode !== 'static' && withTabStop && isFirstSlot ? 0 : -1}
         data-drag-slot-index={withDragSlotSelect && mode !== 'static' ? slotIndex : undefined}
         data-drag-slot-group={withDragSlotSelect && mode !== 'static' ? dayGroup : undefined}
         {...externalSlotProps}
         onKeyDown={createEventHandler<React.KeyboardEvent<HTMLButtonElement>>((e) => {
-          if (slotIndex === 0 && e!.key === 'ArrowUp' && onFirstSlotArrowUp) {
+          if (isFirstSlot && e!.key === 'ArrowUp' && onFirstSlotArrowUp) {
             e!.preventDefault();
             onFirstSlotArrowUp(dayIndex);
           } else if (onSlotKeyDown) {

@@ -15,7 +15,7 @@ import {
   useStyles,
 } from '../../core';
 import { AccordionChevron } from '../Accordion';
-import { UnstyledButton } from '../UnstyledButton';
+import { useUnstyledButtonProps } from '../UnstyledButton/UnstyledButton';
 import classes from './Scroller.module.css';
 
 export type ScrollerStylesNames = 'root' | 'container' | 'content' | 'control' | 'chevron';
@@ -89,6 +89,24 @@ const varsResolver = createVarsResolver<ScrollerFactory>(
   })
 );
 
+function ScrollerControl({
+  atLimit,
+  ...props
+}: React.ComponentProps<'button'> & { atLimit: boolean }) {
+  const buttonProps = useUnstyledButtonProps(props);
+  const unavailable =
+    atLimit &&
+    buttonProps.component === 'button' &&
+    !buttonProps.renderRoot &&
+    !buttonProps.disabled &&
+    !buttonProps.onClickCapture &&
+    buttonProps.type === 'button' &&
+    !buttonProps.popoverTarget &&
+    !('command' in buttonProps);
+
+  return <Box aria-disabled={unavailable || undefined} {...buttonProps} />;
+}
+
 export const Scroller = factory<ScrollerFactory>((_props) => {
   const props = useProps('Scroller', defaultProps, _props);
   const {
@@ -140,12 +158,18 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const startControlRef = useRef<HTMLButtonElement>(null);
   const endControlRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const pendingClickRef = useRef<AbortController | null>(null);
   const mergedRootRef = useMergedRef(rootRef, ref);
   const mergedStartControlRef = useMergedRef(startControlRef, startControlProps?.ref);
   const mergedEndControlRef = useMergedRef(endControlRef, endControlProps?.ref);
 
   const showStart = showStartControl || scroller.canScrollStart;
   const showEnd = showEndControl || scroller.canScrollEnd;
+
+  const hasPositiveStep = scrollAmount === undefined || scrollAmount > 0;
+
+  useEffect(() => () => pendingClickRef.current?.abort(), []);
 
   useIsomorphicEffect(() => {
     if (rootRef.current) {
@@ -154,12 +178,13 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
   }, [dir]);
 
   useEffect(() => {
-    const activeElement = document.activeElement;
+    const root = rootRef.current?.getRootNode() as Document | ShadowRoot | undefined;
+    const activeElement = root?.activeElement;
     const hiddenFocusedControl =
       (!showStart && activeElement === startControlRef.current) ||
       (!showEnd && activeElement === endControlRef.current);
 
-    if (!hiddenFocusedControl) {
+    if (!activeElement || !hiddenFocusedControl) {
       return;
     }
 
@@ -169,9 +194,27 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
         ? endControlRef.current
         : null;
 
-    if (visibleControl) {
+    if (
+      visibleControl &&
+      !visibleControl.closest(':disabled, [hidden], [inert], [aria-hidden="true"]')
+    ) {
       visibleControl.focus();
-    } else {
+      if (root?.activeElement !== activeElement) {
+        return;
+      }
+    }
+
+    const target = returnFocusRef.current;
+    if (
+      target &&
+      rootRef.current?.contains(target) &&
+      target.tabIndex >= 0 &&
+      !target.closest(':disabled, [hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]')
+    ) {
+      target.focus({ preventScroll: true });
+    }
+
+    if (root?.activeElement === activeElement) {
       (activeElement as HTMLElement).blur();
     }
   }, [showStart, showEnd]);
@@ -184,6 +227,7 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
       return;
     }
 
+    returnFocusRef.current = target;
     const inset = startControlRef.current?.offsetWidth ?? 0;
     const containerRect = container.getBoundingClientRect();
     const targetRect = target.getBoundingClientRect();
@@ -199,10 +243,91 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
     }
   };
 
+  const rootProps = { ...getStyles('root'), ...others };
+
+  const handleClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    rootProps.onClickCapture?.(event);
+    const button = (event.target as Element).closest('button');
+    if (
+      !event.detail ||
+      !button ||
+      button === startControlRef.current ||
+      button === endControlRef.current ||
+      !event.currentTarget.contains(button)
+    ) {
+      return;
+    }
+
+    const doc = button.ownerDocument;
+    if (doc.activeElement !== doc.body) {
+      return;
+    }
+
+    pendingClickRef.current?.abort();
+    const controller = new AbortController();
+    pendingClickRef.current = controller;
+    const options = { capture: true, signal: controller.signal };
+    let tabbing = false;
+    doc.addEventListener('pointerdown', () => controller.abort(), options);
+    doc.addEventListener(
+      'keydown',
+      (e) => {
+        tabbing = e.key === 'Tab';
+      },
+      options
+    );
+    doc.addEventListener(
+      'focusin',
+      (e) => {
+        controller.abort();
+        if (
+          tabbing &&
+          (e.target === startControlRef.current || e.target === endControlRef.current)
+        ) {
+          returnFocusRef.current = button;
+        }
+      },
+      options
+    );
+  };
+
   return (
-    <Box {...getStyles('root')} ref={mergedRootRef} mod={mod} {...others}>
+    <Box
+      {...rootProps}
+      ref={mergedRootRef}
+      mod={mod}
+      onClickCapture={handleClickCapture}
+      onKeyDownCapture={(event) => {
+        const target = event.target as HTMLElement;
+        if (
+          event.key === 'Tab' &&
+          target !== event.currentTarget &&
+          target !== startControlRef.current &&
+          target !== endControlRef.current
+        ) {
+          returnFocusRef.current = target;
+        }
+
+        rootProps.onKeyDownCapture?.(event);
+      }}
+      onBlurCapture={(event) => {
+        const next = event.relatedTarget;
+        if (!next || (next !== startControlRef.current && next !== endControlRef.current)) {
+          returnFocusRef.current = null;
+        }
+
+        rootProps.onBlurCapture?.(event);
+      }}
+      onPointerDownCapture={(event) => {
+        returnFocusRef.current = null;
+        rootProps.onPointerDownCapture?.(event);
+      }}
+    >
       {withControls && (
-        <UnstyledButton
+        <ScrollerControl
+          atLimit={
+            showStart && !scroller.canScrollStart && hasPositiveStep && !startControlProps?.onClick
+          }
           {...getStyles('control')}
           onClick={scroller.scrollStart}
           data-position="start"
@@ -214,7 +339,7 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
           ref={mergedStartControlRef}
         >
           {startControlIcon || <AccordionChevron {...getStyles('chevron')} />}
-        </UnstyledButton>
+        </ScrollerControl>
       )}
 
       <div
@@ -230,7 +355,10 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
       </div>
 
       {withControls && (
-        <UnstyledButton
+        <ScrollerControl
+          atLimit={
+            showEnd && !scroller.canScrollEnd && hasPositiveStep && !endControlProps?.onClick
+          }
           {...getStyles('control')}
           onClick={scroller.scrollEnd}
           data-position="end"
@@ -242,7 +370,7 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
           ref={mergedEndControlRef}
         >
           {endControlIcon || <AccordionChevron {...getStyles('chevron')} />}
-        </UnstyledButton>
+        </ScrollerControl>
       )}
     </Box>
   );

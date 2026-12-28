@@ -23,8 +23,13 @@ describe('@mantine/core/Dialog', () => {
   it('calls onClose when the close button is clicked', async () => {
     const spy = jest.fn();
     render(<Dialog opened withCloseButton onClose={spy} />);
-    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('respects the close button name supplied through the Styles API', () => {
+    render(<Dialog {...defaultProps} attributes={{ closeButton: { title: 'Fermer' } }} />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Fermer');
   });
 
   it('passes closeButtonProps to the close button and keeps onClose', async () => {

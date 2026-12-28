@@ -364,6 +364,82 @@ describe('@mantine/core/PinInput', () => {
     expect(inputs[2]).toHaveFocus();
   });
 
+  it.each([0, 1, 3])(
+    'keeps focus at index %i after a partial paste when manageFocus is false',
+    async (index) => {
+      const onBlur = jest.fn();
+      const onPaste = jest.fn();
+      const onChange = jest.fn();
+      const onComplete = jest.fn();
+      const { container } = render(
+        <>
+          <PinInput
+            manageFocus={false}
+            onBlur={onBlur}
+            onPaste={onPaste}
+            onChange={onChange}
+            onComplete={onComplete}
+          />
+          <button type="button">Next</button>
+        </>
+      );
+      const inputs = getInputs(container);
+
+      for (let i = 0; i <= index; i += 1) {
+        await userEvent.tab();
+      }
+
+      expect(inputs[index]).toHaveFocus();
+      onBlur.mockClear();
+      fireEvent.paste(inputs[index], { clipboardData: { getData: () => '1 2' } });
+
+      expect(inputs[index]).toHaveFocus();
+      expect(onBlur).not.toHaveBeenCalled();
+      expect(onPaste).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith('12');
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(getInputValues(container)).toEqual(['1', '2', '', '']);
+
+      await userEvent.tab();
+      expect(inputs[index + 1] ?? screen.getByRole('button')).toHaveFocus();
+    }
+  );
+
+  it('keeps focus after a full controlled paste when manageFocus is false', async () => {
+    const onComplete = jest.fn();
+
+    function Controlled() {
+      const [value, setValue] = useState('');
+      return (
+        <PinInput
+          mask
+          type="number"
+          manageFocus={false}
+          value={value}
+          onChange={setValue}
+          onComplete={onComplete}
+        />
+      );
+    }
+
+    const { container } = render(<Controlled />);
+    const inputs = getInputs(container);
+
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(inputs[1]).toHaveFocus();
+    fireEvent.paste(inputs[1], { clipboardData: { getData: () => '12\n34' } });
+
+    expect(inputs[1]).toHaveFocus();
+    expect(getInputValues(container)).toEqual(['1', '2', '3', '4']);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledWith('1234');
+
+    await userEvent.tab({ shift: true });
+    expect(inputs[0]).toHaveFocus();
+  });
+
   it('paste with longer value than length truncates', async () => {
     const { container } = render(<PinInput length={4} />);
     const inputs = getInputs(container);

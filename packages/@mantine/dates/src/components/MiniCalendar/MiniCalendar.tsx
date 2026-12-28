@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { useRef } from 'react';
 import {
   AccordionChevron,
   Box,
@@ -15,9 +16,11 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
-import { useUncontrolled } from '@mantine/hooks';
+import { useMergedRef, useUncontrolled } from '@mantine/hooks';
 import { DateLabelFormat } from '../../types';
 import { toDateString } from '../../utils';
+import { usePagerFocus } from '../Calendar/use-pager-focus/use-pager-focus';
+import { useCalendarPagerLabel } from '../CalendarHeader/use-calendar-pager-label';
 import { useDatesContext } from '../DatesProvider';
 import classes from './MiniCalendar.module.css';
 
@@ -106,6 +109,13 @@ const varsResolver = createVarsResolver<MiniCalendarFactory>((_theme, { size }) 
   },
 }));
 
+function getPagerTargets(root: HTMLElement, button: HTMLButtonElement) {
+  const controls = Array.from(
+    root.querySelectorAll<HTMLButtonElement>(':scope > button, :scope > div > button')
+  );
+  return button === root.firstElementChild ? controls : controls.reverse();
+}
+
 export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
   const props = useProps('MiniCalendar', defaultProps, _props);
   const {
@@ -123,6 +133,7 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
     onChange,
     onNext,
     onPrevious,
+    ref,
     getDayProps,
     numberOfDays,
     size,
@@ -152,24 +163,28 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
 
   const ctx = useDatesContext();
   const _locale = ctx.getLocale(locale);
+  const getPagerLabel = useCalendarPagerLabel(attributes?.control);
 
-  const [_date, setDate] = useUncontrolled({
+  const [_date, setDate, controlled] = useUncontrolled({
     value: toDateString(date),
     defaultValue: toDateString(defaultDate),
     finalValue: toDateString(value) || dayjs().format('YYYY-MM-DD'),
     onChange: onDateChange,
   });
 
-  const handleNext = () => {
-    onNext?.();
-    const nextDate = dayjs(_date).add(numberOfDays, 'days');
-    setDate(toDateString(nextDate));
-  };
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pager = usePagerFocus({ rootRef, date: _date, getTargets: getPagerTargets });
 
-  const handlePrevious = () => {
-    onPrevious?.();
-    const previousDate = dayjs(_date).subtract(numberOfDays, 'days');
-    setDate(toDateString(previousDate));
+  const handlePageChange = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    offset: number,
+    onPage?: () => void
+  ) => {
+    const nextDate = toDateString(dayjs(_date).add(offset, 'days'))!;
+    pager.requestPagerFocus(controlled && !onDateChange && !onPage ? undefined : event, nextDate);
+
+    onPage?.();
+    setDate(nextDate);
   };
 
   const previousDisabled = minDate
@@ -223,14 +238,29 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
       );
     });
 
+  const rootProps: React.ComponentProps<'div'> = { ...getStyles('root'), ...others };
+
   return (
-    <Box size={size} {...getStyles('root')} {...others}>
+    <Box
+      size={size}
+      {...rootProps}
+      ref={useMergedRef(rootRef, ref)}
+      onBlurCapture={(event) => {
+        pager.cancelOnBlur(event.target);
+        rootProps.onBlurCapture?.(event);
+      }}
+    >
       <UnstyledButton
         size={size}
-        onClick={handlePrevious}
+        onClick={(event) => handlePageChange(event, -numberOfDays, onPrevious)}
         disabled={previousDisabled}
         data-disabled={previousDisabled || undefined}
         data-direction="previous"
+        aria-label={getPagerLabel(
+          'Previous range',
+          previousControlProps?.children,
+          previousControlProps
+        )}
         {...previousControlProps}
         {...getStyles('control', {
           active: !previousDisabled,
@@ -245,10 +275,11 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
 
       <UnstyledButton
         size={size}
-        onClick={handleNext}
+        onClick={(event) => handlePageChange(event, numberOfDays, onNext)}
         disabled={nextDisabled}
         data-disabled={nextDisabled || undefined}
         data-direction="next"
+        aria-label={getPagerLabel('Next range', nextControlProps?.children, nextControlProps)}
         {...nextControlProps}
         {...getStyles('control', {
           active: !nextDisabled,

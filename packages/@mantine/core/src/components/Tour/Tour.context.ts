@@ -4,6 +4,8 @@ import type { TransitionOverride } from '../Transition';
 import type { TourFactory } from './Tour';
 import type { TourRootFactory } from './TourRoot/TourRoot';
 
+export const TourProgressContext = createContext(true);
+
 export interface TourLabels {
   /** Label for the skip button @default "Skip" */
   skip: string;

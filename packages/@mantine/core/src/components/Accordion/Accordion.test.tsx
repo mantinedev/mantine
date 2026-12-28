@@ -1,5 +1,10 @@
-import { act } from '@testing-library/react';
+import { createRef, StrictMode, useState } from 'react';
+import { act, waitFor } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
+import { MantineProvider } from '../../core';
+import { Portal } from '../Portal';
 import { Accordion, AccordionProps, AccordionStylesNames } from './Accordion';
 import { AccordionChevron } from './AccordionChevron';
 import { AccordionControl } from './AccordionControl/AccordionControl';
@@ -325,17 +330,255 @@ describe('@mantine/core/Accordion', () => {
   });
 
   it('connects controls and panels with aria attributes', async () => {
-    render(<Accordion {...defaultProps} />);
+    render(<Accordion {...defaultProps} keepMounted={false} />);
     const control = screen.getAllByRole('button')[0];
     const panel = screen.getByRole('region');
 
     expect(control).toHaveAttribute('aria-expanded', 'true');
     expect(control).toHaveAttribute('aria-controls', panel.id);
     expect(panel).toHaveAttribute('aria-labelledby', control.id);
+    expect(screen.getAllByRole('button')[1]).not.toHaveAttribute('aria-controls');
 
     await userEvent.click(control);
     expect(control).toHaveAttribute('aria-expanded', 'false');
+    expect(control).not.toHaveAttribute('aria-controls');
+    expect(panel).not.toBeInTheDocument();
     expect(screen.getAllByRole('button')[1]).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.keyboard('{Enter}');
+    expect(control).toHaveAttribute('aria-controls', screen.getByRole('region').id);
+  });
+
+  it('names each region when values contain whitespace and literal escapes', () => {
+    const values = ['Travel plans', 'Travel%20plans', 'Travel%2520plans'];
+    render(
+      <Accordion id="itinerary" multiple defaultValue={values} transitionDuration={0}>
+        {values.map((value) => (
+          <Accordion.Item key={value} value={value}>
+            <Accordion.Control>{value}</Accordion.Control>
+            <Accordion.Panel>Details: {value}</Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion>
+    );
+
+    for (const value of values) {
+      const control = screen.getByRole('button', { name: value });
+      const panel = screen.getByRole('region', { name: value });
+      expect(control).toHaveAttribute('aria-controls', panel.id);
+      expect(panel).toHaveAttribute('aria-labelledby', control.id);
+      expect(document.getElementById(panel.id)).toBe(panel);
+      expect(panel).toHaveTextContent(`Details: ${value}`);
+    }
+  });
+
+  it('omits references to missing panels in server markup', () => {
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(
+      <MantineProvider>
+        <Accordion id="details" defaultValue="policy">
+          <Accordion.Item value="policy">
+            <Accordion.Control>Policy</Accordion.Control>
+          </Accordion.Item>
+          <Accordion.Item value="delivery">
+            <Accordion.Control>Delivery</Accordion.Control>
+          </Accordion.Item>
+        </Accordion>
+      </MantineProvider>
+    );
+    const controls = container.querySelectorAll('button');
+    expect(controls).toHaveLength(2);
+    expect(controls[0]).not.toHaveAttribute('aria-controls');
+    expect(controls[1]).not.toHaveAttribute('aria-controls');
+  });
+
+  it('tracks Activity and unmounted panels through hydration and toggling', async () => {
+    const controlRef = createRef<HTMLButtonElement>();
+    const panelRef = createRef<HTMLDivElement>();
+    const ui = (
+      <StrictMode>
+        <MantineProvider>
+          <Accordion id="details" keepMounted transitionDuration={0}>
+            <Accordion.Item value="policy">
+              <Accordion.Control ref={controlRef}>Policy</Accordion.Control>
+              <Accordion.Panel ref={panelRef}>Terms apply</Accordion.Panel>
+            </Accordion.Item>
+            <Accordion.Item value="delivery">
+              <Accordion.Control>Delivery</Accordion.Control>
+              <Accordion.Panel keepMounted={false}>Delivery options</Accordion.Panel>
+            </Accordion.Item>
+          </Accordion>
+        </MantineProvider>
+      </StrictMode>
+    );
+
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(ui);
+    document.body.appendChild(container);
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      const policy = screen.getByRole('button', { name: 'Policy' });
+      const delivery = screen.getByRole('button', { name: 'Delivery' });
+      expect(policy).not.toHaveAttribute('aria-controls');
+      expect(delivery).not.toHaveAttribute('aria-controls');
+
+      await act(async () => {
+        root = hydrateRoot(container, ui);
+      });
+      expect(controlRef.current).toBe(policy);
+      const panel = await screen.findByRole('region', { hidden: true });
+      await waitFor(() => expect(policy).toHaveAttribute('aria-controls', panel.id));
+      expect(delivery).not.toHaveAttribute('aria-controls');
+
+      await userEvent.click(policy);
+      expect(panelRef.current).toBe(panel);
+      await userEvent.click(delivery);
+      expect(panel).toBeInTheDocument();
+      expect(policy).toHaveAttribute('aria-controls', panel.id);
+      expect(delivery).toHaveAttribute('aria-controls', screen.getByRole('region').id);
+      await userEvent.click(delivery);
+      expect(delivery).not.toHaveAttribute('aria-controls');
+    } finally {
+      act(() => root?.unmount());
+      container.remove();
+    }
+  });
+
+  it('links a conditionally mounted portaled panel while it is present', async () => {
+    function Example() {
+      const [value, setValue] = useState<string | null>(null);
+      return (
+        <Accordion value={value} onChange={setValue} transitionDuration={0}>
+          <Accordion.Item value="details">
+            <Accordion.Control>Details</Accordion.Control>
+            {value && (
+              <Portal>
+                <Accordion.Panel>Delivery options</Accordion.Panel>
+              </Portal>
+            )}
+          </Accordion.Item>
+        </Accordion>
+      );
+    }
+
+    render(<Example />);
+    const control = screen.getByRole('button');
+    expect(control).not.toHaveAttribute('aria-controls');
+    await userEvent.click(control);
+    const panel = await screen.findByRole('region', { name: 'Details' });
+    expect(control).toHaveAttribute('aria-controls', panel.id);
+    await userEvent.click(control);
+    expect(panel).not.toBeInTheDocument();
+    expect(control).not.toHaveAttribute('aria-controls');
+  });
+
+  it('links an initially hidden Activity panel in a portal until it unmounts', async () => {
+    const example = (mounted: boolean) => (
+      <Accordion keepMounted transitionDuration={0}>
+        <Accordion.Item value="policy">
+          <Accordion.Control>Policy</Accordion.Control>
+          {mounted && (
+            <Portal>
+              <Accordion.Panel>Terms apply</Accordion.Panel>
+            </Portal>
+          )}
+        </Accordion.Item>
+      </Accordion>
+    );
+    const { rerender } = render(example(true), undefined, { env: 'default' });
+    const control = screen.getByRole('button', { name: 'Policy' });
+    const panel = await screen.findByRole('region', { hidden: true });
+    await waitFor(() => expect(control).toHaveAttribute('aria-controls', panel.id));
+    expect(control).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(control);
+    expect(screen.getByRole('region', { name: 'Policy' })).toBe(panel);
+    await userEvent.click(control);
+    expect(control).toHaveAttribute('aria-controls', panel.id);
+    rerender(example(false));
+    expect(control).not.toHaveAttribute('aria-controls');
+  });
+
+  it('updates controls when a portaled panel changes its own mounting policy', async () => {
+    function OptionalPanel() {
+      const [keepMounted, setKeepMounted] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setKeepMounted(!keepMounted)}>
+            Toggle panel
+          </button>
+          <Accordion.Panel keepMounted={keepMounted} keepMountedMode="display-none">
+            Delivery options
+          </Accordion.Panel>
+        </>
+      );
+    }
+
+    render(
+      <Accordion transitionDuration={0}>
+        <Accordion.Item value="details">
+          <Accordion.Control>Details</Accordion.Control>
+          <Portal>
+            <OptionalPanel />
+          </Portal>
+        </Accordion.Item>
+      </Accordion>
+    );
+    const control = screen.getByRole('button', { name: 'Details' });
+    const toggle = screen.getByRole('button', { name: 'Toggle panel' });
+    const panel = screen.getByRole('region', { hidden: true });
+    expect(control).toHaveAttribute('aria-controls', panel.id);
+    await userEvent.click(toggle);
+    expect(panel).not.toBeInTheDocument();
+    expect(control).not.toHaveAttribute('aria-controls');
+    await userEvent.click(toggle);
+    expect(control).toHaveAttribute(
+      'aria-controls',
+      screen.getByRole('region', { hidden: true }).id
+    );
+  });
+
+  it('isolates a conditional nested panel with the same item value', async () => {
+    function OptionalPanel() {
+      const [mounted, setMounted] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setMounted(!mounted)}>
+            Toggle panel
+          </button>
+          {mounted && <Accordion.Panel>Inner content</Accordion.Panel>}
+        </>
+      );
+    }
+
+    render(
+      <Accordion defaultValue="shared">
+        <Accordion.Item value="shared">
+          <Accordion.Control>Outer</Accordion.Control>
+          <Accordion.Panel>
+            <Accordion defaultValue="shared">
+              <Accordion.Item value="shared">
+                <Accordion.Control>Inner</Accordion.Control>
+                <OptionalPanel />
+              </Accordion.Item>
+            </Accordion>
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    );
+
+    const outer = screen.getByRole('button', { name: 'Outer' });
+    const outerPanel = screen.getByRole('region', { name: 'Outer' });
+    const inner = screen.getByRole('button', { name: 'Inner' });
+    const toggle = screen.getByRole('button', { name: 'Toggle panel' });
+    expect(inner).not.toHaveAttribute('aria-controls');
+
+    await userEvent.click(toggle);
+    const panel = screen.getByRole('region', { name: 'Inner' });
+    await waitFor(() => expect(inner).toHaveAttribute('aria-controls', panel.id));
+
+    await userEvent.click(toggle);
+    await waitFor(() => expect(inner).not.toHaveAttribute('aria-controls'));
+    expect(outer).toHaveAttribute('aria-controls', outerPanel.id);
   });
 
   it('keeps generated ids when id is passed to Accordion.Control and Accordion.Panel', () => {
@@ -379,11 +622,14 @@ describe('@mantine/core/Accordion', () => {
     expect(screen.getByText('test-item-3')).toBeInTheDocument();
   });
 
-  it('unmounts collapsed panels when keepMounted is false', () => {
+  it('keeps animated panels linked when their collapsed content unmounts', () => {
     render(<Accordion {...defaultProps} transitionDuration={200} keepMounted={false} />);
     expect(screen.getByText('test-item-1')).toBeInTheDocument();
     expect(screen.queryByText('test-item-2')).toBe(null);
     expect(screen.queryByText('test-item-3')).toBe(null);
+    const panel = screen.getAllByRole('region', { hidden: true })[1];
+    const control = screen.getByRole('button', { name: 'Label 2' });
+    expect(control).toHaveAttribute('aria-controls', panel.id);
   });
 
   it('supports keepMounted override on Accordion.Panel level', () => {
@@ -506,14 +752,18 @@ describe('@mantine/core/Accordion', () => {
 
   it('supports keepMountedMode="display-none" override on AccordionPanel level', () => {
     render(
-      <Accordion keepMounted keepMountedMode="activity" transitionDuration={0}>
+      <Accordion keepMounted={false} keepMountedMode="activity" transitionDuration={0}>
         <Accordion.Item value="item-1">
           <Accordion.Control>Label 1</Accordion.Control>
-          <Accordion.Panel keepMountedMode="display-none">test-item-1</Accordion.Panel>
+          <Accordion.Panel keepMounted keepMountedMode="display-none">
+            test-item-1
+          </Accordion.Panel>
         </Accordion.Item>
       </Accordion>
     );
 
+    const panel = screen.getByRole('region', { hidden: true });
+    expect(screen.getByRole('button')).toHaveAttribute('aria-controls', panel.id);
     expect(screen.getByText('test-item-1').parentElement).toHaveStyle({
       display: 'none',
     });

@@ -276,6 +276,7 @@ export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props)
 
   return (
     <Box
+      aria-readonly={readOnly || undefined}
       {...getStyles('root')}
       variant={variant}
       size={size}

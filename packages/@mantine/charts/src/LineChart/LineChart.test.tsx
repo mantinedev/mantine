@@ -30,6 +30,106 @@ describe('@mantine/charts/LineChart', () => {
 
     afterEach(() => jest.restoreAllMocks());
 
+    it('names the empty chart itself even without a tooltip', () => {
+      const { getByRole, getByTestId } = render(
+        <LineChart
+          {...defaultProps}
+          data={[]}
+          withTooltip={false}
+          data-testid="root"
+          aria-label="Warehouse stock"
+        />
+      );
+      const chart = getByRole('application', { name: 'Warehouse stock' });
+      expect(chart).toHaveAttribute('tabindex', '0');
+      expect(getByTestId('root')).not.toHaveAttribute('aria-label');
+      expect(getByRole('status')).toBeEmptyDOMElement();
+    });
+
+    it('keeps the chart title and transfers independent help', () => {
+      const { getByRole, getByTestId } = render(
+        <>
+          <h2 id="section">Weather</h2>
+          <p id="units">Degrees Celsius</p>
+          <LineChart
+            {...defaultProps}
+            data-testid="root"
+            aria-labelledby="section"
+            aria-describedby="units"
+            lineChartProps={{ title: 'Temperatures' }}
+          />
+        </>
+      );
+      const chart = getByRole('application', { name: 'Temperatures' });
+      expect(chart).toHaveAccessibleDescription('Degrees Celsius');
+      expect(getByTestId('root')).toHaveAttribute('aria-labelledby', 'section');
+      expect(getByTestId('root')).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('accepts conditional ARIA values from JavaScript callers', () => {
+      const props = {
+        'aria-label': false,
+        'aria-describedby': false,
+      } as unknown as React.AriaAttributes;
+      const { getByRole, getByTestId } = render(
+        <>
+          <h2 id="section">Weather</h2>
+          <LineChart {...defaultProps} {...props} data-testid="root" aria-labelledby="section" />
+        </>
+      );
+      const chart = getByRole('application', { name: 'Weather' });
+      expect(chart).not.toHaveAttribute('aria-label');
+      expect(chart).not.toHaveAttribute('aria-describedby');
+      expect(getByTestId('root')).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it('respects the effective layer on both the application and the point announcer', () => {
+      const view = (layer?: boolean) => (
+        <LineChart
+          {...defaultProps}
+          accessibilityLayer={false}
+          lineChartProps={{ accessibilityLayer: layer }}
+          data-testid="root"
+          aria-label="Warehouse stock"
+        />
+      );
+      const { getByRole, queryByRole, getByTestId, rerender } = render(view(true));
+      expect(getByRole('application')).toHaveAccessibleName('Warehouse stock');
+      expect(getByRole('status')).toBeInTheDocument();
+      rerender(view());
+      expect(queryByRole('application')).not.toBeInTheDocument();
+      expect(queryByRole('status')).not.toBeInTheDocument();
+      expect(getByTestId('root')).toHaveAttribute('aria-label', 'Warehouse stock');
+    });
+
+    it('keeps styles API attributes on the root without restoring shadowed labels', () => {
+      const { getByRole, getByTestId } = render(
+        <LineChart
+          {...defaultProps}
+          aria-label="Chart"
+          attributes={{
+            root: { 'data-testid': 'root', 'aria-label': 'Old', 'aria-describedby': 'note' },
+          }}
+        />
+      );
+      expect(getByRole('application')).toHaveAccessibleName('Chart');
+      expect(getByRole('application')).not.toHaveAttribute('aria-describedby');
+      expect(getByTestId('root')).not.toHaveAttribute('aria-label');
+      expect(getByTestId('root')).toHaveAttribute('aria-describedby', 'note');
+    });
+
+    it.each([
+      { attributes: { root: { role: 'group' } } },
+      { tabIndex: -1 },
+      { lineChartProps: { role: 'img' } },
+      { 'aria-hidden': true },
+    ])('retains explicit wrapper semantics for %o', (props) => {
+      const { getByTestId } = render(
+        <LineChart {...defaultProps} {...props} data-testid="root" aria-label="Overview" />
+      );
+      expect(getByTestId('root')).toHaveAttribute('aria-label', 'Overview');
+    });
+
     it.each([true, false])(
       'announces the focused point and arrow navigation with withTooltip=%s',
       async (withTooltip) => {

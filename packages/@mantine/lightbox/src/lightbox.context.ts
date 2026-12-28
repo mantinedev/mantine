@@ -12,6 +12,10 @@ export interface LightboxContextValue {
   setIndex: (index: number) => void;
   next: () => void;
   prev: () => void;
+  onNavigationClick: (event: React.MouseEvent<HTMLButtonElement>, action: () => void) => void;
+  getHandoffRef: (
+    fallback: React.RefObject<HTMLButtonElement | null>
+  ) => React.RefCallback<HTMLButtonElement>;
   embla: EmblaCarouselType | null;
   emblaRef: React.RefCallback<HTMLDivElement> | null;
   withZoom: boolean;
@@ -24,6 +28,15 @@ export interface LightboxContextValue {
   isFullscreen: boolean;
   toggleFullscreen: () => void;
   zoomed: boolean;
+  zoomFeedback: {
+    session: number;
+    index: number;
+    src: string;
+    srcSet?: string;
+    sizes?: string;
+    scale: number;
+    fromKeyboard: boolean;
+  } | null;
   toggleZoom: () => void;
   getImageZoomProps: () => Record<string, any>;
   onClose: () => void;

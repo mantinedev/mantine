@@ -64,6 +64,7 @@ import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/Sc
 import { MonthYearSelectProps } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase, ScheduleHeaderBaseProps } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 
 export type ResourcesMonthViewStylesNames =
@@ -443,6 +444,8 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
   const { dir } = useDirection();
   const gridId = useId();
   const isStatic = mode === 'static';
+  const gridRootProps = getStyles('resourcesMonthViewRoot');
+  const panel = useSchedulePanel(props, gridRootProps);
 
   const stylesApiProps = {
     classNames,
@@ -1188,6 +1191,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="month"
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'month').startOf('month')),
@@ -1226,7 +1230,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
         />
       )}
 
-      <Box {...getStyles('resourcesMonthViewRoot')}>
+      <Box {...gridRootProps} {...panel.props}>
         <ScrollArea
           scrollbars="x"
           scrollbarSize={4}

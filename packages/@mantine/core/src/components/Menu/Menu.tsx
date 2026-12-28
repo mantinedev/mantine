@@ -12,6 +12,7 @@ import {
 import { useDelayedHover } from '../../utils/Floating';
 import { __PopoverProps, Popover, PopoverScrollArea, PopoverStylesNames } from '../Popover';
 import { PopoverGroupContext } from '../Popover/PopoverGroup/PopoverGroup';
+import { didMenuItemMoveFocus } from './get-menu-item-activation';
 import { MenuContextProvider, MenuContextValue } from './Menu.context';
 import { MenuCheckboxGroup, MenuCheckboxGroupProps } from './MenuCheckboxGroup/MenuCheckboxGroup';
 import { MenuCheckboxItem, MenuCheckboxItemProps } from './MenuCheckboxItem/MenuCheckboxItem';
@@ -202,6 +203,7 @@ export const Menu = factory<MenuFactory>((_props) => {
     onChange,
   });
   const [openedViaClick, setOpenedViaClick] = useState(false);
+  const [focusRedirected, setFocusRedirected] = useState(false);
   const group = use(PopoverGroupContext);
   const targetRef = useRef<HTMLElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -262,7 +264,14 @@ export const Menu = factory<MenuFactory>((_props) => {
   const openedRef = useRef(_opened);
   useIsomorphicEffect(() => {
     openedRef.current = _opened;
-  }, [_opened]);
+    const ownerDocument = targetRef.current?.ownerDocument;
+    if (
+      focusRedirected &&
+      (_opened || (ownerDocument && ownerDocument.activeElement === ownerDocument.body))
+    ) {
+      setFocusRedirected(false);
+    }
+  }, [_opened, focusRedirected]);
 
   const registerSearchExitClear = useCallback((clear: () => void) => {
     const callbacks = searchExitClearRef.current;
@@ -315,12 +324,18 @@ export const Menu = factory<MenuFactory>((_props) => {
         openDropdown: trigger === 'click' ? open : () => openDropdown(group?.hasOpenPopover()),
         targetRef,
         dropdownRef,
-        closeDropdownImmediately: () => {
+        closeDropdownImmediately: (event) => {
           const dropdown = dropdownRef.current;
           if (returnFocus && dropdown) {
-            const root = dropdown.getRootNode() as Document | ShadowRoot;
-            if (dropdown.contains(root.activeElement)) {
+            const active = (dropdown.getRootNode() as Document | ShadowRoot).activeElement;
+            if (dropdown.contains(active)) {
               targetRef.current?.focus({ preventScroll: true });
+            } else if (
+              event &&
+              !targetRef.current?.matches(':focus-within') &&
+              didMenuItemMoveFocus(dropdown, event)
+            ) {
+              setFocusRedirected(true);
             }
           }
           close();
@@ -340,7 +355,7 @@ export const Menu = factory<MenuFactory>((_props) => {
       }}
     >
       <Popover
-        returnFocus={returnFocus}
+        returnFocus={returnFocus && (_opened || !focusRedirected)}
         {...others}
         opened={_opened}
         onChange={toggleDropdown}

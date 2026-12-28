@@ -192,11 +192,30 @@ export const BubbleChart = factory<BubbleChartFactory>((_props) => {
   });
 
   const yAxisWidth = label ? undefined : { width: 0 };
+  const {
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
+    ...rootProps
+  } = others;
+  const rootStyles = getStyles('root');
+  const root = { ...rootStyles, ...others };
+  const chartOwnsLabel =
+    accessibilityLayer &&
+    !root.role &&
+    root.tabIndex == null &&
+    !('component' in root) &&
+    !('renderRoot' in root);
+  const labelProps = {
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
+  };
 
   return (
-    <Box {...getStyles('root')} {...others}>
+    <Box {...(chartOwnsLabel ? { ...rootStyles, ...rootProps } : root)}>
       <ResponsiveContainer>
-        <ScatterChart accessibilityLayer={accessibilityLayer}>
+        <ScatterChart accessibilityLayer={accessibilityLayer} {...(chartOwnsLabel && labelProps)}>
           {accessibilityLayer && (
             <ChartAnnouncer
               labelKey={dataKey.x}

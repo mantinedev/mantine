@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import {
@@ -12,6 +12,8 @@ import {
   userEvent,
 } from '@mantine-tests/core';
 import { DirectionProvider } from '../../core';
+import { useCombobox } from '../Combobox';
+import { Popover } from '../Popover';
 import { Cascader, CascaderOption, CascaderProps, CascaderStylesNames } from './Cascader';
 
 const data: CascaderOption[] = [
@@ -173,6 +175,67 @@ describe('@mantine/core/Cascader', () => {
     expect(getColumns()[0]).toContainElement(clearedPopup);
   });
 
+  it('keeps the external name and current option in sync when filtering columns', async () => {
+    render(
+      <>
+        <span id="location">Shipping destination</span>
+        <Cascader data={data} searchable aria-labelledby="location" />
+      </>
+    );
+    const input = screen.getByRole('combobox', { name: 'Shipping destination' });
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+    const [root, child] = screen.getAllByRole('listbox');
+    expect(root).toHaveAccessibleName('Shipping destination');
+    expect(child).toHaveAccessibleName('Asia');
+    expect(input).toHaveAttribute('aria-controls', `${root.id} ${child.id}`);
+    const japanId = screen.getByRole('option', { name: 'Japan' }).id;
+    expect(input).toHaveAttribute('aria-activedescendant', japanId);
+
+    await userEvent.keyboard('tok');
+    const results = screen.getByRole('listbox');
+    expect(results).toHaveAccessibleName('Shipping destination');
+    expect(input).toHaveAttribute('aria-controls', results.id);
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.keyboard('{ArrowDown}');
+    const tokyo = screen.getByRole('option', { name: 'Asia / Japan / Tokyo' });
+    expect(results).toContainElement(tokyo);
+    expect(input).toHaveAttribute('aria-activedescendant', tokyo.id);
+
+    await userEvent.clear(input);
+    expect(tokyo).not.toBeInTheDocument();
+    expect(screen.getByRole('listbox', { name: 'Shipping destination' })).toHaveAttribute(
+      'id',
+      root.id
+    );
+    expect(screen.getByRole('listbox', { name: 'Asia' })).toContainElement(
+      screen.getByRole('option', { name: 'Japan' })
+    );
+    expect(input).toHaveAttribute('aria-controls', `${root.id} ${child.id}`);
+    expect(input).toHaveAttribute('aria-activedescendant', japanId);
+    expect(input).toHaveFocus();
+  });
+
+  it('uses the direct accessible name for a flat list', () => {
+    render(<Cascader data={data} withColumns={false} aria-label="Itinerary" dropdownOpened />);
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Itinerary');
+  });
+
+  it.each([true, false])('uses the wrapper label for the popup withColumns=%s', (withColumns) => {
+    render(
+      <Cascader
+        id="route"
+        label="Destination"
+        wrapperProps={{ id: 'outer' }}
+        data={data}
+        withColumns={withColumns}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Destination');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Destination');
+  });
+
   it('controls dropdown state with dropdownOpened prop', () => {
     const { rerender } = render(<Cascader {...defaultProps} dropdownOpened />);
     expect(screen.getByRole('option', { name: 'Asia' })).toBeVisible();
@@ -223,6 +286,71 @@ describe('@mantine/core/Cascader', () => {
     expect(screen.getByRole('combobox')).toHaveValue('Asia / Japan / Tokyo');
   });
 
+  it('validates an external form and submits only the selected path', async () => {
+    const onInvalid = jest.fn();
+    const onSubmit = jest.fn((event: React.FormEvent) => event.preventDefault());
+    const { container } = render(
+      <>
+        <form id="booking" onSubmit={onSubmit}>
+          <button type="submit">Save</button>
+        </form>
+        <Cascader
+          data={data}
+          name="location"
+          form="booking"
+          searchable
+          required
+          onInvalid={onInvalid}
+        />
+      </>
+    );
+
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    expect(onInvalid).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowRight}{Enter}{Escape}');
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await userEvent.tab({ shift: true });
+    await userEvent.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    const formData = new FormData(container.querySelector('form')!);
+    expect(formData.getAll('location')).toEqual(['asia,jp,tokyo']);
+  });
+
+  it('respects independent form overrides and restores the ancestor form when unset', () => {
+    const view = (props: Partial<CascaderProps>) => (
+      <>
+        <form id="booking">
+          <Cascader data={data} name="location" {...props} />
+        </form>
+        <form id="other" />
+      </>
+    );
+    const { container, rerender } = render(view({ form: 'other' }));
+    const booking = container.querySelector('#booking');
+    const other = container.querySelector('#other');
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    const hidden = container.querySelector<HTMLInputElement>('input[type="hidden"]')!;
+    expect(input.form).toBe(other);
+    expect(hidden.form).toBe(other);
+
+    rerender(view({ form: 'other', attributes: { input: { form: 'booking' } } }));
+    expect(input.form).toBe(booking);
+    expect(hidden.form).toBe(other);
+
+    rerender(view({ form: 'other', hiddenInputProps: { form: 'booking' } }));
+    expect(input.form).toBe(other);
+    expect(hidden.form).toBe(booking);
+
+    rerender(view({}));
+    expect(input.form).toBe(booking);
+    expect(hidden.form).toBe(booking);
+  });
+
   it('supports custom formatValue', () => {
     render(
       <Cascader
@@ -241,6 +369,48 @@ describe('@mantine/core/Cascader', () => {
     await userEvent.click(screen.getByRole('option', { name: 'Germany' }));
     expect(screen.queryByRole('option', { name: 'Berlin' })).toBe(null);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it.each(['{Enter}', ' '])('does not toggle a disabled saved leaf with %p', async (key) => {
+    const onChange = jest.fn();
+    render(
+      <Cascader
+        data={[
+          {
+            value: 'Japan',
+            children: [{ value: 'Tokyo', disabled: true }, { value: 'Osaka' }],
+          },
+        ]}
+        defaultValue={['Japan', 'Tokyo']}
+        onChange={onChange}
+      />
+    );
+    const input = screen.getByRole('combobox');
+    input.focus();
+    await userEvent.keyboard('{Enter}');
+    const tokyo = screen.getByRole('option', { name: 'Tokyo' });
+    expect(tokyo).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard(key);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(tokyo).toHaveAttribute('aria-selected', 'true');
+    expect(input).toHaveValue('Japan / Tokyo');
+    expect(input).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenCalledWith(['Japan', 'Osaka'], expect.any(Array));
+  });
+
+  it('does not expand or select a disabled saved parent with the keyboard', async () => {
+    const onChange = jest.fn();
+    render(
+      <Cascader data={data} defaultValue={['europe', 'de']} changeOnSelect onChange={onChange} />
+    );
+    const input = screen.getByRole('combobox');
+    input.focus();
+    await userEvent.keyboard('{Enter}{ArrowRight}{Enter}');
+    expect(screen.queryByRole('option', { name: 'Berlin' })).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('Europe / Germany');
   });
 
   it('clears the value with the clear button', async () => {
@@ -304,10 +474,34 @@ describe('@mantine/core/Cascader', () => {
     expect(dropdown.style.width).toBe('max-content');
   });
 
-  it('shows nothingFoundMessage when no search result matches', async () => {
-    render(<Cascader {...defaultProps} searchable nothingFoundMessage="Nothing found" />);
-    await userEvent.type(screen.getByRole('combobox'), 'zzzzz');
-    expect(screen.getByText('Nothing found')).toBeInTheDocument();
+  it('reports no matches as a status and restores the named search results', async () => {
+    render(
+      <Cascader
+        data={data}
+        label={<span>Location</span>}
+        searchable
+        nothingFoundMessage="Nothing found"
+      />
+    );
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    const status = screen.getByRole('status');
+    await userEvent.keyboard('par{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+    await userEvent.keyboard('x');
+    expect(status).toHaveTextContent('Nothing found');
+    expect(document.querySelector('.mantine-Cascader-empty')).toBeVisible();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+
+    await userEvent.keyboard('{Backspace}{ArrowDown}');
+    const list = screen.getByRole('listbox', { name: 'Location' });
+    expect(status).toBeEmptyDOMElement();
+    expect(input).toHaveAttribute('aria-controls', list.id);
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+    expect(input).toHaveFocus();
   });
 
   it('collapses an expanded column with ArrowLeft', async () => {
@@ -354,12 +548,434 @@ describe('@mantine/core/Cascader', () => {
     expect(screen.getByLabelText('Niveaux précédents')).toBeInTheDocument();
   });
 
+  describe('overflow control focus', () => {
+    const props = {
+      data,
+      label: 'Location',
+      defaultValue: ['asia', 'jp', 'tokyo'],
+      maxDisplayedLevels: 2,
+      previousLevelsControlLabel: 'Earlier',
+      nextLevelsControlLabel: 'Later',
+    };
+
+    function focusControl(name = 'Earlier') {
+      const control = screen.getByRole('button', { name });
+      act(() => control.focus());
+      expect(control).toHaveFocus();
+      return control;
+    }
+
+    it('allows focus and native keyboard activation in both directions', async () => {
+      const onBlur = jest.fn();
+      const onFocus = jest.fn();
+      const onDropdownClose = jest.fn();
+      render(
+        <Cascader {...props} onBlur={onBlur} onFocus={onFocus} onDropdownClose={onDropdownClose} />
+      );
+      const input = screen.getByRole('combobox');
+      input.focus();
+      await userEvent.keyboard('{Enter}');
+      const previous = focusControl();
+      expect(previous).toHaveAttribute('tabindex', '-1');
+      expect(onBlur).toHaveBeenCalledWith(expect.objectContaining({ relatedTarget: previous }));
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveFocus();
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(screen.getByRole('option', { name: 'Europe' })).toBeVisible();
+      expect(focusControl('Later')).toHaveAttribute('tabindex', '-1');
+      await userEvent.keyboard(' ');
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Tokyo' }).id
+      );
+      expect(input).toHaveValue('Asia / Japan / Tokyo');
+      expect(onBlur).toHaveBeenCalledTimes(2);
+      expect(onFocus).toHaveBeenCalledTimes(3);
+      expect(onDropdownClose).not.toHaveBeenCalled();
+    });
+
+    it('restores the selected leaf when reopening after showing previous levels', async () => {
+      render(
+        <Cascader
+          data={[{ value: 'Japan', children: [{ value: 'Tokyo' }] }]}
+          defaultValue={['Japan', 'Tokyo']}
+          maxDisplayedLevels={1}
+        />
+      );
+      const input = screen.getByRole('combobox');
+      input.focus();
+      await userEvent.keyboard('{Enter}');
+      focusControl('Show previous levels');
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveFocus();
+      expect(screen.getByRole('option', { name: 'Japan' })).toBeVisible();
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveAttribute('aria-activedescendant');
+      const leaf = screen.getByRole('option', { name: 'Tokyo' });
+      expect(input).toHaveAttribute('aria-activedescendant', leaf.id);
+      expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+      expect(leaf).toHaveAttribute('aria-selected', 'true');
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+      expect(input).toHaveValue('');
+    });
+
+    it('keeps pointer focus and supports transfers between both visible controls', async () => {
+      const onBlur = jest.fn();
+      render(<Cascader {...props} maxDisplayedLevels={1} onBlur={onBlur} />);
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      await userEvent.click(screen.getByRole('button', { name: 'Earlier' }));
+      expect(input).toHaveFocus();
+      expect(onBlur).not.toHaveBeenCalled();
+      focusControl();
+      const next = focusControl('Later');
+      await userEvent.click(next);
+      expect(input).toHaveFocus();
+      expect(screen.getByRole('option', { name: 'Tokyo' })).toBeVisible();
+    });
+
+    it.each([false, true])('tabs from the field across a portal (shift: %s)', async (shift) => {
+      const onDropdownClose = jest.fn();
+      const { container } = render(
+        <>
+          <input aria-label="Before" />
+          <Cascader
+            {...props}
+            searchable
+            comboboxProps={{ hideDetached: false }}
+            onDropdownClose={onDropdownClose}
+          />
+          <input aria-label="After" />
+        </>,
+        undefined,
+        { env: 'default' }
+      );
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      expect(container).not.toContainElement(focusControl());
+      await userEvent.tab({ shift });
+      expect(screen.getByLabelText(shift ? 'Before' : 'After')).toHaveFocus();
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('dismisses only the inner popup on Escape without reopening on focus', async () => {
+      const onDropdownOpen = jest.fn();
+      const onDropdownClose = jest.fn();
+      const onDismiss = jest.fn();
+      render(
+        <Popover defaultOpened>
+          <Popover.Target>
+            <button type="button">Parent</button>
+          </Popover.Target>
+          <Popover.Dropdown>
+            <Cascader
+              {...props}
+              searchable
+              onDropdownOpen={onDropdownOpen}
+              onDropdownClose={onDropdownClose}
+              comboboxProps={{ onDismiss, keepMounted: false }}
+            />
+          </Popover.Dropdown>
+        </Popover>
+      );
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      focusControl();
+      await userEvent.keyboard('{Escape}');
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(onDropdownOpen).toHaveBeenCalledTimes(1);
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(onDismiss).toHaveBeenCalledWith('escape-key');
+    });
+
+    it.each([undefined, false])(
+      'handles Escape without a recorded opener (returnFocus: %s)',
+      async (returnFocus) => {
+        render(
+          <Cascader
+            {...props}
+            defaultDropdownOpened
+            comboboxProps={{ keepMounted: false, returnFocus }}
+          />
+        );
+        const input = screen.getByRole('combobox');
+        focusControl();
+        await userEvent.keyboard('{Escape}');
+        expect(input).toHaveAttribute('aria-expanded', 'false');
+        expect(document.activeElement === input).toBe(returnFocus !== false);
+      }
+    );
+
+    it('leaves focus on a different Cascader even if the first stays open', () => {
+      const onDropdownClose = jest.fn();
+      render(
+        <>
+          <Cascader {...props} dropdownOpened onDropdownClose={onDropdownClose} />
+          <Cascader {...props} label="Destination" defaultDropdownOpened />
+        </>
+      );
+      const [first, second] = screen.getAllByRole('button', { name: 'Earlier' });
+      screen.getByRole('combobox', { name: 'Location' }).focus();
+      act(() => first.focus());
+      expect(onDropdownClose).not.toHaveBeenCalled();
+      act(() => second.focus());
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+      fireEvent.click(first);
+      expect(second).toHaveFocus();
+    });
+
+    it.each(['escape-key', 'outside-press'])('respects external focus on %s', async (reason) => {
+      const onDismiss = jest.fn(() => screen.getByLabelText('After').focus());
+      render(
+        <>
+          <Cascader {...props} searchable comboboxProps={{ onDismiss }} />
+          <input aria-label="After" />
+        </>
+      );
+      const input = screen.getByRole('combobox');
+      await userEvent.tab();
+      focusControl();
+      if (reason === 'escape-key') {
+        await userEvent.keyboard('{Escape}');
+      } else {
+        await userEvent.click(screen.getByLabelText('After'));
+      }
+      expect(onDismiss).toHaveBeenCalledWith(reason);
+      expect(screen.getByLabelText('After')).toHaveFocus();
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.tab({ shift: true });
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+  });
+
   it('does not open the dropdown when readOnly is set', async () => {
     const onDropdownOpen = jest.fn();
     render(<Cascader {...defaultProps} searchable readOnly onDropdownOpen={onDropdownOpen} />);
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('textbox'));
     expect(screen.queryByRole('option', { name: 'Asia' })).toBe(null);
     expect(onDropdownOpen).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    'tabs past disabled fields to a read-only path without opening it (searchable: %s)',
+    async (searchable) => {
+      const onDropdownOpen = jest.fn();
+      const onChange = jest.fn();
+      const props = { data, searchable, defaultValue: ['asia', 'jp', 'tokyo'] };
+      render(
+        <>
+          <Cascader {...props} disabled label="Origin" />
+          <Cascader {...props} disabled readOnly label="Stop" />
+          <Cascader
+            {...props}
+            readOnly
+            label="Destination"
+            onDropdownOpen={onDropdownOpen}
+            onChange={onChange}
+          />
+        </>
+      );
+      expect(screen.getByRole('combobox', { name: 'Origin', expanded: false })).toBeDisabled();
+      expect(screen.getByRole('textbox', { name: 'Stop' })).toBeDisabled();
+      const input = screen.getByRole('textbox', { name: 'Destination' });
+      await userEvent.tab();
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('readonly');
+      expect(input).toHaveAttribute('autocomplete', 'off');
+      await userEvent.keyboard('{ArrowDown}{Enter} p{Backspace}');
+      expect(input).toHaveValue('Asia / Japan / Tokyo');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(onDropdownOpen).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    { searchable: false, withColumns: true, keys: ' {ArrowDown}' },
+    { searchable: false, withColumns: false, keys: ' {ArrowDown}{ArrowDown}' },
+    { searchable: true, withColumns: true, keys: 'jap{ArrowDown}{ArrowDown}' },
+  ])(
+    'keeps the focused input and keyboard highlight across readOnly changes with %o',
+    async ({ searchable, withColumns, keys }) => {
+      const ref = createRef<HTMLInputElement>();
+      const onChange = jest.fn();
+      const onSearchChange = jest.fn();
+      const onDropdownClose = jest.fn();
+      const onKeyDown = jest.fn();
+      const props = {
+        data,
+        searchable,
+        withColumns,
+        label: 'Location',
+        error: 'Check this stop',
+        defaultValue: ['asia', 'jp', 'tokyo'],
+        defaultSearchValue: '',
+        maxDisplayedLevels: 2,
+        clearable: true,
+        onChange,
+        onSearchChange,
+        onDropdownClose,
+        onKeyDown,
+      };
+      const { rerender } = render(<Cascader {...props} ref={ref} />);
+      const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Location' });
+      expect(input).toHaveAttribute('aria-haspopup', 'listbox');
+      expect(input.readOnly).toBe(!searchable);
+      await userEvent.tab();
+      await userEvent.keyboard(keys);
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: /Osaka/ }).id
+      );
+      onSearchChange.mockClear();
+      onKeyDown.mockClear();
+
+      rerender(<Cascader {...props} ref={ref} readOnly />);
+      expect(screen.getByRole('textbox', { name: 'Location' })).toBe(input);
+      expect(ref.current).toBe(input);
+      expect(input).toHaveFocus();
+      expect(input).toHaveAccessibleDescription('Check this stop');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAttribute('readonly');
+      expect(input).not.toHaveAttribute('role');
+      expect(input).not.toHaveAttribute('aria-haspopup');
+      expect(input).not.toHaveAttribute('aria-expanded');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-autocomplete');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveAttribute('data-expanded', 'true');
+      expect(input).toHaveAttribute('data-mantine-stop-propagation', 'true');
+      expect(document.querySelector('.mantine-Cascader-dropdown')).toHaveAttribute('data-hidden');
+      expect(screen.queryByLabelText('Clear value')).not.toBeInTheDocument();
+      expect(fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' })).toBe(true);
+      expect(onKeyDown).toHaveBeenCalledTimes(1);
+      await userEvent.keyboard(' {ArrowDown}{ArrowLeft}t{Backspace}');
+      expect(input).toHaveValue(searchable ? 'jap' : 'Asia / Japan / Tokyo');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onSearchChange).not.toHaveBeenCalled();
+      expect(onDropdownClose).not.toHaveBeenCalled();
+
+      rerender(<Cascader {...props} ref={ref} />);
+      expect(screen.getByRole('combobox', { name: 'Location', expanded: true })).toBe(input);
+      expect(input).toHaveFocus();
+      expect(input.readOnly).toBe(!searchable);
+      expect(input.getAttribute('aria-autocomplete')).toBe(searchable ? 'list' : null);
+      expect(screen.getByLabelText('Clear value')).toBeInTheDocument();
+      const lists = screen.getAllByRole('listbox');
+      const osaka = screen.getByRole('option', { name: /Osaka/ });
+      expect(lists.at(-1)).toContainElement(osaka);
+      expect(input).toHaveAttribute('aria-controls', lists.map((list) => list.id).join(' '));
+      expect(input).toHaveAttribute('aria-activedescendant', osaka.id);
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith(['asia', 'jp', 'osaka'], expect.any(Array));
+      expect(input).toHaveValue('Asia / Japan / Osaka');
+    }
+  );
+
+  it.each(['{Escape}', '{Tab}'])(
+    'keeps a read-only draft separate from the submitted path until dismissal with %s',
+    async (key) => {
+      const onDropdownClose = jest.fn();
+      const onSearchChange = jest.fn();
+      const onChange = jest.fn();
+      const view = (readOnly: boolean) => (
+        <>
+          <form id="booking" />
+          <Cascader
+            data={data}
+            searchable
+            readOnly={readOnly}
+            name="location"
+            form="booking"
+            defaultValue={['asia', 'jp', 'tokyo']}
+            defaultSearchValue="par"
+            defaultDropdownOpened
+            onDropdownClose={onDropdownClose}
+            onSearchChange={onSearchChange}
+            onChange={onChange}
+          />
+          <button type="button">After</button>
+        </>
+      );
+      const { container, rerender } = render(view(false));
+      await userEvent.tab();
+      await userEvent.keyboard('{ArrowDown}');
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+      rerender(view(true));
+      expect(screen.getByRole('textbox')).toBe(input);
+      expect(input).toHaveValue('par');
+      const formData = new FormData(container.querySelector('form')!);
+      expect(formData.getAll('location')).toEqual(['asia,jp,tokyo']);
+      expect(onDropdownClose).not.toHaveBeenCalled();
+      expect(onSearchChange).not.toHaveBeenCalled();
+
+      await userEvent.keyboard(key);
+      expect(onDropdownClose).toHaveBeenCalledTimes(1);
+      expect(onSearchChange).toHaveBeenCalledWith('Asia / Japan / Tokyo');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input).toHaveValue('Asia / Japan / Tokyo');
+      rerender(view(false));
+      expect(screen.getByRole('combobox', { expanded: false })).toBe(input);
+    }
+  );
+
+  it('keeps authored ARIA and follows the supplied store on a read-only field', () => {
+    function Field({ opened, autoComplete }: { opened: boolean; autoComplete?: string }) {
+      const store = useCombobox({ opened });
+      return (
+        <>
+          <span id="itinerary">Itinerary</span>
+          <Cascader
+            data={data}
+            role="searchbox"
+            aria-labelledby="itinerary"
+            aria-autocomplete="none"
+            aria-controls="routes"
+            aria-activedescendant="current-route"
+            autoComplete={autoComplete}
+            comboboxProps={{ store }}
+          />
+          <div role="listbox" id="routes" aria-label="Routes">
+            <div role="option" id="current-route" aria-selected="true">
+              Japan
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    const { rerender } = render(<Field opened />, {
+      components: {
+        Cascader: { defaultProps: { readOnly: true } },
+        ComboboxTarget: { defaultProps: { autoComplete: 'country-name' } },
+      },
+    });
+    const input = screen.getByRole('searchbox', { name: 'Itinerary' });
+    expect(input).toHaveAttribute('aria-autocomplete', 'none');
+    expect(input).toHaveAttribute('aria-controls', 'routes');
+    expect(input).toHaveAttribute('aria-activedescendant', 'current-route');
+    expect(input).not.toHaveAttribute('aria-expanded');
+    expect(input).toHaveAttribute('autocomplete', 'country-name');
+    expect(input).toHaveAttribute('data-expanded', 'true');
+    expect(input).toHaveAttribute('data-mantine-stop-propagation', 'true');
+
+    rerender(<Field opened={false} autoComplete="organization" />);
+    expect(input).toHaveAttribute('autocomplete', 'organization');
+    expect(input).not.toHaveAttribute('data-expanded');
+    expect(input).not.toHaveAttribute('data-mantine-stop-propagation');
   });
 
   it('opens the dropdown and highlights the first option on ArrowDown', async () => {
@@ -706,6 +1322,96 @@ describe('@mantine/core/Cascader', () => {
     });
   });
   describe('column mode accessibility', () => {
+    it('only references the keyboard-current leaf while its column is displayed', async () => {
+      render(
+        <Cascader
+          data={data}
+          label="Location"
+          maxDisplayedLevels={2}
+          defaultValue={['asia', 'jp', 'tokyo']}
+        />
+      );
+      const input = screen.getByRole('combobox');
+      const expectWindow = (first: string, second: string) => {
+        const lists = screen.getAllByRole('listbox');
+        expect(lists).toHaveLength(2);
+        expect(lists[0]).toHaveAccessibleName(first);
+        expect(lists[1]).toHaveAccessibleName(second);
+        expect(input).toHaveAttribute('aria-controls', `${lists[0].id} ${lists[1].id}`);
+      };
+
+      input.focus();
+      await userEvent.keyboard('{Enter}{ArrowDown}');
+      expectWindow('Asia', 'Japan');
+      const osaka = screen.getByRole('option', { name: 'Osaka' });
+      expect(input).toHaveAttribute('aria-activedescendant', osaka.id);
+      expect(osaka).toHaveAttribute('aria-selected', 'false');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show previous levels' }));
+      expectWindow('Location', 'Asia');
+      expect(osaka).not.toBeInTheDocument();
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).toHaveValue('Asia / Japan / Tokyo');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show next levels' }));
+      expectWindow('Asia', 'Japan');
+      expect(screen.getByRole('option', { name: 'Tokyo' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Osaka' }).id
+      );
+      expect(input).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveValue('Asia / Japan / Osaka');
+    });
+
+    it.each(['{Enter}', ' '])('does not activate a paged-out leaf with %p', async (key) => {
+      const onChange = jest.fn();
+      render(
+        <Cascader
+          data={data}
+          label="Location"
+          maxDisplayedLevels={2}
+          defaultValue={['asia', 'jp', 'tokyo']}
+          onChange={onChange}
+        />
+      );
+
+      const input = screen.getByRole('combobox');
+      input.focus();
+      await userEvent.keyboard('{Enter}');
+      fireEvent.click(screen.getByRole('button', { name: 'Show previous levels' }));
+      await userEvent.keyboard(key);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input).toHaveValue('Asia / Japan / Tokyo');
+      expect(input).toHaveFocus();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show next levels' }));
+      await userEvent.keyboard(key);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(input).toHaveValue('');
+    });
+
+    it('does not substitute an ancestor for a current option missing during a refresh', async () => {
+      const props = { label: 'Location', defaultValue: ['asia', 'jp', 'tokyo'] };
+      const { rerender } = render(<Cascader {...props} data={data} />);
+      const input = screen.getByRole('combobox');
+      input.focus();
+      await userEvent.keyboard('{Enter}');
+      rerender(<Cascader {...props} data={[{ value: 'asia', label: 'Asia' }]} />);
+      expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      rerender(<Cascader {...props} data={data} />);
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Tokyo' }).id
+      );
+    });
+
     it('points aria-activedescendant at the keyboard-current option', async () => {
       render(<Cascader {...defaultProps} label="Location" />);
       const input = screen.getByRole('combobox');
@@ -993,17 +1699,123 @@ describe('@mantine/core/Cascader', () => {
     expect(asia).toHaveAttribute('data-current');
   });
 
-  it('does not show the dropdown when there are no options', async () => {
-    const { rerender } = render(<Cascader {...defaultProps} data={[]} />);
+  it.each([true, false])(
+    'keeps text feedback live across opening, searching and reopening (keepMounted: %s)',
+    async (keepMounted) => {
+      const props = {
+        label: 'Location',
+        searchable: true,
+        comboboxProps: { keepMounted },
+        classNames: { columnEmpty: 'empty-column', empty: 'empty-results' },
+      };
+      const { rerender } = render(
+        <Cascader {...props} data={[]} loading nothingFoundMessage="Loading stops" />
+      );
+      const input = screen.getByRole('combobox');
+      const status = screen.getByRole('status');
+      expect(status).toBeEmptyDOMElement();
+
+      await userEvent.tab();
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('Loading stops');
+      expect(document.querySelector('.empty-column')).toHaveTextContent('Loading stops');
+      expect(input).toHaveAttribute('aria-busy', 'true');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-controls');
+
+      await userEvent.keyboard('p');
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('Loading stops');
+      expect(document.querySelector('.empty-results')).toHaveTextContent('Loading stops');
+      await userEvent.keyboard('{Escape}');
+      expect(status).toBeEmptyDOMElement();
+      expect(input).toHaveAttribute('aria-busy', 'true');
+      expect(input).toHaveFocus();
+
+      await userEvent.keyboard('p');
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('Loading stops');
+      rerender(<Cascader {...props} data={data} nothingFoundMessage="No stops" />);
+      expect(status).toBeEmptyDOMElement();
+      expect(input).not.toHaveAttribute('aria-busy');
+      expect(input).toHaveValue('p');
+      expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+
+      await userEvent.keyboard('{Escape}z');
+      expect(screen.getByRole('status')).toBe(status);
+      expect(status).toHaveTextContent('No stops');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      await userEvent.tab();
+      expect(status).toBeEmptyDOMElement();
+    }
+  );
+
+  it('only announces feedback when the controlled dropdown can display it', async () => {
+    const props = { data: [], nothingFoundMessage: 'No stops', dropdownOpened: true };
+    const { rerender } = render(<Cascader {...props} dropdownOpened={false} />);
+    const status = screen.getByRole('status');
     await userEvent.click(screen.getByRole('combobox'));
+    expect(status).toBeEmptyDOMElement();
+    rerender(<Cascader {...props} />);
+    expect(status).toHaveTextContent('No stops');
+    rerender(<Cascader {...props} readOnly />);
+    expect(status).toBeEmptyDOMElement();
+    const input = screen.getByRole('textbox');
+    rerender(<Cascader {...props} readOnly dropdownOpened={false} />);
+    expect(input).not.toHaveAttribute('data-expanded');
+    rerender(<Cascader {...props} readOnly />);
+    expect(input).toHaveAttribute('data-expanded', 'true');
+    expect(status).toBeEmptyDOMElement();
+    rerender(<Cascader {...props} />);
+    expect(screen.getByRole('combobox', { expanded: false })).toBe(input);
+    expect(status).toHaveTextContent('No stops');
+    rerender(<Cascader {...props} disabled />);
+    expect(status).toBeEmptyDOMElement();
+    rerender(<Cascader {...props} comboboxProps={{ disabled: true }} />);
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it.each([true, false])(
+    'renders rich feedback once in the dropdown status (withColumns: %s)',
+    (withColumns) => {
+      render(
+        <Cascader
+          data={[]}
+          dropdownOpened
+          withColumns={withColumns}
+          nothingFoundMessage={<strong id="empty">No stops</strong>}
+        />
+      );
+      const status = screen.getByRole('status');
+      expect(status).toContainElement(screen.getByText('No stops'));
+      expect(document.querySelector('.mantine-Cascader-dropdown')).toContainElement(status);
+    }
+  );
+
+  it('only exposes a controlled list once options are available', async () => {
+    const { rerender } = render(<Cascader label="Location" data={[]} />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
     expect(document.querySelector('.mantine-Cascader-dropdown')).toHaveAttribute('data-hidden');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
 
-    rerender(<Cascader {...defaultProps} data={[]} nothingFoundMessage="No locations" />);
+    rerender(<Cascader label="Location" data={[]} loading nothingFoundMessage="Loading stops" />);
     expect(document.querySelector('.mantine-Cascader-dropdown')).not.toHaveAttribute('data-hidden');
-    expect(screen.getByText('No locations')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading stops');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-busy', 'true');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
 
-    rerender(<Cascader {...defaultProps} data={data} />);
+    rerender(<Cascader label="Location" data={data} />);
     expect(document.querySelector('.mantine-Cascader-dropdown')).not.toHaveAttribute('data-hidden');
+    expect(screen.queryByText('Loading stops')).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute('aria-busy');
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    const root = screen.getByRole('listbox', { name: 'Location' });
+    expect(input).toHaveAttribute('aria-controls', root.id);
   });
 
   it('does not show the dropdown when a search has no results', async () => {

@@ -32,6 +32,20 @@ describe('@mantine/core/ActionBarCloseButton', () => {
     error: 'ActionBar component was not found in the tree',
   });
 
+  it('names the stock close button without replacing a custom name', () => {
+    const { rerender } = render(<ContextContainer />);
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+
+    rerender(<ContextContainer aria-label="Clear selection" />);
+    expect(screen.getByRole('button', { name: 'Clear selection' })).toBeInTheDocument();
+
+    rerender(<ContextContainer attributes={{ root: { title: 'Fermer' } }} />);
+    expect(screen.getByRole('button')).toHaveAccessibleName('Fermer');
+
+    rerender(<ContextContainer icon={<span>Cancel</span>} />);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+  });
+
   it('calls onClick and ActionBar onClose when clicked', async () => {
     const onClick = jest.fn();
     const onClose = jest.fn();

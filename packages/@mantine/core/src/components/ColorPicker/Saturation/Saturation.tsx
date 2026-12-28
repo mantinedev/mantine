@@ -97,6 +97,9 @@ export function Saturation({
     }
   };
 
+  const saturation = Math.round(position.x * 100);
+  const rgba = convertHsvaTo('rgba', value);
+
   return (
     <Box
       {...getStyles('saturation')}
@@ -104,10 +107,10 @@ export function Saturation({
       {...others}
       role="slider"
       aria-label={saturationLabel}
-      aria-valuenow={Math.round(position.x * 100)}
+      aria-valuenow={saturation}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuetext={convertHsvaTo('rgba', value)}
+      aria-valuetext={value.v === 0 ? `S: ${saturation}%, ${rgba}` : rgba}
       tabIndex={focusable ? 0 : -1}
       onKeyDown={handleKeyDown}
       data-focus-ring={theme.focusRing}

@@ -36,6 +36,7 @@ export const ModalContent = factory<ModalContentFactory>((_props) => {
     styles,
     vars,
     children,
+    __defaultLabel,
     __depth,
     __visible,
     __dragProgress,
@@ -46,7 +47,7 @@ export const ModalContent = factory<ModalContentFactory>((_props) => {
     ref,
     transitionProps,
     ...others
-  } = props;
+  }: typeof props & { __defaultLabel?: string } = props;
 
   const [contentNode, setContentNode] = useState<HTMLElement | null>(null);
   const mergedContentRef = useMergedRef(ref, setContentNode);
@@ -145,9 +146,20 @@ export const ModalContent = factory<ModalContentFactory>((_props) => {
         }
       : {};
 
-  const contentStyles = ctx.getStyles('content', { className, style, styles, classNames });
+  const contentStyles: React.HTMLAttributes<HTMLElement> = ctx.getStyles('content', {
+    className,
+    style,
+    styles,
+    classNames,
+  });
   const innerStyles = ctx.getStyles('inner', { className, style, styles, classNames });
   const contentProps = baseCtx.getContentProps();
+  const ariaLabelledBy =
+    others['aria-labelledby'] ??
+    contentProps['aria-labelledby'] ??
+    (__defaultLabel && !others['aria-label'] ? contentStyles['aria-labelledby'] : undefined);
+  const defaultLabel =
+    ariaLabelledBy || others.title || contentStyles.title ? undefined : __defaultLabel;
 
   return (
     <Transition
@@ -195,13 +207,14 @@ export const ModalContent = factory<ModalContentFactory>((_props) => {
             <FocusTrap active={baseCtx.focusTrapActive} innerRef={mergedContentRef}>
               <Paper
                 {...contentStyles}
+                aria-label={contentStyles['aria-label'] ?? defaultLabel}
                 data-full-screen={ctx.fullScreen || undefined}
                 data-modal-content
                 data-stacked={__depth !== undefined || undefined}
                 {...others}
                 component="section"
                 {...contentProps}
-                aria-labelledby={others['aria-labelledby'] ?? contentProps['aria-labelledby']}
+                aria-labelledby={ariaLabelledBy}
                 aria-describedby={others['aria-describedby'] ?? contentProps['aria-describedby']}
                 inert={__stackActive === false || undefined}
                 style={[

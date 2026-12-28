@@ -1029,6 +1029,115 @@ describe('@mantine/core/RangeSlider', () => {
     expect(spy).toHaveBeenLastCalledWith([50, 60]);
   });
 
+  it('moves Home and End to the current range limits without pushing the other thumb', () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <RangeSlider
+        defaultValue={[30, 60]}
+        minRange={10}
+        maxRange={40}
+        pushOnOverlap={false}
+        onChange={onChange}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    const thumbs = getSliders();
+    for (const [index, key, from, to] of [
+      [0, 'Home', 20, 60],
+      [0, 'End', 50, 60],
+      [1, 'End', 50, 90],
+      [1, 'Home', 50, 60],
+    ] as const) {
+      fireEvent.keyDown(thumbs[index], { key });
+      expect(thumbs[index]).toHaveFocus();
+      expectInputValue(String(from), container, 0);
+      expectInputValue(String(to), container, 1);
+      expect(onChange).toHaveBeenLastCalledWith([from, to]);
+      expect(onChangeEnd).toHaveBeenLastCalledWith([from, to]);
+    }
+  });
+
+  it.each([
+    [0, 'Home', 'ArrowRight', [19.25, 60]],
+    [1, 'End', 'ArrowLeft', [30, 70.75]],
+  ] as const)('preserves thumb %i after %s and a blocked arrow', (index, key, arrow, value) => {
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <RangeSlider
+        defaultValue={[30, 60]}
+        maxRange={40.75}
+        precision={0}
+        pushOnOverlap={false}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    const thumbs = getSliders();
+    fireEvent.keyDown(thumbs[index], { key });
+    fireEvent.keyDown(thumbs[1 - index], { key: arrow });
+    expect(onChangeEnd.mock.calls).toEqual([[value], [value]]);
+    expectInputValue(String(value[0]), container, 0);
+    expectInputValue(String(value[1]), container, 1);
+  });
+
+  it('keeps the fractional maxRange stop inherited from a keyboard move on the other thumb', () => {
+    const onChangeEnd = jest.fn();
+    render(
+      <RangeSlider
+        defaultValue={[30, 60]}
+        maxRange={40}
+        pushOnOverlap={false}
+        largeStep={0.25}
+        onChangeEnd={onChangeEnd}
+      />
+    );
+    const [from, to] = getSliders();
+    fireEvent.keyDown(to, { key: 'PageUp' });
+    fireEvent.keyDown(from, { key: 'Home' });
+    fireEvent.keyDown(from, { key: 'ArrowRight' });
+    fireEvent.keyDown(to, { key: 'End' });
+    expect(onChangeEnd.mock.calls).toEqual([
+      [[30, 60.25]],
+      [[20.25, 60.25]],
+      [[21.25, 60.25]],
+      [[21.25, 61.25]],
+    ]);
+  });
+
+  it.each([
+    [0, 'PageUp', 'ltr', false, 20, 50],
+    [1, 'ArrowLeft', 'ltr', false, 20, 50],
+    [1, 'ArrowRight', 'rtl', false, 20, 50],
+    [0, 'PageUp', 'ltr', true, 50, 100],
+    [1, 'ArrowLeft', 'ltr', true, 0, 20],
+  ] as const)(
+    'handles a mark collision on thumb %i with %s in %s and pushOnOverlap=%s',
+    (index, key, dir, pushOnOverlap, from, to) => {
+      const events: [string, RangeSlider.Value][] = [];
+      const { container } = render(
+        <DirectionProvider initialDirection={dir} detectDirection={false}>
+          <RangeSlider
+            defaultValue={[20, 50]}
+            marks={[0, 20, 50, 100].map((value) => ({ value }))}
+            restrictToMarks
+            pushOnOverlap={pushOnOverlap}
+            onChange={(value) => events.push(['change', value])}
+            onChangeEnd={(value) => events.push(['end', value])}
+          />
+        </DirectionProvider>
+      );
+      const thumb = getSliders()[index];
+      fireEvent.keyDown(thumb, { key });
+      expect(thumb).toHaveFocus();
+      expectInputValue(String(from), container, 0);
+      expectInputValue(String(to), container, 1);
+      expect(events).toEqual([
+        ['change', [from, to]],
+        ['end', [from, to]],
+      ]);
+    }
+  );
+
   it('uses thumbLabel as aria-label for both thumbs', () => {
     const { container } = render(<RangeSlider defaultValue={[20, 80]} thumbLabel="Price" />);
     const sliders = getSliders();
@@ -1052,6 +1161,138 @@ describe('@mantine/core/RangeSlider', () => {
   });
 
   describe('keyboard steps from the resolved value', () => {
+    it.each([
+      [0, 'ArrowRight', 'ArrowRight', [21, 60], [20, 61], false],
+      [1, 'ArrowLeft', 'ArrowLeft', [20, 59], [19, 60], false],
+      [0, 'PageUp', 'PageDown', [30, 60], [20, 50], false],
+      [1, 'ArrowUp', 'End', [20, 61], [50, 60], false],
+      [0, 'ArrowRight', 'ArrowRight', [35, 60], [20, 85], true],
+    ] as const)(
+      'ignores rejected edits to thumb %i when switching thumbs (%s, %s, %j, %j, marks=%s)',
+      async (index, firstKey, secondKey, rejected, accepted, marked) => {
+        const events: [string, RangeSlider.Value][] = [];
+        const marks = [0, 20, 35, 45, 60, 85, 100].map((value) => ({ value }));
+
+        function Controlled() {
+          const [value, setValue] = useState<RangeSlider.Value>([20, 60]);
+          const [reject, setReject] = useState(true);
+          return (
+            <form>
+              <RangeSlider
+                name="clip"
+                value={value}
+                restrictToMarks={marked}
+                marks={marked ? marks : undefined}
+                onChange={(next) => {
+                  events.push(['change', next]);
+                  if (reject) {
+                    setReject(false);
+                  } else {
+                    setValue(next);
+                  }
+                }}
+                onChangeEnd={(next) => events.push(['end', next])}
+              />
+            </form>
+          );
+        }
+
+        const { container } = render(<Controlled />);
+        const thumbs = getSliders();
+        const expectRange = ([from, to]: readonly [number, number]) => {
+          expect(thumbs[0]).toHaveAttribute('aria-valuenow', String(from));
+          expect(thumbs[1]).toHaveAttribute('aria-valuenow', String(to));
+          const data = new FormData(container.querySelector('form')!);
+          expect(data.get('clip_from')).toBe(String(from));
+          expect(data.get('clip_to')).toBe(String(to));
+        };
+
+        act(() => thumbs[index].focus());
+        await userEvent.keyboard(`{${firstKey}}`);
+        expectRange([20, 60]);
+        await userEvent.tab({ shift: index === 1 });
+        expect(thumbs[1 - index]).toHaveFocus();
+        await userEvent.keyboard(`{${secondKey}}`);
+        expectRange(accepted);
+        expect(events).toEqual([
+          ['change', rejected],
+          ['end', rejected],
+          ['change', accepted],
+          ['end', accepted],
+        ]);
+      }
+    );
+
+    it.each([
+      [0, 'ArrowRight', [21, 60], [22, 60]],
+      [1, 'ArrowLeft', [20, 59], [20, 58]],
+    ] as const)(
+      'retries thumb %i on repeated %s until the parent updates the value',
+      (index, key, first, second) => {
+        const onChange = jest.fn();
+        const onChangeEnd = jest.fn();
+        const view = (value: RangeSlider.Value) => (
+          <RangeSlider value={value} onChange={onChange} onChangeEnd={onChangeEnd} />
+        );
+        const { rerender } = render(view([20, 60]));
+        const thumb = getSliders()[index];
+        act(() => thumb.focus());
+        fireEvent.keyDown(thumb, { key });
+        fireEvent.keyDown(thumb, { key, repeat: true });
+        expect(thumb).toHaveAttribute('aria-valuenow', index === 0 ? '20' : '60');
+        rerender(view([...first]));
+        fireEvent.keyDown(thumb, { key, repeat: true });
+        expect(onChange.mock.calls).toEqual([[first], [first], [second]]);
+        expect(onChangeEnd.mock.calls).toEqual(onChange.mock.calls);
+      }
+    );
+
+    it('uses the accepted sibling for the announced and requested maximum after a rejected edit', async () => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const view = (value: RangeSlider.Value) => (
+        <RangeSlider
+          value={value}
+          pushOnOverlap={false}
+          minRange={10}
+          maxRange={40}
+          scale={(number) => number * 2}
+          onChange={onChange}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      const { rerender } = render(view([30, 60]));
+      const [from, to] = getSliders();
+      act(() => from.focus());
+      await userEvent.keyboard('{ArrowRight}');
+      await userEvent.tab();
+      expect(to).toHaveFocus();
+      expect(to).toHaveAttribute('aria-valuemax', '140');
+      await userEvent.keyboard('{End}');
+      expect(onChange.mock.calls).toEqual([[[31, 60]], [[30, 70]]]);
+      expect(onChangeEnd.mock.calls).toEqual(onChange.mock.calls);
+      expect(to).toHaveAttribute('aria-valuenow', '120');
+      rerender(view([30, 70]));
+      expect(to).toHaveAttribute('aria-valuenow', '140');
+      expect(from).toHaveAttribute('aria-valuemin', '60');
+    });
+
+    it('retains an accepted fractional step when the next step is rejected', () => {
+      const onChange = jest.fn();
+      const view = (value: RangeSlider.Value) => (
+        <RangeSlider value={value} minRange={0} largeStep={0.25} onChange={onChange} />
+      );
+      const { rerender } = render(view([1, 5]));
+      const [from, to] = getSliders();
+      fireEvent.keyDown(from, { key: 'PageUp' });
+      rerender(view([1.25, 5]));
+      fireEvent.keyDown(from, { key: 'PageUp' });
+      fireEvent.keyDown(to, { key: 'ArrowDown' });
+      rerender(view([1.25, 4]));
+      fireEvent.keyDown(from, { key: 'ArrowUp' });
+      expect(onChange.mock.calls).toEqual([[[1.25, 5]], [[1.5, 5]], [[1.25, 4]], [[2.25, 4]]]);
+    });
+
     it.each<FormMode>(['uncontrolled', 'controlled'])(
       'steps from the reset value after form.reset() in %s form mode',
       async (mode) => {

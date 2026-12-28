@@ -15,7 +15,7 @@ import { getFloatingPosition, FloatingPosition } from '../../../utils/Floating';
 import { FocusTrap } from '../../FocusTrap';
 import { Transition, type TransitionOverride } from '../../Transition';
 import { pressAwareAutoUpdate } from '../press-aware-auto-update';
-import { useTourContext } from '../Tour.context';
+import { TourProgressContext, useTourContext } from '../Tour.context';
 import { useTooltipAutoFocus } from '../use-tooltip-auto-focus';
 import classes from '../Tour.module.css';
 
@@ -123,7 +123,7 @@ export const TourTooltip = factory<TourTooltipFactory>((_props) => {
             {...others}
           >
             {trapActive && <FocusTrap.InitialFocus />}
-            {children}
+            <TourProgressContext value={!!mounted}>{children}</TourProgressContext>
           </Box>
         </FocusTrap>
       )}

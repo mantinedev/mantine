@@ -25,6 +25,7 @@ import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { useDragDropHandlers } from '../../hooks/use-drag-drop-handlers';
 import { useHorizontalEventResize } from '../../hooks/use-horizontal-event-resize';
 import { useNow } from '../../hooks/use-now';
+import { useResourceSlotLabels } from '../../hooks/use-resource-slot-labels';
 import { useSlotDragSelect } from '../../hooks/use-slot-drag-select';
 import { getLabel, ScheduleLabelsOverride } from '../../labels';
 import {
@@ -81,6 +82,7 @@ import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getResourcesDayViewEvents } from './get-resources-day-view-events/get-resources-day-view-events';
 import { ResourcesDayViewRow } from './ResourcesDayViewColumn';
@@ -442,6 +444,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
 
   const maxEventsPerTimeSlot =
     _maxEventsPerTimeSlot !== undefined ? Math.max(1, _maxEventsPerTimeSlot) : undefined;
+  const panel = useSchedulePanel(props, attributes?.resourcesDayViewRoot);
 
   const getStyles = useStyles<ResourcesDayViewFactory>({
     name: __staticSelector,
@@ -679,6 +682,11 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
     () => getSlotDateTimeLabels({ dates: [dateStr], slots, locale: resolvedLocale })[0],
     [dateStr, slots, resolvedLocale]
   );
+  const slotLabels = useResourceSlotLabels({
+    resources: orderedResources,
+    prefix: getLabel('resourceSlot', labels),
+    dateTimeLabels: slotDateTimeLabels,
+  });
   const now = useNow(getCurrentTime);
   const isToday = dayjs(date).isSame(now, 'day');
   const withCurrentTimeIndicator = _withCurrentTimeIndicator ?? isToday;
@@ -1064,13 +1072,12 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
     return (
       <ResourcesDayViewRow
         key={resource.id}
-        slotDateTimeLabels={slotDateTimeLabels}
+        slotLabels={slotLabels.rows[resourceIndex]}
         resource={resource}
         intervalMinutes={intervalMinutes}
         resourceIndex={resourceIndex}
         slots={slots}
         getStyles={getStyles}
-        labels={labels}
         highlightBusinessHours={highlightBusinessHours}
         businessHours={businessHours}
         withEventsDragAndDrop={withDragHandlers}
@@ -1164,6 +1171,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="day"
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'day')),
@@ -1185,7 +1193,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
         />
       )}
 
-      <Box {...getStyles('resourcesDayViewRoot')}>
+      <Box {...getStyles('resourcesDayViewRoot')} {...panel.props}>
         <ScrollArea
           scrollbarSize={4}
           {...scrollAreaProps}
@@ -1249,6 +1257,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
             )}
           </div>
         </ScrollArea>
+        {slotLabels.elements}
       </Box>
     </Box>
   );

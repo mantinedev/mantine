@@ -140,6 +140,7 @@ export const Toolbar = factory<ToolbarFactory>((_props) => {
     attributes,
     onKeyDown,
     onFocus,
+    onBlurCapture,
     ref,
     ...others
   } = props;
@@ -160,7 +161,7 @@ export const Toolbar = factory<ToolbarFactory>((_props) => {
     varsResolver,
   });
 
-  const { toolbarRef, handleKeyDown, handleItemFocus } = useToolbarNavigation({
+  const { toolbarRef, handleKeyDown, handleItemFocus, handleItemBlur } = useToolbarNavigation({
     orientation: orientation!,
     loop: loop!,
     dir,
@@ -175,6 +176,7 @@ export const Toolbar = factory<ToolbarFactory>((_props) => {
         role="toolbar"
         aria-orientation={orientation}
         {...getStyles('root')}
+        data-toolbar
         data-orientation={orientation}
         data-with-border={withBorder || undefined}
         variant={variant}
@@ -187,6 +189,10 @@ export const Toolbar = factory<ToolbarFactory>((_props) => {
         onFocus={(event) => {
           handleItemFocus(event);
           onFocus?.(event);
+        }}
+        onBlurCapture={(event) => {
+          handleItemBlur(event);
+          onBlurCapture?.(event);
         }}
       >
         {children}

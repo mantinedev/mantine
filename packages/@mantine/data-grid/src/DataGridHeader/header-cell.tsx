@@ -62,6 +62,7 @@ interface HeaderCellContentProps {
 
 export function HeaderCellContent({ header, isLast }: HeaderCellContentProps) {
   const ctx = useDataGridContext();
+  const labelId = React.useId();
   const { column } = header;
   const meta = column.columnDef.meta;
   const group = isGroupHeader(header);
@@ -86,11 +87,16 @@ export function HeaderCellContent({ header, isLast }: HeaderCellContentProps) {
     column.getCanResize() &&
     (!group || getResizableLeafHeaders(header).length > 0);
 
+  const labelProps = header.isPlaceholder
+    ? null
+    : { id: withMenu ? labelId : undefined, ...ctx.getStyles('headerLabel') };
+  const menuProps = { column, __descriptionId: labelProps?.id };
+
   return (
     <>
       {header.isPlaceholder ? null : canSort ? (
         <UnstyledButton onClick={column.getToggleSortingHandler()} {...ctx.getStyles('headerCell')}>
-          <span {...ctx.getStyles('headerLabel')}>{label}</span>
+          <span {...labelProps}>{label}</span>
           <span {...ctx.getStyles('sortIcon')}>
             {sortDirection
               ? (ctx.sortedIcon ?? <SortIcon />)
@@ -99,10 +105,10 @@ export function HeaderCellContent({ header, isLast }: HeaderCellContentProps) {
         </UnstyledButton>
       ) : (
         <div {...ctx.getStyles('headerCell')}>
-          <span {...ctx.getStyles('headerLabel')}>{label}</span>
+          <span {...labelProps}>{label}</span>
         </div>
       )}
-      {withMenu && <DataGridColumnMenu column={column} />}
+      {withMenu && <DataGridColumnMenu {...menuProps} />}
       {withHandle && (
         <div
           {...ctx.getStyles('resizeHandle')}

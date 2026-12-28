@@ -55,6 +55,76 @@ describe('@mantine/core/Switch', () => {
     expect(screen.getByRole('switch')).toBeDisabled();
   });
 
+  it('keeps the label as the name when Space changes the description and error', async () => {
+    function Feedback() {
+      const [checked, setChecked] = useState(false);
+      return (
+        <Switch
+          label={<strong>Logins</strong>}
+          description={checked ? 'Alerts enabled' : 'From new devices'}
+          error={!checked && 'Login alerts are required'}
+          checked={checked}
+          onChange={(event) => setChecked(event.currentTarget.checked)}
+        />
+      );
+    }
+
+    render(<Feedback />);
+    const input = screen.getByRole('switch');
+    function expectFeedback(description: string) {
+      expect(input).toHaveFocus();
+      expect(screen.getByText('Logins')).toBeVisible();
+      expect(input).toHaveAccessibleName('Logins');
+      expect(input).toHaveAccessibleDescription(description);
+    }
+
+    await userEvent.tab();
+    expect(input).not.toBeChecked();
+    expectFeedback('From new devices Login alerts are required');
+
+    await userEvent.keyboard('[Space]');
+    expect(input).toBeChecked();
+    expectFeedback('Alerts enabled');
+
+    await userEvent.keyboard('[Space]');
+    expect(input).not.toBeChecked();
+    expectFeedback('From new devices Login alerts are required');
+  });
+
+  it.each([
+    { 'aria-label': 'Custom name' },
+    { 'aria-labelledby': 'external' },
+    { attributes: { input: { 'aria-label': 'Custom name' } } },
+    { attributes: { input: { 'aria-labelledby': 'external' } } },
+  ])('preserves the name supplied by %j when feedback is present', (props) => {
+    render(
+      <>
+        <span id="external">Custom name</span>
+        <Switch {...defaultProps} {...props} />
+      </>
+    );
+    expect(screen.getByRole('switch')).toHaveAccessibleName('Custom name');
+  });
+
+  it('retains validation feedback alongside both sources of external descriptions', () => {
+    render(
+      <>
+        <span id="account">Account settings</span>
+        <span id="device">This device</span>
+        <Switch
+          label="Alerts"
+          error="Required"
+          description="By email"
+          aria-describedby="account"
+          attributes={{ input: { 'aria-describedby': 'account device' } }}
+        />
+      </>
+    );
+    const input = screen.getByRole('switch', { name: 'Alerts' });
+    expect(input).toHaveAccessibleDescription('By email Required Account settings This device');
+    expect(input.getAttribute('aria-describedby')?.split(' ')).toHaveLength(4);
+  });
+
   it('has aria-describedby attribute with id of description element', () => {
     render(<Switch description="test-description" />);
     expect(screen.getByRole('switch')).toHaveAttribute(
@@ -100,9 +170,13 @@ describe('@mantine/core/Switch', () => {
 
   it('sets aria-invalid on the input when error is set', () => {
     const { rerender } = render(<Switch label="test" error="Required" />);
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'true');
+    const input = screen.getByRole('switch', { name: 'test' });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription('Required');
     rerender(<Switch label="test" />);
-    expect(screen.getByRole('switch')).not.toHaveAttribute('aria-invalid');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(input).not.toHaveAccessibleDescription();
+    expect(input).toHaveAccessibleName('test');
   });
 
   it('sets boolean data-error attribute on the track', () => {

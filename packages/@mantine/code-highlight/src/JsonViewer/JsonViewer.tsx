@@ -18,7 +18,7 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
-import { useClipboard, useUncontrolled } from '@mantine/hooks';
+import { useClipboard, useIsomorphicEffect, useMergedRef, useUncontrolled } from '@mantine/hooks';
 import { getExpandablePaths, safeStringify } from './json-viewer-utils';
 import { JsonViewerNode } from './JsonViewerNode';
 import classes from './JsonViewer.module.css';
@@ -168,6 +168,23 @@ function getEntryName(count: number, type: 'object' | 'array') {
   return count === 1 ? name : `${name}s`;
 }
 
+function syncTabStop(
+  tree: HTMLElement,
+  target = (tree.getRootNode() as Document | ShadowRoot).activeElement
+) {
+  const current = tree.querySelector('[data-jv-node][tabindex="0"]');
+  let next = tree.querySelector('[data-jv-node][data-root]');
+
+  if (target && tree.contains(target)) {
+    next = target.hasAttribute('data-jv-node') ? target : (current ?? next);
+  }
+
+  if (next && next !== current) {
+    current?.setAttribute('tabindex', '-1');
+    next.setAttribute('tabindex', '0');
+  }
+}
+
 const defaultProps = {
   defaultExpandDepth: 1,
   maxDisplayLength: 100,
@@ -306,7 +323,14 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
   };
 
   const contentRef = useRef<HTMLDivElement>(null);
+  const mergedContentRef = useMergedRef(contentRef, attributes?.content?.ref);
   const [lineHeights, setLineHeights] = useState<number[]>([]);
+
+  useIsomorphicEffect(() => {
+    if (contentRef.current) {
+      syncTabStop(contentRef.current);
+    }
+  });
 
   useEffect(() => {
     if (!withLineNumbers || !contentRef.current) {
@@ -390,9 +414,19 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
           )}
           <div
             {...getStyles('content')}
-            ref={contentRef}
+            ref={mergedContentRef}
             role="tree"
             aria-label={rootName || 'JSON'}
+            onFocusCapture={(event) => {
+              syncTabStop(event.currentTarget);
+              attributes?.content?.onFocusCapture?.(event);
+            }}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                syncTabStop(event.currentTarget, null);
+              }
+              attributes?.content?.onBlurCapture?.(event);
+            }}
           >
             <JsonViewerNode
               value={value}

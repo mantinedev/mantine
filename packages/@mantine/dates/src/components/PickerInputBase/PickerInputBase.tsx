@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { use, useRef } from 'react';
 import cx from 'clsx';
 import {
   __BaseInputProps,
@@ -14,15 +14,19 @@ import {
   Factory,
   Input,
   InputVariant,
+  InputWrapperContext,
   MantineSize,
   Modal,
   ModalProps,
   Pill,
   PillsInput,
+  PlaceholderPolymorphicProps,
   Popover,
   PopoverProps,
   StylesApiProps,
   useInputProps,
+  usePopoverContext,
+  useProps,
   useStyles,
 } from '@mantine/core';
 import { useDidUpdate, useDisclosure, useId, useMergedRef } from '@mantine/hooks';
@@ -164,6 +168,87 @@ export type PickerInputBaseFactory = Factory<{
   variant: InputVariant;
 }>;
 
+function PickerInputButton({
+  valueId,
+  ariaProps,
+  rootProps: { component: Component = 'button', renderRoot },
+  ...others
+}: React.ComponentProps<'button'> & {
+  valueId?: string;
+  ariaProps: React.AriaAttributes;
+  rootProps: PlaceholderPolymorphicProps;
+}) {
+  const { describedBy } = use(InputWrapperContext);
+  const descriptionIds = [
+    valueId,
+    describedBy,
+    others['aria-describedby'],
+    ariaProps['aria-describedby'],
+  ]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const props = {
+    ...others,
+    ...ariaProps,
+    'aria-describedby': Array.from(new Set(descriptionIds)).join(' ') || undefined,
+  };
+
+  return renderRoot ? renderRoot(props) : <Component {...props} />;
+}
+
+function getReadOnlyPillIds(inputId: string, labels: string[] = [], pillId?: string) {
+  return labels.map((_, index) => {
+    if (index === 0 && pillId && pillId !== inputId && !/\s/.test(pillId)) {
+      return pillId;
+    }
+
+    const id = `${inputId}-pill-${index}`;
+    return id === pillId ? `${id}-value` : id;
+  });
+}
+
+function PickerPillsTarget({
+  inputId,
+  children,
+  'aria-haspopup': hasPopup,
+  'aria-controls': controls,
+  ...others
+}: Omit<React.ComponentProps<typeof PillsInput>, 'children'> & {
+  inputId: string;
+  children: (props: React.AriaAttributes) => React.ReactNode;
+}) {
+  return (
+    <PillsInput {...others} id={inputId} aria-expanded={undefined}>
+      {children({ 'aria-haspopup': hasPopup, 'aria-controls': controls })}
+    </PillsInput>
+  );
+}
+
+function PickerInputDropdown({
+  labelProps,
+  ...others
+}: React.ComponentProps<typeof Popover.Dropdown> & { labelProps: React.AriaAttributes }) {
+  const ctx = usePopoverContext();
+  return (
+    <Popover.Dropdown
+      {...others}
+      inert={!ctx.opened || undefined}
+      aria-modal={(ctx.opened && ctx.withRoles && ctx.trapFocus) || undefined}
+      renderRoot={(props) => {
+        if (!ctx.withRoles || props['aria-labelledby'] !== ctx.getTargetId()) {
+          return <div {...props} />;
+        }
+
+        return (
+          <div {...props} aria-labelledby={undefined} {...(!props['aria-label'] && labelProps)} />
+        );
+      }}
+    />
+  );
+}
+
 export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   const {
     inputProps,
@@ -205,16 +290,25 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
     pillsLabels,
     onRemovePill,
     ref,
+    component,
+    renderRoot,
     ...others
-  } = useInputProps('PickerInputBase', { size: 'sm' }, _props);
+  } = useInputProps(
+    'PickerInputBase',
+    { size: 'sm' },
+    _props as typeof _props & PlaceholderPolymorphicProps
+  );
 
   const inputRef = useRef<HTMLButtonElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const mergedInputRef = useMergedRef(inputRef, ref);
+  const mergedFieldRef = useMergedRef(fieldRef, ref as unknown as React.Ref<HTMLInputElement>);
   const withPills = valueDisplay === 'pills' && type === 'multiple';
   const inputId = useId(inputProps.id);
   const overlayId = `${inputId}-dropdown`;
   const dropdownRef = useRef<HTMLDivElement>(null);
   const keyboardInteractionRef = useRef(false);
+  const pendingClearRef = useRef<HTMLButtonElement>(null);
 
   const getStyles = useStyles<PickerInputBaseFactory>({
     name: inputProps.__staticSelector ?? 'PickerInputBase',
@@ -247,8 +341,44 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
     onDropdownClose?.();
   }, [dropdownOpened]);
 
+  useDidUpdate(() => {
+    const button = pendingClearRef.current;
+    pendingClearRef.current = null;
+    if (
+      button &&
+      !shouldClear &&
+      !disabled &&
+      !readOnly &&
+      !button.isConnected &&
+      button.ownerDocument.activeElement === button.ownerDocument.body
+    ) {
+      (inputRef.current ?? fieldRef.current)?.focus({ preventScroll: true });
+    }
+  }, [shouldClear, clearable, disabled, readOnly]);
+
   const clearButton = (
-    <Input.ClearButton onClick={onClear} unstyled={unstyled} {...clearButtonProps} />
+    <Input.ClearButton
+      unstyled={unstyled}
+      {...clearButtonProps}
+      onBlur={(event) => {
+        pendingClearRef.current = null;
+        clearButtonProps?.onBlur?.(event);
+      }}
+      onClick={(event) => {
+        const button = event.currentTarget;
+        pendingClearRef.current =
+          event.detail === 0 && button.ownerDocument.activeElement === button ? button : null;
+        if (clearButtonProps?.onClick) {
+          clearButtonProps.onClick(event);
+        } else if (!event.defaultPrevented) {
+          onClear();
+        }
+
+        if (event.defaultPrevented) {
+          pendingClearRef.current = null;
+        }
+      }}
+    />
   );
 
   const handleClose = () => {
@@ -258,6 +388,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   const isPopover = dropdownType === 'popover';
   const isModal = dropdownType === 'modal';
   const isSheet = dropdownType === 'drawer';
+  const popoverDisabled = disabled || popoverProps?.disabled || !isPopover || readOnly;
   const ctx = useDatesContext();
 
   const submitButton =
@@ -295,14 +426,70 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
     </DatesDropdownProvider>
   );
 
-  const targetAriaProps = {
-    'aria-haspopup': !isPopover && !readOnly ? ('dialog' as const) : undefined,
-    'aria-expanded': !isPopover && !readOnly ? dropdownOpened : undefined,
-    'aria-controls':
-      !isPopover && !readOnly && dropdownOpened
-        ? `${(isModal ? modalProps?.id : drawerProps?.id) || overlayId}-body`
-        : undefined,
+  const overlayProps = isModal ? modalProps : drawerProps;
+  const overlayClosed = !isPopover && !(overlayProps?.opened ?? dropdownOpened);
+  const overlayName = isModal ? 'Modal' : 'Drawer';
+  const { attributes: overlayAttributes } = useProps(
+    overlayClosed && !overlayProps?.attributes ? [`${overlayName}Root`, overlayName] : [],
+    null,
+    { attributes: overlayProps?.attributes }
+  );
+  const exitProps = overlayClosed
+    ? { attributes: { ...overlayAttributes, inner: { ...overlayAttributes?.inner, inert: true } } }
+    : undefined;
+  const targetAriaProps: React.AriaAttributes =
+    !isPopover && !readOnly && !disabled
+      ? {
+          'aria-haspopup': 'dialog',
+          'aria-expanded': withPills ? undefined : dropdownOpened,
+          'aria-controls': dropdownOpened ? `${overlayProps?.id || overlayId}-body` : undefined,
+        }
+      : {};
+  const ariaProps: React.AriaAttributes & Record<string, unknown> = {};
+  const targetProps: Record<string, unknown> = {};
+  for (const [key, prop] of Object.entries(others)) {
+    const props = key.startsWith('aria-') ? ariaProps : targetProps;
+    props[key] = prop;
+  }
+
+  const labelId =
+    wrapperProps.label && wrapperProps.inputWrapperOrder?.includes('label') !== false
+      ? wrapperProps.labelProps?.id || `${inputId}-label`
+      : undefined;
+  const fieldAttributes = inputProps.attributes?.[withPills ? 'inputField' : 'input'];
+  const fieldDescription =
+    (fieldAttributes?.['aria-description'] ?? ariaProps['aria-description']) ||
+    fieldAttributes?.title;
+  const pillIds =
+    withPills && readOnly && !disabled && !fieldDescription
+      ? getReadOnlyPillIds(inputId, pillsLabels, inputProps.attributes?.pill?.id)
+      : undefined;
+  const pillDescriptionProps = pillIds && {
+    'aria-describedby':
+      [...pillIds, fieldAttributes?.['aria-describedby'], ariaProps['aria-describedby']]
+        .filter(Boolean)
+        .join(' ') || undefined,
   };
+  const labelledBy = ariaProps['aria-labelledby'] ?? fieldAttributes?.['aria-labelledby'];
+  const ariaLabel = ariaProps['aria-label'] ?? fieldAttributes?.['aria-label'];
+  const valueId =
+    (labelId || labelledBy || ariaLabel) && (formattedValue || placeholder)
+      ? `${inputId}-value`
+      : undefined;
+  const dialogLabelProps: React.AriaAttributes =
+    withPills && ariaLabel && !labelledBy
+      ? { 'aria-label': ariaLabel }
+      : { 'aria-labelledby': labelledBy || (withPills && labelId) || inputId };
+  const contentAttributes = overlayProps?.attributes?.content;
+  const overlayLabelProps =
+    overlayProps?.title || overlayProps?.['aria-label'] || overlayProps?.['aria-labelledby']
+      ? undefined
+      : contentAttributes?.['aria-label'] || contentAttributes?.['aria-labelledby']
+        ? {
+            'aria-label': contentAttributes['aria-label'],
+            'aria-labelledby': contentAttributes['aria-labelledby'],
+          }
+        : dialogLabelProps;
 
   const clearSectionProps = {
     __clearSection: clearButton,
@@ -316,7 +503,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   };
 
   const handleFieldKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (readOnly || disabled) {
+    if (readOnly || disabled || event.defaultPrevented) {
       return;
     }
 
@@ -334,73 +521,97 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   };
 
   const target = withPills ? (
-    <PillsInput
+    <PickerPillsTarget
+      component={component ?? 'div'}
+      renderRoot={renderRoot}
       data-dates-input
       data-read-only={readOnly || undefined}
       disabled={disabled}
       pointer={!readOnly}
+      {...targetAriaProps}
       onClick={(event) => {
         onClick?.(event as unknown as React.MouseEvent<HTMLButtonElement>);
-        dropdownHandlers.toggle();
+        if (!readOnly && !disabled) {
+          dropdownHandlers.toggle();
+        }
       }}
       {...clearSectionProps}
       rightSection={rightSection}
       {...wrapperProps}
       {...inputProps}
-      id={inputId}
+      inputId={inputId}
       classNames={inputClassNames}
-      {...(others as any)}
+      {...targetProps}
     >
-      <Pill.Group disabled={disabled} unstyled={unstyled} {...getStyles('pillsList')}>
-        {pillsLabels?.map((label, index) => (
-          <Pill
-            key={`${label}-${index}`}
-            withRemoveButton={!readOnly && !disabled}
+      {(popupProps) => (
+        <Pill.Group disabled={disabled} unstyled={unstyled} {...getStyles('pillsList')}>
+          {pillsLabels?.map((label, index) => (
+            <Pill
+              key={`${label}-${index}`}
+              withRemoveButton={!readOnly && !disabled}
+              disabled={disabled}
+              unstyled={unstyled}
+              removeButtonProps={{ 'aria-label': `Remove ${label}` }}
+              onRemove={() => onRemovePill?.(index)}
+              {...getStyles('pill')}
+              {...(pillIds && { id: pillIds[index] })}
+            >
+              {label}
+            </Pill>
+          ))}
+          <PillsInput.Field
+            {...popupProps}
+            {...ariaProps}
+            readOnly
+            pointer={!readOnly}
             disabled={disabled}
+            placeholder={pillsLabels && pillsLabels.length > 0 ? undefined : placeholder}
             unstyled={unstyled}
-            removeButtonProps={{ 'aria-label': `Remove ${label}` }}
-            onRemove={() => onRemovePill?.(index)}
-            {...getStyles('pill')}
-          >
-            {label}
-          </Pill>
-        ))}
-        <PillsInput.Field
-          {...targetAriaProps}
-          readOnly
-          pointer={!readOnly}
-          disabled={disabled}
-          placeholder={pillsLabels && pillsLabels.length > 0 ? undefined : placeholder}
-          unstyled={unstyled}
-          onKeyDown={handleFieldKeyDown}
-          {...getStyles('inputField')}
-          ref={useMergedRef(fieldRef, ref as unknown as React.Ref<HTMLInputElement>)}
-        />
-      </Pill.Group>
-    </PillsInput>
+            onKeyDown={handleFieldKeyDown}
+            {...getStyles('inputField')}
+            {...pillDescriptionProps}
+            aria-expanded={undefined}
+            ref={mergedFieldRef}
+          />
+        </Pill.Group>
+      )}
+    </PickerPillsTarget>
   ) : (
     <Input
       data-dates-input
       data-read-only={readOnly || undefined}
+      aria-disabled={readOnly || undefined}
       {...targetAriaProps}
       disabled={disabled}
-      component="button"
+      component={PickerInputButton}
+      rootProps={{ component, renderRoot }}
+      valueId={valueId}
+      ariaProps={ariaProps}
       type="button"
       multiline
       onClick={(event) => {
         onClick?.(event);
-        dropdownHandlers.toggle();
+        if (!event.defaultPrevented && !readOnly && !disabled) {
+          dropdownHandlers.toggle();
+        }
       }}
       {...clearSectionProps}
       rightSection={rightSection}
       {...inputProps}
       id={inputId}
       classNames={inputClassNames}
-      {...others}
-      ref={useMergedRef(inputRef, ref)}
+      {...targetProps}
+      ref={mergedInputRef}
     >
-      {formattedValue || (
+      {formattedValue ? (
+        valueId ? (
+          <span id={valueId}>{formattedValue}</span>
+        ) : (
+          formattedValue
+        )
+      ) : (
         <Input.Placeholder
+          id={valueId}
           error={inputProps.error}
           unstyled={unstyled}
           classNames={classNames}
@@ -423,8 +634,8 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
       unstyled={unstyled}
       {...popoverProps}
       middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
-      disabled={disabled || popoverProps?.disabled || !isPopover || readOnly}
-      withRoles={isPopover && !readOnly ? popoverProps?.withRoles : false}
+      disabled={popoverDisabled}
+      withRoles={popoverDisabled ? false : popoverProps?.withRoles}
       onChange={(_opened) => {
         if (!_opened) {
           handleClose();
@@ -433,22 +644,26 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
     >
       <Popover.Target>{target}</Popover.Target>
 
-      <Popover.Dropdown
+      <PickerInputDropdown
         data-dates-dropdown
-        aria-labelledby={inputId}
-        aria-modal={popoverProps?.trapFocus === false ? undefined : true}
+        labelProps={dialogLabelProps}
         data-with-presets={withPresets || undefined}
         className={unstyled ? undefined : classes.dropdown}
         ref={dropdownRef}
         onKeyDown={() => {
           keyboardInteractionRef.current = true;
         }}
+        onClickCapture={(event) => {
+          if (event.detail === 0) {
+            keyboardInteractionRef.current = true;
+          }
+        }}
         onPointerDown={() => {
           keyboardInteractionRef.current = false;
         }}
       >
         <div className={unstyled ? undefined : classes.dropdownContent}>{content}</div>
-      </Popover.Dropdown>
+      </PickerInputDropdown>
     </Popover>
   );
 
@@ -462,7 +677,9 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
           data-dates-modal
           unstyled={unstyled}
           id={overlayId}
+          {...overlayLabelProps}
           {...modalProps}
+          {...exitProps}
           onClose={() => {
             modalProps?.onClose?.();
             handleClose();
@@ -484,8 +701,9 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
           data-dates-drawer
           unstyled={unstyled}
           id={overlayId}
-          aria-labelledby={drawerProps?.title || drawerProps?.['aria-label'] ? undefined : inputId}
+          {...overlayLabelProps}
           {...drawerProps}
+          {...exitProps}
           onClose={() => {
             drawerProps?.onClose?.();
             handleClose();

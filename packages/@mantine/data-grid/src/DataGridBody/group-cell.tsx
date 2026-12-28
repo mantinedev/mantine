@@ -72,10 +72,11 @@ export interface GroupLabelCell {
 
 export function getGroupLabelCell(
   cells: GridCell[],
-  withColumnPinning: boolean | undefined
+  withColumnPinning: boolean | undefined,
+  isColumnRendered?: (index: number) => boolean
 ): GroupLabelCell {
   const labelIndex = getGroupLabelIndex(cells);
-  if (labelIndex === -1) {
+  if (labelIndex === -1 || (isColumnRendered && !isColumnRendered(labelIndex))) {
     return { id: undefined, style: undefined };
   }
 

@@ -129,6 +129,32 @@ describe('@mantine/core/SwitchGroup', () => {
     expect(screen.getAllByRole('switch')[2]).not.toBeDisabled();
   });
 
+  it('exposes group readOnly on focusable switches and blocks Space', async () => {
+    const onChange = jest.fn();
+    const child = <Switch value="test-value-1" label="test-label-1" onChange={onChange} />;
+    const { rerender } = render(
+      <SwitchGroup defaultValue={['test-value-1']} readOnly>
+        {child}
+      </SwitchGroup>
+    );
+    const input = screen.getByRole('switch', { name: 'test-label-1' });
+    expect(input).toHaveAttribute('aria-readonly', 'true');
+    expect(input).toBeChecked();
+
+    await userEvent.tab();
+    expect(input).toHaveFocus();
+    await userEvent.keyboard('[Space]');
+    expect(input).toHaveFocus();
+    expect(input).toBeChecked();
+
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(<SwitchGroup defaultValue={['test-value-1']}>{child}</SwitchGroup>);
+    expect(input).not.toHaveAttribute('aria-readonly');
+    await userEvent.keyboard('[Space]');
+    expect(input).not.toBeChecked();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it('does not change value when readOnly is set', async () => {
     const spy = jest.fn();
     render(

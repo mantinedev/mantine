@@ -18,6 +18,11 @@ import {
 import { DateStringValue } from '../../types';
 import { useCalendarColumn, useOptionalCalendarContext } from '../Calendar/Calendar.context';
 import { useDatesDropdownContext } from '../PickerInputBase/DatesDropdown.context';
+import {
+  getCalendarControlLabel,
+  getNativeSelectLabels,
+  useCalendarPagerLabel,
+} from './use-calendar-pager-label';
 import classes from './CalendarHeader.module.css';
 
 export type CalendarHeaderStylesNames =
@@ -169,6 +174,10 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
   const dropdown = useDatesDropdownContext();
   const calendar = useOptionalCalendarContext();
   const column = useCalendarColumn();
+  const period = calendar?.columnsToScroll === 1 ? calendar.level : 'period';
+  const getPagerLabel = useCalendarPagerLabel(attributes?.calendarHeaderControl);
+  const iconHidden = attributes?.calendarHeaderControlIcon?.['aria-hidden'];
+  const exposedIcon = iconHidden === false || iconHidden === 'false';
 
   const preventFocus = dropdown.preventFocus
     ? (event: React.MouseEvent<HTMLElement>) => event.preventDefault()
@@ -179,7 +188,7 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
       {...getStyles('calendarHeaderControl')}
       key="previous"
       data-direction="previous"
-      aria-label={previousLabel}
+      aria-label={previousLabel ?? getPagerLabel(`Previous ${period}`, previousIcon || exposedIcon)}
       onClick={onPrevious}
       unstyled={unstyled}
       onMouseDown={preventFocus}
@@ -211,6 +220,10 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
         }
       : null;
 
+  const selectLabels =
+    nativeSelect && levelControlAriaLabel == null
+      ? getNativeSelectLabels(nativeSelect.locale)
+      : null;
   const currentYear = new Date().getFullYear();
   const displayedYear = nativeSelect ? dayjs(nativeSelect.date).year() : currentYear;
   const rawMinYear =
@@ -249,7 +262,10 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
             );
           }}
           onMouseDown={preventFocus}
-          aria-label={levelControlAriaLabel}
+          aria-label={
+            levelControlAriaLabel ??
+            getCalendarControlLabel(attributes?.calendarHeaderSelect, selectLabels?.month)
+          }
         >
           {Array.from({ length: 12 }, (_, i) => (
             <option key={i} value={i}>
@@ -271,7 +287,10 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
           );
         }}
         onMouseDown={preventFocus}
-        aria-label={levelControlAriaLabel}
+        aria-label={
+          levelControlAriaLabel ??
+          getCalendarControlLabel(attributes?.calendarHeaderSelect, selectLabels?.year)
+        }
       >
         {Array.from({ length: maxYear - minYear + 1 }, (_, i) => {
           const year = minYear + i;
@@ -308,7 +327,7 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
       {...getStyles('calendarHeaderControl')}
       key="next"
       data-direction="next"
-      aria-label={nextLabel}
+      aria-label={nextLabel ?? getPagerLabel(`Next ${period}`, nextIcon || exposedIcon)}
       onClick={onNext}
       unstyled={unstyled}
       onMouseDown={preventFocus}

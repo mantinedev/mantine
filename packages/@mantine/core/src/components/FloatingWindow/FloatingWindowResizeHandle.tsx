@@ -19,11 +19,15 @@ function clampToViewport(value: number, viewportMax: number | undefined) {
   return viewportMax == null ? value : Math.min(value, viewportMax);
 }
 
-function setValueNow(handle: HTMLElement, value: number | null | undefined) {
-  if (value == null) {
-    handle.removeAttribute('aria-valuenow');
-  } else {
-    handle.setAttribute('aria-valuenow', String(Math.round(value)));
+function setRangeAttribute(
+  handle: HTMLElement,
+  name: 'aria-valuemin' | 'aria-valuenow' | 'aria-valuemax',
+  value: number | null | undefined
+) {
+  if (value == null || !Number.isFinite(value)) {
+    handle.removeAttribute(name);
+  } else if (handle.getAttribute(name) !== String(value)) {
+    handle.setAttribute(name, String(value));
   }
 }
 
@@ -49,7 +53,7 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
   const ctx = useFloatingWindowContext();
   const handleRef = useRef<HTMLDivElement>(null);
   const ctxRef = useLatestRef(ctx);
-  const valueNowRef = useRef<number | null>(null);
+  const resizedWidthRef = useRef<number | null>(null);
 
   const hasWidth =
     ctx.dimensions?.initialWidth != null ||
@@ -59,6 +63,43 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
     ctx.dimensions?.initialHeight != null ||
     ctx.dimensions?.minHeight != null ||
     ctx.dimensions?.maxHeight != null;
+  const singleAxis = hasWidth !== hasHeight;
+  const min = hasWidth ? ctx.dimensions?.minWidth : ctx.dimensions?.minHeight;
+  const max = hasWidth ? ctx.dimensions?.maxWidth : ctx.dimensions?.maxHeight;
+  const valueMin = others['aria-valuemin'];
+  const valueMax = others['aria-valuemax'];
+  const valueNow = others['aria-valuenow'];
+
+  const syncRange = useLatestRef((rect?: DOMRect) => {
+    const handle = handleRef.current;
+    if (!handle) {
+      return;
+    }
+
+    let minimum = min;
+    let maximum = max;
+    let current = resizedWidthRef.current;
+
+    if (singleAxis) {
+      const box = rect ?? ctx.rootRef.current?.getBoundingClientRect();
+      if (!box) {
+        return;
+      }
+
+      const limits = getViewportLimits(box, ctx.constrainToViewport, ctx.constrainOffset);
+      const cap = hasWidth ? limits.maxWidth : limits.maxHeight;
+      const limit = max == null ? cap : clampToViewport(max, cap);
+      current = hasWidth ? box.width : box.height;
+      minimum = min == null ? undefined : Math.min(min, current);
+      maximum = limit == null ? undefined : Math.max(current, limit);
+    } else if (current == null && ctx.dimensions?.initialWidth != null) {
+      current = Math.round(clampDimension(ctx.dimensions.initialWidth, minimum, maximum));
+    }
+
+    setRangeAttribute(handle, 'aria-valuemin', valueMin ?? minimum);
+    setRangeAttribute(handle, 'aria-valuemax', valueMax ?? maximum);
+    setRangeAttribute(handle, 'aria-valuenow', valueNow ?? current);
+  });
 
   useEffect(() => {
     const handle = handleRef.current;
@@ -107,10 +148,10 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
       const resizedRect = root.getBoundingClientRect();
 
       if (width !== null) {
-        valueNowRef.current = resizedRect.width;
-        setValueNow(handle, resizedRect.width);
+        resizedWidthRef.current = Math.round(resizedRect.width);
       }
 
+      syncRange.current(resizedRect);
       onSizeChange?.({ width: resizedRect.width, height: resizedRect.height });
     };
 
@@ -226,37 +267,59 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
   }, [hasWidth, hasHeight]);
 
   useEffect(() => {
-    const handle = handleRef.current;
-    if (!handle) {
-      return;
-    }
-
     if (!hasWidth) {
-      valueNowRef.current = null;
-      setValueNow(handle, null);
+      resizedWidthRef.current = null;
+    }
+    syncRange.current();
+  }, [
+    hasWidth,
+    hasHeight,
+    min,
+    max,
+    ctx.dimensions?.initialWidth,
+    ctx.dimensions?.initialHeight,
+    ctx.constrainOffset,
+    ctx.constrainToViewport,
+    valueMin,
+    valueMax,
+    valueNow,
+  ]);
+
+  useEffect(() => {
+    const root = ctx.rootRef.current;
+    const handle = handleRef.current;
+    if (!singleAxis || !root || !handle) {
       return;
     }
 
-    if (valueNowRef.current !== null) {
-      return;
+    const measure = () => syncRange.current();
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(root, { box: 'border-box' });
+    handle.addEventListener('focus', measure);
+
+    const positionObserver = ctx.constrainToViewport ? new MutationObserver(measure) : null;
+    if (positionObserver) {
+      positionObserver.observe(root, { attributeFilter: ['style'] });
+      window.addEventListener('resize', measure);
     }
 
-    const initialWidth = ctx.dimensions?.initialWidth;
-    setValueNow(
-      handle,
-      initialWidth == null
-        ? null
-        : clampDimension(initialWidth, ctx.dimensions?.minWidth, ctx.dimensions?.maxWidth)
-    );
-  }, [hasWidth, ctx.dimensions?.initialWidth, ctx.dimensions?.minWidth, ctx.dimensions?.maxWidth]);
+    return () => {
+      resizeObserver.disconnect();
+      positionObserver?.disconnect();
+      handle.removeEventListener('focus', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [singleAxis, ctx.rootRef, ctx.constrainToViewport]);
 
   return (
     <Box
       ref={useMergedRef(ref, handleRef)}
       role="separator"
       aria-label="Resize window"
-      aria-valuemin={ctx.dimensions?.minWidth}
-      aria-valuemax={ctx.dimensions?.maxWidth}
+      aria-disabled={!hasWidth && !hasHeight ? true : undefined}
+      aria-orientation={singleAxis ? (hasWidth ? 'vertical' : 'horizontal') : undefined}
+      aria-valuemin={min}
+      aria-valuemax={max}
       tabIndex={0}
       {...others}
       style={[{ touchAction: 'none' }, style]}

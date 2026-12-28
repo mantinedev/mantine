@@ -18,7 +18,7 @@ import { FocusTrap } from '../FocusTrap';
 import { OptionalPortal, PortalProps } from '../Portal';
 import { Transition, TransitionOverride } from '../Transition';
 import { getOverlayHitPath } from './get-overlay-hit-path';
-import { defaultLabels, TourLabels, TourProvider } from './Tour.context';
+import { defaultLabels, TourLabels, TourProgressContext, TourProvider } from './Tour.context';
 import { TourBeacon, TourBeaconProps } from './TourBeacon/TourBeacon';
 import { TourBeaconPositioned } from './TourBeaconPositioned';
 import { TourBody, TourBodyProps } from './TourBody/TourBody';
@@ -273,8 +273,10 @@ export const Tour = factory<TourFactory>((_props) => {
     constrainedWidth,
     stepMoving,
     showTooltip,
+    missingStep,
     clearExitedTarget,
   } = useTour({
+    tourId: id,
     active,
     onClose,
     step: stepProp,
@@ -294,10 +296,10 @@ export const Tour = factory<TourFactory>((_props) => {
   });
 
   useEffect(() => {
-    if (!active) {
+    if (!active || (missingStep && document.activeElement !== document.body)) {
       beaconToFocusRef.current = null;
     }
-  }, [active]);
+  }, [active, missingStep]);
 
   const resolvedSpotlightPadding = displayStep?.spotlightPadding ?? spotlightPaddingValue;
   const resolvedSpotlightRadius = displayStep?.spotlightRadius ?? spotlightRadius ?? 4;
@@ -325,6 +327,10 @@ export const Tour = factory<TourFactory>((_props) => {
     vars,
     varsResolver,
   });
+
+  if (missingStep) {
+    return null;
+  }
 
   return (
     <TourProvider
@@ -446,7 +452,7 @@ export const Tour = factory<TourFactory>((_props) => {
             })}
 
           <Transition
-            mounted={showTooltip && !!displayStep}
+            mounted={showTooltip}
             duration={transitionProps?.duration ?? 200}
             transition={transitionProps?.transition ?? 'pop'}
             onExited={clearExitedTarget}
@@ -461,6 +467,7 @@ export const Tour = factory<TourFactory>((_props) => {
               <FocusTrap active={focusTrapActive} innerRef={tooltipMergedRef}>
                 <Box
                   {...getStyles('tooltip')}
+                  data-mantine-tour-tooltip={id}
                   role="dialog"
                   tabIndex={-1}
                   aria-labelledby={titleMounted ? titleId : undefined}
@@ -498,7 +505,9 @@ export const Tour = factory<TourFactory>((_props) => {
                   {withCloseButton && <TourCloseButton />}
                   {displayStep?.title && <TourTitle>{displayStep.title}</TourTitle>}
                   {displayStep?.children && <TourBody>{displayStep.children}</TourBody>}
-                  <TourNavigation />
+                  <TourProgressContext value={showTooltip}>
+                    <TourNavigation />
+                  </TourProgressContext>
                 </Box>
               </FocusTrap>
             )}

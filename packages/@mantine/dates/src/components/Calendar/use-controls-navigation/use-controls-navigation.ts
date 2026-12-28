@@ -4,6 +4,7 @@ import { usePendingControlFocus } from '../../../hooks';
 import { CalendarLevel, DateStringValue, DayOfWeek } from '../../../types';
 import { ControlEdgeCrossPayload, handleControlKeyDown } from '../../../utils';
 import type { CalendarNavigation } from '../Calendar.context';
+import { shiftCalendarDate } from '../shift-calendar-date/shift-calendar-date';
 import { useDaysNavigation } from '../use-days-navigation/use-days-navigation';
 
 interface UseControlsNavigationInput {
@@ -11,14 +12,16 @@ interface UseControlsNavigationInput {
   yearBody: 'months' | 'quarters';
   date: DateStringValue;
   numberOfColumns: number;
+  columnsToScroll?: number;
   firstDayOfWeek: DayOfWeek;
   consistentWeeks: boolean;
   minDate: DateStringValue | undefined;
   maxDate: DateStringValue | undefined;
   previousDisabled: boolean;
   nextDisabled: boolean;
-  onPrevious: () => void;
-  onNext: () => void;
+  isReadOnlyShortcut?: (event: React.KeyboardEvent<HTMLButtonElement>) => boolean;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }
 
 type ControlsRef = React.RefObject<HTMLButtonElement[][][]>;
@@ -46,15 +49,19 @@ export function useControlsNavigation({
   yearBody,
   date,
   numberOfColumns,
+  columnsToScroll = numberOfColumns,
   firstDayOfWeek,
   consistentWeeks,
   minDate,
   maxDate,
   previousDisabled,
   nextDisabled,
+  isReadOnlyShortcut,
   onPrevious,
   onNext,
-}: UseControlsNavigationInput): CalendarNavigation {
+}: UseControlsNavigationInput): CalendarNavigation & {
+  cancelOnBlur: (target: EventTarget) => void;
+} {
   const { dir } = useDirection();
   const controlsRef = useRef<HTMLButtonElement[][][]>([]);
   const daysRefs = useRef<HTMLButtonElement[][][]>([]);
@@ -70,12 +77,19 @@ export function useControlsNavigation({
     weekControlsRefs.current = [];
   }
 
-  const requestControlFocus = usePendingControlFocus({ controlsRef, period: date });
+  const pageKey = `${gridKey}-${columnsToScroll}-${dir}`;
+  const controls = usePendingControlFocus({
+    controlsRef,
+    period: date,
+    gridKey: pageKey,
+  });
 
-  const { handleDayKeyDown, handleWeekControlKeyDown, preserveFocusOnShift } = useDaysNavigation({
+  const days = useDaysNavigation({
     month: date,
     dir,
     numberOfColumns,
+    columnsToScroll,
+    gridKey: `${pageKey}-${firstDayOfWeek}-${consistentWeeks}`,
     firstDayOfWeek,
     consistentWeeks,
     daysRefs,
@@ -88,39 +102,80 @@ export function useControlsNavigation({
     onNext,
   });
 
-  const handleEdgeCross = ({ edge, direction, cellIndex }: ControlEdgeCrossPayload) => {
-    const handler = edge === 'previous' ? onPrevious : onNext;
-    const disabled = edge === 'previous' ? previousDisabled : nextDisabled;
+  const handleEdgeCross = (
+    origin: HTMLButtonElement,
+    { edge, direction, cellIndex }: ControlEdgeCrossPayload,
+    handler: () => void
+  ) => {
+    const previous = edge === 'previous';
+    const disabled = previous ? previousDisabled : nextDisabled;
 
     if (disabled) {
       return;
     }
 
-    requestControlFocus({
+    const edgeIndex = previous ? 'last' : 0;
+    let levelIndex: number | 'last' = edgeIndex;
+
+    if (
+      Number.isInteger(columnsToScroll) &&
+      columnsToScroll > 0 &&
+      columnsToScroll < numberOfColumns
+    ) {
+      levelIndex = previous ? columnsToScroll - 1 : numberOfColumns - columnsToScroll;
+    }
+
+    const years = level === 'decade' ? 10 : 1;
+    const nextPeriod = shiftCalendarDate(date, previous ? -years : years, 'year', columnsToScroll);
+    controls.requestFocus(origin, nextPeriod, {
       direction,
-      levelIndex: edge === 'previous' ? 'last' : 0,
-      rowIndex: edge === 'previous' ? 'last' : 0,
-      cellIndex:
-        direction === 'up' || direction === 'down' ? cellIndex : edge === 'previous' ? 'last' : 0,
+      levelIndex,
+      cellIndex: direction === 'up' || direction === 'down' ? cellIndex : edgeIndex,
     });
     handler();
   };
 
   return {
+    cancelOnBlur: (target) => {
+      controls.cancelOnBlur(target);
+      days.cancelOnBlur(target);
+    },
     getControlRef: (levelIndex, rowIndex, cellIndex, node) =>
       assignControl(controlsRef, levelIndex, rowIndex, cellIndex, node),
-    onControlKeyDown: (levelIndex, event, payload) =>
+    onControlKeyDown: (levelIndex, event, payload) => {
+      if (isReadOnlyShortcut?.(event)) {
+        return;
+      }
+
+      let shouldPreventDefault = false;
+      const deferPreventDefault = () => {
+        shouldPreventDefault = true;
+      };
+
       handleControlKeyDown({
         levelIndex,
         rowIndex: payload.rowIndex,
         cellIndex: payload.cellIndex,
-        event,
+        event: onPrevious && onNext ? event : { ...event, preventDefault: deferPreventDefault },
+        dir,
         controlsRef,
-        onEdgeCross: handleEdgeCross,
-      }),
+        onEdgeCross: (crossing) => {
+          const handler = crossing.edge === 'previous' ? onPrevious : onNext;
+          if (handler) {
+            handleEdgeCross(event.currentTarget, crossing, handler);
+          } else {
+            shouldPreventDefault = false;
+          }
+        },
+      });
+
+      if (shouldPreventDefault) {
+        event.preventDefault();
+      }
+    },
     getDayRef: (levelIndex, rowIndex, cellIndex, node) =>
       assignControl(daysRefs, levelIndex, rowIndex, cellIndex, node),
-    onDayKeyDown: handleDayKeyDown,
+    onDayKeyDown: days.handleDayKeyDown,
     getWeekControlRef: (levelIndex, rowIndex, node) => {
       if (!Array.isArray(weekControlsRefs.current[levelIndex])) {
         weekControlsRefs.current[levelIndex] = [];
@@ -128,7 +183,7 @@ export function useControlsNavigation({
 
       weekControlsRefs.current[levelIndex][rowIndex] = [node];
     },
-    onWeekControlKeyDown: handleWeekControlKeyDown,
-    preserveDayFocusOnShift: preserveFocusOnShift,
+    onWeekControlKeyDown: days.handleWeekControlKeyDown,
+    preserveDayFocusOnShift: days.preserveFocusOnShift,
   };
 }

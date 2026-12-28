@@ -150,6 +150,35 @@ interface ListLayout {
   indicator: HTMLElement | null;
 }
 
+interface PendingFocus {
+  source: Element;
+  revealFrom?: number;
+}
+
+function getItemControl(item: HTMLElement | null) {
+  if (!item) {
+    return null;
+  }
+
+  const selector = 'a[href], button, input, select, textarea, [contenteditable], [tabindex]';
+  const controls = item.matches(selector) ? [item] : item.querySelectorAll<HTMLElement>(selector);
+  const control = controls.length === 1 ? controls[0] : null;
+  if (
+    !control ||
+    !control.matches('button, a[href]') ||
+    control.tabIndex < 0 ||
+    control.matches(':disabled, [disabled], [role]:not([role="button"]):not([role="link"])') ||
+    control.closest(
+      '[inert], [hidden], [aria-hidden="true"], [aria-disabled="true"], [data-disabled]'
+    ) ||
+    control.checkVisibility?.({ visibilityProperty: true }) === false
+  ) {
+    return null;
+  }
+
+  return control;
+}
+
 interface LayoutSizes {
   containerWidth: number;
   gap: number;
@@ -232,22 +261,23 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
     varsResolver,
   });
 
-  const [visibleCount, setVisibleCount] = useState(data.length);
+  const visibleLimit = Number.isFinite(maxVisibleItems)
+    ? Math.max(0, Math.floor(maxVisibleItems))
+    : Infinity;
+  const cappedCount = Math.min(data.length, visibleLimit);
+  const [visibleCount, setVisibleCount] = useState(cappedCount);
   const [phase, setPhase] = useState<'measure' | 'verify' | 'idle'>('measure');
   const containerRef = useRef<HTMLDivElement>(null);
   const rootRef = useMergedRef(containerRef, ref);
   const measurementRef = useRef<LayoutSizes | null>(null);
+  const pendingFocus = useRef<PendingFocus | null>(null);
   const observerRef = useRef<LayoutObserver | null>(null);
   const resizing = useRef(false);
   const dataKey = useMemo(() => getDataSignature(data, getItemKey), [data, getItemKey]);
 
   const isCollapseStart = collapseFrom === 'start';
-  const visibleLimit = Number.isFinite(maxVisibleItems)
-    ? Math.max(0, Math.floor(maxVisibleItems))
-    : Infinity;
-  const cappedCount = Math.min(data.length, visibleLimit);
   const minimumCount = Math.min(cappedCount, Math.max(0, Math.floor(minVisibleItems) || 0));
-  const committedCount = Math.min(visibleCount, cappedCount);
+  const committedCount = Math.min(visibleCount, data.length);
   const renderedCount = phase === 'measure' ? cappedCount : committedCount;
   const renderedStart = isCollapseStart ? data.length - renderedCount : 0;
   const renderedItems = data.slice(renderedStart, renderedStart + renderedCount);
@@ -288,6 +318,48 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
       })
     );
 
+  const updateVisibleCount = ({ root, items, indicator }: ListLayout, count: number) => {
+    const source = (root.getRootNode() as Document | ShadowRoot).activeElement;
+    if (source && root.contains(source) && source.matches(':focus-visible')) {
+      if (count === data.length && getItemControl(indicator) === source) {
+        pendingFocus.current = { source, revealFrom: committedCount };
+      } else if (count < committedCount) {
+        const removed = isCollapseStart
+          ? items.slice(items.length - committedCount, items.length - count)
+          : items.slice(count, committedCount);
+        if (removed.some((item) => item.contains(source) && getItemControl(item) === source)) {
+          pendingFocus.current = { source };
+        }
+      }
+    }
+    setVisibleCount(count);
+  };
+
+  const restoreFocus = ({ root, items, indicator }: ListLayout) => {
+    const pending = pendingFocus.current;
+    pendingFocus.current = null;
+    if (!pending || pending.source.isConnected) {
+      return;
+    }
+
+    const { ownerDocument } = root;
+    const candidates =
+      pending.revealFrom === undefined
+        ? [indicator]
+        : isCollapseStart
+          ? items.slice(0, items.length - pending.revealFrom).reverse()
+          : items.slice(pending.revealFrom);
+    for (const item of candidates) {
+      if (
+        ownerDocument.activeElement !== ownerDocument.body ||
+        ownerDocument.body.matches('[tabindex]:focus, [contenteditable="true"]:focus')
+      ) {
+        return;
+      }
+      getItemControl(item)?.focus({ preventScroll: true });
+    }
+  };
+
   const measure = () => {
     const layout = getLayout();
     if (!layout) {
@@ -298,7 +370,7 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
     measurementRef.current = measurement;
 
     const count = fit(measurement, null);
-    setVisibleCount(count);
+    updateVisibleCount(layout, count);
     setPhase(count < data.length ? 'verify' : 'idle');
   };
 
@@ -312,13 +384,19 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
 
     const count = fit(measurement, layout.indicator ? getOuterWidth(layout.indicator) : null);
     if (count < committedCount) {
-      setVisibleCount(count);
+      updateVisibleCount(layout, count);
     } else {
       setPhase('idle');
     }
   };
 
   useIsomorphicEffect(() => {
+    if (committedCount > cappedCount) {
+      const layout = getLayout();
+      if (layout) {
+        updateVisibleCount(layout, cappedCount);
+      }
+    }
     setPhase('measure');
   }, [dataKey, maxRows, visibleLimit, minimumCount, collapseFrom, gap]);
 
@@ -332,6 +410,10 @@ export const OverflowList = genericFactory<OverflowListFactory>((_props) => {
 
   useIsomorphicEffect(() => {
     const layout = getLayout();
+    if (phase === 'idle' && layout) {
+      restoreFocus(layout);
+    }
+
     if (phase !== 'idle' || !layout || typeof ResizeObserver === 'undefined') {
       return undefined;
     }

@@ -117,9 +117,6 @@ export interface YearViewMonthProps extends YearViewMonthSettings {
     event: React.KeyboardEvent<HTMLButtonElement>,
     payload: YearViewDayKeydownPayload
   ) => void;
-
-  /** Index of the first day of the month in the grid (for determining which day should be in tab order) */
-  firstDayIndex?: { weekIndex: number; dayIndex: number };
 }
 
 export function YearViewMonth({
@@ -146,7 +143,6 @@ export function YearViewMonth({
   renderDay,
   __getDayRef,
   __onDayKeyDown,
-  firstDayIndex,
 }: YearViewMonthProps) {
   const ctx = useDatesContext();
   const theme = useMantineTheme();
@@ -176,6 +172,7 @@ export function YearViewMonth({
         ))
     : null;
 
+  let firstEnabledDay: DateStringValue | undefined;
   const weeks = getMonthDays({
     month: dayjs(month).format('YYYY-MM-DD'),
     firstDayOfWeek: resolvedFirstDayOfWeek,
@@ -203,13 +200,9 @@ export function YearViewMonth({
       const isToday = dayjs(date).isSame(today, 'day') && highlightToday;
       const dayEvents = groupedEvents?.[dayjs(date).format('YYYY-MM-DD')] || [];
 
-      // Determine if this day should be in the tab order
-      // Only the first day of the month (not outside) should be focusable via tab
-      const isFirstDayOfMonth =
-        firstDayIndex &&
-        weekIndex === firstDayIndex.weekIndex &&
-        dayIndex === firstDayIndex.dayIndex;
-      const isInTabOrder = mode !== 'static' && !outside && isFirstDayOfMonth;
+      if (firstEnabledDay === undefined && !outside && !dayProps.disabled) {
+        firstEnabledDay = date;
+      }
 
       const dayContent =
         typeof renderDay === 'function' ? (
@@ -238,7 +231,7 @@ export function YearViewMonth({
           {...dayProps}
           {...getStyles('yearViewDay', { className: dayProps.className, style: dayProps.style })}
           mod={[{ outside, weekend, today: isToday, static: mode === 'static' }, dayProps.mod]}
-          tabIndex={isInTabOrder ? 0 : -1}
+          tabIndex={mode !== 'static' && date === firstEnabledDay ? 0 : -1}
           ref={(node) => (node ? __getDayRef?.(weekIndex, dayIndex, node) : undefined)}
           onKeyDown={(event) => {
             dayProps.onKeyDown?.(event);
@@ -310,6 +303,8 @@ export function YearViewMonth({
       {...getStyles('yearViewMonth')}
     >
       <UnstyledButton
+        data-schedule-view="month"
+        data-schedule-entry
         onClick={
           mode === 'static'
             ? undefined

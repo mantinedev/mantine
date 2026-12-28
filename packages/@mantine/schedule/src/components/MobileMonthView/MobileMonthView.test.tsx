@@ -337,6 +337,37 @@ describe('@mantine/schedule/MobileMonthView', () => {
     expect(screen.getByText('Nothing scheduled')).toBeInTheDocument();
   });
 
+  it('exposes the chosen day as pressed independently of keyboard focus', async () => {
+    render(
+      <MobileMonthView
+        {...defaultProps}
+        selectedDate={undefined}
+        defaultSelectedDate="2025-11-05"
+      />
+    );
+    const selected = screen.getByRole('button', { name: 'November 5, 2025' });
+    const next = screen.getByRole('button', { name: 'November 6, 2025' });
+    act(() => selected.focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(next).toHaveFocus();
+    expect(selected).toHaveAttribute('aria-pressed', 'true');
+    expect(selected).not.toHaveAttribute('aria-selected');
+    expect(next).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.keyboard('{Enter}');
+    expect(next).toHaveAttribute('aria-pressed', 'true');
+    expect(selected).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('does not present static days or hidden placeholders as toggles', () => {
+    const { container, rerender } = render(<MobileMonthView {...defaultProps} mode="static" />);
+    const selected = screen.getByRole('button', { name: 'November 5, 2025' });
+    expect(selected).not.toHaveAttribute('aria-pressed');
+    expect(selected).not.toHaveAttribute('aria-selected');
+    rerender(<MobileMonthView {...defaultProps} withOutsideDays={false} />);
+    expect(container.querySelector('button[data-outside][data-hidden]')).toBeInTheDocument();
+    expect(container.querySelector('button[data-hidden][aria-pressed]')).toBeNull();
+  });
+
   it('supports controlled selectedDate', () => {
     const { container, rerender } = render(
       <MobileMonthView {...defaultProps} selectedDate="2025-11-05" />

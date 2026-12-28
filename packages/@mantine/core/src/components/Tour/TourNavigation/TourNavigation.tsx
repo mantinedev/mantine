@@ -1,7 +1,8 @@
+import { use } from 'react';
 import { Box, useProps } from '../../../core';
 import { Button } from '../../Button';
 import { Group } from '../../Group';
-import { useTourContext } from '../Tour.context';
+import { TourProgressContext, useTourContext } from '../Tour.context';
 
 export interface TourNavigationProps {
   /** Called when the navigation container is clicked (fires for clicks on any of its buttons and the step counter) */
@@ -14,6 +15,8 @@ export function TourNavigation(_props: TourNavigationProps) {
   const props = useProps('TourNavigation', defaultProps, _props);
   const { ...others } = props;
   const ctx = useTourContext();
+  const announceProgress = use(TourProgressContext);
+  const counterProps: React.HTMLAttributes<HTMLSpanElement> = ctx.getStyles('stepCounter');
   const isFirstStep = ctx.step === 0;
   const isLastStep = ctx.step === ctx.stepsCount - 1;
 
@@ -29,7 +32,18 @@ export function TourNavigation(_props: TourNavigationProps) {
           {ctx.labels.skip}
         </Button>
 
-        <Box component="span" aria-live="polite" {...ctx.getStyles('stepCounter')}>
+        <Box
+          component="span"
+          aria-live={announceProgress ? 'polite' : 'off'}
+          aria-hidden={
+            !announceProgress &&
+            counterProps.tabIndex == null &&
+            counterProps.contentEditable == null
+              ? true
+              : undefined
+          }
+          {...counterProps}
+        >
           {ctx.labels.stepCounter(ctx.step + 1, ctx.stepsCount)}
         </Box>
 

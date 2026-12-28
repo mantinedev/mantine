@@ -3,7 +3,7 @@ import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { ScheduleEventData } from '../../types';
 import { AgendaView, AgendaViewProps, AgendaViewStylesNames } from './AgendaView';
 
-const testEvents: ScheduleEventData[] = [
+const testEvents = [
   {
     id: '1',
     title: 'Event 1',
@@ -36,7 +36,7 @@ const testEvents: ScheduleEventData[] = [
     color: 'orange',
     payload: {},
   },
-];
+] satisfies ScheduleEventData[];
 
 const defaultProps: AgendaViewProps = {
   rangeStart: '2025-11-01',
@@ -83,6 +83,122 @@ describe('@mantine/schedule/AgendaView', () => {
     render(<AgendaView {...defaultProps} />);
     expect(screen.getByText('10:00 – 11:00')).toBeInTheDocument();
     expect(screen.getByText('14:00 – 15:00')).toBeInTheDocument();
+  });
+
+  it('distinguishes recurring occurrences by the date of the group before activation', async () => {
+    const onEventClick = jest.fn();
+    render(
+      <AgendaView
+        {...defaultProps}
+        events={[
+          {
+            ...testEvents[0],
+            recurrence: { rrule: 'FREQ=DAILY;COUNT=3', exdate: ['2025-11-06 10:00:00'] },
+          },
+        ]}
+        onEventClick={onEventClick}
+        eventTimeFormat="h:mm A"
+      />
+    );
+    const events = screen.getAllByRole('button');
+    expect(events).toHaveLength(2);
+    await userEvent.tab();
+    expect(events[0]).toHaveFocus();
+    expect(events[0]).toHaveAccessibleName('Event 1 10:00 AM – 11:00 AM, Wednesday, November 5');
+    await userEvent.keyboard('{Enter}');
+    await userEvent.tab();
+    expect(events[1]).toHaveFocus();
+    expect(events[1]).toHaveAccessibleName('Event 1 10:00 AM – 11:00 AM, Friday, November 7');
+    await userEvent.keyboard(' ');
+    expect(onEventClick.mock.calls.map(([event]) => event.recurrenceId)).toEqual([
+      '2025-11-05 10:00:00',
+      '2025-11-07 10:00:00',
+    ]);
+  });
+
+  it('names each part of a spanning event using the displayed group and all-day labels', () => {
+    render(
+      <AgendaView
+        {...defaultProps}
+        dateHeaderFormat={(date) => `Jour ${date.slice(8, 10)}`}
+        events={[{ ...testEvents[0], end: '2025-11-07 00:00:00' }, testEvents[1]]}
+        labels={{ allDay: 'Journée' }}
+      />
+    );
+    const events = screen.getAllByRole('button');
+    expect(events).toHaveLength(3);
+    expect(events[0]).toHaveAccessibleName('Event 1 Journée, Jour 05');
+    expect(events[1]).toHaveAccessibleName('Event 2 14:00 – 15:00, Jour 05');
+    expect(events[2]).toHaveAccessibleName('Event 1 Journée, Jour 06');
+    expect(screen.getAllByText('Jour 05')).toHaveLength(1);
+    expect(screen.getAllByText('Jour 06')).toHaveLength(1);
+  });
+
+  it('does not replace content names for a single date or an empty date header', () => {
+    const { rerender } = render(
+      <AgendaView {...defaultProps} rangeStart="2025-11-05" rangeEnd="2025-11-05" />
+    );
+    expect(screen.getAllByRole('button')[0]).not.toHaveAttribute('aria-label');
+    rerender(<AgendaView {...defaultProps} dateHeaderFormat={() => ''} />);
+    expect(screen.getAllByRole('button')[0]).not.toHaveAttribute('aria-label');
+  });
+
+  it('identifies the only occupied date in a longer range when the event text is blank', () => {
+    render(
+      <AgendaView
+        {...defaultProps}
+        events={[
+          {
+            ...testEvents[0],
+            title: ' ',
+            start: '2025-11-05 00:00:00',
+            end: '2025-11-06 00:00:00',
+          },
+        ]}
+        labels={{ allDay: '' }}
+      />
+    );
+    expect(screen.getByRole('button')).toHaveAccessibleName('Wednesday, November 5');
+  });
+
+  it('preserves caller names and availability and leaves custom event buttons to the renderer', () => {
+    const { rerender } = render(
+      <AgendaView
+        {...defaultProps}
+        mode="static"
+        attributes={{ agendaViewEvent: { 'aria-label': 'Preview', 'aria-disabled': false } }}
+      />
+    );
+    expect(screen.getAllByRole('button', { name: 'Preview' })[0]).toHaveAttribute(
+      'aria-disabled',
+      'false'
+    );
+    rerender(
+      <>
+        <span id="appointment">Appointment</span>
+        <AgendaView
+          {...defaultProps}
+          attributes={{ agendaViewEvent: { 'aria-labelledby': 'appointment' } }}
+        />
+      </>
+    );
+    expect(screen.getAllByRole('button', { name: 'Appointment' })[0]).not.toHaveAttribute(
+      'aria-label'
+    );
+    rerender(
+      <AgendaView
+        {...defaultProps}
+        mode="static"
+        renderEvent={(event, props) => (
+          <button type="button" {...props}>
+            {event.title}
+          </button>
+        )}
+      />
+    );
+    const event = screen.getByRole('button', { name: 'Event 1' });
+    expect(event).not.toHaveAttribute('aria-disabled');
+    expect(event).not.toHaveAttribute('aria-label');
   });
 
   it('supports eventTimeFormat prop', () => {
@@ -187,6 +303,13 @@ describe('@mantine/schedule/AgendaView', () => {
   it('does not call onEventClick in static mode', async () => {
     const onEventClick = jest.fn();
     render(<AgendaView {...defaultProps} onEventClick={onEventClick} mode="static" />);
+    const event = screen.getByRole('button', { name: /^Event 1 / });
+    expect(event).toHaveAttribute('aria-disabled', 'true');
+    expect(event).toHaveAttribute('tabindex', '-1');
+    expect(event).not.toBeDisabled();
+    event.focus();
+    expect(event).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
     await userEvent.click(screen.getByText('Event 1'));
     expect(onEventClick).not.toHaveBeenCalled();
   });

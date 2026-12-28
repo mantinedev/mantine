@@ -382,10 +382,13 @@ export const PinInput = factory<PinInputFactory>((props) => {
     const isValid = validate(pasteData.trim());
 
     if (isValid) {
-      const pasteArray = createPinArray(currentLength, pasteData);
       pinInput.setValue(pasteData);
-      const filledCount = pasteArray.filter((val) => val !== '').length;
-      pinInput.focus(Math.min(filledCount, currentLength - 1));
+
+      if (manageFocus) {
+        const pasteArray = createPinArray(currentLength, pasteData);
+        const filledCount = pasteArray.filter((val) => val !== '').length;
+        pinInput.focus(Math.min(filledCount, currentLength - 1));
+      }
     }
   };
 

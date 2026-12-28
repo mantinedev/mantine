@@ -2,6 +2,7 @@ import { CodeHighlightControl } from '../CodeHighlightControl/CodeHighlightContr
 import { ExpandIcon } from './ExpandIcon';
 
 interface ExpandCodeButtonProps {
+  ref?: React.Ref<HTMLButtonElement>;
   expanded: boolean;
   onExpand: (value: boolean) => void;
   collapseCodeLabel?: string;
@@ -10,6 +11,7 @@ interface ExpandCodeButtonProps {
 }
 
 export function ExpandCodeButton({
+  ref,
   expanded,
   onExpand,
   expandCodeLabel = 'Expand code',
@@ -18,6 +20,7 @@ export function ExpandCodeButton({
 }: ExpandCodeButtonProps) {
   return (
     <CodeHighlightControl
+      ref={ref}
       onClick={() => onExpand(!expanded)}
       tooltipLabel={expanded ? collapseCodeLabel : expandCodeLabel}
       aria-label={expanded ? collapseCodeLabel : expandCodeLabel}

@@ -43,6 +43,7 @@ import {
   MantineChartDotProps,
 } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from '../grid-chart.module.css';
 
 export type LineChartType = 'default' | 'gradient';
@@ -391,8 +392,17 @@ export const LineChart = factory<LineChartFactory>((_props) => {
     ...getStyles('axis'),
   };
 
+  const { rootProps, chartProps, enabled, chartChildren } = getChartAccessibilityProps({
+    id,
+    root: { ...getStyles('root'), onMouseLeave: handleMouseLeave, dir: dir || 'ltr', ...others },
+    props: others,
+    chart: lineChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box {...getStyles('root')} onMouseLeave={handleMouseLeave} dir={dir || 'ltr'} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsLineChart
           data={data}
@@ -402,10 +412,11 @@ export const LineChart = factory<LineChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...lineChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(lineChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
           )}
           {referenceAreasItems}
@@ -548,7 +559,7 @@ export const LineChart = factory<LineChartFactory>((_props) => {
               {...brushProps}
             />
           )}
-          {children}
+          {chartChildren}
         </ReChartsLineChart>
       </ResponsiveContainer>
     </Box>

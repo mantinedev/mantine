@@ -79,6 +79,7 @@ export const ImageCropperControls = forwardRef<HTMLDivElement, ImageCropperContr
               disabled={disabled}
               onClick={controller.flipHorizontal}
               aria-label="Flip horizontal"
+              aria-pressed={controller.flip.horizontal}
             >
               <FlipHorizontalIcon />
             </ActionIcon>
@@ -89,6 +90,7 @@ export const ImageCropperControls = forwardRef<HTMLDivElement, ImageCropperContr
               disabled={disabled}
               onClick={controller.flipVertical}
               aria-label="Flip vertical"
+              aria-pressed={controller.flip.vertical}
             >
               <FlipVerticalIcon />
             </ActionIcon>

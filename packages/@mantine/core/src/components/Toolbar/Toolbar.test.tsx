@@ -1,5 +1,6 @@
 import { createRef, useImperativeHandle, useState } from 'react';
 import { act } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { DirectionProvider } from '../../core';
 import { Toolbar, ToolbarProps, ToolbarStylesNames } from './Toolbar';
@@ -256,7 +257,7 @@ describe('@mantine/core/Toolbar', () => {
     expect(getTabIndexes()).toStrictEqual([0, -1, -1]);
   });
 
-  it('moves the tab stop to a remaining item when the active item unmounts without Toolbar re-render', async () => {
+  it('moves focus and the tab stop when the active item unmounts without Toolbar re-render', async () => {
     const handle = createRef<DynamicItemsHandle>();
     render(
       <Toolbar>
@@ -274,6 +275,7 @@ describe('@mantine/core/Toolbar', () => {
     });
 
     expect(getTabIndexes()).toStrictEqual([0]);
+    expect(screen.getByRole('button', { name: 'A' })).toHaveFocus();
   });
 
   it('keeps the tab stop on the focused item when an earlier item becomes enabled', async () => {
@@ -318,7 +320,7 @@ describe('@mantine/core/Toolbar', () => {
     expect(getTabIndexes()).toStrictEqual([-1, -1, 0, -1]);
   });
 
-  it('moves the tab stop to the first enabled item when the active item becomes disabled', async () => {
+  it('moves focus and the tab stop to the first enabled item when the active item becomes disabled', async () => {
     const { rerender } = render(<HistoryToolbar redoDisabled={false} />);
     await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
     expect(getTabIndexes()).toStrictEqual([-1, 0, -1, -1]);
@@ -328,6 +330,126 @@ describe('@mantine/core/Toolbar', () => {
     });
 
     expect(getTabIndexes()).toStrictEqual([0, -1, -1, -1]);
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Bold' })).toHaveFocus();
+  });
+
+  it('moves focus to an enabled tool when a focused link is disabled', async () => {
+    const tools = (disabled: boolean) => (
+      <Toolbar>
+        <Toolbar.Toggle>Back</Toolbar.Toggle>
+        <Toolbar.Toggle component="a" href="#next" disabled={disabled}>
+          Next
+        </Toolbar.Toggle>
+      </Toolbar>
+    );
+    const { rerender } = render(tools(false));
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('link', { name: 'Next' })).toHaveFocus();
+    await act(async () => rerender(tools(true)));
+    expect(screen.getByRole('button', { name: 'Back' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('keeps focus in the same toolbar when a command removes itself', async () => {
+    function Example() {
+      const [visible, setVisible] = useState(true);
+      return (
+        <Toolbar>
+          {visible && <Toolbar.Toggle onClick={() => setVisible(false)}>Dismiss</Toolbar.Toggle>}
+          <Toolbar>
+            <Toolbar.Toggle>Nested</Toolbar.Toggle>
+          </Toolbar>
+          <Toolbar.Toggle>Edit</Toolbar.Toggle>
+        </Toolbar>
+      );
+    }
+
+    render(<Example />);
+    await userEvent.tab();
+    await userEvent.keyboard(' ');
+    expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus();
+    expect(getTabIndexes()).toStrictEqual([0, 0]);
+  });
+
+  it('does not restore focus after an explicit blur followed by an external change', async () => {
+    const { rerender } = render(<HistoryToolbar redoDisabled={false} />);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    const redo = screen.getByRole('button', { name: 'Redo' });
+    expect(redo).toHaveFocus();
+
+    await act(async () => {
+      redo.blur();
+      rerender(<HistoryToolbar redoDisabled />);
+    });
+
+    expect(document.body).toHaveFocus();
+    expect(getTabIndexes()).toStrictEqual([0, -1, -1, -1]);
+  });
+
+  it('preserves input focus set by a controlled group when it disables itself', async () => {
+    const input = createRef<HTMLInputElement>();
+    function Example() {
+      const [disabled, setDisabled] = useState(false);
+      return (
+        <Toolbar>
+          <Toolbar.ToggleGroup
+            type="single"
+            value="bold"
+            disabled={disabled}
+            onChange={() => {
+              setDisabled(true);
+              input.current?.focus();
+            }}
+          >
+            <Toolbar.ToggleItem value="bold">Bold</Toolbar.ToggleItem>
+          </Toolbar.ToggleGroup>
+          <Toolbar.Toggle>Edit</Toolbar.Toggle>
+          <input ref={input} />
+        </Toolbar>
+      );
+    }
+
+    render(<Example />);
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    expect(input.current).toHaveFocus();
+    const bold = screen.getByRole('button', { name: 'Bold' });
+    expect(bold).toBeDisabled();
+    expect(bold).toHaveAttribute('aria-pressed', 'true');
+    expect(getTabIndexes()).toStrictEqual([-1, 0]);
+  });
+
+  it('navigates and restores focus inside a shadow root', async () => {
+    function Example() {
+      const [disabled, setDisabled] = useState(false);
+      return (
+        <Toolbar>
+          <Toolbar.Toggle>Edit</Toolbar.Toggle>
+          <Toolbar.Toggle disabled={disabled} onClick={() => setDisabled(true)}>
+            Undo
+          </Toolbar.Toggle>
+        </Toolbar>
+      );
+    }
+
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    try {
+      render(createPortal(<Example />, shadow));
+      const edit = shadow.querySelector('button')!;
+      act(() => edit.focus());
+      await userEvent.keyboard('{ArrowRight}');
+      expect(shadow.activeElement).toHaveTextContent('Undo');
+
+      await userEvent.keyboard('{Enter}');
+      expect(shadow.activeElement).toBe(edit);
+    } finally {
+      host.remove();
+    }
   });
 
   it('applies vars and styles for the toggle selector to Toolbar.Toggle', () => {

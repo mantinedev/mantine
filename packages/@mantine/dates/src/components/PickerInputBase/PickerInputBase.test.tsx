@@ -1,3 +1,4 @@
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { datesTests } from '@mantine-tests/dates';
 import { DatePickerInput } from '../DatePickerInput';
@@ -30,6 +31,63 @@ describe('@mantine/dates/PickerInputBase', () => {
     render(<PickerInputBase {...defaultProps} dropdownType={undefined} dropdownOpened />);
     expect(screen.getByRole('dialog')).toHaveTextContent('test-children');
   });
+
+  it.each(['modal', 'drawer', 'popover'] as const)(
+    'excludes the closing %s from navigation and restores it on rapid reopen',
+    async (dropdownType) => {
+      const props = {
+        transitionProps: { duration: 200 },
+        attributes: { overlay: { 'data-testid': 'backdrop' } },
+      };
+      const picker = (dropdownOpened: boolean) => (
+        <PickerInputBase
+          {...defaultProps}
+          dropdownType={dropdownType}
+          dropdownOpened={dropdownOpened}
+          modalProps={props}
+          drawerProps={{ transitionProps: props.transitionProps }}
+          popoverProps={{ ...props, hideDetached: false, withOverlay: dropdownType === 'popover' }}
+        >
+          <button type="button">Choose day</button>
+        </PickerInputBase>
+      );
+      const advance = (ms: number) =>
+        act(async () => {
+          jest.advanceTimersByTime(ms);
+        });
+
+      jest.useFakeTimers();
+      try {
+        const { rerender } = render(
+          picker(false),
+          { components: { Drawer: { defaultProps: { attributes: props.attributes } } } },
+          { env: 'default' }
+        );
+        const trigger = screen.getByRole('button');
+        rerender(picker(true));
+        await advance(300);
+        const dialog = screen.getByRole('dialog');
+        expect(dialog.closest('[inert]')).toBeNull();
+
+        rerender(picker(false));
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        expect(dialog.closest('[inert]')).toBeInTheDocument();
+        await advance(50);
+        expect(dialog).toBeInTheDocument();
+        expect(dialog.closest('[inert]')).toBeInTheDocument();
+        expect(screen.getByTestId('backdrop').closest('[inert]')).toBeNull();
+
+        rerender(picker(true));
+        expect(screen.getByRole('dialog').closest('[inert]')).toBeNull();
+        await advance(300);
+        const day = screen.getByRole('button', { name: 'Choose day' });
+        expect(day).toBeVisible();
+        expect(day.closest('[inert]')).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    }
+  );
 
   it('names the drawer from the trigger unless the drawer has its own name', () => {
     const { rerender } = render(
@@ -82,6 +140,231 @@ describe('@mantine/dates/PickerInputBase', () => {
     render(<PickerInputBase {...defaultProps} id="test-id" label="test-label" dropdownOpened />);
     expect(screen.getByRole('button', { name: 'test-label' })).toHaveAttribute('id', 'test-id');
     expect(screen.getByRole('dialog', { name: 'test-label' })).toBeInTheDocument();
+  });
+
+  it('passes the accessible name and description to a custom picker root', () => {
+    render(
+      <PickerInputBase
+        {...defaultProps}
+        aria-label="Birth date"
+        formattedValue="April 12"
+        description="Local date"
+        renderRoot={(props) => <button type="button" {...props} data-custom-root />}
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Birth date' });
+    expect(button).toHaveAttribute('data-custom-root');
+    expect(button).toHaveAccessibleDescription('April 12 Local date');
+    expect(button).not.toHaveAttribute('ariaprops');
+    expect(button).not.toHaveAttribute('valueid');
+  });
+
+  it.each(['modal', 'drawer'] as const)(
+    'respects the %s content name from attributes',
+    (dropdownType) => {
+      const props = { attributes: { content: { 'aria-label': 'Calendar' } } };
+      render(
+        <PickerInputBase
+          {...defaultProps}
+          label="Birth date"
+          dropdownType={dropdownType}
+          dropdownOpened
+          modalProps={props}
+          drawerProps={props}
+        />
+      );
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Calendar');
+    }
+  );
+
+  it.each(['modal', 'drawer'] as const)(
+    'uses the %s content label reference from attributes',
+    (dropdownType) => {
+      const props = { attributes: { content: { 'aria-labelledby': 'calendar-title' } } };
+      render(
+        <PickerInputBase
+          {...defaultProps}
+          label="Birth date"
+          dropdownType={dropdownType}
+          dropdownOpened
+          modalProps={props}
+          drawerProps={props}
+        >
+          <h2 id="calendar-title">Choose a day</h2>
+        </PickerInputBase>
+      );
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Choose a day');
+    }
+  );
+
+  it('describes the named button with the displayed value and rendered messages', () => {
+    const props = {
+      ...defaultProps,
+      id: 'deadline',
+      label: 'Échéance',
+      placeholder: 'Choisir une date',
+      description: 'Heure locale',
+      descriptionProps: { id: 'hint' },
+      errorProps: { id: 'problem' },
+      'aria-describedby': 'note',
+    };
+    const { rerender } = render(
+      <>
+        <span id="note">Paris</span>
+        <PickerInputBase {...props} error="Date incorrecte" formattedValue="28 février" />
+      </>
+    );
+    const trigger = screen.getByRole('button', { name: 'Échéance' });
+    expect(trigger).toHaveAccessibleDescription('28 février Date incorrecte Heure locale Paris');
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
+
+    rerender(
+      <>
+        <span id="note">Paris</span>
+        <PickerInputBase
+          {...props}
+          formattedValue={null}
+          inputWrapperOrder={['input', 'label']}
+          readOnly
+        />
+      </>
+    );
+    expect(trigger).toHaveAccessibleName('Échéance');
+    expect(trigger).toHaveAccessibleDescription('Choisir une date Paris');
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    expect(trigger).not.toHaveAttribute('aria-haspopup');
+  });
+
+  it.each(['popover', 'modal', 'drawer'] as const)(
+    'uses an external field label directly for the %s dialog',
+    (dropdownType) => {
+      render(
+        <>
+          <span id="task">Schedule visit</span>
+          <PickerInputBase
+            {...defaultProps}
+            aria-labelledby="task"
+            dropdownType={dropdownType}
+            dropdownOpened
+          />
+        </>
+      );
+      const trigger = screen.getByRole('button', { name: 'Schedule visit' });
+      expect(trigger).toHaveAccessibleDescription('test-value');
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Schedule visit');
+    }
+  );
+
+  it('names an untitled modal without overriding an explicit dialog name', () => {
+    const props = {
+      ...defaultProps,
+      dropdownType: 'modal' as const,
+      label: 'Trip',
+      dropdownOpened: true,
+    };
+    const { rerender } = render(<PickerInputBase {...props} />);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Trip');
+    rerender(<PickerInputBase {...props} modalProps={{ 'aria-label': 'Reisedaten' }} />);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Reisedaten');
+  });
+
+  it.each(['popover', 'modal', 'drawer'] as const)(
+    'links the focused pills field to its %s without changing the input id',
+    async (dropdownType) => {
+      render(
+        <DatePickerInput
+          type="multiple"
+          valueDisplay="pills"
+          defaultValue={['2024-05-14']}
+          id="practices"
+          label="Practices"
+          labelProps={{ id: 'practice-label' }}
+          description="Local time"
+          error="Pick two dates"
+          dropdownType={dropdownType}
+          popoverProps={{ ...defaultProps.popoverProps, id: 'calendar' }}
+          modalProps={{ ...defaultProps.modalProps, id: 'schedule' }}
+          drawerProps={{ withinPortal: false, transitionProps: { duration: 0 }, id: 'schedule' }}
+        />
+      );
+      const field = screen.getByRole('textbox', { name: 'Practices' });
+      expect(field).toHaveAttribute('id', 'practices');
+      expect(field).toHaveAccessibleDescription('Pick two dates Local time');
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(field).not.toHaveAttribute('aria-expanded');
+      expect(field).not.toHaveAttribute('aria-controls');
+      field.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      const dialog = await screen.findByRole('dialog', { name: 'Practices' });
+      const controlled = document.getElementById(field.getAttribute('aria-controls')!);
+      expect(controlled?.closest('[role="dialog"]')).toBe(dialog);
+      expect(field).not.toHaveAttribute('aria-expanded');
+      expect(
+        field.parentElement?.closest('[aria-controls], [aria-haspopup], [aria-expanded]')
+      ).toBeNull();
+      screen.getByRole('button', { name: '14 May 2024' }).focus();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(field).not.toHaveAttribute('aria-controls');
+      await userEvent.keyboard('{Backspace}');
+      expect(screen.queryByText('May 14, 2024')).not.toBeInTheDocument();
+      expect(field).toHaveFocus();
+    }
+  );
+
+  it('preserves authored pill field names and descriptions when the label is omitted', () => {
+    render(
+      <>
+        <span id="hint">Local time</span>
+        <PickerInputBase
+          {...defaultProps}
+          type="multiple"
+          valueDisplay="pills"
+          label="Hidden"
+          inputWrapperOrder={['input', 'error']}
+          aria-label="Fechas"
+          aria-describedby="hint"
+          error="Required"
+          dropdownOpened
+        />
+      </>
+    );
+    const field = screen.getByRole('textbox', { name: 'Fechas' });
+    expect(field).toHaveAccessibleDescription(/Required/);
+    expect(field).toHaveAccessibleDescription(/Local time/);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Fechas');
+  });
+
+  it('omits automatic popup semantics when Popover roles are disabled', () => {
+    const { container } = render(
+      <PickerInputBase
+        {...defaultProps}
+        type="multiple"
+        valueDisplay="pills"
+        label="Dates"
+        popoverProps={{ ...defaultProps.popoverProps, withRoles: false }}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('textbox', { name: 'Dates' })).not.toHaveAttribute('aria-haspopup');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-dates-dropdown]')).not.toHaveAttribute('aria-modal');
+  });
+
+  it('keeps an explicit popover name instead of the trigger fallback', () => {
+    render(
+      <PickerInputBase
+        {...defaultProps}
+        label="Trip"
+        popoverProps={{
+          ...defaultProps.popoverProps,
+          attributes: { dropdown: { 'aria-label': 'Reisedaten' } },
+        }}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Reisedaten');
   });
 
   it('supports onClick handler', async () => {
@@ -158,6 +441,100 @@ describe('@mantine/dates/PickerInputBase', () => {
 
     await userEvent.click(screen.getByLabelText('test-clear'));
     expect(spy).toHaveBeenCalled();
+  });
+
+  it('returns focus to the updated DateTimePicker button after a keyboard clear', async () => {
+    render(
+      <DateTimePicker
+        label="Appointment"
+        description="Local time"
+        defaultValue="2024-04-11 14:30:35"
+        valueFormat="D MMM YYYY HH:mm:ss"
+        placeholder="Choose a slot"
+        clearable
+        clearButtonProps={{ 'aria-label': 'Clear appointment' }}
+      />
+    );
+    const trigger = screen.getByRole('button', { name: 'Appointment' });
+    expect(trigger).toHaveAccessibleDescription('11 Apr 2024 14:30:35 Local time');
+    screen.getByRole('button', { name: 'Clear appointment' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAccessibleDescription('Choose a slot Local time');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('returns focus to the pills field when Space clears all dates', async () => {
+    render(
+      <DatePickerInput
+        label="Practices"
+        type="multiple"
+        valueDisplay="pills"
+        defaultValue={['2024-05-14']}
+        clearable
+        clearButtonProps={{ 'aria-label': 'Clear dates' }}
+      />
+    );
+    screen.getByRole('button', { name: 'Clear dates' }).focus();
+    await userEvent.keyboard(' ');
+    expect(screen.queryByRole('button', { name: 'Clear dates' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Practices' })).toHaveFocus();
+  });
+
+  it.each([false, true])(
+    'restores focus on deferred clear only if the user has not moved away (moved: %s)',
+    async (moved) => {
+      const onChange = jest.fn();
+      const picker = (value: string | null) => (
+        <>
+          <DatePickerInput
+            label="Visit"
+            value={value}
+            onChange={onChange}
+            clearable
+            clearButtonProps={{ 'aria-label': 'Clear visit' }}
+          />
+          <button type="button">Continue</button>
+        </>
+      );
+      const { rerender } = render(picker('2024-05-14'));
+      const trigger = screen.getByRole('button', { name: 'Visit' });
+      const clear = screen.getByRole('button', { name: 'Clear visit' });
+      const next = screen.getByRole('button', { name: 'Continue' });
+      clear.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith(null);
+      expect(clear).toHaveFocus();
+      if (moved) {
+        await userEvent.tab();
+      }
+      expect(moved ? next : clear).toHaveFocus();
+      rerender(picker(null));
+      expect(clear).not.toBeInTheDocument();
+      expect(moved ? next : trigger).toHaveFocus();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    }
+  );
+
+  it('restores trigger focus after a non-pointer press without a popup keydown', async () => {
+    render(
+      <DatePickerInput
+        label="Visit"
+        placeholder="No visit"
+        defaultValue="2024-04-15"
+        dropdownType="popover"
+        popoverProps={defaultProps.popoverProps}
+        allowDeselect
+      />
+    );
+    const trigger = screen.getByRole('button', { name: 'Visit' });
+    await userEvent.click(trigger);
+    const selected = screen.getByRole('button', { name: '15 April 2024' });
+    selected.focus();
+    fireEvent.click(selected, { detail: 0 });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAccessibleDescription('No visit');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('does not render clear button when input is disabled or read only', () => {

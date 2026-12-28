@@ -78,6 +78,7 @@ import {
 import { MonthYearSelectStylesNames } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getDayViewEvents } from './get-day-view-events/get-day-view-events';
 import classes from './DayView.module.css';
@@ -434,6 +435,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
   } = props;
 
   const [agendaOpen, setAgendaOpen] = useState(false);
+  const panel = useSchedulePanel(props, attributes?.dayViewInner, agendaOpen);
 
   const getStyles = useStyles<DayViewFactory>({
     name: __staticSelector,
@@ -548,13 +550,19 @@ export const DayView = factory<DayViewFactory>((_props) => {
   }, []);
 
   const handleSlotKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, slotIndex: number) => {
-    const direction = event.key;
-    if (direction === 'ArrowDown' && slotIndex < slots.length - 1) {
-      event.preventDefault();
-      slotsRef.current[slotIndex + 1]?.focus();
-    } else if (direction === 'ArrowUp' && slotIndex > 0) {
-      event.preventDefault();
-      slotsRef.current[slotIndex - 1]?.focus();
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    const nextIndex = slotIndex + step;
+    if (step === 0 || nextIndex < 0 || nextIndex >= slots.length) {
+      return;
+    }
+
+    event.preventDefault();
+    for (let index = nextIndex; index >= 0 && index < slots.length; index += step) {
+      const slot = slotsRef.current[index];
+      if (slot && !slot.disabled) {
+        slot.focus();
+        return;
+      }
     }
   };
 
@@ -791,6 +799,8 @@ export const DayView = factory<DayViewFactory>((_props) => {
 
   const suppressDropHighlight = eventDragInterval != null && dragDrop.dragContextValue.isDragging;
 
+  let firstEnabledSlotIndex = -1;
+  let firstVisibleSlotIndex = -1;
   const items = slots.map((slot, index) => {
     const isDropTarget = !suppressDropHighlight && dragDrop.isDropTarget(index);
     const isDragSelected = slotDragSelect.isSlotSelected(index, dayGroup);
@@ -803,6 +813,19 @@ export const DayView = factory<DayViewFactory>((_props) => {
       onDragOver: externalOnDragOver,
       ...externalSlotProps
     } = getTimeSlotProps?.({ start: slotStart, end: slotEnd }) || {};
+
+    if (firstEnabledSlotIndex === -1 && !externalSlotProps.disabled) {
+      firstEnabledSlotIndex = index;
+    }
+    if (
+      firstVisibleSlotIndex === -1 &&
+      mode !== 'static' &&
+      startScrollTime &&
+      slot.startTime >= startScrollTime &&
+      !externalSlotProps.disabled
+    ) {
+      firstVisibleSlotIndex = index;
+    }
 
     const handleClick =
       mode === 'static'
@@ -843,7 +866,12 @@ export const DayView = factory<DayViewFactory>((_props) => {
           ...businessHoursState.vars,
         }}
         aria-label={`${getLabel('timeSlot', labels)} ${slot.startTime} - ${slot.endTime}`}
-        tabIndex={mode === 'static' ? -1 : index === 0 ? 0 : -1}
+        tabIndex={mode !== 'static' && index === firstEnabledSlotIndex ? 0 : -1}
+        data-schedule-entry={
+          index === firstVisibleSlotIndex
+            ? 'preferred'
+            : index === firstEnabledSlotIndex || undefined
+        }
         data-drag-slot-index={withDragSlotSelect && mode !== 'static' ? index : undefined}
         data-drag-slot-group={withDragSlotSelect && mode !== 'static' ? dayGroup : undefined}
         {...externalSlotProps}
@@ -987,6 +1015,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="day"
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'day')),
@@ -1012,6 +1041,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
 
       {agendaOpen && (
         <AgendaView
+          {...panel.props}
           rangeStart={dayjs(date).startOf('day').format('YYYY-MM-DD')}
           rangeEnd={dayjs(date).endOf('day').format('YYYY-MM-DD')}
           events={events}
@@ -1035,7 +1065,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
           })}
           viewportRef={mergedViewportRef}
         >
-          <Box {...getStyles('dayViewInner')}>
+          <Box {...getStyles('dayViewInner')} {...panel.props}>
             <div {...getStyles('dayViewSlotLabels')}>
               {withAllDaySlot && (
                 <Box {...getStyles('dayViewSlotLabel')} mod={{ 'all-day': true }}>

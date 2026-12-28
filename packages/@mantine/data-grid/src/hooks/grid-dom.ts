@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 export const GRID_ELEMENT_SELECTOR = 'table, [role="grid"]';
 
 export const SCROLL_CONTAINER_SELECTOR = '[data-dg-scroll]';
@@ -26,6 +28,65 @@ export function queryOwned(container: HTMLElement, selector: string): HTMLElemen
   return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter((element) =>
     isOwnedBy(container, element)
   );
+}
+
+export function isFocusedKeyboardClick(event: React.MouseEvent<HTMLElement>) {
+  const root = event.currentTarget.getRootNode() as Document | ShadowRoot;
+  return event.detail === 0 && root.activeElement === event.currentTarget;
+}
+
+export function useGridFocusOnRemoval(visible: boolean) {
+  const pending = useRef<{ element: HTMLElement; restore: () => void } | null>(null);
+
+  useEffect(
+    () => () => {
+      const request = pending.current;
+      pending.current = null;
+      if (request && !request.element.isConnected) {
+        request.restore();
+      }
+    },
+    [visible]
+  );
+
+  return (element: HTMLElement, restore: () => void) => {
+    if (pending.current?.element !== element) {
+      element.addEventListener(
+        'blur',
+        (event) => {
+          const request = pending.current;
+          if (event.relatedTarget) {
+            pending.current = null;
+            return;
+          }
+          queueMicrotask(() => {
+            if (element.isConnected && request === pending.current) {
+              pending.current = null;
+            }
+          });
+        },
+        { once: true }
+      );
+    }
+    pending.current = { element, restore };
+  };
+}
+
+export function restoreGridFocus(targets: Iterable<HTMLElement>) {
+  for (const target of targets) {
+    const doc = target.ownerDocument;
+    if (doc.activeElement && doc.activeElement !== doc.body) {
+      return;
+    }
+
+    if (
+      target.tabIndex >= 0 &&
+      !target.matches(':disabled') &&
+      !target.closest('[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]')
+    ) {
+      target.focus();
+    }
+  }
 }
 
 export function getOwnedGrid(container: HTMLElement | null): HTMLElement | null {

@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -265,18 +265,42 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     }
   }, [controlledValue, controller.setDate]);
 
-  const [inputValue, setInputValue] = useState(formatValue(_value));
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const pendingClearRef = useRef<HTMLButtonElement>(null);
+  const restoringFocusRef = useRef(false);
+  const [inputValue, setInputValue] = useState(() => formatValue(_value));
+  const [draftDate, setDraftDate] = useState<DateStringValue | null>();
+
+  const setFormattedValue = (val: DateStringValue | null | undefined) => {
+    setInputValue(formatValue(val));
+    setDraftDate(undefined);
+  };
+
+  const restoreInputFocus = () => {
+    restoringFocusRef.current = true;
+    inputRef.current?.focus({ preventScroll: true });
+    restoringFocusRef.current = false;
+  };
+
+  const restoreFocusFromDropdown = () => {
+    const dropdown = dropdownRef.current;
+    if (dropdown?.contains(dropdown.ownerDocument.activeElement)) {
+      restoreInputFocus();
+    }
+  };
 
   useFormField<DateValue | undefined>(onChange, {
     subscribe: false,
     onExternalWrite: (external) => {
+      pendingClearRef.current = null;
       const dateValue = external === undefined ? defaultValue : external;
-      setInputValue(formatValue(withTime ? toDateTimeString(dateValue) : toDateString(dateValue)));
+      setFormattedValue(withTime ? toDateTimeString(dateValue) : toDateString(dateValue));
     },
   });
 
   useDidUpdate(() => {
-    setInputValue(formatValue(_value));
+    setFormattedValue(_value);
   }, [ctx.getLocale(locale)]);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -285,9 +309,11 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     controller.openDropdown();
 
     if (val.trim() === '' && (allowDeselect || clearable)) {
+      setDraftDate(null);
       setValue(null);
     } else {
       const dateValue = _dateParser(val);
+      setDraftDate(!dateParser && typeof dateValue === 'string' ? dateValue : null);
       if (dateValue && isDateValid({ date: dateValue, minDate, maxDate })) {
         setValue(dateValue);
         controller.setDate(dateValue);
@@ -297,13 +323,26 @@ export const DateInput = factory<DateInputFactory>((_props) => {
 
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     onBlur?.(event);
-    controller.closeDropdown();
-    fixOnBlur && setInputValue(formatValue(_value));
+    if (!dropdownRef.current?.contains(event.relatedTarget)) {
+      controller.closeDropdown();
+    }
+    fixOnBlur && setFormattedValue(_value);
+  };
+
+  const handleDropdownBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    if (
+      event.relatedTarget !== inputRef.current &&
+      !event.currentTarget.contains(event.relatedTarget)
+    ) {
+      controller.closeDropdown();
+    }
   };
 
   const handleInputFocus = (event: React.FocusEvent<HTMLInputElement>) => {
     onFocus?.(event);
-    controller.openDropdown();
+    if (!restoringFocusRef.current && !dropdownRef.current?.contains(event.relatedTarget)) {
+      controller.openDropdown();
+    }
   };
 
   const handleInputClick = (event: React.MouseEvent<HTMLInputElement>) => {
@@ -332,8 +371,9 @@ export const DateInput = factory<DateInputFactory>((_props) => {
 
         const val = _allowDeselect ? (dayjs(_value).isSame(day, 'day') ? null : day) : day;
         setValue(val);
-        !controlled && val && setInputValue(formatValue(val));
+        !controlled && setFormattedValue(val);
         controller.closeDropdown();
+        restoreFocusFromDropdown();
       },
     };
   };
@@ -344,28 +384,76 @@ export const DateInput = factory<DateInputFactory>((_props) => {
       controller.setDate(val);
     }
     if (!controlled) {
-      setInputValue(val ? formatValue(val) : '');
+      setFormattedValue(val);
     }
     controller.closeDropdown();
+    restoreFocusFromDropdown();
   };
 
   const clearButton = (
     <Input.ClearButton
-      onClick={() => {
+      onClick={(event) => {
+        const button = event.currentTarget;
+        pendingClearRef.current =
+          event.detail === 0 && button.ownerDocument.activeElement === button ? button : null;
         setValue(null);
-        !controlled && setInputValue('');
+        !controlled && setFormattedValue(null);
         controller.closeDropdown();
       }}
       unstyled={unstyled}
       {...clearButtonProps}
+      onBlur={(event) => {
+        pendingClearRef.current = null;
+        clearButtonProps?.onBlur?.(event);
+      }}
     />
   );
 
   const _clearable = clearable && !!_value && !readOnly && !disabled;
 
   useDidUpdate(() => {
-    _value !== undefined && !controller.dropdownOpened && setInputValue(formatValue(_value));
+    if (
+      _value !== undefined &&
+      (!controller.dropdownOpened || (_value === null && draftDate === undefined))
+    ) {
+      setFormattedValue(_value);
+    }
   }, [_value]);
+
+  useDidUpdate(() => {
+    const button = pendingClearRef.current;
+    if (!button || (_value === null && inputValue)) {
+      return;
+    }
+
+    pendingClearRef.current = null;
+    const { ownerDocument } = button;
+    if (
+      _value === null &&
+      !cannotOpen &&
+      !clearButtonProps?.onClick &&
+      !button.isConnected &&
+      ownerDocument.activeElement === ownerDocument.body
+    ) {
+      restoreInputFocus();
+    }
+  }, [_value, inputValue, _clearable, clearSectionMode, clearButtonProps?.onClick]);
+
+  const outOfRange =
+    !!draftDate &&
+    !!(minDate || maxDate) &&
+    !dateParser &&
+    typeof valueFormat === 'string' &&
+    formatValue(draftDate) === inputValue &&
+    !isDateValid({ date: draftDate, minDate, maxDate });
+  const ariaInvalid = others['aria-invalid'] ?? (outOfRange || undefined);
+  const attributes =
+    ariaInvalid === undefined
+      ? inputProps.attributes
+      : {
+          ...inputProps.attributes,
+          input: { 'aria-invalid': ariaInvalid, ...inputProps.attributes?.input },
+        };
 
   const calendar = (
     <Calendar
@@ -409,13 +497,20 @@ export const DateInput = factory<DateInputFactory>((_props) => {
             }
             popoverProps?.onChange?.(opened);
           }}
+          onDismiss={(reason) => {
+            popoverProps?.onDismiss?.(reason);
+            if (reason === 'escape-key') {
+              restoreFocusFromDropdown();
+            }
+          }}
           middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
         >
-          <Popover.Target>
+          <Popover.Target ref={inputRef}>
             <Input
               data-dates-input
               data-read-only={readOnly || undefined}
               autoComplete="off"
+              form={form}
               value={inputValue}
               onChange={handleInputChange}
               onBlur={handleInputBlur}
@@ -429,11 +524,14 @@ export const DateInput = factory<DateInputFactory>((_props) => {
               __clearSectionMode={clearSectionMode}
               {...inputProps}
               {...others}
+              attributes={attributes}
               disabled={disabled}
               __staticSelector="DateInput"
             />
           </Popover.Target>
           <Popover.Dropdown
+            ref={dropdownRef}
+            onBlur={handleDropdownBlur}
             onMouseDown={(event) => event.preventDefault()}
             data-dates-dropdown
             data-with-presets={presets ? true : undefined}

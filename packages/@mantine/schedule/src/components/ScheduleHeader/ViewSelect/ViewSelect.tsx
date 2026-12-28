@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useContext, useRef } from 'react';
 import {
   Box,
   BoxProps,
@@ -17,6 +17,7 @@ import { getLabel, ScheduleLabels, ScheduleLabelsOverride } from '../../../label
 import { ScheduleViewLevel } from '../../../types';
 import { HeaderControl } from '../HeaderControl/HeaderControl';
 import { useScheduleHeaderLabels } from '../ScheduleHeaderContext';
+import { SchedulePanelTabContext } from '../use-schedule-panel';
 import classes from './ViewSelect.module.css';
 
 export type ViewSelectStylesNames = 'viewSelect';
@@ -97,6 +98,25 @@ export const ViewSelect = factory<ViewSelectFactory>((_props) => {
 
   const { dir } = useDirection();
   const controlsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const panelTab = useContext(SchedulePanelTabContext);
+  const list = { ...attributes?.viewSelect, ...others };
+  const matchesPanel =
+    panelTab &&
+    panelTab.view === value &&
+    views!.filter((view) => view === value).length === 1 &&
+    (list.role === undefined || list.role === 'tablist') &&
+    !list['aria-owns'] &&
+    !list['aria-controls'] &&
+    !list['aria-activedescendant'];
+  const panelRef = matchesPanel ? panelTab.ref : undefined;
+  const selectedIndex = views!.findIndex((view) => view === value);
+  const selectedRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      controlsRef.current[selectedIndex] = node;
+      panelRef?.(node);
+    },
+    [panelRef, selectedIndex]
+  );
 
   useIsomorphicEffect(() => {
     if (keyboardActivatedView === null || keyboardActivatedView !== value) {
@@ -108,7 +128,6 @@ export const ViewSelect = factory<ViewSelectFactory>((_props) => {
       return;
     }
 
-    const selectedIndex = views!.findIndex((view) => view === value);
     if (selectedIndex !== -1) {
       keyboardActivatedView = null;
       controlsRef.current[selectedIndex]?.focus();
@@ -160,9 +179,13 @@ export const ViewSelect = factory<ViewSelectFactory>((_props) => {
     return (
       <HeaderControl
         key={view}
-        ref={(node) => {
-          controlsRef.current[index] = node;
-        }}
+        ref={
+          index === selectedIndex
+            ? selectedRef
+            : (node) => {
+                controlsRef.current[index] = node;
+              }
+        }
         data-type={view}
         active={isSelected}
         onClick={(event) => handleClick(event, view)}

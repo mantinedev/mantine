@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useDidUpdate, useEyeDropper, useUncontrolled } from '@mantine/hooks';
+import { useEffect, useRef, useState } from 'react';
+import { useDidUpdate, useEyeDropper, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
   createVarsResolver,
@@ -109,6 +109,39 @@ const varsResolver = createVarsResolver<ColorInputFactory>((_, { size }) => ({
   },
 }));
 
+function isPickerControlAvailable(control: Element) {
+  return (
+    !control.matches(':disabled') &&
+    !control.closest('[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]') &&
+    control.checkVisibility?.({ visibilityProperty: true }) !== false
+  );
+}
+
+function getPickerControls(dropdown: HTMLDivElement | null) {
+  if (!dropdown || dropdown.style.display === 'none' || dropdown.style.visibility === 'hidden') {
+    return [];
+  }
+
+  return Array.from(
+    dropdown.querySelectorAll<HTMLElement>('[role="slider"], button[data-swatch]')
+  ).filter(isPickerControlAvailable);
+}
+
+function getActiveElement(element: Element) {
+  return (element.getRootNode() as Document | ShadowRoot).activeElement;
+}
+
+function canMoveFocus(event: React.KeyboardEvent) {
+  return (
+    !event.defaultPrevented &&
+    !event.nativeEvent.isComposing &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    getActiveElement(event.target as HTMLElement) === event.target
+  );
+}
+
 export const ColorInput = factory<ColorInputFactory>((_props) => {
   const props = useProps(['Input', 'InputWrapper', 'ColorInput'], defaultProps, _props);
   const {
@@ -130,6 +163,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     onClick,
     onFocus,
     onBlur,
+    onKeyDown,
     inputProps,
     format = 'hex',
     wrapperProps,
@@ -163,6 +197,23 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
   });
 
   const [dropdownOpened, setDropdownOpened] = useState(false);
+  const [returnAfterSelection, setReturnAfterSelection] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const movingFocus = useRef(false);
+  const pickerFocused = useRef(false);
+  const outsidePress = useRef(false);
+  const { trapFocus, onDismiss } = useProps('Popover', null, {
+    trapFocus: popoverProps?.trapFocus,
+    onDismiss: popoverProps?.onDismiss,
+  });
+  const pickerDisabled =
+    disabled ||
+    readOnly ||
+    (withPicker === false && (!Array.isArray(swatches) || swatches.length === 0));
+  const opened = popoverProps?.opened ?? dropdownOpened;
+  const canNavigate = disallowInput && !pickerDisabled && !trapFocus && opened;
+  const dropdownProps = useProps<Popover.DropdownProps, null>('PopoverDropdown', null, {});
   const [lastValidValue, setLastValidValue] = useState('');
   const [_value, setValue] = useUncontrolled({
     value,
@@ -200,15 +251,145 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     </ActionIcon>
   );
 
+  const moveFocus = (target: HTMLElement | null | undefined) => {
+    if (!target) {
+      return false;
+    }
+
+    movingFocus.current = true;
+    try {
+      target.focus();
+      return getActiveElement(target) === target;
+    } finally {
+      movingFocus.current = false;
+    }
+  };
+
+  const returnToInput = () => {
+    const dropdown = dropdownRef.current;
+    if (pickerFocused.current && dropdown?.contains(getActiveElement(dropdown))) {
+      moveFocus(inputRef.current);
+    }
+  };
+
+  const handleControlledDismiss: NonNullable<PopoverProps['onDismiss']> = (reason) => {
+    outsidePress.current = reason === 'outside-press';
+    onDismiss?.(reason);
+    if (reason === 'escape-key') {
+      returnToInput();
+    }
+  };
+
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown?.(event);
+    if (
+      (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') ||
+      event.shiftKey ||
+      event.repeat ||
+      !event.currentTarget.readOnly ||
+      !canMoveFocus(event)
+    ) {
+      return;
+    }
+
+    const controls = getPickerControls(dropdownRef.current);
+    if (moveFocus(controls[event.key === 'ArrowDown' ? 0 : controls.length - 1])) {
+      event.preventDefault();
+    }
+  };
+
+  const handleDropdownKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    dropdownProps.onKeyDown?.(event);
+    if (event.key !== 'Tab' || !pickerFocused.current || !canMoveFocus(event)) {
+      return;
+    }
+
+    const controls = getPickerControls(event.currentTarget);
+    const index = controls.indexOf(event.target as HTMLElement);
+    const next = controls[index + (event.shiftKey ? -1 : 1)] ?? inputRef.current;
+    if (index !== -1 && moveFocus(next)) {
+      event.preventDefault();
+    }
+  };
+
+  const handleDropdownBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    dropdownProps.onBlur?.(event);
+    if (
+      pickerFocused.current &&
+      !movingFocus.current &&
+      (event.relatedTarget || !event.target.matches(':disabled')) &&
+      event.relatedTarget !== inputRef.current &&
+      !event.currentTarget.contains(event.relatedTarget)
+    ) {
+      pickerFocused.current = false;
+      setDropdownOpened(false);
+    }
+  };
+
+  useIsomorphicEffect(() => {
+    const dismissed = outsidePress.current;
+    outsidePress.current = false;
+    if (returnAfterSelection) {
+      setReturnAfterSelection(false);
+    }
+
+    if (!pickerFocused.current) {
+      return;
+    }
+
+    if (disabled) {
+      pickerFocused.current = false;
+      setDropdownOpened(false);
+      return;
+    }
+
+    const input = inputRef.current;
+    if (
+      !input ||
+      trapFocus ||
+      (!opened && !returnAfterSelection && (dismissed || popoverProps?.opened !== false))
+    ) {
+      return;
+    }
+
+    const dropdown = dropdownRef.current;
+    const active = getActiveElement(dropdown ?? input) ?? input.ownerDocument.activeElement;
+    if (
+      !active ||
+      active === input.ownerDocument.body ||
+      (dropdown?.contains(active) &&
+        (returnAfterSelection || !canNavigate || !isPickerControlAvailable(active)))
+    ) {
+      moveFocus(input);
+    }
+  });
+
+  useDidUpdate(() => {
+    if (!canNavigate) {
+      pickerFocused.current = false;
+    }
+  }, [canNavigate]);
+
   const handleInputFocus = (event: React.FocusEvent<HTMLInputElement>) => {
+    const returning = pickerFocused.current;
+    pickerFocused.current = false;
     onFocus?.(event);
-    setDropdownOpened(true);
+    if (!returning) {
+      setDropdownOpened(true);
+    }
   };
 
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
-    fixOnBlur && setValue(lastValidValue);
+    const enteringPicker =
+      canNavigate && (movingFocus.current || dropdownRef.current?.contains(event.relatedTarget));
+    pickerFocused.current = !!enteringPicker;
+    if (fixOnBlur && (!enteringPicker || (_value.trim() && !isColorValid(_value)))) {
+      setValue(lastValidValue);
+    }
     onBlur?.(event);
-    setDropdownOpened(false);
+    if (!enteringPicker) {
+      setDropdownOpened(false);
+    }
   };
 
   const handleInputClick = (event: React.MouseEvent<HTMLInputElement>) => {
@@ -246,17 +427,16 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
           setDropdownOpened(opened);
           popoverProps?.onChange?.(opened);
         }}
+        onDismiss={
+          canNavigate && popoverProps?.opened ? handleControlledDismiss : popoverProps?.onDismiss
+        }
         classNames={resolvedClassNames}
         styles={resolvedStyles}
         unstyled={unstyled}
         withRoles={false}
-        disabled={
-          disabled ||
-          readOnly ||
-          (withPicker === false && (!Array.isArray(swatches) || swatches.length === 0))
-        }
+        disabled={pickerDisabled}
       >
-        <Popover.Target>
+        <Popover.Target ref={inputRef}>
           <Input<'input'>
             autoComplete="off"
             {...others}
@@ -267,6 +447,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
             __staticSelector="ColorInput"
             onFocus={handleInputFocus}
             onBlur={handleInputBlur}
+            onKeyDown={canNavigate ? handleInputKeyDown : onKeyDown}
             onClick={handleInputClick}
             spellCheck={false}
             value={_value}
@@ -298,6 +479,9 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
         </Popover.Target>
 
         <Popover.Dropdown
+          ref={dropdownRef}
+          onKeyDown={canNavigate ? handleDropdownKeyDown : undefined}
+          onBlur={canNavigate ? handleDropdownBlur : undefined}
           onMouseDown={(event) => event.preventDefault()}
           className={classes.dropdown}
         >
@@ -315,7 +499,14 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
             unstyled={unstyled}
             styles={resolvedStyles}
             classNames={resolvedClassNames}
-            onColorSwatchClick={() => closeOnColorSwatchClick && setDropdownOpened(false)}
+            onColorSwatchClick={() => {
+              if (closeOnColorSwatchClick) {
+                if (pickerFocused.current) {
+                  setReturnAfterSelection(true);
+                }
+                setDropdownOpened(false);
+              }
+            }}
             attributes={wrapperProps.attributes}
             fullWidth={fullWidth}
           />

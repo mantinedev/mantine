@@ -28,6 +28,11 @@ export interface MenuContextValue {
   variant: MenuVariant | undefined;
 }
 
-export const [MenuContextProvider, useMenuContext] = createSafeContext<MenuContextValue>(
-  'Menu component was not found in the tree'
-);
+interface MenuInternalContextValue extends MenuContextValue {
+  closeDropdownImmediately: (event?: MouseEvent) => void;
+}
+
+export const [MenuContextProvider, useMenuItemContext] =
+  createSafeContext<MenuInternalContextValue>('Menu component was not found in the tree');
+
+export const useMenuContext: () => MenuContextValue = useMenuItemContext;

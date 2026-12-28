@@ -174,6 +174,49 @@ describe('@mantine/code-highlight/CodeHighlightFileTree', () => {
     expect(getDisplayedCode(container)).toBe('const types = 4');
   });
 
+  it.each([false, true])(
+    'keeps focus in the revealed code (withExpandButton=%s)',
+    async (withExpandButton) => {
+      const onActiveFileChange = jest.fn();
+      const { container } = render(
+        <CodeHighlightFileTree
+          code={files}
+          defaultExpanded={false}
+          withExpandButton={withExpandButton}
+          withCopyButton={false}
+          onActiveFileChange={onActiveFileChange}
+        />
+      );
+      const lower = screen.getByText('Expand code');
+      lower.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(lower).toHaveAttribute('data-hidden');
+      const area = document.getElementById(lower.getAttribute('aria-controls')!)!;
+      const target = withExpandButton
+        ? screen.getByRole('button', { name: 'Collapse code' })
+        : area.querySelector('[data-scrollarea-viewport]');
+      expect(target).toHaveFocus();
+      expect(getTreeItem('Form.tsx')).toHaveAttribute('aria-selected', 'true');
+      expect(getDisplayedCode(container)).toBe(files[0].code);
+      expect(onActiveFileChange).not.toHaveBeenCalled();
+    }
+  );
+
+  it('keeps the upper toggle focused when collapsing and reopening the same preview', async () => {
+    render(<CodeHighlightFileTree code={files} defaultExpanded={false} withExpandButton />);
+    const lower = screen.getByText('Expand code');
+    lower.focus();
+    await userEvent.keyboard('{Enter}');
+    const upper = screen.getByRole('button', { name: 'Collapse code' });
+    expect(upper).toHaveAttribute('aria-controls', lower.getAttribute('aria-controls'));
+    await userEvent.keyboard('{Enter}');
+    expect(upper).toHaveFocus();
+    expect(upper).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('[Space]');
+    expect(upper).toHaveFocus();
+    expect(upper).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('supports controlled activeFile', async () => {
     const spy = jest.fn();
     const { container, rerender } = render(
@@ -283,6 +326,25 @@ describe('@mantine/code-highlight/CodeHighlightFileTree', () => {
 
     await userEvent.click(screen.getByText('steps'));
     expect(screen.getByTestId('folder-steps')).toHaveTextContent('closed');
+  });
+
+  it('only exposes the unpinned tree when it has files without remounting pinned rows', async () => {
+    const pinned = { fileName: 'Notes.md', code: 'Notes', pinned: true };
+    const regular = { fileName: 'Page.tsx', code: 'Page' };
+    const { rerender } = render(<CodeHighlightFileTree code={[pinned]} />);
+    expect(screen.queryByRole('tree', { name: 'Files' })).not.toBeInTheDocument();
+    const notes = within(screen.getByRole('tree', { name: 'Pinned files' })).getByRole('treeitem');
+    await userEvent.tab();
+    expect(notes).toHaveFocus();
+
+    rerender(<CodeHighlightFileTree code={[pinned, regular]} />);
+    const filesTree = screen.getByRole('tree', { name: 'Files' });
+    expect(within(filesTree).getByRole('treeitem')).toHaveTextContent('Page.tsx');
+    expect(notes).toHaveFocus();
+
+    rerender(<CodeHighlightFileTree code={[pinned]} />);
+    expect(screen.queryByRole('tree', { name: 'Files' })).not.toBeInTheDocument();
+    expect(notes).toHaveFocus();
   });
 
   it('renders nothing when code is empty', () => {

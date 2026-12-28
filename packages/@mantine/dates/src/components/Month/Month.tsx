@@ -295,10 +295,10 @@ export const Month = factory<MonthFactory>((_props) => {
           <td {...getStyles('weekNumber')}>
             {withWeekControls ? (
               <UnstyledButton
+                aria-pressed={!!weekSelected}
                 {...getStyles('weekControl')}
                 data-week-control
                 data-mantine-stop-propagation={dropdown.stopPropagation || undefined}
-                disabled={weekDisabled}
                 data-disabled={weekDisabled || undefined}
                 data-selected={weekSelected || undefined}
                 ref={(node) => {
@@ -307,6 +307,7 @@ export const Month = factory<MonthFactory>((_props) => {
                   }
                 }}
                 {...weekControlProps}
+                disabled={weekDisabled}
                 onKeyDown={(event) => {
                   weekControlProps.onKeyDown?.(event);
                   calendar?.navigation.onWeekControlKeyDown(event, { rowIndex, date: weekStart });

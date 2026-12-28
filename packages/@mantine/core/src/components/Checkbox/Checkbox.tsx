@@ -234,13 +234,14 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
     [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
 
   const formField = useFormField<boolean>(onChange);
+  const finalReadOnly = readOnly || ctx?.readOnly;
 
   const withContextProps = {
     checked:
       ctx?.value.includes(rest.value as string) ??
       (formField.subscribed ? (formField.value ?? false) : checked),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-      if (readOnly) {
+      if (finalReadOnly) {
         return;
       }
 
@@ -301,6 +302,7 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
           id={uuid}
           ref={useMergedRef(inputRef, ref)}
           mod={{ error: !!error, 'with-error-styles': withErrorStyles }}
+          aria-readonly={finalReadOnly || undefined}
           {...getStyles('input', { focusable: true, variant })}
           aria-invalid={!!error || undefined}
           {...rest}
@@ -309,9 +311,9 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
           disabled={finalDisabled}
           inert={rest.inert}
           type="checkbox"
-          readOnly={readOnly}
+          readOnly={finalReadOnly}
           onClick={(event) => {
-            if (readOnly && withContextProps.checked === undefined) {
+            if (finalReadOnly && withContextProps.checked === undefined) {
               event.preventDefault();
             }
 

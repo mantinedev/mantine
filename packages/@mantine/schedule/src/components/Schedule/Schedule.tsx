@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   Box,
   BoxProps,
@@ -9,7 +10,7 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
-import { useUncontrolled } from '@mantine/hooks';
+import { useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import { ScheduleLabelsOverride } from '../../labels';
 import {
   DateLabelFormat,
@@ -329,6 +330,44 @@ export const Schedule = factory<ScheduleFactory>((_props) => {
     defaultValue: defaultDate ?? new Date(),
   });
 
+  const pendingFocus = useRef<{ trigger: HTMLElement; container: HTMLElement } | null>(null);
+  const handleViewClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const trigger = (event.target as HTMLElement).closest<HTMLElement>('[data-schedule-view]');
+    if (
+      event.detail === 0 &&
+      trigger &&
+      event.currentTarget.contains(trigger) &&
+      (trigger.getRootNode() as Document | ShadowRoot).activeElement === trigger
+    ) {
+      const pending = { trigger, container: event.currentTarget };
+      pendingFocus.current = pending;
+      queueMicrotask(() => {
+        if (pendingFocus.current === pending) {
+          pendingFocus.current = null;
+        }
+      });
+    }
+  };
+
+  useIsomorphicEffect(() => {
+    const pending = pendingFocus.current;
+    pendingFocus.current = null;
+    if (pending && !pending.trigger.isConnected && pending.trigger.dataset.scheduleView === _view) {
+      const { container } = pending;
+      const { activeElement, body } = container.ownerDocument;
+      if (!activeElement || activeElement === body) {
+        const entry =
+          container.querySelector<HTMLElement>(
+            '[data-schedule-entry="preferred"]:not(:disabled)'
+          ) ??
+          container.querySelector<HTMLElement>(
+            '[data-schedule-entry][tabindex="0"]:not(:disabled)'
+          );
+        entry?.focus();
+      }
+    }
+  }, [_view]);
+
   const handleDateChange = (newDate: DateStringValue) => {
     _setDate(newDate);
     onDateChange?.(newDate);
@@ -443,14 +482,26 @@ export const Schedule = factory<ScheduleFactory>((_props) => {
   if (layout === 'responsive') {
     return (
       <Box {...getStyles('root')} mod={[{ layout }, mod]} {...others}>
-        <Box {...getStyles('desktopView')}>{desktopContent}</Box>
-        <Box {...getStyles('mobileView')}>{mobileContent}</Box>
+        <Box {...getStyles('desktopView')} onClick={handleViewClick}>
+          {desktopContent}
+        </Box>
+        <Box {...getStyles('mobileView')} onClick={handleViewClick}>
+          {mobileContent}
+        </Box>
       </Box>
     );
   }
 
   return (
-    <Box {...getStyles('root')} mod={mod} {...others}>
+    <Box
+      {...getStyles('root')}
+      mod={mod}
+      {...others}
+      onClick={(event) => {
+        handleViewClick(event);
+        others.onClick?.(event);
+      }}
+    >
       {desktopContent}
     </Box>
   );

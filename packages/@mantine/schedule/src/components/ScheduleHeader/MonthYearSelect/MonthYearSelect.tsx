@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   BoxProps,
   createScopedKeydownHandler,
@@ -16,7 +17,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
-import { useDisclosure } from '@mantine/hooks';
+import { useDisclosure, useIsomorphicEffect } from '@mantine/hooks';
 import { getLabel, ScheduleLabelsOverride } from '../../../labels';
 import { DateLabelFormat } from '../../../types';
 import { formatDate, getMonthsList, getYearsList } from '../../../utils';
@@ -150,6 +151,22 @@ export const MonthYearSelect = factory<MonthYearSelectFactory>((_props) => {
 
   const [opened, handlers] = useDisclosure(false);
   const resolvedLabels = useScheduleHeaderLabels(labels);
+  const targetRef = useRef<HTMLButtonElement>(null);
+  const selectedYearControlRef = useRef<HTMLButtonElement>(null);
+  const shouldRestoreFocus =
+    popoverProps?.opened === undefined && popoverProps?.returnFocus === undefined;
+
+  useIsomorphicEffect(() => {
+    const control = selectedYearControlRef.current;
+    selectedYearControlRef.current = null;
+
+    if (!opened && shouldRestoreFocus && control) {
+      const { activeElement, body } = control.ownerDocument;
+      if (control.matches(':focus') || activeElement === body) {
+        targetRef.current?.focus({ preventScroll: true });
+      }
+    }
+  }, [opened, shouldRestoreFocus]);
 
   const today = new Date();
   const ctx = useDatesContext();
@@ -162,13 +179,17 @@ export const MonthYearSelect = factory<MonthYearSelectFactory>((_props) => {
     return (
       <UnstyledButton
         key={year}
-        onClick={() => {
+        onClick={(event) => {
           onYearChange?.(year);
           if (!withMonths) {
+            if (shouldRestoreFocus && event.detail === 0 && event.currentTarget.matches(':focus')) {
+              selectedYearControlRef.current = event.currentTarget;
+            }
             handlers.close();
           }
         }}
         mod={{ type: 'year', active: year === yearValue }}
+        aria-current={year === yearValue || undefined}
         aria-label={`${getLabel('selectYear', resolvedLabels)} ${year}`}
         tabIndex={hasActiveYear ? (year === yearValue ? 0 : -1) : index === 0 ? 0 : -1}
         {...controlProps}
@@ -201,6 +222,7 @@ export const MonthYearSelect = factory<MonthYearSelectFactory>((_props) => {
             key={month.name}
             onClick={() => onMonthChange?.(month.month)}
             mod={{ type: 'month', active: month.month === monthValue }}
+            aria-current={month.month === monthValue || undefined}
             tabIndex={month.month === monthValue ? 0 : -1}
             {...controlProps}
             onKeyDown={createScopedKeydownHandler({
@@ -238,7 +260,7 @@ export const MonthYearSelect = factory<MonthYearSelectFactory>((_props) => {
       id={id}
       {...popoverProps}
     >
-      <Popover.Target>
+      <Popover.Target ref={targetRef}>
         <HeaderControl
           {...getStyles('monthYearSelectTarget')}
           __staticSelector={__staticSelector}

@@ -11,6 +11,7 @@ import {
   userEvent,
 } from '@mantine-tests/core';
 import { DirectionProvider } from '../../core';
+import { useCombobox } from '../Combobox';
 import type { TreeNodeData } from '../Tree';
 import {
   TreeSelect,
@@ -98,6 +99,34 @@ describe('@mantine/core/TreeSelect', () => {
     }
   );
 
+  it.each(['multiple', 'checkbox'] as const)(
+    'describes the supplied %s pills without adding other nodes in the checked branch',
+    async (mode) => {
+      const props = { label: 'Saved', data: treeData, mode, readOnly: true };
+      const { rerender } = render(<TreeSelect {...props} value={['banana', 'apple']} />);
+      const field = screen.getByRole('textbox', { name: 'Saved' });
+      await userEvent.tab();
+      expect(field).toHaveAccessibleDescription('Banana Apple');
+      expect(field).toHaveValue('');
+      rerender(<TreeSelect {...props} value={['fruits', 'milk']} />);
+      expect(field).toHaveAccessibleDescription('Fruits Milk');
+      rerender(<TreeSelect {...props} value={['missing']} />);
+      expect(field).toHaveAccessibleDescription('missing');
+      expect(field).toHaveFocus();
+      rerender(<TreeSelect {...props} value={['milk']} aria-description="Saved groceries" />);
+      expect(field).not.toHaveAttribute('aria-describedby');
+    }
+  );
+
+  it('does not repeat a read-only single value in the description', () => {
+    render(
+      <TreeSelect label="Saved" data={treeData} readOnly value="apple" description="Seasonal" />
+    );
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveValue('Apple');
+    expect(field).toHaveAccessibleDescription('Seasonal');
+  });
+
   it('tracks the listbox when it is mounted on demand', async () => {
     render(<TreeSelect data={treeData} comboboxProps={{ keepMounted: false }} />);
     const input = screen.getByRole('combobox', { expanded: false });
@@ -142,10 +171,74 @@ describe('@mantine/core/TreeSelect', () => {
     }
   );
 
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'removes only the popup semantics when a focused select-only %s field becomes read-only',
+    async (mode) => {
+      const props = { data: treeData, mode, label: 'Food', dropdownOpened: true };
+      const { rerender } = render(<TreeSelect {...props} />);
+      const input = screen.getByRole('combobox', { name: 'Food', expanded: true });
+      expect(input).toHaveAttribute('readonly');
+      expect(input).toHaveAttribute('aria-haspopup', 'listbox');
+      expect(input).not.toHaveAttribute('aria-autocomplete');
+      await userEvent.tab();
+      await userEvent.keyboard('{ArrowDown}');
+      const fruits = screen.getByRole('option', { name: 'Fruits' });
+      expect(input).toHaveAttribute('aria-activedescendant', fruits.id);
+
+      rerender(<TreeSelect {...props} readOnly />);
+      expect(screen.getByRole('textbox', { name: 'Food' })).toBe(input);
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('readonly');
+      expect(input).not.toHaveAttribute('role');
+      expect(input).toHaveAttribute('autocomplete', 'off');
+      expect(input).toHaveAttribute('data-expanded', 'true');
+      expect(input).toHaveAttribute('data-mantine-stop-propagation', 'true');
+      expect(input).not.toHaveAttribute('aria-haspopup');
+      expect(input).not.toHaveAttribute('aria-expanded');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+      expect(input).not.toHaveAttribute('aria-autocomplete');
+
+      rerender(<TreeSelect {...props} />);
+      expect(screen.getByRole('combobox', { expanded: true })).toBe(input);
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+      expect(input).toHaveAttribute('aria-activedescendant', fruits.id);
+      expect(fruits).toHaveAttribute('data-combobox-selected');
+    }
+  );
+
+  it('keeps authored semantics and the provided store markers on a read-only input', () => {
+    function Field() {
+      const store = useCombobox({ opened: true });
+      return (
+        <TreeSelect
+          data={treeData}
+          readOnly
+          searchable
+          defaultValue="milk"
+          role="searchbox"
+          aria-haspopup="dialog"
+          autoComplete="on"
+          comboboxProps={{ store }}
+        />
+      );
+    }
+
+    render(<Field />);
+    const input = screen.getByRole('searchbox');
+    expect(input).toHaveValue('Milk');
+    expect(input).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(input).not.toHaveAttribute('aria-expanded');
+    expect(input).toHaveAttribute('autocomplete', 'on');
+    expect(input).toHaveAttribute('data-expanded', 'true');
+    expect(input).toHaveAttribute('data-mantine-stop-propagation', 'true');
+  });
+
   it('does not open the dropdown when readOnly is set', async () => {
     const onDropdownOpen = jest.fn();
     render(<TreeSelect {...defaultProps} searchable readOnly onDropdownOpen={onDropdownOpen} />);
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('textbox'));
     expect(screen.queryByRole('listbox')).toBe(null);
     expect(onDropdownOpen).not.toHaveBeenCalled();
   });
@@ -326,6 +419,33 @@ describe('@mantine/core/TreeSelect', () => {
       expect(screen.getByText('Apple', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
     });
 
+    it('prevents browser navigation on Backspace even after the last pill is removed', () => {
+      const onRemove = jest.fn();
+      render(
+        <TreeSelect {...defaultProps} mode="multiple" defaultValue={['milk']} onRemove={onRemove} />
+      );
+      const field = screen.getByRole('combobox');
+      expect(fireEvent.keyDown(field, { key: 'Backspace' })).toBe(false);
+      expect(fireEvent.keyDown(field, { key: 'Backspace' })).toBe(false);
+      expect(onRemove).toHaveBeenCalledTimes(1);
+      expect(onRemove).toHaveBeenCalledWith('milk');
+    });
+
+    it('keeps the pill when the consumer cancels Backspace', () => {
+      const onRemove = jest.fn();
+      render(
+        <TreeSelect
+          {...defaultProps}
+          mode="multiple"
+          defaultValue={['milk']}
+          onRemove={onRemove}
+          onKeyDown={(event) => event.preventDefault()}
+        />
+      );
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Backspace' });
+      expect(onRemove).not.toHaveBeenCalled();
+    });
+
     it('does not remove last value when backspace is pressed and readOnly is set', async () => {
       render(
         <TreeSelect
@@ -336,7 +456,7 @@ describe('@mantine/core/TreeSelect', () => {
           readOnly
         />
       );
-      await userEvent.click(screen.getByRole('combobox'));
+      await userEvent.click(screen.getByRole('textbox'));
       await userEvent.keyboard('{Backspace}');
       expect(screen.getByText('Apple', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
       expect(screen.getByText('Milk', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
@@ -362,7 +482,7 @@ describe('@mantine/core/TreeSelect', () => {
           onDropdownOpen={onDropdownOpen}
         />
       );
-      await userEvent.click(screen.getByRole('combobox'));
+      await userEvent.click(screen.getByRole('textbox'));
       expect(screen.queryByRole('listbox')).toBe(null);
       expect(onDropdownOpen).not.toHaveBeenCalled();
     });
@@ -378,7 +498,7 @@ describe('@mantine/core/TreeSelect', () => {
           onDropdownOpen={onDropdownOpen}
         />
       );
-      fireEvent.keyDown(screen.getByRole('combobox'), { key: ' ' });
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: ' ' });
       expect(screen.queryByRole('listbox')).toBe(null);
       expect(onDropdownOpen).not.toHaveBeenCalled();
     });
@@ -746,11 +866,90 @@ describe('@mantine/core/TreeSelect', () => {
       expect(screen.queryByRole('option', { name: 'Milk' })).toBe(null);
     });
 
-    it('displays nothing found message when no options match', async () => {
-      render(<TreeSelect {...defaultProps} searchable nothingFoundMessage="Nothing found" />);
-      await userEvent.click(screen.getByRole('combobox'));
-      await userEvent.type(screen.getByRole('combobox'), 'xyz');
-      expect(screen.getByText('Nothing found')).toBeVisible();
+    it('reports no matches as a status and restores the named list when matches return', async () => {
+      render(
+        <TreeSelect
+          data={treeData}
+          label="Food"
+          labelProps={{ id: 'food-label' }}
+          searchable
+          nothingFoundMessage="Nothing found"
+        />
+      );
+      const input = screen.getByRole('combobox');
+      await userEvent.click(input);
+      const status = screen.getByRole('status');
+      await userEvent.keyboard('mil{ArrowDown}');
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+      await userEvent.keyboard('x');
+      expect(status).toHaveTextContent('Nothing found');
+      expect(status).toBeVisible();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      await userEvent.keyboard('{Backspace}{ArrowDown}');
+      const list = screen.getByRole('listbox', { name: 'Food' });
+      expect(list).toHaveAttribute('aria-labelledby', 'food-label');
+      expect(status).toBeEmptyDOMElement();
+      expect(input).toHaveAttribute('aria-controls', list.id);
+      expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+      expect(input).toHaveFocus();
+    });
+
+    it.each(['local', 'comboboxProps', 'Combobox'])(
+      'respects the listbox name from %s without renaming the field',
+      (source) => {
+        const attributes = { options: { 'aria-label': 'Available produce' } };
+        render(
+          <TreeSelect
+            label="Food"
+            data={treeData}
+            dropdownOpened
+            attributes={source === 'local' ? attributes : undefined}
+            comboboxProps={source === 'comboboxProps' ? { attributes } : undefined}
+          />,
+          source === 'Combobox'
+            ? { components: { Combobox: { defaultProps: { attributes } } } }
+            : undefined
+        );
+        expect(screen.getByRole('listbox')).toHaveAccessibleName('Available produce');
+        expect(screen.getByRole('combobox')).toHaveAccessibleName('Food');
+      }
+    );
+
+    it.each(['single', 'multiple', 'checkbox'] as const)(
+      'uses the wrapper label for the %s listbox',
+      (mode) => {
+        render(
+          <TreeSelect
+            id="food"
+            label="Produce"
+            wrapperProps={{ id: 'outer' }}
+            data={treeData}
+            mode={mode}
+            dropdownOpened
+          />
+        );
+        expect(screen.getByRole('combobox')).toHaveAccessibleName('Produce');
+        expect(screen.getByRole('listbox')).toHaveAccessibleName('Produce');
+      }
+    );
+
+    it('prefers the listbox label reference over the field label', () => {
+      render(
+        <>
+          <span id="list-title">Options for delivery</span>
+          <TreeSelect
+            label="Food"
+            data={treeData}
+            dropdownOpened
+            attributes={{ options: { 'aria-labelledby': 'list-title' } }}
+          />
+        </>
+      );
+      expect(screen.getByRole('listbox')).toHaveAccessibleName('Options for delivery');
     });
 
     it('calls onSearchChange when search value changes', async () => {
@@ -778,6 +977,65 @@ describe('@mantine/core/TreeSelect', () => {
   });
 
   describe('keyboard navigation', () => {
+    it.each([
+      ['ltr', 'single'],
+      ['rtl', 'multiple'],
+      ['ltr', 'checkbox'],
+    ] as const)('leaves branch arrows to a read-only %s field in %s mode', async (dir, mode) => {
+      const onExpandedChange = jest.fn();
+      const onKeyDown = jest.fn();
+      const field = (readOnly: boolean) => (
+        <DirectionProvider initialDirection={dir} detectDirection={false}>
+          <TreeSelect
+            data={treeData}
+            mode={mode}
+            searchable
+            readOnly={readOnly}
+            defaultDropdownOpened
+            onExpandedChange={onExpandedChange}
+            onKeyDown={onKeyDown}
+          />
+        </DirectionProvider>
+      );
+      const { rerender } = render(field(false));
+      const input = screen.getByRole('combobox');
+      const expandKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      await userEvent.tab();
+      await userEvent.keyboard('{ArrowDown}');
+      const fruits = screen.getByRole('option', { name: 'Fruits' });
+      expect(input).toHaveAttribute('aria-activedescendant', fruits.id);
+
+      rerender(field(true));
+      onKeyDown.mockClear();
+      expect(fireEvent.keyDown(input, { key: expandKey, code: expandKey })).toBe(true);
+      expect(onKeyDown).toHaveBeenCalledTimes(1);
+      expect(onExpandedChange).not.toHaveBeenCalled();
+
+      rerender(field(false));
+      expect(input).toHaveAttribute('aria-activedescendant', fruits.id);
+      expect(fireEvent.keyDown(input, { key: expandKey, code: expandKey })).toBe(false);
+      expect(onExpandedChange).toHaveBeenCalledWith(['fruits']);
+
+      const collapseKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+      rerender(field(true));
+      onExpandedChange.mockClear();
+      expect(fireEvent.keyDown(input, { key: collapseKey, code: collapseKey })).toBe(true);
+      expect(onExpandedChange).not.toHaveBeenCalled();
+
+      rerender(field(false));
+      expect(fruits).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.keyboard('{ArrowDown}');
+      const apple = screen.getByRole('option', { name: 'Apple' });
+      expect(input).toHaveAttribute('aria-activedescendant', apple.id);
+
+      rerender(field(true));
+      expect(fireEvent.keyDown(input, { key: collapseKey, code: collapseKey })).toBe(true);
+      rerender(field(false));
+      expect(input).toHaveAttribute('aria-activedescendant', apple.id);
+      expect(fireEvent.keyDown(input, { key: collapseKey, code: collapseKey })).toBe(false);
+      expect(input).toHaveAttribute('aria-activedescendant', fruits.id);
+    });
+
     it('expands node on ArrowRight key', async () => {
       render(<TreeSelect {...defaultProps} />);
       await userEvent.click(screen.getByRole('combobox'));
@@ -889,6 +1147,84 @@ describe('@mantine/core/TreeSelect', () => {
       />
     );
     expect(document.querySelector('input[name="test"]')).toHaveValue('apple|milk');
+  });
+
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'validates the searchable %s field in its external form and submits only the selected value',
+    async (mode) => {
+      const { container } = render(
+        <>
+          <form id="order" />
+          <TreeSelect data={treeData} mode={mode} form="order" name="food" searchable required />
+        </>
+      );
+      const form = container.querySelector('form')!;
+      const input = screen.getByRole<HTMLInputElement>('combobox');
+      expect(input.form).toBe(form);
+      expect(form.checkValidity()).toBe(false);
+
+      await userEvent.click(input);
+      await userEvent.click(screen.getByRole('option', { name: 'Milk' }));
+      expect(form.checkValidity()).toBe(true);
+      expect(new FormData(form).getAll('food')).toEqual(['milk']);
+    }
+  );
+
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'preserves independent field and hidden input overrides in %s mode',
+    (mode) => {
+      const field = { form: 'visible', required: false, 'aria-required': false };
+      const { container } = render(
+        <TreeSelect
+          data={treeData}
+          mode={mode}
+          searchable
+          required
+          form="order"
+          attributes={mode === 'single' ? { input: field } : { inputField: field }}
+          hiddenInputProps={{ form: 'saved' }}
+        />
+      );
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAttribute('form', 'visible');
+      expect(input).not.toHaveAttribute('required');
+      expect(input).toHaveAttribute('aria-required', 'false');
+      expect(container.querySelector('input[type="hidden"]')).toHaveAttribute('form', 'saved');
+    }
+  );
+
+  it.each(['multiple', 'checkbox'] as const)(
+    'validates the controlled %s value even when selected pills collapse into the overflow count',
+    (mode) => {
+      const props = {
+        data: treeData,
+        mode,
+        searchable: true,
+        required: true,
+        maxDisplayedValues: 0,
+      };
+      const { rerender } = render(<TreeSelect {...props} value={['milk']} />);
+      const input = screen.getByRole<HTMLInputElement>('combobox');
+      expect(input).toHaveValue('');
+      expect(input).toHaveAttribute('aria-required', 'true');
+      expect(input.checkValidity()).toBe(true);
+
+      rerender(<TreeSelect {...props} value={[]} />);
+      expect(input.validity.valueMissing).toBe(true);
+    }
+  );
+
+  it.each([
+    { searchable: true, withAsterisk: true },
+    { required: true },
+    { required: true, searchable: true, readOnly: true },
+    { required: true, searchable: true, disabled: true },
+  ])('does not add native required to optional or non-editable pill fields (%j)', (props) => {
+    render(<TreeSelect data={treeData} mode="multiple" form="order" {...props} />);
+    const readOnly = 'readOnly' in props && props.readOnly;
+    const input = screen.getByRole(readOnly ? 'textbox' : 'combobox');
+    expect(input).toHaveAttribute('form', 'order');
+    expect(input).not.toHaveAttribute('required');
   });
 
   it('supports dynamically changing data', async () => {
@@ -1146,6 +1482,46 @@ describe('@mantine/core/TreeSelect', () => {
   });
 
   describe('accessibility attributes', () => {
+    it.each(['single', 'multiple', 'checkbox'] as const)(
+      'uses the external field label for the %s listbox when filtering',
+      async (mode) => {
+        render(
+          <>
+            <span id="foods">Local produce</span>
+            <TreeSelect data={treeData} mode={mode} aria-labelledby="foods" searchable />
+          </>
+        );
+        const input = screen.getByRole('combobox', { name: 'Local produce' });
+        await userEvent.click(input);
+        expect(screen.getByRole('listbox')).toHaveAccessibleName('Local produce');
+        await userEvent.keyboard('mil{ArrowDown}');
+        const list = screen.getByRole('listbox', { name: 'Local produce' });
+        const milk = screen.getByRole('option', { name: 'Milk' });
+        expect(list).toContainElement(milk);
+        expect(input).toHaveAttribute('aria-controls', list.id);
+        expect(input).toHaveAttribute('aria-activedescendant', milk.id);
+        expect(milk).toHaveAttribute('aria-selected', 'false');
+        expect(list.getAttribute('aria-multiselectable')).toBe(mode === 'single' ? null : 'true');
+        expect(milk.getAttribute('aria-checked')).toBe(mode === 'checkbox' ? 'false' : null);
+      }
+    );
+
+    it('only exposes an expanded popup once there are options', async () => {
+      const { rerender } = render(<TreeSelect data={[]} aria-label="Pantry" />);
+      const input = screen.getByRole('combobox');
+      input.focus();
+      await userEvent.keyboard('{Enter}{ArrowDown}');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).not.toHaveAttribute('aria-activedescendant');
+
+      rerender(<TreeSelect data={treeData} aria-label="Pantry" />);
+      const list = screen.getByRole('listbox', { name: 'Pantry' });
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      expect(input).toHaveAttribute('aria-controls', list.id);
+    });
+
     it('sets role="combobox" and aria-expanded on the single mode input', async () => {
       render(<TreeSelect {...defaultProps} />);
       const input = screen.getByRole('combobox');
@@ -1205,6 +1581,43 @@ describe('@mantine/core/TreeSelect', () => {
         ],
       },
     ];
+
+    it('counts disabled rows in flat positions across expansion, search and re-entry', async () => {
+      const data = [...disabledData, { value: 'milk', label: 'Milk' }];
+      render(<TreeSelect data={data} mode="checkbox" searchable />);
+      const input = screen.getByRole('combobox');
+      const expectPositions = (...labels: string[]) => {
+        const options = screen.getAllByRole('option');
+        expect(options).toHaveLength(labels.length);
+        options.forEach((option, index) => {
+          expect(option).toHaveTextContent(labels[index]);
+          expect(option).toHaveAttribute('aria-posinset', String(index + 1));
+          expect(option).toHaveAttribute('aria-setsize', String(labels.length));
+        });
+      };
+
+      await userEvent.click(input);
+      expectPositions('Fruits', 'Milk');
+
+      await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowUp}');
+      expectPositions('Fruits', 'Apple', 'Banana', 'Milk');
+      const milk = screen.getByRole('option', { name: 'Milk' });
+      expect(input).toHaveAttribute('aria-activedescendant', milk.id);
+
+      await userEvent.keyboard('{ArrowUp}');
+      const apple = screen.getByRole('option', { name: 'Apple' });
+      expect(input).toHaveAttribute('aria-activedescendant', apple.id);
+
+      await userEvent.keyboard('ban');
+      expectPositions('Fruits', 'Banana');
+      const banana = screen.getByRole('option', { name: 'Banana' });
+      expect(banana).toHaveAttribute('aria-disabled', 'true');
+
+      await userEvent.tab();
+      expect(screen.queryByRole('listbox')).toBeNull();
+      await userEvent.click(input);
+      expectPositions('Fruits', 'Apple', 'Banana', 'Milk');
+    });
 
     it('does not check disabled leaves when parent is checked', async () => {
       const spy = jest.fn();

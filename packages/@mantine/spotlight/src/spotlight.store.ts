@@ -61,7 +61,16 @@ export function setSelectedActionId(selectedActionId: string | null, store: Spot
 }
 
 export function setListId(id: string, store: SpotlightStore) {
-  store.setState((state) => ({ ...state, listId: id }));
+  const state = store.getState();
+  if (!id && state.totalActionsCount === null && state.selected !== -1) {
+    clearActionSelection(getDomSelection(state).selected);
+  }
+
+  store.setState((state) => ({
+    ...state,
+    listId: id,
+    ...(!id && state.totalActionsCount === null && { selected: -1, selectedActionId: null }),
+  }));
 }
 
 export function setTotalActionsCount(totalActionsCount: number | null, store: SpotlightStore) {
@@ -105,22 +114,52 @@ function selectActionByCount(index: number, count: number, store: SpotlightStore
   return selectedIndex;
 }
 
-export function selectAction(index: number, store: SpotlightStore): number {
+function clearActionSelection(action: HTMLButtonElement | undefined) {
+  action?.removeAttribute('data-selected');
+  action?.setAttribute('aria-selected', 'false');
+}
+
+function getDomSelection(state: SpotlightState) {
+  const list = state.listId ? findElementById(state.listId) : null;
+  const actions = Array.from(list?.querySelectorAll<HTMLButtonElement>('[data-action]') ?? []);
+  const index = actions.findIndex((action) => action.hasAttribute('data-selected'));
+  const selected = actions[index];
+  const currentIndex =
+    state.selectedActionId === null
+      ? state.selected
+      : selected?.id === state.selectedActionId
+        ? index
+        : -1;
+
+  return { actions, selected, currentIndex };
+}
+
+function syncSelectedAction(store: SpotlightStore) {
+  const state = store.getState();
+  if (state.totalActionsCount !== null || state.selected === -1) {
+    return;
+  }
+
+  const { currentIndex } = getDomSelection(state);
+  if (currentIndex !== state.selected) {
+    setSelectedAction(currentIndex, store, currentIndex === -1 ? null : state.selectedActionId);
+  }
+}
+
+function selectActionAt(store: SpotlightStore, getIndex: (current: number) => number) {
   const state = store.getState();
 
   if (state.totalActionsCount !== null) {
-    return selectActionByCount(index, state.totalActionsCount, store);
+    return selectActionByCount(getIndex(state.selected), state.totalActionsCount, store);
   }
 
-  const actionsList = state.listId ? findElementById(state.listId) : null;
-  const selected = actionsList?.querySelector<HTMLButtonElement>('[data-selected]');
-  const actions = actionsList?.querySelectorAll<HTMLButtonElement>('[data-action]') ?? [];
+  const { actions, selected, currentIndex } = getDomSelection(state);
+  const index = getIndex(currentIndex);
   const nextIndex = index === -1 ? actions.length - 1 : index === actions.length ? 0 : index;
 
   const selectedIndex = clamp(nextIndex, 0, actions.length - 1);
   const nextSelected = actions[selectedIndex];
-  selected?.removeAttribute('data-selected');
-  selected?.setAttribute('aria-selected', 'false');
+  clearActionSelection(selected);
   nextSelected?.scrollIntoView({ block: 'nearest' });
   nextSelected?.setAttribute('data-selected', 'true');
   nextSelected?.setAttribute('aria-selected', 'true');
@@ -129,18 +168,25 @@ export function selectAction(index: number, store: SpotlightStore): number {
   return selectedIndex;
 }
 
+export function selectAction(index: number, store: SpotlightStore): number {
+  return selectActionAt(store, () => index);
+}
+
 export function selectNextAction(store: SpotlightStore) {
-  return selectAction(store.getState().selected + 1, store);
+  return selectActionAt(store, (current) => current + 1);
 }
 
 export function selectPreviousAction(store: SpotlightStore) {
-  return selectAction(store.getState().selected - 1, store);
+  return selectActionAt(store, (current) => current - 1);
 }
 
 export function triggerSelectedAction(store: SpotlightStore) {
   const state = store.getState();
   const actionsList = state.listId ? findElementById(state.listId) : null;
-  actionsList?.querySelector<HTMLButtonElement>('[data-selected]')?.click();
+  const selected = actionsList?.querySelector<HTMLButtonElement>('[data-selected]');
+  if (selected && (state.totalActionsCount !== null || selected.id === state.selectedActionId)) {
+    selected.click();
+  }
 }
 
 export function setQuery(query: string, store: SpotlightStore) {
@@ -169,6 +215,7 @@ export const spotlightActions = {
   updateState: updateSpotlightStateAction,
   setSelectedAction,
   setSelectedActionId,
+  syncSelectedAction,
   setListId,
   setTotalActionsCount,
   selectAction,

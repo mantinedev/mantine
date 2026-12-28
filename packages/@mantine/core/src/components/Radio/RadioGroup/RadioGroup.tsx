@@ -117,6 +117,7 @@ export const RadioGroup = genericFactory<RadioGroupFactory>(((
           role="radiogroup"
           invalid={!!others.error}
           required={!!others.required}
+          readOnly={readOnly}
         >
           {children}
         </InputsGroupFieldset>

@@ -1,10 +1,11 @@
 import React, { useCallback, useMemo, useRef } from 'react';
-import { Column, ColumnSizingState, Header } from '@tanstack/react-table';
+import { Cell, Column, ColumnSizingState, Header } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useDirection } from '@mantine/core';
-import { useIsomorphicEffect } from '@mantine/hooks';
+import { useDidUpdate, useIsomorphicEffect } from '@mantine/hooks';
 import { getPinnedHeaderProps } from '../column-cell-props';
 import { getLeafHeaders } from '../get-leaf-headers';
+import { getColumnScrollLeft, ownsElement } from '../hooks/grid-dom';
 import type { DataGridFeatures } from '../table-features';
 
 type GridColumn = Column<DataGridFeatures, any, unknown>;
@@ -51,6 +52,7 @@ function getHeaderSpan(header: GridHeader, columnIndexById: Map<string, number>)
 interface UseVirtualColumnsOptions {
   enabled: boolean;
   withColumnPinning: boolean;
+  focusedCell: Cell<DataGridFeatures, any, unknown> | undefined;
   visibleColumns: GridColumn[];
   columnSizing: ColumnSizingState;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -60,6 +62,7 @@ interface UseVirtualColumnsOptions {
 export function useVirtualColumns({
   enabled,
   withColumnPinning,
+  focusedCell,
   visibleColumns,
   columnSizing,
   scrollContainerRef,
@@ -131,6 +134,51 @@ export function useVirtualColumns({
   const getColumnEnd = (index: number) => columnVirtualizer.measurementsCache[index]?.end ?? 0;
   const isRangeRendered = (firstIndex: number, lastIndex: number) =>
     firstMiddleIndex !== -1 && firstIndex <= lastMiddleIndex && lastIndex >= firstMiddleIndex;
+
+  const pendingScroll = useRef<number | null>(null);
+  useDidUpdate(() => {
+    const previous = pendingScroll.current;
+    pendingScroll.current = null;
+    if (!enabled || !focusedCell) {
+      return;
+    }
+
+    const index = columnIndexById.get(focusedCell.column.id);
+    if (index === undefined || !focusedCell.getCanSelect()) {
+      return;
+    }
+
+    const container = scrollContainerRef.current;
+    const active = (container?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+    if (
+      container &&
+      active?.matches('[role="gridcell"]') &&
+      ownsElement(container, active) &&
+      active.parentElement?.getAttribute('data-row-id') === focusedCell.row.id
+    ) {
+      if (isColumnRendered(index)) {
+        if (previous !== null && container.scrollLeft === previous) {
+          const offset = columnVirtualizer.scrollOffset ?? 0;
+          container.scrollLeft = dir === 'rtl' ? -offset : offset;
+        }
+        return;
+      }
+
+      const left = getColumnScrollLeft(
+        container,
+        index,
+        {
+          offset: columnVirtualizer.measurementsCache[index]?.start,
+          stickyStart: pinned.startWidth,
+        },
+        dir
+      );
+      if (left !== null) {
+        container.scrollLeft = left;
+        pendingScroll.current = container.scrollLeft;
+      }
+    }
+  }, [focusedCell?.column.id]);
 
   const renderPad = (key: string, width: number) =>
     width > 0 ? (

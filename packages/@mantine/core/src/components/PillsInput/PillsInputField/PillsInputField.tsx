@@ -73,6 +73,12 @@ export const PillsInputField = factory<PillsInputFieldFactory>((_props) => {
   });
 
   const _disabled = disabled || ctx?.disabled;
+  const fieldProps = { ...getStyles('field'), ...others };
+  const descriptionIds = [inputWrapperCtx?.describedBy, fieldProps['aria-describedby']]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const ariaRequired = fieldProps['aria-required'] ?? (ctx?.required || undefined);
 
   return (
     <Box
@@ -81,12 +87,12 @@ export const PillsInputField = factory<PillsInputFieldFactory>((_props) => {
       data-type={type}
       disabled={_disabled}
       mod={[{ disabled: _disabled, pointer, 'no-wrap': groupCtx?.wrap === false }, mod]}
-      {...getStyles('field')}
-      {...others}
+      {...fieldProps}
       id={inputWrapperCtx?.inputId || id}
-      aria-invalid={ctx?.hasError}
-      aria-describedby={inputWrapperCtx?.describedBy}
-      aria-required={(ctx?.required && !others.required) || undefined}
+      aria-invalid={fieldProps['aria-invalid'] ?? ctx?.hasError}
+      aria-describedby={Array.from(new Set(descriptionIds)).join(' ') || undefined}
+      aria-required={fieldProps.required ? undefined : ariaRequired}
+      aria-busy={fieldProps['aria-busy'] ?? (ctx?.loading || undefined)}
       type="text"
       onMouseDown={(event) => {
         !pointer && event.stopPropagation();

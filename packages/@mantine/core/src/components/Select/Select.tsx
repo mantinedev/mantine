@@ -27,6 +27,7 @@ import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combob
 import { getOptionByLabel } from '../Combobox/get-options-lockup/get-option-by-label';
 import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { useComboboxInputTarget } from '../Combobox/use-combobox-target-props/use-combobox-input-target';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -230,6 +231,13 @@ export const Select = genericFactory<SelectFactory>((_props) => {
 
   store.registerOptions(optionsLockup);
 
+  const { targetProps, fieldProps } = useComboboxInputTarget({
+    target: 'ComboboxTarget',
+    store,
+    readOnly,
+    autoComplete,
+  });
+
   const _value = store.value;
   const search = store.getDisplayedSearch();
   const controlled = store.valueControlled;
@@ -366,11 +374,12 @@ export const Select = genericFactory<SelectFactory>((_props) => {
           toggleOnPress={!searchable && canInteract}
           openOnPress={searchable && canInteract}
           openOnFocus={openOnFocus && searchable && canInteract}
-          autoComplete={autoComplete}
+          {...targetProps}
           withExpandedAttribute
         >
           <InputBase
             id={_id}
+            form={form}
             __defaultRightSection={
               <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
@@ -380,6 +389,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
             rightSection={rightSection}
             rightSectionPointerEvents={rightSectionPointerEvents || 'none'}
             {...others}
+            {...fieldProps}
             size={size}
             __staticSelector="Select"
             disabled={disabled}
@@ -387,9 +397,13 @@ export const Select = genericFactory<SelectFactory>((_props) => {
             value={search}
             onKeyDown={handleKeyDown}
             onChange={(event) => {
+              if (readOnly) {
+                return;
+              }
+
               const external = isExternalInputChange(event);
 
-              if ((external || isAutofillInputChange(event)) && !readOnly) {
+              if (external || isAutofillInputChange(event)) {
                 const externalOption = getOptionByLabel(optionsLockup, event.currentTarget.value);
 
                 if (externalOption) {
@@ -410,7 +424,7 @@ export const Select = genericFactory<SelectFactory>((_props) => {
               selectFirstOptionOnChange && store.selectFirstOption();
             }}
             onBlur={(event) => {
-              if (autoSelectOnBlur) {
+              if (autoSelectOnBlur && canInteract) {
                 store.clickSelectedOption();
               }
 

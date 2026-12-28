@@ -50,13 +50,13 @@ function VirtualRowComponent({
   const autoHeight = rowHeight === 'auto' || undefined;
 
   if (isGroupRow) {
-    const labelCell = getGroupLabelCell(cells, ctx.withColumnPinning);
+    const labelCell = getGroupLabelCell(cells, ctx.withColumnPinning, columns.isColumnRendered);
     return (
       <div
         role="row"
         aria-rowindex={ariaRowIndex}
         data-auto-height={autoHeight}
-        {...getGroupRowProps(ctx, row, rowIndex, tabStop)}
+        {...getGroupRowProps(ctx, row, rowIndex, labelCell.id !== undefined, tabStop)}
         onKeyDown={(event) => handleRowKeyDown(event, ctx)}
         {...ctx.getStyles('virtualRow', { style: rowStyle })}
       >

@@ -1,5 +1,5 @@
 import { Box, GetStylesApi, UnstyledButton } from '@mantine/core';
-import { getLabel, ScheduleLabelsOverride } from '../../labels';
+import type { ResourceRowLabels } from '../../hooks/use-resource-slot-labels';
 import { ScheduleMode, ScheduleResourceData, ScheduleResourceGroup } from '../../types';
 import {
   DayTimeInterval,
@@ -10,18 +10,16 @@ import {
   ResourcesGridControlsRef,
 } from '../../utils';
 import { getDataAttributes } from '../../utils/get-data-attributes/get-data-attributes';
-import { getResourceSlotLabel } from '../../utils/resources-view-utils/resources-view-utils';
 import type { ResourcesDayViewFactory } from './ResourcesDayView';
 
 export interface ResourcesDayViewRowProps {
-  slotDateTimeLabels: string[];
+  slotLabels: ResourceRowLabels;
   resource: ScheduleResourceData;
   resourceIndex: number;
   slots: DayTimeInterval[];
   intervalMinutes: number;
   getStyles: GetStylesApi<ResourcesDayViewFactory>;
   children?: React.ReactNode;
-  labels?: ScheduleLabelsOverride;
   highlightBusinessHours?: boolean;
   businessHours?: [string, string];
   withEventsDragAndDrop?: boolean;
@@ -66,14 +64,13 @@ export interface ResourcesDayViewRowProps {
 }
 
 export function ResourcesDayViewRow({
-  slotDateTimeLabels,
+  slotLabels,
   resource,
   resourceIndex,
   slots,
   intervalMinutes,
   getStyles,
   children,
-  labels,
   highlightBusinessHours,
   businessHours,
   withEventsDragAndDrop,
@@ -97,7 +94,6 @@ export function ResourcesDayViewRow({
   allDayCount,
 }: ResourcesDayViewRowProps) {
   const slotGroup = String(resource.id);
-  const slotLabelPrefix = getLabel('resourceSlot', labels);
 
   const items = slots.map((slot, slotIndex) => {
     const isDropTarget = dropTargetSlotIndex === slotIndex;
@@ -133,6 +129,7 @@ export function ResourcesDayViewRow({
             }
           }
         }}
+        aria-labelledby={slotLabels.getAriaLabelledBy?.(slotIndex)}
         {...getStyles('resourcesDayViewRowSlot', {
           className: UnstyledButton.classes.root,
           style: businessHoursState.vars,
@@ -145,11 +142,7 @@ export function ResourcesDayViewRow({
           'drag-selected': isDragSelected,
           static: mode === 'static',
         })}
-        aria-label={getResourceSlotLabel({
-          prefix: slotLabelPrefix,
-          resourceLabel: resource.label,
-          dateTimeLabel: slotDateTimeLabels[slotIndex],
-        })}
+        aria-label={slotLabels.getAriaLabel?.(slotIndex)}
         tabIndex={mode === 'static' ? -1 : isFirstSlot ? 0 : -1}
         data-drag-slot-index={withDragSlotSelect && mode !== 'static' ? slotIndex : undefined}
         data-drag-slot-group={withDragSlotSelect && mode !== 'static' ? slotGroup : undefined}
@@ -207,6 +200,7 @@ export function ResourcesDayViewRow({
       {groupCell}
       <Box
         {...getStyles('resourcesDayViewResourceLabel')}
+        {...slotLabels.resourceLabelProps}
         mod={{ 'scrolled-x': scrolledX, 'has-groups': groupInfo !== undefined }}
       >
         {renderResourceLabel ? renderResourceLabel(resource) : resource.label}

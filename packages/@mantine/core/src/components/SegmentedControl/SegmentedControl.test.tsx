@@ -46,13 +46,31 @@ describe('@mantine/core/SegmentedControl', () => {
     const spy = jest.fn();
     render(<SegmentedControl {...defaultProps} value="First" onChange={spy} readOnly />);
 
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-readonly', 'true');
     const radios = screen.getAllByRole('radio');
+    radios.forEach((radio) => expect(radio).not.toHaveAttribute('aria-readonly'));
     expect(radios[0]).toBeChecked();
     await userEvent.click(radios[1]);
 
     expect(radios[0]).toBeChecked();
     expect(radios[1]).not.toBeChecked();
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('allows overriding aria-readonly with direct props and root attributes', () => {
+    const { rerender } = render(
+      <SegmentedControl {...defaultProps} readOnly aria-readonly={false} />
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-readonly', 'false');
+
+    rerender(
+      <SegmentedControl
+        {...defaultProps}
+        readOnly
+        attributes={{ root: { 'aria-readonly': false } }}
+      />
+    );
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-readonly', 'false');
   });
 
   it('disables all radios and blocks onChange when disabled is set', async () => {
@@ -109,6 +127,7 @@ describe('@mantine/core/SegmentedControl', () => {
     const spy = jest.fn();
     render(<SegmentedControl {...defaultProps} value="First" onChange={spy} readOnly={false} />);
 
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-readonly');
     const radios = screen.getAllByRole('radio');
     expect(radios[0]).toBeChecked();
     await userEvent.click(radios[1]);

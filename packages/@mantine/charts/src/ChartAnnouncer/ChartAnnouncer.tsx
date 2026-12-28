@@ -12,7 +12,7 @@ interface AnnouncementSeries {
 }
 
 interface ChartAnnouncerProps {
-  series: AnnouncementSeries[];
+  series: AnnouncementSeries[] | ((point: Record<string, unknown>) => AnnouncementSeries[]);
   labelKey?: string;
   unit?: string;
   valueFormatter?: (value: number) => string;
@@ -24,7 +24,7 @@ function ActivePoint({ series, labelKey, valueFormatter, unit }: ChartAnnouncerP
   const label = labelKey ? get(point, labelKey) : axisLabel;
   const [announcement, setAnnouncement] = useState('');
   const values = point
-    ? series.flatMap((item) => {
+    ? (typeof series === 'function' ? series(point) : series).flatMap((item) => {
         const rawValue = get(point, item.name);
         const value = Array.isArray(rawValue)
           ? rawValue.length === 2 && rawValue.every(Number.isFinite)

@@ -1,4 +1,6 @@
 import 'dayjs/locale/ru';
+import { useState } from 'react';
+import { waitFor } from '@testing-library/react';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import {
@@ -12,6 +14,13 @@ const defaultProps: MonthYearSelectProps = {
   yearValue: 2025,
   monthValue: 10,
 };
+
+async function openYearPicker(key: string) {
+  await userEvent.keyboard(key);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Select year 2024' })).toHaveFocus()
+  );
+}
 
 describe('@mantine/schedule/MonthYearSelect', () => {
   tests.itSupportsSystemProps<MonthYearSelectProps, MonthYearSelectStylesNames>({
@@ -104,7 +113,7 @@ describe('@mantine/schedule/MonthYearSelect', () => {
     expect(controls[3]).toHaveTextContent('2023');
   });
 
-  it('adds data-active attribute to active month and year controls', () => {
+  it('marks only the active month and year as current', () => {
     render(
       <MonthYearSelect
         {...defaultProps}
@@ -121,6 +130,13 @@ describe('@mantine/schedule/MonthYearSelect', () => {
     expect(screen.getByRole('button', { name: /select year 2025/i })).toHaveAttribute(
       'data-active'
     );
+    expect(screen.getAllByRole('button', { current: true })).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { current: true, name: /select month november/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { current: true, name: /select year 2025/i })
+    ).toBeInTheDocument();
   });
 
   it('supports monthsListFormat prop', () => {
@@ -283,5 +299,59 @@ describe('@mantine/schedule/MonthYearSelect', () => {
     expect(
       container.querySelector('.mantine-MonthYearSelect-monthYearSelectDropdown')
     ).not.toBeInTheDocument();
+  });
+
+  it('returns focus to the updated target after selecting a year with the keyboard', async () => {
+    function Wrapper() {
+      const [year, setYear] = useState(2024);
+      return (
+        <MonthYearSelect
+          withMonths={false}
+          startYear={2023}
+          endYear={2025}
+          yearValue={year}
+          onYearChange={setYear}
+        />
+      );
+    }
+
+    render(<Wrapper />);
+    await userEvent.tab();
+    await openYearPicker('[Space]');
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Select year 2023' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const target = screen.getByRole('button', { name: '2023', expanded: false });
+    await waitFor(() => expect(target).toHaveFocus());
+  });
+
+  it('returns focus on Escape but respects focus moved by onYearChange', async () => {
+    const onYearChange = jest.fn(() => screen.getByRole('textbox').focus());
+    render(
+      <>
+        <MonthYearSelect
+          withMonths={false}
+          startYear={2023}
+          endYear={2025}
+          yearValue={2024}
+          onYearChange={onYearChange}
+        />
+        <input aria-label="After" />
+      </>
+    );
+
+    await userEvent.tab();
+    await openYearPicker('{Enter}');
+    await userEvent.keyboard('{ArrowDown}{Escape}');
+    expect(onYearChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '2024', expanded: false })).toHaveFocus();
+
+    await openYearPicker('{Enter}');
+    await userEvent.keyboard('{ArrowDown}[Space]');
+    expect(onYearChange).toHaveBeenCalledWith(2025);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveFocus();
   });
 });

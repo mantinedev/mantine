@@ -20,8 +20,11 @@ import {
   ComboboxVirtualizerProps,
   useCombobox,
 } from '../Combobox';
+import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { OptionsStatus } from '../Combobox/OptionsDropdown/OptionsStatus';
 import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
+import { useComboboxInputTarget } from '../Combobox/use-combobox-target-props/use-combobox-input-target';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -32,6 +35,7 @@ import {
 import { InputBase } from '../InputBase';
 import { Pill } from '../Pill';
 import { PillsInput } from '../PillsInput';
+import { useReadOnlyPillDescription } from '../PillsInput/use-read-only-pill-description';
 import { ScrollArea, ScrollAreaProps } from '../ScrollArea';
 import { TreeNodeData } from '../Tree';
 import { isNodeChecked, isNodeIndeterminate } from '../Tree/checked-state/checked-state';
@@ -570,6 +574,13 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
+  const { targetProps, fieldProps } = useComboboxInputTarget({
+    target: isMulti ? 'ComboboxEventsTarget' : 'ComboboxTarget',
+    store: comboboxProps?.store ?? store,
+    readOnly,
+    autoComplete,
+  });
+
   const isNodeDisabled = (nodeValue: string) => !!nodeLookup[nodeValue]?.nodeProps?.disabled;
 
   const getEnabledChildrenValues = (nodeValue: string) =>
@@ -662,9 +673,14 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
       event.key === 'Backspace' &&
       _searchValue.length === 0 &&
       isMulti &&
+      !event.defaultPrevented &&
       !event.nativeEvent.isComposing &&
-      !readOnly
+      canInteract
     ) {
+      if (!searchable) {
+        event.preventDefault();
+      }
+
       const arr = (_value as string[]) || [];
       let removableIndex = arr.length - 1;
       while (removableIndex >= 0 && isNodeDisabled(arr[removableIndex])) {
@@ -676,7 +692,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
       }
     }
 
-    if (!store.dropdownOpened) {
+    if (!canInteract || !store.dropdownOpened) {
       return;
     }
 
@@ -845,7 +861,26 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     );
   }
 
+  const pillDescription = useReadOnlyPillDescription({
+    enabled: isMulti && !!readOnly && !disabled && !renderPill && _searchValue === '',
+    inputId: _id,
+    input: props,
+    pills,
+  });
+
   const isEmpty = flatNodes.length === 0;
+  const { attributes: comboboxAttributes } = useProps('Combobox', null, {
+    attributes,
+    ...comboboxProps,
+  });
+  const optionsLabel = comboboxAttributes?.options?.['aria-label'];
+  const fieldLabelId =
+    rest['aria-labelledby'] ||
+    (rest['aria-label']
+      ? undefined
+      : getComboboxLabelId({ id: wrapperProps?.id || _id, label, labelProps, inputWrapperOrder }));
+  const optionsLabelId =
+    comboboxAttributes?.options?.['aria-labelledby'] || (optionsLabel ? undefined : fieldLabelId);
 
   const isSelectedNode = (value: string) =>
     mode === 'single'
@@ -933,16 +968,25 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
 
   const renderDropdown = (options: React.ReactNode) => (
     <Combobox.Dropdown hidden={readOnly || disabled}>
-      <Combobox.Options
-        className={classes.optionsWrapper}
-        aria-multiselectable={isMulti || undefined}
-      >
-        {options}
-        {isEmpty && nothingFoundMessage && <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>}
-      </Combobox.Options>
+      {!isEmpty && (
+        <Combobox.Options
+          className={classes.optionsWrapper}
+          labelledBy={optionsLabelId}
+          aria-label={optionsLabel || rest['aria-label']}
+          aria-multiselectable={isMulti || undefined}
+        >
+          {options}
+        </Combobox.Options>
+      )}
+      {!!nothingFoundMessage && (
+        <OptionsStatus visible={isEmpty} className={classes.optionsWrapper}>
+          <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
+        </OptionsStatus>
+      )}
     </Combobox.Dropdown>
   );
 
+  const optionAttributes = comboboxAttributes?.option;
   const dropdown = virtualizer ? (
     <VirtualDropdown
       virtualizer={virtualizer}
@@ -965,7 +1009,12 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
         offsetScrollbars="y"
         {...scrollAreaProps}
       >
-        {flatNodes.map((_, index) => renderRow(index))}
+        {flatNodes.map((_, index) =>
+          renderRow(index, {
+            'aria-posinset': optionAttributes?.['aria-posinset'] ?? index + 1,
+            'aria-setsize': optionAttributes?.['aria-setsize'] ?? flatNodes.length,
+          })
+        )}
       </ScrollArea.Autosize>
     )
   );
@@ -1056,14 +1105,18 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
                 unstyled={unstyled}
                 {...getStyles('pillsList')}
               >
-                {pills}
-                <Combobox.EventsTarget autoComplete={autoComplete}>
+                {pillDescription.pills}
+                <Combobox.EventsTarget {...targetProps}>
                   <PillsInput.Field
                     {...rest}
                     id={_id}
+                    form={form}
+                    required={required && searchable && canInteract && !hasValue}
                     placeholder={placeholder}
                     type={!searchable && !placeholder ? 'hidden' : 'visible'}
                     {...getStyles('inputField')}
+                    {...fieldProps}
+                    {...pillDescription.fieldProps}
                     unstyled={unstyled}
                     onBlur={(event) => {
                       onBlur?.(event);
@@ -1123,10 +1176,11 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
           toggleOnPress={!searchable && canInteract}
           openOnPress={searchable && canInteract}
           openOnFocus={openOnFocus && searchable && canInteract}
-          autoComplete={autoComplete}
+          {...targetProps}
         >
           <InputBase
             id={_id}
+            form={form}
             __defaultRightSection={
               <Combobox.Chevron size={size} unstyled={unstyled} color={chevronColor} />
             }
@@ -1137,6 +1191,7 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
             rightSectionPointerEvents={rightSectionPointerEvents || 'none'}
             {...rest}
             {...styleProps}
+            {...fieldProps}
             size={size}
             __staticSelector="TreeSelect"
             disabled={disabled}

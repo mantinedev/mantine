@@ -191,6 +191,11 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
 
   const dateGroups = sortedDates.map((dateStr) => {
     const dateEvents = sortEvents(groupedEvents[dateStr]);
+    const dateLabel = formatDate({
+      locale: ctx.getLocale(locale),
+      date: dateStr,
+      format: dateHeaderFormat,
+    });
 
     const eventNodes = dateEvents.map((event) => {
       const startTime = formatDate({
@@ -204,6 +209,7 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
         format: eventTimeFormat,
       });
       const isAllDay = isMultidayEvent(event) || isAllDayEvent({ event, date: dateStr });
+      const timeLabel = isAllDay ? getLabel('allDay', labels) : `${startTime} – ${endTime}`;
 
       const eventChildren = (
         <Box {...getStyles('agendaViewEventBody')}>
@@ -214,9 +220,7 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
           />
           <div>
             <Text {...getStyles('agendaViewEventTitle')}>{event.title}</Text>
-            <Text {...getStyles('agendaViewEventTime')}>
-              {isAllDay ? getLabel('allDay', labels) : `${startTime} – ${endTime}`}
-            </Text>
+            <Text {...getStyles('agendaViewEventTime')}>{timeLabel}</Text>
           </div>
         </Box>
       );
@@ -237,18 +241,24 @@ export const AgendaView = factory<AgendaViewFactory>((_props) => {
         return <React.Fragment key={event.id}>{renderEvent(event, rootProps)}</React.Fragment>;
       }
 
-      return <UnstyledButton key={event.id} {...rootProps} />;
+      const eventLabel = [event.title, timeLabel].join(' ').trim();
+      return (
+        <UnstyledButton
+          key={event.id}
+          aria-label={
+            rangeStartDay !== rangeEndDay && dateLabel.trim() && !rootProps['aria-labelledby']
+              ? [eventLabel, dateLabel].filter(Boolean).join(', ')
+              : undefined
+          }
+          aria-disabled={mode === 'static' || undefined}
+          {...rootProps}
+        />
+      );
     });
 
     return (
       <div key={dateStr} {...getStyles('agendaViewDateGroup')}>
-        <Text {...getStyles('agendaViewDateHeader')}>
-          {formatDate({
-            locale: ctx.getLocale(locale),
-            date: dateStr,
-            format: dateHeaderFormat,
-          })}
-        </Text>
+        <Text {...getStyles('agendaViewDateHeader')}>{dateLabel}</Text>
         {eventNodes}
       </div>
     );

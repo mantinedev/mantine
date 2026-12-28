@@ -1,6 +1,8 @@
 import {
   Box,
   BoxComponentProps,
+  ElementProps,
+  PlaceholderPolymorphicProps,
   polymorphicFactory,
   PolymorphicFactory,
   StylesApiProps,
@@ -27,43 +29,65 @@ export type UnstyledButtonFactory = PolymorphicFactory<{
   defaultRef: HTMLButtonElement;
 }>;
 
-export const UnstyledButton = polymorphicFactory<UnstyledButtonFactory>(
-  (_props: UnstyledButtonProps & { component?: any }) => {
-    const props = useProps('UnstyledButton', defaultProps, _props);
-    const {
-      className,
-      component = 'button',
-      __staticSelector,
-      unstyled,
-      classNames,
-      styles,
-      style,
-      attributes,
-      ...others
-    } = props;
+type UnstyledButtonElementProps = ElementProps<'button'> & PlaceholderPolymorphicProps;
 
-    const getStyles = useStyles<UnstyledButtonFactory>({
-      name: __staticSelector,
-      props,
-      classes,
-      className,
-      style,
-      classNames,
-      styles,
-      unstyled,
-      attributes,
-    });
+export function ButtonLabel({ children }: { children: string }) {
+  return (
+    <span
+      style={{
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        overflow: 'hidden',
+        clipPath: 'inset(50%)',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {children}
+    </span>
+  );
+}
 
-    return (
-      <Box
-        {...getStyles('root', { focusable: true })}
-        component={component}
-        type={component === 'button' ? 'button' : undefined}
-        {...others}
-      />
-    );
-  }
-);
+export function useUnstyledButtonProps(
+  _props: UnstyledButtonProps & UnstyledButtonElementProps
+): BoxComponentProps & UnstyledButtonElementProps {
+  const props = useProps('UnstyledButton', defaultProps, _props);
+  const {
+    className,
+    component = 'button',
+    __staticSelector,
+    unstyled,
+    classNames,
+    styles,
+    style,
+    attributes,
+    ...others
+  } = props;
+
+  const getStyles = useStyles<UnstyledButtonFactory>({
+    name: __staticSelector,
+    props,
+    classes,
+    className,
+    style,
+    classNames,
+    styles,
+    unstyled,
+    attributes,
+  });
+
+  return {
+    ...getStyles('root', { focusable: true }),
+    component,
+    type: component === 'button' ? 'button' : undefined,
+    ...others,
+  };
+}
+
+export const UnstyledButton = polymorphicFactory<UnstyledButtonFactory>((props) => {
+  const buttonProps = useUnstyledButtonProps(props);
+  return <Box {...buttonProps} />;
+});
 
 UnstyledButton.classes = classes;
 UnstyledButton.displayName = '@mantine/core/UnstyledButton';

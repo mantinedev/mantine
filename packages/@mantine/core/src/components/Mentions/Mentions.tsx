@@ -8,6 +8,7 @@ import {
   factory,
   Factory,
   StylesApiProps,
+  useController,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -15,6 +16,7 @@ import {
 import { Combobox, ComboboxProps, ComboboxVirtualizerProps, useCombobox } from '../Combobox';
 import { __BaseInputProps, __InputStylesNames } from '../Input';
 import { InputBase } from '../InputBase';
+import { VisuallyHidden } from '../VisuallyHidden';
 import { detectQuery, isQueryInText, type ActiveMentionQuery } from './detect-query';
 import { buildHighlightSegments } from './highlight-segments';
 import { Mention, MentionProps } from './Mention';
@@ -26,7 +28,7 @@ import {
   MentionsRenderMentionInput,
 } from './Mentions.types';
 import { MentionsControl } from './MentionsControl';
-import { MentionsDropdown } from './MentionsDropdown';
+import { MentionsDropdown, type MentionsDropdownState } from './MentionsDropdown';
 import { MentionsHighlighter } from './MentionsHighlighter';
 import { MentionsInlineSuggestion } from './MentionsInlineSuggestion';
 import { resolveSources } from './resolve-sources';
@@ -243,7 +245,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
 
   const [proposedQuery, setQuery] = useState<ActiveMentionQuery | null>(null);
 
-  const store = useCombobox({
+  const store = useController(useCombobox, comboboxProps?.store, {
     scrollBehavior,
     onDropdownClose: () => store.resetSelectedOption(),
   });
@@ -281,9 +283,10 @@ export const Mentions = factory<MentionsFactory>((_props) => {
   });
   const suggestions = queryState.items;
 
-  const hasOptions = suggestions.length > 0;
+  const hasOptions = !queryState.loading && !queryState.error && suggestions.length > 0;
   const shouldOpenDropdown =
     interactive &&
+    !comboboxProps?.disabled &&
     suggestionsDisplay === 'overlay' &&
     query != null &&
     (queryState.loading ||
@@ -291,12 +294,24 @@ export const Mentions = factory<MentionsFactory>((_props) => {
       hasOptions ||
       !!nothingFoundMessage ||
       !!activeSource?.props.renderEmpty);
+  const listId = shouldOpenDropdown && hasOptions ? `${optionIdPrefix}-list` : undefined;
+  const statusId = `${optionIdPrefix}-status`;
+  const [dropdown, setDropdown] = useState<HTMLDivElement | null>(null);
+  const [dropdownState, setDropdownState] = useState<MentionsDropdownState>('pending');
+  const dropdownActive = shouldOpenDropdown && store.dropdownOpened;
+  const dropdownOpened = dropdownActive && dropdownState !== 'hidden';
+  const dropdownVisible = dropdownActive && !!dropdown && dropdownState === 'visible';
+  const dropdownBusy = dropdownActive && dropdownState !== 'pending' && queryState.loading;
+  const renderDropdownStatus = shouldOpenDropdown && !hasOptions && !!dropdown;
+  const announceDropdownStatus = renderDropdownStatus && dropdownVisible;
+  const queryKey = `${query?.sourceIndex}\u0000${query?.queryStart}\u0000${query?.query}`;
 
   const { selectedOptionId, selectNext, selectPrevious, activeDescendant } = useMentionsDropdown({
     combobox: store,
     shouldOpen: shouldOpenDropdown,
-    hasOptions,
-    optionsKey: `${query?.sourceIndex}\u0000${query?.query}\u0000${queryState.generation}\u0000${suggestions.map((item) => item.id).join('\u0000')}`,
+    hasOptions: hasOptions && dropdownVisible,
+    queryKey,
+    optionsKey: `${queryState.generation}\u0000${suggestions.map((item) => item.id).join('\u0000')}`,
   });
 
   const getStyles = useStyles<MentionsFactory>({
@@ -447,7 +462,14 @@ export const Mentions = factory<MentionsFactory>((_props) => {
       return;
     }
 
-    if (!store.dropdownOpened) {
+    if (event.key === 'Escape' && dropdownOpened) {
+      event.preventDefault();
+      store.closeDropdown();
+      setQuery(null);
+      return;
+    }
+
+    if (!dropdownVisible) {
       return;
     }
 
@@ -464,10 +486,6 @@ export const Mentions = factory<MentionsFactory>((_props) => {
     ) {
       event.preventDefault();
       store.clickSelectedOption();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      store.closeDropdown();
-      setQuery(null);
     }
   };
 
@@ -532,6 +550,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
         <MentionsControl
           form={form}
           aria-invalid={wrapperProps.error ? true : undefined}
+          aria-busy={dropdownBusy || undefined}
           {...controlProps}
           {...getStyles('field')}
           {...clipboardHandlers}
@@ -544,10 +563,11 @@ export const Mentions = factory<MentionsFactory>((_props) => {
           readOnly={readOnly || mode === 'static'}
           rows={singleLine ? undefined : (minRows ?? 1)}
           interactive={interactive}
-          dropdownOpened={store.dropdownOpened}
-          listId={store.getListId()}
-          activeDescendant={activeDescendant}
-          popupVisible={!!inline.inlineItem}
+          inline={suggestionsDisplay === 'inline'}
+          listId={dropdownVisible ? listId : undefined}
+          statusId={inline.inlineItem || announceDropdownStatus ? statusId : undefined}
+          activeDescendant={dropdownVisible && listId ? activeDescendant : undefined}
+          popupVisible={dropdownOpened || !!inline.inlineItem}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onSelect={(event: React.SyntheticEvent<HTMLTextAreaElement>) => {
@@ -594,7 +614,6 @@ export const Mentions = factory<MentionsFactory>((_props) => {
 
   return (
     <Combobox
-      store={store}
       __staticSelector="Mentions"
       classNames={resolvedClassNames}
       styles={resolvedStyles}
@@ -607,6 +626,7 @@ export const Mentions = factory<MentionsFactory>((_props) => {
       attributes={attributes}
       onOptionSubmit={handleOptionSubmit}
       {...comboboxProps}
+      store={store}
     >
       {anchorMode === 'caret' ? field : <Combobox.DropdownTarget>{field}</Combobox.DropdownTarget>}
 
@@ -614,21 +634,35 @@ export const Mentions = factory<MentionsFactory>((_props) => {
         <input type="hidden" name={name} form={form} value={walk.value} disabled={disabled} />
       ) : null}
 
-      <MentionsDropdown
-        virtualizer={virtualizer}
-        query={suggestionsDisplay === 'overlay' && query ? query.query : null}
-        label={a11ySuggestionsListLabel}
-        maxHeight={maxDropdownHeight}
-        unstyled={unstyled}
-        queryState={queryState}
-        source={activeSource}
-        optionIdPrefix={optionIdPrefix}
-        selectedOptionId={selectedOptionId}
-        nothingFoundMessage={nothingFoundMessage}
-        loadingMessage={loadingMessage}
-        errorMessage={errorMessage}
-        getStyles={getStyles}
-      />
+      {suggestionsDisplay === 'inline' ? (
+        interactive && (
+          <VisuallyHidden id={statusId} role="status" aria-live="polite">
+            {inline.inlineItem?.display ?? inline.inlineItem?.id}
+          </VisuallyHidden>
+        )
+      ) : (
+        <MentionsDropdown
+          ref={setDropdown}
+          onDropdownStateChange={setDropdownState}
+          virtualizer={virtualizer}
+          query={query?.query ?? null}
+          label={a11ySuggestionsListLabel}
+          listId={listId}
+          statusId={interactive ? statusId : undefined}
+          renderStatus={renderDropdownStatus}
+          announceStatus={announceDropdownStatus}
+          maxHeight={maxDropdownHeight}
+          unstyled={unstyled}
+          queryState={queryState}
+          source={activeSource}
+          optionIdPrefix={`${optionIdPrefix}-${query?.sourceIndex}`}
+          selectedOptionId={selectedOptionId}
+          nothingFoundMessage={nothingFoundMessage}
+          loadingMessage={loadingMessage}
+          errorMessage={errorMessage}
+          getStyles={getStyles}
+        />
+      )}
     </Combobox>
   );
 });

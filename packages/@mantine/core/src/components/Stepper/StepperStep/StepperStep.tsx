@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useIsomorphicEffect } from '@mantine/hooks';
 import {
+  Box,
   BoxProps,
   CompoundStylesApiProps,
   ElementProps,
@@ -15,7 +16,7 @@ import {
 import { CheckIcon } from '../../Checkbox';
 import { Loader } from '../../Loader';
 import { Transition } from '../../Transition';
-import { UnstyledButton } from '../../UnstyledButton';
+import { useUnstyledButtonProps } from '../../UnstyledButton/UnstyledButton';
 import { getStepColorText } from '../get-step-color-text';
 import type { StepFragmentComponent } from '../Stepper';
 import { useStepperContext } from '../Stepper.context';
@@ -178,36 +179,14 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
     'data-completed': isCompleted || undefined,
   };
 
-  return (
-    <UnstyledButton
-      {...ctx.getStyles('step', { className, style, variant: ctx.orientation, ...stylesApi })}
-      mod={[
-        {
-          iconPosition: resolved.iconPosition,
-          allowClick: resolved.allowStepClick,
-          labelPosition: ctx.labelPosition,
-        },
-        mod,
-      ]}
-      {...dataAttributes}
-      aria-current={resolved.state === 'stepProgress' ? 'step' : undefined}
-      {...others}
-      onClick={(event) => {
-        onClick?.(event);
-
-        if (resolved.allowStepClick && step !== undefined) {
-          ctx.onStepSelect(step);
-        }
-      }}
-      __vars={{
-        '--step-color': resolved.color ? getThemeColor(resolved.color, theme) : undefined,
-        '--stepper-contrast-color': color
-          ? getContrastColor({ color, theme, autoContrast: ctx.autoContrast })
-          : undefined,
-        '--step-color-text': resolved.color ? getStepColorText(resolved.color, theme) : undefined,
-      }}
-      tabIndex={resolved.allowStepClick ? 0 : -1}
-    >
+  const stepStyles = ctx.getStyles('step', {
+    className,
+    style,
+    variant: ctx.orientation,
+    ...stylesApi,
+  });
+  const children = (
+    <>
       {withIcon && (
         <span {...ctx.getStyles('stepWrapper', stylesApi)}>
           <span {...ctx.getStyles('stepIcon', stylesApi)} {...dataAttributes}>
@@ -274,8 +253,51 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
           )}
         </span>
       )}
-    </UnstyledButton>
+    </>
   );
+  const buttonProps = useUnstyledButtonProps({
+    ...stepStyles,
+    mod: [
+      {
+        iconPosition: resolved.iconPosition,
+        allowClick: resolved.allowStepClick,
+        labelPosition: ctx.labelPosition,
+      },
+      mod,
+    ],
+    ...dataAttributes,
+    'aria-current': resolved.state === 'stepProgress' ? 'step' : undefined,
+    ...others,
+    onClick: (event) => {
+      onClick?.(event);
+
+      if (resolved.allowStepClick && step !== undefined) {
+        ctx.onStepSelect(step);
+      }
+    },
+    __vars: {
+      '--step-color': resolved.color ? getThemeColor(resolved.color, theme) : undefined,
+      '--stepper-contrast-color': color
+        ? getContrastColor({ color, theme, autoContrast: ctx.autoContrast })
+        : undefined,
+      '--step-color-text': resolved.color ? getStepColorText(resolved.color, theme) : undefined,
+    },
+    tabIndex: resolved.allowStepClick ? 0 : -1,
+    children,
+  });
+
+  const isUnavailable =
+    !resolved.allowStepClick &&
+    buttonProps.component === 'button' &&
+    !buttonProps.renderRoot &&
+    !buttonProps.disabled &&
+    !onClick &&
+    !buttonProps.onClickCapture &&
+    buttonProps.type === 'button' &&
+    !buttonProps.popoverTarget &&
+    !('command' in buttonProps);
+
+  return <Box aria-disabled={isUnavailable || undefined} {...buttonProps} />;
 });
 
 StepperStep.classes = classes;

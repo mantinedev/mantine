@@ -10,6 +10,7 @@ import {
   tests,
 } from '@mantine-tests/core';
 import { TagsInput, TagsInputProps, TagsInputStylesNames } from './TagsInput';
+import { useTagsInput } from './use-tags-input/use-tags-input';
 
 const defaultProps: TagsInputProps = {
   ...inputDefaultProps,
@@ -53,6 +54,104 @@ describe('@mantine/core/TagsInput', () => {
     component: TagsInput,
     props: defaultProps,
     componentName: 'TagsInput',
+  });
+
+  it('associates duplicate read-only tags only while the draft is empty', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const props = { label: 'Saved', value: ['Pear', 'Pear'], allowDuplicates: true, onChange };
+    const { rerender } = render(<TagsInput {...props} readOnly searchValue="wood" />);
+    const field = screen.getByRole('textbox', { name: 'Saved' });
+    await user.tab();
+    expect(field).toHaveValue('wood');
+    expect(field).not.toHaveAttribute('aria-describedby');
+    rerender(<TagsInput {...props} readOnly searchValue="" />);
+    expect(field).toHaveAccessibleDescription('Pear Pear');
+    await user.keyboard('{Backspace}{Enter},');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field).toHaveFocus();
+    rerender(<TagsInput {...props} />);
+    expect(screen.getByRole('combobox')).toBe(field);
+    expect(field).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('references the rendered overflow summary without adding omitted tag names', () => {
+    const props = {
+      value: ['Pear', 'Lime', 'Fig'],
+      readOnly: true,
+      maxDisplayedValuesContent: (count: number) => `${count} autres`,
+    };
+    const { rerender } = render(<TagsInput {...props} maxDisplayedValues={1} />);
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveAccessibleDescription('Pear 2 autres');
+    rerender(<TagsInput {...props} maxDisplayedValues={0} />);
+    expect(field).toHaveAccessibleDescription('3 autres');
+    rerender(<TagsInput {...props} attributes={{ inputField: { title: 'Summary' } }} />);
+    expect(field).not.toHaveAttribute('aria-describedby');
+    expect(field).toHaveAccessibleDescription('Summary');
+  });
+
+  it('does not link an arbitrary overflow element or let it duplicate the saved tag id', () => {
+    render(
+      <TagsInput
+        value={['Pear', 'Lime']}
+        readOnly
+        maxDisplayedValues={1}
+        maxDisplayedValuesContent={<span>Details</span>}
+        attributes={{ pill: { id: 'saved' } }}
+      />
+    );
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveAttribute('aria-describedby', 'saved');
+    expect(field).toHaveAccessibleDescription('Pear');
+    expect(document.querySelectorAll('#saved')).toHaveLength(1);
+    expect(screen.getByText('Details')).toBeInTheDocument();
+  });
+
+  it('keeps a tag that names the field when the wrapper label is absent or omitted', () => {
+    const props = {
+      id: 'fruit',
+      'aria-labelledby': 'fruit-label',
+      attributes: { pill: { id: 'fruit-label' } },
+      value: ['Pear'],
+    };
+    const { rerender } = render(<TagsInput {...props} />);
+    const field = screen.getByRole('combobox', { name: 'Pear' });
+    rerender(<TagsInput {...props} readOnly />);
+    expect(field).toHaveAccessibleName('Pear');
+    expect(field).not.toHaveAttribute('aria-describedby');
+    rerender(<TagsInput {...props} label="Saved" inputWrapperOrder={['input']} readOnly />);
+    expect(field).toHaveAccessibleName('Pear');
+    rerender(<TagsInput {...props} label="Saved" readOnly />);
+    expect(field).toHaveAccessibleName('Saved');
+    expect(field).toHaveAccessibleDescription('Pear');
+    expect(document.querySelectorAll('#fruit-label')).toHaveLength(1);
+  });
+
+  it('reserves a feedback id only while the feedback is rendered', () => {
+    const props = {
+      label: 'Fruit',
+      attributes: { pill: { id: 'note' } },
+      successProps: { id: 'note' },
+      success: 'Saved',
+      value: ['Pear'],
+      readOnly: true,
+    };
+    const { rerender } = render(<TagsInput {...props} />);
+    const field = screen.getByRole('textbox', { name: 'Fruit' });
+    expect(field).toHaveAccessibleDescription('Saved Pear');
+    expect(document.querySelectorAll('#note')).toHaveLength(1);
+    rerender(<TagsInput {...props} warning="Check" warningProps={{ id: 'note' }} />);
+    expect(field).toHaveAccessibleDescription('Check Pear');
+    expect(document.querySelectorAll('#note')).toHaveLength(1);
+    rerender(<TagsInput {...props} warning="Check" />);
+    expect(field).toHaveAccessibleDescription('Check Pear');
+    expect(document.getElementById('note')).toHaveTextContent('Pear');
+    rerender(<TagsInput {...props} error="Retry" />);
+    expect(field).toHaveAccessibleDescription('Retry Pear');
+    expect(document.getElementById('note')).toHaveTextContent('Pear');
+    rerender(<TagsInput {...props} inputWrapperOrder={['label', 'input']} />);
+    expect(field).toHaveAttribute('aria-describedby', 'note');
   });
 
   it('correctly handles custom isDuplicate', async () => {
@@ -273,9 +372,67 @@ describe('@mantine/core/TagsInput', () => {
     expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
   });
 
+  it('keeps a read-only draft focusable and submits only the tags from the store', async () => {
+    const onChange = jest.fn();
+    function Field({ readOnly }: { readOnly?: boolean }) {
+      const store = useTagsInput({
+        defaultValue: ['Glass'],
+        defaultSearchValue: 'wood',
+        dropdownOpened: true,
+        onChange,
+      });
+      return (
+        <form>
+          <TagsInput
+            label="Saved draft"
+            name="materials"
+            data={['Wood']}
+            store={store}
+            readOnly={readOnly}
+          />
+        </form>
+      );
+    }
+
+    const { container, rerender } = render(<Field />);
+    const input = screen.getByRole('combobox', { expanded: true });
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+
+    rerender(<Field readOnly />);
+    expect(screen.getByRole('textbox', { name: 'Saved draft' })).toBe(input);
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('readonly');
+    expect(input).not.toHaveAttribute('role');
+    expect(input).toHaveAttribute('autocomplete', 'off');
+    expect(input).toHaveAttribute('data-expanded', 'true');
+    expect(input).toHaveAttribute('data-mantine-stop-propagation', 'true');
+    expect(input).not.toHaveAttribute('aria-haspopup');
+    expect(input).not.toHaveAttribute('aria-expanded');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    expect(input).not.toHaveAttribute('aria-autocomplete');
+    await userEvent.keyboard(',{Tab}');
+    expect(input).toHaveValue('wood');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(new FormData(container.querySelector('form')!).getAll('materials')).toEqual(['Glass']);
+
+    rerender(<Field />);
+    expect(screen.getByRole('combobox', { expanded: true })).toBe(input);
+    expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+  });
+
+  it('keeps a disabled-only field a combobox and a disabled read-only field a textbox', () => {
+    const { rerender } = render(<TagsInput disabled />);
+    expect(screen.getByRole('combobox', { expanded: false })).toBeDisabled();
+    rerender(<TagsInput disabled readOnly />);
+    expect(screen.getByRole('textbox')).toBeDisabled();
+  });
+
   it('prevents changes when readOnly is true', async () => {
     render(<TagsInput defaultValue={['React']} readOnly />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'Angular{Enter}');
 
@@ -297,7 +454,7 @@ describe('@mantine/core/TagsInput', () => {
         onOptionSubmit={onOptionSubmit}
       />
     );
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
     await user.click(input);
     await user.keyboard(key);
     expect(onChange).not.toHaveBeenCalled();
@@ -324,7 +481,7 @@ describe('@mantine/core/TagsInput', () => {
   it('does not open the dropdown when readOnly is set', async () => {
     const onDropdownOpen = jest.fn();
     render(<TagsInput {...defaultProps} readOnly onDropdownOpen={onDropdownOpen} />);
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('textbox'));
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(onDropdownOpen).not.toHaveBeenCalled();
   });
@@ -338,7 +495,7 @@ describe('@mantine/core/TagsInput', () => {
   it('does not add tags on paste when readOnly is true', async () => {
     const onChange = jest.fn();
     render(<TagsInput defaultValue={['React']} readOnly onChange={onChange} />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.click(input);
     await userEvent.paste('Angular,Vue');
@@ -811,6 +968,60 @@ describe('@mantine/core/TagsInput', () => {
     );
     expect(screen.getByRole('combobox')).toHaveAccessibleName('Travel notes');
     expect(screen.getByRole('listbox')).toHaveAccessibleName('Travel notes');
+  });
+
+  it('validates an external required field and submits the accepted tag once', async () => {
+    render(
+      <>
+        <form id="booking" aria-label="Booking" />
+        <TagsInput form="booking" name="guest" required />
+      </>
+    );
+    const form = screen.getByRole<HTMLFormElement>('form');
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    expect(form).toBeInvalid();
+
+    await userEvent.type(input, 'Ada{Enter}');
+    expect(input.form).toBe(form);
+    expect(form).toBeValid();
+    expect(new FormData(form).getAll('guest')).toEqual(['Ada']);
+  });
+
+  it('allows overriding the form of the field and hidden input independently', () => {
+    const { container } = render(
+      <TagsInput
+        form="booking"
+        attributes={{ inputField: { form: 'search' } }}
+        hiddenInputProps={{ form: 'selection' }}
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAttribute('form', 'search');
+    expect(container.querySelector('input[type="hidden"]')).toHaveAttribute('form', 'selection');
+  });
+
+  it('keeps field guidance from attributes when validation changes', () => {
+    const props: TagsInputProps = {
+      label: 'Members',
+      description: 'Use the directory',
+      descriptionProps: { id: 'hint' },
+      attributes: { inputField: { 'aria-describedby': 'policy hint' } },
+    };
+    const { rerender } = render(
+      <>
+        <span id="policy">Only staff</span>
+        <TagsInput {...props} error="Choose a member" />
+      </>
+    );
+    const input = screen.getByRole('combobox');
+    expect(input).toHaveAccessibleDescription('Choose a member Use the directory Only staff');
+
+    rerender(
+      <>
+        <span id="policy">Only staff</span>
+        <TagsInput {...props} success="Team updated" value={['Ada']} />
+      </>
+    );
+    expect(input).toHaveAccessibleDescription('Team updated Use the directory Only staff');
   });
 
   it('exposes loading on the field before suggestions arrive and while refreshing them', () => {

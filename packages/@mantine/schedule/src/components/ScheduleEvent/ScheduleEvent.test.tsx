@@ -101,8 +101,30 @@ describe('@mantine/schedule/ScheduleEvent', () => {
   it('suppresses consumer onClick in static mode', async () => {
     const spy = jest.fn();
     render(<ScheduleEvent {...defaultProps} mode="static" onClick={spy} />);
-    await userEvent.click(screen.getByRole('button'));
+    const event = screen.getByRole('button', { name: 'Test event' });
+    expect(event).toHaveAttribute('aria-disabled', 'true');
+    expect(event).toHaveAttribute('tabindex', '-1');
+    expect(event).not.toBeDisabled();
+    event.focus();
+    expect(event).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(event);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('limits the disabled state to default static controls without an explicit override', () => {
+    const { rerender } = render(<ScheduleEvent {...defaultProps} />);
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-disabled');
+    rerender(<ScheduleEvent {...defaultProps} mode="static" aria-disabled={false} />);
+    expect(screen.getByRole('button')).toHaveAttribute('aria-disabled', 'false');
+    rerender(
+      <ScheduleEvent
+        {...defaultProps}
+        mode="static"
+        renderEvent={(_, props) => <button type="button" {...props} />}
+      />
+    );
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-disabled');
   });
 
   it('supports renderEvent prop for full customization', () => {

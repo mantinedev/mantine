@@ -17,10 +17,7 @@ function ControllerTest({
 }
 
 function getPageControls() {
-  return screen
-    .getAllByRole('button')
-    .map((control) => control.textContent)
-    .filter((label) => label !== '');
+  return screen.getAllByRole('button', { name: /^\d+$/ }).map((control) => control.textContent);
 }
 
 describe('@mantine/core/Pagination/controller', () => {

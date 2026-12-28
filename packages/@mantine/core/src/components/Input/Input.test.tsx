@@ -196,6 +196,43 @@ describe('@mantine/core/Input', () => {
     );
   });
 
+  it('keeps external help associated when a boolean error has no wrapper message', () => {
+    render(
+      <>
+        <span id="correction">Choose a positive number</span>
+        <Input.Wrapper error>
+          <Input error aria-describedby="correction" />
+        </Input.Wrapper>
+      </>
+    );
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('Choose a positive number');
+  });
+
+  it('combines wrapper and external descriptions once, including after error recovery', () => {
+    const field = (error?: string) => (
+      <>
+        <span id="units">In minutes</span>
+        <Input.Wrapper id="duration" description="Travel time" error={error}>
+          <Input aria-describedby="duration-description units" />
+        </Input.Wrapper>
+      </>
+    );
+    const { rerender } = render(field('Too short'));
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveAccessibleDescription('Too short Travel time In minutes');
+    rerender(field());
+    expect(input).toHaveAccessibleDescription('Travel time In minutes');
+  });
+
+  it('keeps only the caller description when automatic aria attributes are off', () => {
+    render(
+      <Input.Wrapper description="Wrapper message">
+        <Input withAria={false} aria-describedby="custom" />
+      </Input.Wrapper>
+    );
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', 'custom');
+  });
+
   it('sets disabled attribute based on disabled prop', () => {
     const { rerender } = render(<Input disabled />);
     expect(screen.getByRole('textbox')).toHaveAttribute('disabled');

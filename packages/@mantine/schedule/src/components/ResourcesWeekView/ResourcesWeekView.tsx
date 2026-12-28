@@ -22,6 +22,7 @@ import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { useDragDropHandlers } from '../../hooks/use-drag-drop-handlers';
 import { useHorizontalEventResize } from '../../hooks/use-horizontal-event-resize';
 import { useNow } from '../../hooks/use-now';
+import { useResourceSlotLabels } from '../../hooks/use-resource-slot-labels';
 import { useSlotDragSelect } from '../../hooks/use-slot-drag-select';
 import { getLabel, ScheduleLabelsOverride } from '../../labels';
 import {
@@ -83,6 +84,7 @@ import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getWeekLabel } from '../WeekView/get-week-label/get-week-label';
 import { getResourcesWeekViewEvents } from './get-resources-week-view-events/get-resources-week-view-events';
@@ -446,6 +448,7 @@ function ResourcesWeekTimeGrid(
 
   const maxEventsPerTimeSlot =
     _maxEventsPerTimeSlot !== undefined ? Math.max(1, _maxEventsPerTimeSlot) : undefined;
+  const panel = useSchedulePanel(props, attributes?.resourcesWeekViewRoot);
 
   const getStyles = useStyles<ResourcesWeekViewFactory>({
     name: __staticSelector,
@@ -504,9 +507,14 @@ function ResourcesWeekTimeGrid(
 
   const resolvedLocale = ctx.getLocale(locale);
   const slotDateTimeLabels = useMemo(
-    () => getSlotDateTimeLabels({ dates: weekdays, slots, locale: resolvedLocale }),
+    () => getSlotDateTimeLabels({ dates: weekdays, slots, locale: resolvedLocale }).flat(),
     [weekdays, slots, resolvedLocale]
   );
+  const slotLabels = useResourceSlotLabels({
+    resources: orderedResources,
+    prefix: getLabel('resourceSlot', labels),
+    dateTimeLabels: slotDateTimeLabels,
+  });
 
   const totalSlotsPerDay = slots.length;
 
@@ -1188,14 +1196,13 @@ function ResourcesWeekTimeGrid(
     return (
       <ResourcesWeekViewRow
         key={resource.id}
-        slotDateTimeLabels={slotDateTimeLabels}
+        slotLabels={slotLabels.rows[resourceIndex]}
         resource={resource}
         intervalMinutes={intervalMinutes}
         resourceIndex={resourceIndex}
         weekdays={weekdays}
         slots={slots}
         getStyles={getStyles}
-        labels={labels}
         highlightBusinessHours={highlightBusinessHours}
         businessHours={businessHours}
         withEventsDragAndDrop={withDragHandlers}
@@ -1297,6 +1304,7 @@ function ResourcesWeekTimeGrid(
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="week"
           navigationHandlers={{
             previous: () => previousWeek(date, ctx.getFirstDayOfWeek(firstDayOfWeek)),
@@ -1318,7 +1326,7 @@ function ResourcesWeekTimeGrid(
         />
       )}
 
-      <Box {...getStyles('resourcesWeekViewRoot')}>
+      <Box {...getStyles('resourcesWeekViewRoot')} {...panel.props}>
         <ScrollArea
           scrollbarSize={4}
           {...scrollAreaProps}
@@ -1389,6 +1397,7 @@ function ResourcesWeekTimeGrid(
             )}
           </div>
         </ScrollArea>
+        {slotLabels.elements}
       </Box>
     </Box>
   );

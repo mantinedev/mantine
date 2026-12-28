@@ -226,6 +226,9 @@ export const NavLink = polymorphicFactory<NavLinkFactory>((_props) => {
 
   const withChildren = !!children;
   const collapseId = useId();
+  const collapseProps = withChildren
+    ? { expanded: _opened, keepMounted, id: collapseId, ...getStyles('collapse') }
+    : null;
   const component =
     (others as any).component ?? (withChildren && !(others as any).href ? 'button' : 'a');
   const handleSpaceKey = withChildren && component !== 'button';
@@ -247,6 +250,7 @@ export const NavLink = polymorphicFactory<NavLinkFactory>((_props) => {
   return (
     <>
       <UnstyledButton
+        aria-controls={collapseProps?.expanded ? collapseProps.id : undefined}
         {...getStyles('root')}
         component={component}
         onClick={handleClick}
@@ -263,7 +267,6 @@ export const NavLink = polymorphicFactory<NavLinkFactory>((_props) => {
         variant={variant}
         mod={[{ disabled, active, expanded: _opened }, mod]}
         aria-expanded={withChildren ? _opened : undefined}
-        aria-controls={withChildren ? collapseId : undefined}
         aria-disabled={disabled || undefined}
         {...others}
       >
@@ -298,13 +301,8 @@ export const NavLink = polymorphicFactory<NavLinkFactory>((_props) => {
           </Box>
         )}
       </UnstyledButton>
-      {withChildren && (
-        <Collapse
-          expanded={_opened}
-          keepMounted={keepMounted}
-          id={collapseId}
-          {...getStyles('collapse')}
-        >
+      {collapseProps && (
+        <Collapse {...collapseProps}>
           <Box {...getStyles('children')} mod={{ 'with-guideline': withGuideline, variant }}>
             {children}
           </Box>

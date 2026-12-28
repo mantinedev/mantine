@@ -35,7 +35,7 @@ export function getSlotDateTimeLabels({ dates, slots, locale }: GetSlotDateTimeL
 
 interface GetResourceSlotLabelInput {
   prefix: string | undefined;
-  resourceLabel: React.ReactNode;
+  resourceLabel: string | number;
   dateTimeLabel: string;
 }
 

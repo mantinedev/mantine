@@ -282,6 +282,15 @@ const varsResolver = createVarsResolver<InputFactory>((_, props, ctx) => ({
   },
 }));
 
+function getDescribedBy(wrapperIds: string | undefined, inputIds: string | undefined) {
+  if (!wrapperIds || !inputIds) {
+    return wrapperIds || inputIds;
+  }
+
+  const ids = `${wrapperIds} ${inputIds}`.split(/\s+/).filter(Boolean);
+  return Array.from(new Set(ids)).join(' ');
+}
+
 export const Input = polymorphicFactory<InputFactory>((_props) => {
   const props = useProps('Input', defaultProps, _props);
   const {
@@ -375,7 +384,7 @@ export const Input = polymorphicFactory<InputFactory>((_props) => {
     ? {
         disabled,
         'aria-invalid': error ? true : undefined,
-        'aria-describedby': ctx?.describedBy,
+        'aria-describedby': getDescribedBy(ctx?.describedBy, input['aria-describedby']),
         'aria-busy': loading || undefined,
         id: ctx?.inputId || id,
       }

@@ -9,6 +9,7 @@ interface UseLightboxZoomInput {
 
 interface ZoomState {
   scale: number;
+  fromKeyboard?: boolean;
   translateX: number;
   translateY: number;
   isZoomed: boolean;
@@ -86,23 +87,31 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
     }
   }, [enabled]);
 
-  const toggleZoom = useCallback(() => {
-    if (!enabled) {
-      return;
-    }
-    setZoomState((prev) =>
-      prev.isZoomed
-        ? INITIAL_ZOOM_STATE
-        : { scale: Math.min(2, maxScale), translateX: 0, translateY: 0, isZoomed: true }
-    );
-  }, [enabled, maxScale]);
+  const toggle = useCallback(
+    (fromKeyboard: boolean) => {
+      if (!enabled) {
+        return;
+      }
+      setZoomState((prev) => {
+        const next = prev.isZoomed
+          ? INITIAL_ZOOM_STATE
+          : { scale: Math.min(2, maxScale), translateX: 0, translateY: 0, isZoomed: true };
+        return fromKeyboard ? { ...next, fromKeyboard } : next;
+      });
+    },
+    [enabled, maxScale]
+  );
+
+  const toggleZoom = useCallback(() => toggle(false), [toggle]);
+  const toggleZoomFromKeyboard = useCallback(() => toggle(true), [toggle]);
 
   const zoomAtPoint = useCallback(
     (deltaScale: number, clientX?: number, clientY?: number) => {
       setZoomState((prev) => {
         const nextScale = Math.max(1, Math.min(maxScale, prev.scale + deltaScale));
+        const fromKeyboard = nextScale === prev.scale && prev.fromKeyboard;
         if (nextScale === 1) {
-          return INITIAL_ZOOM_STATE;
+          return fromKeyboard ? prev : INITIAL_ZOOM_STATE;
         }
 
         const image = imageRef.current;
@@ -118,7 +127,10 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
           translateY = offsetY * (1 - scaleRatio) + prev.translateY * scaleRatio;
         }
 
-        return clampTranslate({ scale: nextScale, translateX, translateY, isZoomed: true }, image);
+        return clampTranslate(
+          { scale: nextScale, translateX, translateY, isZoomed: true, fromKeyboard },
+          image
+        );
       });
     },
     [maxScale]
@@ -306,11 +318,14 @@ export function useLightboxZoom({ enabled, maxScale, currentIndex }: UseLightbox
   return useMemo(
     () => ({
       zoomed: zoomState.isZoomed,
+      scale: zoomState.scale,
+      fromKeyboard: !!zoomState.fromKeyboard,
       toggleZoom,
+      toggleZoomFromKeyboard,
       resetZoom,
       panZoom,
       getImageProps,
     }),
-    [zoomState.isZoomed, toggleZoom, resetZoom, panZoom, getImageProps]
+    [zoomState, toggleZoom, toggleZoomFromKeyboard, resetZoom, panZoom, getImageProps]
   );
 }

@@ -26,10 +26,12 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
+import { useId } from '@mantine/hooks';
 import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip/ChartTooltip';
 import { getLegendPosition, getPieChartData } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from './PieChart.module.css';
 
 export interface PieChartCell {
@@ -259,6 +261,7 @@ export const PieChart = factory<PieChartFactory>((_props) => {
   } = props;
 
   const theme = useMantineTheme();
+  const id = useId();
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
 
   const getStyles = useStyles<PieChartFactory>({
@@ -282,12 +285,20 @@ export const PieChart = factory<PieChartFactory>((_props) => {
   });
 
   const pieData = getPieChartData({ data, theme, strokeWidth, highlightedIndex, cellProps });
+  const { rootProps, chartProps, enabled, chartChildren } = getChartAccessibilityProps({
+    id,
+    root: { ...getStyles('root'), ...others },
+    props: others,
+    chart: pieChartProps,
+    accessibilityLayer,
+    children,
+  });
 
   return (
-    <Box size={size} {...getStyles('root')} {...others}>
+    <Box size={size} {...rootProps}>
       <ResponsiveContainer>
-        <ReChartsPieChart accessibilityLayer={accessibilityLayer} {...pieChartProps}>
-          {(pieChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+        <ReChartsPieChart {...pieChartProps} {...chartProps} accessibilityLayer={enabled}>
+          {enabled && (
             <ChartAnnouncer
               labelKey="name"
               series={[{ name: 'value' }]}
@@ -368,7 +379,7 @@ export const PieChart = factory<PieChartFactory>((_props) => {
             />
           )}
 
-          {children}
+          {chartChildren}
         </ReChartsPieChart>
       </ResponsiveContainer>
     </Box>

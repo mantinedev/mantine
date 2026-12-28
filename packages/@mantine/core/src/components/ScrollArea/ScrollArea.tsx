@@ -357,6 +357,7 @@ export const ScrollArea = factory<ScrollAreaFactory>((_props) => {
         {...viewportProps}
         {...getStyles('viewport', { style: viewportProps?.style })}
         ref={combinedViewportRef}
+        withoutScrollbars={scrollbars === false}
         data-offset-scrollbars={offsetScrollbars === true ? 'xy' : offsetScrollbars || undefined}
         data-scrollbars={scrollbars || undefined}
         data-scroll-fade={resolvedScrollFade || undefined}

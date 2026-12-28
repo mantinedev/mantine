@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDidUpdate, useId, useMergedRef, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
@@ -13,6 +13,7 @@ import {
   useStyles,
 } from '../../core';
 import { Combobox, ComboboxProps, ComboboxVirtualizerProps, useCombobox } from '../Combobox';
+import { OptionsStatus } from '../Combobox/OptionsDropdown/OptionsStatus';
 import { VirtualDropdown, type VirtualRowProps } from '../Combobox/OptionsDropdown/VirtualDropdown';
 import { useComboboxPress } from '../Combobox/use-combobox-target-props/use-combobox-press';
 import type { DrawerProps } from '../Drawer';
@@ -316,7 +317,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   );
   const countryResolvedByCallbackRef = useRef(initialDetection?.resolvedByCallback ?? false);
   const [search, setSearch] = useState('');
-  const [activeOptionId, setActiveOptionId] = useState<string | null>(null);
+  const [navigatingFromInput, setNavigatingFromInput] = useState(false);
 
   const [storedValue, setValue, controlled] = useUncontrolled({
     value,
@@ -366,6 +367,11 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     disabled:
       disabled || readOnly || comboboxProps?.readOnly || (!isDrawer && comboboxProps?.disabled),
   });
+  const activeOptionId = useSyncExternalStore(
+    store.subscribeToSelectedOptionId,
+    searchable && !navigatingFromInput ? () => null : store.getSelectedOptionId,
+    () => null
+  );
 
   useDidUpdate(() => {
     if (disabled || readOnly) {
@@ -376,7 +382,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   useDidUpdate(() => {
     if (!store.dropdownOpened) {
       setSearch('');
-      setActiveOptionId(null);
+      setNavigatingFromInput(false);
       store.resetSelectedOption();
       const button = countryButtonRef.current;
       const doc = button?.ownerDocument;
@@ -417,7 +423,6 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     if (selectedOptionIndex !== -1) {
       const timeout = window.setTimeout(() => {
         store.selectOption(selectedOptionIndex);
-        setActiveOptionId(store.getSelectedOptionId());
       }, 0);
       return () => window.clearTimeout(timeout);
     }
@@ -760,6 +765,9 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
     }
 
     if (store.dropdownOpened && !isDrawer) {
+      if (searchable && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        setNavigatingFromInput(true);
+      }
       handlePickerKeyDown(event);
     }
   };
@@ -771,10 +779,10 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setActiveOptionId(store.selectNextOption());
+      store.selectNextOption();
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setActiveOptionId(store.selectPreviousOption());
+      store.selectPreviousOption();
     } else if (event.key === 'Enter' && store.getSelectedOptionIndex() !== -1) {
       event.preventDefault();
       store.clickSelectedOption();
@@ -850,10 +858,24 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   const countryRows = searchedPreferred.length
     ? [...searchedPreferred, null, ...searchedCountries]
     : searchedCountries;
+  const countryCount = searchedPreferred.length + searchedCountries.length;
+  const hasCountries = countryCount > 0;
+  const popoverListId = !isDrawer && store.dropdownOpened && hasCountries ? listId : undefined;
+  const statusId = !hasCountries && nothingFoundMessage ? `${listId}-status` : undefined;
   const renderCountryRow = (index: number, virtualProps?: VirtualRowProps) => {
     const country = countryRows[index];
     return country ? (
-      <Combobox.Option {...virtualProps} key={country.iso2} value={country.iso2}>
+      <Combobox.Option
+        {...virtualProps}
+        key={country.iso2}
+        value={country.iso2}
+        aria-selected={country.iso2 === selectedCountry?.iso2}
+        {...(!virtualizer &&
+          searchedPreferred.length > 0 && {
+            'aria-posinset': index < searchedPreferred.length ? index + 1 : index,
+            'aria-setsize': countryCount,
+          })}
+      >
         <CountryOptionContent
           country={country}
           renderFlag={renderFlag}
@@ -862,7 +884,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
         />
       </Combobox.Option>
     ) : (
-      <div key="divider" {...getStyles('divider')} />
+      <div key="divider" aria-hidden {...getStyles('divider')} />
     );
   };
 
@@ -889,11 +911,41 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
   );
 
   const focusList = isDrawer && !searchable;
+  const focusStatus = focusList && !hasCountries;
+  const previousFocusTarget = useRef<HTMLDivElement | null>(null);
+  const focusListRef = useCallback((node: HTMLDivElement | null) => {
+    if (node) {
+      const previous = previousFocusTarget.current;
+      const { activeElement, body } = node.ownerDocument;
+      if (previous && (activeElement === body || activeElement === previous)) {
+        node.focus({ preventScroll: true });
+      }
+      previousFocusTarget.current = null;
+      return () => {
+        previousFocusTarget.current = node.matches(':focus') ? node : null;
+      };
+    }
+  }, []);
+
+  useDidUpdate(() => {
+    if (!store.dropdownOpened || !focusList) {
+      previousFocusTarget.current = null;
+    }
+  }, [store.dropdownOpened, focusList]);
+
+  useDidUpdate(() => {
+    if (!hasCountries) {
+      store.resetSelectedOption();
+    }
+  }, [hasCountries]);
+
+  const optionsClassName = isDrawer && !unstyled ? classes.drawerOptions : undefined;
   const picker = (
     <>
       {searchable && (
         <Combobox.Search
           value={search}
+          onFocus={() => setNavigatingFromInput(false)}
           onChange={(event) => {
             setSearch(event.currentTarget.value);
             store.resetSelectedOption();
@@ -907,27 +959,41 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
           }}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
+          attributes={statusId ? { input: { 'aria-describedby': statusId } } : undefined}
           autoComplete="search-countries"
         />
       )}
-      <Combobox.Options
-        id={listId}
-        aria-label={selectCountryLabel}
-        className={isDrawer && !unstyled ? classes.drawerOptions : undefined}
-        data-autofocus={focusList || undefined}
-        tabIndex={focusList ? 0 : -1}
-        aria-activedescendant={focusList ? activeOptionId || undefined : undefined}
-        onKeyDown={focusList ? handlePickerKeyDown : undefined}
-      >
-        {isDrawer || virtualizer ? (
-          options
-        ) : (
-          <PopoverScrollArea mah={maxDropdownHeight}>{options}</PopoverScrollArea>
-        )}
-        {countryRows.length === 0 && nothingFoundMessage && (
+      {hasCountries && (
+        <Combobox.Options
+          ref={focusList ? focusListRef : undefined}
+          id={listId}
+          aria-label={selectCountryLabel}
+          className={optionsClassName}
+          data-autofocus={focusList || undefined}
+          tabIndex={focusList ? 0 : -1}
+          aria-activedescendant={focusList ? activeOptionId || undefined : undefined}
+          onKeyDown={focusList ? handlePickerKeyDown : undefined}
+        >
+          {isDrawer || virtualizer ? (
+            options
+          ) : (
+            <PopoverScrollArea mah={maxDropdownHeight}>{options}</PopoverScrollArea>
+          )}
+        </Combobox.Options>
+      )}
+      {(!!nothingFoundMessage || focusStatus) && (
+        <OptionsStatus
+          visible={!!statusId}
+          id={statusId}
+          className={optionsClassName}
+          aria-label={!nothingFoundMessage ? selectCountryLabel : undefined}
+          ref={focusStatus ? focusListRef : undefined}
+          data-autofocus={focusStatus || undefined}
+          tabIndex={focusStatus ? -1 : undefined}
+        >
           <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
-        )}
-      </Combobox.Options>
+        </OptionsStatus>
+      )}
     </>
   );
 
@@ -958,10 +1024,8 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
             inputMode={withExtension ? 'text' : undefined}
             __staticSelector="PhoneInput"
             autoComplete={autoComplete ?? 'off'}
-            aria-controls={!isDrawer && store.dropdownOpened ? listId : undefined}
-            aria-activedescendant={
-              !isDrawer && store.dropdownOpened ? activeOptionId || undefined : undefined
-            }
+            aria-controls={popoverListId}
+            aria-activedescendant={popoverListId ? activeOptionId || undefined : undefined}
             data-expanded={store.dropdownOpened || undefined}
             data-mantine-stop-propagation={store.dropdownOpened || undefined}
             leftSection={
@@ -975,7 +1039,7 @@ export const PhoneInput = factory<PhoneInputFactory>((_props) => {
                 aria-haspopup={isDrawer ? 'dialog' : 'listbox'}
                 aria-expanded={store.dropdownOpened}
                 aria-controls={
-                  store.dropdownOpened ? (isDrawer ? `${drawerId}-body` : listId) : undefined
+                  isDrawer && store.dropdownOpened ? `${drawerId}-body` : popoverListId
                 }
                 {...getStyles('countryButton', { focusable: true })}
               >

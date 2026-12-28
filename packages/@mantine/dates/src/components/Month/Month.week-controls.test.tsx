@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { CalendarContextOverrides, renderInCalendar } from '../Calendar/test-helpers';
 import { DatesDropdownProvider } from '../PickerInputBase/DatesDropdown.context';
+import { WeekPicker } from '../WeekPicker';
 import { Month, MonthProps } from './Month';
 
 const defaultProps = {
@@ -64,6 +65,61 @@ describe('@mantine/dates/Month week controls', () => {
     expect(screen.getByLabelText('week 2022-04-11')).toBe(controls[2]);
     await userEvent.click(controls[2]);
     expect(onClick).toHaveBeenCalled();
+  });
+
+  it('exposes only the endpoints of a keyboard-selected week range as pressed', async () => {
+    render(<WeekPicker type="range" defaultDate="2022-04-11" firstDayOfWeek={0} />);
+    const start = '10 April 2022 – 16 April 2022';
+    const middle = '17 April 2022 – 23 April 2022';
+    const end = '24 April 2022 – 30 April 2022';
+
+    screen.getByRole('button', { name: start, pressed: false }).focus();
+    await userEvent.keyboard(' ');
+    expect(screen.getByRole('button', { name: start, pressed: true })).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(screen.getByRole('button', { name: end, pressed: true })).toHaveFocus();
+    expect(screen.getByRole('button', { name: start, pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: middle, pressed: false })).toBeInTheDocument();
+  });
+
+  it('skips excluded and explicitly disabled weeks but allows partially available weeks', async () => {
+    const onChange = jest.fn();
+    const onClick = jest.fn();
+    render(
+      <WeekPicker
+        defaultDate="2022-04-11"
+        maxLevel="month"
+        minDate="2022-04-06"
+        maxDate="2022-04-26"
+        excludeDate={(date) => date >= '2022-04-11' && date <= '2022-04-17'}
+        getWeekControlProps={(weekStart) => ({
+          'aria-label': `Week of ${weekStart}`,
+          disabled: weekStart === '2022-04-18',
+          onClick,
+        })}
+        onChange={onChange}
+      />
+    );
+
+    const excluded = screen.getByRole('button', { name: 'Week of 2022-04-11' });
+    expect(excluded).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Week of 2022-04-18' })).toBeDisabled();
+    await userEvent.click(excluded);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Week of 2022-04-04' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Week of 2022-04-25' })).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(onChange).toHaveBeenLastCalledWith('2022-04-25');
+
+    await userEvent.keyboard('{ArrowUp}{Enter}');
+    expect(screen.getByRole('button', { name: 'Week of 2022-04-04', pressed: true })).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith('2022-04-04');
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
 
   it('disables week control when every day of the week is disabled', () => {

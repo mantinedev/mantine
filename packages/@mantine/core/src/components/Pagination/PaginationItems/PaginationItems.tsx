@@ -20,7 +20,7 @@ export function PaginationItems({ dotsIcon }: PaginationItemsProps) {
 
     return (
       <PaginationControl
-        key={index}
+        key={`page-${page}`}
         active={page === ctx.active}
         aria-current={page === ctx.active ? 'page' : undefined}
         onClick={() => ctx.onChange(page)}

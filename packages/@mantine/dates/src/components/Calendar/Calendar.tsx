@@ -1,5 +1,4 @@
-import dayjs from 'dayjs';
-import { useEffect, useRef } from 'react';
+import { use, useEffect, useRef } from 'react';
 import {
   Box,
   BoxProps,
@@ -8,6 +7,8 @@ import {
   factory,
   StylesApiProps,
   useController,
+  useMantineStylesTransform,
+  useMantineTheme,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -25,7 +26,9 @@ import {
   CalendarControlHandler,
   CalendarProvider,
   CalendarStylesApiProps,
+  PickerRootContext,
   useCalendarOptions,
+  useOptionalCalendarContext,
 } from './Calendar.context';
 import { DecadeLevelSettings, MonthLevelSettings, YearLevelSettings } from './Calendar.types';
 import {
@@ -51,6 +54,7 @@ import {
   CalendarControllerOptions,
 } from './use-calendar/use-calendar';
 import { useControlsNavigation } from './use-controls-navigation/use-controls-navigation';
+import { usePagerFocus } from './use-pager-focus/use-pager-focus';
 
 export type CalendarStylesNames =
   | CalendarLevelsGroupStylesNames
@@ -340,24 +344,32 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     [calendar.registerCalendar, minLevel, maxLevel, _columnsToScroll, fallbackDate]
   );
 
-  const shiftDate = (
-    amount: number,
-    unit: CalendarShiftUnit,
-    onShift: ((date: DateStringValue) => void) | undefined
-  ) => {
-    const nextDate = shiftCalendarDate(currentDate, amount, unit, _columnsToScroll);
-    onShift?.(nextDate);
-    calendar.setDate(nextDate);
-  };
-
-  const handleNextMonth = () => shiftDate(1, 'month', onNextMonth);
-  const handlePreviousMonth = () => shiftDate(-1, 'month', onPreviousMonth);
-  const handleNextYear = () => shiftDate(1, 'year', onNextYear);
-  const handlePreviousYear = () => shiftDate(-1, 'year', onPreviousYear);
-  const handleNextDecade = () => shiftDate(10, 'year', onNextDecade);
-  const handlePreviousDecade = () => shiftDate(-10, 'year', onPreviousDecade);
-
   const calendarRef = useRef<HTMLDivElement>(null);
+  const pager = usePagerFocus({
+    rootRef: calendarRef,
+    date: currentDate,
+    preventFocus: dropdown.preventFocus,
+  });
+
+  const createShiftHandler =
+    (
+      amount: number,
+      unit: CalendarShiftUnit,
+      onShift: ((date: DateStringValue) => void) | undefined
+    ) =>
+    (event?: React.MouseEvent<HTMLButtonElement>) => {
+      const nextDate = shiftCalendarDate(currentDate, amount, unit, _columnsToScroll);
+      pager.requestPagerFocus(calendar.dateReadOnly && !onShift ? undefined : event, nextDate);
+      onShift?.(nextDate);
+      calendar.setDate(nextDate);
+    };
+
+  const handleNextMonth = createShiftHandler(1, 'month', onNextMonth);
+  const handlePreviousMonth = createShiftHandler(-1, 'month', onPreviousMonth);
+  const handleNextYear = createShiftHandler(1, 'year', onNextYear);
+  const handlePreviousYear = createShiftHandler(-1, 'year', onPreviousYear);
+  const handleNextDecade = createShiftHandler(10, 'year', onNextDecade);
+  const handlePreviousDecade = createShiftHandler(-10, 'year', onPreviousDecade);
 
   const focusAfterLevelChange = useFocusAfterLevelChange({
     rootRef: calendarRef,
@@ -408,28 +420,47 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     },
   }[_level];
 
+  const shiftCallbacks = {
+    month: { previous: onPreviousMonth, next: onNextMonth },
+    year: { previous: onPreviousYear, next: onNextYear },
+    decade: { previous: onPreviousDecade, next: onNextDecade },
+  };
+  const canShift = (shiftLevel: CalendarLevel, direction: 'previous' | 'next') =>
+    !calendar.dateReadOnly || !!shiftCallbacks[shiftLevel][direction];
+  const isReadOnlyShortcut = (
+    event: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'key'>
+  ) =>
+    (event.ctrlKey || event.metaKey) &&
+    (event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
+    !canShift(event.shiftKey ? 'decade' : 'year', event.key === 'ArrowUp' ? 'previous' : 'next');
+
   const navigation = useControlsNavigation({
     level: _level,
     yearBody,
     date: currentDate,
     numberOfColumns: _numberOfColumns,
+    columnsToScroll: _columnsToScroll,
     firstDayOfWeek: datesCtx.getFirstDayOfWeek(firstDayOfWeek),
     consistentWeeks: datesCtx.consistentWeeks,
     minDate: _minDate,
     maxDate: _maxDate,
     previousDisabled,
     nextDisabled,
-    onPrevious: levelHandlers.onPrevious,
-    onNext: levelHandlers.onNext,
+    isReadOnlyShortcut,
+    onPrevious: canShift(_level, 'previous') ? levelHandlers.onPrevious : undefined,
+    onNext: canShift(_level, 'next') ? levelHandlers.onNext : undefined,
   });
 
   useEffect(() => {
-    if (!enableKeyboardNavigation || isStatic) {
+    const root = calendarRef.current;
+    if (!enableKeyboardNavigation || isStatic || !root) {
       return;
     }
 
+    const scope = root.getRootNode() as Document | ShadowRoot;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!calendarRef.current?.contains(document.activeElement)) {
+      const active = scope.activeElement;
+      if (!root.contains(active) || isReadOnlyShortcut(event)) {
         return;
       }
 
@@ -437,8 +468,9 @@ export const Calendar = factory<CalendarFactory>((_props) => {
       const isShift = event.shiftKey;
       const preserveFocus = (years: number) =>
         _level === 'month' &&
-        navigation.preserveDayFocusOnShift(
-          (date) => dayjs(date).add(years, 'year').format('YYYY-MM-DD') as DateStringValue
+        event.composedPath()[0] === active &&
+        navigation.preserveDayFocusOnShift((date) =>
+          shiftCalendarDate(date, years, 'year', _columnsToScroll)
         );
 
       switch (event.key) {
@@ -476,15 +508,17 @@ export const Calendar = factory<CalendarFactory>((_props) => {
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
+    scope.addEventListener('keydown', handleKeyDown as EventListener);
 
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
+      scope.removeEventListener('keydown', handleKeyDown as EventListener);
     };
   }, [
     enableKeyboardNavigation,
     isStatic,
     _level,
+    _columnsToScroll,
+    isReadOnlyShortcut,
     handleNextYear,
     handlePreviousYear,
     handleNextDecade,
@@ -527,9 +561,35 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     onMonthMouseEnter?.(event, payload);
   };
 
+  const pickerRoot = use(PickerRootContext);
+  const parent = useOptionalCalendarContext();
+  const { components } = useMantineTheme();
+  const stylesTransform = useMantineStylesTransform();
+  const withYearDescription =
+    _level === 'year' &&
+    !parent &&
+    (yearBody === 'months'
+      ? pickerRoot === 'monthPickerRoot' && __staticSelector === 'MonthPicker'
+      : pickerRoot === 'quarterPickerRoot' && __staticSelector === 'QuarterPicker') &&
+    (yearLabelFormat ?? 'YYYY') === 'YYYY' &&
+    !withNativeLevelSelect &&
+    levelHandlers.levelControlAriaLabel == null &&
+    (!headerControlsOrder || headerControlsOrder.includes('level')) &&
+    !stylesTransform &&
+    !components[stylesApiProps.__staticSelector] &&
+    !components.Calendar &&
+    !components.CalendarHeader &&
+    !components.PickerControl &&
+    !components.UnstyledButton &&
+    (!attributes ||
+      (Object.getPrototypeOf(attributes) === Object.prototype &&
+        Object.getOwnPropertyNames(attributes).length === 0));
+
   const contextValue: CalendarContextValue = {
     controller: calendar,
     level: _level,
+    withYearDescription,
+    columnsToScroll: _columnsToScroll,
     locale: _locale,
     minDate: _minDate,
     maxDate: _maxDate,
@@ -556,6 +616,11 @@ export const Calendar = factory<CalendarFactory>((_props) => {
         data-quarter-picker={yearBody === 'quarters' || undefined}
         data-full-width={fullWidth || undefined}
         {...others}
+        onBlurCapture={(event) => {
+          pager.cancelOnBlur(event.target);
+          navigation.cancelOnBlur(event.target);
+          others.onBlurCapture?.(event);
+        }}
       >
         <CalendarLevelsGroup
           key={_level}

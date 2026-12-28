@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { useForceUpdate, useIsomorphicEffect } from '@mantine/hooks';
+import type { LightboxContextValue } from '../lightbox.context';
 
 interface UseLightboxKeyboardInput {
   opened: boolean;
   enabled: boolean;
   /** Text direction of the lightbox, arrow keys follow it the same way the navigation buttons do */
   dir: 'ltr' | 'rtl';
-  /** Lightbox content element, `Escape` coming from another layer inside or above it is left to that layer */
+  /** Lightbox content element, keyboard shortcuts inside another layer are left to that layer */
   contentRef: React.RefObject<HTMLElement | null>;
   onClose: () => void;
   onNext: () => void;
@@ -52,9 +54,109 @@ const SLIDE_WIDGET_SELECTOR = [
   '[role="gridcell"]',
 ].join(', ');
 
-const ESCAPE_LAYER_SELECTOR = '[data-mantine-stop-propagation="true"], [aria-modal="true"]';
+const LAYER_SELECTOR = '[data-mantine-stop-propagation="true"], [aria-modal="true"]';
 
 const ZOOM_PAN_STEP = 50;
+
+function useControlHandoff(opened: boolean, contentRef: UseLightboxKeyboardInput['contentRef']) {
+  const controls = useRef(new WeakSet<HTMLButtonElement>());
+  const source = useRef<HTMLButtonElement>(null);
+  const destination = useRef<React.RefObject<HTMLButtonElement | null>>(null);
+  const activatedSlide = useRef<HTMLElement>(null);
+  const forceUpdate = useForceUpdate();
+
+  const getHandoffRef = useCallback<LightboxContextValue['getHandoffRef']>(
+    (fallback) => (button) => {
+      if (button) {
+        controls.current.add(button);
+        return () => {
+          controls.current.delete(button);
+          if (source.current === button && button.ownerDocument.activeElement === button) {
+            destination.current = fallback;
+          }
+        };
+      }
+    },
+    []
+  );
+
+  const trackKeyTarget = useCallback(
+    (target: EventTarget | null) => {
+      if (
+        target instanceof HTMLButtonElement &&
+        controls.current.has(target) &&
+        target.ownerDocument.activeElement === target
+      ) {
+        source.current = target;
+        forceUpdate();
+      }
+    },
+    [forceUpdate]
+  );
+
+  const trackSlideActivation = (event: React.MouseEvent<HTMLElement>) => {
+    const target = event.target;
+    if (
+      event.detail === 0 &&
+      target instanceof Element &&
+      target.closest(LAYER_SELECTOR) === contentRef.current
+    ) {
+      const slide = target.closest<HTMLElement>('[data-lightbox-slide]:not([inert])');
+      if (slide?.contains(target.ownerDocument.activeElement)) {
+        activatedSlide.current = slide;
+        forceUpdate();
+      }
+    }
+  };
+
+  useIsomorphicEffect(() => {
+    const button = source.current;
+    const slide = activatedSlide.current;
+    const dialog = contentRef.current;
+    const fallback = destination.current && (destination.current.current ?? dialog);
+    source.current = null;
+    destination.current = null;
+    activatedSlide.current = null;
+
+    if (!opened) {
+      return;
+    }
+
+    if (
+      button &&
+      !button.isConnected &&
+      fallback?.isConnected &&
+      button.ownerDocument.activeElement === button.ownerDocument.body
+    ) {
+      fallback.focus({ preventScroll: true });
+    }
+
+    if (slide?.hasAttribute('inert') && dialog?.contains(slide)) {
+      const doc = dialog.ownerDocument;
+      const lostFocus = () => doc.activeElement === doc.body || slide.contains(doc.activeElement);
+      if (lostFocus()) {
+        const targets = dialog.querySelectorAll<HTMLElement>(
+          '[data-lightbox-slide]:not([inert]) [data-autofocus]'
+        );
+        for (const target of targets) {
+          if (
+            target.matches(':disabled, input[type="hidden"]') ||
+            target.closest('[inert], [hidden], [aria-hidden="true"]')
+          ) {
+            continue;
+          }
+          target.focus({ preventScroll: true });
+          if (!lostFocus()) {
+            return;
+          }
+        }
+        dialog.focus({ preventScroll: true });
+      }
+    }
+  });
+
+  return { getHandoffRef, trackKeyTarget, trackSlideActivation };
+}
 
 export function useLightboxKeyboard({
   opened,
@@ -71,7 +173,11 @@ export function useLightboxKeyboard({
   onToggleZoom,
   onZoomPan,
 }: UseLightboxKeyboardInput) {
-  const layeredEscapeEventRef = useRef<KeyboardEvent | null>(null);
+  const layeredEventRef = useRef<KeyboardEvent | null>(null);
+  const { getHandoffRef, trackKeyTarget, trackSlideActivation } = useControlHandoff(
+    opened,
+    contentRef
+  );
 
   useEffect(() => {
     if (!opened) {
@@ -82,26 +188,26 @@ export function useLightboxKeyboard({
     const onTrailingArrow = dir === 'rtl' ? onPrev : onNext;
 
     const isInsideOtherLayer = (target: EventTarget | null) => {
-      const layer = target instanceof Element ? target.closest(ESCAPE_LAYER_SELECTOR) : null;
+      const layer = target instanceof Element ? target.closest(LAYER_SELECTOR) : null;
       return !!layer && layer !== contentRef.current;
     };
 
     const captureHandler = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isInsideOtherLayer(event.target)) {
-        layeredEscapeEventRef.current = event;
+      if (isInsideOtherLayer(event.target)) {
+        layeredEventRef.current = event;
       }
     };
 
     const handler = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) {
+      if (
+        event.defaultPrevented ||
+        event === layeredEventRef.current ||
+        isInsideOtherLayer(event.target)
+      ) {
         return;
       }
 
       if (event.key === 'Escape') {
-        if (event === layeredEscapeEventRef.current || isInsideOtherLayer(event.target)) {
-          return;
-        }
-
         event.preventDefault();
         onClose();
         return;
@@ -128,12 +234,14 @@ export function useLightboxKeyboard({
         case 'ArrowLeft':
           event.preventDefault();
           if (!onZoomPan?.(ZOOM_PAN_STEP, 0)) {
+            trackKeyTarget(event.target);
             onLeadingArrow();
           }
           break;
         case 'ArrowRight':
           event.preventDefault();
           if (!onZoomPan?.(-ZOOM_PAN_STEP, 0)) {
+            trackKeyTarget(event.target);
             onTrailingArrow();
           }
           break;
@@ -149,10 +257,12 @@ export function useLightboxKeyboard({
           break;
         case 'Home':
           event.preventDefault();
+          trackKeyTarget(event.target);
           onFirst();
           break;
         case 'End':
           event.preventDefault();
+          trackKeyTarget(event.target);
           onLast();
           break;
         case 'f':
@@ -201,5 +311,8 @@ export function useLightboxKeyboard({
     onToggleThumbnails,
     onToggleZoom,
     onZoomPan,
+    trackKeyTarget,
   ]);
+
+  return { getHandoffRef, trackKeyTarget, trackSlideActivation };
 }

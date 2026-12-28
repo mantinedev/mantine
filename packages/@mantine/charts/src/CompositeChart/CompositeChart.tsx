@@ -479,7 +479,13 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
           {...composedChartProps}
         >
           {(composedChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
+            <ChartAnnouncer
+              series={series.map((item, index) => ({
+                ...item,
+                unit: unit || lines[index]?.props.unit?.toString(),
+              }))}
+              valueFormatter={valueFormatter}
+            />
           )}
           {referenceAreasItems}
           {withLegend && (

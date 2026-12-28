@@ -78,6 +78,7 @@ import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getWeekLabel } from './get-week-label/get-week-label';
 import { getWeekViewEvents } from './get-week-view-events/get-week-view-events';
@@ -481,6 +482,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
   } = props;
 
   const [agendaOpen, setAgendaOpen] = useState(false);
+  const panel = useSchedulePanel(props, attributes?.weekViewRoot, agendaOpen);
 
   const { dir } = useDirection();
 
@@ -787,7 +789,23 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
   const daySlotsContainersRef = useRef<(HTMLDivElement | null)[]>([]);
   const mergedViewportRef = useMergedRef(viewportRef, scrollAreaProps?.viewportRef);
 
-  const firstSlotIndex = { dayIndex: 0, slotIndex: 0 };
+  const slotPropsByDay = weekdays.map((day) => {
+    if (!getTimeSlotProps || agendaOpen) {
+      return undefined;
+    }
+
+    const dayGroup = dayjs(day).format('YYYY-MM-DD');
+    return slots.map((slot) =>
+      getTimeSlotProps({
+        start: `${dayGroup} ${slot.startTime}`,
+        end: `${dayGroup} ${slot.endTime}`,
+      })
+    );
+  });
+  const firstSlotIndices = slotPropsByDay.map((slotProps) =>
+    slots.findIndex((_, index) => !slotProps?.[index]?.disabled)
+  );
+  const firstDayIndex = firstSlotIndices.findIndex((index) => index !== -1);
 
   useIsomorphicEffect(() => {
     if (!startScrollTime || !viewportRef.current) {
@@ -886,7 +904,10 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
       allDaySlotsRef.current[dayIndex - 1]?.focus();
     } else if (direction === 'ArrowDown') {
       event.preventDefault();
-      slotsRef.current?.[dayIndex]?.[0]?.focus();
+      const slotIndex = firstSlotIndices[dayIndex];
+      if (slotIndex !== -1) {
+        slotsRef.current[dayIndex]?.[slotIndex]?.focus();
+      }
     }
   };
 
@@ -918,6 +939,8 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
   const weekdaysLabels = weekdays.map((day, dayIndex) => (
     <UnstyledButton
       {...getStyles('weekViewDayLabel')}
+      data-schedule-view="day"
+      data-schedule-entry={dayIndex === 0 || undefined}
       key={day}
       ref={(node) => {
         weekdaysRef.current[dayIndex] = node!;
@@ -1096,7 +1119,8 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
         withEventsDragAndDrop={withDragHandlers}
         mode={mode}
         slotsRef={slotsRef}
-        firstSlotIndex={firstSlotIndex}
+        firstSlotIndex={firstSlotIndices[dayIndex]}
+        withTabStop={dayIndex === firstDayIndex}
         onSlotKeyDown={handleSlotKeyDown}
         onSlotClick={handleTimeSlotClick}
         onFirstSlotArrowUp={
@@ -1131,7 +1155,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
         daySlotsContainerRef={(node) => {
           daySlotsContainersRef.current[dayIndex] = node;
         }}
-        getTimeSlotProps={getTimeSlotProps}
+        slotProps={slotPropsByDay[dayIndex]}
       >
         {backgroundEventNodes}
         {dayEvents}
@@ -1257,6 +1281,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="week"
           navigationHandlers={{
             previous: () => previousWeek(date, ctx.getFirstDayOfWeek(firstDayOfWeek)),
@@ -1287,6 +1312,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
 
       {agendaOpen && (
         <AgendaView
+          {...panel.props}
           rangeStart={weekStartDay}
           rangeEnd={weekEndDay}
           events={events}
@@ -1303,6 +1329,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
       {!agendaOpen && (
         <Box
           {...getStyles('weekViewRoot')}
+          {...panel.props}
           __vars={{
             '--event-raise-delay': `${eventOverlapRaiseDelay}ms`,
             '--indicator-offset-index':
