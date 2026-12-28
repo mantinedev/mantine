@@ -78,6 +78,7 @@ import {
 import { MonthYearSelectStylesNames } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getDayViewEvents } from './get-day-view-events/get-day-view-events';
 import classes from './DayView.module.css';
@@ -434,6 +435,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
   } = props;
 
   const [agendaOpen, setAgendaOpen] = useState(false);
+  const panel = useSchedulePanel(props, attributes?.dayViewInner, agendaOpen);
 
   const getStyles = useStyles<DayViewFactory>({
     name: __staticSelector,
@@ -1013,6 +1015,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="day"
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'day')),
@@ -1038,6 +1041,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
 
       {agendaOpen && (
         <AgendaView
+          {...panel.props}
           rangeStart={dayjs(date).startOf('day').format('YYYY-MM-DD')}
           rangeEnd={dayjs(date).endOf('day').format('YYYY-MM-DD')}
           events={events}
@@ -1061,7 +1065,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
           })}
           viewportRef={mergedViewportRef}
         >
-          <Box {...getStyles('dayViewInner')}>
+          <Box {...getStyles('dayViewInner')} {...panel.props}>
             <div {...getStyles('dayViewSlotLabels')}>
               {withAllDaySlot && (
                 <Box {...getStyles('dayViewSlotLabel')} mod={{ 'all-day': true }}>

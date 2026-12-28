@@ -82,6 +82,7 @@ import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getResourcesDayViewEvents } from './get-resources-day-view-events/get-resources-day-view-events';
 import { ResourcesDayViewRow } from './ResourcesDayViewColumn';
@@ -443,6 +444,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
 
   const maxEventsPerTimeSlot =
     _maxEventsPerTimeSlot !== undefined ? Math.max(1, _maxEventsPerTimeSlot) : undefined;
+  const panel = useSchedulePanel(props, attributes?.resourcesDayViewRoot);
 
   const getStyles = useStyles<ResourcesDayViewFactory>({
     name: __staticSelector,
@@ -1169,6 +1171,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="day"
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'day')),
@@ -1190,7 +1193,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
         />
       )}
 
-      <Box {...getStyles('resourcesDayViewRoot')}>
+      <Box {...getStyles('resourcesDayViewRoot')} {...panel.props}>
         <ScrollArea
           scrollbarSize={4}
           {...scrollAreaProps}

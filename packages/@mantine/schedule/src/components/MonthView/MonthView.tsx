@@ -54,6 +54,7 @@ import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/Sc
 import { MonthYearSelectProps } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getMonthViewEvents } from './get-month-view-events/get-month-view-events';
 import { getMonthEventSegmentsLayout } from './get-renderable-month-event-segments';
@@ -335,6 +336,7 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
   } = props;
 
   const [agendaOpen, setAgendaOpen] = useState(false);
+  const panel = useSchedulePanel(props, attributes?.monthViewInner, agendaOpen);
   const maxEventsPerDay = Math.min(10, Math.max(1, _maxEventsPerDay ?? 2));
 
   const { dir } = useDirection();
@@ -783,6 +785,7 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="month"
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'month').startOf('month')),
@@ -816,6 +819,7 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
 
       {agendaOpen && (
         <AgendaView
+          {...panel.props}
           rangeStart={dayjs(date).startOf('month').format('YYYY-MM-DD')}
           rangeEnd={dayjs(date).endOf('month').format('YYYY-MM-DD')}
           events={events}
@@ -838,7 +842,7 @@ export const MonthView = factory<MonthViewFactory>((_props) => {
             style: scrollAreaProps?.style,
           })}
         >
-          <div {...getStyles('monthViewInner')}>
+          <div {...getStyles('monthViewInner')} {...panel.props}>
             {weekdays && (
               <div {...getStyles('monthViewWeekdays')}>
                 {withWeekNumbers && <div {...getStyles('monthViewWeekdaysCorner')} />}

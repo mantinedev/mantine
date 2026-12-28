@@ -84,6 +84,7 @@ import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getWeekLabel } from '../WeekView/get-week-label/get-week-label';
 import { getResourcesWeekViewEvents } from './get-resources-week-view-events/get-resources-week-view-events';
@@ -447,6 +448,7 @@ function ResourcesWeekTimeGrid(
 
   const maxEventsPerTimeSlot =
     _maxEventsPerTimeSlot !== undefined ? Math.max(1, _maxEventsPerTimeSlot) : undefined;
+  const panel = useSchedulePanel(props, attributes?.resourcesWeekViewRoot);
 
   const getStyles = useStyles<ResourcesWeekViewFactory>({
     name: __staticSelector,
@@ -1302,6 +1304,7 @@ function ResourcesWeekTimeGrid(
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="week"
           navigationHandlers={{
             previous: () => previousWeek(date, ctx.getFirstDayOfWeek(firstDayOfWeek)),
@@ -1323,7 +1326,7 @@ function ResourcesWeekTimeGrid(
         />
       )}
 
-      <Box {...getStyles('resourcesWeekViewRoot')}>
+      <Box {...getStyles('resourcesWeekViewRoot')} {...panel.props}>
         <ScrollArea
           scrollbarSize={4}
           {...scrollAreaProps}

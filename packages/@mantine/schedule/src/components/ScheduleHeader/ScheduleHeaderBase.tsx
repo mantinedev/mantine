@@ -3,6 +3,7 @@ import { getLabel, ScheduleLabelsOverride } from '../../labels';
 import { DateStringValue, ScheduleViewLevel } from '../../types';
 import { MonthYearSelectProps } from './MonthYearSelect/MonthYearSelect';
 import { ScheduleHeader } from './ScheduleHeader';
+import { SchedulePanelTab, SchedulePanelTabContext } from './use-schedule-panel';
 import { ViewSelectProps } from './ViewSelect/ViewSelect';
 import classes from './ScheduleHeader.module.css';
 
@@ -33,6 +34,8 @@ interface HeaderControlOptions {
 }
 
 export interface ScheduleHeaderBaseProps {
+  panelTab?: SchedulePanelTab;
+
   /** Current view level */
   view: ScheduleViewLevel;
 
@@ -76,6 +79,7 @@ export interface ScheduleHeaderBaseProps {
 const VIEW_LEVELS: ScheduleViewLevel[] = ['day', 'week', 'month', 'year'];
 
 export function ScheduleHeaderBase({
+  panelTab,
   view,
   navigationHandlers,
   control,
@@ -174,13 +178,15 @@ export function ScheduleHeaderBase({
       </div>
 
       <div className={classes.viewSelect} style={{ marginInlineStart: 'auto' }}>
-        <ScheduleHeader.ViewSelect
-          value={view}
-          onChange={onViewChange}
-          labels={labels}
-          {...stylesApiProps}
-          {...viewSelectProps}
-        />
+        <SchedulePanelTabContext.Provider value={panelTab ? { ref: panelTab, view } : null}>
+          <ScheduleHeader.ViewSelect
+            value={view}
+            onChange={onViewChange}
+            labels={labels}
+            {...stylesApiProps}
+            {...viewSelectProps}
+          />
+        </SchedulePanelTabContext.Provider>
       </div>
     </ScheduleHeader>
   );

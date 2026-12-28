@@ -78,6 +78,7 @@ import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getWeekLabel } from './get-week-label/get-week-label';
 import { getWeekViewEvents } from './get-week-view-events/get-week-view-events';
@@ -481,6 +482,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
   } = props;
 
   const [agendaOpen, setAgendaOpen] = useState(false);
+  const panel = useSchedulePanel(props, attributes?.weekViewRoot, agendaOpen);
 
   const { dir } = useDirection();
 
@@ -1279,6 +1281,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="week"
           navigationHandlers={{
             previous: () => previousWeek(date, ctx.getFirstDayOfWeek(firstDayOfWeek)),
@@ -1309,6 +1312,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
 
       {agendaOpen && (
         <AgendaView
+          {...panel.props}
           rangeStart={weekStartDay}
           rangeEnd={weekEndDay}
           events={events}
@@ -1325,6 +1329,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
       {!agendaOpen && (
         <Box
           {...getStyles('weekViewRoot')}
+          {...panel.props}
           __vars={{
             '--event-raise-delay': `${eventOverlapRaiseDelay}ms`,
             '--indicator-offset-index':

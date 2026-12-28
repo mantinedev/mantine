@@ -23,6 +23,7 @@ import { getHiddenWeekendColumns } from '../../utils/get-visible-week-days/get-v
 import { MonthYearSelectProps } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
+import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getYearViewEvents, getYearViewRange } from './get-year-view-events/get-year-view-events';
 import { handleYearViewKeyDown, YearViewControlsRef } from './handle-year-view-key-down';
@@ -169,6 +170,7 @@ export const YearView = factory<YearViewFactory>((_props) => {
   } = props;
 
   const ctx = useDatesContext();
+  const panel = useSchedulePanel(props, attributes?.yearViewMonths);
 
   const { dir } = useDirection();
 
@@ -320,6 +322,7 @@ export const YearView = factory<YearViewFactory>((_props) => {
     >
       {withHeader && (
         <ScheduleHeaderBase
+          panelTab={panel.tab}
           view="year"
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'year').startOf('year')),
@@ -348,7 +351,9 @@ export const YearView = factory<YearViewFactory>((_props) => {
         />
       )}
 
-      <div {...getStyles('yearViewMonths')}>{months}</div>
+      <div {...getStyles('yearViewMonths')} {...panel.props}>
+        {months}
+      </div>
     </Box>
   );
 });
