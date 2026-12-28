@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { isValidElement, useEffect, useRef } from 'react';
 import {
   Box,
   BoxProps,
   ElementProps,
   factory,
   Factory,
+  GetStylesApi,
   ScrollArea,
   StylesApiProps,
   UnstyledButton,
@@ -67,6 +68,68 @@ export type CodeHighlightTabsFactory = Factory<{
   ref: HTMLDivElement;
   stylesNames: CodeHighlightTabsStylesNames;
 }>;
+
+function hasLabel(
+  attributes:
+    | Pick<React.HTMLAttributes<HTMLElement>, 'aria-label' | 'aria-labelledby' | 'title'>
+    | undefined
+) {
+  return attributes?.['aria-label'] || attributes?.['aria-labelledby'] || attributes?.title;
+}
+
+function hasIconContent(icon: React.ReactNode): boolean {
+  if (icon == null || typeof icon === 'boolean') {
+    return false;
+  }
+
+  if (typeof icon === 'string') {
+    return icon.trim().length > 0;
+  }
+
+  if (isValidElement<React.HTMLAttributes<HTMLElement>>(icon)) {
+    const { hidden, 'aria-hidden': ariaHidden, children } = icon.props;
+    if (hidden || ariaHidden === true || ariaHidden === 'true') {
+      return false;
+    }
+
+    if (icon.type === 'span' || icon.type === 'svg') {
+      return (
+        !!hasLabel(icon.props) || !!icon.props.dangerouslySetInnerHTML || hasIconContent(children)
+      );
+    }
+  }
+
+  return true;
+}
+
+interface FileTabProps
+  extends UnstyledButton.Props, ElementProps<'button', keyof UnstyledButton.Props> {
+  file: CodeHighlightTabsCode;
+  getStyles: GetStylesApi<CodeHighlightTabsFactory>;
+  getFileIcon?: CodeHighlightTabsProps['getFileIcon'];
+  fallbackLabel?: string;
+}
+
+function FileTab({ file, getStyles, getFileIcon, fallbackLabel, ...others }: FileTabProps) {
+  const icon = file.icon || (file.fileName && getFileIcon?.(file.fileName));
+  const needsLabel = fallbackLabel && !file.fileName?.trim() && !hasIconContent(icon);
+
+  return (
+    <UnstyledButton
+      {...getStyles('file')}
+      {...(needsLabel && { 'aria-label': fallbackLabel })}
+      {...others}
+    >
+      <FileIcon
+        fileIcon={file.icon}
+        getFileIcon={getFileIcon && (() => icon)}
+        fileName={file.fileName}
+        {...getStyles('fileIcon')}
+      />
+      <span>{file.fileName}</span>
+    </UnstyledButton>
+  );
+}
 
 export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
   const props = useProps('CodeHighlightTabs', null, _props);
@@ -138,6 +201,15 @@ export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
 
   const uid = useId();
   const filesRef = useRef<HTMLDivElement>(null);
+  const buttonDefaults = useProps<UnstyledButton.Props & ElementProps<'button'>>(
+    'UnstyledButton',
+    {},
+    {}
+  );
+  const hasFileLabel =
+    hasLabel(attributes?.file) ||
+    hasLabel(buttonDefaults) ||
+    hasLabel(buttonDefaults.attributes?.root);
 
   useEffect(() => {
     if (code.length > 0 && value >= code.length) {
@@ -172,10 +244,13 @@ export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
     filesRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
   };
 
-  const files = code.map((node, index) => (
-    <UnstyledButton
-      {...getStyles('file')}
+  const files = code.map((file, index) => (
+    <FileTab
       key={index}
+      file={file}
+      getStyles={getStyles}
+      getFileIcon={getFileIcon}
+      fallbackLabel={hasFileLabel ? undefined : `File ${index + 1}`}
       id={getTabId(index)}
       role="tab"
       aria-selected={index === value}
@@ -183,24 +258,21 @@ export const CodeHighlightTabs = factory<CodeHighlightTabsFactory>((_props) => {
       tabIndex={index === value ? 0 : -1}
       mod={{ active: index === value }}
       onClick={() => setValue(index)}
-      onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => handleTabKeyDown(event, index)}
+      onKeyDown={(event) => handleTabKeyDown(event, index)}
       data-color-scheme={codeColorScheme}
-    >
-      <FileIcon
-        fileIcon={node.icon}
-        getFileIcon={getFileIcon}
-        fileName={node.fileName}
-        key="file-icon"
-        {...getStyles('fileIcon')}
-      />
-      <span key="file-name">{node.fileName}</span>
-    </UnstyledButton>
+    />
   ));
 
   return (
     <Box {...getStyles('root')} {...others}>
       <ScrollArea type="never" dir="ltr" offsetScrollbars={false} {...getStyles('filesScrollarea')}>
-        <div {...getStyles('files')} ref={filesRef} role="tablist" aria-orientation="horizontal">
+        <div
+          {...getStyles('files')}
+          {...(!hasLabel(attributes?.files) && { 'aria-label': 'Files' })}
+          ref={filesRef}
+          role="tablist"
+          aria-orientation="horizontal"
+        >
           {files}
         </div>
       </ScrollArea>

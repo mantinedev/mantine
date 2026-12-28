@@ -364,18 +364,20 @@ export const CodeHighlightFileTree = factory<CodeHighlightFileTreeFactory>((_pro
               />
             </div>
           )}
-          <Tree
-            data={treeData}
-            store={store}
-            selectOnClick
-            levelOffset={20}
-            renderNode={renderNode}
-            aria-label={treeLabel}
-            classNames={{ root: treeClassName, node: nodeClassName }}
-            styles={{ root: treeStyle, node: nodeStyle }}
-            attributes={{ root: treeAttributes, node: nodeAttributes }}
-            unstyled={unstyled}
-          />
+          {treeData.length > 0 && (
+            <Tree
+              data={treeData}
+              store={store}
+              selectOnClick
+              levelOffset={20}
+              renderNode={renderNode}
+              aria-label={treeLabel}
+              classNames={{ root: treeClassName, node: nodeClassName }}
+              styles={{ root: treeStyle, node: nodeStyle }}
+              attributes={{ root: treeAttributes, node: nodeAttributes }}
+              unstyled={unstyled}
+            />
+          )}
         </ScrollArea.Autosize>
       )}
 

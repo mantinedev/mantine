@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import cx from 'clsx';
 import {
   Box,
@@ -20,7 +20,7 @@ import {
   useStyles,
   UseStylesInput,
 } from '@mantine/core';
-import { useId, useUncontrolled } from '@mantine/hooks';
+import { useId, useIsomorphicEffect, useMergedRef, useUncontrolled } from '@mantine/hooks';
 import type {
   CodeHighlightFileTreeCode,
   CodeHighlightFileTreeCssVariables,
@@ -173,6 +173,29 @@ const varsResolver = createVarsResolver<CodeHighlightFactory>(
   })
 );
 
+function focusCodeViewport(viewport: HTMLDivElement) {
+  const needsTabIndex = !viewport.hasAttribute('tabindex');
+  if (needsTabIndex) {
+    viewport.tabIndex = -1;
+  }
+
+  viewport.focus({ preventScroll: true });
+
+  if (needsTabIndex) {
+    const restoreTabIndex = () => {
+      if (viewport.getAttribute('tabindex') === '-1') {
+        viewport.removeAttribute('tabindex');
+      }
+    };
+
+    if (viewport.matches(':focus')) {
+      viewport.addEventListener('blur', restoreTabIndex, { once: true });
+    } else {
+      restoreTabIndex();
+    }
+  }
+}
+
 export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
   const props = useProps('CodeHighlight', defaultProps, _props);
   const {
@@ -233,6 +256,27 @@ export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
   });
 
   const scrollAreaId = useId();
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const mergedExpandButtonRef = useMergedRef(expandButtonRef, attributes?.control?.ref);
+  const mergedViewportRef = useMergedRef(viewportRef, attributes?.scrollarea?.viewportRef);
+  const [pendingExpand, setPendingExpand] = useState<HTMLButtonElement | null>(null);
+
+  useIsomorphicEffect(() => {
+    if (!_expanded || !pendingExpand) {
+      return;
+    }
+
+    setPendingExpand(null);
+    if (!pendingExpand.matches(':focus')) {
+      return;
+    }
+
+    expandButtonRef.current?.focus();
+    if (pendingExpand.matches(':focus') && viewportRef.current) {
+      focusCodeViewport(viewportRef.current);
+    }
+  }, [_expanded, pendingExpand]);
 
   const shouldDisplayControls =
     (controls && controls.length > 0) || withExpandButton || withCopyButton;
@@ -290,6 +334,7 @@ export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
 
             {withExpandButton && (
               <ExpandCodeButton
+                ref={mergedExpandButtonRef}
                 expanded={_expanded}
                 onExpand={setExpanded}
                 expandCodeLabel={expandCodeLabel}
@@ -315,6 +360,7 @@ export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
           id={scrollAreaId}
           data-collapsed={!_expanded || undefined}
           {...getStyles('scrollarea')}
+          viewportRef={mergedViewportRef}
         >
           <div {...getStyles('codeWrapper')}>
             {withLineNumbers && (
@@ -339,8 +385,16 @@ export const CodeHighlight = factory<CodeHighlightFactory>((_props) => {
 
         <UnstyledButton
           {...getStyles('showCodeButton')}
-          mod={{ hidden: _expanded }}
-          onClick={() => setExpanded(true)}
+          mod={{ hidden: _expanded && !pendingExpand }}
+          onBlur={(event) => {
+            setPendingExpand(null);
+            attributes?.showCodeButton?.onBlur?.(event);
+          }}
+          onClick={(event) => {
+            const button = event.currentTarget;
+            setPendingExpand(event.detail === 0 && button.matches(':focus') ? button : null);
+            setExpanded(true);
+          }}
           aria-expanded={_expanded}
           aria-controls={scrollAreaId}
           data-code-color-scheme={codeColorScheme}
