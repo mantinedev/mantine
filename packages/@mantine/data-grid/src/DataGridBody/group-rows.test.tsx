@@ -1,4 +1,5 @@
 import { act } from 'react';
+import { fireEvent, within } from '@testing-library/react';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { DataGridColumnDef } from '../DataGrid.types';
@@ -384,6 +385,58 @@ describe('@mantine/data-grid/group-rows', () => {
     expect(groupRow.querySelector('button')).not.toBeInTheDocument();
   });
 
+  it('keeps the group state when only utility cells remain', () => {
+    const { container } = render(
+      <Grid
+        storeOptions={{
+          columns: [columns[1]],
+          withRowSelection: true,
+          withCellSelection: true,
+          groupedColumnMode: 'remove',
+        }}
+      />
+    );
+    const groupRow = container.querySelector('tr[data-group-row]')!;
+    expect(groupRow.querySelector('input[type="checkbox"]')).toBeInTheDocument();
+    expect(groupRow.querySelector('button')).not.toBeInTheDocument();
+    expect(groupRow).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each(['columns', 'rows,columns'] as const)(
+    'keeps the group state available when the toggle leaves the column window (%s)',
+    async (virtualize) => {
+      const { container } = render(
+        <Grid
+          storeOptions={{
+            withCellSelection: true,
+            columns: columns.map((column) => ({ ...column, size: 500 })),
+          }}
+          height={300}
+          virtualize={virtualize}
+          virtualColumnConfig={{ overscan: 0 }}
+        />
+      );
+      const viewport = container.querySelector<HTMLElement>('[data-dg-scroll]')!;
+      const toggle = screen.getByRole('button', { name: 'Squad: Red (2)' });
+      const groupRow = toggle.closest<HTMLElement>('[data-group-row]')!;
+      expect(groupRow).not.toHaveAttribute('aria-expanded');
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.scroll(viewport, { target: { scrollLeft: 700 } });
+      expect(toggle).not.toBeInTheDocument();
+      expect(groupRow).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.click(within(groupRow).getByText('Total 3'));
+      expect(groupRow).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.scroll(viewport, { target: { scrollLeft: 0 } });
+      expect(groupRow).not.toHaveAttribute('aria-expanded');
+      expect(screen.getByRole('button', { name: 'Squad: Red (2)' })).toHaveAttribute(
+        'aria-expanded',
+        'true'
+      );
+    }
+  );
+
   it.each([
     ['table', {}],
     ['virtual', { virtualize: 'rows' as const, height: 300 }],
@@ -392,16 +445,22 @@ describe('@mantine/data-grid/group-rows', () => {
     async (_, props) => {
       render(<Grid storeOptions={{ withCellSelection: true }} {...props} />);
       const toggle = screen.getByRole('button', { name: 'Squad: Red (2)' });
+      const groupRow = toggle.closest('[data-group-row]');
       expect(toggle).toHaveAttribute('type', 'button');
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(groupRow).not.toHaveAttribute('aria-expanded');
 
       await userEvent.tab();
       expect(toggle).toHaveFocus();
       await userEvent.keyboard('{Enter}');
       expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(groupRow).not.toHaveAttribute('aria-expanded');
+      expect(toggle).toHaveFocus();
       expect(screen.getByText('Alice')).toBeInTheDocument();
       await userEvent.keyboard(' ');
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(groupRow).not.toHaveAttribute('aria-expanded');
+      expect(toggle).toHaveFocus();
       expect(screen.queryByText('Alice')).not.toBeInTheDocument();
     }
   );

@@ -160,6 +160,7 @@ export function getGroupRowProps(
   ctx: DataGridContextValue,
   row: GridRow,
   rowIndex: number,
+  labelCellRendered = false,
   tabStop = rowIndex === 0
 ) {
   return {
@@ -167,7 +168,7 @@ export function getGroupRowProps(
     'data-group-row': true,
     'data-row-index': rowIndex,
     'data-row-id': row.id,
-    'aria-expanded': row.getIsExpanded(),
+    'aria-expanded': ctx.withCellSelection && labelCellRendered ? undefined : row.getIsExpanded(),
     onClick: () => row.toggleExpanded(),
   };
 }

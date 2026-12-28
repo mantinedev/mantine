@@ -22,7 +22,7 @@ function GroupRowComponent({ row, rowIndex }: GroupRowProps) {
 
   return (
     <tr
-      {...getGroupRowProps(ctx, row, rowIndex)}
+      {...getGroupRowProps(ctx, row, rowIndex, labelCell.id !== undefined)}
       onKeyDown={(event) => handleRowKeyDown(event, ctx)}
       {...ctx.getStyles('tr', { style: getTableRowHeightStyle(ctx, row) })}
     >
