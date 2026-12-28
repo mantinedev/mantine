@@ -25,6 +25,7 @@ import {
 import { useId, useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import { CarouselProvider, CarouselContextValue } from './Carousel.context';
 import { CarouselSlide } from './CarouselSlide/CarouselSlide';
+import { CarouselSlides } from './CarouselSlides';
 import {
   CarouselContainerVariables,
   CarouselVariables,
@@ -503,13 +504,13 @@ export const Carousel = factory<CarouselFactory>((_props) => {
           data-type={type}
           data-orientation={orientation}
         >
-          <div
+          <CarouselSlides
             {...getStyles('container', { className: responsiveClassName })}
             id={slidesId}
             data-orientation={orientation}
           >
             {children}
-          </div>
+          </CarouselSlides>
         </div>
 
         {withIndicators && (

@@ -61,6 +61,23 @@ describe('@mantine/carousel/Carousel/navigation', () => {
     expectCurrent(0);
   });
 
+  it('numbers physical slides independently of the selected scroll snap', () => {
+    mockEmbla.scrollSnapList.mockReturnValue([0, 1]);
+    renderCarousel({ slideSize: '50%', emblaOptions: { slidesToScroll: 2 } });
+    const last = screen.getByRole('group', { name: '4 of 4' });
+    expect(last).toHaveTextContent('4');
+    expect(getIndicators()).toHaveLength(2);
+
+    const first = getIndicators()[0];
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expectCurrent(1);
+    expect(getIndicators()[1]).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('Slide 2 of 2');
+    expect(last).toHaveAccessibleName('4 of 4');
+    expect(screen.getByRole('group', { name: '1 of 4' })).toHaveTextContent('1');
+  });
+
   it('selects slide when indicator is clicked and calls onSlideChange', async () => {
     const onSlideChange = jest.fn();
     renderCarousel({ onSlideChange });
