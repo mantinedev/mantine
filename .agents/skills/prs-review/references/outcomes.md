@@ -10,6 +10,14 @@ Skip review, repairs, labels and CI. Check the full PR thread for an existing co
 
 List each confirmed open feature issue for the maintainer to convert manually in GitHub. Leave issues untouched. Even without an issue, keep the PR open and add `Feature request` with `gh pr edit <number> --add-label 'Feature request'`. Skip checkout, bug verification, repairs and CI.
 
+## Already fixed in an upcoming release
+
+Require a PR targeting `master`, a bug reproduced there and a confirmed fix covering the entire PR on a newer GitHub `X.Y` branch. Before each write, require `gh api --hostname github.com "repos/mantinedev/mantine/branches/$release" --jq .commit.sha` to match the tested release SHA. Stop on drift or partial coverage.
+
+Post once with `gh pr comment <number> --body-file <file>`. Confirm the comment, run `gh pr close <number>` and confirm closure. Keep the branch and leave issues untouched. Skip labels, repairs and CI.
+
+> @author, thanks for the fix! I reproduced <bug> on `master`, but it's already fixed on [<X.Y>](https://github.com/mantinedev/mantine/tree/<X.Y>). At [<short SHA>](https://github.com/mantinedev/mantine/commit/<SHA>), <steps> produced <expected result>. I'm closing this PR because a separate fix on `master` isn't needed.
+
 ## Close an invalid report
 
 Require evidence that the reported behavior is not a bug and that faithful attempts on the trusted base failed to reproduce it. Check the reported version, environment, later comments and relevant variations. Missing steps, a broken sandbox, an already fixed bug or different results across versions are inconclusive. Recheck both threads for new evidence. Never close a PR that also fixes a valid issue.
