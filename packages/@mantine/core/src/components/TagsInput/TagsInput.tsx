@@ -30,6 +30,7 @@ import {
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { useComboboxInputTarget } from '../Combobox/use-combobox-target-props/use-combobox-input-target';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -39,6 +40,7 @@ import {
 import { InputBase } from '../InputBase';
 import { Pill } from '../Pill';
 import { PillsInput } from '../PillsInput';
+import { useReadOnlyPillDescription } from '../PillsInput/use-read-only-pill-description';
 import { ScrollAreaProps } from '../ScrollArea';
 import { filterPickedTags } from './filter-picked-tags';
 import { TagsInputStore, useTagsInput } from './use-tags-input/use-tags-input';
@@ -317,6 +319,13 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
+  const { targetProps, fieldProps } = useComboboxInputTarget({
+    target: 'ComboboxEventsTarget',
+    store,
+    readOnly,
+    autoComplete,
+  });
+
   const displayedValues = maxDisplayedValues != null ? _value.slice(0, maxDisplayedValues) : _value;
   const overflowCount = _value.length - displayedValues.length;
 
@@ -471,6 +480,13 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     );
   }
 
+  const pillDescription = useReadOnlyPillDescription({
+    enabled: !!readOnly && !disabled && !renderPill && _searchValue === '',
+    inputId: _id,
+    input: props,
+    pills: values,
+  });
+
   useEffect(() => {
     if (selectFirstOptionOnChange) {
       store.selectFirstOption();
@@ -564,14 +580,16 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
               {...getStyles('pillsList')}
               {...getListProps()}
             >
-              {values}
-              <Combobox.EventsTarget autoComplete={autoComplete} withExpandedAttribute>
+              {pillDescription.pills}
+              <Combobox.EventsTarget {...targetProps} withExpandedAttribute>
                 <PillsInput.Field
                   aria-busy={loading || undefined}
                   {...rest}
                   ref={_ref}
                   form={form}
                   {...getStyles('inputField')}
+                  {...fieldProps}
+                  {...pillDescription.fieldProps}
                   unstyled={unstyled}
                   onKeyDown={handleInputKeydown}
                   onFocus={(event) => {

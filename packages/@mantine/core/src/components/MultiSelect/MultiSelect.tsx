@@ -31,6 +31,7 @@ import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combob
 import { getOptionByLabel } from '../Combobox/get-options-lockup/get-option-by-label';
 import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
+import { useComboboxInputTarget } from '../Combobox/use-combobox-target-props/use-combobox-input-target';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -40,6 +41,7 @@ import {
 import { InputBase } from '../InputBase';
 import { Pill } from '../Pill';
 import { PillsInput } from '../PillsInput';
+import { useReadOnlyPillDescription } from '../PillsInput/use-read-only-pill-description';
 import { ScrollAreaProps } from '../ScrollArea';
 import { filterPickedValues } from './filter-picked-values';
 import { MultiSelectStore, useMultiSelect } from './use-multi-select/use-multi-select';
@@ -320,6 +322,13 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
+  const { targetProps, fieldProps } = useComboboxInputTarget({
+    target: 'ComboboxEventsTarget',
+    store,
+    readOnly,
+    autoComplete,
+  });
+
   const _value = store.value as NonNullable<typeof value>;
   const setValue = store.setValue;
 
@@ -452,6 +461,13 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
     );
   }
 
+  const pillDescription = useReadOnlyPillDescription({
+    enabled: !!readOnly && !disabled && !renderPill && _searchValue === '',
+    inputId: _id,
+    input: props,
+    pills: values,
+  });
+
   useEffect(() => {
     if (selectFirstOptionOnChange) {
       store.selectFirstOption();
@@ -580,8 +596,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
               {...getStyles('pillsList')}
               {...getListProps()}
             >
-              {values}
-              <Combobox.EventsTarget autoComplete={autoComplete} withExpandedAttribute>
+              {pillDescription.pills}
+              <Combobox.EventsTarget {...targetProps} withExpandedAttribute>
                 <PillsInput.Field
                   aria-busy={loading || undefined}
                   {...rest}
@@ -590,6 +606,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
                   placeholder={placeholder}
                   type={!searchable && !placeholder ? 'hidden' : 'visible'}
                   {...getStyles('inputField')}
+                  {...fieldProps}
+                  {...pillDescription.fieldProps}
                   unstyled={unstyled}
                   onFocus={(event) => {
                     onFocus?.(event);

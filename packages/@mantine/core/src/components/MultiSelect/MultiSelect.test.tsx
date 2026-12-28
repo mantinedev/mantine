@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { fireEvent } from '@testing-library/react';
 import {
   externalInputFill,
@@ -11,6 +11,7 @@ import {
   userEvent,
 } from '@mantine-tests/core';
 import { MultiSelect, MultiSelectProps, MultiSelectStylesNames } from './MultiSelect';
+import { useMultiSelect } from './use-multi-select/use-multi-select';
 
 const defaultProps: MultiSelectProps = {
   ...inputDefaultProps,
@@ -106,6 +107,88 @@ describe('@mantine/core/MultiSelect', () => {
     render(<MultiSelect {...defaultProps} data={[]} nothingFoundMessage="No data" />);
     await userEvent.click(screen.getByRole('combobox'));
     expect(screen.getByText('No data')).toBeVisible();
+  });
+
+  it('describes read-only selections in display order as labels and values change', async () => {
+    const ref = createRef<HTMLInputElement>();
+    const data = [
+      { value: '1', label: 'React' },
+      { value: '2', label: 'Svelte' },
+      { value: '3', label: 'React' },
+    ];
+    const view = (value: string[], options = data) => (
+      <form>
+        <MultiSelect
+          ref={ref}
+          name="frameworks"
+          label="Chosen"
+          data={options}
+          value={value}
+          readOnly
+        />
+        <MultiSelect label="Other" data={data} value={['2']} readOnly />
+      </form>
+    );
+    const { rerender } = render(view(['1', '3', '2']));
+    const field = screen.getByRole('textbox', { name: 'Chosen' });
+    await userEvent.tab();
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('');
+    expect(field).toHaveAccessibleDescription('React React Svelte');
+    const ids = field.getAttribute('aria-describedby')!.split(' ');
+    expect(new Set(ids).size).toBe(3);
+    expect(ids).not.toContain(
+      screen.getByRole('textbox', { name: 'Other' }).getAttribute('aria-describedby')
+    );
+    expect(new FormData(ref.current!.form!).get('frameworks')).toBe('1,3,2');
+
+    rerender(view(['2', '1'], [{ value: '1', label: 'Vue' }]));
+    expect(field).toHaveAccessibleDescription('Svelte Vue');
+    expect(field).toHaveFocus();
+    expect(ref.current).toBe(field);
+    rerender(view([]));
+    expect(field).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByRole('textbox', { name: 'Other' })).toHaveAccessibleDescription('Svelte');
+  });
+
+  it('keeps validation, described-by references and the authored pill id without duplicate ids', () => {
+    const view = (value: string[]) => (
+      <>
+        <span id="direct">Local</span>
+        <span id="slot">Stock</span>
+        <MultiSelect
+          label="Chosen"
+          readOnly
+          error="Review"
+          description="Seasonal"
+          data={['Lime', 'Pear']}
+          value={value}
+          aria-describedby="direct slot"
+          attributes={{ inputField: { 'aria-describedby': 'slot' }, pill: { id: 'selection' } }}
+        />
+      </>
+    );
+    const { rerender } = render(view(['Lime', 'Pear']));
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveAccessibleDescription('Review Seasonal Lime Pear Stock Local');
+    expect(document.querySelectorAll('#selection')).toHaveLength(1);
+    expect(document.getElementById('selection')).toHaveTextContent('Lime');
+    rerender(view([]));
+    expect(field).toHaveAccessibleDescription('Review Seasonal Stock Local');
+  });
+
+  it('leaves custom pills and the native read-only state of select-only inputs alone', () => {
+    const props = { label: 'Chosen', data: ['React'], value: ['React'] };
+    const { rerender } = render(<MultiSelect {...props} />);
+    const field = screen.getByRole('combobox');
+    expect(field).toHaveAttribute('readonly');
+    expect(field).not.toHaveAttribute('aria-describedby');
+    rerender(<MultiSelect {...props} readOnly renderPill={() => <>My pill</>} />);
+    expect(field).not.toHaveAttribute('aria-describedby');
+    rerender(<MultiSelect {...props} readOnly disabled />);
+    expect(field).not.toHaveAttribute('aria-describedby');
+    rerender(<MultiSelect {...props} readOnly aria-description="Summary" />);
+    expect(field).not.toHaveAttribute('aria-describedby');
   });
 
   it('retains labels of selected values when data changes', async () => {
@@ -210,7 +293,7 @@ describe('@mantine/core/MultiSelect', () => {
     render(
       <MultiSelect {...defaultProps} defaultValue={['test-1', 'test-2']} searchable readOnly />
     );
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('textbox'));
     await userEvent.keyboard('{Backspace}');
     expect(screen.getByText('test-1', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
     expect(screen.getByText('test-2', { selector: '.mantine-Pill-label' })).toBeInTheDocument();
@@ -298,10 +381,79 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('keeps the focused field and external store open state across readOnly changes', async () => {
+    const ref = createRef<HTMLInputElement>();
+    const onDropdownClose = jest.fn();
+    function Field({ readOnly }: { readOnly?: boolean }) {
+      const store = useMultiSelect({ defaultDropdownOpened: true, onDropdownClose });
+      return (
+        <MultiSelect
+          ref={ref}
+          label="Materials"
+          description="Saved choices"
+          data={['Glass']}
+          autoComplete="on"
+          store={store}
+          readOnly={readOnly}
+          searchable
+        />
+      );
+    }
+
+    const { rerender } = render(<Field />);
+    const input = screen.getByRole('combobox', { name: 'Materials', expanded: true });
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+
+    rerender(<Field readOnly />);
+    expect(screen.getByRole('textbox', { name: 'Materials' })).toBe(input);
+    expect(ref.current).toBe(input);
+    expect(input).toHaveFocus();
+    expect(input).toHaveAccessibleDescription('Saved choices');
+    expect(input).toHaveAttribute('readonly');
+    expect(input).not.toHaveAttribute('role');
+    expect(input).toHaveAttribute('autocomplete', 'on');
+    expect(input).toHaveAttribute('data-expanded', 'true');
+    expect(input).toHaveAttribute('data-mantine-stop-propagation', 'true');
+    expect(input).not.toHaveAttribute('aria-haspopup');
+    expect(input).not.toHaveAttribute('aria-expanded');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    expect(input).not.toHaveAttribute('aria-autocomplete');
+    await userEvent.keyboard('{ArrowDown}{Backspace}');
+    expect(onDropdownClose).not.toHaveBeenCalled();
+
+    rerender(<Field />);
+    expect(screen.getByRole('combobox', { expanded: true })).toBe(input);
+    expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+    expect(input).toHaveAttribute('aria-autocomplete', 'list');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+  });
+
+  it('keeps the authored role, ARIA and themed autocomplete on a read-only field', () => {
+    render(
+      <MultiSelect
+        readOnly
+        role="searchbox"
+        aria-haspopup="listbox"
+        aria-autocomplete="none"
+        attributes={{ inputField: { 'aria-haspopup': false } }}
+      />,
+      { components: { ComboboxEventsTarget: { defaultProps: { autoComplete: 'on' } } } }
+    );
+    const input = screen.getByRole('searchbox');
+    expect(input).toHaveAttribute('autocomplete', 'on');
+    expect(input).toHaveAttribute('aria-haspopup', 'false');
+    expect(input).toHaveAttribute('aria-autocomplete', 'none');
+    expect(input).not.toHaveAttribute('aria-expanded');
+  });
+
   it('does not open the dropdown when readOnly is set', async () => {
     const onDropdownOpen = jest.fn();
     render(<MultiSelect {...defaultProps} searchable readOnly onDropdownOpen={onDropdownOpen} />);
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('textbox'));
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(onDropdownOpen).not.toHaveBeenCalled();
   });
@@ -309,7 +461,7 @@ describe('@mantine/core/MultiSelect', () => {
   it('does not toggle the dropdown with Space when readOnly is set', () => {
     const onDropdownOpen = jest.fn();
     render(<MultiSelect {...defaultProps} readOnly onDropdownOpen={onDropdownOpen} />);
-    fireEvent.keyDown(screen.getByRole('combobox'), { key: ' ' });
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: ' ' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(onDropdownOpen).not.toHaveBeenCalled();
   });
@@ -319,6 +471,7 @@ describe('@mantine/core/MultiSelect', () => {
     const { container } = render(
       <MultiSelect {...defaultProps} disabled onDropdownOpen={onDropdownOpen} />
     );
+    expect(screen.getByRole('combobox', { expanded: false })).toBeDisabled();
     await userEvent.click(container.querySelector('.mantine-MultiSelect-input')!);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(onDropdownOpen).not.toHaveBeenCalled();
@@ -705,7 +858,7 @@ describe('@mantine/core/MultiSelect', () => {
 
     it('does not change the value of a readOnly MultiSelect', async () => {
       render(<MultiSelect {...autofillProps} readOnly />);
-      await externalInputFill(screen.getByRole('combobox'), 'Germany');
+      await externalInputFill(screen.getByRole('textbox'), 'Germany');
       expect(getHiddenInput()).toHaveValue('');
     });
 
@@ -935,7 +1088,7 @@ describe('@mantine/core/MultiSelect', () => {
     render(
       <MultiSelect {...defaultProps} defaultValue={['test-1']} readOnly onChange={onChange} />
     );
-    await userEvent.type(screen.getByRole('combobox'), '{Backspace}');
+    await userEvent.type(screen.getByRole('textbox'), '{Backspace}');
     expect(onChange).not.toHaveBeenCalled();
   });
 
