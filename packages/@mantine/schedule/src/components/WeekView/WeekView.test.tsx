@@ -1546,6 +1546,32 @@ describe('@mantine/schedule/WeekView', () => {
     });
   });
 
+  it('positions events from the inline start in RTL', () => {
+    const allDay = { start: '2025-11-04 00:00:00', end: '2025-11-05 00:00:00', color: 'blue' };
+    const timed = { start: '2025-11-04 10:00:00', end: '2025-11-04 11:00:00', color: 'blue' };
+    const { container } = render(
+      <WeekView
+        {...defaultProps}
+        dir="rtl"
+        withInteractiveBackgroundEvents
+        events={[
+          { ...allDay, id: 1, title: 'All day' },
+          { ...allDay, id: 2, title: 'Background', display: 'background' },
+          { ...timed, id: 3, title: 'Overlapping 1' },
+          { ...timed, id: 4, title: 'Overlapping 2' },
+        ]}
+      />
+    );
+
+    const expectedOffsets = { 1: 100 / 7, 2: 100 / 7, 3: 0, 4: 50 };
+
+    for (const [id, offset] of Object.entries(expectedOffsets)) {
+      const { style } = container.querySelector<HTMLElement>(`[data-event-id="${id}"]`)!;
+      expect(style.left).toBe('');
+      expect(parseFloat(style.insetInlineStart.replace('calc(', ''))).toBeCloseTo(offset);
+    }
+  });
+
   describe('eventOverlapMode', () => {
     const overlappingEvents = [
       {
@@ -1573,7 +1599,7 @@ describe('@mantine/schedule/WeekView', () => {
 
     const getEventStyles = (container: HTMLElement) =>
       Array.from(container.querySelectorAll<HTMLElement>('[data-event-id]')).map((element) => ({
-        left: element.style.left,
+        insetInlineStart: element.style.insetInlineStart,
         width: element.style.width,
         zIndex: element.style.getPropertyValue('--event-z-index'),
         zIndexRaised: element.style.getPropertyValue('--event-z-index-raised'),
@@ -1585,21 +1611,21 @@ describe('@mantine/schedule/WeekView', () => {
 
       expect(getEventStyles(container)).toStrictEqual([
         {
-          left: '0%',
+          insetInlineStart: '0%',
           width: '33.333333333333336%',
           zIndex: '3',
           zIndexRaised: '6',
           cascade: false,
         },
         {
-          left: '33.333333333333336%',
+          insetInlineStart: '33.333333333333336%',
           width: '33.333333333333336%',
           zIndex: '4',
           zIndexRaised: '6',
           cascade: false,
         },
         {
-          left: '66.66666666666667%',
+          insetInlineStart: '66.66666666666667%',
           width: '33.333333333333336%',
           zIndex: '5',
           zIndexRaised: '6',
@@ -1614,9 +1640,9 @@ describe('@mantine/schedule/WeekView', () => {
       );
 
       expect(getEventStyles(container)).toStrictEqual([
-        { left: '0%', width: '100%', zIndex: '3', zIndexRaised: '6', cascade: true },
-        { left: '20%', width: '80%', zIndex: '4', zIndexRaised: '6', cascade: true },
-        { left: '40%', width: '60%', zIndex: '5', zIndexRaised: '6', cascade: true },
+        { insetInlineStart: '0%', width: '100%', zIndex: '3', zIndexRaised: '6', cascade: true },
+        { insetInlineStart: '20%', width: '80%', zIndex: '4', zIndexRaised: '6', cascade: true },
+        { insetInlineStart: '40%', width: '60%', zIndex: '5', zIndexRaised: '6', cascade: true },
       ]);
     });
 
