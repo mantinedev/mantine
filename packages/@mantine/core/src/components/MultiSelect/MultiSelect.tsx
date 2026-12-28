@@ -606,8 +606,7 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
           withAlignedLabels={withAlignedLabels}
           nothingFoundMessage={nothingFoundMessage}
           unstyled={unstyled}
-          labelId={others['aria-labelledby'] || comboboxLabelId}
-          aria-label={getComboboxAriaLabel({
+          {...getComboboxAriaLabel({
             label,
             labelId: comboboxLabelId,
             ariaLabel: others['aria-label'],

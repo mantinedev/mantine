@@ -606,8 +606,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
           withScrollArea={withScrollArea}
           maxDropdownHeight={maxDropdownHeight}
           unstyled={unstyled}
-          labelId={others['aria-labelledby'] || comboboxLabelId}
-          aria-label={getComboboxAriaLabel({
+          {...getComboboxAriaLabel({
             label,
             labelId: comboboxLabelId,
             ariaLabel: others['aria-label'],

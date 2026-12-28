@@ -11,13 +11,14 @@ export function getComboboxAriaLabel({
   ariaLabel,
   ariaLabelledBy,
 }: GetComboboxAriaLabelInput) {
-  if (!labelId) {
-    return ariaLabel;
-  }
-
   if (!ariaLabelledBy) {
-    return undefined;
+    return { labelId, 'aria-label': labelId ? undefined : ariaLabel };
   }
 
-  return ariaLabel || (typeof label === 'string' ? label : undefined);
+  const fallbackLabelId = ariaLabel?.trim() ? undefined : labelId;
+  return {
+    labelId: ariaLabelledBy,
+    fallbackLabelId,
+    'aria-label': fallbackLabelId && typeof label === 'string' ? label : ariaLabel,
+  };
 }

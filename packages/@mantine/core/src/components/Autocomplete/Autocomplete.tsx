@@ -274,8 +274,7 @@ export const Autocomplete = factory<AutocompleteFactory>((_props) => {
         withScrollArea={withScrollArea}
         maxDropdownHeight={maxDropdownHeight}
         unstyled={unstyled}
-        labelId={others['aria-labelledby'] || comboboxLabelId}
-        aria-label={getComboboxAriaLabel({
+        {...getComboboxAriaLabel({
           label: others.label,
           labelId: comboboxLabelId,
           ariaLabel: others['aria-label'],

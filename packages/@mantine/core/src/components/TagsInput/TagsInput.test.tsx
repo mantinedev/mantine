@@ -523,14 +523,14 @@ describe('@mantine/core/TagsInput', () => {
   it('names the listbox with the rendered label when aria-labelledby references a missing element', () => {
     render(
       <TagsInput
-        label="Test label"
+        label={42}
         aria-labelledby="missing-id"
         data={['test-1', 'test-2']}
         dropdownOpened
       />
     );
-    expect(screen.getByRole('combobox')).toHaveAccessibleName('Test label');
-    expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('42');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('42');
   });
 
   it('links listbox to the rendered label with aria-labelledby', () => {

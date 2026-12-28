@@ -1,5 +1,8 @@
+import { useCallback, useState } from 'react';
 import cx from 'clsx';
+import { useMergedRef } from '@mantine/hooks';
 import { Primitive } from '../../../core';
+import { getRootElement } from '../../../core/utils';
 import { CheckIcon } from '../../Checkbox';
 import { ScrollArea, ScrollAreaProps } from '../../ScrollArea/ScrollArea';
 import { Combobox } from '../Combobox';
@@ -115,6 +118,7 @@ export interface OptionsDropdownProps {
   nothingFoundMessage?: React.ReactNode;
   unstyled: boolean | undefined;
   labelId: string | undefined;
+  fallbackLabelId?: string;
   'aria-label': string | undefined;
   renderOption?: (input: ComboboxLikeRenderOptionInput<any>) => React.ReactNode;
   scrollAreaProps: ScrollAreaProps | undefined;
@@ -138,11 +142,33 @@ export function OptionsDropdown({
   nothingFoundMessage,
   unstyled,
   labelId,
+  fallbackLabelId,
   renderOption,
   scrollAreaProps,
   'aria-label': ariaLabel,
 }: OptionsDropdownProps) {
   const ctx = useComboboxContext();
+  const [missingLabel, setMissingLabel] = useState(false);
+  const resolveLabel = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node || !labelId || !fallbackLabelId || !ctx.store.dropdownOpened) {
+        return;
+      }
+
+      const root = getRootElement(node);
+      const ids = labelId.split(/[ \t\n\f\r]+/);
+      const update = () => setMissingLabel(!ids.some((id) => root.getElementById(id)));
+      update();
+      const observer = new MutationObserver(update);
+      observer.observe(root, { childList: true, subtree: true, attributeFilter: ['id'] });
+      return () => observer.disconnect();
+    },
+    [labelId, fallbackLabelId, ctx.store.dropdownOpened]
+  );
+  const attributes: React.ComponentProps<'div'> | undefined = fallbackLabelId
+    ? ctx.getStyles('options')
+    : undefined;
+  const optionsRef = useMergedRef(attributes?.ref, resolveLabel);
   validateOptions(data);
 
   const shouldFilter = typeof search === 'string';
@@ -174,7 +200,11 @@ export function OptionsDropdown({
 
   return (
     <Combobox.Dropdown hidden={hidden || (hiddenWhenEmpty && isEmpty)} data-composed>
-      <Combobox.Options labelledBy={labelId} aria-label={ariaLabel}>
+      <Combobox.Options
+        {...(fallbackLabelId && { ref: optionsRef })}
+        labelledBy={missingLabel && fallbackLabelId ? fallbackLabelId : labelId}
+        aria-label={ariaLabel}
+      >
         {withScrollArea ? (
           <ScrollArea.Autosize
             mah={
