@@ -255,7 +255,7 @@ export const ScheduleEvent = factory<ScheduleEventFactory>((_props) => {
     return renderEvent(event, rootProps);
   }
 
-  return <UnstyledButton {...rootProps} />;
+  return <UnstyledButton aria-disabled={mode === 'static' || undefined} {...rootProps} />;
 });
 
 ScheduleEvent.displayName = '@mantine/schedule/ScheduleEvent';
