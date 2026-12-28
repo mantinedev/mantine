@@ -16,13 +16,13 @@ gh api --paginate 'repos/mantinedev/mantine/pulls?state=open&sort=created&direct
   --jq '.[] | select(.labels == [] or any(.labels[]; .name == "Merge conflict")) | [.number, .user.login, .draft, .base.ref, .head.repo.full_name, .head.ref, .head.sha, .labels[].name] | @tsv'
 ```
 
-Review PRs targeting `master` or release branches (`X.Y` or `vX`, e.g. `9.10`, `10.0`, `v8`). Report drafts, `rtivital` submissions and other targets as skipped without writes.
+Only handle PRs targeting `master` or release branches (`X.Y` or `vX`, e.g. `9.10`, `10.0`, `v8`). Report `rtivital` submissions and other targets as skipped without writes.
 
 Before and after each write, recheck PR and issue states, draft status, labels, fork, branch names and full head SHA against the snapshot plus your confirmed changes. Target branch advances are fine. Stop all writes on that PR if rechecks fail, data drifts, a write is denied or a required label is missing. Undo only your own new label if the head raced. Never repeat a posted comment.
 
-Check [mergeability](references/checks.md#pin-and-screen) before review and before each write on an open PR.
+[Comment on and close eligible drafts](references/outcomes.md#draft-prs) first, including those labeled `Merge conflict`. For non-drafts, check [mergeability](references/checks.md#pin-and-screen) before review and before each write on an open PR.
 
-1. **Start each run** by rechecking eligible PRs already labeled `Merge conflict` in the snapshot. Only on `MERGEABLE`, run `gh pr edit <number> --repo mantinedev/mantine --remove-label 'Merge conflict'`. Confirm removal and preserve all other labels. Otherwise keep the label and skip silently.
+1. Recheck eligible PRs already labeled `Merge conflict` in the snapshot. Only on `MERGEABLE`, run `gh pr edit <number> --repo mantinedev/mantine --remove-label 'Merge conflict'`. Confirm removal and preserve all other labels. Otherwise keep the label and skip silently.
 2. Review only unlabeled PRs, including those just cleared, in snapshot order. Only `MERGEABLE` proceeds. For `CONFLICTING`, [request conflict resolution](references/outcomes.md#merge-conflicts) and defer until the next run. For persistent `UNKNOWN`, [mark blocked](references/outcomes.md#blocked-reviews).
 
 ## Schedule reviewers

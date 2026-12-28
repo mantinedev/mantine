@@ -1,5 +1,13 @@
 # PR outcomes
 
+## Draft PRs
+
+Follow the [write guards](../SKILL.md#snapshot-the-queue). Require an open draft before each write. Check the full PR thread and reuse this comment or post it once with `gh pr comment <number> --body-file <file>`:
+
+> Thanks for submitting the PR! We currently do not accept PRs in draft state. To contribute to the library open PR in a regular state once it is ready for review. Please use contribute skill with your agent.
+
+Confirm the comment URL, then run `gh pr close <number>` and confirm closure. Leave labels, branches and issues untouched. Skip further review and CI.
+
 ## Blocked reviews
 
 Use `?` on open, unlabeled PRs for fixes already on the target branch, conflicting targets, incomplete evidence, unavailable checks, unrelated failures or blocked repairs. This requests maintainer review. Leave issues and branches untouched.
