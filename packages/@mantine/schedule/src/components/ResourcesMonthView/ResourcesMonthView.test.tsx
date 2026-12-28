@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { createEvent, fireEvent } from '@testing-library/react';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { ResourcesMonthView, ResourcesMonthViewProps } from './ResourcesMonthView';
@@ -127,6 +128,27 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
 
     await userEvent.keyboard('{ArrowLeft}');
     expect(cells[0]).toHaveFocus();
+  });
+
+  it('mirrors ArrowLeft and ArrowRight in rtl direction', async () => {
+    const { container } = render(
+      <DirectionProvider initialDirection="rtl" detectDirection={false}>
+        <ResourcesMonthView {...defaultProps} />
+      </DirectionProvider>
+    );
+    const cells = container.querySelectorAll(
+      '.mantine-ResourcesMonthView-resourcesMonthViewCell'
+    ) as NodeListOf<HTMLButtonElement>;
+
+    cells[0].focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(cells[0]).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(cells[2]).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowRight}');
+    expect(cells[1]).toHaveFocus();
   });
 
   it('first cell has tabIndex 0', () => {

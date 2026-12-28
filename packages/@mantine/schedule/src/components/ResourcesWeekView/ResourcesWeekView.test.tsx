@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { act, createEvent, fireEvent } from '@testing-library/react';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { toDateString } from '../../utils';
@@ -556,6 +557,29 @@ describe('@mantine/schedule/ResourcesWeekView', () => {
       })[1];
       expect(nextSlot).toHaveFocus();
     });
+
+    it.each(['time', 'days'] as const)(
+      'mirrors ArrowLeft and ArrowRight in rtl direction with %s layout',
+      async (layout) => {
+        render(
+          <DirectionProvider initialDirection="rtl" detectDirection={false}>
+            <ResourcesWeekView {...defaultProps} layout={layout} />
+          </DirectionProvider>
+        );
+
+        const slots = screen.getAllByRole('button', { name: /Room A/ });
+
+        slots[0].focus();
+        await userEvent.keyboard('{ArrowRight}');
+        expect(slots[0]).toHaveFocus();
+
+        await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+        expect(slots[2]).toHaveFocus();
+
+        await userEvent.keyboard('{ArrowRight}');
+        expect(slots[1]).toHaveFocus();
+      }
+    );
 
     it('moves focus down with ArrowDown to next resource', async () => {
       render(<ResourcesWeekView {...defaultProps} />);

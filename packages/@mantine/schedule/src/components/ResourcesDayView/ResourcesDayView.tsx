@@ -784,6 +784,7 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
       resourceIndex,
       slotIndex,
       event,
+      dir,
     });
   };
 

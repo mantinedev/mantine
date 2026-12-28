@@ -54,6 +54,27 @@ describe('@mantine/schedule/handle-resources-grid-key-down', () => {
     expect(buttons[0][1]).toHaveFocus();
   });
 
+  it('mirrors ArrowLeft and ArrowRight in rtl direction', () => {
+    const { controlsRef, buttons } = createGrid([3, 3]);
+    handleResourcesGridKeyDown({
+      controlsRef,
+      resourceIndex: 0,
+      slotIndex: 1,
+      event: keyEvent('ArrowRight'),
+      dir: 'rtl',
+    });
+    expect(buttons[0][0]).toHaveFocus();
+
+    handleResourcesGridKeyDown({
+      controlsRef,
+      resourceIndex: 0,
+      slotIndex: 1,
+      event: keyEvent('ArrowLeft'),
+      dir: 'rtl',
+    });
+    expect(buttons[0][2]).toHaveFocus();
+  });
+
   it('ArrowDown moves focus to the same slot in the next resource', () => {
     const { controlsRef, buttons } = createGrid([3, 3]);
     handleResourcesGridKeyDown({

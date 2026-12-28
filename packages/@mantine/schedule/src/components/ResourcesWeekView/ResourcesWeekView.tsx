@@ -807,6 +807,7 @@ function ResourcesWeekTimeGrid(
       resourceIndex,
       slotIndex,
       event,
+      dir,
     });
   };
 

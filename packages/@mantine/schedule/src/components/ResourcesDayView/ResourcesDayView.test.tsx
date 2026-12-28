@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { act, createEvent, fireEvent } from '@testing-library/react';
+import { DirectionProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { toDateString } from '../../utils';
@@ -482,6 +483,26 @@ describe('@mantine/schedule/ResourcesDayView', () => {
     firstSlot.focus();
     await userEvent.keyboard('{ArrowDown}');
     expect(roomBFirstSlot).toHaveFocus();
+  });
+
+  it('mirrors ArrowLeft and ArrowRight in rtl direction', async () => {
+    render(
+      <DirectionProvider initialDirection="rtl" detectDirection={false}>
+        <ResourcesDayView {...defaultProps} />
+      </DirectionProvider>
+    );
+
+    const slots = screen.getAllByRole('button', { name: /Resource time slot Room A/ });
+
+    slots[0].focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(slots[0]).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(slots[2]).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowRight}');
+    expect(slots[1]).toHaveFocus();
   });
 
   it('scrollAreaProps forwarded', () => {

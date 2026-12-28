@@ -17,6 +17,7 @@ import {
   StylesApiProps,
   StylesRecord,
   UnstyledButton,
+  useDirection,
   useMantineTheme,
 } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
@@ -439,6 +440,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
   };
 
   const theme = useMantineTheme();
+  const { dir } = useDirection();
   const ctx = useDatesContext();
   const resolvedWeekendDays = ctx.getWeekendDays(weekendDays);
   const { orderedResources, groupRanges, resourceGroupMap } = useMemo(
@@ -798,12 +800,14 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
     dayIndex: number
   ) => {
     const key = event.key;
+    const nextKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const prevKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
     let nextResourceIndex = resourceIndex;
     let nextDayIndex = dayIndex;
 
-    if (key === 'ArrowRight') {
+    if (key === nextKey) {
       nextDayIndex = Math.min(dayIndex + 1, monthDays.length - 1);
-    } else if (key === 'ArrowLeft') {
+    } else if (key === prevKey) {
       nextDayIndex = Math.max(dayIndex - 1, 0);
     } else if (key === 'ArrowDown') {
       nextResourceIndex = Math.min(resourceIndex + 1, resources.length - 1);
