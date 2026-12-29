@@ -152,7 +152,7 @@ export function createStorage<T>(type: StorageType, hookName: string) {
           if (event.key === null) {
             setValue(defaultValue as T);
           } else if (event.key === key) {
-            setValue(deserialize(event.newValue ?? undefined));
+            setValue(event.newValue === null ? (defaultValue as T) : deserialize(event.newValue));
           }
         }
       }

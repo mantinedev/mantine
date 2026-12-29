@@ -92,6 +92,26 @@ describe('@mantine/hooks/use-local-storage', () => {
     expect(result.current[0]).toBe('original');
   });
 
+  it('resets to defaultValue when another document removes the key', () => {
+    localStorage.setItem('test', JSON.stringify('stored'));
+    const { result } = renderHook(() =>
+      useLocalStorage({
+        key: 'test',
+        defaultValue: 'default',
+        deserialize: (value) => JSON.parse(value!),
+      })
+    );
+    expect(result.current[0]).toBe('stored');
+
+    act(() => {
+      localStorage.removeItem('test');
+      window.dispatchEvent(new StorageEvent('storage', { storageArea: localStorage, key: 'test' }));
+    });
+
+    expect(result.current[0]).toBe('default');
+    expect(localStorage.getItem('test')).toBeNull();
+  });
+
   it('resets to defaultValue when another document clears storage', () => {
     localStorage.setItem('test', JSON.stringify('stored'));
     const { result } = renderHook(() =>
