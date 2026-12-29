@@ -71,6 +71,177 @@ describe('@mantine/core/Slider', () => {
     expect(screen.getByText('Mark 100')).toBeInTheDocument();
   });
 
+  it.each(['omitted', 'empty'])(
+    'uses numeric steps with %s marks and restrictToMarks',
+    (source) => {
+      const events: string[] = [];
+      const { container } = render(
+        <form>
+          <Slider
+            {...(source === 'empty' ? { marks: [] } : {})}
+            restrictToMarks
+            name="volume"
+            min={0.1}
+            max={0.9}
+            domain={[0, 1]}
+            defaultValue={0.2}
+            step={0.1}
+            largeStep={0.3}
+            scale={(value) => value * 10}
+            thumbValueText={(value) => `${value} units`}
+            onChange={(value) => events.push(`change ${value}`)}
+            onChangeEnd={(value) => events.push(`end ${value}`)}
+          />
+        </form>
+      );
+      const thumb = screen.getByRole('slider');
+      const expectUpdate = (value: number) => {
+        const scaled = String(value * 10);
+        expect(thumb).toHaveAttribute('aria-valuenow', scaled);
+        expect(thumb).toHaveAttribute('aria-valuetext', `${scaled} units`);
+        expectInputValue(scaled, container);
+        expect(new FormData(container.querySelector('form')!).get('volume')).toBe(scaled);
+        expect(events).toEqual([`change ${value}`, `end ${value}`]);
+        events.length = 0;
+      };
+
+      expect(thumb).toHaveAttribute('aria-valuemin', '1');
+      expect(thumb).toHaveAttribute('aria-valuemax', '9');
+      for (const [key, shiftKey, expected] of [
+        ['ArrowRight', false, 0.3],
+        ['PageUp', false, 0.9],
+        ['ArrowLeft', true, 0.1],
+        ['Home', false, 0.1],
+        ['End', false, 0.9],
+        ['ArrowUp', false, 0.9],
+      ] as const) {
+        expect(fireEvent.keyDown(thumb, { key, shiftKey })).toBe(false);
+        expect(thumb).toHaveFocus();
+        expectUpdate(expected);
+      }
+
+      clickTrack(container, 45, 40);
+      expectUpdate(0.3);
+    }
+  );
+
+  it.each([undefined, 0.25, 0, -1, NaN, Infinity])(
+    'ignores largeStep=%s for both distance and precision when restricted without marks',
+    (largeStep) => {
+      const onChangeEnd = jest.fn();
+      render(
+        <Slider
+          restrictToMarks
+          step={3}
+          largeStep={largeStep}
+          defaultValue={40.25}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      const thumb = screen.getByRole('slider');
+      for (const [key, shiftKey, value] of [
+        ['PageUp', false, 70],
+        ['ArrowRight', false, 73],
+        ['ArrowLeft', true, 43],
+      ] as const) {
+        expect(fireEvent.keyDown(thumb, { key, shiftKey })).toBe(false);
+        expect(thumb).toHaveAttribute('aria-valuenow', String(value));
+      }
+      expect(onChangeEnd.mock.calls).toEqual([[70], [73], [43]]);
+    }
+  );
+
+  it.each([
+    { marks: [{ value: NaN, hidden: true }] },
+    { domain: [0, 5] as [number, number] },
+    { step: 0 },
+    { precision: 101 },
+  ])('keeps invalid restricted configurations inactive for keys: %j', (props) => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    render(
+      <Slider
+        min={10}
+        max={90}
+        defaultValue={50}
+        restrictToMarks
+        onChange={onChange}
+        onChangeEnd={onChangeEnd}
+        {...props}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    for (const key of ['ArrowRight', 'PageUp', 'Home', 'End']) {
+      expect(fireEvent.keyDown(thumb, { key })).toBe(true);
+    }
+    expect(thumb).toHaveAttribute('aria-valuemin', '50');
+    expect(thumb).toHaveAttribute('aria-valuemax', '50');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onChangeEnd).not.toHaveBeenCalled();
+  });
+
+  it('focuses the thumb on the first key after a track click with a custom ref and no marks', async () => {
+    const ref = { current: null };
+    const { container } = render(<Slider restrictToMarks thumbProps={{ ref }} />);
+    const thumb = screen.getByRole('slider');
+
+    clickTrack(container, 64, 40);
+    expect(container.querySelector('.mantine-Slider-root')).toHaveFocus();
+    expect(thumb).toHaveAttribute('aria-valuenow', '40');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(thumb).toHaveAttribute('aria-valuenow', '41');
+    expect(ref.current).toBe(thumb);
+    expect(thumb).toHaveFocus();
+  });
+
+  it.each([false, true])(
+    'leaves editing keys to thumb content with stopPropagation=%s',
+    async (stop) => {
+      const onChangeEnd = jest.fn();
+      const ref = { current: null };
+      const { container } = render(
+        <Slider
+          restrictToMarks
+          defaultValue={50}
+          thumbProps={{ ref, onKeyDown: stop ? (event) => event.stopPropagation() : undefined }}
+          thumbChildren={<input aria-label="Note" defaultValue="draft" />}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      const thumb = screen.getByRole('slider');
+      const input = screen.getByRole('textbox', { name: 'Note' });
+      expect(ref.current).toBe(thumb);
+      await userEvent.tab();
+      expect(thumb).toHaveFocus();
+      await userEvent.keyboard('{ArrowRight}');
+      expectInputValue('51', container);
+      await userEvent.tab();
+      expect(input).toHaveFocus();
+      await userEvent.keyboard('{Home}{ArrowRight}x');
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue('dxraft');
+      expectInputValue('51', container);
+      expect(onChangeEnd.mock.calls).toEqual([[51]]);
+    }
+  );
+
+  it('does not enable step keys on a slider inside a disabled fieldset', () => {
+    const onChange = jest.fn();
+    const onChangeEnd = jest.fn();
+    const { container } = render(
+      <fieldset disabled>
+        <Slider defaultValue={50} restrictToMarks onChange={onChange} onChangeEnd={onChangeEnd} />
+      </fieldset>
+    );
+    const root = container.querySelector('.mantine-Slider-root')!;
+    for (const key of ['ArrowRight', 'PageUp', 'Home', 'End']) {
+      expect(fireEvent.keyDown(root, { key })).toBe(true);
+    }
+    expectInputValue('50', container);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onChangeEnd).not.toHaveBeenCalled();
+  });
+
   it('leaves its value alone when no keyboard marks are selectable', () => {
     const onChange = jest.fn();
     const { container } = render(
