@@ -32,6 +32,9 @@ describe('@mantine/core/rgba', () => {
     expect(rgba('oklch(96.27% 0.0217 238.66 / 0.14)', 0.74)).toBe(
       'oklch(96.27% 0.0217 238.66 / 0.74)'
     );
+    expect(rgba('oklch(96.27% 0.0217 238.66 / 14%)', 0.74)).toBe(
+      'oklch(96.27% 0.0217 238.66 / 0.74)'
+    );
   });
 
   it('supports css variables', () => {
