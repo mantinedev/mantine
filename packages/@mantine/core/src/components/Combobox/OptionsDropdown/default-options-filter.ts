@@ -8,12 +8,16 @@ export interface FilterOptionsInput<Value extends Primitive = Primitive> {
   limit: number;
 }
 
+function normalizeSearchValue(value: string) {
+  return value.toLowerCase().replace(/i\u0307/g, 'i');
+}
+
 export function defaultOptionsFilter({
   options,
   search,
   limit,
 }: FilterOptionsInput): ComboboxParsedItem<Primitive>[] {
-  const parsedSearch = search.trim().toLowerCase();
+  const parsedSearch = normalizeSearchValue(search.trim());
   const result: ComboboxParsedItem<Primitive>[] = [];
 
   for (let i = 0; i < options.length; i += 1) {
@@ -36,7 +40,7 @@ export function defaultOptionsFilter({
     }
 
     if (!isOptionsGroup(item)) {
-      if (item.label.toLowerCase().includes(parsedSearch)) {
+      if (normalizeSearchValue(item.label).includes(parsedSearch)) {
         result.push(item);
       }
     }
