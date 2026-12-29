@@ -3,8 +3,8 @@ import { MantineDemo } from '@mantinex/demo';
 
 function Wrapper(props: any) {
   return (
-    <Tooltip label="Tooltip" {...props}>
-      <Button>With tooltip</Button>
+    <Tooltip label="Tooltip" opened {...props}>
+      <Button mt="xl">With tooltip</Button>
     </Tooltip>
   );
 }
@@ -14,7 +14,7 @@ import { Tooltip, Button } from '@mantine/core';
 
 function Demo() {
   return (
-    <Tooltip label="Tooltip"{{props}}>
+    <Tooltip label="Tooltip" opened{{props}}>
       <Button>With tooltip</Button>
     </Tooltip>
   );

@@ -6,182 +6,90 @@ export default Layout(MDX_DATA.Tooltip);
 
 ## Usage
 
+Wrap a single element in `Tooltip` and pass the tooltip content to `label`:
+
 <Demo data={TooltipDemos.usage} />
 
 ## Tooltip children
 
-Tooltip requires an element or a component as a single child –
-strings, fragments, numbers and multiple elements/components are not supported and **will throw an error**.
-Custom components must provide a prop to get the root element ref;
-all Mantine components support ref out of the box.
+The child must accept a `ref`. Wrap text or multiple elements in a `span`, not a fragment.
+In custom components, forward the `ref` and other props to the root element:
 
 ```tsx
-import { Badge, Tooltip } from '@mantine/core';
+import { Tooltip } from '@mantine/core';
+
+function SaveButton({ ref, ...props }: React.ComponentPropsWithRef<'button'>) {
+  return <button ref={ref} {...props}>Save</button>;
+}
 
 function Demo() {
   return (
-    <>
-      <Tooltip label="OK">
-        <button>Native button – ok</button>
-      </Tooltip>
-
-      <Tooltip label="OK">
-        <Badge>Mantine component – ok</Badge>
-      </Tooltip>
-
-      <Tooltip label="Throws">
-        Raw string, NOT OK – will throw an error
-      </Tooltip>
-
-      {/* Number, NOT OK – will throw an error */}
-      <Tooltip label="Throws">{2}</Tooltip>
-
-      <Tooltip label="Throws">
-        <>Fragment, NOT OK, will throw an error</>
-      </Tooltip>
-
-      <Tooltip label="Throws">
-        <div>More than one node</div>
-        <div>NOT OK, will throw an error</div>
-      </Tooltip>
-    </>
+    <Tooltip label="Save changes">
+      <SaveButton />
+    </Tooltip>
   );
 }
 ```
 
 ## Tooltip target
 
-The `target` prop is an alternative to `children`. It accepts a string (selector),
-an HTML element or a ref object with an HTML element. Use the `target` prop when you do
-not render the tooltip target as a JSX element.
-
-Example of using the `target` prop with a string selector:
+To attach a tooltip without wrapping the target, pass a CSS selector, HTML element or ref to `target`:
 
 <Demo data={TooltipDemos.target} />
 
 ## Hide detached
 
-Use the `hideDetached` prop to configure how the tooltip behaves when the target
-element is removed from the DOM, hidden with `display: none`, or scrolled out of
-the viewport or of a scrollable container that clips it.
+By default, the tooltip hides when its target is hidden, removed or scrolled out of view.
+In jsdom tests, set `env="test"` on [MantineProvider](/theming/mantine-provider/#env) to skip this check.
 
-By default, `hideDetached` is enabled – the tooltip is hidden with the target element.
-You can change this behavior with `hideDetached={false}`.
+Scroll the example to see how `hideDetached={false}` keeps the second tooltip visible:
 
-Note that `hideDetached` has no effect on [Tooltip.Floating](#floating-tooltip) –
-it is positioned relative to the mouse pointer rather than to a target element.
-
-In test environments based on jsdom (Jest, Vitest) every element reports a zero-size rectangle,
-so the target is always considered detached and the tooltip is hidden. Set `env="test"` on
-[MantineProvider](/theming/mantine-provider/#env) in your test wrapper, as described in the
-[Jest](/guides/jest) and [Vitest](/guides/vitest) guides, or pass `hideDetached={false}` –
-otherwise `hideDetached` detection is disabled only in the `test` environment.
-
-To see the difference, try to scroll the root element of the following demo:
-
-<Demo data={TooltipDemos.hideDetached} demoProps={{ defaultExpanded: false }} />
-
-## Required ref prop
-
-Custom components that are rendered inside `Tooltip` are required to support `ref` prop:
-
-```tsx
-// Example of code that WILL NOT WORK
-import { Tooltip } from '@mantine/core';
-
-function MyComponent() {
-  return <div>My component</div>;
-}
-
-// This will not work – MyComponent does not support ref
-function Demo() {
-  return (
-    <Tooltip label="Does not work">
-      <MyComponent />
-    </Tooltip>
-  );
-}
-```
-
-The component must support `ref` prop:
-
-```tsx
-// Example of code that will work
-import { Tooltip } from '@mantine/core';
-
-const MyComponent = ({ ref, ...props }: React.ComponentPropsWithRef<'div'>) => (
-  <div ref={ref} {...props}>
-    My component
-  </div>
-);
-
-// Works correctly – ref is forwarded
-function Demo() {
-  return (
-    <Tooltip label="Works fine">
-      <MyComponent />
-    </Tooltip>
-  );
-}
-```
+<Demo data={TooltipDemos.hideDetached} demoProps={{ defaultExpanded: true }} />
 
 ## Color
+
+Set the tooltip background with `color`:
 
 <Demo data={TooltipDemos.configurator} />
 
 ## Offset
 
-Set the `offset` prop to a number to change the tooltip position relative to the target element.
-This way you can control the tooltip offset on the main axis only.
+Set `offset` to the distance in pixels between the tooltip and its target:
 
 <Demo data={TooltipDemos.offset} />
 
-To control the offset on both axes, pass an object with `mainAxis` and `crossAxis` properties:
+To adjust the offset on both axes, pass an object with `mainAxis` and `crossAxis`:
 
 <Demo data={TooltipDemos.offsetAxis} />
 
 ## Arrow
 
-Set the `withArrow` prop to add an arrow to the tooltip. The arrow is a `div` element rotated with `transform: rotate(45deg)`.
+Set `withArrow` to add an arrow. For `*-start` and `*-end` positions, choose an `arrowPosition`:
 
-The `arrowPosition` prop determines how the arrow is positioned relative to the target element when `position` is set to `*-start` and `*-end` values on the `Popover` component.
-By default, the value is `center` – the arrow is positioned in the center of the target element if it is possible.
-
-If you change `arrowPosition` to `side`, then the arrow will be positioned on the side of the target element,
-and you will be able to control the arrow offset with the `arrowOffset` prop. Note that when `arrowPosition` is set to `center`,
-the `arrowOffset` prop is ignored.
-
-If you set `arrowPosition` to `merge`, the arrow will form a right triangle merged with the corresponding
-corner of the tooltip, and the border radius of that corner will be removed. This mode only works
-with `*-start` and `*-end` positions. Note that `arrowOffset` and `arrowRadius` props are ignored
-when `arrowPosition` is set to `merge`.
+- `side` (default) – use `arrowOffset` to set the distance from the edge
+- `center` – point toward the center of the target
+- `merge` – join the arrow to the corner, ignoring `arrowOffset` and `arrowRadius`
 
 <Demo data={TooltipDemos.arrow} />
 
 ## Controlled
 
+Use `opened` to control when the tooltip is visible:
+
 <Demo data={TooltipDemos.controlled} />
 
 ## Change events
 
-Events that trigger the tooltip can be changed with the `events` prop; it accepts an object
-with the following properties that determine which events will trigger the tooltip:
-
-- `hover` – mouse hover event, `true` by default
-- `focus` – focus/blur events excluding clicks on the target element, `true` by default
-- `touch` – events for touchscreen devices, `false` by default
-- `click` – toggles the tooltip on trigger click, disables `hover` and `focus` opening, `false` by default
+By default, tooltips open on hover and keyboard focus.
+Use `events` to enable touch as well:
 
 ```tsx
 import { Tooltip } from '@mantine/core';
 
 function Demo() {
   return (
-    <Tooltip
-      label="Tooltip"
-      events={{ hover: true, focus: false, touch: true }}
-    >
-      <button>target</button>
+    <Tooltip label="Save changes" events={{ touch: true }}>
+      <button>Save</button>
     </Tooltip>
   );
 }
@@ -189,132 +97,68 @@ function Demo() {
 
 ## Click to toggle
 
-Set `events={{ click: true }}` to turn the tooltip into a click toggle instead of a hover tooltip.
-This is useful for a small info bubble next to a label: the trigger becomes a real button that opens
-the tooltip on click and closes it on the next click, on outside click or when the `Escape` key is
-pressed. Hover and focus opening are disabled in this mode to avoid double-triggering, which also
-makes the tooltip accessible to keyboard and touchscreen users:
+Set `events={{ click: true }}` to toggle the tooltip on click instead of hover or focus.
+Click outside or press `Escape` to close it:
 
 <Demo data={TooltipDemos.click} />
 
-In click mode the tooltip closes on outside click and `Escape` key press by default. Set
-`closeOnClickOutside` and `closeOnEscape` to `false` to disable this behavior, for example when
-the tooltip is [controlled](#controlled):
-
-```tsx
-import { Tooltip } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Tooltip
-      label="Tooltip"
-      events={{ click: true }}
-      closeOnClickOutside={false}
-      closeOnEscape={false}
-    >
-      <button>target</button>
-    </Tooltip>
-  );
-}
-```
-
-Click tooltips are intentionally minimal – the tooltip body is not interactive (`pointer-events`
-are disabled) and its content should be plain text. If you need interactive content (links,
-buttons, forms) or a larger surface, use the [Popover](/core/popover) component instead.
-
 ## Interactive tooltip
 
-By default, the tooltip closes as soon as the pointer leaves the target element, and the tooltip body ignores pointer events. Set the `interactive` prop to keep the tooltip open while the pointer travels from the target to the tooltip and rests over its content.
-
-The `interactive` prop satisfies the _hoverable_ condition of [WCAG 2.1 success criterion 1.4.13: Content on Hover or Focus](https://www.w3.org/WAI/WCAG21/Understanding/content-on-hover-or-focus.html), so the pointer can reach the tooltip body without dismissing it, for example to read or select its content.
-
-Do not put interactive or focusable content (links, buttons, inputs) inside a tooltip. Interactive content should be put in a [Popover](/core/popover) instead, which is reachable by mouse, keyboard, and touch.
-
-Note that an interactive tooltip receives pointer events, which means that while it is open, it intercepts clicks and hover events of the elements that it overlaps. The tooltip stops receiving pointer events as soon as it starts closing. The `interactive` prop is not supported by `Tooltip.Floating`, which always follows the mouse.
+Use [Popover](/core/popover/) for links, buttons or inputs.
+Set `interactive` to let users move the pointer onto the tooltip and select its text:
 
 <Demo data={TooltipDemos.interactive} />
 
 ## Multiline
 
-To enable multiline mode, set the `multiline` prop to enable line breaks and the `w` [style prop](/styles/style-props) to set the tooltip width:
+Set `multiline` to wrap text and `w` to set the tooltip width:
 
 <Demo data={TooltipDemos.multiline} />
 
 ## Inline
 
-Set the `inline` prop to use `Tooltip` with inline elements:
+Use `inline` when the target text can wrap across lines:
 
 <Demo data={TooltipDemos.inline} />
 
 ## Change transition
 
-Tooltip is built with the [Transition](/core/transition/) component; it supports `transitionProps` props:
-
-```tsx
-import { Button, Tooltip } from '@mantine/core';
-
-function Demo() {
-  return (
-    <Tooltip
-      label="Tooltip with custom transition"
-      transitionProps={{ transition: 'skew-up', duration: 300 }}
-    >
-      <Button>Button with tooltip</Button>
-    </Tooltip>
-  );
-}
-```
-
-All available premade transitions:
+Use `transitionProps={{ transition: 'skew-up', duration: 300 }}` to customize the [transition](/core/transition/).
+Hover over a badge to preview it:
 
 <Demo data={TooltipDemos.transitions} />
 
 ## Close and open delay
 
-You can delay tooltip open/close events by setting the `openDelay` and `closeDelay` props in ms:
+Set `openDelay` and `closeDelay` in milliseconds:
 
 <Demo data={TooltipDemos.delay} />
 
 ## Tooltip delay group
 
-The `Tooltip.Group` component can be used to sync open and close delays for multiple tooltips:
+Wrap tooltips in `Tooltip.Group` to skip the opening delay when moving between targets:
 
 <Demo data={TooltipDemos.group} />
 
 ## Floating tooltip
 
-`Tooltip.Floating` component has the same API as the Tooltip component but the tooltip will follow the mouse:
+`Tooltip.Floating` follows the pointer. Screen readers ignore it, so provide essential information elsewhere:
 
 <Demo data={TooltipDemos.floating} />
 
 ## Accessibility
 
-Tooltip follows the [WAI-ARIA tooltip pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/):
-
-- The tooltip body has `role="tooltip"` attribute
-- The target element has `aria-describedby` attribute
-- `Tooltip.Floating` is ignored by screen readers
-- Uncontrolled tooltips are dismissed with `Escape` without moving the pointer or focus
-
-Tooltip is opened when the target element receives keyboard focus, so users who navigate with
-the keyboard can read its content. Do not disable `focus` in the `events` prop unless the tooltip
-content is available in another way.
-
-[WCAG 2.1 success criterion 1.4.13: Content on Hover or Focus](https://www.w3.org/WAI/WCAG21/Understanding/content-on-hover-or-focus.html)
-additionally requires content that appears on hover to be dismissable, hoverable and persistent.
-Tooltip is persistent out of the box and dismissable if its opened state is not controlled
-(`Escape` closes it without moving the pointer – if you control the `opened` prop, you are responsible
-for handling `Escape` yourself). Tooltip is not hoverable by default – set the
-[interactive](#interactive-tooltip) prop to make the tooltip body hoverable:
+Use a focusable target so keyboard users can open the tooltip.
+If you control `opened`, handle `Escape` yourself.
+Set `interactive` to meet the [WCAG hoverability requirement](https://www.w3.org/WAI/WCAG21/Understanding/content-on-hover-or-focus.html):
 
 ```tsx
 import { Button, Tooltip } from '@mantine/core';
 
-// Tooltip stays open while the pointer is over its content
 function Demo() {
   return (
-    <Tooltip label="Tooltip" interactive>
-      <Button>Button with tooltip</Button>
+    <Tooltip label="Shortcut: Ctrl + S" interactive>
+      <Button>Save</Button>
     </Tooltip>
   );
 }
