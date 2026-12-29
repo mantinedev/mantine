@@ -20,6 +20,7 @@ interface VirtualRowProps {
   row: GridRow;
   rowIndex: number;
   tabStop: boolean;
+  withRowSelectionState: boolean;
   ariaRowIndex: number;
   visibleColumns: Column<DataGridFeatures, any, unknown>[];
   firstDataColumnIndex: number;
@@ -33,6 +34,7 @@ function VirtualRowComponent({
   row,
   rowIndex,
   tabStop,
+  withRowSelectionState,
   ariaRowIndex,
   visibleColumns,
   firstDataColumnIndex,
@@ -78,24 +80,30 @@ function VirtualRowComponent({
 
   const panelProps = hasExpandedPanel(ctx, row) ? ctx.getStyles('expandedRow') : null;
   const id = panelProps && !('id' in panelProps) ? panelId : undefined;
+  const rowProps = getRowProps(
+    ctx,
+    row,
+    rowIndex,
+    'virtualRow',
+    {
+      role: 'row',
+      'aria-rowindex': ariaRowIndex,
+      'data-auto-height': autoHeight,
+      onKeyDown: (event) => handleRowKeyDown(event, ctx),
+      style: rowStyle,
+    },
+    tabStop
+  );
 
   return (
     <ExpandedRowIdContext value={id}>
       <div
-        {...getRowProps(
-          ctx,
-          row,
-          rowIndex,
-          'virtualRow',
-          {
-            role: 'row',
-            'aria-rowindex': ariaRowIndex,
-            'data-auto-height': autoHeight,
-            onKeyDown: (event) => handleRowKeyDown(event, ctx),
-            style: rowStyle,
-          },
-          tabStop
-        )}
+        aria-selected={
+          withRowSelectionState && rowProps.role === 'row' && row.getCanSelect()
+            ? row.getIsSelected()
+            : undefined
+        }
+        {...rowProps}
       >
         {columns.renderColumns((cellIndex) => (
           <VirtualCell
@@ -136,6 +144,7 @@ export const VirtualRow = memo(
     prev.row === next.row &&
     prev.rowIndex === next.rowIndex &&
     prev.tabStop === next.tabStop &&
+    prev.withRowSelectionState === next.withRowSelectionState &&
     prev.ariaRowIndex === next.ariaRowIndex &&
     prev.visibleColumns === next.visibleColumns &&
     prev.firstDataColumnIndex === next.firstDataColumnIndex &&
