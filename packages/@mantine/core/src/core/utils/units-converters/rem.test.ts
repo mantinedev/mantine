@@ -66,6 +66,22 @@ describe('@mantine/units-converters/rem', () => {
     );
   });
 
+  it('converts values outside of color functions only', () => {
+    expect(rem('rgb(0, 0, 0)')).toBe('rgb(0, 0, 0)');
+    expect(rem('1px solid RGBA(0, 0, 0, 0.1)')).toBe(
+      'calc(0.0625rem * var(--mantine-scale)) solid RGBA(0, 0, 0, 0.1)'
+    );
+    expect(rem('0 5px rgb(0 0 0 / 10%), 0 5px oklch(0.7 0.1 200)')).toBe(
+      '0rem calc(0.3125rem * var(--mantine-scale)) rgb(0 0 0 / 10%), 0rem calc(0.3125rem * var(--mantine-scale)) oklch(0.7 0.1 200)'
+    );
+    expect(rem('1px solid light-dark(rgb(0 0 0), rgb(255 255 255))')).toBe(
+      'calc(0.0625rem * var(--mantine-scale)) solid light-dark(rgb(0 0 0), rgb(255 255 255))'
+    );
+    expect(rem('min(100vw - 20px, 500px)')).toBe(
+      'min(100vw - calc(1.25rem * var(--mantine-scale)), 500px)'
+    );
+  });
+
   it('correctly transforms a list of coma separated values', () => {
     expect(rem('0 0, 0 4px, 4px -4px, -4px 0')).toBe(
       '0rem 0rem, 0rem calc(0.25rem * var(--mantine-scale)), calc(0.25rem * var(--mantine-scale)) calc(-0.25rem * var(--mantine-scale)), calc(-0.25rem * var(--mantine-scale)) 0rem'
