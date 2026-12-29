@@ -1,6 +1,7 @@
 import { IconCheck, IconSparkles } from '@tabler/icons-react';
-import { Button, CopyButton } from '@mantine/core';
+import { Button, Code, CopyButton } from '@mantine/core';
 import { CopyLabel } from '../CopyLabel/CopyLabel';
+import classes from './PackageInstallPrompt.module.css';
 
 interface PackageInstallPromptProps {
   pkg: string;
@@ -28,17 +29,23 @@ ${imports.join('\n')}
 ${instructions ? `${instructions}\n\n` : ''}Run the project's build to verify the setup.`;
 
   return (
-    <CopyButton value={prompt}>
-      {({ copied, copy }) => (
-        <Button
-          variant="default"
-          size="lg"
-          onClick={copy}
-          leftSection={copied ? <IconCheck size={22} /> : <IconSparkles size={22} />}
-        >
-          <CopyLabel copied={copied}>Copy prompt</CopyLabel>
-        </Button>
-      )}
-    </CopyButton>
+    <>
+      <Code block className={classes.prompt} px="md" mb="md">
+        {prompt}
+      </Code>
+      <CopyButton value={prompt}>
+        {({ copied, copy }) => (
+          <Button
+            variant="default"
+            size="lg"
+            onClick={copy}
+            classNames={{ section: classes.icon }}
+            leftSection={copied ? <IconCheck size={22} /> : <IconSparkles size={22} />}
+          >
+            <CopyLabel copied={copied}>Copy prompt</CopyLabel>
+          </Button>
+        )}
+      </CopyButton>
+    </>
   );
 }
