@@ -8,12 +8,14 @@ import {
   factory,
   Factory,
   UnstyledButton,
+  UnstyledButtonProps,
   useDirection,
   useProps,
 } from '@mantine/core';
 import { useMergedRef } from '@mantine/hooks';
+import { DEFAULT_LABELS } from '../default-labels';
 import { useLightboxContext } from '../lightbox.context';
-import { getSlideThumbSrc } from '../slide-utils';
+import { getSlideThumbSrc, isImageSlide } from '../slide-utils';
 import classes from '../Lightbox.module.css';
 
 export type LightboxThumbnailsStylesNames =
@@ -36,6 +38,26 @@ export type LightboxThumbnailsFactory = Factory<{
   compound: true;
 }>;
 
+const thumbnailContextKeys = [
+  'aria-description',
+  'aria-describedby',
+  'aria-labelledby',
+  'title',
+  'role',
+  'component',
+  'renderRoot',
+];
+
+function hasThumbnailContext(props: UnstyledButtonProps) {
+  return [props, props.attributes?.root].some(
+    (source) =>
+      source &&
+      Object.entries(source).some(
+        ([key, value]) => value !== undefined && thumbnailContextKeys.includes(key)
+      )
+  );
+}
+
 export const LightboxThumbnails = factory<LightboxThumbnailsFactory>((props) => {
   const { classNames, className, style, styles, vars, ...others } = useProps(
     'LightboxThumbnails',
@@ -44,6 +66,7 @@ export const LightboxThumbnails = factory<LightboxThumbnailsFactory>((props) => 
   );
 
   const ctx = useLightboxContext();
+  const buttonDefaults = useProps<UnstyledButtonProps, null>('UnstyledButton', null, {});
   const stylesApiProps = { classNames, styles };
   const { getHandoffRef } = ctx;
   const lastRef = useRef<HTMLButtonElement>(null);
@@ -69,20 +92,35 @@ export const LightboxThumbnails = factory<LightboxThumbnailsFactory>((props) => 
     return null;
   }
 
+  const describeThumbnails =
+    ctx.labels.thumbnailLabel === DEFAULT_LABELS.thumbnailLabel &&
+    !hasThumbnailContext(buttonDefaults);
+
   const thumbnails = ctx.slides.map((slide, index) => {
     const active = index === ctx.currentIndex;
     const last = ctx.thumbnailsVisible && index === ctx.slides.length - 1;
     const thumbSrc = getSlideThumbSrc(slide);
+    const thumbnailProps = ctx.getStyles('thumbnail', stylesApiProps);
+    const label = ctx.labels.thumbnailLabel(index + 1, ctx.slides.length);
+    const description =
+      describeThumbnails &&
+      !hasThumbnailContext(thumbnailProps) &&
+      isImageSlide(slide) &&
+      !slide.renderThumb &&
+      slide.thumbSrc === undefined &&
+      thumbSrc &&
+      slide.alt?.trim().replace(/\s+/g, ' ');
 
     return (
       <UnstyledButton
         key={index}
         ref={last ? lastThumbnailRef : thumbnailRef}
-        {...ctx.getStyles('thumbnail', stylesApiProps)}
+        {...thumbnailProps}
         mod="reduce-motion"
         tabIndex={0}
         data-active={active || undefined}
-        aria-label={ctx.labels.thumbnailLabel(index + 1, ctx.slides.length)}
+        aria-label={label}
+        {...(description && description !== label && { 'aria-description': description })}
         aria-current={active || undefined}
         onClick={() => ctx.setIndex(index)}
       >
