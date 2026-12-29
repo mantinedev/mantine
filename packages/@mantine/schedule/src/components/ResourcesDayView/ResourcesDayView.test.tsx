@@ -90,6 +90,156 @@ describe('@mantine/schedule/ResourcesDayView', () => {
     expect(parseFloat(eventB.style.insetInlineStart)).toBeCloseTo(50, 2);
   });
 
+  describe('timed event descriptions', () => {
+    const event = {
+      id: 'first',
+      title: 'Interview',
+      start: '2025-01-15 09:00:00',
+      end: '2025-01-15 10:00:00',
+      color: 'blue',
+      resourceId: 'room-a',
+    };
+
+    it('distinguishes same-title events before activation without renaming the buttons', async () => {
+      const second = {
+        ...event,
+        id: 'second',
+        resourceId: 'room-b',
+        start: '2025-01-15 10:00:00',
+        end: '2025-01-15 11:00:00',
+      };
+      const onEventClick = jest.fn();
+      render(
+        <ResourcesDayView {...defaultProps} events={[event, second]} onEventClick={onEventClick} />
+      );
+      const [firstButton, secondButton] = screen.getAllByRole('button', { name: 'Interview' });
+      expect(firstButton).toHaveAttribute('aria-description', 'Room A, 09:00 - 10:00');
+      expect(secondButton).toHaveAttribute('aria-description', 'Room B, 10:00 - 11:00');
+      firstButton.focus();
+      await userEvent.keyboard(' ');
+      expect(firstButton).toHaveFocus();
+      secondButton.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(secondButton).toHaveFocus();
+      expect(onEventClick.mock.calls.map(([item]) => item.id)).toEqual(['first', 'second']);
+    });
+
+    it('uses the original time and current label when the displayed hours clip an event', () => {
+      const { rerender } = render(
+        <ResourcesDayView
+          {...defaultProps}
+          resources={[{ id: 'room-a', label: 0 }]}
+          events={[{ ...event, start: new Date(2025, 0, 15, 7, 45, 30) }]}
+        />
+      );
+      const button = screen.getByRole('button', { name: 'Interview' });
+      expect(button).toHaveAttribute('aria-description', '0, 07:45:30 - 10:00:00');
+      rerender(<ResourcesDayView {...defaultProps} events={[event]} />);
+      expect(button).toHaveAttribute('aria-description', 'Room A, 09:00 - 10:00');
+      rerender(
+        <ResourcesDayView {...defaultProps} events={[{ ...event, start: '2025-01-14 21:00:00' }]} />
+      );
+      expect(button).not.toHaveAttribute('aria-description');
+    });
+
+    it('preserves subsecond boundaries on events that share the same second', () => {
+      const booking = {
+        ...event,
+        start: new Date(2025, 0, 15, 9, 0, 0, 125),
+        end: new Date(2025, 0, 15, 9, 0, 0, 375),
+      };
+      render(<ResourcesDayView {...defaultProps} events={[booking]} />);
+      expect(screen.getByRole('button', { name: 'Interview' })).toHaveAttribute(
+        'aria-description',
+        'Room A, 09:00:00.125 - 09:00:00.375'
+      );
+    });
+
+    it('keeps the event context when theme defaults only customize presentation', () => {
+      render(
+        <MantineProvider
+          theme={{
+            components: {
+              ScheduleEvent: { defaultProps: { radius: 'lg' } },
+              UnstyledButton: {
+                defaultProps: { attributes: { root: { 'data-source': 'theme' } } },
+              },
+            },
+          }}
+        >
+          <ResourcesDayView {...defaultProps} events={[event]} />
+        </MantineProvider>
+      );
+      const button = screen.getByRole('button', { name: 'Interview' });
+      expect(button).toHaveAttribute('data-source', 'theme');
+      expect(button).toHaveAttribute('aria-description', 'Room A, 09:00 - 10:00');
+    });
+
+    it('leaves custom content, non-text resources and static events alone', () => {
+      const props = { ...defaultProps, events: [event] };
+      const { rerender } = render(<ResourcesDayView {...props} renderEventBody={() => 'Custom'} />);
+      expect(screen.getByRole('button', { name: 'Custom' })).not.toHaveAttribute(
+        'aria-description'
+      );
+      rerender(<ResourcesDayView {...props} renderResourceLabel={() => 'Venue'} />);
+      expect(screen.getByRole('button', { name: 'Interview' })).not.toHaveAttribute(
+        'aria-description'
+      );
+      rerender(
+        <ResourcesDayView {...props} resources={[{ id: 'room-a', label: <i>Room A</i> }]} />
+      );
+      expect(screen.getByRole('button', { name: 'Interview' })).not.toHaveAttribute(
+        'aria-description'
+      );
+      rerender(<ResourcesDayView {...props} mode="static" />);
+      expect(screen.getByRole('button', { name: 'Interview' })).not.toHaveAttribute(
+        'aria-description'
+      );
+    });
+
+    it('preserves descriptions supplied through event and button defaults', () => {
+      const props = { ...defaultProps, events: [event] };
+      const { rerender } = render(
+        <MantineProvider
+          theme={{
+            components: {
+              ScheduleEvent: {
+                defaultProps: {
+                  attributes: { event: { 'aria-description': 'Bring a portfolio' } },
+                },
+              },
+            },
+          }}
+        >
+          <ResourcesDayView {...props} />
+        </MantineProvider>
+      );
+      expect(screen.getByRole('button', { name: 'Interview' })).toHaveAttribute(
+        'aria-description',
+        'Bring a portfolio'
+      );
+      rerender(
+        <MantineProvider
+          theme={{
+            components: {
+              UnstyledButton: {
+                defaultProps: () => ({
+                  'aria-description': 'Check in first',
+                }),
+              },
+            },
+          }}
+        >
+          <ResourcesDayView {...props} />
+        </MantineProvider>
+      );
+      expect(screen.getByRole('button', { name: 'Interview' })).toHaveAttribute(
+        'aria-description',
+        'Check in first'
+      );
+    });
+  });
+
   it('renders all-day events as full-width bars', () => {
     const events = [
       {
