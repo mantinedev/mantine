@@ -2,11 +2,56 @@ import { createElement, Suspense, useLayoutEffect } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
 import { createStorage } from './create-storage';
 
-describe.each(['localStorage', 'sessionStorage'] as const)('%s serializer updates', (type) => {
+describe.each(['localStorage', 'sessionStorage'] as const)('%s', (type) => {
   const useStorage = createStorage<string>(type, 'use-storage');
 
   beforeEach(() => {
     window[type].clear();
+  });
+
+  it('preserves a stored value when the key and default change together', () => {
+    window[type].setItem('account', JSON.stringify('dark'));
+    const { result, rerender } = renderHook(
+      ({ signedIn }) =>
+        useStorage(signedIn ? { key: 'account', defaultValue: 'light' } : { key: 'guest' }),
+      { initialProps: { signedIn: false } }
+    );
+
+    expect(result.current[0]).toBeUndefined();
+    rerender({ signedIn: true });
+
+    expect(result.current[0]).toBe('dark');
+    expect(window[type].getItem('account')).toBe(JSON.stringify('dark'));
+  });
+
+  it('stores a newly supplied default when the key is missing', () => {
+    const { result, rerender } = renderHook(
+      ({ hasDefault }) =>
+        useStorage(hasDefault ? { key: 'theme', defaultValue: 'light' } : { key: 'theme' }),
+      { initialProps: { hasDefault: false } }
+    );
+
+    rerender({ hasDefault: true });
+
+    expect(result.current[0]).toBe('light');
+    expect(window[type].getItem('theme')).toBe(JSON.stringify('light'));
+  });
+
+  it('uses the default for functional updates when deserialization returns undefined', async () => {
+    const useTheme = createStorage<string | undefined>(type, 'use-storage');
+    window[type].setItem('theme', 'legacy');
+    const { result } = renderHook(() =>
+      useTheme({
+        key: 'theme',
+        defaultValue: 'light',
+        deserialize: (value) => (value === 'legacy' ? undefined : JSON.parse(value!)),
+      })
+    );
+
+    await act(async () => result.current[1]((theme) => `${theme}!`));
+
+    expect(result.current[0]).toBe('light!');
+    expect(window[type].getItem('theme')).toBe(JSON.stringify('light!'));
   });
 
   it('keeps the codec paired with a retained setter for the previous key', () => {

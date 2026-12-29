@@ -1,5 +1,6 @@
 /* oxlint-disable no-console */
 import { useCallback, useEffect, useInsertionEffect, useMemo, useState } from 'react';
+import { usePrevious } from '../use-previous/use-previous';
 import { useWindowEvent } from '../use-window-event/use-window-event';
 
 export type StorageType = 'localStorage' | 'sessionStorage';
@@ -166,15 +167,23 @@ export function createStorage<T>(type: StorageType, hookName: string) {
       }
     });
 
-    useEffect(() => {
-      if (defaultValue !== undefined && value === undefined) {
-        setStorageValue(defaultValue);
-      }
-    }, [defaultValue, value, setStorageValue]);
+    const previousKey = usePrevious(key);
 
     useEffect(() => {
-      const val = readStorageValue();
-      val !== undefined ? setStorageValue(val) : setValue(val);
+      if (key === previousKey && defaultValue !== undefined && value === undefined) {
+        setStorageValue(defaultValue);
+      }
+    }, [key, previousKey, defaultValue, value, setStorageValue]);
+
+    useEffect(() => {
+      const storedValue = readStorageValue();
+      if (storedValue !== undefined) {
+        setStorageValue(storedValue);
+      } else if (defaultValue !== undefined) {
+        setStorageValue(defaultValue);
+      } else {
+        setValue(storedValue);
+      }
     }, [key]);
 
     return [value === undefined ? (defaultValue as T) : value, setStorageValue, removeStorageValue];
