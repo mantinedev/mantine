@@ -27,6 +27,7 @@ import {
   OptionsFilter,
   usePillsReorder,
 } from '../Combobox';
+import { getComboboxAriaLabel } from '../Combobox/get-combobox-aria-label/get-combobox-aria-label';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { getOptionByLabel } from '../Combobox/get-options-lockup/get-option-by-label';
 import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
@@ -691,8 +692,12 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
           withAlignedLabels={withAlignedLabels}
           nothingFoundMessage={nothingFoundMessage}
           unstyled={unstyled}
-          labelId={others['aria-labelledby'] || comboboxLabelId}
-          aria-label={comboboxLabelId ? undefined : others['aria-label']}
+          {...getComboboxAriaLabel({
+            label,
+            labelId: comboboxLabelId,
+            ariaLabel: others['aria-label'],
+            ariaLabelledBy: others['aria-labelledby'],
+          })}
           loading={loading}
           multiple
           renderOption={renderOption}

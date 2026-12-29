@@ -27,6 +27,7 @@ import {
   OptionsFilter,
   usePillsReorder,
 } from '../Combobox';
+import { getComboboxAriaLabel } from '../Combobox/get-combobox-aria-label/get-combobox-aria-label';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
@@ -642,8 +643,12 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
           virtualizer={virtualizer}
           maxDropdownHeight={maxDropdownHeight}
           unstyled={unstyled}
-          labelId={others['aria-labelledby'] || comboboxLabelId}
-          aria-label={comboboxLabelId ? undefined : others['aria-label']}
+          {...getComboboxAriaLabel({
+            label,
+            labelId: comboboxLabelId,
+            ariaLabel: others['aria-label'],
+            ariaLabelledBy: others['aria-labelledby'],
+          })}
           loading={loading}
           renderOption={renderOption}
           scrollAreaProps={scrollAreaProps}

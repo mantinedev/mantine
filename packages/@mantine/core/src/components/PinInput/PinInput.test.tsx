@@ -684,6 +684,46 @@ describe('@mantine/core/PinInput', () => {
     expect(getInputValues(container)).toEqual(['1', '2', '3', '4', '', '']);
   });
 
+  it('calls onComplete when a complete value is replaced with another complete value', async () => {
+    const spy = jest.fn();
+    const { container } = render(<PinInput length={4} onComplete={spy} />);
+    const inputs = getInputs(container);
+
+    await userEvent.click(inputs[0]);
+    fireEvent.paste(inputs[0], { clipboardData: { getData: () => '1234' } });
+    fireEvent.paste(inputs[0], { clipboardData: { getData: () => '5678' } });
+
+    expect(spy.mock.calls).toEqual([['1234'], ['5678']]);
+  });
+
+  it('calls onComplete again after controlled value was reset', async () => {
+    const spy = jest.fn();
+
+    function Controlled() {
+      const [value, setValue] = useState('');
+      return (
+        <PinInput
+          length={4}
+          value={value}
+          onChange={setValue}
+          onComplete={(code) => {
+            spy(code);
+            setValue('');
+          }}
+        />
+      );
+    }
+
+    const { container } = render(<Controlled />);
+
+    await userEvent.click(getInputs(container)[0]);
+    fireEvent.paste(getInputs(container)[0], { clipboardData: { getData: () => '1234' } });
+    expect(getInputValues(container)).toEqual(['', '', '', '']);
+
+    fireEvent.paste(getInputs(container)[0], { clipboardData: { getData: () => '1234' } });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
   it('typing the same value as current moves focus to next', async () => {
     const { container } = render(<PinInput length={4} defaultValue="1" />);
     const inputs = getInputs(container);

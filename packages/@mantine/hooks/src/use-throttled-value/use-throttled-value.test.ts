@@ -35,6 +35,18 @@ describe('useThrottledValue', () => {
     expect(trailing).not.toHaveBeenCalled();
   });
 
+  it('preserves changes between positive and negative zero', () => {
+    const { result, rerender } = renderHook(({ value }) => useThrottledValue(value, 1000), {
+      initialProps: { value: 0 },
+    });
+
+    rerender({ value: -0 });
+    expect(result.current).toBe(-0);
+    rerender({ value: 0 });
+    act(() => jest.advanceTimersByTime(1000));
+    expect(result.current).toBe(0);
+  });
+
   it('should throttle the value update', () => {
     const { result, rerender } = renderHook(({ value, delay }) => useThrottledValue(value, delay), {
       initialProps: { value: 'initial', delay: 1000 },

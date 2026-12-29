@@ -1309,6 +1309,19 @@ describe('@mantine/core/MultiSelect', () => {
     expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
   });
 
+  it('names the listbox with the rendered label when aria-labelledby references a missing element', () => {
+    render(
+      <MultiSelect
+        label="Test label"
+        aria-labelledby="missing-id"
+        data={['test-1', 'test-2']}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Test label');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <MultiSelect label="Test label" data={['test-1', 'test-2']} dropdownOpened />

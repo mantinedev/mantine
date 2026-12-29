@@ -20,6 +20,24 @@ async function flushPromises() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+describe('@mantine/notifications/hideNotification', () => {
+  it('keeps notifications shown from onClose', () => {
+    const store = createNotificationsStore();
+    notifications.show(
+      {
+        id: 'first',
+        message: 'Upload complete',
+        onClose: () => notifications.show({ id: 'next', message: 'Share the link' }, store),
+      },
+      store
+    );
+
+    notifications.hide('first', store);
+
+    expect(store.getState().notifications.map((item) => item.id)).toEqual(['next']);
+  });
+});
+
 describe('@mantine/notifications/promiseNotification', () => {
   it('shows a loading notification that does not auto close while the promise is pending', () => {
     const store = createNotificationsStore();

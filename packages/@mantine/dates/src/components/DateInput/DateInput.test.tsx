@@ -724,6 +724,57 @@ describe('@mantine/dates/DateInput', () => {
     expect(getDayProps).not.toHaveBeenCalled();
   });
 
+  it('keeps time part of the value when a day is picked and withTime is set (uncontrolled)', async () => {
+    const spy = jest.fn();
+    const { container } = render(
+      <DateInput
+        {...defaultProps}
+        withTime
+        valueFormat="YYYY-MM-DD HH:mm"
+        defaultValue="2022-04-11 14:30:15"
+        onChange={spy}
+      />
+    );
+
+    await userEvent.click(getInput(container));
+    await userEvent.click(screen.getByRole('button', { name: '20 April 2022' }));
+    expect(spy).toHaveBeenLastCalledWith('2022-04-20 14:30:15');
+    expectValue(container, '2022-04-20 14:30');
+
+    await userEvent.click(getInput(container));
+    await userEvent.click(screen.getByRole('button', { name: '20 April 2022' }));
+    expect(spy).toHaveBeenLastCalledWith('2022-04-20 14:30:15');
+    expectValue(container, '2022-04-20 14:30');
+  });
+
+  it('keeps time part of the value when a day is picked and withTime is set (controlled)', async () => {
+    const spy = jest.fn();
+    const { container } = render(
+      <DateInput
+        {...defaultProps}
+        withTime
+        valueFormat="YYYY-MM-DD HH:mm"
+        value="2022-04-11 14:30:15"
+        onChange={spy}
+      />
+    );
+
+    await userEvent.click(getInput(container));
+    await userEvent.click(screen.getByRole('button', { name: '20 April 2022' }));
+    expect(spy).toHaveBeenLastCalledWith('2022-04-20 14:30:15');
+  });
+
+  it('calls onChange with time when withTime is set and value is empty', async () => {
+    const spy = jest.fn();
+    const { container } = render(
+      <DateInput {...defaultProps} withTime defaultDate="2022-04-01" onChange={spy} />
+    );
+
+    await userEvent.click(getInput(container));
+    await userEvent.click(screen.getByRole('button', { name: '20 April 2022' }));
+    expect(spy).toHaveBeenLastCalledWith('2022-04-20 00:00:00');
+  });
+
   it('has correct default __staticSelector', () => {
     const { container } = render(
       <DateInput

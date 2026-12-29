@@ -1,6 +1,8 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import cx from 'clsx';
+import { useMergedRef } from '@mantine/hooks';
 import { Primitive } from '../../../core';
+import { getRootElement } from '../../../core/utils';
 import { CheckIcon } from '../../Checkbox';
 import { ScrollArea, ScrollAreaProps } from '../../ScrollArea/ScrollArea';
 import { VisuallyHidden } from '../../VisuallyHidden';
@@ -140,6 +142,7 @@ export interface OptionsDropdownProps {
   nothingFoundMessage?: React.ReactNode;
   unstyled: boolean | undefined;
   labelId: string | undefined;
+  fallbackLabelId?: string;
   'aria-label': string | undefined;
   multiple?: boolean;
   renderOption?: (input: ComboboxLikeRenderOptionInput<any>) => React.ReactNode;
@@ -169,12 +172,34 @@ export function OptionsDropdown({
   nothingFoundMessage,
   unstyled,
   labelId,
+  fallbackLabelId,
   renderOption,
   scrollAreaProps,
   'aria-label': ariaLabel,
   multiple,
 }: OptionsDropdownProps) {
   const ctx = useComboboxContext();
+  const [missingLabel, setMissingLabel] = useState(false);
+  const resolveLabel = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node || !labelId || !fallbackLabelId || !ctx.store.dropdownOpened) {
+        return;
+      }
+
+      const root = getRootElement(node);
+      const ids = labelId.split(/[ \t\n\f\r]+/);
+      const update = () => setMissingLabel(!ids.some((id) => root.getElementById(id)));
+      update();
+      const observer = new MutationObserver(update);
+      observer.observe(root, { childList: true, subtree: true, attributeFilter: ['id'] });
+      return () => observer.disconnect();
+    },
+    [labelId, fallbackLabelId, ctx.store.dropdownOpened]
+  );
+  const attributes: React.ComponentProps<'div'> | undefined = fallbackLabelId
+    ? ctx.getStyles('options')
+    : undefined;
+  const optionsRef = useMergedRef(attributes?.ref, resolveLabel);
   const filteredData = useMemo(() => {
     validateOptions(data);
     return typeof search === 'string'
@@ -202,7 +227,8 @@ export function OptionsDropdown({
       {beforeOptions}
       {!hidden && (!isEmpty || !!beforeOptions) && (
         <Combobox.Options
-          labelledBy={labelId}
+          {...(fallbackLabelId && { ref: optionsRef })}
+          labelledBy={missingLabel && fallbackLabelId ? fallbackLabelId : labelId}
           aria-label={ariaLabel}
           aria-busy={loading || undefined}
           aria-multiselectable={multiple || undefined}
