@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDidUpdate, useEyeDropper, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
@@ -167,6 +167,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
 
   const [dropdownOpened, setDropdownOpened] = useState(false);
   const [lastValidValue, setLastValidValue] = useState('');
+  const enteredValue = useRef('');
   const [_value, setValue] = useUncontrolled({
     value,
     defaultValue,
@@ -209,6 +210,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
 
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     fixOnBlur && setValue(lastValidValue);
+    enteredValue.current = '';
     onBlur?.(event);
     setDropdownOpened(false);
   };
@@ -220,7 +222,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
 
   useEffect(() => {
     if (isColorValid(_value) || _value.trim() === '') {
-      setLastValidValue(addMissingHash(_value));
+      setLastValidValue(_value === enteredValue.current ? addMissingHash(_value) : _value);
     }
   }, [_value]);
 
@@ -270,6 +272,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
             value={_value}
             onChange={(event) => {
               const inputValue = event.currentTarget.value;
+              enteredValue.current = inputValue;
               setValue(inputValue);
               if (isColorValid(inputValue)) {
                 onChangeEnd?.(convertHsvaTo(format, parseColor(inputValue)));
