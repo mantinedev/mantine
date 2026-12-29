@@ -20,6 +20,7 @@ import { AlphaSlider } from './AlphaSlider/AlphaSlider';
 import { ColorPickerContext } from './ColorPicker.context';
 import { ColorFormat, HsvaColor } from './ColorPicker.types';
 import { convertHsvaTo, isColorValid, parseColor } from './converters';
+import { addMissingHash } from './converters/parsers';
 import { HueSlider } from './HueSlider/HueSlider';
 import { Saturation } from './Saturation/Saturation';
 import { Swatches } from './Swatches/Swatches';
@@ -197,6 +198,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
     onChange,
   });
 
+  const previewColor = addMissingHash(_value);
   const [parsed, setParsed] = useState<HsvaColor>(parseColor(_value));
   const parsedRef = useRef(parsed);
 
@@ -252,7 +254,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
               onChangeEnd={({ s, v }) =>
                 onChangeEnd?.(convertHsvaTo(formatRef.current, { ...parsed, s: s!, v: v! }))
               }
-              color={_value}
+              color={previewColor}
               size={size}
               focusable={focusable}
               saturationLabel={saturationLabel}
@@ -294,7 +296,7 @@ export const ColorPicker = factory<ColorPickerFactory>((_props) => {
 
               {withAlpha && (
                 <ColorSwatch
-                  color={_value}
+                  color={previewColor}
                   radius="sm"
                   size="var(--cp-preview-size)"
                   {...getStyles('preview')}

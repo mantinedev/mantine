@@ -201,6 +201,158 @@ describe('@mantine/core/ColorInput', () => {
     expect(input).toHaveValue('ff0000');
   });
 
+  it('does not normalize a form value restored before the input loses focus', () => {
+    function Demo() {
+      const form = useForm({ initialValues: { color: 'ff0000' } });
+      return (
+        <form data-dirty={form.isDirty()}>
+          <ColorInput
+            name="color"
+            {...form.getInputProps('color')}
+            swatches={['#0000ff']}
+            withPicker={false}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                form.reset();
+              }
+            }}
+          />
+        </form>
+      );
+    }
+
+    const { container } = render(
+      <MantineProvider>
+        <Demo />
+      </MantineProvider>
+    );
+    const input = container.querySelector('input')!;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'ff000' } });
+    fireEvent.change(input, { target: { value: 'ff0000' } });
+    fireEvent.click(screen.getByLabelText('#0000ff'));
+    expect(input).toHaveValue('#0000ff');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    fireEvent.blur(input);
+
+    expect(new FormData(input.form!).get('color')).toBe('ff0000');
+    expect(input.form).toHaveAttribute('data-dirty', 'false');
+  });
+
+  it.each([true, false])(
+    'does not retry a rejected or skipped normalization on a later blur (fixOnBlur=%s)',
+    (fixOnBlur) => {
+      const onChange = jest.fn();
+      function Controlled({ fix }: { fix: boolean }) {
+        const [value, setValue] = useState('#00ff00');
+        return (
+          <ColorInput
+            value={value}
+            fixOnBlur={fix}
+            onChange={(color) => {
+              onChange(color);
+              if (!color.startsWith('#')) {
+                setValue(color);
+              }
+            }}
+          />
+        );
+      }
+
+      const field = (fix: boolean) => (
+        <MantineProvider>
+          <Controlled fix={fix} />
+        </MantineProvider>
+      );
+      const { container, rerender } = render(field(fixOnBlur));
+      const input = container.querySelector('input')!;
+      fireEvent.change(input, { target: { value: 'ff0000' } });
+      fireEvent.blur(input);
+      expect(onChange.mock.calls).toEqual(fixOnBlur ? [['ff0000'], ['#ff0000']] : [['ff0000']]);
+
+      rerender(field(true));
+      fireEvent.focus(input);
+      fireEvent.blur(input);
+      expect(onChange).toHaveBeenLastCalledWith('ff0000');
+    }
+  );
+
+  it('does not treat a restored value as an edit rejected earlier in the same focus', () => {
+    const onChange = jest.fn();
+    const field = (value: string) => (
+      <MantineProvider>
+        <ColorInput value={value} onChange={onChange} />
+      </MantineProvider>
+    );
+    const { container, rerender } = render(field('#00ff00'));
+    const input = container.querySelector('input')!;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'ff0000' } });
+    expect(input).toHaveValue('#00ff00');
+    rerender(field('ff0000'));
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenLastCalledWith('ff0000');
+  });
+
+  it.each(['#ff0000', 'ff0000'])('marks %s as selected for a bare hex value', (color) => {
+    const { container } = render(
+      <MantineProvider>
+        <ColorInput defaultValue="ff0000" swatches={[color]} />
+      </MantineProvider>
+    );
+    fireEvent.focus(container.querySelector('input')!);
+    const swatch = screen.getByLabelText(color);
+    expect(swatch.querySelector('svg')).toBeInTheDocument();
+    expect(swatch.querySelector('.mantine-ColorSwatch-colorOverlay')).toHaveStyle({
+      backgroundColor: '#ff0000',
+    });
+  });
+
+  it('keeps the selected swatch value when it matches the typed color ignoring case', () => {
+    function Controlled() {
+      const [value, setValue] = useState('#00ff00');
+      return (
+        <ColorInput
+          value={value}
+          onChange={(color) => setValue(color.toUpperCase())}
+          swatches={['#ff0000', 'ff0000']}
+        />
+      );
+    }
+
+    const { container } = render(
+      <MantineProvider>
+        <Controlled />
+      </MantineProvider>
+    );
+    const input = container.querySelector('input')!;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'ff0000' } });
+    fireEvent.click(screen.getByLabelText('ff0000'));
+    fireEvent.blur(input);
+    expect(input).toHaveValue('FF0000');
+    fireEvent.focus(input);
+    expect(screen.getByLabelText('ff0000').querySelector('svg')).toBeInTheDocument();
+    expect(screen.getByLabelText('#ff0000').querySelector('svg')).not.toBeInTheDocument();
+  });
+
+  it('normalizes a bare hex edit when the parent changes its case', () => {
+    function Controlled() {
+      const [value, setValue] = useState('#00ff00');
+      return <ColorInput value={value} onChange={(color) => setValue(color.toUpperCase())} />;
+    }
+
+    const { container } = render(
+      <MantineProvider>
+        <Controlled />
+      </MantineProvider>
+    );
+    const input = container.querySelector('input')!;
+    fireEvent.change(input, { target: { value: 'ff0000' } });
+    fireEvent.blur(input);
+    expect(input).toHaveValue('#FF0000');
+  });
+
   it('previews a hex color entered without #', () => {
     const { container } = render(
       <MantineProvider>

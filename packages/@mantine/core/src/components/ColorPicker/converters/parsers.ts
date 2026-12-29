@@ -147,6 +147,11 @@ export function isColorValid(color: string) {
   return false;
 }
 
+export function addMissingHash(color: string) {
+  const isHex = VALIDATION_REGEXP.hex.test(color) || VALIDATION_REGEXP.hexa.test(color);
+  return isHex && !color.startsWith('#') ? `#${color}` : color;
+}
+
 export function parseColor(color: string): HsvaColor {
   if (typeof color !== 'string') {
     return { h: 0, s: 0, v: 0, a: 1 };
