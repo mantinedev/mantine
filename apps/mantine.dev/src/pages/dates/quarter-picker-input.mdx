@@ -4,15 +4,18 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.QuarterPickerInput);
 
-## QuarterPicker props
-
-For shared calendar options, see [QuarterPicker](/dates/quarter-picker/).
-
 ## Usage
 
 The value is a date string in `YYYY-MM-DD` format pointing to the first day of the selected quarter:
 
 <Demo data={QuarterPickerInputDemos.usage} />
+
+## Allow deselect
+
+Set `allowDeselect` to clear the value by selecting the same quarter again.
+In single selection mode, clearing the value calls `onChange` with `null`:
+
+<Demo data={QuarterPickerInputDemos.deselect} />
 
 ## Multiple quarters
 
@@ -30,6 +33,13 @@ Set `type="range"` to allow users to pick a quarters range:
 
 <Demo data={QuarterPickerInputDemos.range} />
 
+## Single quarter in range
+
+By default, selecting the same quarter twice clears the range.
+Set `allowSingleDateInRange` to use that quarter as both ends of the range:
+
+<Demo data={QuarterPickerInputDemos.singleRange} />
+
 ## Presets
 
 Use any date within a quarter as its preset value:
@@ -39,6 +49,32 @@ Use any date within a quarter as its preset value:
 To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={QuarterPickerInputDemos.presetsRange} />
+
+## Keyboard interactions
+
+Use `ArrowLeft` and `ArrowRight` to move between quarters.
+`ArrowUp` and `ArrowDown` move to the same quarter in the previous or next year.
+Press `Enter` or `Space` to select the focused quarter.
+Press `Escape` to close the dropdown and return focus to the input.
+
+Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
+
+- Popover and modal: `ArrowUp` and `ArrowDown`
+- Drawer: `ArrowLeft` and `ArrowRight`
+
+## Default date
+
+Use `defaultDate` to set the initial year without selecting a quarter.
+If the input has a value, the dropdown opens at the first selected quarter instead:
+
+<Demo data={QuarterPickerInputDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed year independently of the selected value.
+In this example, the dropdown remembers the last year you viewed:
+
+<Demo data={QuarterPickerInputDemos.controlledDate} />
 
 ## Controlling with useQuarterPickerInput
 
@@ -85,11 +121,58 @@ Quarters that end before `minDate` or start after `maxDate` are disabled:
 
 <Demo data={QuarterPickerInputDemos.minMax} />
 
+## Default level
+
+Set `defaultLevel="decade"` to let users choose a year before picking a quarter:
+
+<Demo data={QuarterPickerInputDemos.defaultLevel} />
+
 ## Max level
 
 Set `maxLevel` to limit the level that can be reached by clicking on the header label:
 
 <Demo data={QuarterPickerInputDemos.maxLevel} />
+
+## Control props
+
+Use `getQuarterControlProps` and `getYearControlProps` to customize individual buttons.
+This example disables the fourth quarter of each year and the 2027 button in the decade view.
+Users can still reach 2027 with the navigation arrows:
+
+<Demo data={QuarterPickerInputDemos.controlProps} />
+
+## Label format
+
+Use `yearLabelFormat` and `decadeLabelFormat` to format the calendar header with [dayjs tokens](https://day.js.org/docs/en/display/format):
+
+<Demo data={QuarterPickerInputDemos.labelFormat} />
+
+## List format
+
+Set `quartersListFormat` and `yearsListFormat` to change the labels of quarter and year buttons:
+
+<Demo data={QuarterPickerInputDemos.listFormat} />
+
+## Header controls order
+
+Use `headerControlsOrder` to place the navigation buttons after the calendar label:
+
+<Demo data={QuarterPickerInputDemos.headerControlsOrder} />
+
+## Number of columns
+
+Use `numberOfColumns` to show multiple years side by side.
+Set `columnsToScroll={1}` to move one year at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={QuarterPickerInputDemos.numberOfColumns} />
+
+## Localization
+
+Import the dayjs locale and set `locale` to override the [DatesProvider](/dates/getting-started/#datesprovider) setting for this picker.
+This example labels each quarter with its first month in Russian:
+
+<Demo data={QuarterPickerInputDemos.locale} />
 
 ## Input props
 
@@ -110,6 +193,8 @@ Set `withStateTextColor` to match the text color to the state:
 <Demo data={QuarterPickerInputDemos.icon} />
 
 ## Native level select
+
+Set `withNativeLevelSelect` to choose the year with a native select element in the header:
 
 <Demo data={QuarterPickerInputDemos.nativeLevelSelect} />
 

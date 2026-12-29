@@ -4,12 +4,9 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DateTimePicker);
 
-## DatePicker props
-
-`DateTimePicker` supports most of the [DatePicker](/dates/date-picker/) props.
-Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
+
+Pick a date from the calendar and enter a time. The value is a `YYYY-MM-DD HH:mm:ss` string:
 
 <Demo data={DateTimePickerDemos.usage} />
 
@@ -20,7 +17,16 @@ two time inputs are rendered for start and end times, and a range summary is dis
 
 <Demo data={DateTimePickerDemos.range} />
 
+## Single date in range
+
+Set `allowSingleDateInRange` to select the same day twice.
+Use the two time inputs to set different start and end times on that day:
+
+<Demo data={DateTimePickerDemos.singleRange} />
+
 ## With seconds
+
+Set `withSeconds` to include seconds in the time input:
 
 <Demo data={DateTimePickerDemos.withSeconds} />
 
@@ -29,6 +35,34 @@ two time inputs are rendered for start and end times, and a range summary is dis
 Use the `presets` prop to add custom date presets. Presets are displayed next to the calendar:
 
 <Demo data={DateTimePickerDemos.presets} />
+
+For `type="range"`, give each preset a pair of `YYYY-MM-DD HH:mm:ss` strings:
+
+<Demo data={DateTimePickerDemos.presetsRange} />
+
+## Keyboard interactions
+
+Use the arrow keys to move between days. Press `Enter` or `Space` to select the focused date.
+Use `Tab` to move between the time fields and the submit button. Press `Escape` to close the dropdown.
+
+Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
+
+- Popover and modal: `ArrowUp` and `ArrowDown`
+- Drawer: `ArrowLeft` and `ArrowRight`
+
+## Default date
+
+Use `defaultDate` to set the initial month without selecting a date.
+If the input has a value, the dropdown opens at the first selected date instead:
+
+<Demo data={DateTimePickerDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed month independently of the selected value.
+In this example, the dropdown remembers the last month you viewed:
+
+<Demo data={DateTimePickerDemos.controlledDate} />
 
 ## TimePicker props
 
@@ -83,6 +117,111 @@ dayjs format string:
 
 <Demo data={DateTimePickerDemos.disabled} />
 
+## Min and max dates
+
+Set `minDate` and `maxDate` to limit the available dates.
+Include a time to restrict the hours and minutes on the first and last days:
+
+<Demo data={DateTimePickerDemos.minMax} />
+
+## Default level
+
+Use `defaultLevel` to start at the month, year or decade level.
+Set it to `year` to show the list of months first:
+
+<Demo data={DateTimePickerDemos.defaultLevel} />
+
+## Max level
+
+Set `maxLevel="year"` to let users switch months without opening the decade view:
+
+<Demo data={DateTimePickerDemos.maxLevel} />
+
+## Control props
+
+Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
+This example highlights the 13th of each month and disables the June and 2027 buttons.
+Users can still reach those dates with the navigation arrows:
+
+<Demo data={DateTimePickerDemos.controlProps} />
+
+## Exclude dates
+
+Return `true` from `excludeDate` to disable a date. This example disables weekends:
+
+<Demo data={DateTimePickerDemos.excludeDate} />
+
+## Hide outside dates
+
+Set `hideOutsideDates` to hide days from the previous and next months:
+
+<Demo data={DateTimePickerDemos.hideOutsideDates} />
+
+## Hide weekdays
+
+Set `hideWeekdays` to hide the row of weekday names:
+
+<Demo data={DateTimePickerDemos.hideWeekdays} />
+
+## Weekend days
+
+Use `weekendDays` to highlight different weekdays as weekends.
+Weekday indices run from `0` (Sunday) to `6` (Saturday). The default is `[0, 6]`:
+
+<Demo data={DateTimePickerDemos.weekendDays} />
+
+## First day of week
+
+Weeks start on Monday by default. Set `firstDayOfWeek` to an index from `0` (Sunday) to `6` (Saturday):
+
+<Demo data={DateTimePickerDemos.firstDayOfWeek} />
+
+## Label format
+
+Use `monthLabelFormat`, `yearLabelFormat` and `decadeLabelFormat` to format the calendar header with [dayjs tokens](https://day.js.org/docs/en/display/format):
+
+<Demo data={DateTimePickerDemos.labelFormat} />
+
+## List format
+
+Use `monthsListFormat` and `yearsListFormat` to format the buttons in the month and year lists:
+
+<Demo data={DateTimePickerDemos.listFormat} />
+
+## With week numbers
+
+Set `withWeekNumbers` to display a week number next to each row:
+
+<Demo data={DateTimePickerDemos.withWeekNumbers} />
+
+## Render day
+
+Use `renderDay` to customize the contents of each day button.
+This example marks the 16th of every month with an indicator:
+
+<Demo data={DateTimePickerDemos.renderDay} />
+
+## Header controls order
+
+Use `headerControlsOrder` to place the navigation buttons after the calendar label:
+
+<Demo data={DateTimePickerDemos.headerControlsOrder} />
+
+## Number of columns
+
+Use `numberOfColumns` to show multiple months side by side.
+Set `columnsToScroll={1}` to move one month at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={DateTimePickerDemos.numberOfColumns} />
+
+## Localization
+
+Import the dayjs locale and set `locale` to override the [DatesProvider](/dates/getting-started/#datesprovider) setting for this picker.
+This example displays month names in Russian:
+
+<Demo data={DateTimePickerDemos.locale} />
+
 ## Input props
 
 <InputFeatures component="DateTimePicker" element="button" />
@@ -99,29 +238,27 @@ Set `withStateTextColor` to match the text color to the state:
 
 ## Dropdown type
 
-The dropdown opens in a bottom [Drawer](/core/drawer/) below `theme.breakpoints.sm` and in a
-[Popover](/core/popover/) above. Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object
-with breakpoints:
+By default, the dropdown opens in a [Drawer](/core/drawer/) below `theme.breakpoints.sm` and a popover at larger widths.
+Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object with breakpoints.
+Use theme breakpoint names or pixel values as keys, for example `{ base: 'drawer', 600: 'popover' }`.
+
+Pass props to the dropdown with `popoverProps`, `modalProps` or `drawerProps`.
+Switching dropdown types at a breakpoint discards any unapplied selection:
 
 <Demo data={DateTimePickerDemos.dropdownType} />
-
-Object keys can be `theme.breakpoints` keys or custom values in px, for example,
-`{ base: 'drawer', 600: 'popover' }`. Use `popoverProps`, `modalProps` and `drawerProps` to pass props
-down to the underlying component. If the viewport crosses a breakpoint while the dropdown is open,
-the dropdown switches to the other type and a selection that was not applied yet is discarded.
 
 ## Submit button
 
 In `drawer` and `modal` dropdowns, the value is applied only when the submit button is pressed, and
-closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection:
-
-<Demo data={DateTimePickerDemos.applyOnSubmit} />
+closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection.
 
 - The submit button is rendered in every dropdown type
 - The label is `Save` by default – change it with the `submitButtonLabel` prop or the `submitButtonLabel`
   setting of [DatesProvider](/dates/getting-started/#datesprovider)
 - `submitButtonProps` are passed down to the [Button](/core/button/)
-- With `type="range"`, the button is disabled until both dates are selected
+- With `type="range"`, the button is disabled when only the start date is selected
+
+<Demo data={DateTimePickerDemos.applyOnSubmit} />
 
 ## Mobile time input
 
@@ -139,7 +276,15 @@ The native input accepts these props from `timePickerProps` and `endTimePickerPr
 - `id` and `name`
 - `className` and `style`
 
+## With icon
+
+Pass an icon to `leftSection`. Set `leftSectionPointerEvents="none"` so clicking the icon opens the picker:
+
+<Demo data={DateTimePickerDemos.icon} />
+
 ## Native level select
+
+Set `withNativeLevelSelect` to choose the month and year with native select controls in the header:
 
 <Demo data={DateTimePickerDemos.nativeLevelSelect} />
 

@@ -87,3 +87,25 @@ export const Demo_pills = {
   name: '⭐ Demo: pills',
   render: renderDemo(demos.pills),
 };
+
+export const Demo_deselect = { name: '⭐ Demo: deselect', render: renderDemo(demos.deselect) };
+
+export const Demo_singleRange = {
+  name: '⭐ Demo: singleRange',
+  render: renderDemo(demos.singleRange),
+};
+
+export const Demo_defaultDate = {
+  name: '⭐ Demo: defaultDate',
+  render: renderDemo(demos.defaultDate),
+};
+
+export const Demo_controlledDate = {
+  name: '⭐ Demo: controlledDate',
+  render: renderDemo(demos.controlledDate),
+};
+
+export const Demo_numberOfColumns = {
+  name: '⭐ Demo: numberOfColumns',
+  render: renderDemo(demos.numberOfColumns),
+};

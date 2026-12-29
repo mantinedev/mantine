@@ -1,8 +1,14 @@
 import { MonthPickerInput } from '@mantine/dates';
 import { getSharedPickerInputDemos } from '../_shared';
+import { getPickerDecadeDemo, getPickerLocaleDemo } from '../_shared/picker-calendar.demo';
 
 export const {
   usage,
+  deselect,
+  singleRange,
+  defaultDate,
+  controlledDate,
+  numberOfColumns,
   multiple,
   pills,
   range,
@@ -13,7 +19,10 @@ export const {
   icon,
   clearable,
   valueFormatter,
-} = getSharedPickerInputDemos(MonthPickerInput);
+} = getSharedPickerInputDemos(MonthPickerInput, 'Pick month');
+
+export const defaultLevel = getPickerDecadeDemo(MonthPickerInput, 'Pick month');
+export const locale = getPickerLocaleDemo(MonthPickerInput, 'Pick month');
 
 export { clearSectionMode } from './MonthPickerInput.demo.clearSectionMode';
 export { valueFormat } from './MonthPickerInput.demo.valueFormat';

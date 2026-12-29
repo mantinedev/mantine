@@ -4,14 +4,18 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DatePickerInput);
 
-## DatePicker props
-
-`DatePickerInput` supports most of the [DatePicker](/dates/date-picker/) props.
-Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
 
+`DatePickerInput` returns the selected date as a `YYYY-MM-DD` string:
+
 <Demo data={DatePickerInputDemos.usage} />
+
+## Allow deselect
+
+Set `allowDeselect` to clear the value by selecting the same date again.
+In single selection mode, clearing the value calls `onChange` with `null`:
+
+<Demo data={DatePickerInputDemos.deselect} />
 
 ## Multiple dates
 
@@ -30,6 +34,13 @@ Set `type="range"` to allow users to pick a date range:
 
 <Demo data={DatePickerInputDemos.range} />
 
+## Single date in range
+
+By default, selecting the same date twice clears the range.
+Set `allowSingleDateInRange` to use that date as both ends of the range:
+
+<Demo data={DatePickerInputDemos.singleRange} />
+
 ## Presets
 
 Use the `presets` prop to add custom date presets. Presets are displayed next to the calendar:
@@ -42,9 +53,28 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 ## Keyboard interactions
 
-The dropdown supports the same keyboard interactions as [DatePicker](/dates/date-picker/#keyboard-interactions).
-When the dropdown is closed after a keyboard interaction (for example, a date is selected with `Enter`),
-focus is returned to the input.
+Use the arrow keys to move between days. Press `Enter` or `Space` to select the focused date.
+Press `Escape` to close the dropdown. Closing it with the keyboard returns focus to the input.
+The calendar also supports [DatePicker keyboard shortcuts](/dates/date-picker/#keyboard-interactions).
+
+Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
+
+- Popover and modal: `ArrowUp` and `ArrowDown`
+- Drawer: `ArrowLeft` and `ArrowRight`
+
+## Default date
+
+Use `defaultDate` to set the initial month without selecting a date.
+If the input has a value, the dropdown opens at the first selected date instead:
+
+<Demo data={DatePickerInputDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed month independently of the selected value.
+In this example, the dropdown remembers the last month you viewed:
+
+<Demo data={DatePickerInputDemos.controlledDate} />
 
 ## Controlling with useDatePickerInput
 
@@ -85,28 +115,26 @@ function Demo() {
 
 ## Dropdown type
 
-The dropdown opens in a bottom [Drawer](/core/drawer/) below `theme.breakpoints.sm` and in a
-[Popover](/core/popover/) above. Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object
-with breakpoints:
+By default, the dropdown opens in a [Drawer](/core/drawer/) below `theme.breakpoints.sm` and a popover at larger widths.
+Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object with breakpoints.
+Use theme breakpoint names or pixel values as keys, for example `{ base: 'drawer', 600: 'popover' }`.
+
+Pass props to the dropdown with `popoverProps`, `modalProps` or `drawerProps`.
+Switching dropdown types at a breakpoint discards any unapplied selection:
 
 <Demo data={DatePickerInputDemos.dropdownType} />
-
-Object keys can be `theme.breakpoints` keys or custom values in px, for example,
-`{ base: 'drawer', 600: 'popover' }`. Use `popoverProps`, `modalProps` and `drawerProps` to pass props
-down to the underlying component. If the viewport crosses a breakpoint while the dropdown is open,
-the dropdown switches to the other type and a selection that was not applied yet is discarded.
 
 ## Submit button
 
 In `drawer` and `modal` dropdowns, the value is applied only when the submit button is pressed, and
-closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection:
-
-<Demo data={DatePickerInputDemos.applyOnSubmit} />
+closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection.
 
 - The label is `Save` by default – change it with the `submitButtonLabel` prop or the `submitButtonLabel`
   setting of [DatesProvider](/dates/getting-started/#datesprovider)
 - `submitButtonProps` are passed down to the [Button](/core/button/)
-- With `type="range"`, the button is disabled until both dates are selected
+- With `type="range"`, the button is disabled when only the start date is selected
+
+<Demo data={DatePickerInputDemos.applyOnSubmit} />
 
 ## Value format
 
@@ -138,14 +166,15 @@ You can specify `minDate` and `maxDate` as `Date` objects:
 
 ## Default level
 
-`defaultLevel` prop allows setting the initial level of the picker.
-Allowed values are `month`, `year` and `decade`.
+The calendar opens at the `month` level by default.
+Set `defaultLevel` to `year` to show months or `decade` to show years:
 
 <Demo data={DatePickerInputDemos.defaultLevel} />
 
 ## Max level
 
-`maxLevel` prop allows to set the maximum level that can be reached by clicking on the label in the header.
+Set `maxLevel="month"` to keep the day grid open.
+Use `maxLevel="year"` to let users switch months without opening the decade view:
 
 <Demo data={DatePickerInputDemos.maxLevel} />
 
@@ -186,9 +215,8 @@ By default, `[0, 6]` are used.
 
 ## First day of week
 
-`firstDayOfWeek` prop allows changing the first day of the week.
-It accepts a weekday index (0-6). 0 is Sunday, 6 is Saturday.
-By default, `1` (Monday) is used.
+Weeks start on Monday by default.
+Set `firstDayOfWeek` to `0` for Sunday or `6` for Saturday:
 
 <Demo data={DatePickerInputDemos.firstDayOfWeek} />
 
@@ -226,6 +254,21 @@ Styles of the controls can be customised with `styles` prop.
 
 <Demo data={DatePickerInputDemos.headerControlsOrder} />
 
+## Number of columns
+
+Use `numberOfColumns` to show multiple months side by side.
+Set `columnsToScroll={1}` to move one month at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={DatePickerInputDemos.numberOfColumns} />
+
+## Localization
+
+Import the dayjs locale and set `locale` to override the [DatesProvider](/dates/getting-started/#datesprovider) setting for this picker.
+This example displays month names in Russian:
+
+<Demo data={DatePickerInputDemos.locale} />
+
 ## Input props
 
 <InputFeatures component="DatePickerInput" element="button" />
@@ -245,6 +288,8 @@ Set `withStateTextColor` to match the text color to the state:
 <Demo data={DatePickerInputDemos.icon} />
 
 ## Native level select
+
+Set `withNativeLevelSelect` to choose the month and year with native select controls in the header:
 
 <Demo data={DatePickerInputDemos.nativeLevelSelect} />
 

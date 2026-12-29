@@ -1,3 +1,33 @@
+import { DateTimePicker } from '@mantine/dates';
+import { getSharedDateTimePickerDemos } from '../_shared/get-shared-date-time-picker-demos';
+import { getPickerInputIconDemo } from '../_shared/picker-input-icon.demo';
+import { getPickerInputColumnsDemo } from '../_shared/picker-navigation.demo';
+
+export const {
+  singleRange,
+  presetsRange,
+  defaultDate,
+  controlledDate,
+  minMax,
+  defaultLevel,
+  maxLevel,
+  controlProps,
+  excludeDate,
+  hideOutsideDates,
+  hideWeekdays,
+  weekendDays,
+  firstDayOfWeek,
+  labelFormat,
+  listFormat,
+  withWeekNumbers,
+  renderDay,
+  headerControlsOrder,
+  locale,
+} = getSharedDateTimePickerDemos(DateTimePicker, 'Pick date and time');
+
+export const numberOfColumns = getPickerInputColumnsDemo(DateTimePicker, 'Pick date and time');
+export const icon = getPickerInputIconDemo(DateTimePicker);
+
 export { usage } from './DateTimePicker.demo.usage';
 export { withSeconds } from './DateTimePicker.demo.withSeconds';
 export { dropdownType } from './DateTimePicker.demo.dropdownType';

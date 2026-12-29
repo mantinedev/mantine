@@ -4,14 +4,18 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.YearPickerInput);
 
-## YearPicker props
-
-`YearPickerInput` supports most of the [YearPicker](/dates/year-picker/) props.
-Read through the [YearPicker](/dates/year-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
 
+`YearPickerInput` returns the first day of the selected year as a `YYYY-MM-DD` string:
+
 <Demo data={YearPickerInputDemos.usage} />
+
+## Allow deselect
+
+Set `allowDeselect` to clear the value by selecting the same year again.
+In single selection mode, clearing the value calls `onChange` with `null`:
+
+<Demo data={YearPickerInputDemos.deselect} />
 
 ## Multiple dates
 
@@ -30,6 +34,13 @@ Set `type="range"` to allow users to pick a date range:
 
 <Demo data={YearPickerInputDemos.range} />
 
+## Single year in range
+
+By default, selecting the same year twice clears the range.
+Set `allowSingleDateInRange` to use that year as both ends of the range:
+
+<Demo data={YearPickerInputDemos.singleRange} />
+
 ## Presets
 
 Use the `presets` prop to add custom year presets. Presets are displayed next to the calendar:
@@ -39,6 +50,30 @@ Use the `presets` prop to add custom year presets. Presets are displayed next to
 To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={YearPickerInputDemos.presetsRange} />
+
+## Keyboard interactions
+
+Use the arrow keys to move between years. Press `Enter` or `Space` to select the focused year.
+Press `Escape` to close the dropdown and return focus to the input.
+
+Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
+
+- Popover and modal: `ArrowUp` and `ArrowDown`
+- Drawer: `ArrowLeft` and `ArrowRight`
+
+## Default date
+
+Use `defaultDate` to set the initial decade without selecting a year.
+If the input has a value, the dropdown opens at the first selected year instead:
+
+<Demo data={YearPickerInputDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed decade independently of the selected value.
+In this example, the dropdown remembers the last decade you viewed:
+
+<Demo data={YearPickerInputDemos.controlledDate} />
 
 ## Controlling with useYearPickerInput
 
@@ -50,28 +85,26 @@ Call `next()` or `previous()` after `openDropdown()` to start on a different dec
 
 ## Dropdown type
 
-The dropdown opens in a bottom [Drawer](/core/drawer/) below `theme.breakpoints.sm` and in a
-[Popover](/core/popover/) above. Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object
-with breakpoints:
+By default, the dropdown opens in a [Drawer](/core/drawer/) below `theme.breakpoints.sm` and a popover at larger widths.
+Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object with breakpoints.
+Use theme breakpoint names or pixel values as keys, for example `{ base: 'drawer', 600: 'popover' }`.
+
+Pass props to the dropdown with `popoverProps`, `modalProps` or `drawerProps`.
+Switching dropdown types at a breakpoint discards any unapplied selection:
 
 <Demo data={YearPickerInputDemos.dropdownType} />
-
-Object keys can be `theme.breakpoints` keys or custom values in px, for example,
-`{ base: 'drawer', 600: 'popover' }`. Use `popoverProps`, `modalProps` and `drawerProps` to pass props
-down to the underlying component. If the viewport crosses a breakpoint while the dropdown is open,
-the dropdown switches to the other type and a selection that was not applied yet is discarded.
 
 ## Submit button
 
 In `drawer` and `modal` dropdowns, the value is applied only when the submit button is pressed, and
-closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection:
-
-<Demo data={YearPickerInputDemos.applyOnSubmit} />
+closing the dropdown discards the selection. Set `applyOnSubmit={false}` to apply the value on selection.
 
 - The label is `Save` by default – change it with the `submitButtonLabel` prop or the `submitButtonLabel`
   setting of [DatesProvider](/dates/getting-started/#datesprovider)
 - `submitButtonProps` are passed down to the [Button](/core/button/)
-- With `type="range"`, the button is disabled until both dates are selected
+- With `type="range"`, the button is disabled when only the start year is selected
+
+<Demo data={YearPickerInputDemos.applyOnSubmit} />
 
 ## Value format
 
@@ -122,9 +155,17 @@ It accepts a [dayjs format string](https://day.js.org/docs/en/display/format).
 
 <Demo data={YearPickerInputDemos.decadeLabelFormat} />
 
+## Number of columns
+
+Use `numberOfColumns` to show multiple decades side by side.
+Set `columnsToScroll={1}` to move one decade at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={YearPickerInputDemos.numberOfColumns} />
+
 ## Input props
 
-<InputFeatures component="MonthPickerInput" element="button" />
+<InputFeatures component="YearPickerInput" element="button" />
 
 <Demo data={YearPickerInputDemos.configurator} />
 

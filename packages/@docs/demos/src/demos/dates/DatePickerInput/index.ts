@@ -1,8 +1,17 @@
 import { DatePickerInput } from '@mantine/dates';
 import { getSharedPickerInputDemos } from '../_shared';
+import {
+  getPickerCalendarSettingsDemos,
+  getPickerLocaleDemo,
+} from '../_shared/picker-calendar.demo';
 
 export const {
   usage,
+  deselect,
+  singleRange,
+  defaultDate,
+  controlledDate,
+  numberOfColumns,
   multiple,
   pills,
   range,
@@ -13,7 +22,13 @@ export const {
   icon,
   clearable,
   valueFormatter,
-} = getSharedPickerInputDemos(DatePickerInput);
+} = getSharedPickerInputDemos(DatePickerInput, 'Pick date');
+
+export const locale = getPickerLocaleDemo(DatePickerInput, 'Pick date');
+export const { defaultLevel, maxLevel, firstDayOfWeek } = getPickerCalendarSettingsDemos(
+  DatePickerInput,
+  'Pick date'
+);
 
 export { clearSectionMode } from './DatePickerInput.demo.clearSectionMode';
 export { valueFormat } from './DatePickerInput.demo.valueFormat';
@@ -24,13 +39,10 @@ export { minMax } from './DatePickerInput.demo.minMax';
 export { controlProps } from './DatePickerInput.demo.controlProps';
 export { renderDay } from './DatePickerInput.demo.renderDay';
 export { excludeDate } from './DatePickerInput.demo.excludeDate';
-export { defaultLevel } from './DatePickerInput.demo.defaultLevel';
 export { hideOutsideDates } from './DatePickerInput.demo.hideOutsideDates';
 export { hideWeekdays } from './DatePickerInput.demo.hideWeekdays';
-export { firstDayOfWeek } from './DatePickerInput.demo.firstDayOfWeek';
 export { labelFormat } from './DatePickerInput.demo.labelFormat';
 export { listFormat } from './DatePickerInput.demo.listFormat';
-export { maxLevel } from './DatePickerInput.demo.maxLevel';
 export { weekendDays } from './DatePickerInput.demo.weekendDays';
 export { withWeekNumbers } from './DatePickerInput.demo.withWeekNumbers';
 export { headerControlsOrder } from './DatePickerInput.demo.headerControlsOrder';

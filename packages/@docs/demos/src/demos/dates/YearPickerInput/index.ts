@@ -3,6 +3,11 @@ import { getSharedPickerInputDemos } from '../_shared';
 
 export const {
   usage,
+  deselect,
+  singleRange,
+  defaultDate,
+  controlledDate,
+  numberOfColumns,
   multiple,
   pills,
   range,
@@ -13,7 +18,7 @@ export const {
   icon,
   clearable,
   valueFormatter,
-} = getSharedPickerInputDemos(YearPickerInput);
+} = getSharedPickerInputDemos(YearPickerInput, 'Pick year');
 
 export { clearSectionMode } from './YearPickerInput.demo.clearSectionMode';
 export { valueFormat } from './YearPickerInput.demo.valueFormat';

@@ -4,16 +4,25 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.WeekPickerInput);
 
-## WeekPicker props
-
-For shared calendar options, see [WeekPicker](/dates/week-picker/).
-
 ## Usage
 
 The value is a date string in `YYYY-MM-DD` format pointing to the first day of the selected week.
 The input label displays the week as a range of its first and last day:
 
 <Demo data={WeekPickerInputDemos.usage} />
+
+## Week value
+
+Weeks start on Monday by default. Use `getEndOfWeek` to find the last day from the selected value:
+
+<Demo data={WeekPickerInputDemos.weekValue} />
+
+## Allow deselect
+
+Set `allowDeselect` to clear the value by selecting the same week again.
+In single selection mode, clearing the value calls `onChange` with `null`:
+
+<Demo data={WeekPickerInputDemos.deselect} />
 
 ## Multiple weeks
 
@@ -27,13 +36,21 @@ Set `valueDisplay="pills"` to make each selection removable. Backspace removes t
 
 ## Weeks range
 
-Use `type="range"` to select whole weeks, from the first week’s start to the last week’s end:
+Use `type="range"` to select whole weeks. The value contains the start dates of the first and last weeks:
 
 <Demo data={WeekPickerInputDemos.range} />
 
+## Single week in range
+
+By default, selecting the same week twice clears the range.
+Set `allowSingleDateInRange` to use that week as both ends of the range:
+
+<Demo data={WeekPickerInputDemos.singleRange} />
+
 ## First day of week
 
-`firstDayOfWeek` changes the calendar layout, the emitted value and the label:
+Set `firstDayOfWeek` to a weekday index from `0` (Sunday) to `6` (Saturday).
+It changes the calendar layout, the emitted value and the label:
 
 <Demo data={WeekPickerInputDemos.firstDayOfWeek} />
 
@@ -46,6 +63,31 @@ Use any date within a week as its preset value:
 To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={WeekPickerInputDemos.presetsRange} />
+
+## Keyboard interactions
+
+In the month grid, only week numbers receive keyboard focus.
+Use `ArrowUp` and `ArrowDown` to move between weeks. Press `Enter` or `Space` to select the focused week.
+Press `Escape` to close the dropdown and return focus to the input.
+
+Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
+
+- Popover and modal: `ArrowUp` and `ArrowDown`
+- Drawer: `ArrowLeft` and `ArrowRight`
+
+## Default date
+
+Use `defaultDate` to set the initial month without selecting a week.
+If the input has a value, the dropdown opens at the first selected week instead:
+
+<Demo data={WeekPickerInputDemos.defaultDate} />
+
+## Controlled date
+
+Use `date` and `onDateChange` to control the displayed month independently of the selected value.
+In this example, the dropdown remembers the last month you viewed:
+
+<Demo data={WeekPickerInputDemos.controlledDate} />
 
 ## Controlling with useWeekPickerInput
 
@@ -92,20 +134,104 @@ Use it in your own formatter, for example to add the ISO week number:
 
 ## Min and max dates
 
-`minDate` and `maxDate` props define the minimum and maximum dates that can be picked:
+A week is selectable if at least one day falls between `minDate` and `maxDate`.
+The returned week start can be earlier than `minDate`:
 
 <Demo data={WeekPickerInputDemos.minMax} />
 
 ## Week controls
 
-Week numbers are the only focusable elements of the calendar, days can be clicked with the mouse only.
-Use `getWeekControlProps` to change `aria-label` or disable specific weeks, see [WeekPicker](/dates/week-picker/#week-controls) for details.
+Select a week by clicking its number or an enabled day in that row.
+`getWeekControlProps` receives the first day of each week.
+Use it to customize the accessible label or disable the entire week:
+
+<Demo data={WeekPickerInputDemos.weekControlProps} />
+
+## Default level
+
+Use `defaultLevel` to start at the month, year or decade level.
+Set it to `year` to show the list of months first:
+
+<Demo data={WeekPickerInputDemos.defaultLevel} />
 
 ## Max level
 
 Set `maxLevel` to limit the level that can be reached by clicking on the header label:
 
 <Demo data={WeekPickerInputDemos.maxLevel} />
+
+## Control props
+
+Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
+This example highlights the 13th of each month and disables the June and 2027 buttons.
+Users can still reach those dates with the navigation arrows:
+
+<Demo data={WeekPickerInputDemos.controlProps} />
+
+## Exclude dates
+
+`excludeDate` disables individual days. Users can still select the week by clicking another enabled day:
+
+<Demo data={WeekPickerInputDemos.excludeDate} />
+
+## Hide outside dates
+
+Set `hideOutsideDates` to hide days from the previous and next months:
+
+<Demo data={WeekPickerInputDemos.hideOutsideDates} />
+
+## Hide weekdays
+
+Set `hideWeekdays` to hide the row of weekday names:
+
+<Demo data={WeekPickerInputDemos.hideWeekdays} />
+
+## Weekend days
+
+Use `weekendDays` to highlight different weekdays as weekends.
+Weekday indices run from `0` (Sunday) to `6` (Saturday). The default is `[0, 6]`:
+
+<Demo data={WeekPickerInputDemos.weekendDays} />
+
+## Label format
+
+Use `monthLabelFormat`, `yearLabelFormat` and `decadeLabelFormat` to format the calendar header with [dayjs tokens](https://day.js.org/docs/en/display/format):
+
+<Demo data={WeekPickerInputDemos.labelFormat} />
+
+## List format
+
+Use `monthsListFormat` and `yearsListFormat` to format the buttons in the month and year lists:
+
+<Demo data={WeekPickerInputDemos.listFormat} />
+
+## Render day
+
+Use `renderDay` to customize the contents of each day button.
+This example marks the 16th of every month with an indicator:
+
+<Demo data={WeekPickerInputDemos.renderDay} />
+
+## Header controls order
+
+Use `headerControlsOrder` to place the navigation buttons after the calendar label:
+
+<Demo data={WeekPickerInputDemos.headerControlsOrder} />
+
+## Number of columns
+
+Use `numberOfColumns` to show multiple months side by side.
+Set `columnsToScroll={1}` to move one month at a time with the navigation buttons.
+The drawer always shows a single column:
+
+<Demo data={WeekPickerInputDemos.numberOfColumns} />
+
+## Localization
+
+Import the dayjs locale and set `locale` to override the [DatesProvider](/dates/getting-started/#datesprovider) setting for this picker.
+This example displays month names in Russian:
+
+<Demo data={WeekPickerInputDemos.locale} />
 
 ## Input props
 
@@ -126,6 +252,8 @@ Set `withStateTextColor` to match the text color to the state:
 <Demo data={WeekPickerInputDemos.icon} />
 
 ## Native level select
+
+Set `withNativeLevelSelect` to choose the month and year with native select controls in the header:
 
 <Demo data={WeekPickerInputDemos.nativeLevelSelect} />
 

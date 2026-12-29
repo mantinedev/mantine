@@ -1,8 +1,18 @@
+import 'dayjs/locale/ru';
 import { QuarterPickerInput } from '@mantine/dates';
 import { getSharedPickerInputDemos } from '../_shared';
+import { createPickerDemo } from '../_shared/create-picker-demo';
+import { getPickerDecadeDemo, getPickerHeaderDemo } from '../_shared/picker-calendar.demo';
+
+const demo = createPickerDemo(QuarterPickerInput, 'Pick quarter');
 
 export const {
   usage,
+  deselect,
+  singleRange,
+  defaultDate,
+  controlledDate,
+  numberOfColumns,
   multiple,
   pills,
   range,
@@ -13,8 +23,28 @@ export const {
   icon,
   clearable,
   valueFormatter,
-} = getSharedPickerInputDemos(QuarterPickerInput);
+} = getSharedPickerInputDemos(QuarterPickerInput, 'Pick quarter');
 
+export const defaultLevel = getPickerDecadeDemo(QuarterPickerInput, 'Pick quarter');
+export const headerControlsOrder = getPickerHeaderDemo(QuarterPickerInput, 'Pick quarter');
+export const locale = demo(
+  { locale: 'ru', quartersListFormat: 'MMM' },
+  `locale="ru"
+      quartersListFormat="MMM"`,
+  "import 'dayjs/locale/ru';\n"
+);
+export const labelFormat = demo(
+  { yearLabelFormat: 'YYYY [year]', decadeLabelFormat: 'YY' },
+  `yearLabelFormat="YYYY [year]"
+      decadeLabelFormat="YY"`
+);
+export const listFormat = demo(
+  { quartersListFormat: '[Quarter] Q', yearsListFormat: 'YY' },
+  `quartersListFormat="[Quarter] Q"
+      yearsListFormat="YY"`
+);
+
+export { controlProps } from './QuarterPickerInput.demo.controlProps';
 export { valueFormat } from './QuarterPickerInput.demo.valueFormat';
 export { disabled } from './QuarterPickerInput.demo.disabled';
 export { minMax } from './QuarterPickerInput.demo.minMax';
