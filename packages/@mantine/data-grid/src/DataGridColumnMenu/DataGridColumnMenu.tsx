@@ -12,8 +12,11 @@ import {
   MenuProps,
   rem,
   useDirection,
+  useMenuContext,
+  usePopoverContext,
   useProps,
 } from '@mantine/core';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import { useDataGridContext } from '../DataGrid.context';
 import { canReorderColumn, getReorderNeighbours, moveColumn } from '../DataGridHeader/move-column';
 import {
@@ -74,6 +77,59 @@ const kebabVars = () => ({
 });
 
 const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
+
+function ColumnMenuDropdown({
+  labelId: headerId,
+  children,
+}: {
+  labelId?: string;
+  children: React.ReactNode;
+}) {
+  const menu = useMenuContext();
+  const popover = usePopoverContext();
+  const defaults = useProps(['PopoverDropdown', 'MenuDropdown'], null, {});
+  const labelId = 'aria-describedby' in defaults ? undefined : headerId;
+  const [descriptionId, setDescriptionId] = React.useState<string>();
+
+  useIsomorphicEffect(() => {
+    const target = menu.targetRef.current;
+    const dropdown = menu.dropdownRef.current;
+    const root = target?.getRootNode() as Document | ShadowRoot | undefined;
+    if (
+      !labelId ||
+      /\s/.test(labelId) ||
+      !target?.isConnected ||
+      !dropdown?.isConnected ||
+      !root ||
+      root !== dropdown.getRootNode() ||
+      !popover.withRoles ||
+      dropdown.getAttribute('role') !== 'menu' ||
+      dropdown.getAttribute('aria-labelledby') !== target.id ||
+      target.getAttribute('aria-describedby') !== labelId ||
+      dropdown.matches('[aria-label], [aria-description], [title]')
+    ) {
+      setDescriptionId(undefined);
+      return;
+    }
+
+    const label = root.getElementById(labelId);
+    const escapedId = globalThis.CSS?.escape?.(labelId);
+    const matches = escapedId
+      ? root.querySelectorAll(`#${escapedId}`)
+      : Array.from(root.querySelectorAll('[id]')).filter((node) => node.id === labelId);
+    setDescriptionId(
+      label && matches.length === 1 && target.closest('th, [role="columnheader"]')?.contains(label)
+        ? labelId
+        : undefined
+    );
+  });
+
+  return (
+    <Menu.Dropdown aria-describedby={descriptionId === labelId ? descriptionId : undefined}>
+      {children}
+    </Menu.Dropdown>
+  );
+}
 
 function restoreColumnFocus(container: HTMLElement, index: number) {
   const menus = queryOwned(container, '[data-dg-column-menu]');
@@ -281,14 +337,14 @@ export const DataGridColumnMenu = factory<DataGridColumnMenuFactory>((props) => 
             <KebabIcon />
           </ActionIcon>
         </Menu.Target>
-        <Menu.Dropdown>
+        <ColumnMenuDropdown labelId={__descriptionId}>
           {sections.map((section, index) => (
             <React.Fragment key={index}>
               {index > 0 && <Menu.Divider />}
               {section}
             </React.Fragment>
           ))}
-        </Menu.Dropdown>
+        </ColumnMenuDropdown>
       </Menu>
     </Box>
   );
