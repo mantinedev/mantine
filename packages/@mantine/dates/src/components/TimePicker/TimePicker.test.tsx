@@ -1,4 +1,5 @@
 import { createRef } from 'react';
+import { waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { TimePicker, TimePickerProps, TimePickerStylesNames } from './TimePicker';
 
@@ -1000,5 +1001,30 @@ describe('@mantine/dates/TimePicker', () => {
 
     expect(screen.getByLabelText('test-hours')).toHaveValue('12');
     expect(screen.queryByText('15:45')).not.toBeInTheDocument();
+  });
+
+  it('scrolls to the current value in presets when the dropdown is opened', async () => {
+    const scrollIntoView = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    const rectSpy = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return new DOMRect(0, this.textContent === '15:45' ? 500 : 0, 100, 100);
+      });
+
+    render(
+      <TimePicker
+        {...defaultProps}
+        defaultValue="15:45"
+        withDropdown
+        presets={['12:30', '15:45']}
+      />
+    );
+
+    await userEvent.click(screen.getByLabelText('test-hours'));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }));
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByText('15:45'));
+
+    scrollIntoView.mockRestore();
+    rectSpy.mockRestore();
   });
 });

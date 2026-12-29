@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { ScrollArea, SimpleGrid } from '@mantine/core';
+import { isElementVisibleInScrollContainer } from '../TimeControlsList/TimeControlsList';
 import { useTimePickerContext } from '../TimePicker.context';
 import {
   TimePickerAmPmLabels,
@@ -28,6 +30,19 @@ export function TimePresets({
   onChange,
 }: TimePresetsProps) {
   const ctx = useTimePickerContext();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (value !== '') {
+      const scrollToValue = () => {
+        const target = ref.current?.querySelector<HTMLButtonElement>('[data-active]');
+        if (!isElementVisibleInScrollContainer(target, ref.current)) {
+          target?.scrollIntoView({ block: 'nearest' });
+        }
+      };
+      requestAnimationFrame(scrollToValue);
+    }
+  }, [value]);
 
   if (presets.length === 0) {
     return null;
@@ -50,6 +65,7 @@ export function TimePresets({
       <ScrollArea.Autosize
         mah={ctx.maxDropdownContentHeight}
         type="never"
+        viewportRef={ref}
         {...ctx.getStyles('scrollarea')}
         {...ctx.scrollAreaProps}
       >
@@ -78,6 +94,7 @@ export function TimePresets({
     <ScrollArea.Autosize
       mah={ctx.maxDropdownContentHeight}
       type="never"
+      viewportRef={ref}
       {...ctx.getStyles('scrollarea')}
       {...ctx.scrollAreaProps}
     >
