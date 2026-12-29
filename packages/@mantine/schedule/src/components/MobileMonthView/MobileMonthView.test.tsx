@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import React from 'react';
 import { act } from '@testing-library/react';
-import { DirectionProvider } from '@mantine/core';
+import { DirectionProvider, MantineProvider } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { ScheduleEventData } from '../../types';
@@ -251,6 +251,91 @@ describe('@mantine/schedule/MobileMonthView', () => {
       '.mantine-MobileMonthView-mobileMonthViewDayIndicator'
     );
     expect(indicators.length).toBeGreaterThan(0);
+  });
+
+  it('describes a single event indicator before selecting an outside day', async () => {
+    const planning = {
+      id: 'planning',
+      title: 'Planning',
+      start: '2024-02-01 09:00:00',
+      end: '2024-02-01 10:30:00',
+      color: 'blue',
+    };
+    render(
+      <MobileMonthView
+        date="2024-01-31"
+        defaultSelectedDate="2024-01-31"
+        withOutsideDays
+        events={[planning, { ...planning, id: 'closed', title: 'Closed', display: 'background' }]}
+      />
+    );
+
+    const selected = screen.getByRole('button', { name: 'January 31, 2024' });
+    const next = screen.getByRole('button', { name: 'February 1, 2024' });
+    act(() => selected.focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(next).toHaveFocus();
+    expect(next).toHaveAccessibleDescription('Planning');
+    expect(next).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('No events')).toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    expect(next).toHaveAccessibleDescription('Planning');
+    expect(next).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Planning')).toBeInTheDocument();
+    expect(screen.queryByText('Closed')).not.toBeInTheDocument();
+  });
+
+  it('updates the indicator description only for a single stock event', () => {
+    const { rerender } = render(<MobileMonthView {...defaultProps} />);
+    const day = screen.getByRole('button', { name: 'November 10, 2025' });
+    expect(day).toHaveAccessibleDescription('Event 3');
+    expect(
+      screen.getByRole('button', { name: 'November 5, 2025' })
+    ).not.toHaveAccessibleDescription();
+    rerender(
+      <MobileMonthView {...defaultProps} events={[{ ...testEvents[2], title: 'Meeting' }]} />
+    );
+    expect(day).toHaveAccessibleDescription('Meeting');
+    rerender(<MobileMonthView {...defaultProps} renderEvent={() => <span>Private</span>} />);
+    expect(day).not.toHaveAccessibleDescription();
+    rerender(<MobileMonthView {...defaultProps} mode="static" />);
+    expect(day).not.toHaveAccessibleDescription();
+    rerender(<MobileMonthView {...defaultProps} events={[]} />);
+    expect(day).not.toHaveAccessibleDescription();
+  });
+
+  it('respects date button help and availability', () => {
+    const { rerender } = render(
+      <MobileMonthView {...defaultProps} getDayProps={() => ({ title: 'Details' })} />
+    );
+    const day = screen.getByRole('button', { name: 'November 10, 2025' });
+    expect(day).toHaveAccessibleDescription('Details');
+    rerender(<MobileMonthView {...defaultProps} getDayProps={() => ({ disabled: true })} />);
+    expect(day).not.toHaveAccessibleDescription();
+    rerender(
+      <MobileMonthView
+        {...defaultProps}
+        attributes={{ mobileMonthViewDay: { 'aria-description': 'Already scheduled' } }}
+      />
+    );
+    expect(day).toHaveAccessibleDescription('Already scheduled');
+    rerender(<MobileMonthView {...defaultProps} getDayProps={() => ({ title: undefined })} />);
+    expect(day).toHaveAccessibleDescription('Event 3');
+  });
+
+  it('respects help from the date button theme and restores the event when removed', () => {
+    const view = (buttonProps: Record<string, unknown>) => (
+      <MantineProvider theme={{ components: { UnstyledButton: { defaultProps: buttonProps } } }}>
+        <MobileMonthView {...defaultProps} />
+      </MantineProvider>
+    );
+    const { rerender } = render(
+      view({ attributes: { root: { 'aria-description': 'Booking details' } } })
+    );
+    const day = screen.getByRole('button', { name: 'November 10, 2025' });
+    expect(day).toHaveAccessibleDescription('Booking details');
+    rerender(view({ className: 'booking' }));
+    expect(day).toHaveAccessibleDescription('Event 3');
   });
 
   it('shows maximum 3 indicators per day when multiple events exist', () => {
