@@ -234,7 +234,7 @@ export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props)
         component="label"
         {...getStyles('label')}
         mod={{
-          active: _value === item.value && !(disabled || item.disabled),
+          active: _value === item.value,
           disabled: disabled || item.disabled,
           'read-only': readOnly,
         }}

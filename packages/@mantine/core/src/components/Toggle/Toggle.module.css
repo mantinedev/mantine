@@ -55,9 +55,4 @@
     cursor: not-allowed;
     opacity: var(--mantine-disabled-opacity);
   }
-
-  &:where([data-disabled][data-active]) {
-    background-color: var(--mantine-color-neutral-4);
-    color: var(--mantine-color-dimmed);
-  }
 }

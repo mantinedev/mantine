@@ -55,6 +55,10 @@
 
   background-color: var(--sc-color, var(--mantine-color-surface-panel-2));
 
+  :where(.root:has(> .control > .label[data-active][data-disabled])) > & {
+    opacity: var(--mantine-disabled-opacity);
+  }
+
   @mixin where-light {
     box-shadow: var(--sc-shadow, none);
   }

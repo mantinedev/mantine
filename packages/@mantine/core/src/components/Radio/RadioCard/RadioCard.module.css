@@ -19,5 +19,9 @@
   &:where(:disabled, [data-disabled]) {
     cursor: not-allowed;
     opacity: var(--mantine-disabled-opacity);
+
+    & > * {
+      --mantine-disabled-opacity: 1;
+    }
   }
 }

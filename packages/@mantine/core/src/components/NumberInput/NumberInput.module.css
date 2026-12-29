@@ -44,13 +44,14 @@
   cursor: var(--mantine-cursor-type);
 
   &:where(:disabled) {
-    background-color: transparent;
     cursor: not-allowed;
     opacity: var(--mantine-disabled-opacity);
   }
 
   @mixin hover {
-    background-color: var(--mantine-color-default-hover);
+    &:where(:not(:disabled)) {
+      background-color: var(--mantine-color-default-hover);
+    }
   }
 
   &:where(:first-of-type) {

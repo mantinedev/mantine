@@ -44,6 +44,7 @@
 
   &:where([data-disabled], :has(button:disabled)) {
     cursor: not-allowed;
+    opacity: var(--mantine-disabled-opacity);
   }
 
   &:where([draggable='true']) {

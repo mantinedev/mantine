@@ -193,17 +193,12 @@
   }
 
   @mixin hover {
-    background-color: var(--tab-hover-color);
+    &:where(:not(:disabled, [data-disabled])) {
+      background-color: var(--tab-hover-color);
 
-    &:where(:not([data-active])) {
-      border-color: var(--tab-border-color);
-    }
-  }
-
-  &:disabled,
-  &[data-disabled] {
-    @mixin hover {
-      background-color: transparent;
+      &:where(:not([data-active])) {
+        border-color: var(--tab-border-color);
+      }
     }
   }
 }
@@ -453,7 +448,7 @@
   --tab-bg: transparent;
   --tab-color: inherit;
 
-  &:not([data-disabled]) {
+  &:not(:disabled, [data-disabled]) {
     @mixin hover {
       --tab-bg: var(--tab-hover-color);
     }
@@ -482,7 +477,7 @@
   --tab-bg: transparent;
   --tab-color: var(--mantine-color-dimmed);
 
-  &:not([data-disabled]) {
+  &:not(:disabled, [data-disabled]) {
     @mixin hover {
       --tab-bg: var(--tab-hover-color);
       --tab-color: var(--mantine-color-text);

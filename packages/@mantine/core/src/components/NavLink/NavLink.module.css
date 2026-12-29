@@ -125,7 +125,7 @@
     transform: rotate(90deg);
   }
 
-  :where(.root:hover, .root[data-disabled], .root[data-active], .root[aria-current='page']) & {
+  :where(.root:hover, .root[data-active], .root[aria-current='page']) & {
     color: inherit;
   }
 
