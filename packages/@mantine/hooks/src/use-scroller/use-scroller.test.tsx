@@ -127,6 +127,28 @@ describe('@mantine/hooks/use-scroller', () => {
     expect(screen.getByRole('button', { name: 'Scroll end' })).toBeDisabled();
   });
 
+  it('updates scroll state when only text in the content changes', async () => {
+    render(<AsyncItemsScroller count={1} />);
+    const container = screen.getByTestId('container');
+    let scrollWidth = 100;
+    mockScrollWidth(container, () => scrollWidth);
+    fireEvent.scroll(container, { target: { scrollLeft: 0 } });
+    expect(screen.getByRole('button', { name: 'Scroll end' })).toBeDisabled();
+
+    const text = screen.getByText('Item 0').firstChild as Text;
+    scrollWidth = 300;
+    await act(async () => {
+      text.data = 'Item 0 with a much longer label';
+    });
+    expect(screen.getByRole('button', { name: 'Scroll end' })).toBeEnabled();
+
+    scrollWidth = 100;
+    await act(async () => {
+      text.data = 'Item 0';
+    });
+    expect(screen.getByRole('button', { name: 'Scroll end' })).toBeDisabled();
+  });
+
   it('stops listening to a replaced container', () => {
     const onScrollStateChange = jest.fn();
     const { rerender } = render(
