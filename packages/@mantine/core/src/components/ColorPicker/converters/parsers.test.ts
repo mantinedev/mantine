@@ -17,6 +17,28 @@ describe('@mantine/core/ColorPicker/converters/parsers', () => {
     expect(parseColor('hsl(210, 50%, 40%)abc')).toStrictEqual({ h: 0, s: 0, v: 0, a: 1 });
   });
 
+  it.each(['rgb', 'rgba'])('parses alpha of %s colors', (format) => {
+    const red = { h: 0, s: 100, v: 100 };
+
+    expect(parseColor(`${format}(255, 0, 0, .5)`)).toStrictEqual({ ...red, a: 0.5 });
+    expect(parseColor(`${format}(255, 0, 0, 0.5)`)).toStrictEqual({ ...red, a: 0.5 });
+    expect(parseColor(`${format}(255, 0, 0, 50%)`)).toStrictEqual({ ...red, a: 0.5 });
+    expect(parseColor(`${format}(255, 0, 0)`)).toStrictEqual({ ...red, a: 1 });
+    expect(isColorValid(`${format}(255, 0, 0, .5)`)).toBe(true);
+    expect(isColorValid(`${format}(255, 0, 0, 50%)`)).toBe(true);
+    expect(isColorValid(`${format}(255, 0, 0, )`)).toBe(false);
+    expect(isColorValid(`${format}(255, 0, 0, .)`)).toBe(false);
+  });
+
+  it('parses alpha of hsla colors', () => {
+    const red = { h: 0, s: 100, v: 100 };
+
+    expect(parseColor('hsla(0, 100%, 50%, .5)')).toStrictEqual({ ...red, a: 0.5 });
+    expect(parseColor('hsla(0, 100%, 50%, 50%)')).toStrictEqual({ ...red, a: 0.5 });
+    expect(isColorValid('hsla(0, 100%, 50%, 50%)')).toBe(true);
+    expect(isColorValid('hsla(0, 100%, 50%, )')).toBe(false);
+  });
+
   it('distinguishably parses nearly identical 24bit hex colors', () => {
     expect(parseHex('#123456')).not.toStrictEqual(parseHex('#123457'));
     expect(parseHex('#123456')).not.toStrictEqual(parseHex('#123455'));
