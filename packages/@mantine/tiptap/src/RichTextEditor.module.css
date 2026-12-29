@@ -70,7 +70,7 @@
     content: attr(data-placeholder);
     pointer-events: none;
     user-select: none;
-    float: left;
+    float: inline-start;
     height: 0;
     color: var(--mantine-color-placeholder);
   }

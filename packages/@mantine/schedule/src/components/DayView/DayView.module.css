@@ -71,7 +71,7 @@
   height: calc(var(--slot-height) * var(--slot-label-size, 1));
   border-top: 1px solid var(--day-view-border-color);
   font-size: var(--mantine-font-size-sm);
-  text-align: right;
+  text-align: end;
   padding: 4px 8px;
   font-variant-numeric: tabular-nums;
 

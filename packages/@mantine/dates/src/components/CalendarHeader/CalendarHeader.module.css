@@ -84,6 +84,12 @@
   background-size: rem(14px) rem(14px);
   padding-right: rem(16px);
 
+  @mixin where-rtl {
+    background-position: left center;
+    padding-right: 0;
+    padding-left: rem(16px);
+  }
+
   &:focus-visible {
     outline: rem(2px) solid var(--mantine-primary-color-filled);
     outline-offset: rem(2px);
