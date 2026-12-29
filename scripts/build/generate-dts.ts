@@ -4,6 +4,23 @@ import fs from 'fs-extra';
 import ts from 'typescript';
 import { $ } from 'zx';
 
+const CSS_SIDE_EFFECT_IMPORT = /^import\s+['"][^'"]+\.css['"];?\r?\n/gm;
+
+async function removeCssImports(libPath: string) {
+  const files = await glob('**/*.d.ts', { cwd: libPath, absolute: true });
+
+  await Promise.all(
+    files.map(async (file) => {
+      const content = await fs.readFile(file, 'utf8');
+      const updated = content.replace(CSS_SIDE_EFFECT_IMPORT, '');
+
+      if (updated !== content) {
+        await fs.writeFile(file, updated);
+      }
+    })
+  );
+}
+
 function getModuleSpecifier(node: ts.Node) {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
     return node.moduleSpecifier;
@@ -62,6 +79,8 @@ export async function generateDts(packagePath: string, packageName: string) {
   await $({ cwd: packagePath })`npx tsc --project tsconfig.build.json`;
 
   const libPath = path.join(packagePath, 'lib');
+  await removeCssImports(libPath);
+
   if (packageName !== '@mantine/tiptap') {
     await fs.copy(path.join(libPath, 'index.d.ts'), path.join(libPath, 'index.d.mts'));
     return;
