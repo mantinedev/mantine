@@ -35,4 +35,19 @@ describe('@mantine/core/default-options-filter', () => {
     const result = defaultOptionsFilter({ options: data, search: 'test-3', limit: Infinity });
     expect(result).toStrictEqual([]);
   });
+
+  it.each([
+    ['İstanbul', 'istanbul'],
+    ['İstanbul', 'Istanbul'],
+    ['İstanbul', 'İSTANBUL'],
+    ['istanbul', 'İSTANBUL'],
+    ['I\u0307stanbul', 'istanbul'],
+    ['Diyarbakır', 'DİYAR'],
+  ])('matches %s when searching for %s', (label, search) => {
+    const options = [
+      { value: 'city', label },
+      { value: 'other', label: 'Ankara' },
+    ];
+    expect(defaultOptionsFilter({ options, search, limit: Infinity })).toStrictEqual([options[0]]);
+  });
 });
