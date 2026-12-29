@@ -19,6 +19,33 @@ function clampToViewport(value: number, viewportMax: number | undefined) {
   return viewportMax == null ? value : Math.min(value, viewportMax);
 }
 
+function isBounded(min: number | undefined, max: number | undefined) {
+  return min != null && max != null && min >= 0 && min <= max && Number.isFinite(max);
+}
+
+function allowsSizeDescription(props: FloatingWindowResizeHandleProps) {
+  return (
+    (!('role' in props) || props.role === 'separator') &&
+    !('aria-description' in props) &&
+    !('aria-describedby' in props) &&
+    !('title' in props) &&
+    !('aria-valuetext' in props) &&
+    !('aria-valuemin' in props) &&
+    !('aria-valuemax' in props) &&
+    !('aria-valuenow' in props)
+  );
+}
+
+function getSizeDescription(box: DOMRect | undefined, current: number) {
+  if (!box || !Number.isFinite(box.width) || !Number.isFinite(box.height)) {
+    return null;
+  }
+
+  const width = Math.round(box.width);
+  const height = Math.round(box.height);
+  return width === current && width > 0 && height > 0 ? `${width} × ${height} px` : null;
+}
+
 function setRangeAttribute(
   handle: HTMLElement,
   name: 'aria-valuemin' | 'aria-valuenow' | 'aria-valuemax',
@@ -54,6 +81,7 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
   const handleRef = useRef<HTMLDivElement>(null);
   const ctxRef = useLatestRef(ctx);
   const resizedWidthRef = useRef<number | null>(null);
+  const sizeDescriptionRef = useRef<string | null>(null);
 
   const hasWidth =
     ctx.dimensions?.initialWidth != null ||
@@ -69,6 +97,10 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
   const valueMin = others['aria-valuemin'];
   const valueMax = others['aria-valuemax'];
   const valueNow = others['aria-valuenow'];
+  const describeSize =
+    isBounded(ctx.dimensions?.minWidth, ctx.dimensions?.maxWidth) &&
+    isBounded(ctx.dimensions?.minHeight, ctx.dimensions?.maxHeight) &&
+    allowsSizeDescription(others);
 
   const syncRange = useLatestRef((rect?: DOMRect) => {
     const handle = handleRef.current;
@@ -99,6 +131,19 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
     setRangeAttribute(handle, 'aria-valuemin', valueMin ?? minimum);
     setRangeAttribute(handle, 'aria-valuemax', valueMax ?? maximum);
     setRangeAttribute(handle, 'aria-valuenow', valueNow ?? current);
+
+    const description =
+      describeSize && current != null && clampDimension(current, min, max) === current
+        ? getSizeDescription(rect ?? ctx.rootRef.current?.getBoundingClientRect(), current)
+        : null;
+    if (description !== sizeDescriptionRef.current) {
+      if (description) {
+        handle.setAttribute('aria-description', description);
+      } else if (others['aria-description'] == null) {
+        handle.removeAttribute('aria-description');
+      }
+      sizeDescriptionRef.current = description;
+    }
   });
 
   useEffect(() => {
@@ -283,12 +328,13 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
     valueMin,
     valueMax,
     valueNow,
+    describeSize,
   ]);
 
   useEffect(() => {
     const root = ctx.rootRef.current;
     const handle = handleRef.current;
-    if (!singleAxis || !root || !handle) {
+    if ((!singleAxis && !describeSize) || !root || !handle) {
       return;
     }
 
@@ -297,7 +343,8 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
     resizeObserver.observe(root, { box: 'border-box' });
     handle.addEventListener('focus', measure);
 
-    const positionObserver = ctx.constrainToViewport ? new MutationObserver(measure) : null;
+    const positionObserver =
+      singleAxis && ctx.constrainToViewport ? new MutationObserver(measure) : null;
     if (positionObserver) {
       positionObserver.observe(root, { attributeFilter: ['style'] });
       window.addEventListener('resize', measure);
@@ -309,7 +356,7 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
       handle.removeEventListener('focus', measure);
       window.removeEventListener('resize', measure);
     };
-  }, [singleAxis, ctx.rootRef, ctx.constrainToViewport]);
+  }, [singleAxis, describeSize, ctx.rootRef, ctx.constrainToViewport]);
 
   return (
     <Box
