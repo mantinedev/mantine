@@ -349,12 +349,12 @@
   border-color: var(--mantine-color-default-border);
   color: var(--mantine-color-subtle-color);
 
-  &:where([data-disabled]) {
+  &:where(:disabled, [data-disabled]) {
     cursor: not-allowed;
     opacity: var(--mantine-disabled-opacity);
   }
 
-  &:where([data-interactive]:not([data-disabled])) {
+  &:where([data-interactive]:not(:disabled, [data-disabled])) {
     cursor: pointer;
 
     @mixin hover {
@@ -367,16 +367,16 @@
       &:where([data-variant='subtle']) {
         background-color: var(--mantine-color-hover);
       }
+
+      &:where([data-active]) {
+        background-color: var(--mantine-primary-color-light-hover);
+      }
     }
   }
 
   &:where([data-active]) {
     background-color: var(--mantine-primary-color-light);
     color: var(--mantine-primary-color-light-color);
-
-    @mixin hover {
-      background-color: var(--mantine-primary-color-light-hover);
-    }
   }
 }
 
