@@ -645,6 +645,30 @@ describe('@mantine/core/TagsInput', () => {
       });
     });
 
+    it('keeps the last tag reachable without announcing unavailable moves', async () => {
+      render(<TagsInput defaultValue={['Gold', 'Blue']} withPillsReorder />);
+      const field = screen.getByRole('combobox');
+      act(() => field.focus());
+      await userEvent.keyboard('{Backspace}{ArrowLeft}');
+      const tag = screen.getByRole('group', { name: 'Gold' });
+      expect(tag).toHaveFocus();
+      expect(tag).not.toHaveAttribute('aria-keyshortcuts');
+      await userEvent.keyboard('{ArrowRight}Blue{Enter}');
+      expect(tag).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
+    });
+
+    it('preserves authored shortcuts when the other tags are hidden', () => {
+      render(
+        <TagsInput
+          defaultValue={['Gold', 'Blue']}
+          maxDisplayedValues={1}
+          withPillsReorder
+          attributes={{ pill: { 'aria-keyshortcuts': 'F2' } }}
+        />
+      );
+      expect(getPills()[0]).toHaveAttribute('aria-keyshortcuts', 'F2');
+    });
+
     it('does not enable reorder when disabled or readOnly', () => {
       const { rerender } = render(
         <TagsInput {...defaultProps} value={['a', 'b']} withPillsReorder disabled />

@@ -449,6 +449,8 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
       );
     }
 
+    const { 'aria-keyshortcuts': shortcuts, ...pillProps } = reorderProps || {};
+
     return (
       <Pill
         key={`${item}-${index}`}
@@ -459,7 +461,8 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         attributes={attributes}
         {...(reorderProps && { role: 'group', 'aria-label': item })}
         {...getStyles('pill')}
-        {...reorderProps}
+        {...pillProps}
+        {...(shortcuts && displayedValues.length > 1 && { 'aria-keyshortcuts': shortcuts })}
       >
         {item}
       </Pill>

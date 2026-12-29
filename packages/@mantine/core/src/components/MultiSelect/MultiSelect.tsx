@@ -429,6 +429,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
       );
     }
 
+    const { 'aria-keyshortcuts': shortcuts, ...pillProps } = reorderProps || {};
+
     return (
       <Pill
         key={`${item}-${index}`}
@@ -441,7 +443,8 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
         disabled={disabled}
         {...(reorderProps && { role: 'group', 'aria-label': optionData.label || String(item) })}
         {...getStyles('pill')}
-        {...reorderProps}
+        {...pillProps}
+        {...(shortcuts && displayedValues.length > 1 && { 'aria-keyshortcuts': shortcuts })}
       >
         {optionData.label || item}
       </Pill>
