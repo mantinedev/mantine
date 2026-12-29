@@ -77,15 +77,29 @@ function getWallClockDurationMs(start: dayjs.Dayjs, end: dayjs.Dayjs) {
 function getRRuleString(rule: string) {
   const normalized = rule.trim();
   if (!normalized.includes('\n')) {
-    return normalized.startsWith('RRULE:') ? normalized.replace(/^RRULE:/, '') : normalized;
+    return normalized.replace(/^RRULE:/i, '');
   }
 
   const rruleLine = normalized
     .split('\n')
     .map((line) => line.trim())
-    .find((line) => line.startsWith('RRULE:'));
+    .find((line) => /^RRULE:/i.test(line));
 
-  return rruleLine ? rruleLine.replace(/^RRULE:/, '') : normalized;
+  return rruleLine ? rruleLine.replace(/^RRULE:/i, '') : normalized;
+}
+
+function isWithinUtcUntil(date: Date, dtstart: dayjs.Dayjs, until: Date) {
+  const occurrence = fromWallClockDate(date);
+  if (toWallClockDate(occurrence).getTime() !== date.getTime()) {
+    return false;
+  }
+
+  if (occurrence.isBefore(dtstart)) {
+    const elapsed = date.getTime() - toWallClockDate(dtstart).getTime();
+    return dtstart.valueOf() + elapsed <= until.getTime();
+  }
+
+  return !occurrence.isAfter(until);
 }
 
 function getOccurrenceStartsInRange(
@@ -122,7 +136,7 @@ function getOccurrenceStartsInRange(
     const searchStart = new Date(toWallClockDate(rangeStart).getTime() - Math.max(0, durationMs));
     const starts: Date[] = [];
     rule.between(searchStart, toWallClockDate(rangeEnd), true, (date) => {
-      if (!utcUntil || !fromWallClockDate(date).isAfter(utcUntil)) {
+      if (!utcUntil || isWithinUtcUntil(date, dtstart, utcUntil)) {
         starts.push(date);
       }
       return expansionLimit < 0 || starts.length < expansionLimit;
