@@ -1,4 +1,5 @@
 import { waitFor, within } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { CodeHighlight, CodeHighlightProps, CodeHighlightStylesNames } from './CodeHighlight';
 
@@ -104,6 +105,104 @@ describe('@mantine/code-highlight/CodeHighlight', () => {
       configurable: true,
       writable: true,
     });
+  });
+
+  it('shows the current action in the tooltip without repeating the expand button name', async () => {
+    const { container } = render(
+      <CodeHighlight {...defaultProps} withExpandButton withCopyButton={false} />
+    );
+    const button = getExpandControl(container);
+    await userEvent.tab();
+    expect(button).toHaveFocus();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Expand code');
+    expect(button).not.toHaveAccessibleDescription();
+
+    await userEvent.keyboard('{Enter}');
+    expect(button).toHaveFocus();
+    expect(button).toHaveAccessibleName('Collapse code');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Collapse code');
+    expect(button).not.toHaveAccessibleDescription();
+
+    await userEvent.keyboard(' ');
+    expect(button).toHaveAccessibleName('Expand code');
+    expect(button).not.toHaveAccessibleDescription();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  it('keeps help references on the localized expand control when its tooltip opens', async () => {
+    render(
+      <>
+        <span id="language">TypeScript</span>
+        <span id="source">Example</span>
+        <CodeHighlight
+          {...defaultProps}
+          withExpandButton
+          expandCodeLabel="Show source"
+          collapseCodeLabel="Fold source"
+          attributes={{ control: { 'aria-describedby': 'language source' } }}
+        />
+      </>
+    );
+    await userEvent.tab();
+    const button = document.activeElement;
+    expect(button).toHaveAccessibleName('Show source');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Show source');
+    expect(button).toHaveAccessibleDescription('TypeScript Example');
+    await userEvent.keyboard('{Enter}');
+    expect(button).toHaveAccessibleName('Fold source');
+    expect(button).toHaveAttribute('aria-describedby', 'language source');
+    await userEvent.tab();
+    expect(document.activeElement).toHaveAccessibleDescription('TypeScript Example Copy');
+  });
+
+  it('retains the tooltip as a description when the control is named by other content', async () => {
+    render(
+      <>
+        <span id="listing">Source listing</span>
+        <CodeHighlight
+          {...defaultProps}
+          withExpandButton
+          attributes={{ control: { 'aria-labelledby': 'listing' } }}
+        />
+      </>
+    );
+    await userEvent.tab();
+    expect(document.activeElement).toHaveAccessibleName('Source listing');
+    expect(document.activeElement).toHaveAccessibleDescription('Expand code');
+  });
+
+  it('uses the rendered name when button defaults are supplied by a function', async () => {
+    const example = (named: boolean) => (
+      <MantineProvider
+        env="test"
+        theme={{
+          components: {
+            ActionIcon: {
+              defaultProps: () => (named ? { 'aria-labelledby': 'listing' } : { size: 'sm' }),
+            },
+          },
+        }}
+      >
+        <span id="listing">Source listing</span>
+        <CodeHighlight {...defaultProps} withExpandButton />
+      </MantineProvider>
+    );
+    const { rerender } = render(example(false));
+    await userEvent.tab();
+    const button = document.activeElement;
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Expand code');
+    expect(button).toHaveAccessibleName('Expand code');
+    expect(button).not.toHaveAccessibleDescription();
+
+    rerender(example(true));
+    expect(button).toHaveFocus();
+    expect(button).toHaveAccessibleName('Source listing');
+    expect(button).toHaveAccessibleDescription('Expand code');
+    rerender(example(false));
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAccessibleDescription();
   });
 
   it('toggles collapsed state with the expand button in uncontrolled mode', async () => {

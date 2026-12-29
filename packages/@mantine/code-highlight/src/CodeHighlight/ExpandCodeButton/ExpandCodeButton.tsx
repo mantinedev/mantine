@@ -1,4 +1,4 @@
-import { CodeHighlightControl } from '../CodeHighlightControl/CodeHighlightControl';
+import { ExpandCodeControl } from '../CodeHighlightControl/CodeHighlightControl';
 import { ExpandIcon } from './ExpandIcon';
 
 interface ExpandCodeButtonProps {
@@ -19,7 +19,7 @@ export function ExpandCodeButton({
   controlsId,
 }: ExpandCodeButtonProps) {
   return (
-    <CodeHighlightControl
+    <ExpandCodeControl
       ref={ref}
       onClick={() => onExpand(!expanded)}
       tooltipLabel={expanded ? collapseCodeLabel : expandCodeLabel}
@@ -28,7 +28,7 @@ export function ExpandCodeButton({
       aria-controls={controlsId}
     >
       <ExpandIcon expanded={expanded} />
-    </CodeHighlightControl>
+    </ExpandCodeControl>
   );
 }
 
