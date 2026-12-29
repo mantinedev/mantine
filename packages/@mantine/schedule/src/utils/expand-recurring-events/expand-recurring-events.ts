@@ -77,15 +77,29 @@ function getWallClockDurationMs(start: dayjs.Dayjs, end: dayjs.Dayjs) {
 function getRRuleString(rule: string) {
   const normalized = rule.trim();
   if (!normalized.includes('\n')) {
-    return normalized.startsWith('RRULE:') ? normalized.replace(/^RRULE:/, '') : normalized;
+    return normalized.replace(/^RRULE:/i, '');
   }
 
   const rruleLine = normalized
     .split('\n')
     .map((line) => line.trim())
-    .find((line) => line.startsWith('RRULE:'));
+    .find((line) => /^RRULE:/i.test(line));
 
-  return rruleLine ? rruleLine.replace(/^RRULE:/, '') : normalized;
+  return rruleLine ? rruleLine.replace(/^RRULE:/i, '') : normalized;
+}
+
+function isWithinUtcUntil(date: Date, dtstart: dayjs.Dayjs, until: Date) {
+  const occurrence = fromWallClockDate(date);
+  if (toWallClockDate(occurrence).getTime() !== date.getTime()) {
+    return false;
+  }
+
+  if (occurrence.isBefore(dtstart)) {
+    const elapsed = date.getTime() - toWallClockDate(dtstart).getTime();
+    return dtstart.valueOf() + elapsed <= until.getTime();
+  }
+
+  return !occurrence.isAfter(until);
 }
 
 function getOccurrenceStartsInRange(
@@ -96,18 +110,38 @@ function getOccurrenceStartsInRange(
   durationMs: number
 ) {
   const dtstart = dayjs(event.recurrence?.dtstart || event.start);
-  if (!dtstart.isValid() || !event.recurrence) {
+  if (!dtstart.isValid() || !event.recurrence || !Math.trunc(expansionLimit)) {
     return [];
   }
 
   try {
-    const options = RRule.parseString(getRRuleString(event.recurrence.rrule));
+    const ruleString = getRRuleString(event.recurrence.rrule);
+    const options = RRule.parseString(ruleString);
     options.dtstart = toWallClockDate(dtstart);
+
+    const utcUntil = /(?:^|;)UNTIL=\d{8}T\d{6}Z(?:;|$)/i.test(ruleString) ? options.until : null;
+    if (utcUntil) {
+      const cutoff = dayjs(utcUntil);
+      const previousDay = cutoff.subtract(24, 'hour');
+      options.until = new Date(
+        Math.max(
+          toWallClockDate(cutoff).getTime(),
+          toWallClockDate(previousDay).getTime() + 86400000
+        )
+      );
+    }
+
     const rule = new RRule(options);
 
     const searchStart = new Date(toWallClockDate(rangeStart).getTime() - Math.max(0, durationMs));
-    const results = rule.between(searchStart, toWallClockDate(rangeEnd), true);
-    return results.slice(0, expansionLimit);
+    const starts: Date[] = [];
+    rule.between(searchStart, toWallClockDate(rangeEnd), true, (date) => {
+      if (!utcUntil || isWithinUtcUntil(date, dtstart, utcUntil)) {
+        starts.push(date);
+      }
+      return expansionLimit < 0 || starts.length < expansionLimit;
+    });
+    return starts.slice(0, expansionLimit);
   } catch {
     return [];
   }
