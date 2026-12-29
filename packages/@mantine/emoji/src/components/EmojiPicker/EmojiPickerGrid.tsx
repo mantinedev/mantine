@@ -85,6 +85,19 @@ export function EmojiPickerGrid({
     onActiveDescendantChange(activeDescendant);
   }, [activeDescendant, onActiveDescendantChange]);
 
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) {
+      return;
+    }
+
+    if (hasEmojis) {
+      viewport.setAttribute('aria-rowcount', String(items.length));
+    } else {
+      viewport.removeAttribute('aria-rowcount');
+    }
+  }, [hasEmojis, items.length]);
+
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     const last = lastPointerRef.current;
     if (last && last.x === event.clientX && last.y === event.clientY) {
