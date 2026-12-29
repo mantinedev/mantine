@@ -51,17 +51,6 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={DatePickerInputDemos.presetsRange} />
 
-## Keyboard interactions
-
-Use the arrow keys to move between days. Press `Enter` or `Space` to select the focused date.
-Press `Escape` to close the dropdown. Closing it with the keyboard returns focus to the input.
-The calendar also supports [DatePicker keyboard shortcuts](/dates/date-picker/#keyboard-interactions).
-
-Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
-
-- Popover and modal: `ArrowUp` and `ArrowDown`
-- Drawer: `ArrowLeft` and `ArrowRight`
-
 ## Default date
 
 Use `defaultDate` to set the initial month without selecting a date.
@@ -180,8 +169,9 @@ Use `maxLevel="year"` to let users switch months without opening the decade view
 
 ## Control props
 
-`getDayProps`, `getYearControlProps` and `getMonthControlProps` props allow passing props to the control component based on the date.
-It is useful for disabling specific dates or customising styles/className.
+Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
+This example underlines Fridays and disables the June and 2027 buttons.
+Users can still reach those dates with the navigation arrows:
 
 <Demo data={DatePickerInputDemos.controlProps} />
 
@@ -340,5 +330,44 @@ function Demo() {
 
 <InputAccessibility
   component="DatePickerInput"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+The calendar also supports [DatePicker keyboard shortcuts](/dates/date-picker/#keyboard-interactions).
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter/Space', description: 'Opens the dropdown', condition: 'Input' },
+    { key: 'ArrowDown', description: 'Opens the dropdown', condition: 'Pills input' },
+    { key: 'Backspace', description: 'Removes the last pill', condition: 'Pills input' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available date',
+      condition: 'Day',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same weekday in the previous or next week',
+      condition: 'Day',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused date', condition: 'Day' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in popover or modal',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in drawer',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown and returns focus to the input',
+      condition: 'Dropdown',
+    },
+  ]}
 />

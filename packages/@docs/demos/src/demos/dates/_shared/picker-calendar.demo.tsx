@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { Indicator } from '@mantine/core';
 import { createPickerDemo } from './create-picker-demo';
+import { getDayControlPropsDemo } from './picker-control-props.demo';
 
 export function getPickerLocaleDemo(Component: React.FC<any>, label?: string) {
   return createPickerDemo(Component, label)(
@@ -39,23 +40,7 @@ export function getPickerCalendarDemos(Component: React.FC<any>, label?: string)
   const demo = createPickerDemo(Component, label);
   return {
     ...getPickerCalendarSettingsDemos(Component, label),
-    controlProps: demo(
-      {
-        defaultDate: '2026-02-01',
-        getDayProps: (date: string) => ({
-          style: { fontWeight: dayjs(date).date() === 13 ? 700 : undefined },
-        }),
-        getMonthControlProps: (date: string) => ({ disabled: dayjs(date).month() === 5 }),
-        getYearControlProps: (date: string) => ({ disabled: dayjs(date).year() === 2027 }),
-      },
-      `defaultDate="2026-02-01"
-      getDayProps={(date) => ({
-        style: { fontWeight: dayjs(date).date() === 13 ? 700 : undefined },
-      })}
-      getMonthControlProps={(date) => ({ disabled: dayjs(date).month() === 5 })}
-      getYearControlProps={(date) => ({ disabled: dayjs(date).year() === 2027 })}`,
-      "import dayjs from 'dayjs';\n"
-    ),
+    controlProps: getDayControlPropsDemo(Component, label),
     excludeDate: demo(
       { excludeDate: (date: string) => [0, 6].includes(dayjs(date).day()) },
       'excludeDate={(date) => [0, 6].includes(dayjs(date).day())}',

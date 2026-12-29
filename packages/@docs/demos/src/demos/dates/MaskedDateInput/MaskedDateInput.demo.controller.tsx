@@ -18,14 +18,14 @@ function Demo() {
         month: <Code>{String(controller.getMonth())}</Code>, year: <Code>{String(controller.getYear())}</Code>
       </Text>
 
-      <Group>
-        <Button variant="default" onClick={() => controller.setValue('1990-06-15')}>
-          Set 1990-06-15
+      <Group gap="xs">
+        <Button variant="default" px="xs" onClick={() => controller.setValue('1990-06-15')}>
+          Set date
         </Button>
-        <Button variant="default" onClick={() => controller.focus('year')}>
+        <Button variant="default" px="xs" onClick={() => controller.focus('year')}>
           Focus year
         </Button>
-        <Button variant="default" onClick={controller.clear} disabled={!controller.hasValue()}>
+        <Button variant="default" px="xs" onClick={controller.clear} disabled={!controller.hasValue()}>
           Clear
         </Button>
       </Group>
@@ -48,14 +48,19 @@ function Demo() {
         <Code>{String(controller.getYear())}</Code>
       </Text>
 
-      <Group>
-        <Button variant="default" onClick={() => controller.setValue('1990-06-15')}>
-          Set 1990-06-15
+      <Group gap="xs">
+        <Button variant="default" px="xs" onClick={() => controller.setValue('1990-06-15')}>
+          Set date
         </Button>
-        <Button variant="default" onClick={() => controller.focus('year')}>
+        <Button variant="default" px="xs" onClick={() => controller.focus('year')}>
           Focus year
         </Button>
-        <Button variant="default" onClick={controller.clear} disabled={!controller.hasValue()}>
+        <Button
+          variant="default"
+          px="xs"
+          onClick={controller.clear}
+          disabled={!controller.hasValue()}
+        >
           Clear
         </Button>
       </Group>

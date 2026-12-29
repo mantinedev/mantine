@@ -51,16 +51,6 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={YearPickerInputDemos.presetsRange} />
 
-## Keyboard interactions
-
-Use the arrow keys to move between years. Press `Enter` or `Space` to select the focused year.
-Press `Escape` to close the dropdown and return focus to the input.
-
-Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
-
-- Popover and modal: `ArrowUp` and `ArrowDown`
-- Drawer: `ArrowLeft` and `ArrowRight`
-
 ## Default date
 
 Use `defaultDate` to set the initial decade without selecting a year.
@@ -136,8 +126,8 @@ You can specify `minDate` and `maxDate` as `Date` objects:
 
 ## Control props
 
-`getYearControlProps` prop allows passing props to the control component based on the date.
-It is useful for disabling specific dates or customising styles/className.
+Use `getYearControlProps` to customize individual year buttons.
+This example disables the 2027 button:
 
 <Demo data={YearPickerInputDemos.controlProps} />
 
@@ -223,5 +213,42 @@ function Demo() {
 
 <InputAccessibility
   component="YearPickerInput"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter/Space', description: 'Opens the dropdown', condition: 'Input' },
+    { key: 'ArrowDown', description: 'Opens the dropdown', condition: 'Pills input' },
+    { key: 'Backspace', description: 'Removes the last pill', condition: 'Pills input' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available year',
+      condition: 'Year',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next available year in the same column',
+      condition: 'Year',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused year', condition: 'Year' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in popover or modal',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in drawer',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown and returns focus to the input',
+      condition: 'Dropdown',
+    },
+  ]}
 />

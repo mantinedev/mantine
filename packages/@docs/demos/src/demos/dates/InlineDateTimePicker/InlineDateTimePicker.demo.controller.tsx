@@ -14,15 +14,16 @@ function Demo() {
 
   return (
     <Stack align="center">
-      <Group justify="center">
-        <Button variant="default" onClick={controller.previous}>
+      <Group gap="xs" justify="center">
+        <Button variant="default" px="xs" onClick={controller.previous}>
           Previous
         </Button>
-        <Button variant="default" onClick={controller.next}>
+        <Button variant="default" px="xs" onClick={controller.next}>
           Next
         </Button>
         <Button
           variant="default"
+          px="xs"
           onClick={() => {
             controller.setLevel('month');
             controller.setTime('09:00');
@@ -54,15 +55,16 @@ function Demo() {
 
   return (
     <Stack align="center">
-      <Group justify="center">
-        <Button variant="default" onClick={controller.previous}>
+      <Group gap="xs" justify="center">
+        <Button variant="default" px="xs" onClick={controller.previous}>
           Previous
         </Button>
-        <Button variant="default" onClick={controller.next}>
+        <Button variant="default" px="xs" onClick={controller.next}>
           Next
         </Button>
         <Button
           variant="default"
+          px="xs"
           onClick={() => {
             controller.setLevel('month');
             controller.setTime('09:00');

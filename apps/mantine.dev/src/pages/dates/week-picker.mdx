@@ -104,7 +104,9 @@ A week can be selected if it contains at least one enabled day, so the value can
 
 ## Add props to day, year and month control
 
-Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to add props to the corresponding controls:
+Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
+This example underlines Fridays and disables the June and 2027 buttons.
+Users can still reach those dates with the navigation arrows:
 
 <Demo data={WeekPickerDemos.controlProps} />
 
@@ -145,9 +147,7 @@ Set the `withNativeLevelSelect` prop to replace the calendar header level button
 
 ## Accessibility
 
-### Aria labels
-
-Set the `ariaLabels` prop to specify `aria-label` attributes for next/previous controls:
+Use `ariaLabels` to label the calendar navigation buttons:
 
 ```tsx
 import { WeekPicker } from '@mantine/dates';
@@ -170,8 +170,6 @@ function Demo() {
 }
 ```
 
-### Week control aria-label
-
 By default, the `aria-label` of a week control contains the first and the last day of the week.
 Use `getWeekControlProps` to change it:
 
@@ -189,17 +187,27 @@ function Demo() {
 }
 ```
 
-### Keyboard interactions
+## Keyboard interactions
 
-Only week controls (week numbers) can be focused with the keyboard.
+In the month grid, only week numbers receive keyboard focus.
+Moving past the first or last week switches months.
 
 <KeyboardEventsTable
   data={[
-    { key: 'ArrowDown', description: 'Focuses next non-disabled week control, switches to the next month if needed' },
-    { key: 'ArrowUp', description: 'Focuses previous non-disabled week control, switches to the previous month if needed' },
-    { key: 'Enter/Space', description: 'Selects the focused week' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next available week',
+      condition: 'Week number',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused week', condition: 'Week number' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    { key: 'Tab', description: 'Moves focus to the calendar', condition: 'Preset' },
   ]}
 />
 
-When `presets` are used, only one preset button is in the tab order.
-`ArrowDown` and `ArrowUp` move focus between presets, `Enter` or `Space` selects the focused preset and `Tab` moves focus to the calendar.
+Only one preset is in the tab order at a time.

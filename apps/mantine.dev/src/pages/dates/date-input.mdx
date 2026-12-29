@@ -16,12 +16,6 @@ Use the `presets` prop to add custom date presets. Presets are displayed next to
 
 <Demo data={DateInputDemos.presets} />
 
-## Keyboard interactions
-
-Focusing the input opens the calendar. Press `Escape` to close it or `Tab` to skip the day buttons.
-When a day button has focus, use the [DatePicker keyboard shortcuts](/dates/date-picker/#keyboard-interactions) to navigate.
-Press `Enter` to select the focused date and return focus to the input.
-
 ## Value format
 
 Use the `valueFormat` prop to change the [dayjs format](https://day.js.org/docs/en/display/format) of the value label.
@@ -105,7 +99,8 @@ For example, `maxLevel="year"` lets users pick a month but prevents switching to
 ## Control props
 
 Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
-Each function receives a date and returns props to style or disable the button:
+This example underlines Fridays and disables the June and 2027 buttons.
+Users can still reach those dates with the navigation arrows or type them in the input:
 
 <Demo data={DateInputDemos.controlProps} />
 
@@ -281,5 +276,46 @@ function Demo() {
 
 <InputAccessibility
   component="DateInput"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+Focusing the input opens the calendar. Day buttons are not in the tab order.
+When a day button has focus, [DatePicker keyboard shortcuts](/dates/date-picker/#keyboard-interactions) are available.
+
+<KeyboardEventsTable
+  data={[
+    {
+      key: 'Tab',
+      description: 'Moves focus to the next control, skipping the day buttons',
+      condition: 'Input',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available date',
+      condition: 'Day',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same weekday in the previous or next week',
+      condition: 'Day',
+    },
+    {
+      key: 'Enter/Space',
+      description: 'Selects the focused date and returns focus to the input',
+      condition: 'Day',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'Escape',
+      description: 'Closes the calendar and returns focus to the input',
+      condition: 'Input or calendar',
+    },
+  ]}
 />

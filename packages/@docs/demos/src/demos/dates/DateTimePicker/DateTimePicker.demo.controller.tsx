@@ -14,33 +14,36 @@ function Demo() {
 
   return (
     <Stack>
-      <Group>
+      <Group gap="xs">
         <Button
           variant="default"
+          px="xs"
           onClick={() => {
             controller.openDropdown();
             controller.setLevel('year');
           }}
         >
-          Pick a month
+          Pick month
         </Button>
         <Button
           variant="default"
+          px="xs"
           onClick={() => {
             controller.openDropdown();
             controller.setDate(new Date());
           }}
         >
-          Open at today
+          Today
         </Button>
         <Button
           variant="default"
+          px="xs"
           onClick={() => {
             controller.openDropdown();
             controller.focusTime('hours');
           }}
         >
-          Change time
+          Edit time
         </Button>
       </Group>
 
@@ -67,33 +70,36 @@ function Demo() {
 
   return (
     <Stack>
-      <Group>
+      <Group gap="xs">
         <Button
           variant="default"
+          px="xs"
           onClick={() => {
             controller.openDropdown();
             controller.setLevel('year');
           }}
         >
-          Pick a month
+          Pick month
         </Button>
         <Button
           variant="default"
+          px="xs"
           onClick={() => {
             controller.openDropdown();
             controller.setDate(new Date());
           }}
         >
-          Open at today
+          Today
         </Button>
         <Button
           variant="default"
+          px="xs"
           onClick={() => {
             controller.openDropdown();
             controller.focusTime('hours');
           }}
         >
-          Change time
+          Edit time
         </Button>
       </Group>
 

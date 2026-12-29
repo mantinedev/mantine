@@ -46,13 +46,6 @@ For `type="range"`, give each preset a pair of `YYYY-MM-DD HH:mm:ss` strings:
 
 <Demo data={InlineDateTimePickerDemos.presetsRange} />
 
-## Keyboard interactions
-
-Use the arrow keys to move between days. Press `Enter` or `Space` to select the focused date.
-Use `Tab` to move between the time fields and the submit button.
-
-When a preset has focus, use `ArrowUp` and `ArrowDown` to move between presets. Press `Enter` to select one.
-
 ## Default date
 
 Use `defaultDate` to set the initial month without selecting a date.
@@ -114,7 +107,7 @@ Set `maxLevel="year"` to let users switch months without opening the decade view
 ## Control props
 
 Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
-This example highlights the 13th of each month and disables the June and 2027 buttons.
+This example underlines Fridays and disables the June and 2027 buttons.
 Users can still reach those dates with the navigation arrows:
 
 <Demo data={InlineDateTimePickerDemos.controlProps} />
@@ -213,3 +206,65 @@ This example displays month names in Russian:
 Set `withNativeLevelSelect` to choose the month and year with native select elements in the header:
 
 <Demo data={InlineDateTimePickerDemos.nativeLevelSelect} />
+
+## Accessibility
+
+For a range, give the start and end time fields distinct labels for screen readers:
+
+```tsx
+import { InlineDateTimePicker } from '@mantine/dates';
+
+function Demo() {
+  return (
+    <InlineDateTimePicker
+      type="range"
+      timePickerProps={{ hoursInputLabel: 'Start hours', minutesInputLabel: 'Start minutes' }}
+      endTimePickerProps={{ hoursInputLabel: 'End hours', minutesInputLabel: 'End minutes' }}
+    />
+  );
+}
+```
+
+## Keyboard interactions
+
+<KeyboardEventsTable
+  data={[
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available date',
+      condition: 'Day',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same weekday in the previous or next week',
+      condition: 'Day',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused date', condition: 'Day' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Moves focus between time fields',
+      condition: 'Time input',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Increases or decreases the focused value',
+      condition: 'Time input',
+    },
+    {
+      key: 'Tab',
+      description: 'Moves focus to the next control after the time input',
+      condition: 'Time input',
+    },
+    {
+      key: 'Enter',
+      description: 'Submits the selection if the submit button is enabled',
+      condition: 'Time input',
+    },
+  ]}
+/>

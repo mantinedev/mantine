@@ -40,16 +40,6 @@ For `type="range"`, give each preset a pair of `YYYY-MM-DD HH:mm:ss` strings:
 
 <Demo data={DateTimePickerDemos.presetsRange} />
 
-## Keyboard interactions
-
-Use the arrow keys to move between days. Press `Enter` or `Space` to select the focused date.
-Use `Tab` to move between the time fields and the submit button. Press `Escape` to close the dropdown.
-
-Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
-
-- Popover and modal: `ArrowUp` and `ArrowDown`
-- Drawer: `ArrowLeft` and `ArrowRight`
-
 ## Default date
 
 Use `defaultDate` to set the initial month without selecting a date.
@@ -140,7 +130,7 @@ Set `maxLevel="year"` to let users switch months without opening the decade view
 ## Control props
 
 Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
-This example highlights the 13th of each month and disables the June and 2027 buttons.
+This example underlines Fridays and disables the June and 2027 buttons.
 Users can still reach those dates with the navigation arrows:
 
 <Demo data={DateTimePickerDemos.controlProps} />
@@ -334,5 +324,62 @@ function Demo() {
 
 <InputAccessibility
   component="DateTimePicker"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+The drawer uses native time inputs when available. Their shortcuts depend on the browser.
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter/Space', description: 'Opens the dropdown', condition: 'Input' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available date',
+      condition: 'Day',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same weekday in the previous or next week',
+      condition: 'Day',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused date', condition: 'Day' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in popover or modal',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in drawer',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Moves focus between time fields',
+      condition: 'Time input',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Increases or decreases the focused value',
+      condition: 'Time input',
+    },
+    {
+      key: 'Tab',
+      description: 'Moves focus to the next control after the time input',
+      condition: 'Time input',
+    },
+    {
+      key: 'Enter',
+      description: 'Submits the selection if the submit button is enabled',
+      condition: 'Time input',
+    },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown and returns focus to the input',
+      condition: 'Dropdown',
+    },
+  ]}
 />

@@ -80,9 +80,9 @@ then the corresponding control will be disabled.
 
 ## Add props to year and month control
 
-You can add props to year and month controls with the `getYearControlProps` and `getMonthControlProps` functions. Both functions accept a date as a single argument,
-and props returned from the function will be added to the year/month control. For example, it can be used to disable a specific
-control or add styles:
+Use `getMonthControlProps` and `getYearControlProps` to customize individual buttons.
+This example disables June every year and the 2027 button in the decade view.
+Users can still reach 2027 with the navigation arrows:
 
 <Demo data={MonthPickerDemos.controlProps} />
 
@@ -135,9 +135,7 @@ Set the `withNativeLevelSelect` prop to replace the calendar header level button
 
 ## Accessibility
 
-### Aria labels
-
-Set the `ariaLabels` prop to specify `aria-label` attributes for next/previous controls:
+Use `ariaLabels` to label the calendar navigation buttons:
 
 ```tsx
 import { MonthPicker } from '@mantine/dates';
@@ -157,9 +155,7 @@ function Demo() {
 }
 ```
 
-### Year/month control aria-label
-
-Use `getYearControlProps`/`getMonthControlProps` to customize the `aria-label` attribute:
+Use `getYearControlProps` and `getMonthControlProps` to customize the `aria-label` attribute:
 
 ```tsx
 import dayjs from 'dayjs';
@@ -179,39 +175,34 @@ function Demo() {
 }
 ```
 
-### Keyboard interactions
+## Keyboard interactions
 
-Note that the following events will only trigger if focus is on a month control.
-When arrow navigation reaches the edge of the grid, the calendar switches to the
-previous/next year and focuses the corresponding month.
+At the edge of the grid, arrow keys move focus to the corresponding month in the adjacent year.
 
 <KeyboardEventsTable
   data={[
     {
-      key: 'ArrowRight',
-      description: 'Focuses next non-disabled month, switches to the next year if needed',
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available month',
+      condition: 'Month',
     },
     {
-      key: 'ArrowLeft',
-      description: 'Focuses previous non-disabled month, switches to the previous year if needed',
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next available month in the same column',
+      condition: 'Month',
     },
+    { key: 'Enter/Space', description: 'Selects the focused month', condition: 'Month' },
     {
-      key: 'ArrowDown',
-      description:
-        'Focuses next non-disabled month in the same column, switches to the next year if needed',
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset',
     },
-    {
-      key: 'ArrowUp',
-      description:
-        'Focuses previous non-disabled month in the same column, switches to the previous year if needed',
-    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    { key: 'Tab', description: 'Moves focus to the calendar', condition: 'Preset' },
   ]}
 />
 
-When `presets` are used, only one preset button is in the tab order. With focus on a preset,
-`ArrowDown` and `ArrowUp` move focus between presets without selecting them, `Enter` or `Space`
-selects the focused preset, and `Tab` moves focus to the calendar.
+Only one preset is in the tab order at a time.
 
-When the level is changed with the keyboard (for example, `Enter` on the month label), focus
-moves to the label of the new level or to the grid control in the tab order if the new level
-does not have a clickable label.
+Changing levels with the keyboard moves focus to the new level label.
+If the label is not a button, focus moves to the grid control in the tab order.

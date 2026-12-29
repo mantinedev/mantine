@@ -5,6 +5,8 @@ import { createPickerDemo } from './create-picker-demo';
 
 function getControlledDateDemo(Component: React.FC<any>, label?: string): MantineDemo {
   const name = Component.displayName!.replace('@mantine/dates/', '');
+  const inputProps = label ? { label, placeholder: label } : {};
+  const inputCode = label ? `\n        label="${label}"\n        placeholder="${label}"` : '';
   return {
     type: 'code',
     centered: true,
@@ -16,7 +18,7 @@ function getControlledDateDemo(Component: React.FC<any>, label?: string): Mantin
           <Text size="sm" mb="xs">
             Displayed date: {date}
           </Text>
-          <Component {...(label ? { label } : {})} date={date} onDateChange={setDate} />
+          <Component {...inputProps} date={date} onDateChange={setDate} />
         </>
       );
     },
@@ -30,7 +32,10 @@ function Demo() {
   return (
     <>
       <Text size="sm" mb="xs">Displayed date: {date}</Text>
-      <${name}${label ? ` label="${label}"` : ''} date={date} onDateChange={setDate} />
+      <${name}${inputCode}
+        date={date}
+        onDateChange={setDate}
+      />
     </>
   );
 }

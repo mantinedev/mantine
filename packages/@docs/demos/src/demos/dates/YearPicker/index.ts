@@ -1,11 +1,12 @@
 import { YearPicker } from '@mantine/dates';
 import { getSharedPickerDemos } from '../_shared';
+import { getYearControlPropsDemo } from '../_shared/picker-control-props.demo';
 
 export const { usage, multiple, deselect, range, singleRange, numberOfColumns, sizeConfigurator } =
   getSharedPickerDemos(YearPicker);
+export const controlProps = getYearControlPropsDemo(YearPicker);
 
 export { minMax } from './YearPicker.demo.minMax';
-export { controlProps } from './YearPicker.demo.controlProps';
 export { yearsListFormat } from './YearPicker.demo.yearsListFormat';
 export { decadeLabelFormat } from './YearPicker.demo.decadeLabelFormat';
 export { defaultDate } from './YearPicker.demo.defaultDate';

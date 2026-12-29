@@ -69,7 +69,9 @@ Quarters that end before `minDate` or start after `maxDate` are disabled:
 
 ## Add props to year and quarter control
 
-Use `getYearControlProps` and `getQuarterControlProps` to add props to year and quarter controls, for example to disable a control or add styles:
+Use `getQuarterControlProps` and `getYearControlProps` to customize individual buttons.
+This example disables the fourth quarter of each year and the 2027 button in the decade view.
+Users can still reach 2027 with the navigation arrows:
 
 <Demo data={QuarterPickerDemos.controlProps} />
 
@@ -122,9 +124,7 @@ Set the `withNativeLevelSelect` prop to replace the calendar header level button
 
 ## Accessibility
 
-### Aria labels
-
-Set the `ariaLabels` prop to specify `aria-label` attributes for next/previous controls:
+Use `ariaLabels` to label the calendar navigation buttons:
 
 ```tsx
 import { QuarterPicker } from '@mantine/dates';
@@ -144,9 +144,7 @@ function Demo() {
 }
 ```
 
-### Year/quarter control aria-label
-
-Use `getYearControlProps`/`getQuarterControlProps` to customize the `aria-label` attribute:
+Use `getYearControlProps` and `getQuarterControlProps` to customize the `aria-label` attribute:
 
 ```tsx
 import dayjs from 'dayjs';
@@ -166,18 +164,31 @@ function Demo() {
 }
 ```
 
-### Keyboard interactions
+## Keyboard interactions
 
-The following events trigger only when focus is on a quarter control.
+Moving past the first or last quarter switches to the previous or next year.
 
 <KeyboardEventsTable
   data={[
-    { key: 'ArrowRight', description: 'Focuses next non-disabled quarter, switches to the next year if needed' },
-    { key: 'ArrowLeft', description: 'Focuses previous non-disabled quarter, switches to the previous year if needed' },
-    { key: 'ArrowDown', description: 'Focuses the same quarter of the next year' },
-    { key: 'ArrowUp', description: 'Focuses the same quarter of the previous year' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available quarter',
+      condition: 'Quarter',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same quarter in the previous or next year',
+      condition: 'Quarter',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused quarter', condition: 'Quarter' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    { key: 'Tab', description: 'Moves focus to the calendar', condition: 'Preset' },
   ]}
 />
 
-When `presets` are used, only one preset button is in the tab order.
-`ArrowDown` and `ArrowUp` move focus between presets, `Enter` or `Space` selects the focused preset and `Tab` moves focus to the calendar.
+Only one preset is in the tab order at a time.

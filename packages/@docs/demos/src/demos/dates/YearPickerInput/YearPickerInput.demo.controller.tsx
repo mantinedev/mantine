@@ -14,7 +14,7 @@ function Demo() {
 
   return (
     <Stack>
-      <Group>
+      <Group gap="xs">
         <Button
           variant="default"
           onClick={() => {
@@ -58,7 +58,7 @@ function Demo() {
 
   return (
     <Stack>
-      <Group>
+      <Group gap="xs">
         <Button
           variant="default"
           onClick={() => {

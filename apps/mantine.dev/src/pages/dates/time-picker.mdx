@@ -151,8 +151,8 @@ Set `closeDropdownOnPresetSelect` prop to close the dropdown once a value is sel
 
 By default, the dropdown is displayed below the input if there is enough space; otherwise it is displayed above the input.
 It is also limited to the space available in the viewport and scrolls when the content does not fit.
-You can change this behavior by setting `position` and `middlewares` props, which are passed down to the
-underlying [Popover](/core/popover) component, for example, `middlewares: { size: false }` disables the viewport limit.
+Use `popoverProps` to pass `position` and `middlewares` to the underlying [Popover](/core/popover).
+For example, `popoverProps={{ middlewares: { size: false } }}` disables the viewport limit.
 
 Example of dropdown that is always displayed above the input:
 
@@ -291,7 +291,7 @@ function Demo() {
 }
 ```
 
-Keyboard interactions:
+## Keyboard interactions
 
 <KeyboardEventsTable
   data={[

@@ -78,6 +78,11 @@ export const Demo_presetsRange = {
   render: renderDemo(demos.presetsRange),
 };
 
+export const Demo_controlProps = {
+  name: '⭐ Demo: controlProps',
+  render: renderDemo(demos.controlProps),
+};
+
 export const Demo_controller = {
   name: '⭐ Demo: controller',
   render: renderDemo(demos.controller),

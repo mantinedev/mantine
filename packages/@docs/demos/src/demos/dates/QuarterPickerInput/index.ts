@@ -3,6 +3,7 @@ import { QuarterPickerInput } from '@mantine/dates';
 import { getSharedPickerInputDemos } from '../_shared';
 import { createPickerDemo } from '../_shared/create-picker-demo';
 import { getPickerDecadeDemo, getPickerHeaderDemo } from '../_shared/picker-calendar.demo';
+import { getQuarterControlPropsDemo } from '../_shared/picker-control-props.demo';
 
 const demo = createPickerDemo(QuarterPickerInput, 'Pick quarter');
 
@@ -26,6 +27,7 @@ export const {
 } = getSharedPickerInputDemos(QuarterPickerInput, 'Pick quarter');
 
 export const defaultLevel = getPickerDecadeDemo(QuarterPickerInput, 'Pick quarter');
+export const controlProps = getQuarterControlPropsDemo(QuarterPickerInput, 'Pick quarter');
 export const headerControlsOrder = getPickerHeaderDemo(QuarterPickerInput, 'Pick quarter');
 export const locale = demo(
   { locale: 'ru', quartersListFormat: 'MMM' },
@@ -44,7 +46,6 @@ export const listFormat = demo(
       yearsListFormat="YY"`
 );
 
-export { controlProps } from './QuarterPickerInput.demo.controlProps';
 export { valueFormat } from './QuarterPickerInput.demo.valueFormat';
 export { disabled } from './QuarterPickerInput.demo.disabled';
 export { minMax } from './QuarterPickerInput.demo.minMax';

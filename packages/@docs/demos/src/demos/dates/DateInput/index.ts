@@ -1,7 +1,9 @@
 import { DateInput } from '@mantine/dates';
+import { getDayControlPropsDemo } from '../_shared/picker-control-props.demo';
 import { getPickerInputIconDemo } from '../_shared/picker-input-icon.demo';
 
 export const icon = getPickerInputIconDemo(DateInput);
+export const controlProps = getDayControlPropsDemo(DateInput, 'Pick date');
 
 export { usage } from './DateInput.demo.usage';
 export { clearable } from './DateInput.demo.clearable';
@@ -12,7 +14,6 @@ export { parser } from './DateInput.demo.parser';
 export { minMax } from './DateInput.demo.minMax';
 export { defaultLevel } from './DateInput.demo.defaultLevel';
 export { maxLevel } from './DateInput.demo.maxLevel';
-export { controlProps } from './DateInput.demo.controlProps';
 export { excludeDate } from './DateInput.demo.excludeDate';
 export { hideOutsideDates } from './DateInput.demo.hideOutsideDates';
 export { hideWeekdays } from './DateInput.demo.hideWeekdays';

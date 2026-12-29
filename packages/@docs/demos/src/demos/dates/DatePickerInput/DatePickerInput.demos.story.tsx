@@ -83,6 +83,11 @@ export const Demo_nativeLevelSelect = {
   render: renderDemo(demos.nativeLevelSelect),
 };
 
+export const Demo_controlProps = {
+  name: '⭐ Demo: controlProps',
+  render: renderDemo(demos.controlProps),
+};
+
 export const Demo_controller = {
   name: '⭐ Demo: controller',
   render: renderDemo(demos.controller),

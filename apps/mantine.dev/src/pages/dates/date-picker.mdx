@@ -134,9 +134,9 @@ Use the `headerControlsOrder` prop to change the order of header controls. The p
 
 ## Add props to day, year and month control
 
-You can add props to year, month and day controls with the `getYearControlProps`, `getMonthControlProps` and `getDayProps` functions. All functions accept a date as a single argument,
-and props returned from the function will be added to the year/month/day control. For example, it can be used to disable a specific
-control or add styles:
+Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
+This example underlines Fridays and disables the June and 2027 buttons.
+Users can still reach those dates with the navigation arrows:
 
 <Demo data={DatePickerDemos.controlProps} />
 
@@ -196,9 +196,7 @@ At the month level, two selects are rendered for month and year. At the year lev
 
 ## Accessibility
 
-### Aria labels
-
-Set the `ariaLabels` prop to specify `aria-label` attributes for next/previous controls:
+Use `ariaLabels` to label the calendar navigation buttons:
 
 ```tsx
 import { DatePicker } from '@mantine/dates';
@@ -221,9 +219,7 @@ function Demo() {
 }
 ```
 
-### Year/month control aria-label
-
-Use `getYearControlProps`/`getMonthControlProps`/`getDayProps` to customize the `aria-label` attribute:
+Use `getYearControlProps`, `getMonthControlProps` and `getDayProps` to customize the `aria-label` attribute:
 
 ```tsx
 import dayjs from 'dayjs';
@@ -246,46 +242,59 @@ function Demo() {
 }
 ```
 
-### Keyboard interactions
+## Keyboard interactions
 
-Arrow keys without modifiers work when focus is on a date control. Shortcuts with
-`Ctrl`/`Cmd` and `Y` work when focus is anywhere inside the calendar, set
-`enableKeyboardNavigation={false}` to disable them. Arrow navigation is not limited to the current month: outside dates that are visible
-in the grid can be focused, and when the target date is not displayed, the calendar
-switches to the previous/next month and focuses the target date.
+Arrow keys can move focus to visible days outside the current month.
+If the target date is not visible, the calendar switches months and focuses it.
+
+Year and decade shortcuts work anywhere in the calendar.
+Set `enableKeyboardNavigation={false}` to disable these shortcuts and the `Y` key.
 
 <KeyboardEventsTable
   data={[
     {
-      key: 'ArrowRight',
-      description: 'Focuses next non-disabled date, switches to the next month if needed',
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available date',
+      condition: 'Day',
     },
     {
-      key: 'ArrowLeft',
-      description: 'Focuses previous non-disabled date, switches to the previous month if needed',
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same weekday in the previous or next week',
+      condition: 'Day',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused date', condition: 'Day' },
+    {
+      key: 'Ctrl/Cmd + ArrowUp',
+      description: 'Switches to the previous year',
+      condition: 'Calendar',
     },
     {
-      key: 'ArrowDown',
-      description:
-        'Focuses the same weekday of the next week, switches to the next month if needed',
+      key: 'Ctrl/Cmd + ArrowDown',
+      description: 'Switches to the next year',
+      condition: 'Calendar',
     },
     {
-      key: 'ArrowUp',
-      description:
-        'Focuses the same weekday of the previous week, switches to the previous month if needed',
+      key: 'Ctrl/Cmd + Shift + ArrowUp',
+      description: 'Switches to the previous decade',
+      condition: 'Calendar',
     },
-    { key: 'Ctrl/Cmd + ArrowUp', description: 'Switches to the previous year' },
-    { key: 'Ctrl/Cmd + ArrowDown', description: 'Switches to the next year' },
-    { key: 'Ctrl/Cmd + Shift + ArrowUp', description: 'Switches to the previous decade' },
-    { key: 'Ctrl/Cmd + Shift + ArrowDown', description: 'Switches to the next decade' },
-    { key: 'Y', description: 'Opens year level when month level is displayed' },
+    {
+      key: 'Ctrl/Cmd + Shift + ArrowDown',
+      description: 'Switches to the next decade',
+      condition: 'Calendar',
+    },
+    { key: 'Y', description: 'Opens the year level', condition: 'Month level' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    { key: 'Tab', description: 'Moves focus to the calendar', condition: 'Preset' },
   ]}
 />
 
-When `presets` are used, only one preset button is in the tab order. With focus on a preset,
-`ArrowDown` and `ArrowUp` move focus between presets without selecting them, `Enter` or `Space`
-selects the focused preset, and `Tab` moves focus to the calendar.
+Only one preset is in the tab order at a time.
 
-When the level is changed with the keyboard (for example, `Enter` on the month label), focus
-moves to the label of the new level or to the grid control in the tab order if the new level
-does not have a clickable label.
+Changing levels with the keyboard moves focus to the new level label.
+If the label is not a button, focus moves to the grid control in the tab order.

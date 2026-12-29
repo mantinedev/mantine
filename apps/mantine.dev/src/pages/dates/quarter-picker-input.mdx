@@ -50,18 +50,6 @@ To use `presets` with `type="range"`, define the value as a tuple of two dates:
 
 <Demo data={QuarterPickerInputDemos.presetsRange} />
 
-## Keyboard interactions
-
-Use `ArrowLeft` and `ArrowRight` to move between quarters.
-`ArrowUp` and `ArrowDown` move to the same quarter in the previous or next year.
-Press `Enter` or `Space` to select the focused quarter.
-Press `Escape` to close the dropdown and return focus to the input.
-
-Use the arrow keys to move between presets. Press `Enter` to select the focused preset.
-
-- Popover and modal: `ArrowUp` and `ArrowDown`
-- Drawer: `ArrowLeft` and `ArrowRight`
-
 ## Default date
 
 Use `defaultDate` to set the initial year without selecting a quarter.
@@ -244,5 +232,42 @@ function Demo() {
 
 <InputAccessibility
   component="QuarterPickerInput"
-  packageName="@mantine/dates"
+  package="@mantine/dates"
+/>
+
+## Keyboard interactions
+
+<KeyboardEventsTable
+  data={[
+    { key: 'Enter/Space', description: 'Opens the dropdown', condition: 'Input' },
+    { key: 'ArrowDown', description: 'Opens the dropdown', condition: 'Pills input' },
+    { key: 'Backspace', description: 'Removes the last pill', condition: 'Pills input' },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next available quarter',
+      condition: 'Quarter',
+    },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the same quarter in the previous or next year',
+      condition: 'Quarter',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused quarter', condition: 'Quarter' },
+    {
+      key: 'ArrowUp/ArrowDown',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in popover or modal',
+    },
+    {
+      key: 'ArrowLeft/ArrowRight',
+      description: 'Focuses the previous or next preset',
+      condition: 'Preset in drawer',
+    },
+    { key: 'Enter/Space', description: 'Selects the focused preset', condition: 'Preset' },
+    {
+      key: 'Escape',
+      description: 'Closes the dropdown and returns focus to the input',
+      condition: 'Dropdown',
+    },
+  ]}
 />

@@ -4,6 +4,7 @@ import {
   getPickerCalendarSettingsDemos,
   getPickerLocaleDemo,
 } from '../_shared/picker-calendar.demo';
+import { getDayControlPropsDemo } from '../_shared/picker-control-props.demo';
 
 export const {
   usage,
@@ -25,6 +26,7 @@ export const {
 } = getSharedPickerInputDemos(DatePickerInput, 'Pick date');
 
 export const locale = getPickerLocaleDemo(DatePickerInput, 'Pick date');
+export const controlProps = getDayControlPropsDemo(DatePickerInput, 'Pick date');
 export const { defaultLevel, maxLevel, firstDayOfWeek } = getPickerCalendarSettingsDemos(
   DatePickerInput,
   'Pick date'
@@ -36,7 +38,6 @@ export { disabled } from './DatePickerInput.demo.disabled';
 export { presets } from './DatePickerInput.demo.presets';
 export { presetsRange } from './DatePickerInput.demo.presetsRange';
 export { minMax } from './DatePickerInput.demo.minMax';
-export { controlProps } from './DatePickerInput.demo.controlProps';
 export { renderDay } from './DatePickerInput.demo.renderDay';
 export { excludeDate } from './DatePickerInput.demo.excludeDate';
 export { hideOutsideDates } from './DatePickerInput.demo.hideOutsideDates';

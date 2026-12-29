@@ -14,7 +14,7 @@ function Demo() {
 
   return (
     <Stack align="center">
-      <Group justify="center">
+      <Group gap="xs" justify="center">
         <Button variant="default" onClick={controller.previous}>
           Previous
         </Button>
@@ -43,7 +43,7 @@ function Demo() {
 
   return (
     <Stack align="center">
-      <Group justify="center">
+      <Group gap="xs" justify="center">
         <Button variant="default" onClick={controller.previous}>
           Previous
         </Button>

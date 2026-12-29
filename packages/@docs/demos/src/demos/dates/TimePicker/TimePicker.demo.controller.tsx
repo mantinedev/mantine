@@ -18,14 +18,14 @@ function Demo() {
         minutes: <Code>{String(controller.getMinutes())}</Code>, seconds: <Code>{String(controller.getSeconds())}</Code>
       </Text>
 
-      <Group>
-        <Button variant="default" onClick={() => controller.setValue('09:30:00')}>
-          Set 09:30:00
+      <Group gap="xs">
+        <Button variant="default" px="xs" onClick={() => controller.setValue('09:30:00')}>
+          Set 09:30
         </Button>
-        <Button variant="default" onClick={() => controller.focus('minutes')}>
+        <Button variant="default" px="xs" onClick={() => controller.focus('minutes')}>
           Focus minutes
         </Button>
-        <Button variant="default" onClick={controller.clear} disabled={!controller.hasValue()}>
+        <Button variant="default" px="xs" onClick={controller.clear} disabled={!controller.hasValue()}>
           Clear
         </Button>
       </Group>
@@ -48,14 +48,19 @@ function Demo() {
         <Code>{String(controller.getSeconds())}</Code>
       </Text>
 
-      <Group>
-        <Button variant="default" onClick={() => controller.setValue('09:30:00')}>
-          Set 09:30:00
+      <Group gap="xs">
+        <Button variant="default" px="xs" onClick={() => controller.setValue('09:30:00')}>
+          Set 09:30
         </Button>
-        <Button variant="default" onClick={() => controller.focus('minutes')}>
+        <Button variant="default" px="xs" onClick={() => controller.focus('minutes')}>
           Focus minutes
         </Button>
-        <Button variant="default" onClick={controller.clear} disabled={!controller.hasValue()}>
+        <Button
+          variant="default"
+          px="xs"
+          onClick={controller.clear}
+          disabled={!controller.hasValue()}
+        >
           Clear
         </Button>
       </Group>
