@@ -136,23 +136,27 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
     onChange,
   });
 
+  const getRestrictedValue = (val: number) =>
+    restrictToMarks && Array.isArray(marks)
+      ? findClosestNumber(
+          val,
+          marks.map((mark) => mark.value)
+        )
+      : val;
+
   const update = (val: number) => {
     if (rootRef.current && !disabled) {
-      const newValue =
-        restrictToMarks && Array.isArray(marks)
-          ? findClosestNumber(
-              val,
-              marks.map((mark) => mark.value)
-            )
-          : val;
-
-      setValue(newValue);
+      setValue(getRestrictedValue(val));
     }
   };
 
   const { ref: radialMoveRef } = useRadialMove(update, {
     step,
-    onChangeEnd,
+    onChangeEnd: (val) => {
+      if (!disabled) {
+        onChangeEnd?.(getRestrictedValue(val));
+      }
+    },
     onScrubStart,
     onScrubEnd,
   });
