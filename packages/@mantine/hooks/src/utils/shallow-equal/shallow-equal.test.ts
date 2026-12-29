@@ -54,4 +54,16 @@ describe('@mantine/hooks/shallow-equal', () => {
     expect(shallowEqual(new Set([1]), new Set([1, 2]))).toBe(false);
     expect(shallowEqual(new Set(), new Map())).toBe(false);
   });
+
+  it.each([
+    ['dates', () => new Date(1)],
+    ['maps', () => new Map([['a', 1]])],
+    ['sets', () => new Set([1])],
+  ])('compares own keys of %s with the same contents', (_name, create) => {
+    const utc = Object.assign(create(), { zone: 'UTC' });
+    expect(shallowEqual(utc, Object.assign(create(), { zone: 'UTC' }))).toBe(true);
+    expect(shallowEqual(utc, Object.assign(create(), { zone: 'America/New_York' }))).toBe(false);
+    expect(shallowEqual(utc, create())).toBe(false);
+    expect(shallowEqual(create(), utc)).toBe(false);
+  });
 });

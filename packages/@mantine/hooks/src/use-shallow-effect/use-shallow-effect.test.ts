@@ -70,4 +70,24 @@ describe('@mantine/hooks/use-shallow-effect', () => {
     hook.rerender({ value: changed });
     expect(spy).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    ['date', () => new Date(1)],
+    ['set', () => new Set([1])],
+    ['map', () => new Map([['a', 1]])],
+  ])('is called when own keys of a %s dependency change', (_name, create) => {
+    const spy = jest.fn();
+    const hook = renderHook(({ value }) => useShallowEffect(spy, [value]), {
+      initialProps: { value: Object.assign(create(), { zone: 'UTC' }) as unknown },
+    });
+
+    hook.rerender({ value: Object.assign(create(), { zone: 'UTC' }) });
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    hook.rerender({ value: Object.assign(create(), { zone: 'America/New_York' }) });
+    expect(spy).toHaveBeenCalledTimes(2);
+
+    hook.rerender({ value: create() });
+    expect(spy).toHaveBeenCalledTimes(3);
+  });
 });

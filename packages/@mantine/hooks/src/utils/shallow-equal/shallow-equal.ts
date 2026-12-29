@@ -11,27 +11,36 @@ export function shallowEqual(a: any, b: any) {
     return false;
   }
 
-  // Dates, maps and sets do not have own enumerable keys, their contents must be compared separately
+  // Contents of dates, maps and sets are not own keys and must be compared separately,
+  // own keys of these objects are compared below
   if (a instanceof Date || b instanceof Date) {
-    return a instanceof Date && b instanceof Date && Object.is(a.getTime(), b.getTime());
+    if (!(a instanceof Date && b instanceof Date && Object.is(a.getTime(), b.getTime()))) {
+      return false;
+    }
   }
 
   if (a instanceof Map || b instanceof Map) {
-    return (
-      a instanceof Map &&
-      b instanceof Map &&
-      a.size === b.size &&
-      Array.from(a).every(([key, value]) => b.has(key) && Object.is(value, b.get(key)))
-    );
+    if (!(a instanceof Map && b instanceof Map && a.size === b.size)) {
+      return false;
+    }
+
+    for (const [key, value] of a) {
+      if (!b.has(key) || !Object.is(value, b.get(key))) {
+        return false;
+      }
+    }
   }
 
   if (a instanceof Set || b instanceof Set) {
-    return (
-      a instanceof Set &&
-      b instanceof Set &&
-      a.size === b.size &&
-      Array.from(a).every((value) => b.has(value))
-    );
+    if (!(a instanceof Set && b instanceof Set && a.size === b.size)) {
+      return false;
+    }
+
+    for (const value of a) {
+      if (!b.has(value)) {
+        return false;
+      }
+    }
   }
 
   const keys = Object.keys(a);
