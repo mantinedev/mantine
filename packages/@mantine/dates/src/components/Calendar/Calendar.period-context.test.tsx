@@ -5,6 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { MonthPicker } from '../MonthPicker';
 import { QuarterPicker } from '../QuarterPicker';
+import { QuarterPickerInput } from '../QuarterPickerInput';
 import { Calendar } from './Calendar';
 
 function getControl(year: string, name: string, pressed?: boolean) {
@@ -54,6 +55,70 @@ describe('@mantine/dates/Calendar/period-context', () => {
     expect(onChange).toHaveBeenCalledWith('2034-01-01');
     expect(getControl('2034', to, true)).toHaveFocus();
     expect(getControl('2033', from, false)).not.toHaveAttribute('data-selected');
+  });
+
+  it('describes the new year before committing or cancelling a quarter input selection', async () => {
+    const onChange = jest.fn();
+    render(
+      <QuarterPickerInput
+        label="Forecast period"
+        defaultValue="2023-10-01"
+        quartersListFormat="[Quarter] Q"
+        onChange={onChange}
+      />
+    );
+
+    const input = screen.getByRole('button', { name: 'Forecast period' });
+    await userEvent.tab();
+    expect(input).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const last = getControl('2023', 'Quarter 4', true);
+    expectPeriodDescriptions('2023');
+    last.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(getControl('2024', 'Quarter 1', false)).toHaveFocus();
+    expectPeriodDescriptions('2024');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('[Space]');
+    expect(onChange).toHaveBeenCalledWith('2024-01-01');
+    expect(input).toHaveTextContent('Q1 2024');
+    await userEvent.click(input);
+    getControl('2024', 'Quarter 1', true).focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(getControl('2023', 'Quarter 4', false)).toHaveFocus();
+    expectPeriodDescriptions('2023');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(input).toHaveTextContent('Q1 2024');
+  });
+
+  it('keeps authored quarter input help and skips year-bearing or custom formats', () => {
+    const props = {
+      defaultDate: '2032-01-01',
+      popoverProps: { opened: true, withinPortal: false },
+    };
+    const { rerender } = render(
+      <QuarterPickerInput
+        {...props}
+        getQuarterControlProps={(date) =>
+          date === '2032-01-01' ? { 'aria-description': 'Final forecast' } : {}
+        }
+      />
+    );
+    expect(getControl('2032', 'Q1')).toHaveAttribute('aria-description', 'Final forecast');
+    expect(getControl('2032', 'Q2')).toHaveAttribute('aria-description', '2032');
+    rerender(<QuarterPickerInput {...props} quartersListFormat="[Trimestre] Q" />);
+    expect(getControl('2032', 'Trimestre 1')).toHaveAttribute('aria-description', '2032');
+    rerender(<QuarterPickerInput {...props} quartersListFormat="[Q]Q YY" />);
+    expect(getControl('2032', 'Q1 32')).not.toHaveAttribute('aria-description');
+    rerender(<QuarterPickerInput {...props} quartersListFormat={() => 'Budget'} />);
+    expect(screen.getAllByRole('button', { name: 'Budget' })[0]).not.toHaveAttribute(
+      'aria-description'
+    );
+    rerender(<QuarterPicker defaultDate="2032-01-01" quartersListFormat="[Quarter] Q" />);
+    expect(getControl('2032', 'Quarter 1')).not.toHaveAttribute('aria-description');
   });
 
   it('updates the year on the focused quarter after hydration and paging', async () => {

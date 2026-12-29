@@ -570,7 +570,9 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     !parent &&
     (yearBody === 'months'
       ? pickerRoot === 'monthPickerRoot' && __staticSelector === 'MonthPicker'
-      : pickerRoot === 'quarterPickerRoot' && __staticSelector === 'QuarterPicker') &&
+      : pickerRoot === 'quarterPickerRoot' &&
+        (__staticSelector === 'QuarterPicker' ||
+          (__staticSelector === 'QuarterPickerInput' && !components.QuarterPicker))) &&
     (yearLabelFormat ?? 'YYYY') === 'YYYY' &&
     !withNativeLevelSelect &&
     levelHandlers.levelControlAriaLabel == null &&

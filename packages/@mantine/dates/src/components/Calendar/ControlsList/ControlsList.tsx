@@ -137,9 +137,14 @@ export function ControlsList({
 
   const data = getListData(input);
   const controlInTabOrder = getControlInTabOrder(input, data);
+  const quarterOnly =
+    format === '[Q]Q' ||
+    (__staticSelector === 'QuarterPickerInput' &&
+      typeof format === 'string' &&
+      /^(?:\[\p{L}+\] *)?Q$/u.test(format));
   const describeYear =
     ctx.withYearDescription &&
-    ((kind === 'months' && format === 'MMM') || (kind === 'quarters' && format === '[Q]Q')) &&
+    ((kind === 'months' && format === 'MMM') || (kind === 'quarters' && quarterOnly)) &&
     label &&
     /^\d{4}$/.test(label) &&
     period.startsWith(`${label}-`);
