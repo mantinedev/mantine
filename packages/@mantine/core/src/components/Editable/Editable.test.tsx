@@ -510,6 +510,90 @@ describe('@mantine/core/Editable', () => {
     expect(input).toHaveAttribute('aria-describedby', 'description-id');
   });
 
+  it('describes the named preview with its prompt, saved value and restored value', async () => {
+    render(
+      <Editable
+        aria-label="Alias"
+        activationMode="click"
+        placeholder={{ preview: 'Add an alias', edit: 'Enter an alias' }}
+      />
+    );
+    const getPreview = () => screen.getByRole('button', { name: 'Alias' });
+    await userEvent.tab();
+    expect(getPreview()).toHaveAccessibleDescription('Add an alias');
+    await userEvent.keyboard(' ');
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-description');
+    await userEvent.keyboard('ivy{Enter}');
+    expect(getPreview()).toHaveFocus();
+    expect(getPreview()).toHaveAccessibleDescription('ivy');
+    await userEvent.keyboard('{Enter}oak{Escape}');
+    expect(getPreview()).toHaveAccessibleDescription('ivy');
+  });
+
+  it('restores preview text when slot help is cleared and preserves non-string slot labels', () => {
+    const preview = (description?: string, label: string | number = 'Name') => (
+      <Editable
+        value="Ivy"
+        attributes={{ preview: { 'aria-description': description, 'aria-label': label } }}
+      />
+    );
+    const { rerender } = render(preview('Choose a name'));
+    const button = screen.getByRole('button', { name: 'Name' });
+    expect(button).toHaveAccessibleDescription('Choose a name');
+    rerender(preview(''));
+    expect(button).toHaveAttribute('aria-description', '');
+    rerender(preview());
+    expect(button).toHaveAccessibleDescription('Ivy');
+    rerender(preview(undefined, 42));
+    expect(button).toHaveAccessibleName('42');
+    expect(button).not.toHaveAttribute('aria-description');
+  });
+
+  it('preserves instructions supplied by a custom preview root', () => {
+    render(
+      <Editable
+        aria-label="Alias"
+        value="Ivy"
+        attributes={{
+          preview: {
+            renderRoot: (props: React.ComponentProps<'div'>) => (
+              <div aria-description="Choose a public alias" {...props} />
+            ),
+          },
+        }}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Alias' })).toHaveAccessibleDescription(
+      'Choose a public alias'
+    );
+  });
+
+  it('uses the multiline preview text but leaves authored preview content and help alone', () => {
+    const { rerender } = render(<Editable aria-label="Notes" multiline value={'a\nb'} />);
+    const getPreview = () => screen.getByRole('button', { name: 'Notes' });
+    expect(getPreview()).toHaveAttribute('aria-description', 'a\nb');
+    rerender(<Editable aria-label="Notes" value="Notes" />);
+    expect(getPreview()).not.toHaveAttribute('aria-description');
+    rerender(
+      <Editable aria-label="Notes" value="Private">
+        <Editable.Preview>Hidden text</Editable.Preview>
+      </Editable>
+    );
+    expect(getPreview()).not.toHaveAttribute('aria-description');
+    rerender(
+      <Editable
+        aria-label="Notes"
+        value="Text"
+        attributes={{ preview: { title: 'Instructions' } }}
+      />
+    );
+    expect(getPreview()).toHaveAccessibleDescription('Instructions');
+    rerender(<Editable aria-label="Notes" value="Text" attributes={{ preview: { title: '' } }} />);
+    expect(getPreview()).not.toHaveAttribute('aria-description');
+    rerender(<Editable aria-label="Notes" value="Text" aria-describedby="help" />);
+    expect(getPreview()).not.toHaveAttribute('aria-description');
+  });
+
   it('makes the preview non-interactive and disables the edit trigger when readOnly', () => {
     render(
       <Editable defaultValue="Value" readOnly>
