@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { isValidElement, useEffect, useId, useRef, useState } from 'react';
 import { useMergedRef } from '@mantine/hooks';
 import {
   Box,
@@ -202,6 +202,29 @@ const noop = () => {};
 
 function getBeaconLabel(label: string, title: React.ReactNode) {
   return typeof title === 'string' || typeof title === 'number' ? `${label}: ${title}` : label;
+}
+
+function getBeaconDescription(
+  title: React.ReactNode,
+  attributes?: React.HTMLAttributes<HTMLElement>
+) {
+  if (
+    isValidElement<{ children?: React.ReactNode }>(title) &&
+    typeof title.type === 'string' &&
+    ['strong', 'em', 'b', 'i', 'span'].includes(title.type) &&
+    typeof title.props.children === 'string' &&
+    Object.keys(title.props).length === 1 &&
+    attributes?.['aria-label'] === undefined &&
+    attributes?.['aria-labelledby'] === undefined &&
+    attributes?.['aria-describedby'] === undefined &&
+    attributes?.['aria-description'] === undefined &&
+    attributes?.title === undefined &&
+    attributes?.role === undefined
+  ) {
+    return title.props.children.trim().replace(/\s+/g, ' ') || undefined;
+  }
+
+  return undefined;
 }
 
 export const Tour = factory<TourFactory>((_props) => {
@@ -447,6 +470,7 @@ export const Tour = factory<TourFactory>((_props) => {
                   }}
                   pulseStyles={getStyles('beaconPulse')}
                   {...getStyles('beacon')}
+                  stepDescription={getBeaconDescription(stepData.title, attributes?.beacon)}
                 />
               );
             })}

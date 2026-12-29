@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { offset, useFloating } from '@floating-ui/react';
 import { useMergedRef } from '@mantine/hooks';
-import { UnstyledButton } from '../UnstyledButton';
+import { Box } from '../../core';
+import { useUnstyledButtonProps } from '../UnstyledButton/UnstyledButton';
 import { pressAwareAutoUpdate } from './press-aware-auto-update';
 import { useTargetElement, type TourTarget } from './use-target-rect';
 
@@ -9,6 +10,7 @@ interface TourBeaconPositionedProps {
   target: TourTarget;
   onClick: () => void;
   ariaLabel: string;
+  stepDescription?: string;
   className?: string;
   style?: React.CSSProperties;
   pulseStyles?: Record<string, unknown>;
@@ -16,10 +18,36 @@ interface TourBeaconPositionedProps {
   onInitialFocus?: () => void;
 }
 
+function BeaconButton({
+  stepDescription,
+  ...props
+}: React.ComponentProps<'button'> & { stepDescription?: string }) {
+  const buttonProps = useUnstyledButtonProps(props);
+  const name = buttonProps['aria-label'];
+  const label = typeof name === 'string' && name.trim().replace(/\s+/g, ' ');
+  const describe =
+    buttonProps.component === 'button' &&
+    buttonProps.role === 'button' &&
+    !buttonProps.renderRoot &&
+    buttonProps['aria-labelledby'] === undefined &&
+    buttonProps['aria-description'] === undefined &&
+    buttonProps['aria-describedby'] === undefined &&
+    buttonProps.title === undefined &&
+    label &&
+    stepDescription &&
+    label !== stepDescription &&
+    !label.endsWith(`: ${stepDescription}`);
+
+  return (
+    <Box {...buttonProps} {...(describe ? { 'aria-description': stepDescription } : undefined)} />
+  );
+}
+
 export function TourBeaconPositioned({
   target,
   onClick,
   ariaLabel,
+  stepDescription,
   className,
   style,
   pulseStyles,
@@ -50,7 +78,8 @@ export function TourBeaconPositioned({
   }
 
   return (
-    <UnstyledButton
+    <BeaconButton
+      stepDescription={stepDescription}
       ref={mergedRef}
       role="button"
       aria-label={ariaLabel}
@@ -59,6 +88,6 @@ export function TourBeaconPositioned({
       onClick={onClick}
     >
       <span {...pulseStyles} />
-    </UnstyledButton>
+    </BeaconButton>
   );
 }
