@@ -22,6 +22,7 @@ import {
 import { useClickOutside, useDidUpdate } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
 import { CalendarLevel, DateStringValue, DateValue } from '../../types';
+import { assignTime } from '../../utils';
 import { Calendar, CalendarBaseProps, CalendarStylesNames, pickCalendarProps } from '../Calendar';
 import { DatePickerPreset } from '../DatePicker';
 import { useDatesContext } from '../DatesProvider';
@@ -270,7 +271,11 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     onClick: (event: any) => {
       getDayProps?.(day).onClick?.(event);
 
-      const val = _allowDeselect ? (dayjs(_value).isSame(day, 'day') ? null : day) : day;
+      const current = dayjs(_value);
+      const nextValue = withTime
+        ? assignTime(day, current.isValid() ? current.format('HH:mm:ss') : '')
+        : day;
+      const val = _allowDeselect && current.isSame(day, 'day') ? null : nextValue;
       setValue(val);
       !controlled && val && setInputValue(formatValue(val));
       setDropdownOpened(false);
