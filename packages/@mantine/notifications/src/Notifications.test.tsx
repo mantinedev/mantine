@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
 import { render, screen, tests } from '@mantine-tests/core';
 import { Notifications, NotificationsProps, NotificationsStylesNames } from './Notifications';
 import {
@@ -81,6 +82,147 @@ describe('@mantine/core/Notifications', () => {
   });
 
   describe('snackbar presentation', () => {
+    it('describes each dismiss button with its own message while queued snackbars overlap', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          presentation="snackbar"
+          limit={1}
+          autoClose={false}
+          transitionDuration={100}
+        />
+      );
+
+      act(() => {
+        notifications.show({ id: 'upload', message: 'Report saved' }, store);
+        notifications.show({ id: 'edit', message: 'Draft restored' }, store);
+      });
+
+      const report = screen.getByRole('button', { name: 'Dismiss notification' });
+      expect(report).toHaveAccessibleDescription('Report saved');
+      expect(report).toHaveAttribute('aria-describedby', screen.getByText('Report saved').id);
+      act(() => {
+        notifications.hide('upload', store);
+      });
+      const draft = screen.getByRole('button', { description: 'Draft restored' });
+      expect(draft).toHaveAccessibleName('Dismiss notification');
+      expect(draft).toHaveAttribute('aria-describedby', screen.getByText('Draft restored').id);
+      expect(report).toHaveAccessibleDescription('Report saved');
+      act(() => jest.advanceTimersByTime(100));
+      expect(report).not.toBeInTheDocument();
+      expect(draft).toHaveAccessibleDescription('Draft restored');
+    });
+
+    it('updates the focused dismiss description and yields to custom help', () => {
+      const store = createNotificationsStore();
+      render(<Notifications store={store} presentation="snackbar" autoClose={false} />);
+      act(() => {
+        notifications.show({ id: 'upload', message: 'Saving report' }, store);
+      });
+
+      const close = screen.getByRole('button', { name: 'Dismiss notification' });
+      act(() => close.focus());
+      const messageId = close.getAttribute('aria-describedby');
+      act(() => {
+        notifications.update({ id: 'upload', message: 'Report saved' }, store);
+      });
+      expect(close).toHaveAccessibleDescription('Report saved');
+      expect(close).toHaveAttribute('aria-describedby', messageId);
+      act(() => {
+        notifications.update({ id: 'upload', message: <strong>Report saved</strong> }, store);
+      });
+      expect(close).not.toHaveAttribute('aria-describedby');
+      act(() => {
+        notifications.update(
+          {
+            id: 'upload',
+            message: 'Report saved',
+            closeButtonProps: { title: 'Hide this message' },
+          },
+          store
+        );
+      });
+      expect(close).toHaveAccessibleDescription('Hide this message');
+      expect(close).not.toHaveAttribute('aria-describedby');
+      expect(close).toHaveFocus();
+    });
+
+    it('respects the container role when a snackbar clears its own role', () => {
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          presentation="snackbar"
+          autoClose={false}
+          attributes={{ notification: { role: 'alert' } }}
+        />
+      );
+      act(() => {
+        notifications.show({ id: 'upload', message: 'Saving report', role: 'status' }, store);
+      });
+      act(() => {
+        notifications.update({ id: 'upload', message: 'Save failed', role: undefined }, store);
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent('Save failed');
+      expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('restores the dismiss description after clearing a snackbar label', () => {
+      const store = createNotificationsStore();
+      render(<Notifications store={store} presentation="snackbar" autoClose={false} />);
+      act(() => {
+        notifications.show(
+          { id: 'upload', message: 'Saving report', 'aria-label': 'Upload' },
+          store
+        );
+      });
+      const close = screen.getByRole('button', { name: 'Dismiss notification' });
+      expect(close).not.toHaveAttribute('aria-describedby');
+      act(() => {
+        notifications.update(
+          { id: 'upload', message: 'Report saved', 'aria-label': undefined },
+          store
+        );
+      });
+      expect(screen.getByRole('status')).not.toHaveAttribute('aria-label');
+      expect(close).toHaveAccessibleDescription('Report saved');
+    });
+
+    it('keeps authored snackbar semantics and themed button descriptions', () => {
+      const store = createNotificationsStore();
+      const { rerender } = render(
+        <Notifications store={store} presentation="snackbar" autoClose={false} />
+      );
+
+      act(() => {
+        notifications.show({ id: 'download', message: 'Download failed', role: 'alert' }, store);
+      });
+      expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby');
+      act(() => {
+        notifications.update(
+          { id: 'download', message: 'Download finished', role: undefined },
+          store
+        );
+      });
+      rerender(
+        <MantineProvider
+          theme={{
+            components: {
+              UnstyledButton: {
+                defaultProps: () => ({ attributes: { root: { 'aria-describedby': 'help' } } }),
+              },
+            },
+          }}
+        >
+          <span id="help">Dismiss this message only</span>
+          <Notifications store={store} presentation="snackbar" autoClose={false} />
+        </MantineProvider>
+      );
+      expect(screen.getByRole('button')).toHaveAccessibleDescription('Dismiss this message only');
+    });
+
     it('shows a short message and decorative icon in a polite status at the bottom center', () => {
       const store = createNotificationsStore();
       const { container } = render(

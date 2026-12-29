@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import {
   CloseButton,
   extractStyleProps,
@@ -13,6 +13,7 @@ import { NotificationAutoCloseProgressPosition, NotificationData } from './notif
 import classes from './Notifications.module.css';
 
 const SCROLL_DISMISS_RESET_TIMEOUT = 120;
+const SNACKBAR_CLOSE_LABEL = 'Dismiss notification';
 export const WHEEL_GESTURE_QUIET_TIMEOUT = 250;
 
 interface NotificationContainerProps extends NotificationProps {
@@ -120,6 +121,7 @@ export function NotificationContainer({
   const [dismissDirection, setDismissDirection] = useState<-1 | 1>(1);
   const [scrollDismissActive, setScrollDismissActive] = useState(false);
   const theme = useMantineTheme();
+  const messageId = useId();
   const {
     autoClose: _autoClose,
     message,
@@ -618,12 +620,28 @@ export function NotificationContainer({
 
   if (presentation === 'snackbar') {
     const classNames = [others.className, notificationProps.className].filter(Boolean).join(' ');
+    const role = notificationProps.role || others.role;
+    const domProps = pickDomProps(consumerProps);
+    const showCloseButton = withCloseButton !== false && !isCloseDisabled;
+    const describeCloseButton =
+      showCloseButton &&
+      typeof message === 'string' &&
+      message.trim() !== '' &&
+      message.trim().replace(/\s+/g, ' ') !== SNACKBAR_CLOSE_LABEL &&
+      !hasAutoCloseProgress &&
+      !consumerProps.icon &&
+      consumerProps.title == null &&
+      !consumerProps.closeButtonProps &&
+      !role &&
+      !Object.keys(domProps).some((key) => key.startsWith('aria-')) &&
+      !theme.components.CloseButton?.defaultProps &&
+      !theme.components.UnstyledButton?.defaultProps;
 
     return (
       <div
         ref={mergedRef}
-        role={notificationProps.role || others.role || 'status'}
-        {...pickDomProps(consumerProps)}
+        role={role || 'status'}
+        {...domProps}
         className={classNames || undefined}
         {...interactionProps}
         data-with-icon={!!notificationProps.icon || undefined}
@@ -633,11 +651,14 @@ export function NotificationContainer({
             {notificationProps.icon}
           </span>
         )}
-        <span className={classes.snackbarMessage}>{message}</span>
+        <span id={describeCloseButton ? messageId : undefined} className={classes.snackbarMessage}>
+          {message}
+        </span>
         {progress}
-        {withCloseButton !== false && !isCloseDisabled && (
+        {showCloseButton && (
           <CloseButton
-            aria-label="Dismiss notification"
+            aria-label={SNACKBAR_CLOSE_LABEL}
+            aria-describedby={describeCloseButton ? messageId : undefined}
             size="xs"
             variant="transparent"
             {...notificationProps.closeButtonProps}
