@@ -1062,7 +1062,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
               span: eventHeight,
               axis: 'vertical',
             }),
-            insetInlineStart: `${event.position.offset}%`,
+            insetInline: `${event.position.offset}%`,
             width: `${event.position.width}%`,
             '--event-z-index': event.position.column + 3,
             '--event-z-index-raised': event.position.overlaps + 3,
@@ -1197,7 +1197,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
         position: 'absolute',
         zIndex: 2,
         top: `calc(${event.position.row * 50}% + 1px)`,
-        insetInlineStart: `calc(${event.position.offset}% + 1px)`,
+        insetInline: `calc(${event.position.offset}% + 1px)`,
         width: `calc(${event.position.width}% - 1px)`,
         height: 'calc(50% - 2px)',
         maxHeight: 'calc(50% - 2px)',
@@ -1224,7 +1224,7 @@ export const WeekView = factory<WeekViewFactory>((_props) => {
           style: {
             top: 0,
             height: '100%',
-            insetInlineStart: `${dayOffset}%`,
+            insetInline: `${dayOffset}%`,
             width: `${dayWidth}%`,
           },
         })}
