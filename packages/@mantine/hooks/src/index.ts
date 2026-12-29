@@ -155,7 +155,10 @@ export type {
   UseFocusWithinOptions,
   UseFocusWithinReturnValue,
 } from './use-focus-within/use-focus-within.js';
-export type { UseFullscreenElementReturnValue } from './use-fullscreen/use-fullscreen.js';
+export type {
+  UseFullscreenElementReturnValue,
+  UseFullscreenDocumentReturnValue,
+} from './use-fullscreen/use-fullscreen.js';
 export type { UseHashInput as UseHashOptions, UseHashReturnValue } from './use-hash/use-hash.js';
 export type { UseHeadroomInput as UseHeadroomOptions } from './use-headroom/use-headroom.js';
 export type { ScrollDirection } from './use-scroll-direction/use-scroll-direction.js';
