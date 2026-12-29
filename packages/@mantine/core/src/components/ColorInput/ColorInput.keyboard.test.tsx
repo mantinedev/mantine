@@ -1,8 +1,11 @@
 import { createRef, useState } from 'react';
 import { act, fireEvent } from '@testing-library/react';
 import { createPortal } from 'react-dom';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { useForm } from '@mantine/form';
 import { render, screen, userEvent } from '@mantine-tests/core';
+import { MantineProvider } from '../../core';
 import { ColorPicker } from '../ColorPicker';
 import { ColorInput } from './ColorInput';
 
@@ -45,10 +48,14 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
       expect(ref.current).toBe(input);
       const green = screen.getByRole('button', { name: '#00ff00' });
       const red = screen.getByRole('button', { current: true });
+      const dropdown = green.closest('.mantine-ColorInput-dropdown')!;
+      expect(document.getElementById(input.getAttribute('aria-controls')!)).toBe(dropdown);
+      expect(input).not.toHaveAttribute('aria-expanded');
       expect(container.contains(green)).toBe(!withinPortal);
       expect(green).toHaveAttribute('tabindex', '-1');
       expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(false);
       expect(green).toHaveFocus();
+      expect(input).toHaveAttribute('aria-controls', dropdown.id);
       expect(red).toHaveAttribute('aria-current', 'true');
       expect(onBlur).toHaveBeenCalledTimes(1);
       await userEvent.tab();
@@ -66,6 +73,7 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
       await userEvent.tab({ shift: true });
       expect(screen.getByLabelText('Before')).toHaveFocus();
       expect(green).not.toBeInTheDocument();
+      expect(input).not.toHaveAttribute('aria-controls');
       expect(onChange.mock.calls).toEqual([['#ff0000']]);
       await userEvent.tab();
       await userEvent.tab();
@@ -73,6 +81,175 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
       expect(screen.queryByRole('button')).toBeNull();
     }
   );
+
+  it('links each field to its own picker only while controls are available', () => {
+    const fields = (disabled: boolean) => (
+      <>
+        <ColorInput
+          {...palette}
+          attributes={{ swatch: { disabled } }}
+          popoverProps={{ opened: true }}
+        />
+        <ColorInput
+          label="Tint"
+          disallowInput
+          withEyeDropper={false}
+          popoverProps={{ opened: true }}
+        />
+      </>
+    );
+    const { rerender } = render(fields(false));
+    const color = screen.getByLabelText('Color');
+    const tint = screen.getByLabelText('Tint');
+    const picker = (input: HTMLElement) =>
+      document.getElementById(input.getAttribute('aria-controls')!);
+    const swatches = screen
+      .getByRole('button', { name: '#00ff00' })
+      .closest('.mantine-ColorInput-dropdown');
+    const channels = screen
+      .getByRole('slider', { name: 'Hue' })
+      .closest('.mantine-ColorInput-dropdown');
+    expect(picker(color)).toBe(swatches);
+    expect(picker(tint)).toBe(channels);
+    rerender(fields(true));
+    expect(color).not.toHaveAttribute('aria-controls');
+    expect(picker(tint)).toBe(channels);
+    rerender(fields(false));
+    expect(picker(color)).toBe(swatches);
+  });
+
+  it('uses only unique, valid dropdown IDs and preserves caller relationships', () => {
+    const field = (id: string, controls?: string) => (
+      <>
+        <div id="other" />
+        <ColorInput
+          {...palette}
+          aria-controls={controls}
+          popoverProps={{ opened: true, attributes: { dropdown: { id } } }}
+        />
+      </>
+    );
+    const { rerender } = render(field('picker'));
+    const input = screen.getByLabelText('Color');
+    expect(input).toHaveAttribute('aria-controls', 'picker');
+    rerender(field('other'));
+    expect(input).not.toHaveAttribute('aria-controls');
+    rerender(field('two ids'));
+    expect(input).not.toHaveAttribute('aria-controls');
+    rerender(field('next', 'other'));
+    expect(input).toHaveAttribute('aria-controls', 'other');
+    rerender(field('next', ''));
+    expect(input).toHaveAttribute('aria-controls', '');
+    rerender(field('next'));
+    expect(input).toHaveAttribute('aria-controls', 'next');
+  });
+
+  it('does not reuse an existing ID when the popover base conflicts', () => {
+    const field = (id: string, conflict = false) => (
+      <>
+        <div id="taken-dropdown" />
+        <ColorInput {...palette} popoverProps={{ opened: true, id }} />
+        {conflict && <div id="unique-dropdown">Other content</div>}
+      </>
+    );
+    const { rerender } = render(field('taken'));
+    const input = screen.getByLabelText('Color');
+    expect(document.querySelectorAll('#taken-dropdown')).toHaveLength(1);
+    expect(input).not.toHaveAttribute('aria-controls');
+    rerender(field('unique'));
+    expect(input).toHaveAttribute('aria-controls', 'unique-dropdown');
+    rerender(field('unique', true));
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(document.getElementById('unique-dropdown')).toBe(screen.getByText('Other content'));
+    rerender(field('unique'));
+    expect(input).toHaveAttribute('aria-controls', 'unique-dropdown');
+  });
+
+  it('tracks picker availability when a portal target or its controls become inert', async () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    try {
+      const { unmount } = render(
+        <ColorInput
+          {...palette}
+          swatches={['#ff0000']}
+          popoverProps={{
+            opened: true,
+            withinPortal: true,
+            portalProps: { target },
+            hideDetached: false,
+            transitionProps: { duration: 0 },
+          }}
+        />,
+        undefined,
+        { env: 'default' }
+      );
+      const input = screen.getByLabelText('Color');
+      const swatch = screen.getByRole('button', { name: '#ff0000' });
+      const dropdown = swatch.closest<HTMLDivElement>('.mantine-ColorInput-dropdown')!;
+      expect(target).toContainElement(dropdown);
+      expect(input).toHaveAttribute('aria-controls', dropdown.id);
+      for (const element of [target, swatch]) {
+        await act(async () => element.setAttribute('inert', ''));
+        expect(input).not.toHaveAttribute('aria-controls');
+        await act(async () => element.removeAttribute('inert'));
+        expect(input).toHaveAttribute('aria-controls', dropdown.id);
+      }
+      unmount();
+    } finally {
+      target.remove();
+    }
+  });
+
+  it('avoids conflicting picker IDs when two fields open with the same popover base', () => {
+    const { rerender } = render(
+      <>
+        <ColorInput {...palette} popoverProps={{ opened: true, id: 'shared' }} />
+        <ColorInput {...palette} label="Other" popoverProps={{ opened: true, id: 'shared' }} />
+      </>
+    );
+    expect(document.querySelectorAll('#shared-dropdown').length).toBeLessThan(2);
+    for (const input of document.querySelectorAll('input[aria-controls]')) {
+      expect(document.getElementById(input.getAttribute('aria-controls')!)).toBe(
+        input.closest('.mantine-ColorInput-wrapper')!.querySelector('.mantine-ColorInput-dropdown')
+      );
+    }
+    rerender(<ColorInput {...palette} popoverProps={{ opened: true, id: 'shared' }} />);
+    expect(screen.getByLabelText('Color')).toHaveAttribute('aria-controls', 'shared-dropdown');
+  });
+
+  it('waits for the portaled picker to mount after hydration', async () => {
+    const ui = (
+      <MantineProvider>
+        <ColorInput
+          {...palette}
+          popoverProps={{
+            opened: true,
+            withinPortal: true,
+            hideDetached: false,
+            transitionProps: { duration: 0 },
+          }}
+        />
+      </MantineProvider>
+    );
+    const container = document.body.appendChild(document.createElement('div'));
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      container.innerHTML = renderToString(ui);
+      const input = container.querySelector('input')!;
+      expect(input).not.toHaveAttribute('aria-controls');
+      await act(async () => {
+        root = hydrateRoot(container, ui);
+      });
+      expect(container.querySelector('input')).toBe(input);
+      const dropdown = screen
+        .getByRole('button', { name: '#00ff00' })
+        .closest('.mantine-ColorInput-dropdown');
+      expect(document.getElementById(input.getAttribute('aria-controls')!)).toBe(dropdown);
+    } finally {
+      act(() => root?.unmount());
+      container.remove();
+    }
+  });
 
   it('keeps slider keyboard handling and traverses localized channels and swatches', async () => {
     const onChangeEnd = jest.fn();
@@ -355,6 +532,7 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
       );
       const input = shadow.querySelector('input')!;
       act(() => input.focus());
+      expect(input).not.toHaveAttribute('aria-controls');
       fireEvent.keyDown(input, { key: 'ArrowDown' });
       const slider = screen.getByRole('slider', { name: 'Saturation and brightness' });
       expect(slider).toHaveFocus();
@@ -455,6 +633,7 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
     const input = screen.getByLabelText('Color');
     expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(true);
     expect(input).toHaveFocus();
+    expect(input).not.toHaveAttribute('aria-controls');
     rerender(field(true));
     await userEvent.keyboard('{ArrowDown}{Escape}');
     expect(screen.getByRole('button', { name: '#00ff00' })).toHaveFocus();
@@ -462,6 +641,9 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
     await userEvent.keyboard('{Enter}');
     expect(input).toHaveValue('#ff0000');
     expect(screen.getByRole('button', { current: true })).toHaveAccessibleName('#ff0000');
+    expect(input).toHaveAttribute('aria-controls');
+    rerender(field(false));
+    expect(input).not.toHaveAttribute('aria-controls');
   });
 
   it('returns from an initially controlled-open picker without forcing it closed', async () => {
@@ -482,6 +664,7 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
     await userEvent.tab();
     await userEvent.keyboard('{ArrowUp}{Escape}');
     expect(screen.getByLabelText('Color')).toHaveFocus();
+    expect(screen.getByLabelText('Color')).toHaveAttribute('aria-controls');
     expect(screen.getByRole('button', { current: true })).toBeVisible();
     expect(onChange.mock.calls).toEqual([[false]]);
     expect(onDismiss.mock.calls).toEqual([['escape-key']]);
@@ -495,6 +678,7 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
     render(<ColorInput {...palette} popoverProps={{ opened: true, trapFocus: true }} />);
     const input = screen.getByLabelText('Color');
     act(() => input.focus());
+    expect(input).not.toHaveAttribute('aria-controls');
     expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(true);
     expect(input).toHaveFocus();
   });
@@ -555,6 +739,7 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
       render(<ColorInput {...palette} {...props} />);
       await userEvent.tab();
       const input = screen.getByLabelText('Color');
+      expect(input).not.toHaveAttribute('aria-controls');
       for (const key of ['ArrowDown', 'ArrowUp']) {
         expect(fireEvent.keyDown(input, { key })).toBe(true);
         expect(input).toHaveFocus();
