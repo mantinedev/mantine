@@ -6,11 +6,13 @@ export default Layout(MDX_DATA.Popover);
 
 ## Usage
 
+Wrap a single element in `Popover.Target` and put the content in `Popover.Dropdown`:
+
 <Demo data={PopoverDemos.usage} />
 
 ## Controlled
 
-You can control the Popover state with the `opened` and `onChange` props:
+Control the dropdown with `opened` and `onChange`:
 
 ```tsx
 import { useState } from 'react';
@@ -32,7 +34,7 @@ function Demo() {
 }
 ```
 
-Controlled example with mouse events:
+Use mouse events to open the dropdown on hover:
 
 <Demo data={PopoverDemos.hover} demoProps={{ toggle: false }} />
 
@@ -45,7 +47,7 @@ For controlled popovers, handle `onChange` to let the group close them:
 
 ## Focus trap
 
-If you need to use interactive elements (inputs, buttons, etc.) inside `Popover.Dropdown`, set the `trapFocus` prop:
+Set `trapFocus` to keep keyboard focus inside an interactive dropdown:
 
 <Demo data={PopoverDemos.form} />
 
@@ -57,7 +59,7 @@ Enable the `inline` middleware to use `Popover` with inline elements:
 
 ## Same width
 
-Set the `width="target"` prop to make the Popover dropdown take the same width as the target element:
+Set `width="target"` to match the target width:
 
 <Demo data={PopoverDemos.sameWidth} />
 
@@ -70,8 +72,7 @@ edge of the dropdown, and the content keeps the dropdown padding:
 
 ## offset
 
-Set the `offset` prop to a number to change the dropdown position relative to the target element.
-This way you can control the dropdown offset on the main axis only.
+Set `offset` to the distance in pixels between the target and the dropdown:
 
 <Demo data={PopoverDemos.offset} />
 
@@ -81,15 +82,14 @@ To control offset on both axes, pass an object with `mainAxis` and `crossAxis` p
 
 ## Middlewares
 
-You can enable or disable [Floating UI](https://floating-ui.com/) middlewares with the
-`middlewares` prop:
+Configure [Floating UI middleware](https://floating-ui.com/docs/middleware) with `middlewares`:
 
-- [shift](https://floating-ui.com/docs/shift) middleware shifts the dropdown to keep it in view. It is enabled by default.
-- [flip](https://floating-ui.com/docs/flip) middleware changes the placement of the dropdown to keep it in view. It is enabled by default.
-- [inline](https://floating-ui.com/docs/inline) middleware improves positioning for inline reference elements that span over multiple lines. It is disabled by default.
-- [size](https://floating-ui.com/docs/size) middleware manipulates the dropdown size. It is disabled by default.
+- `shift` – move the dropdown to keep it in view (enabled by default)
+- `flip` – switch sides when the dropdown does not fit (enabled by default)
+- `inline` – position the dropdown against text that wraps across lines
+- `size` – adjust the dropdown size to the available space
 
-Example of turning off `shift` and `flip` middlewares:
+Disable `shift` and `flip` to keep the dropdown in its original position:
 
 ```tsx
 import { Popover } from '@mantine/core';
@@ -108,9 +108,7 @@ function Demo() {
 
 ## Customize middleware options
 
-To customize [Floating UI](https://floating-ui.com/) middleware options, pass them as
-an object to the `middlewares` prop. For example, to change the [shift](https://floating-ui.com/docs/shift)
-middleware padding to `20px`, use the following configuration:
+Pass an options object instead of `true`. For example, give [shift](https://floating-ui.com/docs/shift) 20px of padding:
 
 ```tsx
 import { Popover } from '@mantine/core';
@@ -129,14 +127,11 @@ function Demo() {
 
 ## Dropdown arrow
 
-Set the `withArrow` prop to add an arrow to the dropdown. The arrow is a `div` element rotated with `transform: rotate(45deg)`.
+Set `withArrow` to add an arrow. For `*-start` and `*-end` positions, choose an `arrowPosition`:
 
-The `arrowPosition` prop determines how the arrow is positioned relative to the target element when `position` is set to `*-start` and `*-end` values on the `Popover` component.
-By default, the value is `center` – the arrow is positioned in the center of the target element if it is possible.
-
-If you change `arrowPosition` to `side`, then the arrow will be positioned on the side of the target element,
-and you will be able to control the arrow offset with the `arrowOffset` prop. Note that when `arrowPosition` is set to `center`,
-the `arrowOffset` prop is ignored.
+- `side` (default) – use `arrowOffset` to set the distance from the edge
+- `center` – point toward the center of the target
+- `merge` – join the arrow to the corner, ignoring `arrowOffset` and `arrowRadius`
 
 <Demo data={PopoverDemos.arrow} />
 
@@ -149,15 +144,10 @@ configuration to the [Overlay](/core/overlay/) component with the `overlayProps`
 
 ## Hide detached
 
-Use the `hideDetached` prop to configure how the dropdown behaves when the target
-element is hidden with styles (`display: none`, `visibility: hidden`, etc.),
-removed from the DOM, or when the target element is scrolled out of the viewport.
+By default, the dropdown hides when its target is hidden, removed or scrolled out of view.
+Scroll the example to see how `hideDetached={false}` keeps the second dropdown visible:
 
-By default, `hideDetached` is enabled – the dropdown is hidden with the target element.
-You can change this behavior with `hideDetached={false}`. To see the difference, try to scroll
-the root element of the following demo:
-
-<Demo data={PopoverDemos.hideDetached} demoProps={{ defaultExpanded: false }} />
+<Demo data={PopoverDemos.hideDetached} />
 
 ## Disabled
 
@@ -167,21 +157,15 @@ Set the `disabled` prop to prevent `Popover.Dropdown` from rendering:
 
 ## Click outside
 
-By default, `Popover` closes when you click outside of the dropdown. To disable this behavior, set `closeOnClickOutside={false}`.
-
-If an element outside of the popover stops propagation of the event, the popover does not close when that element is clicked.
-Set the `clickOutsideCapture` prop to register listeners in the capture phase and close the popover in this case as well.
-
-You can configure events that are used for click-outside detection with the `clickOutsideEvents` prop.
-By default, `Popover` listens to `mousedown` and `touchstart` events. You can change it to any other
-events, for example, `mouseup` and `touchend`:
+Outside clicks close the dropdown unless you set `closeOnClickOutside={false}`.
+Set `clickOutsideCapture` if another element stops event propagation.
+Use `clickOutsideEvents` to replace the default `mousedown` and `touchstart` events:
 
 <Demo data={PopoverDemos.clickOutsideEvents} />
 
 ## onDismiss
 
-If you need to control the opened state, but still want to close the popover on outside clicks
-and escape key presses, use the `onDismiss` prop:
+Use `onDismiss` to close a controlled popover on outside clicks or `Escape`:
 
 ```tsx
 import { useState } from 'react';
@@ -208,15 +192,14 @@ function Demo() {
 
 ## Initial focus
 
-Popover uses the [FocusTrap](/core/focus-trap/) component to manage focus.
-Add the `data-autofocus` attribute to the element that should receive initial focus:
+With `trapFocus` enabled, add `data-autofocus` to the element that should receive focus when the dropdown opens:
 
 ```tsx
 import { Popover } from '@mantine/core';
 
 function Demo() {
   return (
-    <Popover>
+    <Popover trapFocus>
       <Popover.Target>
         <button type="button">Target</button>
       </Popover.Target>

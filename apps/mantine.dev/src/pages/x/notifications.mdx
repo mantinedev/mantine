@@ -8,19 +8,14 @@ export default Layout(MDX_DATA.Notifications);
 
 <InstallScript packages="@mantine/notifications" />
 
-After installation import package styles at the root of your application:
+Import notification styles after core styles at the root of your application:
 
 ```tsx
 import '@mantine/core/styles.css';
-// ‼️ import notifications styles after core package styles
 import '@mantine/notifications/styles.css';
 ```
 
-Add the `Notifications` component anywhere in your application. Note that:
-
-- It is required to render the `Notifications` component inside [MantineProvider](/theming/mantine-provider/)
-- You do not need to wrap your application with the `Notifications` component – it is not a provider, it is a regular component
-- You should not render multiple `Notifications` components – if you do that, your notifications will be duplicated
+Render `Notifications` once inside [MantineProvider](/theming/mantine-provider/) to avoid duplicate notifications:
 
 ```tsx
 import { MantineProvider } from '@mantine/core';
@@ -36,7 +31,7 @@ function Demo() {
 }
 ```
 
-All set! You can now use all notification system features.
+Call `notifications.show` from anywhere in your application:
 
 <Demo data={NotificationsDemos.base} />
 
@@ -57,39 +52,23 @@ Set `layout="stacked"` to show several snackbars together. Hover to expand the s
 
 <Demo data={NotificationsDemos.snackbarStacked} />
 
-## Do not forget to import styles
-
-Have you followed the installation instructions above but something is not working
-(`position` prop not working, notifications are stuck at the bottom)?
-You've fallen into the trap of not importing notification styles!
-To fix the issue, import notification styles at the root of your application:
-
-```tsx
-import '@mantine/notifications/styles.css';
-```
-
 ## Functions
-
-The `@mantine/notifications` package exports a `notifications` object with the following functions:
-
-- `notifications.show` – adds a given notification to the notifications list or queue, depending on the current state and `limit`
-- `notifications.hide` – removes a notification with the given `id` from the notifications state and queue
-- `notifications.update` – updates a notification that was previously added to the state or queue
-- `notifications.promise` – shows a loading notification and updates it with success or error state when the given promise settles
-- `notifications.updateState` – executes a given callback with current notifications state and queue as an argument and updates state with the returned value
-- `notifications.clean` – removes all notifications from the notifications state and queue
-- `notifications.cleanQueue` – removes all notifications from the queue
-
-All functions can be imported from the `@mantine/notifications` package and can be used in any part of your application:
 
 ```tsx
 import { notifications } from '@mantine/notifications';
 ```
 
-You can also import these functions separately:
+- `notifications.show` – display or queue a notification and return its id
+- `notifications.hide` – remove a notification by id
+- `notifications.update` – change a visible or queued notification by id
+- `notifications.promise` – show progress and the result of a promise
+- `notifications.updateState` – replace the combined list of visible and queued notifications with the result of a callback
+- `notifications.clean` – remove all notifications
+- `notifications.cleanQueue` – remove only queued notifications
+
+You can also import individual functions:
 
 ```tsx
-// alias functions
 import {
   cleanNotifications, // notifications.clean
   cleanNotificationsQueue, // notifications.cleanQueue
@@ -103,52 +82,23 @@ import {
 
 ## Notification props
 
-`notifications.show` and `notifications.update` functions can be called with an object that has the following properties:
-
-- `id` – notification id, it is used to update and remove notifications; by default, `id` is randomly generated
-- `position` – notification position; by default, the value from the `position` prop of the `Notifications` component is used
-- `withBorder` – determines whether the notification should have a border
-- `withCloseButton` – determines whether the close button should be visible
-- `allowClose` – determines whether notification can be closed with close button, drag or horizontal scroll swipe, `true` by default
-- `onClose` – called when the notification is unmounted
-- `onOpen` – called when the notification is mounted
-- `autoClose` – defines timeout in ms after which the notification will be automatically closed; use `false` to disable auto close
-- `withAutoCloseProgress` – determines whether a progress line that fills up until the notification auto closes is displayed at the bottom of the notification; overrides `withAutoCloseProgress` prop of the `Notifications` component
-- `autoCloseProgressPosition` – position of the auto close progress line, `top` or `bottom`; overrides `autoCloseProgressPosition` prop of the `Notifications` component
-- `priority` – display priority used when the number of active notifications exceeds `limit`; higher numbers are shown first, defaults to `0`
-- `message` – required notification body
-- `color, icon, title, radius, className, style, loading` – props passed down to the [Notification](/core/notification/) component
-
-All properties except `message` are optional.
+`notifications.show` requires only `message`. Pass an `id` or use the generated one to update or dismiss the notification:
 
 ```tsx
-import { XIcon } from '@phosphor-icons/react';
-import { notifications } from '@mantine/notifications';
+import { notifications, type NotificationData } from '@mantine/notifications';
 
-// Bare minimum – message is required for all notifications
-notifications.show({ message: 'Hello' });
+const notification: NotificationData = {
+  title: 'Changes saved',
+  message: 'Your profile is up to date.',
+  color: 'teal',
+  onOpen: ({ id }) => console.log('Opened', id),
+  onClose: ({ id }) => console.log('Closed', id),
+};
 
-// Most used notification props
-notifications.show({
-  id: 'hello-there',
-  position: 'bottom-center',
-  withCloseButton: true,
-  allowClose: true,
-  onClose: () => console.log('unmounted'),
-  onOpen: () => console.log('mounted'),
-  autoClose: 5000,
-  withAutoCloseProgress: true,
-  title: "You've been compromised",
-  message: 'Leave the building immediately',
-  color: 'red',
-  icon: <XIcon />,
-  className: 'my-notification-class',
-  style: { backgroundColor: 'red' },
-  loading: false,
-});
+const id = notifications.show(notification);
 ```
 
-Notifications preview (`message` prop used as `children`):
+Use [Notification](/core/notification/) props to customize the appearance. The preview renders `message` as `children`:
 
 <Demo
   data={NotificationDemos.configurator}
@@ -157,10 +107,8 @@ Notifications preview (`message` prop used as `children`):
 
 ## Dismiss interactions
 
-Notifications can be dismissed by dragging them left or right, or with a horizontal scroll swipe
-while hovered.
-
-Use `allowDragDismiss` and `allowScrollDismiss` on `Notifications` to disable either interaction:
+Drag a notification sideways or scroll horizontally over it to dismiss it.
+Disable either gesture on `Notifications`:
 
 ```tsx
 import { Notifications } from '@mantine/notifications';
@@ -170,33 +118,21 @@ function Demo() {
 }
 ```
 
-To make a specific notification non-dismissible, set `allowClose: false` in
-`notifications.show` or `notifications.update`. This hides the close button and disables
-drag/scroll dismissal for that notification.
+Set `allowClose: false` on one notification to hide its close button and disable both gestures.
 
 ## Customize notification styles
 
-You can use `style`, `className` or [Styles API](/styles/styles-api/) `classNames`, `styles` props to customize notification styles.
-Usually, it is better to override [Notification](/core/notification) styles with `classNames` prop in the [theme object](/theming/theme-object/).
+Use the [Styles API](/styles/styles-api/) to style individual notifications or set `Notification` styles in your theme:
 
 <Demo data={NotificationsDemos.customize} />
 
 ## Notifications container position
 
-You can define the notification position in the `notifications.show` function. Possible `position` values:
-
-- `top-left`
-- `top-right`
-- `top-center`
-- `bottom-left`
-- `bottom-right`
-- `bottom-center`
+Pass `position` to `notifications.show` to place a notification on the screen:
 
 <Demo data={NotificationsDemos.position} />
 
-The `position` can be defined on the `Notifications` component.
-In the following example, notifications will be displayed in the top right corner of the screen
-if `position` is not defined in the `notifications.show` function:
+Set the default position on `Notifications`:
 
 ```tsx
 import { Notifications } from '@mantine/notifications';
@@ -208,8 +144,7 @@ function Demo() {
 
 ## Limit and queue
 
-You can limit the maximum number of notifications that are displayed at a time by setting
-the `limit` prop on `Notifications`:
+Set `limit` to cap the number of visible notifications per position (default `5`):
 
 ```tsx
 import { Notifications } from '@mantine/notifications';
@@ -219,42 +154,22 @@ function Demo() {
 }
 ```
 
-All notifications added after the `limit` was reached are added to the queue
-and displayed when a notification from the current state is hidden.
+Additional notifications wait in the queue until a visible notification closes:
 
 <Demo data={NotificationsDemos.limit} />
 
 ## Priority
 
-By default, notifications are distributed between the visible state and the queue in
-insertion order (FIFO): the first `limit` notifications are visible and the rest wait
-in the queue. Set the `priority` property in `notifications.show` or `notifications.update`
-to control which notifications take the visible slots when there are more active
-notifications than the `limit` allows.
+Higher `priority` values appear first at each position. Ties keep insertion order, and the default priority is `0`.
 
-- Notifications with a higher `priority` are shown before notifications with a lower one.
-- Notifications with equal `priority` keep insertion order (FIFO).
-- `priority` defaults to `0`, so notifications without it behave exactly as before.
-- Within the visible set, higher priority notifications are rendered first.
-
-When a high priority notification is added while the visible state is already at `limit`,
-it takes a visible slot and the lowest priority visible notification is moved into the queue –
-even if it was already displayed. Priority is applied independently for each position.
-
-Note that a notification that is moved from the visible state back into the queue is unmounted
-and mounted again when it returns to a visible slot, so its `onOpen` callback runs each time it
-becomes visible.
-
-In the following example the `Notifications` component uses `limit={1}`. Show a low priority
-notification first, then a high priority one: the high priority notification replaces the
-low priority one, which is moved to the queue and shown again once the high priority
-notification is closed.
+At the limit, a higher-priority notification sends the lowest-priority one back to the queue.
+Its `onOpen` callback runs again when it returns. Try showing the low-priority notification first:
 
 <Demo data={NotificationsDemos.priority} />
 
 ## Remove notifications from state and queue
 
-To remove a specific notification from state or queue, use the `notifications.hide` function:
+Call `notifications.hide` with the id of a visible or queued notification:
 
 ```tsx
 import { notifications } from '@mantine/notifications';
@@ -263,41 +178,31 @@ const id = notifications.show({ message: 'Hello!' });
 notifications.hide(id);
 ```
 
-Use the `notifications.cleanQueue` function to remove all notifications from the queue and
-`notifications.clean` to remove all notifications both from the state and queue:
+Use `notifications.cleanQueue` to clear the queue or `notifications.clean` to remove all notifications:
 
 <Demo data={NotificationsDemos.clean} />
 
 ## Update notification
 
+Pass the same `id` to `notifications.update` to change a notification in place:
+
 <Demo data={NotificationsDemos.update} />
 
 ## Promise
 
-Use `notifications.promise` function to display a loading notification while a promise is pending
-and update it with success or error state once the promise settles. The function accepts a promise
-and an object with `loading`, `success` and `error` notifications. `success` and `error` can be
-functions – they receive the resolved value or the rejection reason and return notification props.
+`notifications.promise` updates a loading notification when the promise settles.
+Each state accepts [notification props](#notification-props) except `id`:
 
-State objects accept all [notification props](#notification-props) except `id`.
-`notifications.promise` applies the following defaults, all of them can be overridden
-in the corresponding state object:
+- `loading` – shows a spinner and disables auto close
+- `success` – defaults to teal and accepts a callback with the resolved value
+- `error` – defaults to red and accepts a callback with the rejection reason
 
-- `loading` – `loading: true`, `autoClose: false`
-- `success` – `color: 'teal'`, `loading: false`, `autoClose` is reset to the default value
-- `error` – `color: 'red'`, `loading: false`, `autoClose` is reset to the default value
-
-All three states are displayed in the same notification, props that are not set in the next state
-are kept from the previous one. For example, if `title` is set only in `loading`, it is also displayed
-in `success` and `error` states.
+Both outcomes restore the default auto close timeout and keep other props, such as `title`, unless overridden:
 
 <Demo data={NotificationsDemos.promise} />
 
-`notifications.promise` returns the promise that was passed to it, so you can await it or chain it.
-If the loading notification was closed before the promise settled, the `success` or `error` state
-is shown as a new notification. Use `id` option to reuse the same notification for consecutive calls –
-when `notifications.promise` is called with the same `id` while the previous promise is still pending,
-the result of the previous promise is ignored:
+You can await the original promise. If the loading notification was dismissed, the result appears as a new notification.
+Reuse an `id` across overlapping calls to show only the latest call's result:
 
 ```tsx
 import { notifications } from '@mantine/notifications';
@@ -312,43 +217,23 @@ const user = await notifications.promise(saveUser(values), {
 
 ## Auto close
 
-You can configure the auto close timeout with `Notifications`:
+Set `autoClose` in milliseconds on `Notifications` (default `4000`):
 
 ```tsx
 import { Notifications } from '@mantine/notifications';
 
-// All notifications will be closed automatically in 4000ms
 function Demo() {
-  return <Notifications autoClose={4000} />;
+  return <Notifications autoClose={6000} />;
 }
 ```
 
-Or per notification in the `notifications.show`/`notifications.update` functions:
-
-```tsx
-import { notifications } from '@mantine/notifications';
-
-notifications.show({
-  message: 'I will close in 500ms seconds',
-  autoClose: 500,
-});
-
-notifications.update({
-  id: 'hello',
-  message: 'I will never close',
-  autoClose: false,
-});
-```
-
-`notifications.show` and `notifications.update` functions' `autoClose` prop has higher priority.
+Override the timeout in `notifications.show` or `notifications.update`. Pass `autoClose: false` to keep a notification open:
 
 <Demo data={NotificationsDemos.autoclose} />
 
 ## Auto close progress
 
-Set `withAutoCloseProgress` prop on the `Notifications` component to display a progress line
-at the bottom of every notification that auto closes. The line fills up over the auto close
-timeout and reaches 100% right before the notification is closed:
+Set `withAutoCloseProgress` to show how much of the timeout has elapsed:
 
 ```tsx
 import { Notifications } from '@mantine/notifications';
@@ -358,36 +243,20 @@ function Demo() {
 }
 ```
 
-The `Notifications` prop sets the default for all notifications, it can be overridden for
-individual notifications with the `withAutoCloseProgress` property in `notifications.show`
-and `notifications.update` functions.
-
-Note that:
-
-- The progress line is not displayed for notifications with `autoClose: false`
-- The progress line fades out when the auto close timer is paused (for example, when the notification is hovered) and fades back in, starting over, when the timer is restarted
-- The progress line uses notification `color`
-- The progress line is a part of the default notification rendering, it is not displayed for notifications rendered with `renderNotification`
-- Use `progress` [Styles API](/styles/styles-api/) selector of the `Notifications` component to customize the line, for example, to change its height or color
+You can override `withAutoCloseProgress` per notification and style the line with the `progress` [Styles API](/styles/styles-api/) selector.
+The line restarts with the timer. Custom renderers and notifications with `autoClose: false` omit it:
 
 <Demo data={NotificationsDemos.autoCloseProgress} />
 
 ## Auto close progress position
 
-By default, the progress line is displayed at the bottom of the notification. Set
-`autoCloseProgressPosition="top"` prop on the `Notifications` component to display it at the top
-of every notification. The same option in `notifications.show` and `notifications.update`
-functions overrides the `Notifications` prop for an individual notification:
+Set `autoCloseProgressPosition="top"` on `Notifications` or an individual notification to move the line from bottom to top:
 
 <Demo data={NotificationsDemos.autoCloseProgressPosition} />
 
 ## Pause auto close on hover
 
-By default, hovering over any notification pauses the auto close timer of all
-visible notifications. You can change this behavior with the `pauseResetOnHover` prop:
-
-- `pauseResetOnHover="all"` (default) – pauses auto close for all notifications when any notification is hovered
-- `pauseResetOnHover="notification"` – pauses auto close only for the hovered notification
+Hovering pauses all timers by default. Set `pauseResetOnHover="notification"` to pause only the hovered notification:
 
 ```tsx
 import { Notifications } from '@mantine/notifications';
@@ -399,30 +268,20 @@ function Demo() {
 
 ## Custom notification rendering
 
-Use `renderNotification` prop on `Notifications` component or per notification in `notifications.show`/`notifications.update`
-to completely replace the default notification with custom content. All animations (enter, exit, drag dismiss, scroll dismiss)
-are preserved for custom notifications:
+Use `renderNotification` to replace the content globally or per notification.
+Custom notifications keep the default animations and dismissal gestures:
 
 <Demo data={NotificationsDemos.renderNotification} />
 
 ## Stacked layout
 
-Set `layout="stacked"` on the `Notifications` component to display notifications in a stacked layout
-where only the latest notification is fully visible, and older notifications peek out behind it.
-
-The stack expands when it is hovered with a mouse, when keyboard focus moves into it, and when it is
-tapped on a touch device – a tap outside collapses it again. While collapsed, the notifications behind
-the first one are `inert`: they are not focusable and are hidden from screen readers.
-
-Note: the stacked demo uses a separate store to avoid affecting other notifications on the page.
+Set `layout="stacked"` to group notifications. Hover, focus or tap the stack to expand it.
+While collapsed, only the front notification is available to keyboard and screen reader users:
 
 <Demo data={NotificationsDemos.stacked} />
 
 ## Subscribe to notifications state
 
-You can subscribe to notification state changes with the `useNotifications` hook.
-The hook returns an object with `notifications` and `queue` arrays. The `notifications`
-array contains all notifications that are currently displayed; `queue` contains
-notifications that are waiting to be displayed.
+`useNotifications` subscribes to visible notifications (`notifications`) and those waiting to appear (`queue`):
 
 <Demo data={NotificationsDemos.store} />

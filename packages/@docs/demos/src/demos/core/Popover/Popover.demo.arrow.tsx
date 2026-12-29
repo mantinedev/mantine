@@ -1,8 +1,8 @@
-import { Button, Popover, Text } from '@mantine/core';
+import { Button, Popover } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Popover, Button, Text } from '@mantine/core';
+import { Popover, Button } from '@mantine/core';
 
 function Demo() {
   return (
@@ -10,9 +10,7 @@ function Demo() {
       <Popover.Target>
         <Button>Target element</Button>
       </Popover.Target>
-      <Popover.Dropdown>
-        <Text size="xs">Arrow position can be changed for *-start and *-end positions</Text>
-      </Popover.Dropdown>
+      <Popover.Dropdown>Popover content</Popover.Dropdown>
     </Popover>
   );
 }
@@ -22,11 +20,9 @@ function Wrapper(props: any) {
   return (
     <Popover width={200} opened position="bottom-start" withArrow {...props}>
       <Popover.Target>
-        <Button>Target element</Button>
+        <Button mb={64}>Target element</Button>
       </Popover.Target>
-      <Popover.Dropdown>
-        <Text size="xs">Arrow position can be changed for *-start and *-end positions</Text>
-      </Popover.Dropdown>
+      <Popover.Dropdown>Popover content</Popover.Dropdown>
     </Popover>
   );
 }
@@ -40,15 +36,15 @@ export const arrow: MantineDemo = {
     {
       type: 'segmented',
       prop: 'arrowPosition',
-      initialValue: 'center',
-      libraryValue: 'center',
-      data: ['center', 'side'],
+      initialValue: 'side',
+      libraryValue: 'side',
+      data: ['center', 'side', 'merge'],
     },
     {
       type: 'number',
       prop: 'arrowOffset',
-      initialValue: 10,
-      libraryValue: 10,
+      initialValue: 5,
+      libraryValue: 5,
       min: 5,
       max: 50,
     },

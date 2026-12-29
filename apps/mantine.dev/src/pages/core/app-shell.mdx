@@ -11,8 +11,7 @@ preview your layout at different screen widths, and copy the React code.
 
 ## Examples
 
-This page contains documentation only. All `AppShell` components have a fixed
-position; examples are included in a separate documentation section.
+Open the examples to try full-page layouts:
 
 <ExamplesButton
   link="/app-shell/BasicAppShell"
@@ -21,12 +20,8 @@ position; examples are included in a separate documentation section.
 
 ## Usage
 
-`AppShell` is a layout component that can be used to create a common Header / Navbar / Footer / Aside
-layout pattern. All `AppShell` components have `position: fixed` styling, so they do not scroll with
-the page.
-
-[Basic AppShell example](/app-shell/BasicAppShell) with header and navbar.
-The navbar is hidden on mobile by default and can be toggled with the burger button.
+Use `AppShell` to arrange navigation around your main content.
+In this [basic layout](/app-shell/BasicAppShell), the burger button toggles the navbar on mobile:
 
 ```tsx
 import { AppShell, Burger } from '@mantine/core';
@@ -49,6 +44,7 @@ function Demo() {
         <Burger
           opened={opened}
           onClick={toggle}
+          aria-label="Toggle navigation"
           hiddenFrom="sm"
           size="sm"
         />
@@ -66,72 +62,55 @@ function Demo() {
 
 ## AppShell components
 
-- `AppShell` – root component that wraps all other sections and configures the overall layout.
-- `AppShell.Header` – fixed header at the top, controlled by the `header` prop.
-- `AppShell.Navbar` – fixed navbar on the left, controlled by the `navbar` prop.
-- `AppShell.Aside` – fixed aside on the right, controlled by the `aside` prop.
-- `AppShell.Footer` – fixed footer at the bottom, controlled by the `footer` prop.
-- `AppShell.Main` – main content area, statically positioned and offset by the other sections.
-- `AppShell.Section` – utility for grouping content inside `AppShell.Navbar` or `AppShell.Aside`, useful for scrollable areas.
+- `AppShell` – configures the layout
+- `AppShell.Header` and `AppShell.Footer` – top and bottom sections
+- `AppShell.Navbar` and `AppShell.Aside` – side panels
+- `AppShell.Main` – main content, offset by the surrounding sections
+- `AppShell.Section` – groups content inside a side panel
 
 ## Configuration
 
-The `AppShell` component accepts `header`, `footer`, `navbar`, and `aside` props to configure the corresponding sections.
-You must set these props if you want to use the corresponding components.
-For example, to use the `AppShell.Header` component, you need to set the `header` prop on the `AppShell` component.
-
-`header` and `footer` configuration objects share the same type:
+Configure each section you render with the matching prop on `AppShell`.
+The `header` and `footer` props share these options:
 
 ```tsx
-interface Configuration {
-  /** Height of the section: number, string or
-   ** object with breakpoints as keys and height as values */
+interface AppShellHeaderConfiguration {
+  /** Fixed or responsive height */
   height: AppShellSize | AppShellResponsiveSize;
 
-  /** When collapsed is true, the section is hidden
-   ** from the viewport and doesn't affect the AppShell.Main offset */
+  /** Hide the section and remove its offset @default false */
   collapsed?: boolean;
 
-  /** Controls whether AppShell.Main should be offset by this section.
-   ** Useful for scenarios like hiding a header based on scroll position. */
+  /** Reserve space for the section in AppShell.Main @default true */
   offset?: boolean;
 }
 ```
 
-`navbar` and `aside` configuration objects type:
+The `navbar` and `aside` props share these options:
 
 ```tsx
-interface Configuration {
-  /** Width of the section: number, string, or
-   ** object with breakpoints as keys and widths as values */
+interface AppShellNavbarConfiguration {
+  /** Fixed or responsive width */
   width: AppShellSize | AppShellResponsiveSize;
 
-  /** Breakpoint at which the section switches to mobile mode.
-   ** In mobile mode, the section always has 100% width and its
-   ** collapsed state is controlled by `collapsed.mobile`
-   ** instead of `collapsed.desktop` */
+  /** Below this width, the panel fills the viewport and uses collapsed.mobile */
   breakpoint: MantineBreakpoint | (string & {}) | number;
 
-  /** Determines whether the section should be collapsed */
+  /** Hide the panel independently on desktop and mobile */
   collapsed?: { desktop?: boolean; mobile?: boolean };
 }
 ```
 
 ## layout prop
 
-`layout` prop controls how `AppShell.Header`/`AppShell.Footer` and `AppShell.Navbar`/`AppShell.Aside`
-are positioned relative to each other. It accepts `alt` and `default` values:
-
-- `alt` – `AppShell.Navbar`/`AppShell.Aside` extends the full viewport height, while `AppShell.Header`/`AppShell.Footer` width equals the viewport width minus the width of `AppShell.Navbar` and `AppShell.Aside` ([example](/app-shell/AltLayout))
-- `default` – `AppShell.Navbar`/`AppShell.Aside` height equals the viewport height minus `AppShell.Header`/`AppShell.Footer` height, and `AppShell.Header`/`AppShell.Footer` spans the full viewport width ([example](/app-shell/FullLayout))
+- `layout="default"` – the [header and footer span the full width](/app-shell/FullLayout), with side panels between them
+- `layout="alt"` – the [side panels span the full height](/app-shell/AltLayout), with the header and footer between them
 
 ## mode prop
 
-`mode` prop controls how `AppShell` sections are positioned on the page. It accepts `fixed` and
-`static` values:
-
-- `fixed` (default) – all sections have `position: fixed` and are taken out of the document flow. The shell always fills the viewport, and `AppShell.Main` is offset with paddings so that its content is not covered by the sections.
-- `static` – the shell is a CSS grid that participates in the document flow. Sections are placed in grid tracks and scroll with the page, `AppShell.Navbar`/`AppShell.Aside` become `position: sticky` above the configured breakpoint, and `header.offset`/`footer.offset` are forced to `true`.
+By default, `mode="fixed"` pins the surrounding sections to the viewport.
+Use [static mode](/app-shell/StaticMode) to place the shell inside a container or [another shell](/app-shell/NestedAppShell).
+The header and footer always reserve space and scroll with the page. Side panels become sticky above their breakpoint.
 
 ```tsx
 import { AppShell } from '@mantine/core';
@@ -145,25 +124,16 @@ function Demo() {
 }
 ```
 
-Static mode is the only way to render an `AppShell` that is not attached to the viewport, for
-example inside a card, a modal or another `AppShell` ([static mode example](/app-shell/StaticMode),
-[nested AppShell example](/app-shell/NestedAppShell)).
-
-Note that in static mode `--app-shell-*` CSS variables are defined on the `AppShell` root element
-instead of `:root`, the same way as with the `resize` prop.
-
 ## Resizable sections
 
-Use the `useAppShellResize` hook together with the `resize` prop to let the user resize
-`AppShell.Navbar`/`AppShell.Aside` horizontally and `AppShell.Header`/`AppShell.Footer` vertically –
-with a mouse, touch, or keyboard. Only the sections passed to `useAppShellResize` get a resize
-handle, the section configuration objects (`navbar={{ width, breakpoint }}` etc.) do not change:
+Pass the [controller](/guides/controllers/) returned by `useAppShellResize` to `resize`.
+Only the sections you configure in the hook get resize handles:
 
 ```tsx
 import { AppShell, useAppShellResize } from '@mantine/core';
 
 function Demo() {
-  const resize = useAppShellResize({
+  const controller = useAppShellResize({
     navbar: { min: 200, max: 500 },
     header: { min: 48, max: 120 },
   });
@@ -171,30 +141,26 @@ function Demo() {
   return (
     <AppShell
       header={{ height: 60 }}
-      navbar={{ width: 300, breakpoint: 'sm' }}
-      resize={resize}
+      navbar={{ width: 300, breakpoint: 'sm', collapsed: { mobile: true } }}
+      resize={controller}
     >
       <AppShell.Header>Header</AppShell.Header>
       <AppShell.Navbar>Navbar</AppShell.Navbar>
-      <AppShell.Main>Main</AppShell.Main>
+      <AppShell.Main>
+        <button type="button" onClick={controller.resetAll}>
+          Reset sizes
+        </button>
+      </AppShell.Main>
     </AppShell>
   );
 }
 ```
 
-In this example, `navbar` and `header` are passed to `useAppShellResize`, so `AppShell.Navbar` and
-`AppShell.Header` render a resize handle – `AppShell.Aside` and `AppShell.Footer` keep their
-configured size even if they are used elsewhere in the same `AppShell`. See the
-[resizable app shell example](/app-shell/ResizableAppShell) for a full demo that includes a
-reset button.
+Try the [resizable layout](/app-shell/ResizableAppShell) with a mouse, touch or keyboard.
 
-Note that when the `resize` prop is set (same as with `mode="static"`), the `--app-shell-*`
-[CSS variables](#css-variables) are defined on the `AppShell` root element instead of `:root`, so
-they can only be read from elements rendered inside the `AppShell`.
+## useAppShellResize hook
 
-### useAppShellResize hook
-
-The hook accepts an object with the following properties:
+Configure size limits per section and handle resize events for the entire shell:
 
 ```tsx
 interface UseAppShellResizeInput {
@@ -224,7 +190,7 @@ interface UseAppShellResizeInput {
 }
 ```
 
-Each section option (`navbar`, `aside`, `header`, `footer`) accepts the same shape:
+Each section accepts the same options. The viewport limits the maximum size, even if `max` is larger:
 
 ```tsx
 interface AppShellResizeSectionOptions {
@@ -242,16 +208,8 @@ interface AppShellResizeSectionOptions {
 }
 ```
 
-Note that the effective maximum is always the smaller of `max` and the current viewport size – a
-`max` larger than the viewport has no effect.
-
-Resize handles are rendered as `role="separator"` elements with an English `aria-label` by default
-(`Resize navbar`, `Resize aside`, `Resize header`, `Resize footer`). Use the `label` option to
-localize it or to describe the section more precisely, for example
-`navbar: { min: 200, max: 500, label: 'Sidebar width' }`.
-
-`useAppShellResize` returns a controller for every section (`navbar`, `aside`, `header`, `footer`)
-with the following shape:
+Use `label` to translate a handle's accessible name.
+Each section has its own controller, for example `controller.navbar`:
 
 ```tsx
 interface AppShellResizeSectionController {
@@ -272,16 +230,12 @@ interface AppShellResizeSectionController {
 }
 ```
 
-as well as `sizes` – current size overrides of all sections, and `resetAll()` – clears size
-overrides of all sections. `setSize`, `reset`, and `resetAll` never call `onResize`/`onResizeEnd`.
-The returned object also carries a few fields used internally by `AppShell` to wire up the resize
-handles (`options`, `activeSection`, `startResize`, `previewResize`, `endResize`,
-`initCollapse`, `reportCollapse`) – you do not need to use them directly.
+Read all size overrides from `controller.sizes` or clear them with `controller.resetAll()`.
+Programmatic size changes and resets do not trigger resize callbacks.
 
-### Keyboard shortcuts
+## Keyboard shortcuts
 
-Every resize handle is focusable and supports the following keys. Keys for the section's other
-axis (for example, `ArrowUp`/`ArrowDown` on `AppShell.Navbar`) are ignored:
+Press `Tab` to focus a resize handle. Keyboard resizing calls `onResizeEnd` immediately and skips `onResize`:
 
 <KeyboardEventsTable
   data={[
@@ -303,98 +257,90 @@ axis (for example, `ArrowUp`/`ArrowDown` on `AppShell.Navbar`) are ignored:
   ]}
 />
 
-Arrow key, `Home`, and `End` presses commit the size immediately, so they trigger `onResizeEnd`,
-not `onResize`. Double-clicking a handle resets the section, same as calling `reset()`.
+## Responsive sizes and reset
 
-### Responsive sizes and reset
+Resizing a section overrides its responsive width or height.
+Double-click its handle or call `reset()` on its controller to restore the size for the current breakpoint.
 
-Once a section is resized, it stops following its configured `width`/`height` – including a
-responsive `{ base, sm, ... }` object – until `reset()` is called. Calling `reset()` (or
-double-clicking the handle) returns the section to the value currently defined in its
-`width`/`height` configuration.
+## Persisting sizes
 
-### Persisting sizes
-
-Combine `useAppShellResize` with [use-local-storage](/hooks/use-local-storage) to remember sizes
-between visits:
+Save sizes in `onResizeEnd` with [useLocalStorage](/hooks/use-local-storage/).
+`initialSizes` applies until each section is first resized. Clear saved sizes separately when resetting the layout:
 
 ```tsx
-const [sizes, setSizes] = useLocalStorage<AppShellResizeSizes>({
-  key: 'app-shell-sizes',
-  defaultValue: {},
-});
-
-const resize = useAppShellResize({
-  navbar: { min: 200, max: 500 },
-  initialSizes: sizes,
-  onResizeEnd: setSizes,
-});
-```
-
-`initialSizes` is applied to a section only until that section is first resized. This is what
-makes the pattern above work with `useLocalStorage` – its stored value is only available after the
-initial render (`getInitialValueInEffect: true` by default), and by the time it arrives the
-section has not been touched yet, so it is still picked up.
-
-`reset()` and `resetAll()` never call `onResize`/`onResizeEnd`, so calling them does not clear a
-size that was already written to storage by a previous `onResizeEnd` call – clear the stored value
-yourself in whatever reset handler your application uses alongside `reset()`/`resetAll()`.
-
-### Drag-to-collapse
-
-Set `collapseThreshold` on a section to have `onCollapseChange` report when a drag crosses that
-size:
-
-```tsx
-const resize = useAppShellResize({
-  navbar: { min: 200, max: 500, collapseThreshold: 120 },
-  onCollapseChange: (section, collapsed) => {
-    if (section === 'navbar') {
-      setNavbarCollapsed(collapsed);
-    }
-  },
-});
-```
-
-`onCollapseChange` only reports the crossing – your application still owns the `collapsed` prop of
-`AppShell.Navbar`/`AppShell.Aside`/`AppShell.Header`/`AppShell.Footer`. Note that a collapsed
-`AppShell.Navbar`/`AppShell.Aside` moves its resize handle off screen together with the rest of the
-section, so pair drag-to-collapse with a `Burger` (or another control) rather than relying on the
-handle as the way to bring the section back.
-
-### Hiding the resize handle
-
-Resize handles are hidden below the `AppShell.Navbar`/`AppShell.Aside` `breakpoint`, and while the
-corresponding section is collapsed.
-
-## Height configuration
-
-The `height` property in `header` and `footer` configuration objects works as follows:
-
-- If you pass a number, the value will be converted to [rem](/styles/rem) and used as the
-  height at all viewport sizes.
-- To change height based on viewport width, use an object with breakpoints as keys and height as
-  values. This works the same way as [style props](/styles/style-props#responsive-styles).
-
-Example with height as a number: `height` is converted to [rem](/styles/rem),
-and `height` remains the same at all viewport sizes:
-
-```tsx
-import { AppShell } from '@mantine/core';
+import { AppShell, useAppShellResize, type AppShellResizeSizes } from '@mantine/core';
+import { useLocalStorage } from '@mantine/hooks';
 
 function Demo() {
+  const [sizes, setSizes, clearSizes] = useLocalStorage<AppShellResizeSizes>({
+    key: 'app-shell-sizes',
+    defaultValue: {},
+  });
+  const controller = useAppShellResize({
+    navbar: { min: 200, max: 500 },
+    initialSizes: sizes,
+    onResizeEnd: setSizes,
+  });
+
+  function resetSizes() {
+    controller.resetAll();
+    clearSizes();
+  }
+
   return (
-    <AppShell header={{ height: 48 }}>
-      <AppShell.Header>Header</AppShell.Header>
+    <AppShell
+      navbar={{ width: 300, breakpoint: 'sm', collapsed: { mobile: true } }}
+      resize={controller}
+    >
+      <AppShell.Navbar>Navbar</AppShell.Navbar>
+      <AppShell.Main>
+        <button type="button" onClick={resetSizes}>Reset sizes</button>
+      </AppShell.Main>
     </AppShell>
   );
 }
 ```
 
-Example with height as an object with breakpoints:
-- `height` is 48 when viewport width is < `theme.breakpoints.sm`
-- `height` is 60 when viewport width is >= `theme.breakpoints.sm` and < `theme.breakpoints.lg`
-- `height` is 76 when viewport width is >= `theme.breakpoints.lg`
+## Drag-to-collapse
+
+Update `collapsed` in `onCollapseChange` when a drag crosses `collapseThreshold`.
+Provide a separate control to reopen the panel because its resize handle disappears when collapsed:
+
+```tsx
+import { useState } from 'react';
+import { AppShell, useAppShellResize } from '@mantine/core';
+
+function Demo() {
+  const [collapsed, setCollapsed] = useState(false);
+  const controller = useAppShellResize({
+    navbar: { min: 200, max: 500, collapseThreshold: 120 },
+    onCollapseChange: (_, value) => setCollapsed(value),
+  });
+
+  return (
+    <AppShell
+      navbar={{ width: 300, breakpoint: 0, collapsed: { desktop: collapsed } }}
+      resize={controller}
+    >
+      <AppShell.Navbar>Navbar</AppShell.Navbar>
+      <AppShell.Main>
+        <button type="button" onClick={() => setCollapsed(!collapsed)}>
+          Toggle navbar
+        </button>
+      </AppShell.Main>
+    </AppShell>
+  );
+}
+```
+
+## Hiding the resize handle
+
+Collapsed sections hide their handles. Side panels also hide them below their `breakpoint`.
+
+## Height configuration
+
+Set `height` on the header or footer to a fixed or [responsive value](/styles/style-props/#responsive-styles).
+Mantine converts numeric sizes to `rem`:
 
 ```tsx
 import { AppShell } from '@mantine/core';
@@ -410,34 +356,8 @@ function Demo() {
 
 ## Width configuration
 
-The `width` property in `navbar` and `aside` configuration objects works as follows:
-
-- If you pass a number, the value will be converted to [rem](/styles/rem) and used as the
-  width when the viewport is larger than `breakpoint`.
-- To change width based on viewport width, use an object with breakpoints as keys and width as
-  values. This works the same way as [style props](/styles/style-props#responsive-styles).
-  Note that width is always 100% when the viewport is smaller than `breakpoint`.
-
-Example with width as a number: `width` is converted to [rem](/styles/rem),
-and `width` remains the same at viewport sizes larger than `breakpoint`.
-The `width` is 100% when viewport width is less than `breakpoint`:
-
-```tsx
-import { AppShell } from '@mantine/core';
-
-function Demo() {
-  return (
-    <AppShell navbar={{ width: 48, breakpoint: 'sm' }}>
-      <AppShell.Navbar>Navbar</AppShell.Navbar>
-    </AppShell>
-  );
-}
-```
-
-Example with width as an object with breakpoints:
-- `width` is 100% when viewport width is < `theme.breakpoints.sm`
-- `width` is 200 when viewport width is >= `theme.breakpoints.sm` and < `theme.breakpoints.lg`
-- `width` is 300 when viewport width is >= `theme.breakpoints.lg`
+Side panels use their configured `width` at and above `breakpoint`.
+Below it, they always take the full width:
 
 ```tsx
 import { AppShell } from '@mantine/core';
@@ -455,28 +375,8 @@ function Demo() {
 
 ## padding prop
 
-The `padding` prop controls the padding of the `AppShell.Main` component. It's important to use this prop
-instead of setting padding directly on `AppShell.Main` because this padding is also used to calculate offsets for
-the `AppShell.Header`, `AppShell.Navbar`, `AppShell.Aside`, and `AppShell.Footer` components.
-
-The `padding` prop works the same way as [style props](/styles/style-props#responsive-styles) and
-accepts numbers, strings, and objects with breakpoints as keys and padding values. You can
-reference `theme.spacing` values or use any valid CSS value.
-
-Example with static `padding` prop:
-
-```tsx
-import { AppShell } from '@mantine/core';
-
-function Demo() {
-  return <AppShell padding="md">{/* AppShell content */}</AppShell>;
-}
-```
-
-Example with responsive `padding` prop:
-- `padding` is 10 when viewport width is < `theme.breakpoints.sm`
-- `padding` is 15 when viewport width is >= `theme.breakpoints.sm` and < `theme.breakpoints.lg`
-- `padding` is `theme.spacing.xl` when viewport width is >= `theme.breakpoints.lg`
+Set `padding` on `AppShell` so it accounts for section offsets in `AppShell.Main`.
+Use theme spacing keys, CSS lengths or responsive values:
 
 ```tsx
 import { AppShell } from '@mantine/core';
@@ -492,12 +392,8 @@ function Demo() {
 
 ## Header offset configuration
 
-The `header` prop includes an `offset` property that allows you to control
-whether the `AppShell.Main` component is offset by the header's height.
-This is particularly useful when you want to collapse the `AppShell.Header`
-based on scroll position. For example, you can use the [use-headroom](/hooks/use-headroom)
-hook to hide the header when the user scrolls down and show it when they
-scroll up ([example](/app-shell/Headroom)).
+Set `header.offset` to `false` to manage the top padding yourself.
+This keeps content in place when the [header hides on scroll](/app-shell/Headroom):
 
 ```tsx
 import { AppShell, rem } from '@mantine/core';
@@ -525,10 +421,7 @@ function Demo() {
 
 ## Collapsed navbar/aside configuration
 
-The `navbar` and `aside` props include a `collapsed` property that accepts an object with the format `{ mobile: boolean; desktop: boolean }`.
-This allows you to configure the collapsed state differently based on viewport width.
-
-[Example](/app-shell/CollapseDesktop) with separate collapsed states for mobile and desktop:
+Use `collapsed.mobile` and `collapsed.desktop` to [toggle a side panel independently](/app-shell/CollapseDesktop) above and below its breakpoint:
 
 ```tsx
 import { AppShell, Button } from '@mantine/core';
@@ -549,16 +442,16 @@ export function CollapseDesktop() {
         collapsed: { mobile: !mobileOpened, desktop: !desktopOpened },
       }}
     >
-      <AppShell.Header>Header</AppShell.Header>
-      <AppShell.Navbar>Navbar</AppShell.Navbar>
-      <AppShell.Main>
+      <AppShell.Header>
         <Button onClick={toggleDesktop} visibleFrom="sm">
           Toggle navbar
         </Button>
         <Button onClick={toggleMobile} hiddenFrom="sm">
           Toggle navbar
         </Button>
-      </AppShell.Main>
+      </AppShell.Header>
+      <AppShell.Navbar>Navbar</AppShell.Navbar>
+      <AppShell.Main>Main</AppShell.Main>
     </AppShell>
   );
 }
@@ -566,32 +459,15 @@ export function CollapseDesktop() {
 
 ## withBorder prop
 
-The `withBorder` prop is available on `AppShell` and associated sections: `AppShell.Header`, `AppShell.Navbar`, `AppShell.Aside` and `AppShell.Footer`.
-By default, `withBorder` prop is `true` – all components have a border on the side that is adjacent to the `AppShell.Main` component.
-For example, `AppShell.Header` is located at the top of the page – it has a border on the bottom side,
-`AppShell.Navbar` is located on the left side of the page – it has a border on the right side.
-
-To remove the border from all components, set `withBorder={false}` on the `AppShell`:
-
-```tsx
-import { AppShell } from '@mantine/core';
-
-// None of the components will have a border
-function Demo() {
-  return (
-    <AppShell withBorder={false}>{/* AppShell content */}</AppShell>
-  );
-}
-```
-
-To remove the border from a specific component, set `withBorder={false}` on that component:
+Sections have a border facing the main content by default.
+Set `withBorder={false}` on `AppShell` to remove all borders or on a single section to remove just one:
 
 ```tsx
 import { AppShell } from '@mantine/core';
 
 function Demo() {
   return (
-    <AppShell>
+    <AppShell header={{ height: 60 }}>
       <AppShell.Header withBorder={false}>Header</AppShell.Header>
     </AppShell>
   );
@@ -600,33 +476,20 @@ function Demo() {
 
 ## zIndex prop
 
-The `zIndex` prop is available on `AppShell` and its associated sections: `AppShell.Header`, `AppShell.Navbar`, `AppShell.Aside`, and `AppShell.Footer`.
-By default, all sections have a `z-index` of `100`.
-
-To change the `z-index` of all sections, set the `zIndex` prop on the `AppShell` component:
+Sections inherit `zIndex` from `AppShell` (default `100`). Override it on a section to place it above the others:
 
 ```tsx
 import { AppShell } from '@mantine/core';
 
-// All sections will have z-index of 200
-function Demo() {
-  return <AppShell zIndex={200}>{/* AppShell content */}</AppShell>;
-}
-```
-
-To change `z-index` of a specific section, set `zIndex` prop on that section:
-
-```tsx
-import { AppShell } from '@mantine/core';
-
-// AppShell.Header has z-index of 100
-// AppShell.Navbar and AppShell.Aside have z-index of 300
 function Demo() {
   return (
-    <AppShell>
-      <AppShell.Header zIndex={100}>Header</AppShell.Header>
+    <AppShell
+      zIndex={200}
+      header={{ height: 60 }}
+      navbar={{ width: 300, breakpoint: 'sm' }}
+    >
+      <AppShell.Header>Header</AppShell.Header>
       <AppShell.Navbar zIndex={300}>Navbar</AppShell.Navbar>
-      <AppShell.Aside zIndex={300}>Aside</AppShell.Aside>
     </AppShell>
   );
 }
@@ -653,8 +516,8 @@ function Demo() {
 
 ## disabled prop
 
-Set the `disabled` prop on the `AppShell` component to prevent all sections except `AppShell.Main`
-from rendering. This is useful when you want to hide the shell on certain pages of your application:
+Set `disabled` to render only `AppShell.Main` without section offsets or transitions.
+Other sections unmount and lose their state:
 
 ```tsx
 import { AppShell } from '@mantine/core';
@@ -664,23 +527,10 @@ function Demo() {
 }
 ```
 
-`AppShell.Header`, `AppShell.Navbar`, `AppShell.Aside` and `AppShell.Footer` return `null` when the
-shell is disabled – they are unmounted, not hidden with styles, so their state is lost. All section
-offsets are reset to `0`, and transitions are suppressed for the duration of `transitionDuration`
-while the shell switches between the two states, so toggling `disabled` does not animate the
-remaining content.
-
 ## AppShell.Section component
 
-`AppShell.Section` is used to create organized areas within `AppShell.Navbar` and `AppShell.Aside`.
-Since these components are flexbox containers with `flex-direction: column`, the `AppShell.Section`
-component with the `grow` prop will expand to fill the available space and can be made scrollable by setting
-`component={ScrollArea}`.
-
-In the following example:
-
-- The first and last sections (header and footer) take only the space needed for their content
-- The middle section with `grow` takes all the remaining space and becomes scrollable when content exceeds the available height
+Use `AppShell.Section` to divide a side panel into areas.
+Set `grow` and `component={ScrollArea}` to make the middle area fill the remaining space and scroll independently:
 
 ```tsx
 import { AppShell, ScrollArea } from '@mantine/core';
@@ -705,7 +555,7 @@ function Demo() {
 
 ## Semantic elements
 
-Important: do not use a `<main>` element inside `AppShell.Main`, as only one `<main>` element is allowed per page.
+`AppShell.Main` already renders a `main` element. Do not nest another `main` inside it.
 
 <DataTable
   head={['Component', 'Root HTML element']}
@@ -721,30 +571,30 @@ Important: do not use a `<main>` element inside `AppShell.Main`, as only one `<m
 
 ## Accessibility
 
-`AppShell` sections render landmark elements (see the table above): `header` (`banner`), `nav`
-(`navigation`), `aside` (`complementary`), `footer` (`contentinfo`) and `main`.
-When a page contains more than one landmark of the same type – for example a second `nav` inside
-`AppShell.Main` – give each of them a unique label so that they can be told apart in the screen
-reader landmarks list:
+Give landmarks of the same type distinct labels so screen reader users can tell them apart:
 
 ```tsx
 import { AppShell } from '@mantine/core';
 
 function Demo() {
   return (
-    <AppShell navbar={{ width: 300, breakpoint: 'sm' }} aside={{ width: 300, breakpoint: 'sm' }}>
-      <AppShell.Navbar aria-label="Main navigation">{/* Navbar content */}</AppShell.Navbar>
-      <AppShell.Aside aria-label="Table of contents">{/* Aside content */}</AppShell.Aside>
+    <AppShell navbar={{ width: 180, breakpoint: 0 }}>
+      <AppShell.Navbar aria-label="Main">{/* Site links */}</AppShell.Navbar>
+      <AppShell.Main>
+        <nav aria-label="Table of contents">{/* Section links */}</nav>
+      </AppShell.Main>
     </AppShell>
   );
 }
 ```
 
-Note that the `disabled` prop unmounts all sections except `AppShell.Main`, so the page loses these
-landmarks entirely – if users rely on landmark navigation, provide an alternative navigation
-region inside `AppShell.Main`.
+When `disabled` removes the navbar, provide alternative navigation inside `AppShell.Main`.
 
 ## CSS variables
+
+By default, `AppShell` defines these variables on `:root`.
+With `resize` or `mode="static"`, only the shell and its descendants inherit them.
+Portals outside the shell cannot access them.
 
 <DataTable
   head={['Variable', 'Description']}
@@ -767,7 +617,3 @@ Example of using CSS variables in styles:
   min-height: calc(100dvh - var(--app-shell-header-height));
 }
 ```
-
-These variables are defined on `:root` by default, but on the `AppShell` root element when the
-`resize` prop is set or `mode="static"` is used – in these cases they are not available to elements
-rendered outside of the `AppShell`, for example, in a `Modal` or `Drawer` rendered within a `Portal`.
