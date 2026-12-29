@@ -1,3 +1,8 @@
+import { DateInput } from '@mantine/dates';
+import { getPickerInputIconDemo } from '../_shared/picker-input-icon.demo';
+
+export const icon = getPickerInputIconDemo(DateInput);
+
 export { usage } from './DateInput.demo.usage';
 export { clearable } from './DateInput.demo.clearable';
 export { clearSectionMode } from './DateInput.demo.clearSectionMode';
@@ -5,6 +10,20 @@ export { configurator } from './DateInput.demo.configurator';
 export { format } from './DateInput.demo.format';
 export { parser } from './DateInput.demo.parser';
 export { minMax } from './DateInput.demo.minMax';
+export { defaultLevel } from './DateInput.demo.defaultLevel';
+export { maxLevel } from './DateInput.demo.maxLevel';
+export { controlProps } from './DateInput.demo.controlProps';
+export { excludeDate } from './DateInput.demo.excludeDate';
+export { hideOutsideDates } from './DateInput.demo.hideOutsideDates';
+export { hideWeekdays } from './DateInput.demo.hideWeekdays';
+export { weekendDays } from './DateInput.demo.weekendDays';
+export { firstDayOfWeek } from './DateInput.demo.firstDayOfWeek';
+export { labelFormat } from './DateInput.demo.labelFormat';
+export { listFormat } from './DateInput.demo.listFormat';
+export { withWeekNumbers } from './DateInput.demo.withWeekNumbers';
+export { renderDay } from './DateInput.demo.renderDay';
+export { headerControlsOrder } from './DateInput.demo.headerControlsOrder';
+export { nativeLevelSelect } from './DateInput.demo.nativeLevelSelect';
 export { deselect } from './DateInput.demo.deselect';
 export { time } from './DateInput.demo.time';
 export { disabled } from './DateInput.demo.disabled';

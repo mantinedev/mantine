@@ -4,12 +4,9 @@ import { MDX_DATA } from '@/mdx';
 
 export default Layout(MDX_DATA.DateInput);
 
-## DatePicker props
-
-`DateInput` supports most of the [DatePicker](/dates/date-picker/) props.
-Read through the [DatePicker](/dates/date-picker/) documentation to learn about all component features that are not listed on this page.
-
 ## Usage
+
+`DateInput` lets users type a date or pick one from a calendar:
 
 <Demo data={DateInputDemos.usage} />
 
@@ -18,6 +15,12 @@ Read through the [DatePicker](/dates/date-picker/) documentation to learn about 
 Use the `presets` prop to add custom date presets. Presets are displayed next to the calendar:
 
 <Demo data={DateInputDemos.presets} />
+
+## Keyboard interactions
+
+Focusing the input opens the calendar. Press `Escape` to close it or `Tab` to skip the day buttons.
+When a day button has focus, use the [DatePicker keyboard shortcuts](/dates/date-picker/#keyboard-interactions) to navigate.
+Press `Enter` to select the focused date and return focus to the input.
 
 ## Value format
 
@@ -80,11 +83,99 @@ and returns a `YYYY-MM-DD` date string (`YYYY-MM-DD HH:mm:ss` with `withTime`) o
 
 ## Min and max date
 
-Set the `minDate` and `maxDate` props to define minimum and maximum dates. If a date that is after `maxDate`
-or before `minDate` is entered, it will be considered invalid and the input value will be reverted
-to the last known valid date value.
+Set `minDate` and `maxDate` to limit the dates users can type or pick.
+By default, leaving the input with an out-of-range date restores the last valid value:
 
 <Demo data={DateInputDemos.minMax} />
+
+## Default level
+
+Set `defaultLevel` to choose which view opens first: `month` (default), `year` or `decade`.
+Use the decade view to let users pick a year first:
+
+<Demo data={DateInputDemos.defaultLevel} />
+
+## Max level
+
+Set `maxLevel` to limit how far users can navigate up from the month view.
+For example, `maxLevel="year"` lets users pick a month but prevents switching to the decade view:
+
+<Demo data={DateInputDemos.maxLevel} />
+
+## Control props
+
+Use `getDayProps`, `getMonthControlProps` and `getYearControlProps` to customize individual calendar buttons.
+Each function receives a date and returns props to style or disable the button:
+
+<Demo data={DateInputDemos.controlProps} />
+
+## Exclude dates
+
+Return `true` from `excludeDate` to disable a date in the calendar.
+To reject the same dates in typed input, also check them in `dateParser`.
+This example disables weekends in the calendar:
+
+<Demo data={DateInputDemos.excludeDate} />
+
+## Hide outside dates
+
+Set `hideOutsideDates` to hide days from the previous and next months:
+
+<Demo data={DateInputDemos.hideOutsideDates} />
+
+## Hide weekdays
+
+Set `hideWeekdays` to hide the row of weekday names above the dates:
+
+<Demo data={DateInputDemos.hideWeekdays} />
+
+## Weekend days
+
+Use `weekendDays` to highlight specific weekdays as weekends. The default is `[0, 6]` (Sunday and Saturday).
+This example highlights Monday and Tuesday instead:
+
+<Demo data={DateInputDemos.weekendDays} />
+
+## First day of week
+
+Set `firstDayOfWeek` to a weekday index from `0` (Sunday) to `6` (Saturday).
+By default, the week starts on Monday (`1`):
+
+<Demo data={DateInputDemos.firstDayOfWeek} />
+
+## Label format
+
+Use `monthLabelFormat`, `yearLabelFormat` and `decadeLabelFormat` to format the calendar header at each level.
+Each prop accepts a [dayjs format string](https://day.js.org/docs/en/display/format):
+
+<Demo data={DateInputDemos.labelFormat} />
+
+## List format
+
+Use `monthsListFormat` and `yearsListFormat` to format the month and year buttons.
+Both props accept a [dayjs format string](https://day.js.org/docs/en/display/format):
+
+<Demo data={DateInputDemos.listFormat} />
+
+## With week numbers
+
+Set `withWeekNumbers` to display the ISO week number next to each row of dates:
+
+<Demo data={DateInputDemos.withWeekNumbers} />
+
+## Render day
+
+Use `renderDay` to customize the content of each day button.
+This example marks the 16th of each month with an [Indicator](/core/indicator/):
+
+<Demo data={DateInputDemos.renderDay} />
+
+## Header controls order
+
+Use `headerControlsOrder` to arrange the `previous`, `level` and `next` controls in the calendar header.
+This example places both arrows after the label and aligns the label to the start with `styles`:
+
+<Demo data={DateInputDemos.headerControlsOrder} />
 
 ## Disabled state
 
@@ -97,6 +188,23 @@ Use `useDateInput` as a [controller](/guides/controllers) for the dropdown and c
 The dropdown remembers the displayed month. To override `defaultLevel`, call `setLevel()` after `openDropdown()`:
 
 <Demo data={DateInputDemos.controller} />
+
+To control the dropdown with React state, pass `dropdownOpened` and `onDropdownOpenedChange` to `useDateInput`:
+
+```tsx
+import { useState } from 'react';
+import { DateInput, useDateInput } from '@mantine/dates';
+
+function Demo() {
+  const [opened, setOpened] = useState(false);
+  const controller = useDateInput({
+    dropdownOpened: opened,
+    onDropdownOpenedChange: setOpened,
+  });
+
+  return <DateInput label="Date input" controller={controller} />;
+}
+```
 
 ## Input props
 
@@ -111,6 +219,20 @@ Pass a string instead to display a message below the input.
 Set `withStateTextColor` to match the text color to the state:
 
 <Demo data={DateInputDemos.validationStates} />
+
+## With icon
+
+Pass an icon to `leftSection` and set `leftSectionPointerEvents="none"` so clicking the icon focuses the input:
+
+<Demo data={DateInputDemos.icon} />
+
+## Native level select
+
+Set `withNativeLevelSelect` to replace the calendar header label with native month and year selects.
+Set `withinPortal: false` in `popoverProps` so `Tab` moves from the input to the selects.
+Stop `mousedown` propagation during capture so the dropdown does not prevent the selects from opening:
+
+<Demo data={DateInputDemos.nativeLevelSelect} />
 
 ## Allow clear
 
