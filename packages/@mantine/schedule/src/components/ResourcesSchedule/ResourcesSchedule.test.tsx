@@ -53,6 +53,13 @@ describe('@mantine/schedule/ResourcesSchedule', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('supports attributes', () => {
+    const { container } = render(
+      <ResourcesSchedule {...defaultProps} attributes={{ root: { 'data-root': true } }} />
+    );
+    expect(container.querySelector('.mantine-ResourcesSchedule-root')).toHaveAttribute('data-root');
+  });
+
   it('renders ResourcesDayView by default (defaultView="day")', () => {
     const { container } = render(<ResourcesSchedule {...defaultProps} />);
     expect(

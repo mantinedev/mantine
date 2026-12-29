@@ -254,6 +254,7 @@ export const ResourcesSchedule = factory<ResourcesScheduleFactory>((_props) => {
     styles,
     unstyled,
     vars,
+    attributes,
     resources,
     date,
     defaultDate,
@@ -307,6 +308,7 @@ export const ResourcesSchedule = factory<ResourcesScheduleFactory>((_props) => {
     styles,
     unstyled,
     vars,
+    attributes,
   });
 
   const [_view, _setView] = useUncontrolled<ResourcesScheduleViewLevel>({

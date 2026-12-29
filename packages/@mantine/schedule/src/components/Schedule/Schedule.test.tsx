@@ -33,7 +33,25 @@ describe('@mantine/schedule/Schedule', () => {
     displayName: '@mantine/schedule/Schedule',
     providerStylesApi: false,
     stylesApiSelectors: ['root'],
-    attributes: false,
+  });
+
+  it('supports attributes for the responsive layout', () => {
+    const { container } = render(
+      <Schedule
+        {...defaultProps}
+        layout="responsive"
+        attributes={{
+          root: { 'data-root': true },
+          desktopView: { 'data-desktop': true },
+          mobileView: { 'data-mobile': true },
+        }}
+      />
+    );
+    expect(container.querySelector('.mantine-Schedule-root')).toHaveAttribute('data-root');
+    expect(container.querySelector('.mantine-Schedule-desktopView')).toHaveAttribute(
+      'data-desktop'
+    );
+    expect(container.querySelector('.mantine-Schedule-mobileView')).toHaveAttribute('data-mobile');
   });
 
   it('renders week view by default', () => {
