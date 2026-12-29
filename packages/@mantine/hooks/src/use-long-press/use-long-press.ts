@@ -35,6 +35,7 @@ export interface UseLongPressReturnValue {
 
 const DEFAULT_EVENTS: UseLongPressEvent[] = ['mouse', 'touch'];
 const DEFAULT_MOVE_THRESHOLD = 10;
+const EMULATED_MOUSE_TIMEOUT = 500;
 
 export function useLongPress(
   onLongPress: (event: React.MouseEvent | React.TouchEvent) => void,
@@ -50,10 +51,17 @@ export function useLongPress(
   } = options;
   const isLongPressActive = useRef(false);
   const isPressed = useRef(false);
+  const clearPendingTouch = useRef<(() => void) | null>(null);
   const timeout = useRef<number>(-1);
   const startPosition = useRef<{ x: number; y: number } | null>(null);
 
-  useEffect(() => () => window.clearTimeout(timeout.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timeout.current);
+      clearPendingTouch.current?.();
+    },
+    []
+  );
 
   const eventsKey = events.join(',');
 
@@ -71,6 +79,13 @@ export function useLongPress(
         return;
       }
 
+      if (isMouseEvent(event) && clearPendingTouch.current) {
+        clearPendingTouch.current();
+        if (event.button === 0 && event.buttons <= 1) {
+          return;
+        }
+      }
+
       if (onStart) {
         onStart(event);
       }
@@ -86,6 +101,19 @@ export function useLongPress(
     const cancel = (event: React.MouseEvent | React.TouchEvent) => {
       if (!isMouseEvent(event) && !isTouchEvent(event)) {
         return;
+      }
+
+      if (event.type === 'touchend' && events.includes('mouse')) {
+        clearPendingTouch.current?.();
+        const view = event.currentTarget.ownerDocument.defaultView ?? window;
+        const clear = () => {
+          view.clearTimeout(expiry);
+          view.removeEventListener('pointerdown', clear, true);
+          clearPendingTouch.current = null;
+        };
+        const expiry = view.setTimeout(clear, EMULATED_MOUSE_TIMEOUT);
+        clearPendingTouch.current = clear;
+        view.addEventListener('pointerdown', clear, true);
       }
 
       if (isLongPressActive.current) {
