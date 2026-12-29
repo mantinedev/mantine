@@ -53,6 +53,15 @@ describe('@mantine/hooks/use-toggle', () => {
     expect(result.current[0]).toBeUndefined();
   });
 
+  it('does not treat a missing array element as an undefined option', () => {
+    const options = ['a', 'b'];
+    options[3] = 'd';
+    const { result } = renderHook(() => useToggle(options));
+
+    act(() => result.current[1](undefined));
+    expect(result.current[0]).toBe('b');
+  });
+
   it('allows to set value', () => {
     const hook = renderHook(() => useToggle(['dark', 'light'] as const));
 

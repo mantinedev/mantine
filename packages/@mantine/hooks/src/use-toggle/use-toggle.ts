@@ -10,7 +10,7 @@ export function useToggle<T = boolean>(
     (state: readonly T[], args: Parameters<UseToggleAction<T>>) => {
       const [action] = args;
       const value = action instanceof Function ? action(state[0]) : action;
-      const index = args.length === 0 ? 1 : Math.abs(state.findIndex((item) => item === value));
+      const index = args.length === 0 ? 1 : Math.abs(state.indexOf(value as T));
 
       return state.slice(index).concat(state.slice(0, index));
     },
