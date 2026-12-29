@@ -14,6 +14,7 @@ import {
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
+import { createMenuItemClickHandler } from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 import classes from '../Menu.module.css';
@@ -76,10 +77,7 @@ export const MenuItem = polymorphicFactory<MenuItemFactory>((props) => {
   const itemRef = useRef<HTMLButtonElement>(null);
   const _others: any = others;
 
-  const handleClick = createEventHandler(_others.onClick, () => {
-    if (dataDisabled) {
-      return;
-    }
+  const handleClick = createMenuItemClickHandler(dataDisabled, _others.onClick, () => {
     if (typeof closeMenuOnClick === 'boolean') {
       closeMenuOnClick && ctx.closeDropdownImmediately();
     } else {

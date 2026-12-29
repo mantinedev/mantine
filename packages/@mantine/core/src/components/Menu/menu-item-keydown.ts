@@ -1,6 +1,5 @@
 import { createScopedKeydownHandler } from '../../core';
-
-export const FOCUSABLE_MENU_ITEM = '[data-menu-item]:not(:disabled):not([disabled])';
+import { isMenuItemVisible, MENU_ITEM_FOCUS_SELECTOR } from './menu-item-utils';
 
 interface MenuItemKeydownOptions {
   dir: 'ltr' | 'rtl';
@@ -16,7 +15,8 @@ export function createMenuItemKeydownHandler({
   onKeyDown,
 }: MenuItemKeydownOptions) {
   return createScopedKeydownHandler({
-    siblingSelector: FOCUSABLE_MENU_ITEM,
+    siblingSelector: MENU_ITEM_FOCUS_SELECTOR,
+    siblingFilter: isMenuItemVisible,
     parentSelector: '[data-menu-dropdown]',
     orientation: 'vertical',
     dir,

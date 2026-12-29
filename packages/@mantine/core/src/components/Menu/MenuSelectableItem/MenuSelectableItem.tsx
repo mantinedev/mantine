@@ -9,6 +9,7 @@ import {
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
 import { createMenuItemKeydownHandler } from '../menu-item-keydown';
+import { createMenuItemClickHandler } from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { SubMenuContext } from '../MenuSub/MenuSub.context';
 
@@ -56,10 +57,7 @@ export function MenuSelectableItem({
   const closeKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   const itemRef = useRef<HTMLButtonElement>(null);
 
-  const handleClick = createEventHandler<any>(others.onClick, () => {
-    if (dataDisabled) {
-      return;
-    }
+  const handleClick = createMenuItemClickHandler(dataDisabled, others.onClick, () => {
     onSelect();
     if (closeMenuOnClick) {
       ctx.closeDropdownImmediately();

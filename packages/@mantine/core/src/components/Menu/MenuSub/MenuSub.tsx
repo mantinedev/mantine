@@ -15,7 +15,7 @@ import {
 } from '../../../utils/Floating';
 import { __PopoverProps, Popover } from '../../Popover';
 import { TransitionOverride } from '../../Transition';
-import { FOCUSABLE_MENU_ITEM } from '../menu-item-keydown';
+import { getFirstFocusableMenuItem } from '../menu-item-utils';
 import { useMenuContext } from '../Menu.context';
 import { MenuSubDropdown } from '../MenuSubDropdown/MenuSubDropdown';
 import { MenuSubItem } from '../MenuSubItem/MenuSubItem';
@@ -145,10 +145,7 @@ export function MenuSub(_props: MenuSubProps) {
 
   const focusFirstItem = () =>
     window.setTimeout(() => {
-      document
-        .getElementById(`${id}-dropdown`)
-        ?.querySelector<HTMLElement>(FOCUSABLE_MENU_ITEM)
-        ?.focus();
+      getFirstFocusableMenuItem(document.getElementById(`${id}-dropdown`))?.focus();
     }, 16);
 
   const focusParentItem = () =>
