@@ -8,6 +8,7 @@ import {
   tests,
   userEvent,
 } from '@mantine-tests/core';
+import { useCombobox } from '../Combobox';
 import { Input } from '../Input';
 import { Select, SelectProps, SelectStylesNames } from './Select';
 
@@ -651,6 +652,97 @@ describe('@mantine/core/Select', () => {
       expect(screen.queryByRole('option', { name: 'Armenia' })).toBe(null);
       expect(getHiddenInput()).toHaveValue('');
     });
+  });
+
+  it('uses the same external label for the input and the listbox', () => {
+    render(
+      <>
+        <span id="framework">Framework</span>
+        <Select aria-labelledby="framework" data={['React']} dropdownOpened />
+      </>
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Framework');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Framework');
+  });
+
+  it('names the listbox with the rendered label when aria-labelledby references a missing element', () => {
+    render(
+      <Select
+        label={<span>Test label</span>}
+        aria-labelledby="missing-id"
+        aria-label=" "
+        data={['test-1', 'test-2']}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Test label');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Test label');
+  });
+
+  it('uses the accessible name of the rendered label when the external label is missing', () => {
+    render(
+      <Select
+        label="State"
+        labelProps={{ 'aria-label': 'State or territory' }}
+        aria-labelledby="missing"
+        data={['Victoria']}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('State or territory');
+  });
+
+  it('preserves the options ref and label with an external combobox store', () => {
+    const ref = React.createRef<HTMLDivElement>();
+    function Demo() {
+      const store = useCombobox({ opened: true });
+      return (
+        <Select
+          label={<span>Local label</span>}
+          aria-labelledby="missing"
+          data={['React']}
+          comboboxProps={{ store, attributes: { options: { ref } } }}
+        />
+      );
+    }
+
+    render(<Demo />);
+    expect(ref.current).toBe(screen.getByRole('listbox'));
+    expect(ref.current).toHaveAccessibleName('Local label');
+  });
+
+  it('uses the rendered label only while all external labels are missing', async () => {
+    function ExternalLabel() {
+      const [visible, setVisible] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setVisible(!visible)}>
+            Toggle
+          </button>
+          {visible && <span id="external">External label</span>}
+        </>
+      );
+    }
+
+    render(
+      <>
+        <ExternalLabel />
+        <Select
+          label={<span>Local label</span>}
+          labelProps={{ id: 'local' }}
+          aria-labelledby="missing external"
+          data={['React']}
+          dropdownOpened
+        />
+      </>
+    );
+
+    const listbox = screen.getByRole('listbox');
+    expect(listbox).toHaveAccessibleName('Local label');
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+    expect(listbox).toHaveAccessibleName('External label');
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+    expect(listbox).toHaveAccessibleName('Local label');
   });
 
   it('links listbox to the rendered label with aria-labelledby', () => {

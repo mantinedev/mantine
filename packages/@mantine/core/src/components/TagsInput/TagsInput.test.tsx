@@ -509,6 +509,30 @@ describe('@mantine/core/TagsInput', () => {
     });
   });
 
+  it('uses the same external label for the field and suggestions', () => {
+    render(
+      <>
+        <span id="notes">Travel notes</span>
+        <TagsInput aria-labelledby="notes" data={['Rome', 'Berlin']} dropdownOpened />
+      </>
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Travel notes');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Travel notes');
+  });
+
+  it('names the listbox with the rendered label when aria-labelledby references a missing element', () => {
+    render(
+      <TagsInput
+        label={42}
+        aria-labelledby="missing-id"
+        data={['test-1', 'test-2']}
+        dropdownOpened
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('42');
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('42');
+  });
+
   it('links listbox to the rendered label with aria-labelledby', () => {
     const { rerender } = render(
       <TagsInput label="Test label" data={['test-1', 'test-2']} dropdownOpened />
