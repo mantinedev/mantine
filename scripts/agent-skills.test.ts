@@ -35,7 +35,7 @@ describeSkills('agent skills', () => {
   it('requires an open issue, matching reference and skill version before publishing', () => {
     const checkIssue = path.resolve('.agents/skills/contribute/scripts/check-issue.sh');
     const body = path.join(cwd, 'pr.md');
-    const footer = 'Prepared with the Mantine `contribute` skill (v1).';
+    const footer = 'Prepared with the Mantine `contribute` skill (v1.1).';
     mockGitHub(`
       case "$*" in
         'issue view 12 --repo mantinedev/mantine '*) echo https://github.com/mantinedev/mantine/issues/12 ;;
@@ -50,7 +50,9 @@ describeSkills('agent skills', () => {
     expect(() => run(checkIssue, '12', body)).toThrow('Expected Fixes #12');
     fs.writeFileSync(body, 'Refs #12\n');
     expect(() => run(checkIssue, '12', body)).toThrow('version footer');
-    fs.appendFileSync(body, `\n${footer}\n`);
+    fs.appendFileSync(body, `\n${footer.replace('v1.1', 'v1')}\n`);
+    expect(() => run(checkIssue, '12', body)).toThrow('version footer');
+    fs.writeFileSync(body, `Refs #12\n\n${footer}\n`);
     expect(() => run(checkIssue, '12', body)).not.toThrow();
   });
 
@@ -156,6 +158,46 @@ fi`,
       run('git', 'mv', 'AGENTS.override.md', 'guide.md');
       expect(() => review('--', 'guide.md')).toThrow('both sides');
       expect(review('--', 'AGENTS.override.md', 'guide.md').match(/^## /gm)).toHaveLength(4);
+    });
+  });
+
+  describe('upcoming releases', () => {
+    const script = path.resolve('.agents/skills/contribute/scripts/upcoming-releases.mjs');
+    const list = () => run(process.execPath, script, run('git', 'rev-parse', 'master').trim());
+
+    beforeEach(() => {
+      run('git', 'init', '-b', 'master');
+      run('git', 'config', 'user.name', 'Fixture');
+      run('git', 'config', 'user.email', 'fixture@example.invalid');
+      fs.writeFileSync(path.join(cwd, 'package.json'), '{"version":"9.9.2"}');
+      run('git', 'add', 'package.json');
+      run('git', 'commit', '-m', 'Base');
+      run('git', 'branch', '9.11');
+      fs.writeFileSync(path.join(cwd, 'package.json'), '{"version":"10.1.0"}');
+    });
+
+    it('lists only newer X.Y tips on GitHub in numeric order relative to pinned master', () => {
+      const branch = (name: string, digit: string) => ({ name, commit: { sha: digit.repeat(40) } });
+      const pages = [
+        [branch('10.1', 'a'), branch('9.9', 'b'), branch('9.8', 'c'), branch('v11', 'd')],
+        [branch('10.0', 'e'), branch('10.2.0', 'f'), branch('9.10', '1')],
+      ];
+      mockGitHub(`
+        case "$*" in *--paginate*--slurp*repos/mantinedev/mantine/branches*) ;; *) exit 1 ;; esac
+        echo '${JSON.stringify(pages)}'`);
+
+      expect(list().trim().split('\n')).toEqual([
+        `9.10\t${'1'.repeat(40)}`,
+        `10.0\t${'e'.repeat(40)}`,
+        `10.1\t${'a'.repeat(40)}`,
+      ]);
+    });
+
+    it('distinguishes no upcoming branches from a failed lookup', () => {
+      mockGitHub(`echo '[[{"name":"master"}]]'`);
+      expect(list()).toBe('');
+      mockGitHub('exit 1');
+      expect(list).toThrow();
     });
   });
 

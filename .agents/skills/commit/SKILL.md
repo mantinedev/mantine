@@ -20,6 +20,6 @@ Append `(#1234)` for the GitHub issue, otherwise the PR if any. Never use Trello
 
 ## Commit
 
-Drafting a message never authorizes a commit. Commit only when asked or as required by [contribute](../contribute/SKILL.md) fork PRs, [resolve-issue](../resolve-issue/SKILL.md) maintainer fixes or [worktree](../worktree/SKILL.md) scratch commits on `wt/<slug>`.
+Drafting a message never authorizes a commit. Commit only when asked or as required by [contribute](../contribute/SKILL.md) fork PRs, [prs-review](../prs-review/SKILL.md) contributor-branch repairs, [resolve-issue](../resolve-issue/SKILL.md) maintainer fixes or [worktree](../worktree/SKILL.md) scratch commits on `wt/<slug>`.
 
 [Verify](../verify/SKILL.md), stage only intended paths or hunks and review `git diff --cached`. Exclude and preserve unrelated staged work. Omit AI attribution. Report hash and subject.
