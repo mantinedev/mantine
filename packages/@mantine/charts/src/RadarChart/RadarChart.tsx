@@ -36,6 +36,7 @@ import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
 import { MantineChartDotProps } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from './RadarChart.module.css';
 
 export interface RadarChartSeries {
@@ -254,17 +255,24 @@ export const RadarChart = factory<RadarChartFactory>((_props) => {
     />
   ));
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { ...getStyles('root'), ...others },
+    props: others,
+    chart: radarChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box {...getStyles('root')} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsRadarChart
           data={data}
-          accessibilityLayer={accessibilityLayer}
           {...radarChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(radarChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer series={series} labelKey={dataKey} />
-          )}
+          {enabled && <ChartAnnouncer series={series} labelKey={dataKey} />}
           {withPolarGrid && <PolarGrid stroke="var(--chart-grid-color)" {...polarGridProps} />}
           {withPolarAngleAxis && <PolarAngleAxis dataKey={dataKey} {...polarAngleAxisProps} />}
           {withPolarRadiusAxis && (

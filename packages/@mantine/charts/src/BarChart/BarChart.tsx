@@ -39,6 +39,7 @@ import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
 import type { BaseChartStylesNames, ChartSeries, GridChartBaseProps } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from '../grid-chart.module.css';
 
 function valueToPercent(value: number) {
@@ -403,14 +404,22 @@ export const BarChart = factory<BarChartFactory>((_props) => {
     ...getStyles('axis'),
   };
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: {
+      ...getStyles('root'),
+      onMouseLeave: handleMouseLeave,
+      dir: dir || 'ltr',
+      mod: [{ orientation }, mod],
+      ...others,
+    },
+    props: others,
+    chart: barChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box
-      {...getStyles('root')}
-      onMouseLeave={handleMouseLeave}
-      dir={dir || 'ltr'}
-      mod={[{ orientation }, mod]}
-      {...others}
-    >
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsBarChart
           data={inputData}
@@ -422,10 +431,11 @@ export const BarChart = factory<BarChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...barChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(barChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
           )}
           {referenceAreasItems}

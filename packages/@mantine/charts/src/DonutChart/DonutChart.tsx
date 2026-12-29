@@ -30,6 +30,7 @@ import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip/ChartTooltip';
 import { getLegendPosition, getPieChartData } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from './DonutChart.module.css';
 
 export interface DonutChartCell {
@@ -264,11 +265,19 @@ export const DonutChart = factory<DonutChartFactory>((_props) => {
 
   const pieData = getPieChartData({ data, theme, strokeWidth, highlightedIndex, cellProps });
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { size, ...getStyles('root'), ...others },
+    props: others,
+    chart: pieChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box size={size} {...getStyles('root')} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer>
-        <ReChartsPieChart accessibilityLayer={accessibilityLayer} {...pieChartProps}>
-          {(pieChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+        <ReChartsPieChart {...pieChartProps} {...chartProps} accessibilityLayer={enabled}>
+          {enabled && (
             <ChartAnnouncer
               labelKey="name"
               series={[{ name: 'value' }]}

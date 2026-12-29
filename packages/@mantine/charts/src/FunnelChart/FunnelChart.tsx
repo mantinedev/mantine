@@ -30,6 +30,7 @@ import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip/ChartTooltip';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from './FunnelChart.module.css';
 
 export interface FunnelChartCell {
@@ -182,15 +183,24 @@ export const FunnelChart = factory<FunnelChartFactory>((_props) => {
     props,
   });
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { size, ...getStyles('root'), ...others },
+    props: others,
+    chart: funnelChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box size={size} {...getStyles('root')} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer>
         <RechartsFunnelChart
           data={data}
-          accessibilityLayer={accessibilityLayer}
           {...funnelChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(funnelChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer
               labelKey="name"
               series={[{ name: 'value' }]}

@@ -8,7 +8,7 @@ interface ChartProps extends React.AriaAttributes {
 }
 
 interface ChartAccessibilityOptions<Root extends React.HTMLAttributes<HTMLDivElement>> {
-  id: string;
+  id?: string;
   root: Root;
   props: React.AriaAttributes;
   chart?: ChartProps;
@@ -29,6 +29,7 @@ export function getChartAccessibilityProps<Root extends React.HTMLAttributes<HTM
   accessibilityLayer,
 }: ChartAccessibilityOptions<Root>) {
   const enabled = chart?.accessibilityLayer ?? accessibilityLayer ?? true;
+  const canLinkMetadata = id !== undefined;
   const rootProps = { ...root };
   const chartProps: React.AriaAttributes = {};
   const needsName =
@@ -71,6 +72,7 @@ export function getChartAccessibilityProps<Root extends React.HTMLAttributes<HTM
 
   if (
     enabled &&
+    (canLinkMetadata || children == null || typeof children === 'boolean') &&
     !root.role &&
     root.tabIndex == null &&
     root.contentEditable == null &&
@@ -82,7 +84,7 @@ export function getChartAccessibilityProps<Root extends React.HTMLAttributes<HTM
     chart?.['aria-hidden'] !== 'true' &&
     (chart?.role == null || chart.role === 'application')
   ) {
-    const chartChildren = linkMetadata(children);
+    const chartChildren = canLinkMetadata ? linkMetadata(children) : children;
     if (needsName && !chartProps['aria-labelledby']) {
       for (const key of ['aria-label', 'aria-labelledby'] as const) {
         if (hasText(props[key])) {
