@@ -322,10 +322,15 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
+  const fieldRole = attributes?.inputField?.role ?? rest.role;
+  const expanded = attributes?.inputField?.['aria-expanded'] ?? rest['aria-expanded'];
+  const needsComboboxState =
+    (fieldRole === 'combobox' && expanded == null) || (fieldRole == null && expanded != null);
+  const freeInput = data === undefined && !filter && !loading && !disabled && !needsComboboxState;
   const { targetProps, fieldProps } = useComboboxInputTarget({
     target: 'ComboboxEventsTarget',
     store,
-    readOnly,
+    readOnly: readOnly || freeInput,
     autoComplete,
   });
 

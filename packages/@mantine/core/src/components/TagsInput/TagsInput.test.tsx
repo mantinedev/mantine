@@ -71,7 +71,7 @@ describe('@mantine/core/TagsInput', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(field).toHaveFocus();
     rerender(<TagsInput {...props} />);
-    expect(screen.getByRole('combobox')).toBe(field);
+    expect(screen.getByRole('textbox')).toBe(field);
     expect(field).not.toHaveAttribute('aria-describedby');
   });
 
@@ -116,7 +116,7 @@ describe('@mantine/core/TagsInput', () => {
       value: ['Pear'],
     };
     const { rerender } = render(<TagsInput {...props} />);
-    const field = screen.getByRole('combobox', { name: 'Pear' });
+    const field = screen.getByRole('textbox', { name: 'Pear' });
     rerender(<TagsInput {...props} readOnly />);
     expect(field).toHaveAccessibleName('Pear');
     expect(field).not.toHaveAttribute('aria-describedby');
@@ -176,7 +176,7 @@ describe('@mantine/core/TagsInput', () => {
     const onMaxTags = jest.fn();
     render(<TagsInput maxTags={2} onMaxTags={onMaxTags} />);
     const user = userEvent.setup();
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await user.type(input, 'test-1{Enter}');
     await user.type(input, 'test-2{Enter}');
@@ -201,7 +201,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('handles default split chars (comma)', async () => {
     render(<TagsInput />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React,');
     expect(screen.getByText('React')).toBeInTheDocument();
@@ -215,7 +215,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('handles custom split chars', async () => {
     render(<TagsInput splitChars={[';', '|']} />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React;');
     expect(screen.getByText('React')).toBeInTheDocument();
@@ -229,7 +229,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('treats split chars literally, including characters that are special in a regex', async () => {
     render(<TagsInput splitChars={[' ', '-', ',']} />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.click(input);
     await userEvent.paste('C++ AT&T-C#');
@@ -241,7 +241,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('does not throw when split chars form an out of order range', async () => {
     render(<TagsInput splitChars={[',', '-', ' ']} />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React-');
     expect(screen.getByText('React')).toBeInTheDocument();
@@ -249,7 +249,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('handles paste with split chars', async () => {
     render(<TagsInput />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.click(input);
     await userEvent.paste('React,Angular,Vue');
@@ -261,7 +261,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('removes last tag with Backspace', async () => {
     render(<TagsInput defaultValue={['React', 'Angular', 'Vue']} />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.click(input);
     await userEvent.keyboard('{Backspace}');
@@ -275,7 +275,7 @@ describe('@mantine/core/TagsInput', () => {
     const user = userEvent.setup();
     const onRemove = jest.fn();
     render(<TagsInput defaultValue={['echo']} onRemove={onRemove} />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
     await user.type(input, ' {Backspace}');
     expect(input).toHaveValue('');
     expect(onRemove).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('accepts value on blur when acceptValueOnBlur is true', async () => {
     render(<TagsInput acceptValueOnBlur />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React');
     await userEvent.tab();
@@ -298,7 +298,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('does not accept value on blur when acceptValueOnBlur is false', async () => {
     render(<TagsInput acceptValueOnBlur={false} />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React');
     await userEvent.tab();
@@ -308,7 +308,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('allows duplicate tags when allowDuplicates is true', async () => {
     render(<TagsInput allowDuplicates />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React{Enter}');
     await userEvent.type(input, 'React{Enter}');
@@ -318,7 +318,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('prevents duplicate tags by default', async () => {
     render(<TagsInput />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React{Enter}');
     await userEvent.type(input, 'React{Enter}');
@@ -352,7 +352,7 @@ describe('@mantine/core/TagsInput', () => {
 
   it('adds tag on Enter key', async () => {
     render(<TagsInput />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React{Enter}');
 
@@ -647,7 +647,7 @@ describe('@mantine/core/TagsInput', () => {
 
     it('keeps the last tag reachable without announcing unavailable moves', async () => {
       render(<TagsInput defaultValue={['Gold', 'Blue']} withPillsReorder />);
-      const field = screen.getByRole('combobox');
+      const field = screen.getByRole('textbox');
       act(() => field.focus());
       await userEvent.keyboard('{Backspace}{ArrowLeft}');
       const tag = screen.getByRole('group', { name: 'Gold' });
@@ -907,15 +907,97 @@ describe('@mantine/core/TagsInput', () => {
     expect(getPill(1)).toHaveFocus();
   });
 
-  it('sets aria-autocomplete="list" on the input', () => {
-    render(<TagsInput aria-label="Tags" />);
+  it('sets aria-autocomplete="list" when suggestions are configured', () => {
+    render(<TagsInput aria-label="Tags" data={['React']} />);
     expect(screen.getByRole('combobox')).toHaveAttribute('aria-autocomplete', 'list');
+  });
+
+  it('does not offer a list of choices when entering tags without suggestions', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<TagsInput label="Trees" autoComplete="on" onChange={onChange} />);
+    const input = screen.getByRole('textbox', { name: 'Trees' });
+    await user.tab();
+    await user.keyboard('oak{Enter}ash,elm');
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('elm');
+    expect(input).toHaveAttribute('autocomplete', 'on');
+    expect(input).toHaveAttribute('data-expanded');
+    expect(input).toHaveAttribute('data-mantine-stop-propagation');
+    expect(input).not.toHaveAttribute('aria-haspopup');
+    expect(input).not.toHaveAttribute('aria-autocomplete');
+    expect(input).not.toHaveAttribute('aria-expanded');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    await user.tab();
+    expect(onChange).toHaveBeenLastCalledWith(['oak', 'ash', 'elm']);
+    expect(input).not.toHaveAttribute('data-expanded');
+  });
+
+  it('updates the focused field in place when switching suggestion sources', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TagsInput label="Trees" />);
+    const input = screen.getByRole('textbox');
+    await user.tab();
+    await user.keyboard('oak');
+    const sources: TagsInputProps[] = [
+      { data: ['oak'] },
+      { data: [] },
+      { loading: true },
+      { filter: () => [{ value: 'oak', label: 'Oak' }] },
+    ];
+    for (const props of sources) {
+      rerender(<TagsInput label="Trees" {...props} />);
+      expect(screen.getByRole('combobox')).toBe(input);
+      expect(input).toHaveAttribute('aria-autocomplete', 'list');
+      rerender(<TagsInput label="Trees" />);
+      expect(screen.getByRole('textbox')).toBe(input);
+      expect(input).not.toHaveAttribute('aria-controls');
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue('oak');
+    }
+  });
+
+  it('preserves an authored relationship and supports an explicit combobox role', () => {
+    const { rerender } = render(
+      <>
+        <TagsInput label="Trees" aria-controls="preview" />
+        <div id="preview">Preview</div>
+      </>
+    );
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-controls', 'preview');
+    rerender(<TagsInput label="Trees" role="combobox" />);
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+    rerender(<TagsInput label="Trees" attributes={{ inputField: { role: 'combobox' } }} />);
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+    rerender(<TagsInput label="Trees" aria-expanded={false} />);
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+    rerender(
+      <>
+        <TagsInput
+          label="Trees"
+          attributes={{
+            inputField: {
+              role: 'combobox',
+              'aria-expanded': true,
+              'aria-controls': 'species',
+              'aria-autocomplete': 'both',
+            },
+          }}
+        />
+        <div role="listbox" id="species" aria-label="Species" />
+      </>
+    );
+    const field = screen.getByRole('combobox');
+    expect(field).toHaveAttribute('aria-expanded', 'true');
+    expect(field).toHaveAttribute('aria-controls', 'species');
+    expect(field).toHaveAttribute('aria-autocomplete', 'both');
   });
 
   it('calls onChange when tags are added and removed', async () => {
     const spy = jest.fn();
     render(<TagsInput aria-label="Tags" onChange={spy} />);
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'React{Enter}');
     expect(spy).toHaveBeenLastCalledWith(['React']);
@@ -940,7 +1022,7 @@ describe('@mantine/core/TagsInput', () => {
       />
     );
 
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('textbox'));
     await userEvent.paste('Angular,Vue,Svelte');
 
     expect(onChange).toHaveBeenLastCalledWith(['React', 'Angular']);
@@ -961,7 +1043,7 @@ describe('@mantine/core/TagsInput', () => {
         onDuplicate={onDuplicate}
       />
     );
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
 
     await userEvent.type(input, 'react');
     await userEvent.tab();
@@ -977,7 +1059,7 @@ describe('@mantine/core/TagsInput', () => {
         onMaxTags={onMaxTags}
       />
     );
-    await userEvent.type(screen.getByRole('combobox'), 'Vue');
+    await userEvent.type(screen.getByRole('textbox'), 'Vue');
     await userEvent.tab();
     expect(onMaxTags).toHaveBeenCalledWith('Vue');
     expect(onChange).not.toHaveBeenCalled();
@@ -1002,7 +1084,7 @@ describe('@mantine/core/TagsInput', () => {
       </>
     );
     const form = screen.getByRole<HTMLFormElement>('form');
-    const input = screen.getByRole<HTMLInputElement>('combobox');
+    const input = screen.getByRole<HTMLInputElement>('textbox');
     expect(form).toBeInvalid();
 
     await userEvent.type(input, 'Ada{Enter}');
@@ -1019,7 +1101,7 @@ describe('@mantine/core/TagsInput', () => {
         hiddenInputProps={{ form: 'selection' }}
       />
     );
-    expect(screen.getByRole('combobox')).toHaveAttribute('form', 'search');
+    expect(screen.getByRole('textbox')).toHaveAttribute('form', 'search');
     expect(container.querySelector('input[type="hidden"]')).toHaveAttribute('form', 'selection');
   });
 
@@ -1036,7 +1118,7 @@ describe('@mantine/core/TagsInput', () => {
         <TagsInput {...props} error="Choose a member" />
       </>
     );
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('textbox');
     expect(input).toHaveAccessibleDescription('Choose a member Use the directory Only staff');
 
     rerender(
