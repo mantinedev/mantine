@@ -155,6 +155,14 @@ const defaultEmblaOptions: EmblaOptionsType = {
   containScroll: 'trimSnaps',
 };
 
+function getHorizontalKeys(embla: EmblaCarouselType | undefined) {
+  const isRtl = embla?.internalEngine().axis.startEdge === 'right';
+  return {
+    forwardKey: isRtl ? 'ArrowLeft' : 'ArrowRight',
+    backwardKey: isRtl ? 'ArrowRight' : 'ArrowLeft',
+  };
+}
+
 const varsResolver = createVarsResolver<CarouselFactory>(
   (_, { height, controlSize, controlsOffset }) => ({
     root: {
@@ -259,15 +267,10 @@ export const Carousel = factory<CarouselFactory>((_props) => {
     onNextSlide?.();
   }, [embla]);
 
-  // `emblaOptions.direction` overrides the direction of the provider
-  const direction = emblaOptions?.direction ?? dir;
-  const isMirrored = orientation === 'horizontal' && direction === 'rtl';
-  const forwardKey = isMirrored ? 'ArrowLeft' : 'ArrowRight';
-  const backwardKey = isMirrored ? 'ArrowRight' : 'ArrowLeft';
-
   const handleKeydown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (withKeyboardEvents) {
+        const { forwardKey, backwardKey } = getHorizontalKeys(embla);
         if (event.key === forwardKey) {
           event.preventDefault();
           handleNext();
@@ -289,7 +292,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
         }
       }
     },
-    [embla, handleNext, handlePrevious, forwardKey, backwardKey, withKeyboardEvents]
+    [embla, handleNext, handlePrevious, withKeyboardEvents]
   );
 
   useEffect(() => {
@@ -322,6 +325,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
 
   const handleIndicatorKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+      const { forwardKey, backwardKey } = getHorizontalKeys(embla);
       const isHorizontal = orientation === 'horizontal';
       const nextKey = isHorizontal ? forwardKey : 'ArrowDown';
       const prevKey = isHorizontal ? backwardKey : 'ArrowUp';
@@ -358,7 +362,7 @@ export const Carousel = factory<CarouselFactory>((_props) => {
         lastIndicator?.focus();
       }
     },
-    [orientation, slidesCount, handleScroll, forwardKey, backwardKey]
+    [embla, orientation, slidesCount, handleScroll]
   );
 
   const indicators = Array(slidesCount)

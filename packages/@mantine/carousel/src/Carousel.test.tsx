@@ -1,3 +1,4 @@
+import type { EmblaCarouselType } from 'embla-carousel';
 import { DirectionProvider } from '@mantine/core';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Carousel, CarouselProps, CarouselStylesNames } from './Carousel';
@@ -120,6 +121,35 @@ describe('@mantine/carousel/Carousel', () => {
       });
     });
 
+    it('uses the active direction for controls and indicators after Embla reinitializes', async () => {
+      let api: EmblaCarouselType;
+      const onNextSlide = jest.fn();
+      render(
+        <DirectionProvider initialDirection="rtl" detectDirection={false}>
+          <Carousel
+            withIndicators
+            onNextSlide={onNextSlide}
+            getEmblaApi={(embla) => {
+              api = embla;
+              embla.scrollSnapList = () => [0, 0.5, 1];
+            }}
+          />
+        </DirectionProvider>
+      );
+
+      screen.getByLabelText('Next slide').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(onNextSlide).not.toHaveBeenCalled();
+
+      api!.reInit({ direction: 'ltr' });
+      await userEvent.keyboard('{ArrowRight}');
+      expect(onNextSlide).toHaveBeenCalledTimes(1);
+
+      screen.getByLabelText('Go to slide 2').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(screen.getByLabelText('Go to slide 3')).toHaveFocus();
+    });
+
     it.each([
       ['LTR', 'ltr', undefined, 3],
       ['RTL', 'rtl', undefined, 1],
@@ -131,7 +161,6 @@ describe('@mantine/carousel/Carousel', () => {
         await setup(providerDirection, {
           ...(direction && { dir: direction, emblaOptions: { direction } }),
           withIndicators: true,
-          // There is no layout in jsdom, so Embla finds no slides to create indicators for
           getEmblaApi: (embla) => {
             embla.scrollSnapList = () => [0, 0.5, 1];
           },
