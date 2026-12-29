@@ -1,4 +1,4 @@
-import { use, useRef, useState } from 'react';
+import { use, useId as useReactId, useRef, useState } from 'react';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -391,8 +391,6 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
   const _hoursRef = useMergedRef(controller.refs.hours, hoursRef);
   const _minutesRef = useMergedRef(controller.refs.minutes, minutesRef);
   const _secondsRef = useMergedRef(controller.refs.seconds, secondsRef);
-  const _amPmRef = useMergedRef(controller.refs.amPm, amPmRef);
-
   const inputId = useId(others.wrapperProps?.id ?? id);
   const labelId =
     others.label && others.inputWrapperOrder?.includes('label') !== false
@@ -427,6 +425,27 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     'AM/PM',
     labelId
   );
+  const periodId = useReactId();
+  const [periodField, setPeriodField] = useState<HTMLSelectElement | null>(null);
+  const [periodGroup, setPeriodGroup] = useState<'visible' | 'hidden' | null>(null);
+  const canLinkPeriod =
+    controller.format === '12h' &&
+    !isDuration &&
+    withDropdown &&
+    !presets &&
+    !readOnly &&
+    !disabled &&
+    !!amPmLabel?.trim() &&
+    !attributes?.dropdown?.role &&
+    !popoverProps?.attributes?.dropdown?.role &&
+    !('aria-controls' in (attributes?.field ?? {})) &&
+    !('aria-controls' in (amPmSelectProps ?? {}));
+  const _amPmRef = useMergedRef(
+    controller.refs.amPm,
+    amPmRef,
+    withDropdown ? setPeriodField : undefined
+  );
+
   const hasFocusRef = useRef(false);
   const fieldsRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -698,6 +717,8 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
 
                 {controller.format === '12h' && !isDuration && (
                   <AmPmInput
+                    {...(canLinkPeriod &&
+                      periodGroup === 'visible' && { 'aria-controls': periodId })}
                     {...amPmSelectProps}
                     inputType={withDropdown ? 'input' : 'select'}
                     labels={controller.amPmLabels}
@@ -815,6 +836,11 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                 )}
                 {controller.format === '12h' && (
                   <AmPmControlsList
+                    field={canLinkPeriod ? periodField : null}
+                    label={amPmLabel}
+                    id={periodId}
+                    hasGroup={periodGroup !== null}
+                    setGroup={setPeriodGroup}
                     labels={controller.amPmLabels}
                     value={controller.amPm}
                     onSelect={(amPm) => {
