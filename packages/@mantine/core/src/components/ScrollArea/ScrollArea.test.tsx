@@ -596,4 +596,15 @@ describe('@mantine/core/ScrollAreaAutosize', () => {
 
     expect(getViewport(container)).toHaveAttribute('data-scroll-fade', 'y');
   });
+
+  it('forwards attributes to the inner ScrollArea', () => {
+    const { container } = render(
+      <ScrollArea.Autosize mah={100} attributes={{ viewport: { 'data-test': 'viewport' } }}>
+        <div style={{ height: 500 }}>Content</div>
+      </ScrollArea.Autosize>
+    );
+
+    expect(getViewport(container)).toHaveAttribute('data-test', 'viewport');
+    expect(container.querySelector('[attributes]')).not.toBeInTheDocument();
+  });
 });

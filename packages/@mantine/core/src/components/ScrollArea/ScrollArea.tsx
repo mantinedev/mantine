@@ -466,6 +466,7 @@ export const ScrollAreaAutosize = factory<ScrollAreaAutosizeFactory>((props) => 
     scrollFadeSize,
     style,
     vars,
+    attributes,
     onBottomReached,
     onTopReached,
     onLeftReached,
@@ -546,6 +547,7 @@ export const ScrollAreaAutosize = factory<ScrollAreaAutosizeFactory>((props) => 
           variant={variant}
           viewportProps={viewportProps}
           vars={vars}
+          attributes={attributes}
           scrollbars={scrollbars}
           scrollFade={scrollFade}
           scrollFadeSize={scrollFadeSize}
