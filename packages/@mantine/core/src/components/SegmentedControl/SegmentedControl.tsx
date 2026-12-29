@@ -136,6 +136,22 @@ const varsResolver = createVarsResolver<SegmentedControlFactory>(
   })
 );
 
+function hasCustomContent(slot?: Record<string, unknown>) {
+  return (
+    slot != null &&
+    (slot.component != null ||
+      slot.renderRoot != null ||
+      slot.contentEditable != null ||
+      slot.dangerouslySetInnerHTML != null)
+  );
+}
+
+function hasCustomInteraction(slot?: Record<string, unknown>) {
+  return (
+    hasCustomContent(slot) || slot?.tabIndex != null || slot?.role != null || slot?.children != null
+  );
+}
+
 export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props) => {
   const props = useProps('SegmentedControl', defaultProps, _props);
   const {
@@ -274,8 +290,26 @@ export const SegmentedControl = genericFactory<SegmentedControlFactory>((_props)
     return null;
   }
 
+  const indicatorDefaults = theme.components.FloatingIndicator?.defaultProps;
+  const groupDisabled =
+    disabled &&
+    _data.every(({ label }) => typeof label === 'string' || typeof label === 'number') &&
+    !hasCustomContent(attributes?.root) &&
+    !hasCustomContent(others) &&
+    typeof indicatorDefaults !== 'function' &&
+    ![
+      attributes?.control,
+      attributes?.label,
+      attributes?.innerLabel,
+      attributes?.indicator,
+      attributes?.indicator?.attributes?.root,
+      indicatorDefaults,
+      indicatorDefaults?.attributes?.root,
+    ].some(hasCustomInteraction);
+
   return (
     <Box
+      aria-disabled={groupDisabled || undefined}
       aria-readonly={readOnly || undefined}
       {...getStyles('root')}
       variant={variant}
