@@ -249,6 +249,19 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
       ? String(label)
       : undefined;
   const valueText = formattedLabel ?? marks?.find((mark) => mark.value === _value)?.label;
+  const thumb = attributes?.thumb;
+  const showDegrees =
+    !formatLabel &&
+    Number.isFinite(_value) &&
+    _value >= ariaRange.min &&
+    _value <= ariaRange.max &&
+    !(
+      thumb &&
+      ('role' in thumb ||
+        'aria-valuenow' in thumb ||
+        'aria-valuemin' in thumb ||
+        'aria-valuemax' in thumb)
+    );
 
   const marksItems = marks?.map((mark, index) => (
     <div
@@ -274,7 +287,7 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
         aria-valuemax={ariaRange.max}
         aria-valuemin={ariaRange.min}
         aria-valuenow={_value}
-        aria-valuetext={ariaValuetext ?? valueText}
+        aria-valuetext={ariaValuetext ?? valueText ?? (showDegrees ? `${_value}°` : undefined)}
         aria-disabled={disabled || undefined}
         aria-readonly={readOnly || undefined}
         onKeyDown={handleKeyDown}
