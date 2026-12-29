@@ -18,8 +18,17 @@
   background-color: var(--mantine-color-surface-input);
   border-color: var(--mantine-color-border-input);
 
+  &:where([data-disabled]) {
+    cursor: not-allowed;
+    opacity: var(--mantine-disabled-opacity);
+
+    & > * {
+      --mantine-disabled-opacity: 1;
+    }
+  }
+
   @mixin hover {
-    &:where([data-activate-on-click]:not([data-loading], [data-uploading])) {
+    &:where([data-activate-on-click]:not([data-disabled], [data-loading], [data-uploading])) {
       background-color: var(--mantine-color-default-hover);
     }
   }
