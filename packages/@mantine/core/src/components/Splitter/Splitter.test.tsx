@@ -187,6 +187,111 @@ describe('@mantine/core/Splitter', () => {
     expect(second).toHaveAttribute('aria-valuetext', 'Shared width');
   });
 
+  it('distinguishes the minimum percentage from a collapsed pane', async () => {
+    render(
+      <Splitter getHandleProps={() => ({ 'aria-label': 'Outline' })}>
+        <Splitter.Pane defaultSize={35} min={20} max={70} collapsible>
+          Outline
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={65} min={30}>
+          Draft
+        </Splitter.Pane>
+      </Splitter>
+    );
+    const handle = screen.getByRole('separator', { name: 'Outline' });
+    const outline = screen.getByText('Outline');
+    await userEvent.tab();
+    expect(handle).toHaveAttribute('aria-valuetext', '35%');
+    await userEvent.keyboard('{Home}');
+    expect(handle).toHaveAttribute('aria-valuemin', '20');
+    expect(handle).toHaveAttribute('aria-valuetext', '20%');
+    expect(outline).not.toHaveAttribute('inert');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(handle).toHaveAttribute('aria-valuemin', '0');
+    expect(handle).toHaveAttribute('aria-valuetext', '0%');
+    expect(outline).toHaveAttribute('inert');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(handle).toHaveAttribute('aria-valuetext', '20%');
+    expect(outline).not.toHaveAttribute('inert');
+    await userEvent.keyboard('{End}');
+    expect(handle).toHaveAttribute('aria-valuemax', '70');
+    expect(handle).toHaveAttribute('aria-valuetext', '70%');
+    await userEvent.keyboard('{Enter}');
+    expect(handle).toHaveAttribute('aria-valuetext', '0%');
+    await userEvent.keyboard('{Enter}');
+    expect(handle).toHaveAttribute('aria-valuetext', '70%');
+    expect(handle).toHaveFocus();
+  });
+
+  it('describes committed percentages even when a controlled pane rejects collapse', () => {
+    const onSizeChange = jest.fn();
+    const panes = (
+      <Splitter sizes={[40, 60]} onSizeChange={onSizeChange}>
+        <Splitter.Pane defaultSize={40} min="20%" collapsible>
+          Outline
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={60}>Draft</Splitter.Pane>
+      </Splitter>
+    );
+    render(panes);
+    const handle = screen.getByRole('separator');
+    fireEvent.keyDown(handle, { key: 'Enter' });
+    expect(onSizeChange).toHaveBeenCalledWith([0, 100]);
+    expect(handle).toHaveAttribute('aria-valuenow', '40');
+    expect(handle).toHaveAttribute('aria-valuetext', '40%');
+  });
+
+  it('does not describe a rounded open pane as zero or infer collapse from another pane', () => {
+    render(
+      <Splitter>
+        <Splitter.Pane defaultSize={30} min={10}>
+          Intro
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={0.25} min={0.25} collapsible>
+          Outline
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={20} min={0} collapsible>
+          Notes
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={49.75}>Draft</Splitter.Pane>
+      </Splitter>
+    );
+    const handles = screen.getAllByRole('separator');
+    expect(handles[1]).toHaveAttribute('aria-valuenow', '0');
+    expect(screen.getByText('Outline')).not.toHaveAttribute('inert');
+    for (const handle of handles) {
+      expect(handle).not.toHaveAttribute('aria-valuetext');
+    }
+    fireEvent.keyDown(handles[1], { key: 'Enter' });
+    expect(handles[1]).toHaveAttribute('aria-valuetext', '0%');
+  });
+
+  it('respects shared, overridden and suppressed percentage descriptions', () => {
+    render(
+      <Splitter
+        attributes={{ handle: { 'aria-valuetext': 'Shared width' } }}
+        getHandleProps={(index) =>
+          index === 0 ? {} : { 'aria-valuetext': index === 1 ? 'Custom width' : undefined }
+        }
+      >
+        <Splitter.Pane defaultSize={25} min={10} collapsible>
+          Intro
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={25} min={10} collapsible>
+          Outline
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={25} min={10} collapsible>
+          Notes
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={25}>Draft</Splitter.Pane>
+      </Splitter>
+    );
+    const [first, second, third] = screen.getAllByRole('separator');
+    expect(first).toHaveAttribute('aria-valuetext', 'Shared width');
+    expect(second).toHaveAttribute('aria-valuetext', 'Custom width');
+    expect(third).not.toHaveAttribute('aria-valuetext');
+  });
+
   it('renders percentage panes with percent flex-basis', () => {
     render(
       <Splitter>
