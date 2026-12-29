@@ -259,6 +259,30 @@ function Demo() {
 }
 ```
 
+### React Compiler compatibility
+
+Because `form.useWatchValue` is read from an object returned by `useForm`,
+React Compiler and rules-of-hooks linters cannot statically verify that it is
+the same hook function on every render. Use the standalone `useWatchValue` hook
+exported from `@mantine/form` instead – it has the same behavior and return
+type, and works with React Compiler without causing components to be skipped:
+
+```tsx
+import { Collapse } from '@mantine/core';
+import { useForm, useWatchValue } from '@mantine/form';
+
+function Demo() {
+  const form = useForm({
+    mode: 'uncontrolled',
+    initialValues: { shipsInternationally: false },
+  });
+
+  const shipsInternationally = useWatchValue(form, 'shipsInternationally');
+
+  return <Collapse expanded={shipsInternationally}>{/* ... */}</Collapse>;
+}
+```
+
 ## form.watch with arrays
 
 `form.watch` works with array fields – the callback is triggered when any
