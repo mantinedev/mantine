@@ -12,7 +12,7 @@ function Demo() {
 
   return (
     <>
-      <Button id="centered-target" onClick={() => { setStep(0); setActive(true); }}>
+      <Button id="centered-target" variant="default" onClick={() => { setStep(0); setActive(true); }}>
         Start tour
       </Button>
 
@@ -40,6 +40,7 @@ function Demo() {
     <>
       <Button
         id="centered-target"
+        variant="default"
         onClick={() => {
           setStep(0);
           setActive(true);

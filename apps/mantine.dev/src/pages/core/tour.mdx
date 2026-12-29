@@ -57,8 +57,12 @@ function Demo() {
 
   return (
     <>
-      <Button ref={targetRef}>Save document</Button>
-      <Button onClick={() => setActive(true)}>Start tour</Button>
+      <Button ref={targetRef} variant="default">
+        Save document
+      </Button>
+      <Button variant="default" onClick={() => setActive(true)}>
+        Start tour
+      </Button>
       <Tour active={active} onClose={() => setActive(false)}>
         <Tour.Step target={targetRef} title="Save your work">
           Click this button to save the document.

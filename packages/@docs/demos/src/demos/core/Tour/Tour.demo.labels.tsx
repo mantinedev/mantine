@@ -13,11 +13,13 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="labels-target-1">Primer objetivo</Button>
+        <Button id="labels-target-1" variant="default">
+          Primer objetivo
+        </Button>
         <TextInput id="labels-target-2" placeholder="Segundo objetivo" />
       </Group>
 
-      <Button mt="md" onClick={() => { setStep(0); setActive(true); }}>
+      <Button variant="default" mt="md" onClick={() => { setStep(0); setActive(true); }}>
         Iniciar recorrido
       </Button>
 
@@ -53,11 +55,14 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="labels-target-1">Primer objetivo</Button>
+        <Button id="labels-target-1" variant="default">
+          Primer objetivo
+        </Button>
         <TextInput id="labels-target-2" placeholder="Segundo objetivo" />
       </Group>
 
       <Button
+        variant="default"
         mt="md"
         onClick={() => {
           setStep(0);

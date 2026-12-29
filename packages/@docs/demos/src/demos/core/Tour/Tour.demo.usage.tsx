@@ -13,14 +13,16 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="tour-target-1">First target</Button>
+        <Button id="tour-target-1" variant="default">
+          First target
+        </Button>
         <TextInput id="tour-target-2" placeholder="Second target" />
-        <Button id="tour-target-3" variant="outline">
+        <Button id="tour-target-3" variant="default">
           Third target
         </Button>
       </Group>
 
-      <Button mt="md" onClick={() => { setStep(0); setActive(true); }}>
+      <Button variant="default" mt="md" onClick={() => { setStep(0); setActive(true); }}>
         Start tour
       </Button>
 
@@ -47,14 +49,17 @@ function Demo() {
   return (
     <>
       <Group>
-        <Button id="tour-target-1">First target</Button>
+        <Button id="tour-target-1" variant="default">
+          First target
+        </Button>
         <TextInput id="tour-target-2" placeholder="Second target" />
-        <Button id="tour-target-3" variant="outline">
+        <Button id="tour-target-3" variant="default">
           Third target
         </Button>
       </Group>
 
       <Button
+        variant="default"
         mt="md"
         onClick={() => {
           setStep(0);
