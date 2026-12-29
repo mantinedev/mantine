@@ -66,6 +66,16 @@ describe('@mantine/core/TreeSelect', () => {
     <TreeSelect label="test-label" description="test-description" data={treeData} key="6" />,
   ]);
 
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'sets role="combobox" and aria-expanded on the input in %s mode',
+    async (mode) => {
+      render(<TreeSelect {...defaultProps} mode={mode} />);
+      expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'true');
+    }
+  );
+
   tests.itSupportsSystemProps<TreeSelectProps, TreeSelectStylesNames>({
     component: TreeSelect,
     props: defaultProps,
