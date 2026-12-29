@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { use, useEffect } from 'react';
 import { ColumnOrderState, ColumnPinningState, RowData } from '@tanstack/react-table';
 import { Checkbox, MantineSize, Radio } from '@mantine/core';
 import { DATA_GRID_SIZES } from '../data-grid-sizes';
-import { useDataGridContext } from '../DataGrid.context';
+import { ExpandedRowIdContext, useDataGridContext } from '../DataGrid.context';
 import type { DataGridColumnDef, DataGridRow } from '../DataGrid.types';
 import { endRowDrag, releaseRowDrag, startRowDrag } from '../DataGridBody/row-drag-source';
 import {
@@ -221,11 +221,13 @@ function ExpandCell({ row }: { row: DataGridRow<any> }) {
   }
 
   const expanded = row.getIsExpanded();
+  const panelId = use(ExpandedRowIdContext);
 
   return (
     <button
       type="button"
       aria-expanded={expanded}
+      aria-controls={expanded ? panelId : undefined}
       aria-label={expanded ? ctx.labels.collapseRow : ctx.labels.expandRow}
       onClick={(event: React.MouseEvent) => {
         event.stopPropagation();

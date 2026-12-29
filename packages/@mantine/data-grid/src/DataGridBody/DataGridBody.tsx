@@ -1,7 +1,9 @@
 import React, { useRef } from 'react';
+import type { Column, Row } from '@tanstack/react-table';
 import { useIsomorphicEffect } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from '../column-cell-props';
-import { DataGridRowsScope, useDataGridContext } from '../DataGrid.context';
+import { DataGridRowsScope, ExpandedRowIdContext, useDataGridContext } from '../DataGrid.context';
+import type { DataGridFeatures } from '../table-features';
 import {
   ExpandedRowUtilityCells,
   getDataColumnCount,
@@ -14,6 +16,34 @@ import { getRowRenderState } from './row-render-state';
 import { flattenRowSections, getRowSectionsCount } from './row-sections';
 import { TableRow } from './table-row';
 import { getCellSelectionEntryId } from './use-cell-selection';
+
+interface TableRowWithPanelProps {
+  row: Row<DataGridFeatures, any>;
+  visibleColumns: Column<DataGridFeatures, any, unknown>[];
+  colSpan: number;
+  children: React.ReactNode;
+}
+
+function TableRowWithPanel({ row, visibleColumns, colSpan, children }: TableRowWithPanelProps) {
+  const ctx = useDataGridContext();
+  const panelId = React.useId();
+  const panelProps = hasExpandedPanel(ctx, row) ? ctx.getStyles('expandedRow') : null;
+  const id = panelProps && !('id' in panelProps) ? panelId : undefined;
+
+  return (
+    <ExpandedRowIdContext value={id}>
+      {children}
+      {panelProps && (
+        <tr data-expanded-row {...ctx.getStyles('tr')}>
+          <ExpandedRowUtilityCells virtual={false} columns={visibleColumns} />
+          <td id={id} colSpan={colSpan} {...panelProps}>
+            {ctx.renderExpandedRow!({ row })}
+          </td>
+        </tr>
+      )}
+    </ExpandedRowIdContext>
+  );
+}
 
 export function DataGridBody() {
   const ctx = useDataGridContext();
@@ -77,7 +107,12 @@ export function DataGridBody() {
         withCellSpanning,
       });
       return (
-        <React.Fragment key={row.id}>
+        <TableRowWithPanel
+          key={row.id}
+          row={row}
+          visibleColumns={visibleColumns}
+          colSpan={dataColumnCount + (ctx.withLastColumnResizeBuffer ? 1 : 0)}
+        >
           {ctx.withGrouping && row.getIsGrouped() ? (
             <GroupRow row={row} rowIndex={globalIndex} renderState={renderState} />
           ) : (
@@ -88,18 +123,7 @@ export function DataGridBody() {
               renderState={renderState}
             />
           )}
-          {hasExpandedPanel(ctx, row) && (
-            <tr data-expanded-row {...ctx.getStyles('tr')}>
-              <ExpandedRowUtilityCells virtual={false} columns={visibleColumns} />
-              <td
-                colSpan={dataColumnCount + (ctx.withLastColumnResizeBuffer ? 1 : 0)}
-                {...ctx.getStyles('expandedRow')}
-              >
-                {ctx.renderExpandedRow!({ row })}
-              </td>
-            </tr>
-          )}
-        </React.Fragment>
+        </TableRowWithPanel>
       );
     });
 

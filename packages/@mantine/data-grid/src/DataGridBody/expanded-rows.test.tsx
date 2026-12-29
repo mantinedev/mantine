@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { render, screen } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { useDataGrid, UseDataGridOptions } from '../hooks';
@@ -48,6 +49,97 @@ describe('@mantine/data-grid/expanded-rows', () => {
 
   afterEach(() => {
     restoreViewport();
+  });
+
+  it.each([undefined, 'rows'] as const)(
+    'links the disclosure to the open detail cell with virtualize=%s',
+    async (virtualize) => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <Grid
+          virtualize={virtualize}
+          height={300}
+          storeOptions={{
+            expanded: undefined,
+            tableOptions: { initialState: { expanded: { a: true } } },
+          }}
+        />
+      );
+      const toggle = screen.getByRole('button', { name: 'Collapse row' });
+      const panel = screen.getByText('Details for Alice').parentElement!;
+      expect(panel.id).not.toBe('');
+      expect(toggle).toHaveAttribute('aria-controls', panel.id);
+      expect(
+        container.querySelector('[data-row-id="b"] button[aria-expanded]')
+      ).not.toHaveAttribute('aria-controls');
+
+      toggle.focus();
+      await user.keyboard(' ');
+      expect(toggle).toHaveFocus();
+      expect(toggle).not.toHaveAttribute('aria-controls');
+      expect(panel).not.toBeInTheDocument();
+
+      await user.keyboard('{Enter}');
+      expect(toggle).toHaveFocus();
+      expect(document.getElementById(toggle.getAttribute('aria-controls')!)).toBe(
+        screen.getByText('Details for Alice').parentElement
+      );
+    }
+  );
+
+  it('keeps distinct detail cells for multiple open records across grids', () => {
+    const storeOptions = { expanded: { a: true, b: true } };
+    render(
+      <>
+        <Grid storeOptions={storeOptions} />
+        <Grid storeOptions={storeOptions} />
+      </>
+    );
+    const toggles = screen.getAllByRole('button', { name: 'Collapse row' });
+    expect(toggles).toHaveLength(4);
+    expect(new Set(toggles.map((toggle) => toggle.getAttribute('aria-controls'))).size).toBe(4);
+    for (const toggle of toggles) {
+      expect(document.getElementById(toggle.getAttribute('aria-controls')!)).toBe(
+        toggle.closest('tr')?.nextElementSibling?.querySelector('.mantine-DataGrid-expandedRow')
+      );
+    }
+  });
+
+  it('preserves caller links and omits automatic controls for an authored ID or missing panel', () => {
+    const { rerender } = render(<Grid attributes={{ expandedRow: { id: 'custom-panel' } }} />);
+    const toggle = screen.getByRole('button', { name: 'Collapse row' });
+    expect(toggle).not.toHaveAttribute('aria-controls');
+    expect(screen.getByText('Details for Alice').parentElement).toHaveAttribute(
+      'id',
+      'custom-panel'
+    );
+    rerender(
+      <Grid
+        attributes={{
+          expandedRow: { id: 'custom-panel' },
+          expandIcon: { 'aria-controls': 'custom-panel' },
+        }}
+      />
+    );
+    expect(toggle).toHaveAttribute('aria-controls', 'custom-panel');
+    rerender(<Grid renderExpandedRow={undefined} />);
+    expect(toggle).not.toHaveAttribute('aria-controls');
+    expect(screen.queryByText('Details for Alice')).not.toBeInTheDocument();
+  });
+
+  it('keeps the panel reference on the same record when open rows move', () => {
+    const expanded = { a: true, b: true };
+    const { rerender } = render(<Grid storeOptions={{ expanded }} />);
+    const panel = screen.getByText('Details for Alice').parentElement!;
+    const id = panel.id;
+    expect(id).not.toBe('');
+    rerender(<Grid storeOptions={{ expanded, data: [data[1], data[0], data[2]] }} />);
+    expect(screen.getByText('Details for Alice').parentElement).toBe(panel);
+    expect(panel.id).toBe(id);
+    expect(screen.getAllByRole('button', { name: 'Collapse row' })[1]).toHaveAttribute(
+      'aria-controls',
+      id
+    );
   });
 
   it('renders a structural panel after the expanded parent in the table body', () => {

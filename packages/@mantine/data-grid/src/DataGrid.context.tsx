@@ -72,6 +72,7 @@ export interface DataGridContextValue {
 
 const DataGridContext = createContext<DataGridContextValue | null>(null);
 const DataGridRowsContext = createContext<DataGridContextValue | null>(null);
+export const ExpandedRowIdContext = createContext<string | undefined>(undefined);
 
 interface DataGridProviderProps {
   value: DataGridContextValue;
@@ -81,7 +82,9 @@ interface DataGridProviderProps {
 export function DataGridProvider({ value, children }: DataGridProviderProps) {
   return (
     <DataGridContext value={value}>
-      <DataGridRowsContext value={null}>{children}</DataGridRowsContext>
+      <DataGridRowsContext value={null}>
+        <ExpandedRowIdContext value={undefined}>{children}</ExpandedRowIdContext>
+      </DataGridRowsContext>
     </DataGridContext>
   );
 }

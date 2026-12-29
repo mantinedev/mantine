@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Column, Row } from '@tanstack/react-table';
-import { useDataGridContext } from '../DataGrid.context';
+import { ExpandedRowIdContext, useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { ExpandedRowUtilityCells, getDataColumnCount } from './body-states';
 import { getGroupLabelCell, GroupRowCell } from './group-cell';
@@ -40,6 +40,7 @@ function VirtualRowComponent({
   selectionEntryId,
 }: VirtualRowProps) {
   const ctx = useDataGridContext();
+  const panelId = React.useId();
   const cells = row.getVisibleCells();
   const isGroupRow = ctx.withGrouping && row.getIsGrouped();
   const rowHeight = ctx.getRowHeight?.(row);
@@ -75,8 +76,11 @@ function VirtualRowComponent({
     );
   }
 
+  const panelProps = hasExpandedPanel(ctx, row) ? ctx.getStyles('expandedRow') : null;
+  const id = panelProps && !('id' in panelProps) ? panelId : undefined;
+
   return (
-    <>
+    <ExpandedRowIdContext value={id}>
       <div
         {...getRowProps(
           ctx,
@@ -103,7 +107,7 @@ function VirtualRowComponent({
           />
         ))}
       </div>
-      {hasExpandedPanel(ctx, row) && (
+      {panelProps && (
         <div
           role="row"
           aria-rowindex={ariaRowIndex + 1}
@@ -112,16 +116,17 @@ function VirtualRowComponent({
         >
           <ExpandedRowUtilityCells virtual columns={visibleColumns} />
           <div
+            id={id}
             role="gridcell"
             aria-colindex={firstDataColumnIndex + 1}
             aria-colspan={getDataColumnCount(visibleColumns)}
-            {...ctx.getStyles('expandedRow')}
+            {...panelProps}
           >
             {ctx.renderExpandedRow!({ row })}
           </div>
         </div>
       )}
-    </>
+    </ExpandedRowIdContext>
   );
 }
 
