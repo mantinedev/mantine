@@ -297,7 +297,6 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     rootSelector: 'mobileMonthView',
   });
 
-  const daysRef: MonthViewControlsRef = useRef<HTMLButtonElement[][]>([]);
   const [focusedDay, setFocusedDay] = useState<{ month: string; day: string | null }>({
     month: dayjs(date).format('YYYY-MM'),
     day: null,
@@ -328,6 +327,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     week,
     visibleDays: getVisibleWeekDays({ week, weekendDays: resolvedWeekendDays, withWeekendDays }),
   }));
+  const daysRef: MonthViewControlsRef = { current: monthWeeks.map(() => []) };
 
   const displayedRangeStart = monthDays[0]?.[0] ?? displayedMonth;
   const displayedRangeEnd = monthDays[monthDays.length - 1]?.[6] ?? displayedMonth;
@@ -407,16 +407,12 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     );
   });
 
-  daysRef.current.length = monthWeeks.length;
-
   const describeDays =
     mode !== 'static' &&
     !renderEvent &&
     typeof buttonDefaults !== 'function' &&
     (!buttonDefaults || canDescribeDay(buttonDefaults));
   const weeks = monthWeeks.map(({ week, visibleDays }, weekIndex) => {
-    daysRef.current[weekIndex] = [];
-
     const days = visibleDays.map((dayDate, dayIndex) => {
       const outside = !isSameMonth(dayDate, date);
       const weekend = resolvedWeekendDays.includes(dayjs(dayDate).day() as DayOfWeek);
