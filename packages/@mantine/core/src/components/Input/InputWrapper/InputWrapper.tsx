@@ -66,6 +66,9 @@ export interface __InputWrapperProps {
   /** Contents of `Input.Error` component. If not set, error is not displayed. */
   error?: React.ReactNode;
 
+  /** If set, the error element remains mounted when there is no error @default false */
+  keepErrorMounted?: boolean;
+
   /** Contents of `Input.Success` component. If not set, success is not displayed. */
   success?: React.ReactNode;
 
@@ -161,6 +164,7 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
     inputWrapperOrder,
     label,
     error,
+    keepErrorMounted,
     success,
     description,
     labelProps,
@@ -207,7 +211,7 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
   const hasError = !!error && typeof error !== 'boolean';
   const hasSuccess = !!success && typeof success !== 'boolean' && !error;
   const hasDescription = !!description;
-  const errorRendered = hasError && inputWrapperOrder.includes('error');
+  const errorRendered = (hasError || keepErrorMounted) && inputWrapperOrder.includes('error');
   const successRendered = hasSuccess && inputWrapperOrder.includes('error');
   const descriptionRendered = hasDescription && inputWrapperOrder.includes('description');
   const _describedBy = `${errorRendered ? errorId : ''} ${successRendered ? successId : ''} ${descriptionRendered ? descriptionId : ''}`;
@@ -242,7 +246,7 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
 
   const _input = <Fragment key="input">{inputContainer(children)}</Fragment>;
 
-  const _error = hasError && (
+  const _error = (hasError || keepErrorMounted) && (
     <InputError
       {...errorProps}
       {...sharedProps}
@@ -250,7 +254,7 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
       key="error"
       id={errorProps?.id || errorId}
     >
-      {error}
+      {hasError ? error : null}
     </InputError>
   );
 
@@ -275,7 +279,14 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
       case 'description':
         return _description;
       case 'error':
-        return _error || _success;
+        return keepErrorMounted ? (
+          <>
+            {_error}
+            {_success}
+          </>
+        ) : (
+          _error || _success
+        );
       default:
         return null;
     }
@@ -288,7 +299,10 @@ export const InputWrapper = factory<InputWrapperFactory>((_props) => {
         describedBy,
         inputId,
         labelId: _label && inputWrapperOrder.includes('label') ? labelId : undefined,
-        ...getInputOffsets(inputWrapperOrder, { hasDescription, hasError: hasError || hasSuccess }),
+        ...getInputOffsets(inputWrapperOrder, {
+          hasDescription,
+          hasError: hasError || hasSuccess || !!keepErrorMounted,
+        }),
       }}
     >
       <Box
