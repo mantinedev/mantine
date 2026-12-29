@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { Popover, UnstyledButton } from '@mantine/core';
+import {
+  ElementProps,
+  Popover,
+  UnstyledButton,
+  UnstyledButtonProps,
+  useProps,
+} from '@mantine/core';
 import { useEmojiPickerContext } from './EmojiPicker.context';
 
 interface EmojiPickerSkinToneProps {
@@ -18,6 +24,40 @@ const SKIN_TONE_LABEL_KEYS = [
   'skinToneDark',
 ] as const;
 
+interface SkinToneTriggerProps
+  extends UnstyledButtonProps, ElementProps<'button', keyof UnstyledButtonProps> {
+  skinTone: number;
+}
+
+function SkinToneTrigger({ skinTone, ...props }: SkinToneTriggerProps) {
+  const { labels } = useEmojiPickerContext();
+  const trigger = useProps('UnstyledButton', null, props);
+  const tone = Number.isInteger(skinTone)
+    ? labels[SKIN_TONE_LABEL_KEYS[skinTone]]?.trim()
+    : undefined;
+  const hasContext = [trigger, trigger.attributes?.root].some(
+    (source) =>
+      source &&
+      (source['aria-description'] !== undefined ||
+        source['aria-describedby'] !== undefined ||
+        source['aria-labelledby'] !== undefined ||
+        ('role' in source && source.role !== undefined && source.role !== 'button') ||
+        ('component' in source &&
+          source.component !== undefined &&
+          source.component !== 'button') ||
+        ('renderRoot' in source && !!source.renderRoot))
+  );
+  const describeTone =
+    tone &&
+    !hasContext &&
+    trigger['aria-label'] === labels.skinTone &&
+    trigger.title === labels.skinTone &&
+    labels.skinTone?.trim() &&
+    tone.replace(/\s+/g, ' ') !== labels.skinTone.trim().replace(/\s+/g, ' ');
+
+  return <UnstyledButton {...props} {...(describeTone && { 'aria-description': tone })} />;
+}
+
 export function EmojiPickerSkinTone({ skinTone, onSkinToneChange }: EmojiPickerSkinToneProps) {
   const ctx = useEmojiPickerContext();
   const [opened, setOpened] = useState(false);
@@ -33,14 +73,15 @@ export function EmojiPickerSkinTone({ skinTone, onSkinToneChange }: EmojiPickerS
       returnFocus
     >
       <Popover.Target>
-        <UnstyledButton
+        <SkinToneTrigger
           {...ctx.getStyles('skinToneButton')}
+          skinTone={skinTone}
           aria-label={ctx.labels.skinTone}
           title={ctx.labels.skinTone}
           onClick={() => setOpened((o) => !o)}
         >
           {SKIN_TONE_EMOJIS[skinTone]}
-        </UnstyledButton>
+        </SkinToneTrigger>
       </Popover.Target>
       <Popover.Dropdown {...ctx.getStyles('skinToneDropdown')}>
         <div {...ctx.getStyles('skinToneSelector')}>
