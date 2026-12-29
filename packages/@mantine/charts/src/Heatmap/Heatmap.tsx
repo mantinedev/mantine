@@ -241,6 +241,7 @@ export const Heatmap = factory<HeatmapFactory>((_props) => {
 
   // Calculate total columns based on whether splitMonths is enabled
   const totalColumns = splitMonths ? getColumns(datesRange, splitMonths).length : datesRange.length;
+  const svgWidth = rectSizeWithGap * totalColumns + gap + weekdaysOffset;
 
   const computeMonthLabelX = (monthPosition: number, monthIndex: number) => {
     if (!splitMonths) {
@@ -250,7 +251,7 @@ export const Heatmap = factory<HeatmapFactory>((_props) => {
     // For split months, find the first column index that has this month and shift label by 1 column
     const firstMonth = monthsRange[monthIndex];
     const columns: HeatmapColumn[] = getColumns(datesRange, splitMonths);
-    const i = getFirstMonthColumnIndex(columns, firstMonth.month);
+    const i = getFirstMonthColumnIndex(columns, firstMonth.month, firstMonth.position);
     const base = i >= 0 ? i : monthPosition;
     // shift right by one column
     return (base + 1) * rectSizeWithGap + gap + weekdaysOffset;
@@ -267,6 +268,8 @@ export const Heatmap = factory<HeatmapFactory>((_props) => {
           }
 
           const monthLabel = monthLabels[month.month];
+          const monthLabelX = computeMonthLabelX(month.position, monthIndex);
+          const alignEnd = splitMonths && svgWidth - monthLabelX <= 2 * rectSizeWithGap;
 
           const monthLabelY = monthsLabelAtBottom
             ? rectSizeWithGap * 7 + gap + monthsLabelsHeight - 4
@@ -275,7 +278,8 @@ export const Heatmap = factory<HeatmapFactory>((_props) => {
           return (
             <text
               key={monthIndex}
-              x={computeMonthLabelX(month.position, monthIndex)}
+              x={alignEnd ? svgWidth - gap : monthLabelX}
+              textAnchor={alignEnd ? 'end' : undefined}
               y={monthLabelY}
               width={month.size * rectSizeWithGap}
               fontSize={fontSize}
@@ -307,7 +311,6 @@ export const Heatmap = factory<HeatmapFactory>((_props) => {
 
   const legendPadding = 10;
   const legendHeight = withLegend ? legendPadding + rectSize : 0;
-  const svgWidth = rectSizeWithGap * totalColumns + gap + weekdaysOffset;
   const svgHeight = rectSizeWithGap * 7 + gap + monthsOffset + monthsBottomHeight + legendHeight;
 
   const legendNode = withLegend

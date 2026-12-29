@@ -11,7 +11,7 @@ export function useThrottledValue<T>(value: T, wait: number) {
   );
 
   useEffect(() => {
-    if (value !== valueRef.current) {
+    if (!Object.is(value, valueRef.current)) {
       valueRef.current = value;
       throttledSetValue(value);
     }

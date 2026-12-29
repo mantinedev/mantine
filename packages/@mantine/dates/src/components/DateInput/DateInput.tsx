@@ -21,7 +21,7 @@ import {
 import { useDidUpdate, useFormField } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
 import { CalendarLevel, DateStringValue, DateValue } from '../../types';
-import { toDateString, toDateTimeString } from '../../utils';
+import { assignTime, toDateString, toDateTimeString } from '../../utils';
 import {
   Calendar,
   CalendarBaseProps,
@@ -369,7 +369,11 @@ export const DateInput = factory<DateInputFactory>((_props) => {
       onClick: (event: any) => {
         dayProps?.onClick?.(event);
 
-        const val = _allowDeselect ? (dayjs(_value).isSame(day, 'day') ? null : day) : day;
+        const current = dayjs(_value);
+        const nextValue = withTime
+          ? assignTime(day, current.isValid() ? current.format('HH:mm:ss') : '')
+          : day;
+        const val = _allowDeselect && current.isSame(day, 'day') ? null : nextValue;
         setValue(val);
         !controlled && setFormattedValue(val);
         controller.closeDropdown();

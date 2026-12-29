@@ -15,7 +15,7 @@ export interface PinInputControllerOptions {
   /** Called when value changes, an empty input is represented by a space, trailing empty inputs are omitted */
   onChange?: (value: string) => void;
 
-  /** Called when all inputs have value, called once per completion */
+  /** Called when the value changes and all inputs have a value */
   onComplete?: (value: string) => void;
 }
 
@@ -78,12 +78,7 @@ function isPinComplete(values: string[], length: number) {
 
 export function usePinInput(options: PinInputControllerOptions = {}): PinInputController {
   const { length = 4, value: valueOption, defaultValue, onChange, onComplete } = options;
-  const completedRef = useRef(false);
-  const formField = useFormField<string>(onChange, {
-    onExternalWrite: () => {
-      completedRef.current = false;
-    },
-  });
+  const formField = useFormField<string>(onChange);
   const valueProp = formField.subscribed ? formField.value : valueOption;
 
   const lastFocusedIndexRef = useRef(-1);
@@ -100,15 +95,12 @@ export function usePinInput(options: PinInputControllerOptions = {}): PinInputCo
     finalValue: createPinArray(length, ''),
     onChange: (val) => {
       const stringValue = getPinValue(val);
+      const previous = latest.current.lastValue;
+      latest.current.lastValue = stringValue;
       onChange?.(stringValue);
 
-      if (isPinComplete(val, length)) {
-        if (!completedRef.current) {
-          completedRef.current = true;
-          onComplete?.(stringValue);
-        }
-      } else {
-        completedRef.current = false;
+      if (isPinComplete(val, length) && stringValue !== previous) {
+        onComplete?.(stringValue);
       }
     },
   });
@@ -125,7 +117,7 @@ export function usePinInput(options: PinInputControllerOptions = {}): PinInputCo
 
   const [focusedIndex, setFocusedIndexState] = useState(-1);
 
-  const latest = useLatestRef({ fieldValues, focusedIndex, length });
+  const latest = useLatestRef({ fieldValues, focusedIndex, length, lastValue: value });
 
   const setFieldValues = useCallbackRef((next: string[]) => {
     if (valueProp === undefined) {

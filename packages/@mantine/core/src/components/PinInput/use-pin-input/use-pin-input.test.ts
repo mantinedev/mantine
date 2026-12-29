@@ -120,7 +120,7 @@ describe('@mantine/core/PinInput/use-pin-input', () => {
     expect(hook.result.current.fieldValues).toEqual(['', '', '', '']);
   });
 
-  it('calls onComplete once when all fields are filled', () => {
+  it('calls onComplete once for each distinct complete value', () => {
     const onComplete = jest.fn();
     const hook = renderHook(() => usePinInput({ onComplete }));
 
@@ -129,7 +129,8 @@ describe('@mantine/core/PinInput/use-pin-input', () => {
     expect(onComplete).toHaveBeenLastCalledWith('1234');
 
     act(() => hook.result.current.setFieldValue(0, '9'));
-    expect(onComplete).toHaveBeenCalledTimes(1);
+    act(() => hook.result.current.setFieldValue(0, '9'));
+    expect(onComplete.mock.calls).toEqual([['1234'], ['9234']]);
   });
 
   it('calls onComplete again after the value becomes incomplete', () => {
@@ -142,6 +143,20 @@ describe('@mantine/core/PinInput/use-pin-input', () => {
 
     expect(onComplete).toHaveBeenCalledTimes(2);
     expect(onComplete).toHaveBeenLastCalledWith('1235');
+  });
+
+  it('calls onComplete once for repeated controlled updates in the same event', () => {
+    const onComplete = jest.fn();
+    const hook = renderHook(() => usePinInput({ value: '123', onComplete }));
+
+    act(() => {
+      hook.result.current.setValue('1234');
+      hook.result.current.setValue('1234');
+      hook.result.current.setValue('5678');
+    });
+
+    expect(onComplete.mock.calls).toEqual([['1234'], ['5678']]);
+    expect(hook.result.current.getValue()).toBe('123');
   });
 
   it('isComplete reports whether all fields have a value', () => {

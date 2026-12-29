@@ -113,6 +113,8 @@ export function useFullscreenElement<
 
     refElement.current = node;
     prevNodeRef.current = node;
+
+    setFullscreen(node !== null && node === getFullscreenElement());
   }, []);
 
   return { ref: refCallback, toggle, fullscreen };

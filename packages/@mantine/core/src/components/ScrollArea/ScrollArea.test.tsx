@@ -601,6 +601,29 @@ describe('@mantine/core/ScrollAreaAutosize', () => {
     }
   });
 
+  it('forwards horizontal edge callbacks to the inner ScrollArea', () => {
+    const onLeftReached = jest.fn();
+    const onRightReached = jest.fn();
+    const { container } = render(
+      <ScrollArea.Autosize w={100} onLeftReached={onLeftReached} onRightReached={onRightReached}>
+        <div style={{ width: 300 }}>Content</div>
+      </ScrollArea.Autosize>
+    );
+    const viewport = getViewport(container);
+    Object.defineProperty(viewport, 'clientWidth', { value: 100 });
+    Object.defineProperty(viewport, 'scrollWidth', { value: 300 });
+
+    viewport.scrollLeft = 200;
+    fireEvent.scroll(viewport);
+    expect(onRightReached).toHaveBeenCalledTimes(1);
+    expect(onLeftReached).not.toHaveBeenCalled();
+
+    viewport.scrollLeft = 0;
+    fireEvent.scroll(viewport);
+    expect(onLeftReached).toHaveBeenCalledTimes(1);
+    expect(onRightReached).toHaveBeenCalledTimes(1);
+  });
+
   it('forwards scrollFade to the inner ScrollArea', () => {
     const { container } = render(
       <ScrollArea.Autosize mah={100} scrollFade="y">
@@ -609,6 +632,17 @@ describe('@mantine/core/ScrollAreaAutosize', () => {
     );
 
     expect(getViewport(container)).toHaveAttribute('data-scroll-fade', 'y');
+  });
+
+  it('forwards attributes to the inner ScrollArea', () => {
+    const { container } = render(
+      <ScrollArea.Autosize mah={100} attributes={{ viewport: { 'data-test': 'viewport' } }}>
+        <div style={{ height: 500 }}>Content</div>
+      </ScrollArea.Autosize>
+    );
+
+    expect(getViewport(container)).toHaveAttribute('data-test', 'viewport');
+    expect(container.querySelector('[attributes]')).not.toBeInTheDocument();
   });
 
   it('hides scrollbars and corner with type="never" while boundary callbacks still fire', () => {

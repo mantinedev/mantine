@@ -58,6 +58,7 @@ export function decrementNavigationProgressAction(store: NprogressStore) {
 }
 
 export function setNavigationProgressAction(value: number, store: NprogressStore) {
+  cancelPendingReset(store);
   updateNavigationProgressStateAction(
     () => ({ progress: clamp(value, 0, 100), mounted: true }),
     store
@@ -72,6 +73,13 @@ export function cleanupNavigationProgressAction(store: NprogressStore) {
   }, store);
 }
 
+function cancelPendingReset(store: NprogressStore) {
+  if (store.getState().timeouts.length > 0) {
+    cleanupNavigationProgressAction(store);
+    updateNavigationProgressStateAction(() => ({ progress: 0 }), store);
+  }
+}
+
 export function completeNavigationProgressAction(store: NprogressStore) {
   cleanupNavigationProgressAction(store);
 
@@ -80,15 +88,17 @@ export function completeNavigationProgressAction(store: NprogressStore) {
       updateNavigationProgressStateAction(() => ({ mounted: false }), store);
     }, 50);
 
-    const resetTimeout = window.setTimeout(() => {
-      updateNavigationProgressStateAction(() => ({ progress: 0 }), store);
-    }, state.stepInterval + 50);
+    const resetTimeout = window.setTimeout(
+      () => resetNavigationProgressAction(store),
+      state.stepInterval + 50
+    );
 
     return { progress: 100, timeouts: [mountedTimeout, resetTimeout] };
   }, store);
 }
 
 export function startNavigationProgressAction(store: NprogressStore) {
+  cancelPendingReset(store);
   updateNavigationProgressStateAction(
     (s) => ({ progress: getIntervalProgressValue(s.progress), mounted: true }),
     store

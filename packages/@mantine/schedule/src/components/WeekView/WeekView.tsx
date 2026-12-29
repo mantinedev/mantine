@@ -1094,7 +1094,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
               axis: 'vertical',
               leadingGap: 1,
             }),
-            left: `${event.position.offset}%`,
+            insetInline: `${event.position.offset}%`,
             width: `${event.position.width}%`,
             '--event-z-index': event.position.column + 3,
             '--event-z-index-raised': event.position.overlaps + 3,
@@ -1229,7 +1229,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
         position: 'absolute',
         zIndex: 2,
         top: `calc(${event.position.row * 50}% + 1px)`,
-        left: `calc(${event.position.offset}% + 1px)`,
+        insetInline: `calc(${event.position.offset}% + 1px)`,
         width: `calc(${event.position.width}% - 1px)`,
         height: 'calc(50% - 2px)',
         maxHeight: 'calc(50% - 2px)',
@@ -1256,7 +1256,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
           style: {
             top: 0,
             height: '100%',
-            left: `${dayOffset}%`,
+            insetInline: `${dayOffset}%`,
             width: `${dayWidth}%`,
           },
         })}
