@@ -1,4 +1,4 @@
-import { useReducer } from 'react';
+import { useCallback, useReducer } from 'react';
 
 type UseToggleAction<T> = (value?: React.SetStateAction<T>) => void;
 export type UseToggleReturnValue<T> = [T, UseToggleAction<T>];
@@ -6,14 +6,19 @@ export type UseToggleReturnValue<T> = [T, UseToggleAction<T>];
 export function useToggle<T = boolean>(
   options: readonly T[] = [false, true] as any
 ): UseToggleReturnValue<T> {
-  const [[option], toggle] = useReducer((state: T[], action: React.SetStateAction<T>) => {
-    const value = action instanceof Function ? action(state[0]) : action;
-    const index = Math.abs(state.indexOf(value));
+  const [[option], dispatch] = useReducer(
+    (state: readonly T[], args: Parameters<UseToggleAction<T>>) => {
+      const [action] = args;
+      const value = action instanceof Function ? action(state[0]) : action;
+      const index = args.length === 0 ? 1 : Math.abs(state.findIndex((item) => item === value));
 
-    return state.slice(index).concat(state.slice(0, index));
-  }, options as T[]);
+      return state.slice(index).concat(state.slice(0, index));
+    },
+    options
+  );
+  const toggle = useCallback<UseToggleAction<T>>((...args) => dispatch(args), []);
 
-  return [option, toggle as UseToggleAction<T>];
+  return [option, toggle];
 }
 
 export namespace useToggle {

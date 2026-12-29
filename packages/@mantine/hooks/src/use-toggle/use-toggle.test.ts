@@ -36,6 +36,23 @@ describe('@mantine/hooks/use-toggle', () => {
     expect(hook.result.current[0]).toBe('dark');
   });
 
+  it('cycles through undefined and allows selecting it explicitly', () => {
+    const { result } = renderHook(() => useToggle([undefined, true, false] as const));
+    const toggle = result.current[1];
+
+    act(() => toggle());
+    expect(result.current[0]).toBe(true);
+    act(() => toggle(undefined));
+    expect(result.current[0]).toBeUndefined();
+    act(() => {
+      toggle();
+      toggle();
+    });
+    expect(result.current[0]).toBe(false);
+    act(() => toggle());
+    expect(result.current[0]).toBeUndefined();
+  });
+
   it('allows to set value', () => {
     const hook = renderHook(() => useToggle(['dark', 'light'] as const));
 
