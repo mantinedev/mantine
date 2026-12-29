@@ -8,7 +8,13 @@ import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon } from '@phosphor-icons/
 
 function Demo() {
   return (
-    <Timer c="bright" countdown startMs={5 * 60 * 1000} autoStart>
+    <Timer
+      c="bright"
+      countdown
+      startMs={5 * 60 * 1000}
+      autoStart
+      style={{ flexWrap: 'wrap', justifyContent: 'center' }}
+    >
       <Group gap={4} fz={36} fw={700}>
         <Timer.Segment type="minutes" />
         <Timer.Separator>:</Timer.Separator>
@@ -17,17 +23,17 @@ function Demo() {
 
       <Group gap="xs">
         <Timer.Control action="start" aria-label="Start">
-          <ActionIcon component="span" variant="default">
+          <ActionIcon component="span" variant="default" size="xl">
             <PlayIcon size={18} weight="fill" />
           </ActionIcon>
         </Timer.Control>
         <Timer.Control action="pause" aria-label="Pause">
-          <ActionIcon component="span" variant="default">
+          <ActionIcon component="span" variant="default" size="xl">
             <PauseIcon size={18} weight="fill" />
           </ActionIcon>
         </Timer.Control>
         <Timer.Control action="restart" aria-label="Restart">
-          <ActionIcon component="span" variant="default">
+          <ActionIcon component="span" variant="default" size="xl">
             <ArrowCounterClockwiseIcon size={18} />
           </ActionIcon>
         </Timer.Control>
@@ -39,7 +45,13 @@ function Demo() {
 
 function Demo() {
   return (
-    <Timer c="bright" countdown startMs={5 * 60 * 1000} autoStart>
+    <Timer
+      c="bright"
+      countdown
+      startMs={5 * 60 * 1000}
+      autoStart
+      style={{ flexWrap: 'wrap', justifyContent: 'center' }}
+    >
       <Group gap={4} fz={36} fw={700}>
         <Timer.Segment type="minutes" />
         <Timer.Separator>:</Timer.Separator>
@@ -48,17 +60,17 @@ function Demo() {
 
       <Group gap="xs">
         <Timer.Control action="start" aria-label="Start">
-          <ActionIcon component="span" variant="default">
+          <ActionIcon component="span" variant="default" size="xl">
             <PlayIcon size={18} weight="fill" />
           </ActionIcon>
         </Timer.Control>
         <Timer.Control action="pause" aria-label="Pause">
-          <ActionIcon component="span" variant="default">
+          <ActionIcon component="span" variant="default" size="xl">
             <PauseIcon size={18} weight="fill" />
           </ActionIcon>
         </Timer.Control>
         <Timer.Control action="restart" aria-label="Restart">
-          <ActionIcon component="span" variant="default">
+          <ActionIcon component="span" variant="default" size="xl">
             <ArrowCounterClockwiseIcon size={18} />
           </ActionIcon>
         </Timer.Control>

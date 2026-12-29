@@ -5,3 +5,4 @@ export { segments } from './Timer.demo.segments';
 export { controller } from './Timer.demo.controller';
 export { progress } from './Timer.demo.progress';
 export { deadline } from './Timer.demo.deadline';
+export { comparison } from './Timer.demo.comparison';

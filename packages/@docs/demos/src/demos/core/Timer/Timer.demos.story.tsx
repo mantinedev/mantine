@@ -37,3 +37,8 @@ export const Demo_deadline = {
   name: '⭐ Demo: deadline',
   render: renderDemo(demos.deadline),
 };
+
+export const Demo_comparison = {
+  name: '⭐ Demo: comparison',
+  render: renderDemo(demos.comparison),
+};

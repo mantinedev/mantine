@@ -120,8 +120,10 @@ For a date or date string, calculate the remaining time once after mount so the 
 
 ## Timer vs use-countdown
 
-[use-countdown](/hooks/use-countdown) is a display-only countdown hook. Use `Timer` or `useTimer`
-when the timer must count up or be paused, resumed and restarted.
+`Timer` renders a formatted countdown or stopwatch. Use [use-countdown](/hooks/use-countdown)
+to display the remaining time in your own UI. Both examples count down from 90 seconds:
+
+<Demo data={TimerDemos.comparison} />
 
 ## Accessibility
 
