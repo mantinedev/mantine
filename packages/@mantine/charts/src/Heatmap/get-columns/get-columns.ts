@@ -74,10 +74,19 @@ export function getColumns(
   return columns;
 }
 
-export function getFirstMonthColumnIndex(columns: HeatmapColumn[], month: number): number {
+/**
+ * Returns index of the first column of the given month. `position` is the index of the first week
+ * that starts in this month, it is used to tell apart the same month of different years.
+ */
+export function getFirstMonthColumnIndex(
+  columns: HeatmapColumn[],
+  month: number,
+  position = 0
+): number {
   for (let i = 0; i < columns.length; i += 1) {
     const c = columns[i];
-    if (c.type === 'column' && c.month === month) {
+    // The month may begin in the middle of the previous week
+    if (c.type === 'column' && c.month === month && c.weekIndex >= position - 1) {
       return i;
     }
   }

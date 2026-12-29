@@ -62,6 +62,20 @@ describe('@mantine/core/Heatmap', () => {
     expect(width2).toBeGreaterThan(width1);
   });
 
+  it('places labels of the same month of different years separately when splitMonths is set', () => {
+    const { container } = render(
+      <Heatmap data={{}} startDate="2024-02-16" endDate="2025-02-16" withMonthLabels splitMonths />
+    );
+
+    const labels = Array.from(container.querySelectorAll('.mantine-Heatmap-monthLabel'));
+    const positions = labels.map((label) => Number(label.getAttribute('x')));
+
+    expect(labels).toHaveLength(13);
+    expect(labels[0]).toHaveTextContent('Feb');
+    expect(labels[12]).toHaveTextContent('Feb');
+    expect(positions).toEqual([...new Set(positions)].sort((a, b) => a - b));
+  });
+
   it('does not render legend by default', () => {
     const { container } = render(<Heatmap data={{}} />);
     expect(container.querySelector('[data-id="legend"]')).toBeNull();

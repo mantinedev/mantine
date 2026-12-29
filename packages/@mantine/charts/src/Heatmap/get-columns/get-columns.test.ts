@@ -1,4 +1,5 @@
 import { getDatesRange } from '../get-dates-range/get-dates-range';
+import { getMonthsRange } from '../get-months-range/get-months-range';
 import { getColumns, getFirstMonthColumnIndex } from './get-columns';
 
 describe('@mantine/charts/get-columns', () => {
@@ -58,5 +59,18 @@ describe('@mantine/charts/get-columns', () => {
     expect(getFirstMonthColumnIndex(columns as any, 0)).toBe(0); // Jan
     expect(getFirstMonthColumnIndex(columns as any, 1)).toBe(2); // Feb
     expect(getFirstMonthColumnIndex(columns as any, 2)).toBe(8); // Mar
+  });
+
+  it('returns first column index for a month that is included twice', () => {
+    const weeks = getDatesRange({ startDate: '2024-02-16', endDate: '2025-02-16' });
+    const columns = getColumns(weeks, true);
+    const months = getMonthsRange(weeks);
+    const [first, last] = [months[0], months[months.length - 1]];
+    const lastJanuary = columns.findLastIndex((c) => c.type === 'column' && c.month === 0);
+
+    expect([first.month, last.month]).toEqual([1, 1]);
+    expect(getFirstMonthColumnIndex(columns, first.month, first.position)).toBe(0);
+    // Months are separated with a spacer
+    expect(getFirstMonthColumnIndex(columns, last.month, last.position)).toBe(lastJanuary + 2);
   });
 });
