@@ -219,8 +219,6 @@ export const PinInput = factory<PinInputFactory>((props) => {
   const inputsRef = useRef<Array<HTMLInputElement>>([]);
   const currentLength = length ?? 4;
 
-  const completedRef = useRef(false);
-
   const [_value, setValues] = useUncontrolled<string[]>({
     value: value !== undefined ? createPinArray(currentLength, value) : undefined,
     defaultValue: defaultValue?.split('').slice(0, currentLength),
@@ -228,11 +226,8 @@ export const PinInput = factory<PinInputFactory>((props) => {
     onChange: (val) => {
       const stringValue = val.join('').trim();
       onChange?.(stringValue);
-      if (stringValue.length === currentLength && !completedRef.current) {
-        completedRef.current = true;
+      if (stringValue.length === currentLength && stringValue !== _valueToString) {
         onComplete?.(stringValue);
-      } else if (stringValue.length < currentLength) {
-        completedRef.current = false;
       }
     },
   });
