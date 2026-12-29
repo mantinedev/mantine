@@ -3,6 +3,7 @@ import { Row } from '@tanstack/react-table';
 import { flushSync } from 'react-dom';
 import { useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
+import { UTILITY_COLUMN_IDS } from '../utility-columns/utility-columns';
 import { endRowDrag, getRowDragSource, getRowDragVisibleOrder } from './row-drag-source';
 import { getRowProps, getTableRowHeightStyle, handleRowKeyDown } from './row-interactions';
 import { isSameRenderState } from './row-render-state';
@@ -151,6 +152,23 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
     }
   };
 
+  const reorderShortcuts = canMove ? 'Alt+ArrowUp Alt+ArrowDown' : undefined;
+  const rowProps = getRowProps(ctx, row, rowIndex, 'tr', {
+    onKeyDown: (event) => handleRowKeyDown(event, ctx),
+    onKeyDownCapture: canMove ? handleReorderKey : undefined,
+    'aria-keyshortcuts': reorderShortcuts,
+    'data-pinned': rowPinned || undefined,
+    'data-drop-edge': (ctx.withRowReorder && dropEdge) || undefined,
+    onDragEnter: ctx.withRowReorder ? handleDragEnter : undefined,
+    onDragOver: ctx.withRowReorder ? handleDragOver : undefined,
+    onDragLeave: ctx.withRowReorder ? handleDragLeave : undefined,
+    onDrop: ctx.withRowReorder ? handleDrop : undefined,
+    style: heightStyle,
+  });
+  const hasReorderHandler =
+    canMove &&
+    (rowProps.onKeyDownCapture === handleReorderKey ||
+      !('onKeyDownCapture' in ctx.getStyles('tr')));
   const visibleCells = row.getVisibleCells();
   const cells: React.ReactNode[] = [];
   const firstDataCellIndex = visibleCells.findIndex((cell) => !cell.column.columnDef.meta?.utility);
@@ -172,28 +190,18 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
         rowSpan={rowSpan > 1 ? rowSpan : undefined}
         isFirstDataCell={i === firstDataCellIndex}
         isSelectionEntry={cell.id === selectionEntryId}
+        reorderShortcuts={
+          hasReorderHandler &&
+          cell.column.id === UTILITY_COLUMN_IDS.reorder &&
+          cell.column.columnDef.meta?.utility === 'reorder'
+            ? reorderShortcuts
+            : undefined
+        }
       />
     );
   }
 
-  return (
-    <tr
-      {...getRowProps(ctx, row, rowIndex, 'tr', {
-        onKeyDown: (event) => handleRowKeyDown(event, ctx),
-        onKeyDownCapture: canMove ? handleReorderKey : undefined,
-        'aria-keyshortcuts': canMove ? 'Alt+ArrowUp Alt+ArrowDown' : undefined,
-        'data-pinned': rowPinned || undefined,
-        'data-drop-edge': (ctx.withRowReorder && dropEdge) || undefined,
-        onDragEnter: ctx.withRowReorder ? handleDragEnter : undefined,
-        onDragOver: ctx.withRowReorder ? handleDragOver : undefined,
-        onDragLeave: ctx.withRowReorder ? handleDragLeave : undefined,
-        onDrop: ctx.withRowReorder ? handleDrop : undefined,
-        style: heightStyle,
-      })}
-    >
-      {cells}
-    </tr>
-  );
+  return <tr {...rowProps}>{cells}</tr>;
 }
 
 export const TableRow = memo(
