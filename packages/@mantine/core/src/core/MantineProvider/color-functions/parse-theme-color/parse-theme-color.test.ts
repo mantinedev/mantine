@@ -13,6 +13,21 @@ describe('@mantine/core/parse-theme-color', () => {
     });
   });
 
+  it('parses dimmed color with the same value as --mantine-color-dimmed', () => {
+    expect(parseThemeColor({ color: 'dimmed', theme: DEFAULT_THEME })).toStrictEqual({
+      color: 'dimmed',
+      value: DEFAULT_THEME.colors.gray[6],
+      shade: undefined,
+      isThemeColor: false,
+      isLight: false,
+      variable: '--mantine-color-dimmed',
+    });
+
+    expect(
+      parseThemeColor({ color: 'dimmed', theme: DEFAULT_THEME, colorScheme: 'dark' }).value
+    ).toBe(DEFAULT_THEME.colors.dark[2]);
+  });
+
   it('parses theme color with shade correctly', () => {
     expect(parseThemeColor({ color: 'orange.5', theme: DEFAULT_THEME })).toStrictEqual({
       color: 'orange',
