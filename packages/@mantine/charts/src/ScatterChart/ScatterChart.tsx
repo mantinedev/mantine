@@ -35,6 +35,7 @@ import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
 import { BaseChartStylesNames, GridChartBaseProps } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from '../grid-chart.module.css';
 
 export interface ScatterChartSeries {
@@ -326,8 +327,17 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
     ...getStyles('axis'),
   };
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    id: '',
+    root: { ...getStyles('root'), onMouseLeave: handleMouseLeave, dir: dir || 'ltr', ...others },
+    props: others,
+    chart: scatterChartProps,
+    accessibilityLayer,
+    children: null,
+  });
+
   return (
-    <Box {...getStyles('root')} onMouseLeave={handleMouseLeave} dir={dir || 'ltr'} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsScatterChart
           margin={{
@@ -335,12 +345,11 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel || rightYAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...scatterChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(scatterChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer labelKey="name" series={getAnnouncementSeries} />
-          )}
+          {enabled && <ChartAnnouncer labelKey="name" series={getAnnouncementSeries} />}
           {referenceAreasItems}
           <CartesianGrid
             strokeDasharray={strokeDasharray as string}
