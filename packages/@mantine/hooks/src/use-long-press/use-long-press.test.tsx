@@ -220,6 +220,31 @@ describe('useLongPress', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('cancels a tap when touchend is forwarded after React dispatch', () => {
+    const onLongPress = jest.fn();
+    const onCancel = jest.fn();
+
+    function ForwardedTouchEnd() {
+      const handlers = useLongPress(onLongPress, { onCancel });
+      return (
+        <button
+          type="button"
+          {...handlers}
+          onTouchEnd={(event) => setTimeout(() => handlers.onTouchEnd?.(event), 0)}
+        />
+      );
+    }
+
+    render(<ForwardedTouchEnd />);
+    const button = screen.getByRole('button');
+    fireEvent.touchStart(button);
+    fireEvent.touchEnd(button);
+    act(() => jest.advanceTimersByTime(400));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onLongPress).not.toHaveBeenCalled();
+  });
+
   it.each([0, 500])('ignores compatibility mouse events after a %i ms touch', (duration) => {
     const onStart = jest.fn();
     const onCancel = jest.fn();

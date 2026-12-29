@@ -105,7 +105,8 @@ export function useLongPress(
 
       if (event.type === 'touchend' && events.includes('mouse')) {
         clearPendingTouch.current?.();
-        const view = event.currentTarget.ownerDocument.defaultView ?? window;
+        const view =
+          event.currentTarget?.ownerDocument.defaultView ?? event.nativeEvent.view ?? window;
         const clear = () => {
           view.clearTimeout(expiry);
           view.removeEventListener('pointerdown', clear, true);
