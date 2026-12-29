@@ -44,7 +44,7 @@ export function useTimeout(
     }
 
     return undefined;
-  }, [clear, start]);
+  }, [clear, start, options.autoInvoke]);
 
   useEffect(() => clear, [clear]);
 

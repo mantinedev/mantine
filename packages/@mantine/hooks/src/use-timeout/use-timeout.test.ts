@@ -216,4 +216,24 @@ describe('@mantine/hooks/use-timeout', () => {
 
     expect(fn).not.toHaveBeenCalled();
   });
+
+  it('starts and clears the timeout when autoInvoke changes', () => {
+    const fn = jest.fn();
+    const hook = renderHook(({ autoInvoke }) => useTimeout(fn, 100, { autoInvoke }), {
+      initialProps: { autoInvoke: false },
+    });
+
+    jest.advanceTimersByTime(100);
+    expect(fn).not.toHaveBeenCalled();
+
+    hook.rerender({ autoInvoke: true });
+    jest.advanceTimersByTime(100);
+    expect(fn).toHaveBeenCalledTimes(1);
+
+    hook.rerender({ autoInvoke: false });
+    hook.rerender({ autoInvoke: true });
+    hook.rerender({ autoInvoke: false });
+    jest.advanceTimersByTime(100);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
 });
