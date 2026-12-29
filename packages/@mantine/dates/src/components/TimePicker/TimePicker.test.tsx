@@ -1413,13 +1413,103 @@ describe('@mantine/dates/TimePicker', () => {
     );
 
     await userEvent.click(screen.getByLabelText('test-hours'));
-    expect(screen.getByText('Morning')).toBeInTheDocument();
-    expect(screen.getByText('Evening')).toBeInTheDocument();
+    const morning = screen.getByRole('group', { name: 'Morning' });
+    const evening = screen.getByRole('group', { name: 'Evening' });
+    expect(morning).toContainElement(screen.getByRole('button', { name: '09:00' }));
+    expect(evening).toContainElement(screen.getByRole('button', { name: '19:15' }));
+    expect(morning).toHaveAttribute('aria-labelledby', screen.getByText('Morning').id);
+    expect(evening).toHaveAttribute('aria-labelledby', screen.getByText('Evening').id);
 
     await userEvent.click(screen.getByText('19:15'));
     expect(spy).toHaveBeenLastCalledWith('19:15');
     expect(screen.getByLabelText('test-hours')).toHaveValue('19');
     expect(screen.getByLabelText('test-minutes')).toHaveValue('15');
+  });
+
+  it('associates each preset group with its own caption through edits and reentry', async () => {
+    render(
+      <>
+        <TimePicker
+          {...defaultProps}
+          label="Office hours"
+          withDropdown
+          defaultValue="09:00"
+          min="09:00"
+          max="16:00"
+          presets={[
+            { label: 'Slots', values: ['08:30', '09:00'] },
+            { label: 'Slots', values: ['15:30', '16:30'] },
+          ]}
+        />
+        <button type="button">After</button>
+      </>
+    );
+    await userEvent.tab();
+    const [morning, afternoon] = screen.getAllByRole('group', { name: 'Slots' });
+    const captions = screen.getAllByText('Slots');
+    expect(captions[0].id).not.toBe(captions[1].id);
+    expect(morning).toHaveAttribute('aria-labelledby', captions[0].id);
+    expect(afternoon).toHaveAttribute('aria-labelledby', captions[1].id);
+    expect(screen.getByRole('button', { name: '08:30' })).toHaveAttribute('aria-disabled', 'true');
+    expect(morning).toContainElement(screen.getByRole('button', { name: '09:00', pressed: true }));
+    await userEvent.keyboard('1530');
+    expect(afternoon).toContainElement(
+      screen.getByRole('button', { name: '15:30', pressed: true })
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getAllByRole('group', { name: 'Slots' })[1]).toContainElement(
+      screen.getByRole('button', { name: '15:30', pressed: true })
+    );
+  });
+
+  it('keeps preset group attributes and omits empty associations', async () => {
+    const { rerender } = render(
+      <TimePicker
+        {...defaultProps}
+        withDropdown
+        presets={[{ label: 'Morning', values: ['09:00'] }]}
+        attributes={{
+          presetsGroup: { role: 'region', 'aria-label': 'Available times' },
+          presetsGroupLabel: { id: 'custom-caption' },
+        }}
+      />
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('region', { name: 'Available times' })).not.toHaveAttribute(
+      'aria-labelledby'
+    );
+    expect(screen.getByText('Morning')).toHaveAttribute('id', 'custom-caption');
+
+    rerender(
+      <TimePicker
+        {...defaultProps}
+        withDropdown
+        presets={[{ label: 'Morning', values: ['09:00'] }]}
+        attributes={{ presetsGroupLabel: { title: 'Reader caption' } }}
+      />
+    );
+    expect(screen.getByText('Morning')).toHaveAttribute('title', 'Reader caption');
+    expect(screen.getByText('Morning')).not.toHaveAttribute('id');
+    expect(screen.getByRole('button', { name: '09:00' }).closest('[role="group"]')).toBeNull();
+
+    rerender(
+      <TimePicker
+        {...defaultProps}
+        withDropdown
+        presets={[
+          { label: '   ', values: ['09:00'] },
+          { label: 'Empty', values: [] },
+          { label: 0, values: ['10:30'] },
+        ]}
+      />
+    );
+    expect(screen.getByRole('button', { name: '09:00' }).closest('[role="group"]')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Empty' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '0' })).toContainElement(
+      screen.getByRole('button', { name: '10:30' })
+    );
   });
 
   it('keeps focus on the next field after a temporary 0 in the hours field (12h format)', async () => {
