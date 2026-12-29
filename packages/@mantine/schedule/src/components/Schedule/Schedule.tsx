@@ -259,6 +259,7 @@ export const Schedule = factory<ScheduleFactory>((_props) => {
     styles,
     unstyled,
     vars,
+    attributes,
     date,
     defaultDate,
     onDateChange,
@@ -316,6 +317,7 @@ export const Schedule = factory<ScheduleFactory>((_props) => {
     styles,
     unstyled,
     vars,
+    attributes,
   });
 
   const [_view, _setView] = useUncontrolled<ScheduleViewLevel>({
