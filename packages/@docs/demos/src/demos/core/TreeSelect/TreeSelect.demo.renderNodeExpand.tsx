@@ -10,7 +10,7 @@ import { data } from './data';
 
 const renderTreeNode: TreeSelectProps['renderNode'] = ({ node, hasChildren, expanded, expand }) => (
   <Group gap="xs" wrap="nowrap">
-    {hasChildren ? (
+    {hasChildren && (
       <CaretRightIcon
         size={14}
         onClick={expand}
@@ -20,8 +20,6 @@ const renderTreeNode: TreeSelectProps['renderNode'] = ({ node, hasChildren, expa
           transition: 'transform 150ms ease',
         }}
       />
-    ) : (
-      <span style={{ display: 'inline-block', width: 14 }} />
     )}
     <span>{node.label}</span>
   </Group>
@@ -42,7 +40,7 @@ function Demo() {
 
 const renderTreeNode: TreeSelectProps['renderNode'] = ({ node, hasChildren, expanded, expand }) => (
   <Group gap="xs" wrap="nowrap">
-    {hasChildren ? (
+    {hasChildren && (
       <CaretRightIcon
         size={14}
         onClick={expand}
@@ -52,8 +50,6 @@ const renderTreeNode: TreeSelectProps['renderNode'] = ({ node, hasChildren, expa
           transition: 'transform 150ms ease',
         }}
       />
-    ) : (
-      <span style={{ display: 'inline-block', width: 14 }} />
     )}
     <span>{node.label}</span>
   </Group>
@@ -80,5 +76,4 @@ export const renderNodeExpand: MantineDemo = {
   ],
   maxWidth: 340,
   centered: true,
-  defaultExpanded: false,
 };
