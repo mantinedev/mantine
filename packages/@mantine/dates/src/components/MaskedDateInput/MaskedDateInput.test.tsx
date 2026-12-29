@@ -229,6 +229,27 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByLabelText('test-year')).toHaveFocus();
   });
 
+  it.each([
+    [undefined, undefined, 'sm'],
+    ['lg', undefined, 'lg'],
+    ['lg', 'xs', 'xs'],
+  ] as const)(
+    'uses the correct clear button size for size=%s and override=%s',
+    (size, override, expected) => {
+      render(
+        <MaskedDateInput
+          clearable
+          defaultValue="2024-06-15"
+          size={size}
+          clearButtonProps={{ 'aria-label': 'Clear', size: override }}
+        />
+      );
+      const clearButton = screen.getByRole('button', { name: 'Clear' });
+      expect(clearButton).toHaveAttribute('data-size', expected);
+      expect(clearButton).toHaveAttribute('data-variant', 'transparent');
+    }
+  );
+
   it('allows calendar navigation after a full date is entered', async () => {
     render(
       <MaskedDateInput
