@@ -220,6 +220,100 @@ describe('useLongPress', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('cancels a tap when touchend is forwarded after React dispatch', () => {
+    const onLongPress = jest.fn();
+    const onCancel = jest.fn();
+
+    function ForwardedTouchEnd() {
+      const handlers = useLongPress(onLongPress, { onCancel });
+      return (
+        <button
+          type="button"
+          {...handlers}
+          onTouchEnd={(event) => setTimeout(() => handlers.onTouchEnd?.(event), 0)}
+        />
+      );
+    }
+
+    render(<ForwardedTouchEnd />);
+    const button = screen.getByRole('button');
+    fireEvent.touchStart(button);
+    fireEvent.touchEnd(button);
+    act(() => jest.advanceTimersByTime(400));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onLongPress).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 500])('ignores compatibility mouse events after a %i ms touch', (duration) => {
+    const onStart = jest.fn();
+    const onCancel = jest.fn();
+    const onFinish = jest.fn();
+    const onLongPress = jest.fn();
+    render(<TestComponent onLongPress={onLongPress} options={{ onStart, onCancel, onFinish }} />);
+    const element = screen.getByTestId('test-element');
+
+    fireEvent.pointerDown(element, { pointerType: 'touch' });
+    fireEvent.touchStart(element);
+    act(() => jest.advanceTimersByTime(duration));
+    fireEvent.pointerUp(element, { pointerType: 'touch' });
+    fireEvent.touchEnd(element);
+    fireEvent.mouseDown(element);
+    fireEvent.mouseUp(element);
+
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onLongPress).toHaveBeenCalledTimes(duration ? 1 : 0);
+    expect(onFinish).toHaveBeenCalledTimes(duration ? 1 : 0);
+    expect(onCancel).toHaveBeenCalledTimes(duration ? 0 : 1);
+  });
+
+  it('allows a new mouse press immediately after a touch without compatibility events', () => {
+    const onStart = jest.fn();
+    const onLongPress = jest.fn();
+    render(<TestComponent onLongPress={onLongPress} options={{ onStart }} />);
+    const element = screen.getByTestId('test-element');
+
+    fireEvent.pointerDown(element, { pointerType: 'touch' });
+    fireEvent.touchStart(element);
+    fireEvent.pointerUp(element, { pointerType: 'touch' });
+    fireEvent.touchEnd(element);
+    fireEvent.pointerDown(element, { pointerType: 'mouse' });
+    fireEvent.mouseDown(element);
+    act(() => jest.advanceTimersByTime(400));
+    fireEvent.mouseUp(element);
+
+    expect(onStart).toHaveBeenCalledTimes(2);
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows a later mouse press even if the pointerdown was not observed', () => {
+    const onStart = jest.fn();
+    render(<TestComponent onLongPress={jest.fn()} options={{ onStart }} />);
+    const element = screen.getByTestId('test-element');
+
+    fireEvent.touchStart(element);
+    fireEvent.touchEnd(element);
+    act(() => jest.advanceTimersByTime(1000));
+    fireEvent.mouseDown(element);
+    fireEvent.mouseUp(element);
+
+    expect(onStart).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([0, 2])('allows button %i to join a mouse press after a touch', (button) => {
+    const onLongPress = jest.fn();
+    render(<TestComponent onLongPress={onLongPress} />);
+    const element = screen.getByTestId('test-element');
+
+    fireEvent.touchStart(element);
+    fireEvent.touchEnd(element);
+    fireEvent.mouseDown(element, { button, buttons: 3 });
+    act(() => jest.advanceTimersByTime(400));
+    fireEvent.mouseUp(element, { button });
+
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['touchEnd', 'touchCancel'] as const)(
     'cancels all pending work on %s after a second touch starts',
     (event) => {
