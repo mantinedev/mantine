@@ -527,6 +527,182 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByText('February 2023')).toBeInTheDocument();
   });
 
+  it('links the date and time spins to the open preset panel until Escape returns focus', async () => {
+    const onChange = jest.fn();
+    render(
+      <MaskedDateInput
+        {...defaultProps}
+        defaultValue="2027-04-15 13:15:10"
+        withTime
+        withSeconds
+        format="12h"
+        onChange={onChange}
+        presets={[{ label: 'Last delivery', value: '2027-04-01 12:00:00' }]}
+        popoverProps={{ hideDetached: false, transitionProps: { duration: 0 } }}
+      />,
+      undefined,
+      { env: 'default' }
+    );
+
+    const month = screen.getByLabelText('test-month');
+    expect(month).not.toHaveAttribute('aria-controls');
+    await userEvent.click(month);
+    const preset = screen.getByRole('button', { name: 'Last delivery' });
+    const panel = document.getElementById(month.getAttribute('aria-controls')!);
+    expect(panel).toContainElement(preset);
+    for (const field of ['day', 'month', 'year', 'hours', 'minutes', 'seconds']) {
+      expect(screen.getByLabelText(`test-${field}`)).toHaveAttribute('aria-controls', panel!.id);
+    }
+    expect(screen.getByLabelText('test-am-pm')).not.toHaveAttribute('aria-controls');
+    await userEvent.tab();
+    expect(preset).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(month).toHaveFocus();
+    expect(month).toHaveAttribute('aria-controls', panel!.id);
+    await userEvent.tab();
+    await userEvent.keyboard('{Escape}');
+    expect(month).toHaveFocus();
+    expect(month).toHaveValue('04');
+    expect(month).not.toHaveAttribute('aria-controls');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('uses the rendered panel and retains authored relationships through a rejected close', async () => {
+    const input = (opened: boolean) => (
+      <MaskedDateInput
+        {...defaultProps}
+        dayInputProps={{ 'aria-controls': 'day-help other' }}
+        monthInputProps={{ 'aria-controls': '' }}
+        popoverProps={{ opened, keepMounted: true, attributes: { dropdown: { id: 'picker' } } }}
+        presets={[{ label: 'Clear date', value: null }]}
+      />
+    );
+    const { rerender } = render(input(true));
+    const year = screen.getByLabelText('test-year');
+    await userEvent.click(year);
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Clear date' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(year).toHaveFocus();
+    expect(year).toHaveAttribute('aria-controls', 'picker');
+    expect(screen.getByLabelText('test-day')).toHaveAttribute('aria-controls', 'day-help other');
+    expect(screen.getByLabelText('test-month')).toHaveAttribute('aria-controls', '');
+    rerender(input(false));
+    expect(year).not.toHaveAttribute('aria-controls');
+    expect(screen.getByLabelText('test-day')).toHaveAttribute('aria-controls', 'day-help other');
+  });
+
+  it('keeps the open panel id stable when the preset becomes unavailable', async () => {
+    render(
+      <MaskedDateInput
+        {...defaultProps}
+        popoverProps={{ opened: true, id: 'delivery' }}
+        presets={[{ label: 'Last delivery', value: null }]}
+      />
+    );
+    const day = screen.getByLabelText('test-day');
+    const preset = screen.getByRole('button', { name: 'Last delivery' });
+    const panel = document.getElementById('delivery-dropdown');
+    expect(panel).toContainElement(preset);
+    await act(async () => preset.setAttribute('hidden', ''));
+    expect(day).not.toHaveAttribute('aria-controls');
+    expect(panel).toHaveAttribute('id', 'delivery-dropdown');
+    await act(async () => preset.removeAttribute('hidden'));
+    expect(day).toHaveAttribute('aria-controls', 'delivery-dropdown');
+  });
+
+  it('tracks the replacement fields when inputContainer changes with the panel open', async () => {
+    const input = (wrap: boolean) => (
+      <MaskedDateInput
+        {...defaultProps}
+        inputContainer={(children) => (wrap ? <div>{children}</div> : children)}
+        popoverProps={{ opened: true, id: 'delivery' }}
+        presets={[{ label: 'Last delivery', value: null }]}
+      />
+    );
+    const { rerender } = render(input(false));
+    const previous = screen.getByLabelText('test-month');
+    expect(previous).toHaveAttribute('aria-controls', 'delivery-dropdown');
+    await act(async () => rerender(input(true)));
+    const month = screen.getByLabelText('test-month');
+    expect(month).not.toBe(previous);
+    expect(month).toHaveAttribute('aria-controls', 'delivery-dropdown');
+    await act(async () => month.setAttribute('readonly', ''));
+    expect(month).not.toHaveAttribute('aria-controls');
+    await act(async () => month.removeAttribute('readonly'));
+    expect(month).toHaveAttribute('aria-controls', 'delivery-dropdown');
+  });
+
+  it('does not cross-link two preset panels with the same preferred id', async () => {
+    const renderPair = (first: boolean) => (
+      <>
+        {first && (
+          <MaskedDateInput
+            {...defaultProps}
+            dayInputLabel="First day"
+            popoverProps={{ opened: true, id: 'delivery' }}
+            presets={[{ label: 'First preset', value: null }]}
+          />
+        )}
+        <MaskedDateInput
+          {...defaultProps}
+          dayInputLabel="Second day"
+          popoverProps={{ opened: true, id: 'delivery' }}
+          presets={[{ label: 'Second preset', value: null }]}
+        />
+      </>
+    );
+    const { rerender } = render(renderPair(true));
+    expect(document.querySelectorAll('#delivery-dropdown')).toHaveLength(1);
+    const first = screen.getByLabelText('First day');
+    const second = screen.getByLabelText('Second day');
+    const panel = document.getElementById('delivery-dropdown');
+    const ownsFirst = panel?.contains(screen.getByRole('button', { name: 'First preset' }));
+    expect(ownsFirst ? first : second).toHaveAttribute('aria-controls', 'delivery-dropdown');
+    expect(ownsFirst ? second : first).not.toHaveAttribute('aria-controls');
+    await act(async () => rerender(renderPair(false)));
+    expect(second).toHaveAttribute('aria-controls', 'delivery-dropdown');
+    expect(document.getElementById('delivery-dropdown')).toContainElement(
+      screen.getByRole('button', { name: 'Second preset' })
+    );
+  });
+
+  it('withdraws links if the preset is filtered, hidden, disabled or no longer unique', async () => {
+    const input = (props: MaskedDateInputProps = {}) => (
+      <MaskedDateInput
+        {...defaultProps}
+        popoverProps={{ opened: true }}
+        attributes={{ dropdown: { id: 'choices' } }}
+        presets={[{ label: 'New year', value: '2027-01-01' }]}
+        {...props}
+      />
+    );
+    const { rerender } = render(input());
+    const day = screen.getByLabelText('test-day');
+    expect(day).toHaveAttribute('aria-controls', 'choices');
+    rerender(input({ minDate: '2027-02-01' }));
+    expect(day).not.toHaveAttribute('aria-controls');
+    rerender(input());
+    const preset = screen.getByRole('button', { name: 'New year' });
+    await act(async () => preset.setAttribute('disabled', ''));
+    expect(day).not.toHaveAttribute('aria-controls');
+    await act(async () => preset.removeAttribute('disabled'));
+    expect(day).toHaveAttribute('aria-controls', 'choices');
+    await act(async () => preset.parentElement!.setAttribute('hidden', ''));
+    expect(day).not.toHaveAttribute('aria-controls');
+    await act(async () => preset.parentElement!.removeAttribute('hidden'));
+    expect(day).toHaveAttribute('aria-controls', 'choices');
+    const duplicate = document.createElement('div');
+    duplicate.id = 'choices';
+    try {
+      await act(async () => document.body.append(duplicate));
+      expect(day).not.toHaveAttribute('aria-controls');
+    } finally {
+      await act(async () => duplicate.remove());
+    }
+    expect(day).toHaveAttribute('aria-controls', 'choices');
+  });
+
   it('selects and clears date presets from the keyboard', async () => {
     const onChange = jest.fn();
     const onBlur = jest.fn();
