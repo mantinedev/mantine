@@ -286,18 +286,33 @@ export const StepperStep = factory<StepperStepFactory>((props) => {
     children,
   });
 
-  const isUnavailable =
-    !resolved.allowStepClick &&
+  const isPlainButton =
     buttonProps.component === 'button' &&
     !buttonProps.renderRoot &&
     !buttonProps.disabled &&
-    !onClick &&
-    !buttonProps.onClickCapture &&
     buttonProps.type === 'button' &&
     !buttonProps.popoverTarget &&
     !('command' in buttonProps);
+  const isUnavailable =
+    !resolved.allowStepClick && isPlainButton && !onClick && !buttonProps.onClickCapture;
+  const canFocusAction =
+    isPlainButton &&
+    onClick &&
+    others.tabIndex === 0 &&
+    (!buttonProps.role || buttonProps.role === 'button') &&
+    buttonProps['aria-disabled'] !== true &&
+    buttonProps['aria-disabled'] !== 'true' &&
+    buttonProps['aria-hidden'] !== true &&
+    buttonProps['aria-hidden'] !== 'true';
 
-  return <Box aria-disabled={isUnavailable || undefined} {...buttonProps} />;
+  return (
+    <Box
+      aria-disabled={isUnavailable || undefined}
+      aria-busy={(withIcon && loading) || undefined}
+      {...buttonProps}
+      tabIndex={canFocusAction ? 0 : buttonProps.tabIndex}
+    />
+  );
 });
 
 StepperStep.classes = classes;
