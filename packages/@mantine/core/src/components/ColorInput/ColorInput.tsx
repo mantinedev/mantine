@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useDidUpdate, useEyeDropper, useUncontrolled } from '@mantine/hooks';
+import { useEffect, useRef, useState } from 'react';
+import { useDidUpdate, useEyeDropper, useForceUpdate, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
   createVarsResolver,
@@ -21,6 +21,7 @@ import {
   isColorValid,
   parseColor,
 } from '../ColorPicker';
+import { addMissingHash } from '../ColorPicker/converters/parsers';
 import { ColorSwatch } from '../ColorSwatch';
 import { __BaseInputProps, __InputStylesNames, Input, InputVariant, useInputProps } from '../Input';
 import { InputBase } from '../InputBase';
@@ -162,8 +163,10 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
   });
 
   const [dropdownOpened, setDropdownOpened] = useState(false);
-  const [lastValidValue, setLastValidValue] = useState('');
-  const [_value, setValue] = useUncontrolled({
+  const lastValidValue = useRef({ value: '', entered: false });
+  const pendingHex = useRef<string | null>(null);
+  const forceUpdate = useForceUpdate();
+  const [_value, setValue, controlled] = useUncontrolled({
     value,
     defaultValue,
     finalValue: '',
@@ -204,7 +207,12 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
   };
 
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
-    fixOnBlur && setValue(lastValidValue);
+    const { value: color, entered } = lastValidValue.current;
+    if (fixOnBlur) {
+      setValue(entered && !readOnly && !disallowInput ? addMissingHash(color) : color);
+    }
+    lastValidValue.current.entered = false;
+    pendingHex.current = null;
     onBlur?.(event);
     setDropdownOpened(false);
   };
@@ -216,9 +224,16 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
 
   useEffect(() => {
     if (isColorValid(_value) || _value.trim() === '') {
-      setLastValidValue(_value);
+      lastValidValue.current = {
+        value: _value,
+        entered: _value.toLowerCase() === pendingHex.current,
+      };
     }
   }, [_value]);
+
+  useEffect(() => {
+    pendingHex.current = null;
+  });
 
   useDidUpdate(() => {
     if (isColorValid(_value)) {
@@ -266,6 +281,12 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
             value={_value}
             onChange={(event) => {
               const inputValue = event.currentTarget.value;
+              if (addMissingHash(inputValue) !== inputValue) {
+                pendingHex.current = inputValue.toLowerCase();
+                if (controlled) {
+                  forceUpdate();
+                }
+              }
               setValue(inputValue);
               if (isColorValid(inputValue)) {
                 onChangeEnd?.(convertHsvaTo(format, parseColor(inputValue)));
@@ -275,7 +296,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
               leftSection ||
               (withPreview ? (
                 <ColorSwatch
-                  color={isColorValid(_value) ? _value : '#fff'}
+                  color={isColorValid(_value) ? addMissingHash(_value) : '#fff'}
                   size="var(--ci-preview-size)"
                   {...getStyles('colorPreview')}
                 />
@@ -298,7 +319,12 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
           <ColorPicker
             __staticSelector="ColorInput"
             value={_value}
-            onChange={setValue}
+            onChange={(color) => {
+              if (color.toLowerCase() === _value.toLowerCase()) {
+                lastValidValue.current.entered = false;
+              }
+              setValue(color);
+            }}
             onChangeEnd={onChangeEnd}
             format={format}
             swatches={swatches}
