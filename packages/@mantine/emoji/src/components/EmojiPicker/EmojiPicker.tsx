@@ -35,7 +35,7 @@ import { EmojiPickerProvider } from './EmojiPicker.context';
 import { EmojiPickerCategoryNav, EmojiPickerNavCategory } from './EmojiPickerCategoryNav';
 import { EmojiPickerGrid, EmojiPickerScrollToItem } from './EmojiPickerGrid';
 import { EmojiPickerPreview } from './EmojiPickerPreview';
-import { EmojiPickerSearch } from './EmojiPickerSearch';
+import { EmojiPickerSearch, useSearchDescription } from './EmojiPickerSearch';
 import { EmojiPickerSkinTone } from './EmojiPickerSkinTone';
 import classes from './EmojiPicker.module.css';
 
@@ -346,6 +346,18 @@ export const EmojiPicker = factory<EmojiPickerFactory>((_props) => {
       ? customEmptyId
       : `${baseId}-empty`;
   const describeEmpty = !withSearch && flattenedItems.length === 0;
+  const emptyContent = emptySearchContent || mergedLabels.noResults;
+  const searchMiss =
+    withSearch &&
+    isSearching &&
+    flattenedItems.length === 0 &&
+    (customEmptyId === undefined || customEmptyId === emptyId);
+  const search = useSearchDescription(
+    searchInputProps,
+    mergedLabels.search,
+    searchMiss ? emptyId : undefined,
+    emptyContent
+  );
 
   const navCategories = useMemo(
     () =>
@@ -472,7 +484,7 @@ export const EmojiPicker = factory<EmojiPickerFactory>((_props) => {
             onKeyDown={handleSearchKeyDown}
             controls={flattenedItems.length > 0 ? gridId : undefined}
             activeDescendant={activeDescendant}
-            searchInputProps={searchInputProps}
+            searchInputProps={search.inputProps}
           />
         )}
 
@@ -495,8 +507,9 @@ export const EmojiPicker = factory<EmojiPickerFactory>((_props) => {
           gridId={gridId}
           onActiveDescendantChange={setActiveDescendant}
           emojiSize={emojiSize ?? getSizeValues(size).emojiSize}
-          emptyContent={emptySearchContent || mergedLabels.noResults}
-          emptyDescriptionId={describeEmpty ? emptyId : undefined}
+          emptyContent={emptyContent}
+          emptyId={describeEmpty ? emptyId : search.descriptionId}
+          describeViewport={describeEmpty}
           onKeyDown={handleGridKeyDown}
           onPointerIndex={setPointerIndex}
           onEmojiClick={handleEmojiClick}
