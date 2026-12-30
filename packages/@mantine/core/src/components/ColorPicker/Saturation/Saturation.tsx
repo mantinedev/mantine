@@ -99,12 +99,32 @@ export function Saturation({
 
   const saturation = Math.round(position.x * 100);
   const rgba = convertHsvaTo('rgba', value);
+  const sliderProps = { ...getStyles('saturation'), ref: ref as any, ...others };
+  const describeKeys =
+    focusable &&
+    saturationLabel === 'Saturation and brightness' &&
+    !sliderProps.hidden &&
+    !sliderProps.inert &&
+    sliderProps['aria-hidden'] !== true &&
+    sliderProps['aria-hidden'] !== 'true' &&
+    sliderProps['aria-disabled'] !== true &&
+    sliderProps['aria-disabled'] !== 'true' &&
+    !sliderProps.onKeyDownCapture &&
+    !('renderRoot' in sliderProps || 'component' in sliderProps) &&
+    (sliderProps.role === undefined || sliderProps.role === 'slider') &&
+    !('aria-description' in sliderProps) &&
+    !(
+      'title' in sliderProps ||
+      'aria-labelledby' in sliderProps ||
+      'aria-describedby' in sliderProps
+    );
 
   return (
     <Box
-      {...getStyles('saturation')}
-      ref={ref as any}
-      {...others}
+      {...sliderProps}
+      {...(describeKeys && {
+        'aria-description': 'Left and Right adjust saturation. Up and Down adjust brightness.',
+      })}
       role="slider"
       aria-label={saturationLabel}
       aria-valuenow={saturation}

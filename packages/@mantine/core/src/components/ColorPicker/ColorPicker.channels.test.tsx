@@ -5,6 +5,42 @@ import { ColorPicker } from './ColorPicker';
 describe('@mantine/core/ColorPicker channel names and values', () => {
   const labels = { saturationLabel: 'Saturation', hueLabel: 'Hue', alphaLabel: 'Opacity' };
 
+  it('describes both arrow pairs on the two-dimensional slider', async () => {
+    render(<ColorPicker format="rgba" defaultValue="#ff0000" />);
+    const slider = screen.getByRole('slider', { name: 'Saturation and brightness' });
+    await userEvent.tab();
+    expect(slider).toHaveFocus();
+    expect(slider).toHaveAttribute(
+      'aria-description',
+      'Left and Right adjust saturation. Up and Down adjust brightness.'
+    );
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(slider).toHaveAttribute('aria-valuenow', '95');
+    expect(slider).toHaveAttribute('aria-valuetext', 'rgba(255, 13, 13, 1)');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(slider).toHaveAttribute('aria-valuenow', '95');
+    expect(slider).toHaveAttribute('aria-valuetext', 'rgba(242, 12, 12, 1)');
+    expect(screen.getByRole('slider', { name: 'Hue' })).not.toHaveAttribute('aria-description');
+    expect(screen.getByRole('slider', { name: 'Opacity' })).not.toHaveAttribute('aria-description');
+  });
+
+  it('yields to authored slider help, custom labels and parent-managed focus', () => {
+    const { rerender } = render(<ColorPicker />);
+    const slider = screen.getByRole('slider', { name: 'Saturation and brightness' });
+    expect(slider).toHaveAttribute('aria-description');
+    rerender(<ColorPicker attributes={{ saturation: { 'aria-description': 'Custom help' } }} />);
+    expect(slider).toHaveAttribute('aria-description', 'Custom help');
+    rerender(<ColorPicker attributes={{ saturation: { 'aria-describedby': 'help' } }} />);
+    expect(slider).toHaveAttribute('aria-describedby', 'help');
+    expect(slider).not.toHaveAttribute('aria-description');
+    rerender(<ColorPicker attributes={{ saturation: { title: 'Color help' } }} />);
+    expect(slider).not.toHaveAttribute('aria-description');
+    rerender(<ColorPicker saturationLabel="Sättigung und Helligkeit" />);
+    expect(slider).not.toHaveAttribute('aria-description');
+    rerender(<ColorPicker focusable={false} />);
+    expect(slider).not.toHaveAttribute('aria-description');
+  });
+
   it('names the channels even when a parent manages keyboard focus', () => {
     const { rerender } = render(<ColorPicker format="rgba" focusable={false} />);
     for (const name of ['Saturation and brightness', 'Hue', 'Opacity']) {
