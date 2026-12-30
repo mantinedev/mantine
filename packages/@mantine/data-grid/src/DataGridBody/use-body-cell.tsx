@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { Cell, flexRender } from '@tanstack/react-table';
 import { useMergedRef } from '@mantine/hooks';
-import { useDataGridContext } from '../DataGrid.context';
+import { RowSelectionDescriptionContext, useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { TreeCellContent } from './tree-cell';
 import { useCellEditing } from './use-cell-editing';
@@ -17,6 +17,7 @@ export function useBodyCell<T extends HTMLElement>(
   { isFirstDataCell, isSelectionEntry }: UseBodyCellOptions
 ) {
   const ctx = useDataGridContext();
+  const descriptionId = isFirstDataCell ? React.use(RowSelectionDescriptionContext) : undefined;
   const elementRef = useRef<T>(null);
   const cellSelection = useCellSelection<T>(cell, isSelectionEntry);
   const editing = useCellEditing(cell, elementRef);
@@ -49,6 +50,7 @@ export function useBodyCell<T extends HTMLElement>(
   return {
     ref,
     props: {
+      id: descriptionId,
       ...cellSelection.props,
       ...editing.attributes,
       'data-group-indent':
