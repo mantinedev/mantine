@@ -1,4 +1,4 @@
-import { Children, cloneElement, Fragment, isValidElement } from 'react';
+import { Children, cloneElement, createElement, Fragment, isValidElement } from 'react';
 
 interface ChartProps extends React.AriaAttributes {
   accessibilityLayer?: boolean;
@@ -36,9 +36,52 @@ export function getChartAccessibilityProps<Root extends React.HTMLAttributes<HTM
     chart?.['aria-label'] == null && chart?.['aria-labelledby'] == null && chart?.title == null;
   const needsDescription = chart?.['aria-describedby'] == null && chart?.desc == null;
 
+  function linkListItem(child: React.ReactNode, index: number): React.ReactNode {
+    if (!child || typeof child !== 'object' || Array.isArray(child)) {
+      return linkMetadata(child);
+    }
+
+    if (isValidElement(child)) {
+      const linked = linkMetadata(child);
+      if (isValidElement(linked) && linked.key == null) {
+        if (linked.type === 'title' || linked.type === 'desc') {
+          return Children.map([child], () => cloneElement(linked, { key: index }))[0];
+        }
+
+        if (linked.type === Fragment && linked !== child) {
+          return createElement<React.FragmentProps>(Fragment, null, linked).props.children;
+        }
+      }
+
+      return linked;
+    }
+
+    if (Symbol.iterator in child && !(child instanceof Map)) {
+      return Array.from(child, linkListItem);
+    }
+
+    let canContainMetadata = false;
+    const resolved = Children.map(child, (item) => {
+      if (
+        isValidElement(item) &&
+        (item.type === 'title' || item.type === 'desc' || item.type === Fragment)
+      ) {
+        canContainMetadata = true;
+      }
+      return linkMetadata(item);
+    });
+    return canContainMetadata ? resolved : child;
+  }
+
   function linkMetadata(child: React.ReactNode): React.ReactNode {
     if (Array.isArray(child)) {
-      return Children.map(child, linkMetadata);
+      let changed = false;
+      const items = child.map((item, index) => {
+        const linked = linkListItem(item, index);
+        changed ||= linked !== item;
+        return linked;
+      });
+      return changed ? items : child;
     }
 
     if (!isValidElement<{ id?: string; children?: React.ReactNode }>(child)) {
@@ -46,7 +89,8 @@ export function getChartAccessibilityProps<Root extends React.HTMLAttributes<HTM
     }
 
     if (child.type === Fragment) {
-      return cloneElement(child, { children: linkMetadata(child.props.children) });
+      const linked = linkMetadata(child.props.children);
+      return linked === child.props.children ? child : cloneElement(child, { children: linked });
     }
 
     if (child.type !== 'title' && child.type !== 'desc') {
