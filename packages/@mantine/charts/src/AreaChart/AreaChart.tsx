@@ -42,6 +42,7 @@ import {
   MantineChartDotProps,
 } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import { AreaGradient } from './AreaGradient';
 import { AreaSplit } from './AreaSplit';
 import { getDefaultSplitOffset } from './get-split-offset';
@@ -428,8 +429,16 @@ export const AreaChart = factory<AreaChartFactory>((_props) => {
     ...getStyles('axis'),
   };
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { ...getStyles('root'), onMouseLeave: handleMouseLeave, dir: dir || 'ltr', ...others },
+    props: others,
+    chart: areaChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box {...getStyles('root')} onMouseLeave={handleMouseLeave} dir={dir || 'ltr'} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsAreaChart
           data={data}
@@ -440,10 +449,11 @@ export const AreaChart = factory<AreaChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...areaChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(areaChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
           )}
           {referenceAreasItems}

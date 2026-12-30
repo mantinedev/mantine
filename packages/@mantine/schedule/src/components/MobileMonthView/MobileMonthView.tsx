@@ -14,6 +14,7 @@ import {
   StylesApiProps,
   Text,
   UnstyledButton,
+  UnstyledButtonProps,
   useDirection,
   useMantineTheme,
   useProps,
@@ -206,6 +207,24 @@ const varsResolver = createVarsResolver<MobileMonthViewFactory>((_theme, { radiu
   },
 }));
 
+function canDescribeDay(props: UnstyledButtonProps & ElementProps<'button'>) {
+  return [props, props.attributes?.root].every(
+    (source) =>
+      !source ||
+      (!source.disabled &&
+        source['aria-disabled'] !== true &&
+        source['aria-disabled'] !== 'true' &&
+        source.role === undefined &&
+        source.title === undefined &&
+        source['aria-label'] === undefined &&
+        source['aria-labelledby'] === undefined &&
+        source['aria-description'] === undefined &&
+        source['aria-describedby'] === undefined &&
+        !('renderRoot' in source && source.renderRoot) &&
+        !('component' in source && source.component))
+  );
+}
+
 export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
   const props = useProps('MobileMonthView', defaultProps, _props);
   const {
@@ -252,6 +271,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
 
   const ctx = useDatesContext();
   const theme = useMantineTheme();
+  const buttonDefaults = theme.components.UnstyledButton?.defaultProps;
   const today = dayjs();
 
   const [_selectedDate, _setSelectedDate] = useUncontrolled<Date | string | null>({
@@ -277,7 +297,6 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     rootSelector: 'mobileMonthView',
   });
 
-  const daysRef: MonthViewControlsRef = useRef<HTMLButtonElement[][]>([]);
   const [focusedDay, setFocusedDay] = useState<{ month: string; day: string | null }>({
     month: dayjs(date).format('YYYY-MM'),
     day: null,
@@ -308,6 +327,7 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     week,
     visibleDays: getVisibleWeekDays({ week, weekendDays: resolvedWeekendDays, withWeekendDays }),
   }));
+  const daysRef: MonthViewControlsRef = { current: monthWeeks.map(() => []) };
 
   const displayedRangeStart = monthDays[0]?.[0] ?? displayedMonth;
   const displayedRangeEnd = monthDays[monthDays.length - 1]?.[6] ?? displayedMonth;
@@ -387,11 +407,12 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
     );
   });
 
-  daysRef.current.length = monthWeeks.length;
-
+  const describeDays =
+    mode !== 'static' &&
+    !renderEvent &&
+    typeof buttonDefaults !== 'function' &&
+    (!buttonDefaults || canDescribeDay(buttonDefaults));
   const weeks = monthWeeks.map(({ week, visibleDays }, weekIndex) => {
-    daysRef.current[weekIndex] = [];
-
     const days = visibleDays.map((dayDate, dayIndex) => {
       const outside = !isSameMonth(dayDate, date);
       const weekend = resolvedWeekendDays.includes(dayjs(dayDate).day() as DayOfWeek);
@@ -406,6 +427,18 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
 
       const shouldRender = withOutsideDays || !outside;
       const isTabStop = dayDate === tabStopDay;
+      const dayStyles = getStyles('mobileMonthViewDay', {
+        className: dayProps.className,
+        style: dayProps.style,
+      });
+      const eventTitle =
+        describeDays &&
+        shouldRender &&
+        dayEvents.length === 1 &&
+        typeof dayEvents[0].title === 'string' &&
+        canDescribeDay(dayProps) &&
+        canDescribeDay(dayStyles) &&
+        dayEvents[0].title.trim().replace(/\s+/g, ' ');
 
       const indicators = dayEvents.slice(0, 3).map((event) => (
         <div
@@ -458,10 +491,8 @@ export const MobileMonthView = factory<MobileMonthViewFactory>((_props) => {
           aria-label={ariaLabel}
           aria-pressed={mode !== 'static' && shouldRender ? !!isSelected : undefined}
           {...dayProps}
-          {...getStyles('mobileMonthViewDay', {
-            className: dayProps.className,
-            style: dayProps.style,
-          })}
+          {...dayStyles}
+          {...(eventTitle && eventTitle !== ariaLabel && { 'aria-description': eventTitle })}
           ref={(node) => {
             if (node) {
               daysRef.current[weekIndex][dayIndex] = node;

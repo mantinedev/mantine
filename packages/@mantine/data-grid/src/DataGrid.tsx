@@ -53,6 +53,7 @@ import {
   DataGridToggleFilterFactory,
 } from './DataGridFilters';
 import { DataGridFooter, DataGridFooterFactory } from './DataGridFooter';
+import { GridLiveRegionContext, hasLiveRegion } from './DataGridFooter/DataGridFooter';
 import { DataGridHeader } from './DataGridHeader/DataGridHeader';
 import { HeaderOverlays } from './DataGridHeader/header-overlays';
 import { useHeaderInteractions } from './DataGridHeader/use-header-interactions';
@@ -799,6 +800,8 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     );
   }
 
+  const rootProps = getStyles('root');
+
   return (
     <DataGridProvider
       value={{
@@ -862,7 +865,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     >
       <Box
         ref={mergedRef}
-        {...getStyles('root')}
+        {...rootProps}
         mod={[
           {
             loading,
@@ -927,7 +930,9 @@ export const DataGrid = genericFactory<DataGridFactory>(((
             {loadingBarPosition === 'header' && loadingBar}
           </div>
           {loadingBarPosition !== 'header' && loadingBar}
-          {otherChildren}
+          <GridLiveRegionContext value={hasLiveRegion(rootProps) || hasLiveRegion(others)}>
+            {otherChildren}
+          </GridLiveRegionContext>
           {withFloatingEditActions && store.editingMode === 'row' && !listViewMode && (
             <DataGridEditActions rootRef={rootRef} />
           )}

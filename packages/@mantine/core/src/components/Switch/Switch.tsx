@@ -21,6 +21,7 @@ import {
   useStyles,
 } from '../../core';
 import { InlineInput, InlineInputClasses, InlineInputStylesNames } from '../../utils/InlineInput';
+import { groupControlTypes } from '../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import {
   SwitchGroup,
   SwitchGroupContext,
@@ -320,6 +321,7 @@ Switch.classes = { ...classes, ...InlineInputClasses };
 Switch.varsResolver = varsResolver;
 Switch.displayName = '@mantine/core/Switch';
 Switch.Group = SwitchGroup;
+groupControlTypes.set(Switch, 'Switch');
 
 export namespace Switch {
   export type Props = SwitchProps;

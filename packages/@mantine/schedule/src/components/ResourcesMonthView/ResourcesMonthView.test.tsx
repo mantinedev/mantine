@@ -5,6 +5,7 @@ import { createEvent, fireEvent } from '@testing-library/react';
 import { DirectionProvider, UnstyledButton } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { render, screen, userEvent } from '@mantine-tests/core';
+import { ResourcesSchedule } from '../ResourcesSchedule/ResourcesSchedule';
 import { ResourcesMonthView, ResourcesMonthViewProps } from './ResourcesMonthView';
 
 const resources = [
@@ -161,6 +162,8 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       />
     );
     const booking = screen.getByText('Booking');
+    const day = screen.getByRole('button', { name: 'Room A January 2, 2025' });
+    expect(day).toHaveAccessibleDescription('AM');
     expect(eventWrapper(booking).style.top).not.toBe('calc(0% + 1px)');
     await userEvent.click(booking);
     expect(onEventClick).toHaveBeenCalledTimes(1);
@@ -417,7 +420,7 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
         id: 'e1',
         title: 'Original',
         start: '2025-01-10 08:00:00',
-        end: '2025-01-10 09:00:00',
+        end: '2025-01-11 09:00:00',
         color: 'blue',
         payload: {},
         resourceId: 'room-a',
@@ -432,6 +435,9 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       />
     );
     expect(screen.getByTestId('custom-body').textContent).toBe('Original-custom');
+    const nextDay = screen.getByRole('gridcell', { name: 'Room A January 11, 2025' });
+    expect(nextDay).not.toHaveAttribute('aria-describedby');
+    expect(nextDay).not.toHaveAccessibleDescription();
   });
 
   it('renderEvent allows full custom rendering', () => {
@@ -440,7 +446,7 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
         id: 'e1',
         title: 'Custom Event',
         start: '2025-01-10 08:00:00',
-        end: '2025-01-10 09:00:00',
+        end: '2025-01-11 09:00:00',
         color: 'blue',
         payload: {},
         resourceId: 'room-a',
@@ -459,6 +465,9 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       />
     );
     expect(screen.getByTestId('full-custom').textContent).toBe('Custom Event-full');
+    const nextDay = screen.getByRole('gridcell', { name: 'Room A January 11, 2025' });
+    expect(nextDay).not.toHaveAttribute('aria-describedby');
+    expect(nextDay).not.toHaveAccessibleDescription();
   });
 
   it('scrollAreaProps forwarded', () => {
@@ -528,7 +537,7 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
         id: 'e1',
         title: 'Static Event',
         start: '2025-01-10 08:00:00',
-        end: '2025-01-10 09:00:00',
+        end: '2025-01-11 09:00:00',
         color: 'blue',
         payload: {},
         resourceId: 'room-a',
@@ -550,6 +559,9 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
     expect(screen.getByRole('table', { name: 'Resources' })).toBeInTheDocument();
     const day = screen.getByRole('cell', { name: 'Room A January 10, 2025' });
     expect(day).toHaveAccessibleDescription('Off');
+    expect(screen.getByRole('cell', { name: 'Room A January 11, 2025' })).not.toHaveAttribute(
+      'aria-describedby'
+    );
     await userEvent.click(day);
     expect(daySpy).not.toHaveBeenCalled();
 
@@ -561,6 +573,208 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
     expect(cells).toHaveLength(31 * 2);
     cells.forEach((cell) => {
       expect(cell).not.toHaveAttribute('tabIndex');
+    });
+  });
+
+  describe('continuing events', () => {
+    const props = {
+      date: '2024-01-01',
+      resources: [
+        { id: 'oak', label: 'Oak room' },
+        { id: 'ash', label: 'Ash room' },
+      ],
+    };
+
+    function booking(title: string, start: string, end: string, resourceId = 'ash') {
+      return {
+        id: `${resourceId} ${title}`,
+        title,
+        resourceId,
+        color: 'blue',
+        start: `${start} 09:00:00`,
+        end: `${end} 17:00:00`,
+      };
+    }
+
+    function getDay(day: number, room = 'Ash') {
+      return screen.getByRole('gridcell', { name: `${room} room January ${day}, 2024` });
+    }
+
+    function getOwnedEvents(cell: HTMLElement) {
+      return document.getElementById(cell.getAttribute('aria-owns')!);
+    }
+
+    function expectContinuation(cell: HTMLElement, description: string, ...buttons: HTMLElement[]) {
+      expect(cell).toHaveAccessibleDescription(description);
+      const ids = cell.getAttribute('aria-describedby')?.trim().split(/\s+/) ?? [];
+      expect(ids).toHaveLength(buttons.length);
+      buttons.forEach((button, index) => {
+        expect(document.getElementById(ids[index])).toBe(eventWrapper(button));
+      });
+    }
+
+    it('describes the next day without moving ownership or adding a keyboard action', async () => {
+      const onEventClick = jest.fn();
+      const interview = booking('Interview', '2024-01-01', '2024-01-01', 'oak');
+      const training = booking('Training', '2024-01-01', '2024-01-02');
+      render(
+        <>
+          <ResourcesSchedule
+            {...props}
+            view="month"
+            monthViewProps={{ withHeader: false }}
+            events={[interview, training]}
+            onEventClick={onEventClick}
+          />
+          <button type="button">After</button>
+        </>
+      );
+      const start = getDay(1);
+      const next = getDay(2);
+      const interviewButton = screen.getByRole('button', { name: 'Interview' });
+      const trainingButton = screen.getByRole('button', { name: 'Training' });
+      await userEvent.tab();
+      expect(getDay(1, 'Oak')).toHaveFocus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(start).toHaveFocus();
+      expect(start).not.toHaveAccessibleDescription();
+      expect(getOwnedEvents(start)).toBe(eventWrapper(trainingButton).parentElement);
+      await userEvent.keyboard('{ArrowRight}');
+      expect(next).toHaveFocus();
+      expectContinuation(next, 'Training', trainingButton);
+      expect(next).not.toHaveAttribute('aria-owns');
+      expect(getDay(3)).not.toHaveAccessibleDescription();
+      expect(getDay(2, 'Oak')).not.toHaveAccessibleDescription();
+      await userEvent.keyboard('{Enter} ');
+      expect(next).toHaveFocus();
+      expect(onEventClick).not.toHaveBeenCalled();
+      await userEvent.keyboard('{ArrowLeft}{ArrowUp}');
+      await userEvent.tab();
+      expect(interviewButton).toHaveFocus();
+      await userEvent.keyboard(' {ArrowRight}');
+      expect(interviewButton).toHaveFocus();
+      await userEvent.tab();
+      expect(trainingButton).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+      expect(onEventClick).toHaveBeenCalledTimes(2);
+      expect(onEventClick.mock.calls[0][0]).toBe(interview);
+      expect(onEventClick.mock.calls[1][0]).toBe(training);
+    });
+
+    it('references only visible runs before and after a hidden day', () => {
+      const events = [
+        booking('Setup', '2023-12-27', '2024-01-04'),
+        booking('Training', '2024-01-01', '2024-01-06'),
+        booking('Retreat', '2024-01-04', '2024-01-10'),
+      ];
+      const { rerender } = render(<ResourcesMonthView {...props} events={events} />);
+      const setup = screen.getByRole('button', { name: 'Setup' });
+      const retreat = screen.getByRole('button', { name: 'Retreat' });
+      const runs = screen.getAllByRole('button', { name: 'Training' });
+      expect(runs).toHaveLength(2);
+      expect(getDay(1)).not.toHaveAccessibleDescription();
+      expectContinuation(getDay(2), 'Setup Training', setup, runs[0]);
+      expectContinuation(getDay(4), 'Setup', setup);
+      expect(getOwnedEvents(getDay(4))).toContainElement(retreat);
+      expectContinuation(getDay(5), 'Retreat', retreat);
+      expect(getOwnedEvents(getDay(5))).toContainElement(runs[1]);
+      expectContinuation(getDay(6), 'Training Retreat', runs[1], retreat);
+
+      rerender(<ResourcesMonthView {...props} events={events} maxEventsPerTimeSlot={1} />);
+      expect(screen.queryByRole('button', { name: 'Training' })).not.toBeInTheDocument();
+      expect(getDay(4)).toHaveAccessibleDescription('Setup');
+      expect(getDay(5)).not.toHaveAccessibleDescription();
+      expectContinuation(getDay(6), 'Retreat', screen.getByRole('button', { name: 'Retreat' }));
+    });
+
+    it('uses the new bar in visual order when an event changes rows without a gap', async () => {
+      const onEventClick = jest.fn();
+      const events = [
+        booking('Training', '2024-01-01', '2024-01-04'),
+        booking('Review', '2024-01-02', '2024-01-06'),
+      ];
+      render(<ResourcesMonthView {...props} events={events} onEventClick={onEventClick} />);
+      const runs = screen.getAllByRole('button', { name: 'Training' });
+      const review = screen.getByRole('button', { name: 'Review' });
+      expect(runs).toHaveLength(2);
+      expect(getDay(2)).not.toHaveAccessibleDescription();
+      expect(getOwnedEvents(getDay(2))).toContainElement(runs[1]);
+      expectContinuation(getDay(3), 'Review Training', review, runs[1]);
+      await userEvent.click(runs[1]);
+      expect(onEventClick.mock.calls[0][0]).toBe(events[0]);
+    });
+
+    it('preserves caller help and adds event text after rendered content on passive days', () => {
+      const onClick = jest.fn();
+      type DayProps = ReturnType<NonNullable<ResourcesMonthViewProps['getDayProps']>>;
+      const dayProps: Record<string, DayProps> = {
+        '2024-01-01': { onClick },
+        '2024-01-02': { 'aria-label': 'Reception' },
+        '2024-01-03': { 'aria-describedby': 'entry desk' },
+        '2024-01-04': { 'aria-description': 'Bring ID' },
+        '2024-01-05': { title: 'Side entrance' },
+        '2024-01-06': { 'aria-describedby': '' },
+        '2024-01-07': { onClick },
+      };
+      render(
+        <>
+          <span id="desk">at reception</span>
+          <span id="entry">Check in</span>
+          <ResourcesMonthView
+            {...props}
+            events={[booking('Training', '2024-01-01', '2024-01-07')]}
+            getDayProps={(date, resource) => (resource.id === 'ash' ? dayProps[date] || {} : {})}
+            renderDay={(date) => (date === '2024-01-02' || date === '2024-01-03' ? 0 : null)}
+          />
+        </>
+      );
+      expect(screen.getByRole('gridcell', { name: 'Reception' })).toHaveAccessibleDescription(
+        '0 Training'
+      );
+      expect(getDay(3)).toHaveAccessibleDescription('Check in at reception');
+      expect(getDay(4)).toHaveAccessibleDescription('Bring ID');
+      expect(getDay(5)).toHaveAccessibleDescription('Side entrance');
+      expect(getDay(6)).toHaveAttribute('aria-describedby', '');
+      const button = screen.getByRole('button', { name: 'Ash room January 7, 2024' });
+      expect(button).not.toHaveAccessibleDescription();
+      expect(button.parentElement).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('does not describe a booking that can be hidden at a breakpoint', () => {
+      const events = [booking('Training', '2024-01-01', '2024-01-02')];
+      const view = (display: Record<string, string>) => (
+        <ResourcesMonthView
+          {...props}
+          events={events}
+          attributes={{ resourcesMonthViewEventWrapper: { display } }}
+        />
+      );
+      const { rerender } = render(view({ base: 'none', sm: 'block' }));
+      const next = getDay(2);
+      expect(next).not.toHaveAttribute('aria-describedby');
+      rerender(view({ base: 'block', sm: 'none' }));
+      expect(next).not.toHaveAttribute('aria-describedby');
+      rerender(view({ base: 'block', sm: 'flex' }));
+      expect(next).toHaveAccessibleDescription('Training');
+    });
+
+    it.each([
+      {
+        component: 'ScheduleEvent',
+        defaults: { attributes: { event: { 'aria-label': 'Private' } } },
+      },
+      { component: 'UnstyledButton', defaults: () => ({ 'aria-label': 'Private' }) },
+    ])('does not reuse event text renamed by $component defaults', ({ component, defaults }) => {
+      const events = [booking('Training', '2024-01-01', '2024-01-02')];
+      render(<ResourcesMonthView {...props} withHeader={false} events={events} />, {
+        components: { [component]: { defaultProps: defaults } },
+      });
+      expect(screen.getByRole('button', { name: 'Private' })).toBeInTheDocument();
+      const next = getDay(2);
+      expect(next).not.toHaveAttribute('aria-describedby');
+      expect(next).not.toHaveAccessibleDescription();
     });
   });
 
@@ -1363,8 +1577,11 @@ describe('@mantine/schedule/ResourcesMonthView', () => {
       stubDayCellRects(container);
       fireEvent.pointerDown(resizeHandles(container, 'end')[0]);
       movePointerToDay(19);
+      const lastDay = screen.getByRole('gridcell', { name: 'Room A January 20, 2025' });
+      expect(lastDay).toHaveAccessibleDescription('Resizable Event');
       fireEvent.pointerCancel(document);
 
+      expect(lastDay).not.toHaveAttribute('aria-describedby');
       expect(spy).not.toHaveBeenCalled();
       expect(eventDaySpan(screen.getByText('Resizable Event'))).toBe(1);
       expect(document.body.style.cursor).toBe('');

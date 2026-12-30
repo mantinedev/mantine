@@ -52,19 +52,39 @@ export const EditablePreview = factory<EditablePreviewFactory>((_props) => {
   const { activationMode, disabled, readOnly } = ctx.controller;
   const isEmpty = ctx.controller.value.length === 0;
   const interactive = activationMode !== 'none' && !disabled && !readOnly;
+  const text = isEmpty ? ctx.placeholder.preview : ctx.controller.value;
+  const previewProps = {
+    ...ctx.ariaProps,
+    'data-empty': isEmpty || undefined,
+    'data-disabled': disabled || undefined,
+    'data-read-only': readOnly || undefined,
+    'data-multiline': ctx.multiline || undefined,
+    ...others,
+    ref: mergedRef,
+    role: interactive ? 'button' : undefined,
+    tabIndex: interactive ? 0 : undefined,
+    ...ctx.getStyles('preview', { className, style, classNames, styles }),
+  };
+  const label = previewProps['aria-label'];
+  const describePreview =
+    interactive &&
+    children == null &&
+    previewProps.role === 'button' &&
+    !('component' in previewProps || 'renderRoot' in previewProps) &&
+    previewProps['aria-labelledby'] === undefined &&
+    previewProps['aria-describedby'] === undefined &&
+    previewProps['aria-description'] === undefined &&
+    previewProps.title === undefined &&
+    typeof label === 'string' &&
+    label.trim() &&
+    typeof text === 'string' &&
+    text.trim() &&
+    text.trim().replace(/\s+/g, ' ') !== label.trim().replace(/\s+/g, ' ');
 
   return (
     <Box
-      {...ctx.ariaProps}
-      data-empty={isEmpty || undefined}
-      data-disabled={disabled || undefined}
-      data-read-only={readOnly || undefined}
-      data-multiline={ctx.multiline || undefined}
-      {...others}
-      ref={mergedRef}
-      role={interactive ? 'button' : undefined}
-      tabIndex={interactive ? 0 : undefined}
-      {...ctx.getStyles('preview', { className, style, classNames, styles })}
+      {...previewProps}
+      {...(describePreview ? { 'aria-description': text } : undefined)}
       onClick={(event) => {
         if (activationMode === 'click' || activationMode === 'focus') {
           ctx.controller.edit();
@@ -92,7 +112,7 @@ export const EditablePreview = factory<EditablePreviewFactory>((_props) => {
         onKeyDown?.(event);
       }}
     >
-      {children ?? (isEmpty ? ctx.placeholder.preview : ctx.controller.value)}
+      {children ?? text}
     </Box>
   );
 });

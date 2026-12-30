@@ -18,7 +18,11 @@ import {
 } from '@mantine/core';
 import { DateLabelFormat, DateStringValue, DayOfWeek } from '../../types';
 import { toDateString } from '../../utils';
-import { useCalendarColumn, useOptionalCalendarContext } from '../Calendar/Calendar.context';
+import {
+  useCalendarColumn,
+  useCalendarOptions,
+  useOptionalCalendarContext,
+} from '../Calendar/Calendar.context';
 import { useDatesContext } from '../DatesProvider';
 import { Day, DayProps, DayStylesNames, RenderDay } from '../Day';
 import { useDatesDropdownContext } from '../PickerInputBase/DatesDropdown.context';
@@ -193,6 +197,7 @@ export const Month = factory<MonthFactory>((_props) => {
   const levelIndex = column?.index ?? 0;
   const withWeekControls = !!calendar?.weekControls.enabled;
   const getWeekControlProps = calendar?.weekControls.getWeekControlProps;
+  const { weekControls } = useCalendarOptions();
 
   const dates = getMonthDays({
     month,
@@ -226,6 +231,17 @@ export const Month = factory<MonthFactory>((_props) => {
     : -1;
 
   const rows = dates.map((row, rowIndex) => {
+    const weekStart = row[0];
+    const weekNumber = withWeekNumbers ? getWeekNumber(row) : undefined;
+    const weekLabel =
+      withWeekControls && withWeekNumbers && weekControls?.getWeekLabel?.(weekStart);
+    const weekDescription =
+      weekControls?.describeDays &&
+      !isStatic &&
+      !getDayAriaLabel &&
+      !renderDay &&
+      __staticSelector === 'WeekPicker' &&
+      weekLabel;
     const cells = row.map((date, cellIndex) => {
       const outside = !isSameMonth(date, month);
       const ariaLabel =
@@ -235,6 +251,8 @@ export const Month = factory<MonthFactory>((_props) => {
           .format('D MMMM YYYY');
       const dayProps = getDayProps?.(date);
       const isDateInTabOrder = dayjs(date).isSame(dateInTabOrder, 'date');
+      const hidden = hideOutsideDates ? outside : false;
+      const disabled = isDayDisabled(date);
 
       return (
         <td
@@ -254,11 +272,14 @@ export const Month = factory<MonthFactory>((_props) => {
             size={size}
             weekend={ctx.getWeekendDays(weekendDays).includes(dayjs(date).get('day') as DayOfWeek)}
             outside={outside}
-            hidden={hideOutsideDates ? outside : false}
+            hidden={hidden}
             aria-label={ariaLabel}
+            {...(weekDescription &&
+              !hidden &&
+              !disabled && { 'aria-description': weekDescription })}
             static={isStatic}
             fullWidth={fullWidth}
-            disabled={isDayDisabled(date)}
+            disabled={disabled}
             ref={(node) => {
               if (node) {
                 calendar?.navigation.getDayRef(levelIndex, rowIndex, cellIndex, node);
@@ -283,7 +304,6 @@ export const Month = factory<MonthFactory>((_props) => {
       );
     });
 
-    const weekStart = row[0];
     const { selected: weekSelected, ...weekControlProps } = withWeekControls
       ? getWeekControlProps?.(weekStart) || {}
       : {};
@@ -306,6 +326,7 @@ export const Month = factory<MonthFactory>((_props) => {
                     calendar?.navigation.getWeekControlRef(levelIndex, rowIndex, node);
                   }
                 }}
+                {...(weekLabel && { 'aria-label': `${weekNumber}: ${weekLabel}` })}
                 {...weekControlProps}
                 disabled={weekDisabled}
                 onKeyDown={(event) => {
@@ -318,10 +339,10 @@ export const Month = factory<MonthFactory>((_props) => {
                 }}
                 tabIndex={dropdown.preventFocus || rowIndex !== weekInTabOrder ? -1 : 0}
               >
-                {getWeekNumber(row)}
+                {weekNumber}
               </UnstyledButton>
             ) : (
-              getWeekNumber(row)
+              weekNumber
             )}
           </td>
         )}

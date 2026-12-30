@@ -14,7 +14,7 @@ import {
   useStyles,
 } from '../../../core';
 import { UnstyledButton } from '../../UnstyledButton';
-import { RadioGroupContext } from '../RadioGroup/RadioGroup';
+import { RadioGroupContext } from '../RadioGroup/RadioGroup.context';
 import classes from './RadioCard.module.css';
 
 export interface RadioCardContextValue {

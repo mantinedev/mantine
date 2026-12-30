@@ -323,10 +323,15 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     rest: { type, autoComplete, ...rest },
   } = extractStyleProps(others);
 
+  const fieldRole = attributes?.inputField?.role ?? rest.role;
+  const expanded = attributes?.inputField?.['aria-expanded'] ?? rest['aria-expanded'];
+  const needsComboboxState =
+    (fieldRole === 'combobox' && expanded == null) || (fieldRole == null && expanded != null);
+  const freeInput = data === undefined && !filter && !loading && !disabled && !needsComboboxState;
   const { targetProps, fieldProps } = useComboboxInputTarget({
     target: 'ComboboxEventsTarget',
     store,
-    readOnly,
+    readOnly: readOnly || freeInput,
     autoComplete,
   });
 
@@ -450,6 +455,8 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
       );
     }
 
+    const { 'aria-keyshortcuts': shortcuts, ...pillProps } = reorderProps || {};
+
     return (
       <Pill
         key={`${item}-${index}`}
@@ -460,7 +467,8 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
         attributes={attributes}
         {...(reorderProps && { role: 'group', 'aria-label': item })}
         {...getStyles('pill')}
-        {...reorderProps}
+        {...pillProps}
+        {...(shortcuts && displayedValues.length > 1 && { 'aria-keyshortcuts': shortcuts })}
       >
         {item}
       </Pill>

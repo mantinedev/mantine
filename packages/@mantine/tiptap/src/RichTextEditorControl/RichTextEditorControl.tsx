@@ -1,11 +1,14 @@
-import { useEditorState } from '@tiptap/react';
+import { type Editor, useEditorState } from '@tiptap/react';
 import {
   BoxProps,
   CompoundStylesApiProps,
   ElementProps,
   factory,
   Factory,
+  filterProps,
+  MantineTheme,
   UnstyledButton,
+  useMantineTheme,
   useProps,
 } from '@mantine/core';
 import { RichTextEditorLabels } from '../labels';
@@ -34,42 +37,75 @@ const defaultProps = {
   interactive: true,
 } satisfies Partial<RichTextEditorControlProps>;
 
-export const RichTextEditorControl = factory<RichTextEditorControlFactory>((_props) => {
-  const props = useProps('RichTextEditorControl', defaultProps, _props);
-  const {
-    classNames,
-    className,
-    style,
-    styles,
-    vars,
-    interactive,
-    active,
-    onMouseDown,
-    disabled,
-    ...others
-  } = props;
-  const ctx = useRichTextEditorContext();
+type ControlProps = RichTextEditorControlProps & { __pressed?: boolean };
+
+function canInferPressed(theme: MantineTheme, props: Record<string, any>) {
+  const defaults = theme.components.UnstyledButton?.defaultProps;
+  const button = {
+    ...(typeof defaults === 'function' ? defaults(theme) : defaults),
+    ...filterProps(props),
+  };
+  const root = button.attributes?.root;
+  const role = button.role ?? root?.role;
 
   return (
-    <UnstyledButton
-      aria-pressed={interactive && active !== undefined ? active : undefined}
-      {...others}
-      {...ctx.getStyles('control', { className, style, classNames, styles })}
-      disabled={disabled}
-      data-rich-text-editor-control
-      tabIndex={interactive ? 0 : -1}
-      data-interactive={interactive || undefined}
-      data-disabled={disabled || undefined}
-      data-active={active || undefined}
-      unstyled={ctx.unstyled}
-      variant={ctx.variant || 'default'}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        onMouseDown?.(event);
-      }}
-    />
+    (button.component === undefined || button.component === 'button') &&
+    (role === undefined || role === 'button') &&
+    !button.renderRoot &&
+    !root?.renderRoot &&
+    button['aria-pressed'] === undefined &&
+    root?.['aria-pressed'] === undefined
   );
-});
+}
+
+export const RichTextEditorControl = factory<RichTextEditorControlFactory>(
+  (_props: ControlProps) => {
+    const props = useProps('RichTextEditorControl', defaultProps, _props);
+    const {
+      classNames,
+      className,
+      style,
+      styles,
+      vars,
+      interactive,
+      active,
+      __pressed,
+      onMouseDown,
+      disabled,
+      ...others
+    } = props;
+    const ctx = useRichTextEditorContext();
+    const theme = useMantineTheme();
+    const controlProps = {
+      ...others,
+      ...ctx.getStyles('control', { className, style, classNames, styles }),
+    };
+    const pressed =
+      active ??
+      (interactive && __pressed !== undefined && canInferPressed(theme, controlProps)
+        ? __pressed
+        : undefined);
+
+    return (
+      <UnstyledButton
+        aria-pressed={interactive ? pressed : undefined}
+        {...controlProps}
+        disabled={disabled}
+        data-rich-text-editor-control
+        tabIndex={interactive ? 0 : -1}
+        data-interactive={interactive || undefined}
+        data-disabled={disabled || undefined}
+        data-active={active || undefined}
+        unstyled={ctx.unstyled}
+        variant={ctx.variant || 'default'}
+        onMouseDown={(event) => {
+          event.preventDefault();
+          onMouseDown?.(event);
+        }}
+      />
+    );
+  }
+);
 
 RichTextEditorControl.classes = classes;
 RichTextEditorControl.displayName = '@mantine/tiptap/RichTextEditorControl';
@@ -82,7 +118,10 @@ export function RichTextEditorControlBase({
   className,
   icon: Icon,
   ...others
-}: RichTextEditorControlBaseProps & { icon: React.FC<{ style: React.CSSProperties }> }) {
+}: RichTextEditorControlBaseProps & {
+  icon: React.FC<{ style: React.CSSProperties }>;
+  __pressed?: boolean;
+}) {
   const ctx = useRichTextEditorContext();
 
   return (
@@ -99,6 +138,7 @@ export interface CreateControlProps {
   icon: React.FC<{ style: React.CSSProperties }>;
   isActive?: { name?: string; attributes?: Record<string, any> | string };
   isDisabled?: (editor: any) => boolean;
+  getPressed?: (editor: Editor) => boolean | undefined;
   operation: { name: string; attributes?: Record<string, any> | string };
 }
 
@@ -114,6 +154,7 @@ export function createControl({
   operation,
   icon,
   isDisabled,
+  getPressed,
 }: CreateControlProps) {
   const Control = (props: RichTextEditorControlBaseProps) => {
     const { editor, labels } = useRichTextEditorContext();
@@ -130,11 +171,14 @@ export function createControl({
         // would make `isDisabled?.(editor)` (which typically calls `editor.can()`)
         // throw, taking down the surrounding tree.
         const safeEditor = editor && !editor.isDestroyed ? editor : null;
+        const active = safeEditor && isActive ? isControlActive(safeEditor, isActive) : false;
+        // Without a usable editor the operation cannot run, so the control must
+        // appear disabled regardless of whether a user-provided `isDisabled` exists.
+        const disabled = safeEditor ? (isDisabled?.(safeEditor) ?? false) : true;
         return {
-          active: safeEditor && isActive ? isControlActive(safeEditor, isActive) : false,
-          // Without a usable editor the operation cannot run, so the control must
-          // appear disabled regardless of whether a user-provided `isDisabled` exists.
-          disabled: safeEditor ? (isDisabled?.(safeEditor) ?? false) : true,
+          active,
+          disabled,
+          pressed: safeEditor && !disabled ? getPressed?.(safeEditor) : undefined,
         };
       },
     });
@@ -148,6 +192,7 @@ export function createControl({
         aria-label={_label}
         title={_label}
         active={active}
+        __pressed={editorState?.pressed}
         icon={props.icon || icon}
         {...restProps}
         disabled={disabled}

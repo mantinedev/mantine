@@ -59,7 +59,7 @@ import {
   scrollCellToInlineStart,
 } from '../../utils/resources-view-utils/resources-view-utils';
 import { DragContext } from '../DragContext/DragContext';
-import { MoreEvents, MoreEventsProps, MoreEventsStylesNames } from '../MoreEvents/MoreEvents';
+import { MoreEventsBase, MoreEventsProps, MoreEventsStylesNames } from '../MoreEvents/MoreEvents';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
 import { MonthYearSelectProps } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
@@ -337,13 +337,62 @@ function getFirstAvailableRow(usedRows: Set<number>, maxRows: number): number | 
   return null;
 }
 
+function canDescribeDay(props: React.HTMLAttributes<HTMLElement>) {
+  return (
+    props['aria-describedby'] == null &&
+    props['aria-description'] == null &&
+    props.title == null &&
+    !props.onClick &&
+    !props.hidden &&
+    !props.inert &&
+    props['aria-hidden'] !== true &&
+    props['aria-hidden'] !== 'true'
+  );
+}
+
+const eventOverrides = [
+  'id',
+  'role',
+  'tabIndex',
+  'title',
+  'hidden',
+  'inert',
+  'hiddenFrom',
+  'visibleFrom',
+  'lightHidden',
+  'darkHidden',
+  'component',
+  'renderRoot',
+  'renderEvent',
+  'renderEventBody',
+  'children',
+  'dangerouslySetInnerHTML',
+];
+
+function hasEventOverrides(props?: React.HTMLAttributes<HTMLElement> | (() => unknown)) {
+  if (!props || typeof props === 'function') {
+    return !!props;
+  }
+
+  const display = 'display' in props ? props.display : undefined;
+  return (
+    display === 'none' ||
+    (display !== null && typeof display === 'object' && Object.values(display).includes('none')) ||
+    props.style?.display === 'none' ||
+    props.style?.visibility === 'hidden' ||
+    Object.keys(props).some((key) => key.startsWith('aria-') || eventOverrides.includes(key))
+  );
+}
+
 interface ResourcesMonthViewCellLayout {
   hiddenCount: number;
   segments: ResourcesMonthViewSegment[];
+  continuations: ResourcesMonthViewSegment[];
 }
 
 interface ResourcesMonthViewSegment {
   event: ScheduleEventData;
+  startDay: string;
   span: number;
   row: number;
   clipStart: boolean;
@@ -652,7 +701,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
           lastRow.set(event.id, row);
         }
 
-        byDay[day] = { hiddenCount, segments: [] };
+        byDay[day] = { hiddenCount, segments: [], continuations: [] };
       });
 
       for (const { event, days } of overlapByEvent.values()) {
@@ -678,15 +727,20 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
               break;
             }
           }
-          byDay[monthDays[run.startDayIndex]].segments.push({
+          const segment: ResourcesMonthViewSegment = {
             event,
+            startDay: monthDays[run.startDayIndex],
             span: run.endDayIndex - run.startDayIndex + 1,
             row: run.row,
             clipStart,
             clipEnd,
             hanging: hangStart && hangEnd ? 'both' : hangStart ? 'start' : hangEnd ? 'end' : 'none',
             hiddenInSpan,
-          });
+          };
+          byDay[segment.startDay].segments.push(segment);
+          for (let i = run.startDayIndex + 1; i <= run.endDayIndex; i += 1) {
+            byDay[monthDays[i]].continuations[run.row] = segment;
+          }
           run = null;
         };
 
@@ -847,10 +901,39 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
     });
   };
 
-  const renderEventNode = (
-    { event, hanging, clipStart, clipEnd, hiddenInSpan, span, row }: ResourcesMonthViewSegment,
+  const eventDefaults = theme.components.ScheduleEvent?.defaultProps;
+  const buttonDefaults = theme.components.UnstyledButton?.defaultProps;
+  const withContinuations =
+    !isStatic &&
+    !onDayClick &&
+    !renderEvent &&
+    !renderEventBody &&
+    ![
+      eventDefaults,
+      eventDefaults?.attributes?.event,
+      eventDefaults?.attributes?.eventInner,
+      eventDefaults?.withResize && eventDefaults.attributes?.eventResizeHandle,
+      buttonDefaults,
+      buttonDefaults?.attributes?.root,
+      getStyles('resourcesMonthViewEventWrapper'),
+      withEventResize ? getStyles('resourcesMonthViewResizeHandle') : undefined,
+    ].some(hasEventOverrides);
+
+  const getEventWrapperId = (
+    { event, span, startDay, row }: ResourcesMonthViewSegment,
     resourceIndex: number
-  ) => {
+  ) =>
+    withContinuations &&
+    span > 1 &&
+    event.resourceId === orderedResources[resourceIndex].id &&
+    typeof event.title === 'string' &&
+    event.title.trim()
+      ? `${gridId}-resource-${resourceIndex}-${startDay}-event-${row}`
+      : undefined;
+
+  const renderEventNode = (segment: ResourcesMonthViewSegment, resourceIndex: number) => {
+    const { event, hanging, clipStart, clipEnd, hiddenInSpan, span, row } = segment;
+    const wrapperId = getEventWrapperId(segment, resourceIndex);
     const isResizable = eventResize.isResizableEvent(event);
     const isThisEventResizing = eventResize.resizingEventId === event.id;
     const eventArea = renderDay ? 'var(--resources-month-view-row-height)' : '100%';
@@ -893,6 +976,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
     return (
       <Box
         key={event.id}
+        {...(wrapperId && { id: wrapperId })}
         {...getStyles('resourcesMonthViewEventWrapper', {
           style: {
             position: 'absolute',
@@ -964,7 +1048,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
         (dropTarget as DropTargetCell).resourceId === resource.id;
       const isDragSelected = slotDragSelect.isSlotSelected(dayIndex, slotGroup);
       const dayEvents = eventsByResourceAndDay[resource.id][day];
-      const { hiddenCount, segments } = eventLayoutByResource[resource.id][day];
+      const { hiddenCount, segments, continuations } = eventLayoutByResource[resource.id][day];
       const isFirstCell = resourceIndex === 0 && dayIndex === 0;
       const { onClick, onKeyDown, onPointerDown, onDragOver, ...dayProps } =
         getDayProps?.(day, resource) || {};
@@ -979,15 +1063,28 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             {dayContent}
           </span>
         ) : null;
+      const cellStyles = getStyles('resourcesMonthViewCell', {
+        className: clickable
+          ? [UnstyledButton.classes.root, dayProps.className].filter(Boolean).join(' ')
+          : dayProps.className,
+        style: dayProps.style,
+        focusable: !isStatic,
+      });
+      let describedBy = dayProps['aria-describedby'] ?? (content ? contentId : undefined);
+      if (
+        withContinuations &&
+        !clickable &&
+        continuations.length > 0 &&
+        canDescribeDay(dayProps) &&
+        canDescribeDay(cellStyles)
+      ) {
+        const ids = continuations.map((segment) => getEventWrapperId(segment, resourceIndex));
+        describedBy = [describedBy, ...ids].filter(Boolean).join(' ') || undefined;
+      }
+
       const cellProps = {
         ...dayProps,
-        ...getStyles('resourcesMonthViewCell', {
-          className: clickable
-            ? [UnstyledButton.classes.root, dayProps.className].filter(Boolean).join(' ')
-            : dayProps.className,
-          style: dayProps.style,
-          focusable: !isStatic,
-        }),
+        ...cellStyles,
         ref: (node: HTMLElement | null) => {
           if (node) {
             cellsRef.current[resourceIndex][dayIndex] = node;
@@ -1001,7 +1098,7 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
           (!dayProps['aria-label'] && !hasTextLabel
             ? `${resourceLabelId} ${gridId}-day-${day}`
             : undefined),
-        'aria-describedby': dayProps['aria-describedby'] ?? (content ? contentId : undefined),
+        'aria-describedby': describedBy,
         'data-date': day,
         'data-drag-slot-index': withDragSlotSelect && !isStatic ? dayIndex : undefined,
         'data-drag-slot-group': withDragSlotSelect && !isStatic ? slotGroup : undefined,
@@ -1067,7 +1164,18 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
             <div id={eventsId}>
               {segments.map((segment) => renderEventNode(segment, resourceIndex))}
               {hiddenCount > 0 && (
-                <MoreEvents
+                <MoreEventsBase
+                  __resourceContext={
+                    __header?.view === 'week' && !isStatic
+                      ? {
+                          id: `${contentId}-more-context`,
+                          labelId: hasTextLabel ? undefined : resourceLabelId,
+                          text: hasTextLabel
+                            ? `${resource.label} ${monthDayLabels[dayIndex]}`
+                            : monthDayLabels[dayIndex],
+                        }
+                      : undefined
+                  }
                   events={dayEvents}
                   moreEventsCount={hiddenCount}
                   mode={mode}

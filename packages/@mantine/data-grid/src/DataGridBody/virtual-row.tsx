@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Column, Row } from '@tanstack/react-table';
-import { useDataGridContext } from '../DataGrid.context';
+import { ExpandedRowIdContext, useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { ExpandedRowUtilityCells, getDataColumnCount } from './body-states';
 import { getGroupLabelCell, GroupRowCell } from './group-cell';
@@ -20,6 +20,7 @@ interface VirtualRowProps {
   row: GridRow;
   rowIndex: number;
   tabStop: boolean;
+  withRowSelectionState: boolean;
   ariaRowIndex: number;
   visibleColumns: Column<DataGridFeatures, any, unknown>[];
   firstDataColumnIndex: number;
@@ -33,6 +34,7 @@ function VirtualRowComponent({
   row,
   rowIndex,
   tabStop,
+  withRowSelectionState,
   ariaRowIndex,
   visibleColumns,
   firstDataColumnIndex,
@@ -40,6 +42,7 @@ function VirtualRowComponent({
   selectionEntryId,
 }: VirtualRowProps) {
   const ctx = useDataGridContext();
+  const panelId = React.useId();
   const cells = row.getVisibleCells();
   const isGroupRow = ctx.withGrouping && row.getIsGrouped();
   const rowHeight = ctx.getRowHeight?.(row);
@@ -75,23 +78,32 @@ function VirtualRowComponent({
     );
   }
 
+  const panelProps = hasExpandedPanel(ctx, row) ? ctx.getStyles('expandedRow') : null;
+  const id = panelProps && !('id' in panelProps) ? panelId : undefined;
+  const rowProps = getRowProps(
+    ctx,
+    row,
+    rowIndex,
+    'virtualRow',
+    {
+      role: 'row',
+      'aria-rowindex': ariaRowIndex,
+      'data-auto-height': autoHeight,
+      onKeyDown: (event) => handleRowKeyDown(event, ctx),
+      style: rowStyle,
+    },
+    tabStop
+  );
+
   return (
-    <>
+    <ExpandedRowIdContext value={id}>
       <div
-        {...getRowProps(
-          ctx,
-          row,
-          rowIndex,
-          'virtualRow',
-          {
-            role: 'row',
-            'aria-rowindex': ariaRowIndex,
-            'data-auto-height': autoHeight,
-            onKeyDown: (event) => handleRowKeyDown(event, ctx),
-            style: rowStyle,
-          },
-          tabStop
-        )}
+        aria-selected={
+          withRowSelectionState && rowProps.role === 'row' && row.getCanSelect()
+            ? row.getIsSelected()
+            : undefined
+        }
+        {...rowProps}
       >
         {columns.renderColumns((cellIndex) => (
           <VirtualCell
@@ -103,7 +115,7 @@ function VirtualRowComponent({
           />
         ))}
       </div>
-      {hasExpandedPanel(ctx, row) && (
+      {panelProps && (
         <div
           role="row"
           aria-rowindex={ariaRowIndex + 1}
@@ -112,16 +124,17 @@ function VirtualRowComponent({
         >
           <ExpandedRowUtilityCells virtual columns={visibleColumns} />
           <div
+            id={id}
             role="gridcell"
             aria-colindex={firstDataColumnIndex + 1}
             aria-colspan={getDataColumnCount(visibleColumns)}
-            {...ctx.getStyles('expandedRow')}
+            {...panelProps}
           >
             {ctx.renderExpandedRow!({ row })}
           </div>
         </div>
       )}
-    </>
+    </ExpandedRowIdContext>
   );
 }
 
@@ -131,6 +144,7 @@ export const VirtualRow = memo(
     prev.row === next.row &&
     prev.rowIndex === next.rowIndex &&
     prev.tabStop === next.tabStop &&
+    prev.withRowSelectionState === next.withRowSelectionState &&
     prev.ariaRowIndex === next.ariaRowIndex &&
     prev.visibleColumns === next.visibleColumns &&
     prev.firstDataColumnIndex === next.firstDataColumnIndex &&

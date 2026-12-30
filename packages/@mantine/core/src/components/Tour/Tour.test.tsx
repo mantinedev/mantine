@@ -1537,6 +1537,7 @@ describe('@mantine/core/Tour', () => {
         />
       );
       const { rerender } = await renderWithAct(ui(true));
+      expect(getBeacons()[1]).toHaveAttribute('aria-haspopup', 'dialog');
       await userEvent.click(getBeacons()[1]);
       expect(screen.getByRole('dialog')).toHaveAccessibleName('Step 2 Title');
       await act(async () => rerender(ui(false)));
@@ -1613,9 +1614,124 @@ describe('@mantine/core/Tour', () => {
       expect(beacon.style.transform).not.toBe(beaconTop);
     });
 
+    it('updates the popup cue when a custom handler replaces the dialog opener', async () => {
+      const onClick = jest.fn();
+      const { rerender } = await renderWithAct(<BeaconTour />);
+      const beacon = getBeacons()[0];
+      beacon.focus();
+      expect(beacon).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(beacon).not.toHaveAttribute('aria-expanded');
+      expect(beacon).not.toHaveAttribute('aria-controls');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      await act(async () => rerender(<BeaconTour attributes={{ beacon: { onClick } }} />));
+      expect(beacon).toHaveFocus();
+      expect(beacon).not.toHaveAttribute('aria-haspopup');
+      await userEvent.keyboard(' ');
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      for (const attributes of [
+        { beacon: { onClick: undefined } },
+        { beacon: { 'aria-haspopup': false } },
+        { tooltip: { inert: true } },
+        { tooltip: { 'aria-hidden': 'true' } },
+        { tooltip: { renderRoot: () => <div /> } },
+      ]) {
+        await act(async () => rerender(<BeaconTour attributes={attributes} />));
+        expect(beacon).not.toHaveAttribute('aria-haspopup');
+      }
+
+      await act(async () => rerender(<BeaconTour withOverlay={false} />));
+      expect(beacon).toHaveFocus();
+      expect(beacon).toHaveAttribute('aria-haspopup', 'dialog');
+      await userEvent.keyboard(' ');
+      expect(screen.getByRole('dialog')).toHaveAccessibleName('Step 1 Title');
+    });
+
+    it('keeps popup semantics supplied by the button theme', async () => {
+      await act(async () => {
+        render(<BeaconTour />, {
+          components: {
+            UnstyledButton: { defaultProps: { attributes: { root: { 'aria-haspopup': false } } } },
+          },
+        });
+      });
+      expect(getBeacons()[0]).toHaveAttribute('aria-haspopup', 'false');
+    });
+
     it('includes the step title in the beacon accessible name', async () => {
       await renderWithAct(<BeaconTour />);
       expect(screen.getByRole('button', { name: 'Start tour: Step 2 Title' })).toBeInTheDocument();
+    });
+
+    it('distinguishes formatted destinations without changing the localized beacon name', async () => {
+      await renderWithAct(
+        <Tour active mode="beacon" labels={{ beacon: 'Explore' }} transitionProps={{ duration: 0 }}>
+          <Tour.Step target="#target-1" title={<em>Folders</em>} />
+          <Tour.Step target="#target-2" title={<strong>Labels</strong>} />
+        </Tour>
+      );
+      const beacons = () => screen.getAllByRole('button', { name: 'Explore' });
+      expect(beacons()[0]).toHaveAttribute('aria-description', 'Folders');
+      expect(beacons()[1]).toHaveAttribute('aria-description', 'Labels');
+      expect(beacons()[1]).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(screen.queryByText('Labels')).not.toBeInTheDocument();
+
+      beacons()[0].focus();
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('dialog', { name: 'Labels' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(beacons()[1]).toHaveFocus();
+      expect(beacons()[1]).toHaveAttribute('aria-description', 'Labels');
+      expect(beacons()[1]).toHaveAttribute('aria-haspopup', 'dialog');
+    });
+
+    it('updates and clears the description on the focused beacon as the title changes', async () => {
+      const ui = (title: React.ReactNode) => (
+        <Tour active mode="beacon">
+          <Tour.Step target="#target-1" title={title} />
+        </Tour>
+      );
+      const { rerender } = await renderWithAct(ui(<strong>Labels</strong>));
+      const beacon = getBeacons()[0];
+      beacon.focus();
+      await act(async () => rerender(ui(<span>Saved items</span>)));
+      expect(beacon).toHaveFocus();
+      expect(beacon).toHaveAttribute('aria-description', 'Saved items');
+      for (const title of [
+        <span hidden>Hidden</span>,
+        <i aria-label="Alternate">Text</i>,
+        <strong>Start tour</strong>,
+        <em>
+          Mixed <b>content</b>
+        </em>,
+        0,
+      ]) {
+        await act(async () => rerender(ui(title)));
+        expect(beacon).toHaveFocus();
+        expect(beacon).not.toHaveAttribute('aria-description');
+      }
+      expect(beacon).toHaveAccessibleName('Start tour: 0');
+    });
+
+    it('preserves help supplied by the button theme for a formatted destination', async () => {
+      await act(async () => {
+        render(
+          <Tour active mode="beacon">
+            <Tour.Step target="#target-1" title={<strong>Labels</strong>} />
+          </Tour>,
+          {
+            components: {
+              UnstyledButton: {
+                defaultProps: { attributes: { root: { 'aria-description': 'Follow the dot' } } },
+              },
+            },
+          }
+        );
+      });
+      expect(getBeacons()[0]).toHaveAttribute('aria-description', 'Follow the dot');
     });
 
     it('does not render a beacon for steps with withBeacon={false}', async () => {

@@ -1,5 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { CloseButton, Input, InputProps, InputWrapperContext } from '@mantine/core';
+import {
+  CloseButton,
+  ElementProps,
+  Input,
+  InputProps,
+  InputWrapperContext,
+  useProps,
+} from '@mantine/core';
 import { useMergedRef } from '@mantine/hooks';
 import { useEmojiPickerContext } from './EmojiPicker.context';
 
@@ -13,6 +20,49 @@ interface EmojiPickerSearchProps {
   controls?: string;
   activeDescendant?: string;
   searchInputProps?: InputProps;
+}
+
+export function useSearchDescription(
+  inputProps: InputProps | undefined,
+  label: string,
+  emptyId: string | undefined,
+  emptyContent: React.ReactNode
+): { inputProps: InputProps | undefined; descriptionId: string | undefined } {
+  const props = useProps<InputProps & ElementProps<'input', keyof InputProps>, null>(
+    emptyId ? 'Input' : [],
+    null,
+    { role: 'searchbox', 'aria-label': label, ...inputProps }
+  );
+  const field = { ...props, ...props.attributes?.input };
+  const message =
+    typeof emptyContent === 'string' ? emptyContent.trim().replace(/\s+/g, ' ') : null;
+  if (
+    !emptyId ||
+    field.role !== 'searchbox' ||
+    field.id === emptyId ||
+    field['aria-labelledby'] !== undefined ||
+    field['aria-describedby'] !== undefined ||
+    field['aria-description'] !== undefined ||
+    field.title !== undefined ||
+    message === '' ||
+    message ===
+      String(field['aria-label'] ?? '')
+        .trim()
+        .replace(/\s+/g, ' ')
+  ) {
+    return { inputProps, descriptionId: undefined };
+  }
+
+  return {
+    inputProps: {
+      ...inputProps,
+      attributes: {
+        ...props.attributes,
+        input: { ...props.attributes?.input, 'aria-describedby': emptyId },
+      },
+    },
+    descriptionId: emptyId,
+  };
 }
 
 const RESET_WRAPPER_CONTEXT = {

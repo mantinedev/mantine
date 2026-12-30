@@ -226,9 +226,17 @@ export const Splitter = factory<SplitterFactory>((_props) => {
       } = getHandleProps?.(index - 1) || {};
       const handleProps = splitter.getHandleProps({ index: index - 1, disabled });
       const isActive = splitter.activeHandle === index - 1;
+      const panel = panels[index - 1];
+      const size = handleProps['aria-valuenow'];
+      const describePercent =
+        panel.collapsible &&
+        parseFloat(String(panel.min)) > 0 &&
+        (size > 0 || splitter.collapsed[index - 1]);
       items.push(
         <Box
-          aria-valuetext={splitter.pixelMode ? `${handleProps['aria-valuenow']} px` : undefined}
+          aria-valuetext={
+            splitter.pixelMode ? `${size} px` : describePercent ? `${size}%` : undefined
+          }
           {...getStyles('handle', { className: handleClassName, style: handleStyle })}
           key={`handle-${index - 1}`}
           aria-controls={getPaneId(index - 1)}

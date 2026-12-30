@@ -518,7 +518,7 @@ describe('@mantine/form with @mantine/core inputs (uncontrolled)', () => {
         );
       }
       const { container } = render(<Form />);
-      const input = screen.getByRole('combobox', { name: field });
+      const input = screen.getByRole(field === 'tags' ? 'textbox' : 'combobox', { name: field });
       await userEvent.type(input, 'draft');
       expect(input).toHaveDisplayValue(/draft/);
       act(() => reset());

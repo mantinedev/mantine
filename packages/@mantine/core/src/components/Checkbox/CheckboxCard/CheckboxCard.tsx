@@ -12,6 +12,7 @@ import {
   useProps,
   useStyles,
 } from '../../../core';
+import { groupControlTypes } from '../../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import { UnstyledButton } from '../../UnstyledButton';
 import { CheckboxGroupContext } from '../CheckboxGroup/CheckboxGroup';
 import classes from './CheckboxCard.module.css';
@@ -146,5 +147,6 @@ export const CheckboxCard = factory<CheckboxCardFactory>((_props) => {
 });
 
 CheckboxCard.displayName = '@mantine/core/CheckboxCard';
+groupControlTypes.set(CheckboxCard, 'CheckboxCard');
 CheckboxCard.classes = classes;
 CheckboxCard.varsResolver = varsResolver;

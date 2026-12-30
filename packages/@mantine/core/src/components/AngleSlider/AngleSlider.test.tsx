@@ -183,11 +183,40 @@ describe('@mantine/core/AngleSlider', () => {
     await userEvent.tab();
     const slider = screen.getByRole('slider', { name: 'Antenna bearing' });
     expect(slider).toHaveFocus();
+    expect(slider).toHaveAttribute('aria-valuetext', '45°');
     expect(slider).toHaveAccessibleDescription('Measured clockwise from north.');
     await userEvent.keyboard('{ArrowRight}');
     expect(slider).toHaveAttribute('aria-valuenow', '46');
+    expect(slider).toHaveAttribute('aria-valuetext', '46°');
     expect(slider).toHaveAccessibleName('Antenna bearing');
     expect(slider).toHaveAccessibleDescription('Measured clockwise from north.');
+  });
+
+  it('uses degrees between named marks and restores the name on wrap', async () => {
+    render(
+      <AngleSlider
+        aria-label="Bearing"
+        defaultValue={0}
+        step={0.5}
+        marks={[{ value: 0, label: 'North' }]}
+      />
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(getSlider()).toHaveAttribute('aria-valuetext', '359.5°');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(getSlider()).toHaveAttribute('aria-valuetext', 'North');
+  });
+
+  it('does not add degrees to overridden thumb values or out-of-range angles', () => {
+    const { rerender } = render(
+      <AngleSlider value={90} attributes={{ thumb: { 'aria-valuenow': 25 } }} />
+    );
+    expect(getSlider()).not.toHaveAttribute('aria-valuetext');
+    rerender(<AngleSlider value={360} />);
+    expect(getSlider()).not.toHaveAttribute('aria-valuetext');
+    rerender(<AngleSlider value={90} disabled withLabel={false} />);
+    expect(getSlider()).toHaveAttribute('aria-valuetext', '90°');
   });
 
   it('preserves thumb overrides for the name, description and value text', () => {

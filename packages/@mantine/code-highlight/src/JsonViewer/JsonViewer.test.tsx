@@ -1156,6 +1156,36 @@ describe('@mantine/code-highlight/JsonViewer', () => {
   });
 
   describe('root expansion', () => {
+    it('links expansion commands to their own tree rather than a branch', async () => {
+      const props = {
+        withControls: true,
+        value: ['Birch', 'Cedar', 'Maple'],
+        groupArraysAfterLength: 2,
+        defaultExpandDepth: 0,
+      };
+      render(
+        <>
+          <JsonViewer {...props} rootName="First" />
+          <JsonViewer {...props} rootName="Second" />
+        </>
+      );
+      const tree = screen.getByRole('tree', { name: 'Second' });
+      const expand = screen.getAllByRole('button', { name: 'Expand all' })[1];
+      const collapse = screen.getAllByRole('button', { name: 'Collapse all' })[1];
+      expect(document.getElementById(expand.getAttribute('aria-controls')!)).toBe(tree);
+      expect(collapse).toHaveAttribute('aria-controls', tree.id);
+      expect(expand).not.toHaveAttribute('aria-expanded');
+      expand.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(tree).toHaveTextContent('Birch');
+      expect(screen.getByRole('tree', { name: 'First' })).not.toHaveTextContent('Birch');
+      await userEvent.tab();
+      expect(collapse).toHaveFocus();
+      await userEvent.keyboard(' ');
+      expect(tree).not.toHaveTextContent('Birch');
+      expect(collapse).toHaveAttribute('aria-controls', tree.id);
+    });
+
     it('keeps the root expanded after collapse all', async () => {
       render(<JsonViewer value={{ a: { b: 'x' } }} defaultExpandDepth={2} withControls />);
 
@@ -1314,6 +1344,93 @@ describe('@mantine/code-highlight/JsonViewer', () => {
     it('says "more keys" when an object is truncated', () => {
       render(<JsonViewer value={{ a: 1, b: 2, c: 3 }} maxDisplayLength={1} />);
       expect(screen.getByText(/2 more keys/)).toBeInTheDocument();
+    });
+
+    it('links each string disclosure to its value through keyboard expansion and collapse', async () => {
+      const onValueSelect = jest.fn();
+      const props = {
+        value: { a: 'North station', b: 'North station' },
+        collapseStringsAfterLength: 5,
+        showMoreLabel: 'Read',
+        showLessLabel: 'Shorten',
+        onValueSelect,
+      };
+      render(
+        <>
+          <JsonViewer {...props} />
+          <JsonViewer {...props} />
+        </>
+      );
+      const buttons = screen.getAllByRole('button', { name: 'Read' });
+      expect(buttons).toHaveLength(4);
+      for (const button of buttons) {
+        expect(document.getElementById(button.getAttribute('aria-controls')!)).toBe(
+          button.previousElementSibling
+        );
+      }
+      const button = buttons[2];
+      const value = button.previousElementSibling!;
+      button.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(button).toHaveAccessibleName('Shorten');
+      expect(value).toHaveTextContent('North station');
+      expect(button).toHaveAttribute('aria-controls', value.id);
+      await userEvent.keyboard(' ');
+      expect(button).toHaveFocus();
+      expect(value).toHaveTextContent('North...');
+      expect(button).toHaveAttribute('aria-controls', value.id);
+      expect(onValueSelect).not.toHaveBeenCalled();
+    });
+
+    it('removes the value id when the string no longer has a disclosure', () => {
+      const { rerender } = render(<JsonViewer value="abcdef" collapseStringsAfterLength={3} />);
+      const value = screen.getByRole('button', { name: 'show more' }).previousElementSibling!;
+      expect(value.id).not.toBe('');
+      rerender(<JsonViewer value="abc" collapseStringsAfterLength={3} />);
+      expect(value).toBeInTheDocument();
+      expect(value).not.toHaveAttribute('id');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('leaves caller-owned targets and button relationships intact', () => {
+      render(
+        <JsonViewer
+          withControls
+          value={{ s: 'abcdef' }}
+          collapseStringsAfterLength={3}
+          attributes={{
+            content: { id: 'custom-tree' },
+            ellipsis: { 'aria-controls': 'external' },
+          }}
+        />
+      );
+      expect(screen.getByRole('tree')).toHaveAttribute('id', 'custom-tree');
+      expect(screen.getByText('Expand all')).not.toHaveAttribute('aria-controls');
+      const toggle = screen.getByText('show more');
+      expect(toggle).toHaveAttribute('aria-controls', 'external');
+      expect(toggle.previousElementSibling).not.toHaveAttribute('id');
+    });
+
+    it('only links the available stock controls when button defaults or slots change', () => {
+      const props = {
+        withControls: true,
+        value: 'abcdef',
+        collapseStringsAfterLength: 3,
+      };
+      const { rerender } = render(
+        <JsonViewer {...props} attributes={{ control: { onClick: undefined } }} />,
+        { components: { UnstyledButton: { defaultProps: () => ({ className: 'styled' }) } } }
+      );
+      const toggle = screen.getByText('show more');
+      const expand = screen.getByText('Expand all');
+      expect(toggle).toHaveAttribute('aria-controls', toggle.previousElementSibling!.id);
+      expect(expand).not.toHaveAttribute('aria-controls');
+      rerender(<JsonViewer {...props} attributes={{ ellipsis: { type: 'submit' } }} />);
+      expect(toggle).not.toHaveAttribute('aria-controls');
+      expect(expand).toHaveAttribute('aria-controls', screen.getByRole('tree').id);
+      rerender(<JsonViewer {...props} inert />);
+      expect(toggle).not.toHaveAttribute('aria-controls');
+      expect(expand).not.toHaveAttribute('aria-controls');
     });
 
     it('sets aria-expanded on the show more button', async () => {

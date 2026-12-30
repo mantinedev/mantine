@@ -1,3 +1,4 @@
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import { render, tests } from '@mantine-tests/core';
 import { PieChart, PieChartProps, PieChartStylesNames } from './PieChart';
 
@@ -12,6 +13,93 @@ describe('@mantine/charts/PieChart', () => {
     varsResolver: true,
     displayName: '@mantine/charts/PieChart',
     stylesApiSelectors: ['root'],
+  });
+
+  describe('keyboard announcements', () => {
+    const data = [
+      { name: 'Train', value: 15, color: 'teal' },
+      { name: 'Bus', value: 0, color: 'blue' },
+      { name: 'Walk', value: 5, color: 'orange' },
+    ];
+    const props: PieChartProps = {
+      data,
+      withLabels: true,
+      labelsType: 'percent',
+      valueFormatter: (value) => `${value} minutes`,
+    };
+
+    beforeEach(() => {
+      jest
+        .spyOn(Element.prototype, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(0, 0, 400, 300));
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('pairs the displayed percentage with the active formatted value, including zero', async () => {
+      const { getByRole } = render(<PieChart {...props} />);
+      const chart = getByRole('application');
+      const status = getByRole('status');
+      act(() => chart.focus());
+      await waitFor(() => expect(status.textContent).toBe('Train, value: 15 minutes (75%)'));
+      fireEvent.keyDown(chart, { key: 'ArrowRight' });
+      await waitFor(() => expect(status.textContent).toBe('Bus, value: 0 minutes (0%)'));
+      fireEvent.keyDown(chart, { key: 'ArrowRight' });
+      await waitFor(() => expect(status.textContent).toBe('Walk, value: 5 minutes (25%)'));
+      expect(chart).toHaveFocus();
+      act(() => chart.blur());
+      expect(status).toBeEmptyDOMElement();
+    });
+
+    it('distinguishes equal slices with different inside labels', async () => {
+      const slices = [
+        { ...data[0], percent: 0.333 },
+        { ...data[0], percent: 0.667 },
+      ];
+      const { getByRole } = render(<PieChart {...props} labelsPosition="inside" data={slices} />);
+      const chart = getByRole('application');
+      const status = getByRole('status');
+      act(() => chart.focus());
+      await waitFor(() => expect(status.textContent).toBe('Train, value: 15 minutes (33%)'));
+      fireEvent.keyDown(chart, { key: 'ArrowRight' });
+      await waitFor(() => expect(status.textContent).toBe('Train, value: 15 minutes (67%)'));
+    });
+
+    it('updates the share on data changes and removes it when labels are overridden', async () => {
+      const { getByRole, rerender } = render(<PieChart {...props} />);
+      const chart = getByRole('application');
+      const status = getByRole('status');
+      act(() => chart.focus());
+      await waitFor(() => expect(status.textContent).toBe('Train, value: 15 minutes (75%)'));
+      rerender(<PieChart {...props} data={[data[0], { ...data[2], value: 15 }]} />);
+      await waitFor(() => expect(status.textContent).toBe('Train, value: 15 minutes (50%)'));
+      rerender(<PieChart {...props} pieProps={{ label: false }} />);
+      await waitFor(() => expect(status.textContent).toBe('Train, value: 15 minutes'));
+      expect(chart).toHaveFocus();
+    });
+
+    it('keeps the current slice when labels disappear and return', async () => {
+      const { getByRole, rerender } = render(<PieChart {...props} />);
+      const chart = getByRole('application');
+      const status = getByRole('status');
+      act(() => chart.focus());
+      await waitFor(() => expect(status.textContent).toBe('Train, value: 15 minutes (75%)'));
+      fireEvent.keyDown(chart, { key: 'ArrowRight' });
+      await waitFor(() => expect(status.textContent).toBe('Bus, value: 0 minutes (0%)'));
+      rerender(<PieChart {...props} withLabels={false} />);
+      await waitFor(() => expect(status.textContent).toBe('Bus, value: 0 minutes'));
+      rerender(<PieChart {...props} labelsPosition="inside" />);
+      await waitFor(() => expect(status.textContent).toBe('Bus, value: 0 minutes (0%)'));
+      expect(chart).toHaveFocus();
+    });
+
+    it('does not repeat a formatted value equal to the percentage', async () => {
+      const { getByRole } = render(
+        <PieChart {...props} valueFormatter={(value) => `${value * 5}%`} />
+      );
+      act(() => getByRole('application').focus());
+      await waitFor(() => expect(getByRole('status').textContent).toBe('Train, value: 75%'));
+    });
   });
 
   describe('accessible chart name', () => {

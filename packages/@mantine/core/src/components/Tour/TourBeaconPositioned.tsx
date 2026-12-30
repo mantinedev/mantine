@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { offset, useFloating } from '@floating-ui/react';
 import { useMergedRef } from '@mantine/hooks';
-import { UnstyledButton } from '../UnstyledButton';
+import { Box } from '../../core';
+import { useUnstyledButtonProps } from '../UnstyledButton/UnstyledButton';
 import { pressAwareAutoUpdate } from './press-aware-auto-update';
 import { useTargetElement, type TourTarget } from './use-target-rect';
 
@@ -9,6 +10,8 @@ interface TourBeaconPositionedProps {
   target: TourTarget;
   onClick: () => void;
   ariaLabel: string;
+  opensDialog: boolean;
+  stepDescription?: string;
   className?: string;
   style?: React.CSSProperties;
   pulseStyles?: Record<string, unknown>;
@@ -16,10 +19,56 @@ interface TourBeaconPositionedProps {
   onInitialFocus?: () => void;
 }
 
+function BeaconButton({
+  stepDescription,
+  opensDialog,
+  ...props
+}: React.ComponentProps<'button'> & { stepDescription?: string; opensDialog: boolean }) {
+  const buttonProps = useUnstyledButtonProps(props);
+  const name = buttonProps['aria-label'];
+  const label = typeof name === 'string' && name.trim().replace(/\s+/g, ' ');
+  const isButton =
+    buttonProps.component === 'button' && buttonProps.role === 'button' && !buttonProps.renderRoot;
+  const hasDialog =
+    opensDialog &&
+    isButton &&
+    buttonProps.type === 'button' &&
+    !buttonProps.disabled &&
+    !buttonProps.inert &&
+    !buttonProps.hidden &&
+    buttonProps['aria-disabled'] !== true &&
+    buttonProps['aria-disabled'] !== 'true' &&
+    buttonProps['aria-hidden'] !== true &&
+    buttonProps['aria-hidden'] !== 'true' &&
+    buttonProps['aria-haspopup'] === undefined &&
+    buttonProps['aria-controls'] === undefined &&
+    buttonProps['aria-expanded'] === undefined;
+  const describe =
+    isButton &&
+    buttonProps['aria-labelledby'] === undefined &&
+    buttonProps['aria-description'] === undefined &&
+    buttonProps['aria-describedby'] === undefined &&
+    buttonProps.title === undefined &&
+    label &&
+    stepDescription &&
+    label !== stepDescription &&
+    !label.endsWith(`: ${stepDescription}`);
+
+  return (
+    <Box
+      {...buttonProps}
+      {...(describe ? { 'aria-description': stepDescription } : undefined)}
+      {...(hasDialog ? { 'aria-haspopup': 'dialog' } : undefined)}
+    />
+  );
+}
+
 export function TourBeaconPositioned({
   target,
   onClick,
   ariaLabel,
+  opensDialog,
+  stepDescription,
   className,
   style,
   pulseStyles,
@@ -50,7 +99,9 @@ export function TourBeaconPositioned({
   }
 
   return (
-    <UnstyledButton
+    <BeaconButton
+      opensDialog={opensDialog}
+      stepDescription={stepDescription}
       ref={mergedRef}
       role="button"
       aria-label={ariaLabel}
@@ -59,6 +110,6 @@ export function TourBeaconPositioned({
       onClick={onClick}
     >
       <span {...pulseStyles} />
-    </UnstyledButton>
+    </BeaconButton>
   );
 }

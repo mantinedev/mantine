@@ -1,4 +1,9 @@
-import { NativeSelect, StylesApiProps } from '@mantine/core';
+import {
+  NativeSelect,
+  StylesApiProps,
+  useMantineStylesTransform,
+  useMantineTheme,
+} from '@mantine/core';
 import { getLabel, ScheduleLabelsOverride } from '../../labels';
 import { DateStringValue, ScheduleViewLevel } from '../../types';
 import { MonthYearSelectProps } from './MonthYearSelect/MonthYearSelect';
@@ -45,6 +50,9 @@ export interface ScheduleHeaderBaseProps {
   /** Central control configuration (either title or monthYearSelect) */
   control: HeaderControlOptions;
 
+  /** The title is the default formatted date of the displayed day */
+  withDayNavigationLabel?: boolean;
+
   /** Label overrides */
   labels?: ScheduleLabelsOverride;
 
@@ -67,7 +75,7 @@ export interface ScheduleHeaderBaseProps {
   viewSelectProps?: Partial<ViewSelectProps>;
 
   /** Styles API props to pass through */
-  stylesApiProps?: StylesApiProps<any>;
+  stylesApiProps?: StylesApiProps<any> & { __staticSelector?: string };
 
   /** Called when agenda button is clicked */
   onAgendaClick?: () => void;
@@ -78,11 +86,23 @@ export interface ScheduleHeaderBaseProps {
 
 const VIEW_LEVELS: ScheduleViewLevel[] = ['day', 'week', 'month', 'year'];
 
+function hasHeaderOverrides(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(hasHeaderOverrides);
+  }
+
+  return (
+    typeof value === 'function' ||
+    (value != null && typeof value === 'object' && ('header' in value || 'headerControl' in value))
+  );
+}
+
 export function ScheduleHeaderBase({
   panelTab,
   view,
   navigationHandlers,
   control,
+  withDayNavigationLabel,
   labels,
   onDateChange,
   onViewChange,
@@ -94,6 +114,34 @@ export function ScheduleHeaderBase({
   onAgendaClick,
   agendaActive,
 }: ScheduleHeaderBaseProps) {
+  const { components } = useMantineTheme();
+  const stylesTransform = useMantineStylesTransform();
+  const viewTheme = stylesApiProps?.__staticSelector && components[stylesApiProps.__staticSelector];
+  const navigationLabel =
+    withDayNavigationLabel &&
+    view === 'day' &&
+    !agendaActive &&
+    onDateChange &&
+    !control.monthYearSelect &&
+    typeof control.title === 'string' &&
+    control.title.trim() &&
+    !previousControlProps &&
+    !nextControlProps &&
+    !(labels && ('previous' in labels || 'next' in labels)) &&
+    !stylesTransform &&
+    !hasHeaderOverrides(stylesApiProps?.attributes) &&
+    !hasHeaderOverrides(stylesApiProps?.styles) &&
+    !hasHeaderOverrides(stylesApiProps?.classNames) &&
+    !(
+      viewTheme &&
+      (hasHeaderOverrides(viewTheme.styles) || hasHeaderOverrides(viewTheme.classNames))
+    ) &&
+    !components.ScheduleHeader &&
+    !components.HeaderControl &&
+    !components.UnstyledButton
+      ? control.title
+      : undefined;
+
   const centralControl = control.monthYearSelect ? (
     <ScheduleHeader.MonthYearSelect
       {...stylesApiProps}
@@ -114,7 +162,11 @@ export function ScheduleHeaderBase({
 
   return (
     <ScheduleHeader {...stylesApiProps} labels={labels}>
-      <div className={classes.navigationGroup}>
+      <div
+        className={classes.navigationGroup}
+        role={navigationLabel ? 'group' : undefined}
+        aria-label={navigationLabel}
+      >
         <ScheduleHeader.Previous
           {...stylesApiProps}
           onClick={() => onDateChange?.(navigationHandlers.previous())}

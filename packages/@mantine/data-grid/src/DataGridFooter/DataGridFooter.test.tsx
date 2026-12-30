@@ -1,4 +1,5 @@
 import { act } from 'react';
+import { MantineProvider } from '@mantine/core';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import {
   DataGrid,
@@ -259,6 +260,139 @@ describe('@mantine/data-grid/DataGridFooter', () => {
         'arrows'
       );
     });
+
+    it('updates one localized page status without moving focus away from the arrow', async () => {
+      render(
+        <Grid
+          storeOptions={{ pageSize: 3 }}
+          labels={{ footerPage: 'Seite {page} von {total}' }}
+          footerProps={{ pagination: 'arrows', withPageSize: false }}
+        />
+      );
+      const page = screen.getByRole('status');
+      expect(page).toHaveAttribute('aria-atomic', 'true');
+      expect(page).toHaveTextContent('Seite 1 von 5');
+      const next = screen.getByRole('button', { name: 'Next page' });
+      next.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(next).toHaveFocus();
+      expect(page).toHaveTextContent('Seite 2 von 5');
+      await userEvent.keyboard(' ');
+      expect(next).toHaveFocus();
+      expect(page).toHaveTextContent('Seite 3 von 5');
+      await userEvent.tab({ shift: true });
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('button', { name: 'Previous page' })).toHaveFocus();
+      expect(screen.getByRole('status')).toBe(page);
+      expect(page).toHaveTextContent('Seite 2 von 5');
+    });
+
+    it('limits the status to the resolved arrow controls, including unknown totals', () => {
+      const { rerender } = render(<Grid storeOptions={{ pageSize: 5 }} />);
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      rerender(<Grid storeOptions={{ pageSize: 5, manualPagination: true, pageCount: -1 }} />);
+      expect(screen.getByRole('status')).toHaveTextContent('Page 1');
+      rerender(<Grid storeOptions={{ pageSize: 5 }} footerProps={{ pagination: 'none' }} />);
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('yields to live regions and explicit opt-outs on the grid and footer', () => {
+      const storeOptions = { pageSize: 5 };
+      const footerProps = { pagination: 'arrows' as const };
+      const grid = { storeOptions, footerProps };
+      const { container, rerender } = render(<Grid {...grid} aria-live="off" />);
+      const page = container.querySelector('[data-page-label]')!;
+      expect(page).not.toHaveAttribute('role');
+      rerender(<Grid {...grid} attributes={{ footerStatus: { role: 'status' } }} />);
+      expect(screen.getByRole('status')).toHaveTextContent('1–5 of 15');
+      expect(page).not.toHaveAttribute('aria-atomic');
+      rerender(<Grid {...grid} attributes={{ footerPagination: { 'aria-live': 'polite' } }} />);
+      expect(page).not.toHaveAttribute('role');
+      rerender(<Grid {...grid} footerProps={{ ...footerProps, role: 'alert' }} />);
+      expect(page).not.toHaveAttribute('role');
+      rerender(
+        <Grid {...grid} footerProps={{ ...footerProps, paginationProps: { 'aria-live': 'off' } }} />
+      );
+      expect(screen.getByRole('navigation')).toHaveAttribute('aria-live', 'off');
+      expect(page).not.toHaveAttribute('role');
+      rerender(
+        <Grid
+          {...grid}
+          footerProps={{
+            ...footerProps,
+            paginationProps: { attributes: { root: { 'aria-live': 'polite' } } },
+          }}
+        />
+      );
+      expect(screen.getByRole('navigation')).toHaveAttribute('aria-live', 'polite');
+      expect(page).not.toHaveAttribute('role');
+      rerender(<Grid {...grid} />);
+      expect(screen.getByRole('status')).toBe(page);
+    });
+
+    it('respects live settings supplied by the pagination theme', () => {
+      const grid = <Grid storeOptions={{ pageSize: 5 }} footerProps={{ pagination: 'arrows' }} />;
+      const { rerender } = render(
+        <MantineProvider
+          theme={{ components: { Pagination: { defaultProps: { 'aria-live': 'off' } } } }}
+        >
+          {grid}
+        </MantineProvider>
+      );
+      expect(screen.getByRole('navigation')).toHaveAttribute('aria-live', 'off');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      const defaults = { attributes: { root: { 'aria-live': 'polite' } } };
+      rerender(
+        <MantineProvider theme={{ components: { PaginationRoot: { defaultProps: defaults } } }}>
+          {grid}
+        </MantineProvider>
+      );
+      expect(screen.getByRole('navigation')).toHaveAttribute('aria-live', 'polite');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      rerender(
+        <MantineProvider theme={{ components: { Pagination: { defaultProps: { size: 'sm' } } } }}>
+          {grid}
+        </MantineProvider>
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('Page 1 of 3');
+    });
+
+    it.each(['Pagination', 'PaginationRoot'])(
+      'uses the resolved live settings from %s function defaults',
+      (component) => {
+        const grid = <Grid storeOptions={{ pageSize: 5 }} footerProps={{ pagination: 'arrows' }} />;
+        const { rerender } = render(
+          <MantineProvider
+            theme={{ components: { [component]: { defaultProps: () => ({ size: 'sm' }) } } }}
+          >
+            {grid}
+          </MantineProvider>
+        );
+        expect(screen.getByRole('status')).toHaveTextContent('Page 1 of 3');
+
+        const defaultProps = () => ({ attributes: { root: { 'aria-live': 'off' } } });
+        const theme = { components: { [component]: { defaultProps } } };
+        rerender(<MantineProvider theme={theme}>{grid}</MantineProvider>);
+        expect(screen.getByRole('navigation')).toHaveAttribute('aria-live', 'off');
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+        rerender(
+          <MantineProvider theme={theme}>
+            <Grid
+              storeOptions={{ pageSize: 5 }}
+              footerProps={{
+                pagination: 'arrows',
+                paginationProps: { attributes: { root: { 'aria-label': 'Members' } } },
+              }}
+            />
+          </MantineProvider>
+        );
+        expect(screen.getByRole('navigation', { name: 'Members' })).not.toHaveAttribute(
+          'aria-live'
+        );
+        expect(screen.getByRole('status')).toHaveTextContent('Page 1 of 3');
+      }
+    );
 
     it('renders the status only in none mode', () => {
       const { container } = render(

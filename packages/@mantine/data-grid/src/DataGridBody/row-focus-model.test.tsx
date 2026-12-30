@@ -320,6 +320,113 @@ describe('@mantine/data-grid/row-focus-model', () => {
       expect(lastStore!.rowSelection).toEqual({ c: true });
     });
 
+    it('exposes virtual row selection as the keyboard range changes and clears', async () => {
+      const { container } = render(
+        <Grid
+          storeOptions={{ withRowSelection: true }}
+          selectOnRowClick
+          virtualize="rows"
+          height={300}
+        />
+      );
+      const rows = virtualRowsOf(container);
+      const expectSelection = (selected: string[]) => {
+        expect(rows).toHaveLength(4);
+        rows.forEach((row) => {
+          const checked = selected.includes(row.dataset.rowId!);
+          expect(row).toHaveAttribute('aria-selected', String(checked));
+          expect(row.querySelector('input[type="checkbox"]')).toHaveProperty('checked', checked);
+        });
+      };
+
+      expect(screen.getByRole('grid')).toHaveAttribute('aria-multiselectable', 'true');
+      expectSelection([]);
+      rows[0].focus();
+      await userEvent.keyboard(' ');
+      expect(rows[0]).toHaveFocus();
+      expectSelection(['a']);
+      await userEvent.keyboard('{End}{Shift>} {/Shift}');
+      expect(rows[3]).toHaveFocus();
+      expectSelection(['a', 'b', 'c', 'd']);
+      act(() => lastStore!.table.setRowSelection({}));
+      expectSelection([]);
+    });
+
+    it('keeps selection exposed when a row predicate limits multi-selection', async () => {
+      const { container } = render(
+        <Grid
+          storeOptions={{ withRowSelection: true, enableMultiRowSelection: () => false }}
+          selectOnRowClick
+          virtualize="rows"
+          height={300}
+        />
+      );
+      const rows = virtualRowsOf(container);
+      rows[0].focus();
+      await userEvent.keyboard(' {ArrowDown} ');
+      expect(lastStore!.rowSelection).toEqual({ b: true });
+      expect(rows[0]).toHaveAttribute('aria-selected', 'false');
+      expect(rows[1]).toHaveAttribute('aria-selected', 'true');
+      screen.getAllByRole('checkbox')[0].focus();
+      await userEvent.keyboard(' ');
+      expect(lastStore!.rowSelection).toEqual({ a: true, b: true, c: true, d: true });
+      expect(screen.getByRole('grid')).toHaveAttribute('aria-multiselectable', 'true');
+      rows.forEach((row) => expect(row).toHaveAttribute('aria-selected', 'true'));
+    });
+
+    it('exposes only committed selection on selectable rows in a single-select grid', async () => {
+      const onRowSelectionChange = jest.fn();
+      const grid = (rowSelection: UseDataGridOptions<any>['rowSelection']) => (
+        <Grid
+          storeOptions={{
+            rowSelection,
+            onRowSelectionChange,
+            enableMultiRowSelection: false,
+            enableRowSelection: (row) => row.id !== 'b',
+          }}
+          selectOnRowClick
+          virtualize="rows"
+          height={300}
+        />
+      );
+      const { container, rerender } = render(grid({ c: true }));
+      const rows = virtualRowsOf(container);
+      expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable');
+      expect(rows[1]).not.toHaveAttribute('aria-selected');
+      rows[0].focus();
+      await userEvent.keyboard(' ');
+      expect(onRowSelectionChange).toHaveBeenCalledTimes(1);
+      expect(rows[0]).toHaveAttribute('aria-selected', 'false');
+      expect(rows[2]).toHaveAttribute('aria-selected', 'true');
+      rerender(grid({ a: true }));
+      expect(rows[0]).toHaveFocus();
+      expect(rows[0]).toHaveAttribute('aria-selected', 'true');
+      expect(rows[2]).toHaveAttribute('aria-selected', 'false');
+    });
+
+    it('preserves authored selection attributes and removes row states in checkbox-only mode', () => {
+      const props = {
+        storeOptions: { withRowSelection: true },
+        virtualize: 'rows' as const,
+        height: 300,
+      };
+      const { container, rerender } = render(
+        <Grid
+          {...props}
+          selectOnRowClick
+          attributes={{ virtualGrid: { 'aria-multiselectable': false } }}
+          getRowProps={(row) => (row.id === 'a' ? { 'aria-selected': true } : undefined)}
+        />
+      );
+      const rows = virtualRowsOf(container);
+      expect(screen.getByRole('grid')).toHaveAttribute('aria-multiselectable', 'false');
+      expect(rows[0]).toHaveAttribute('aria-selected', 'true');
+      expect(rows[1]).toHaveAttribute('aria-selected', 'false');
+      rerender(<Grid {...props} />);
+      expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable');
+      expect(container.querySelector('[data-row-id][aria-selected]')).not.toBeInTheDocument();
+    });
+
     it('uses the row focus model in the list view', async () => {
       const { container } = render(<Grid storeOptions={{ withRowSelection: true }} listView />);
       const items = listItemsOf(container);

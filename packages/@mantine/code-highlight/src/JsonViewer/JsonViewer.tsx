@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Box,
   BoxProps,
@@ -6,6 +6,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  filterProps,
   getFontSize,
   getRadius,
   MantineRadius,
@@ -162,6 +163,39 @@ export type JsonViewerFactory = Factory<{
   stylesNames: JsonViewerStylesNames;
   vars: JsonViewerCssVariables;
 }>;
+
+function isAvailable(props?: Record<string, unknown>) {
+  return (
+    !props?.hidden &&
+    !props?.inert &&
+    !props?.disabled &&
+    props?.['aria-disabled'] !== true &&
+    props?.['aria-disabled'] !== 'true' &&
+    props?.['aria-hidden'] !== true &&
+    props?.['aria-hidden'] !== 'true'
+  );
+}
+
+function canLinkButton(defaults: Record<string, any>, slot?: Record<string, any>) {
+  if (slot && ('onClick' in slot || 'aria-controls' in slot)) {
+    return false;
+  }
+
+  const button = { ...defaults, ...filterProps(slot ?? {}) };
+  const props = { ...button.attributes?.root, component: 'button', type: 'button', ...button };
+  return (
+    isAvailable(props) &&
+    !('aria-controls' in props) &&
+    (props.role === undefined || props.role === 'button') &&
+    props.type === 'button' &&
+    props.component === 'button' &&
+    !props.renderRoot
+  );
+}
+
+function canLinkTarget(props?: Record<string, unknown>) {
+  return !props || (!('id' in props) && isAvailable(props));
+}
 
 function getEntryName(count: number, type: 'object' | 'array') {
   const name = type === 'array' ? 'item' : 'key';
@@ -322,6 +356,28 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
     setExpandedPaths([]);
   };
 
+  const id = useId();
+  const buttonDefaults = useProps<Record<string, any>, null>('UnstyledButton', null, {});
+  const contentAvailable =
+    isAvailable({ ...attributes?.root, ...others }) &&
+    isAvailable(attributes?.scrollarea) &&
+    isAvailable(attributes?.wrapper) &&
+    isAvailable(attributes?.content);
+  const contentId =
+    withControls &&
+    !allExpanded &&
+    contentAvailable &&
+    isAvailable(attributes?.controls) &&
+    canLinkTarget(attributes?.content) &&
+    canLinkButton(buttonDefaults, attributes?.control)
+      ? id
+      : undefined;
+  const linkStrings =
+    contentAvailable &&
+    isAvailable(attributes?.node) &&
+    isAvailable(attributes?.row) &&
+    canLinkTarget(attributes?.value) &&
+    canLinkButton(buttonDefaults, attributes?.ellipsis);
   const contentRef = useRef<HTMLDivElement>(null);
   const mergedContentRef = useMergedRef(contentRef, attributes?.content?.ref);
   const [lineHeights, setLineHeights] = useState<number[]>([]);
@@ -393,10 +449,18 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
       )}
       {withControls && !allExpanded && (
         <div {...getStyles('controls')}>
-          <UnstyledButton onClick={expandAll} {...getStyles('control')}>
+          <UnstyledButton
+            onClick={expandAll}
+            {...(contentId && { 'aria-controls': contentId })}
+            {...getStyles('control')}
+          >
             {expandAllLabel}
           </UnstyledButton>
-          <UnstyledButton onClick={collapseAll} {...getStyles('control')}>
+          <UnstyledButton
+            onClick={collapseAll}
+            {...(contentId && { 'aria-controls': contentId })}
+            {...getStyles('control')}
+          >
             {collapseAllLabel}
           </UnstyledButton>
         </div>
@@ -413,6 +477,7 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
             </div>
           )}
           <div
+            {...(contentId && { id: contentId })}
             {...getStyles('content')}
             ref={mergedContentRef}
             role="tree"
@@ -444,6 +509,7 @@ export const JsonViewer = factory<JsonViewerFactory>((_props) => {
               withQuotes={withQuotes!}
               withKeyQuotes={withKeyQuotes!}
               collapseStringsAfterLength={collapseStringsAfterLength!}
+              linkStrings={linkStrings}
               sortKeys={sortKeys!}
               groupArraysAfterLength={groupArraysAfterLength!}
               copyLabel={copyLabel!}

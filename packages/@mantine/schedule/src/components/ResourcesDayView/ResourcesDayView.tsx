@@ -369,6 +369,68 @@ const varsResolver = createVarsResolver<ResourcesDayViewFactory>(
   })
 );
 
+function hasEventOverrides(
+  defaults: { attributes?: Record<string, object> } | (() => unknown) | undefined,
+  slot: 'event' | 'root'
+) {
+  if (typeof defaults === 'function') {
+    return true;
+  }
+
+  if (!defaults) {
+    return false;
+  }
+
+  const attributes = defaults.attributes?.[slot];
+  return [
+    'aria-label',
+    'aria-labelledby',
+    'aria-description',
+    'aria-describedby',
+    'title',
+    'role',
+    'component',
+    'renderRoot',
+    'renderEvent',
+    'renderEventBody',
+  ].some((key) => key in defaults || (attributes && key in attributes));
+}
+
+function getEventDescription(
+  event: ScheduleEventData,
+  resource: ScheduleResourceData,
+  date: string,
+  locale: string
+) {
+  const { label } = resource;
+  const name =
+    typeof label === 'string' ? label.trim() : Number.isFinite(label) ? String(label) : '';
+  if (event.resourceId !== resource.id || !name) {
+    return undefined;
+  }
+
+  const start = dayjs(event.start);
+  const end = dayjs(event.end);
+  if (
+    start.format('YYYY-MM-DD') !== date ||
+    end.format('YYYY-MM-DD') !== date ||
+    start.utcOffset() !== end.utcOffset() ||
+    !end.isAfter(start)
+  ) {
+    return undefined;
+  }
+
+  const format =
+    start.millisecond() || end.millisecond()
+      ? 'HH:mm:ss.SSS'
+      : start.second() || end.second()
+        ? 'HH:mm:ss'
+        : 'HH:mm';
+  const startTime = formatDate({ date: start, locale, format });
+  const endTime = formatDate({ date: end, locale, format });
+  return `${name}, ${startTime} - ${endTime}`;
+}
+
 export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
   const props = useProps('ResourcesDayView', defaultProps, _props);
   const {
@@ -810,6 +872,13 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
   };
 
   const interactiveBackgroundEvents = withInteractiveBackgroundEvents && mode !== 'static';
+  const withEventDescription =
+    mode !== 'static' &&
+    !renderResourceLabel &&
+    !renderEvent &&
+    !renderEventBody &&
+    !hasEventOverrides(theme.components.ScheduleEvent?.defaultProps, 'event') &&
+    !hasEventOverrides(theme.components.UnstyledButton?.defaultProps, 'root');
 
   const rows = orderedResources.map((resource, resourceIndex) => {
     const renderBackgroundEvent = (event: DayPositionedEventData, allDay: boolean) => {
@@ -935,6 +1004,11 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
         >
           <ScheduleEvent
             event={event}
+            aria-description={
+              withEventDescription
+                ? getEventDescription(event, resource, dateStr, resolvedLocale)
+                : undefined
+            }
             autoSize
             nowrap
             draggable={isDraggable}
@@ -1173,6 +1247,11 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
         <ScheduleHeaderBase
           panelTab={panel.tab}
           view="day"
+          withDayNavigationLabel={
+            mode === 'default' &&
+            headerFormat === defaultProps.headerFormat &&
+            dayjs(date).isValid()
+          }
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'day')),
             next: () => toDateString(dayjs(date).add(1, 'day')),

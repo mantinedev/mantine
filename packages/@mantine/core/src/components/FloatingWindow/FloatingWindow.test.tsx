@@ -167,10 +167,12 @@ describe('@mantine/core/FloatingWindow', () => {
     const handle = screen.getByRole('separator', { name: 'Resize notes height' });
     expect(handle.closest('[data-portal]')).toBeInTheDocument();
     expect(handle).toHaveAttribute('aria-valuenow', '160');
+    expect(handle).toHaveAttribute('aria-valuetext', '160 px');
     expect(onSizeChange).not.toHaveBeenCalled();
     fireEvent.mouseDown(handle, { button: 0, clientX: 0, clientY: 0 });
     fireEvent.mouseMove(document, { clientX: 10, clientY: 20 });
     expect(handle).toHaveAttribute('aria-valuenow', '180');
+    expect(handle).toHaveAttribute('aria-valuetext', '180 px');
     expect(onSizeChange).toHaveBeenCalledTimes(1);
     expect(onSizeChange).toHaveBeenCalledWith({ width: 240, height: 180 });
     fireEvent.mouseUp(document);
@@ -197,11 +199,14 @@ describe('@mantine/core/FloatingWindow', () => {
     expect(onSizeChange).not.toHaveBeenCalled();
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     expect(handle).toHaveAttribute('aria-valuenow', '250');
+    expect(handle).toHaveAttribute('aria-valuetext', '250 px');
     rerender(windowAt(228));
     await waitFor(() => expect(handle).toHaveAttribute('aria-valuenow', '228'));
+    expect(handle).toHaveAttribute('aria-valuetext', '228 px');
     expect(onSizeChange).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(handle, { key: 'Home' });
     expect(handle).toHaveAttribute('aria-valuenow', '0');
+    expect(handle).toHaveAttribute('aria-valuetext', '0 px');
     expect(onSizeChange).toHaveBeenLastCalledWith({ width: 0, height: 160 });
 
     rect.mockRestore();
@@ -537,20 +542,124 @@ describe('@mantine/core/FloatingWindow', () => {
 
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     expect(onSizeChange).toHaveBeenLastCalledWith({ width: 210, height: 150 });
+    expect(handle).toHaveAttribute('aria-description', '210 × 150 px');
 
     fireEvent.keyDown(handle, { key: 'ArrowDown' });
     expect(onSizeChange).toHaveBeenLastCalledWith({ width: 210, height: 160 });
     expect(handle).toHaveAttribute('aria-valuenow', '210');
+    expect(handle).toHaveAttribute('aria-description', '210 × 160 px');
     expect(handle).not.toHaveAttribute('aria-orientation');
 
     fireEvent.keyDown(handle, { key: 'End' });
     expect(onSizeChange).toHaveBeenLastCalledWith({ width: 400, height: 300 });
+    expect(handle).toHaveAttribute('aria-description', '400 × 300 px');
 
     onSizeChange.mockClear();
     fireEvent.keyDown(handle, { key: 'Enter' });
     expect(onSizeChange).not.toHaveBeenCalled();
 
     rect.mockRestore();
+  });
+
+  it('updates the two-axis description from the measured window without emitting resize events', () => {
+    const rect = mockRootSize(200, 150);
+    const onSizeChange = jest.fn();
+    try {
+      render(
+        <FloatingWindow dimensions={dimensions} onSizeChange={onSizeChange} data-testid="window">
+          <FloatingWindow.ResizeHandle />
+        </FloatingWindow>
+      );
+      const root = screen.getByTestId('window');
+      const handle = screen.getByRole('separator');
+      expect(handle).toHaveAttribute('aria-description', '200 × 150 px');
+
+      root.style.height = '172.75px';
+      handle.focus();
+      expect(handle).toHaveAttribute('aria-description', '200 × 173 px');
+      handle.blur();
+      root.style.width = '225px';
+      handle.focus();
+      expect(handle).not.toHaveAttribute('aria-description');
+      expect(onSizeChange).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(handle, { key: 'ArrowRight' });
+      expect(handle).toHaveAttribute('aria-description', '235 × 173 px');
+      expect(onSizeChange).toHaveBeenCalledWith({ width: 235, height: 172.75 });
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('yields measured pixel values to authored text, help and custom ranges while focused', () => {
+    const rect = mockRootSize(240.5, 160);
+    const windowWith = (props: React.ComponentProps<typeof FloatingWindow.ResizeHandle>) => (
+      <FloatingWindow dimensions={{ minWidth: 220, maxWidth: 280 }} withinPortal={false}>
+        <span id="help">Resize the preview</span>
+        <FloatingWindow.ResizeHandle {...props} />
+      </FloatingWindow>
+    );
+
+    try {
+      const { rerender } = render(windowWith({}));
+      const handle = screen.getByRole('separator');
+      handle.focus();
+      expect(handle).toHaveAttribute('aria-valuetext', '240.5 px');
+      rerender(windowWith({ 'aria-valuetext': '240.5 px' }));
+      fireEvent.keyDown(handle, { key: 'ArrowRight' });
+      expect(handle).toHaveAttribute('aria-valuenow', '250.5');
+      expect(handle).toHaveAttribute('aria-valuetext', '240.5 px');
+      rerender(windowWith({}));
+      expect(handle).toHaveAttribute('aria-valuetext', '250.5 px');
+      rerender(windowWith({ 'aria-describedby': 'help' }));
+      expect(handle).not.toHaveAttribute('aria-valuetext');
+      expect(handle).toHaveAccessibleDescription('Resize the preview');
+      rerender(windowWith({ 'aria-valuemin': 0, 'aria-valuenow': 50, 'aria-valuemax': 100 }));
+      expect(handle).not.toHaveAttribute('aria-valuetext');
+      expect(handle).toHaveAttribute('aria-valuenow', '50');
+      rerender(windowWith({}));
+      expect(handle).toHaveFocus();
+      expect(handle).toHaveAttribute('aria-valuetext', '250.5 px');
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it('yields the size description to authored help and custom ranges while focused', () => {
+    const rect = mockRootSize(200, 150);
+    const windowWith = (props: React.ComponentProps<typeof FloatingWindow.ResizeHandle>) => (
+      <FloatingWindow dimensions={dimensions} withinPortal={false}>
+        <span id="help">Resize the preview</span>
+        <FloatingWindow.ResizeHandle {...props} />
+      </FloatingWindow>
+    );
+
+    try {
+      const { rerender } = render(windowWith({}));
+      const handle = screen.getByRole('separator');
+      handle.focus();
+      expect(handle).toHaveAttribute('aria-description', '200 × 150 px');
+      rerender(windowWith({ 'aria-description': '200 × 150 px' }));
+      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      expect(handle).toHaveAttribute('aria-description', '200 × 150 px');
+      rerender(windowWith({}));
+      expect(handle).toHaveAttribute('aria-description', '200 × 160 px');
+      rerender(windowWith({ 'aria-describedby': 'help' }));
+      expect(handle).not.toHaveAttribute('aria-description');
+      expect(handle).toHaveAccessibleDescription('Resize the preview');
+      rerender(windowWith({ 'aria-valuetext': 'Medium' }));
+      fireEvent.keyDown(handle, { key: 'ArrowRight' });
+      expect(handle).not.toHaveAttribute('aria-description');
+      expect(handle).toHaveAttribute('aria-valuetext', 'Medium');
+      rerender(windowWith({ 'aria-valuemin': 0, 'aria-valuenow': 50, 'aria-valuemax': 100 }));
+      expect(handle).not.toHaveAttribute('aria-description');
+      expect(handle).toHaveAttribute('aria-valuenow', '50');
+      rerender(windowWith({}));
+      expect(handle).toHaveFocus();
+      expect(handle).toHaveAttribute('aria-description', '210 × 160 px');
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it('does not call resize callbacks when dimensions are not configured', () => {
@@ -740,9 +849,12 @@ describe('@mantine/core/FloatingWindow', () => {
     handle.focus();
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     expect(handle).toHaveAttribute('aria-valuenow', '210');
+    expect(handle).toHaveAttribute('aria-description', '210 × 150 px');
 
     rerender(windowWith({ initialHeight: 150, minHeight: 80, maxHeight: 300 }));
     expect(handle).toHaveFocus();
+    expect(handle).not.toHaveAttribute('aria-description');
+    expect(handle).toHaveAttribute('aria-valuetext', '150 px');
     expect(handle).toHaveAttribute('aria-orientation', 'horizontal');
     expect(handle).toHaveAttribute('aria-valuemin', '80');
     expect(handle).toHaveAttribute('aria-valuenow', '150');
@@ -758,11 +870,13 @@ describe('@mantine/core/FloatingWindow', () => {
     expect(handle).toHaveAttribute('aria-valuemin', '100');
     expect(handle).toHaveAttribute('aria-valuenow', '210');
     expect(handle).toHaveAttribute('aria-valuemax', '400');
+    expect(handle).toHaveAttribute('aria-valuetext', '210 px');
     expect(onSizeChange).toHaveBeenCalledTimes(2);
 
     rerender(windowWith());
     expect(handle).toHaveFocus();
     expect(handle).toHaveAttribute('aria-disabled', 'true');
+    expect(handle).not.toHaveAttribute('aria-valuetext');
     expect(handle).not.toHaveAttribute('aria-valuemin');
     expect(handle).not.toHaveAttribute('aria-valuenow');
     expect(handle).not.toHaveAttribute('aria-valuemax');

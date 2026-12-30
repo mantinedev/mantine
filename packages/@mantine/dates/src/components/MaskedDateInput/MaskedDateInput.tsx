@@ -51,6 +51,7 @@ import { AmPmInput } from '../TimePicker/AmPmInput/AmPmInput';
 import { TimePickerProvider } from '../TimePicker/TimePicker.context';
 import { buildDateString } from './build-date-string/build-date-string';
 import { getDaysInMonth } from './get-days-in-month/get-days-in-month';
+import { MaskedDateInputDropdown, PresetControls } from './MaskedDateInputDropdown';
 import {
   MaskedDateInputAmPmLabels,
   MaskedDateInputController,
@@ -467,6 +468,8 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
   const fieldsGroupRef = useRef<HTMLDivElement>(null);
   const focusedFieldRef = useRef<HTMLElement | null>(null);
   const [dropdownOpened, setDropdownOpened] = useState(false);
+  const [presetControls, setPresetControls] = useState<PresetControls>({});
+  const [fieldsGroup, setFieldsGroup] = useState<HTMLDivElement | null>(null);
   const [pendingDigit, setPendingDigit] = useState(false);
 
   const handleFocus = (event: React.FocusEvent<any>) => {
@@ -536,6 +539,8 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     );
   });
 
+  const canNavigatePresets = !!(withDropdown && availablePresets?.length && !disabled && !readOnly);
+  const groupRef = useMergedRef(fieldsGroupRef, canNavigatePresets ? setFieldsGroup : undefined);
   const fieldsSequence: MaskedDateInputField[] = [...fieldsOrder!];
   if (controller.withTime) {
     fieldsSequence.push('hours', 'minutes');
@@ -667,6 +672,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     day: (
       <SpinInput
         key="day"
+        aria-controls={presetControls.day}
         {...dayInputProps}
         {...getStyles('field', {
           className: dayInputProps?.className,
@@ -705,6 +711,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     month: (
       <SpinInput
         key="month"
+        aria-controls={presetControls.month}
         {...monthInputProps}
         {...getStyles('field', {
           className: monthInputProps?.className,
@@ -739,6 +746,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     year: (
       <SpinInput
         key="year"
+        aria-controls={presetControls.year}
         {...yearInputProps}
         {...getStyles('field', {
           className: yearInputProps?.className,
@@ -860,7 +868,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
               }}
             >
               <MaskedDateInputGroup
-                ref={fieldsGroupRef}
+                ref={groupRef}
                 aria-label={groupLabel}
                 aria-labelledby={groupLabelledBy}
                 aria-invalid={groupInvalid ?? (others.error || outOfRange ? true : undefined)}
@@ -882,6 +890,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                   <>
                     <span {...getStyles('dateSeparator')}>{'\u00A0'}</span>
                     <SpinInput
+                      aria-controls={presetControls.hours}
                       {...hoursInputProps}
                       {...getStyles('field', {
                         className: hoursInputProps?.className,
@@ -911,6 +920,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                     />
                     <span {...getStyles('timeSeparator')}>{timeSeparator}</span>
                     <SpinInput
+                      aria-controls={presetControls.minutes}
                       {...minutesInputProps}
                       {...getStyles('field', {
                         className: minutesInputProps?.className,
@@ -942,6 +952,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                       <>
                         <span {...getStyles('timeSeparator')}>{timeSeparator}</span>
                         <SpinInput
+                          aria-controls={presetControls.seconds}
                           {...secondsInputProps}
                           {...getStyles('field', {
                             className: secondsInputProps?.className,
@@ -1005,9 +1016,14 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           />
         </InputBase>
       </Popover.Target>
-      <Popover.Dropdown
+      <MaskedDateInputDropdown
         {...getStyles('dropdown')}
         ref={dropdownRef}
+        canNavigate={canNavigatePresets}
+        contentClassName={unstyled ? undefined : classes.dropdownContent}
+        group={fieldsGroup}
+        fields={refs}
+        setControls={setPresetControls}
         data-with-presets={!!availablePresets?.length || undefined}
         onMouseDown={(event) => event.preventDefault()}
         onBlur={handleBlur}
@@ -1024,48 +1040,44 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           }
         }}
       >
-        <div className={unstyled ? undefined : classes.dropdownContent}>
-          <DatesDropdownProvider value={DROPDOWN_CONTEXT}>
-            <Presets
-              presets={availablePresets?.length ? availablePresets : undefined}
-              onPresetSelect={(preset: DateStringValue | null) => {
-                controller.setValue(preset);
-                closeDropdown();
-              }}
-              getStyles={getStyles}
-              rootSelector="presetsRoot"
+        <DatesDropdownProvider value={DROPDOWN_CONTEXT}>
+          <Presets
+            presets={availablePresets?.length ? availablePresets : undefined}
+            onPresetSelect={(preset: DateStringValue | null) => {
+              controller.setValue(preset);
+              closeDropdown();
+            }}
+            getStyles={getStyles}
+            rootSelector="presetsRoot"
+            size={size as MantineSize}
+          >
+            <Calendar
+              __staticSelector="MaskedDateInput"
+              {...calendarProps}
+              classNames={classNames as any}
+              styles={styles as any}
+              unstyled={unstyled}
+              minDate={controller.minDate}
+              maxDate={controller.maxDate}
+              locale={calendarProps.locale || ctx.getLocale(locale)}
+              getDayProps={_getDayProps}
               size={size as MantineSize}
-            >
-              <Calendar
-                __staticSelector="MaskedDateInput"
-                {...calendarProps}
-                classNames={classNames as any}
-                styles={styles as any}
-                unstyled={unstyled}
-                minDate={controller.minDate}
-                maxDate={controller.maxDate}
-                locale={calendarProps.locale || ctx.getLocale(locale)}
-                getDayProps={_getDayProps}
-                size={size as MantineSize}
-                date={calendarDate || undefined}
-                onDateChange={setCalendarDate}
-                getMonthControlProps={(date) => ({
-                  selected: currentDateValue !== null ? isSameMonth(date, currentDateValue) : false,
-                  ...getMonthControlProps?.(date),
-                })}
-                getYearControlProps={(date) => ({
-                  selected:
-                    currentDateValue !== null
-                      ? dayjs(date).isSame(currentDateValue, 'year')
-                      : false,
-                  ...getYearControlProps?.(date),
-                })}
-                attributes={attributes}
-              />
-            </Presets>
-          </DatesDropdownProvider>
-        </div>
-      </Popover.Dropdown>
+              date={calendarDate || undefined}
+              onDateChange={setCalendarDate}
+              getMonthControlProps={(date) => ({
+                selected: currentDateValue !== null ? isSameMonth(date, currentDateValue) : false,
+                ...getMonthControlProps?.(date),
+              })}
+              getYearControlProps={(date) => ({
+                selected:
+                  currentDateValue !== null ? dayjs(date).isSame(currentDateValue, 'year') : false,
+                ...getYearControlProps?.(date),
+              })}
+              attributes={attributes}
+            />
+          </Presets>
+        </DatesDropdownProvider>
+      </MaskedDateInputDropdown>
     </Popover>
   );
 });

@@ -12,6 +12,7 @@ import {
   ScrollAreaProps,
   StylesApiProps,
   useDirection,
+  useMantineStylesTransform,
   useMantineTheme,
   useProps,
   useResolvedStylesApi,
@@ -70,6 +71,7 @@ import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label
 import { resolveNow } from '../../utils/resolve-now/resolve-now';
 import {
   getInlineTimeAxisEventStyle,
+  getResourceSlotLabel,
   getSlotDateTimeLabels,
   scrollCellIntoInlineView,
   scrollCellToInlineStart,
@@ -87,7 +89,10 @@ import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
 import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getWeekLabel } from '../WeekView/get-week-label/get-week-label';
-import { getResourcesWeekViewEvents } from './get-resources-week-view-events/get-resources-week-view-events';
+import {
+  getResourcesWeekViewEvents,
+  ResourcesWeekViewAllDayBar,
+} from './get-resources-week-view-events/get-resources-week-view-events';
 import { ResourcesWeekDayGrid, resourcesWeekDayGridClasses } from './ResourcesWeekDayGrid';
 import { resourcesWeekViewVarsResolver } from './ResourcesWeekView.vars';
 import { ResourcesWeekViewRow } from './ResourcesWeekViewRow';
@@ -359,6 +364,45 @@ const defaultProps = {
   maxEventsPerTimeSlot: 2,
   withInteractiveBackgroundEvents: false,
 } satisfies Partial<ResourcesWeekViewProps>;
+
+const descriptionOverrides = [
+  'role',
+  'tabIndex',
+  'title',
+  'disabled',
+  'data-disabled',
+  'hidden',
+  'inert',
+  'hiddenFrom',
+  'visibleFrom',
+  'lightHidden',
+  'darkHidden',
+  'component',
+  'renderRoot',
+  'renderEvent',
+  'renderEventBody',
+  'children',
+  'dangerouslySetInnerHTML',
+];
+
+function hasDescriptionOverrides(props?: React.HTMLAttributes<HTMLElement> | (() => unknown)) {
+  if (!props || typeof props === 'function') {
+    return !!props;
+  }
+
+  const display = 'display' in props ? props.display : undefined;
+  return (
+    display === 'none' ||
+    (display !== null && typeof display === 'object' && Object.values(display).includes('none')) ||
+    props.style?.display === 'none' ||
+    props.style?.visibility === 'hidden' ||
+    Object.keys(props).some((key) => key.startsWith('aria-') || descriptionOverrides.includes(key))
+  );
+}
+
+function matchesSlotTime(value: Date | string, expected: string) {
+  return typeof value === 'string' ? value === expected : dayjs(expected).isSame(value);
+}
 
 function ResourcesWeekTimeGrid(
   props: ReturnType<typeof useProps<ResourcesWeekViewProps, typeof defaultProps>>
@@ -749,7 +793,10 @@ function ResourcesWeekTimeGrid(
     [expandedEvents, resources, weekdays, startTime, endTime, intervalMinutes]
   );
 
-  const dayLabels = weekdays.map((day) => {
+  const dayLabelTexts = weekdays.map((day) =>
+    formatDate({ date: day, locale: resolvedLocale, format: weekdayFormat })
+  );
+  const dayLabels = weekdays.map((day, index) => {
     const d = dayjs(day);
     const today = d.isSame(now, 'day') && highlightToday;
     const weekend = ctx.getWeekendDays(weekendDays).includes(d.day() as DayOfWeek);
@@ -761,7 +808,7 @@ function ResourcesWeekTimeGrid(
         mod={{ today, weekend }}
         style={{ width: `calc(var(--resources-week-view-slot-width) * ${totalSlotsPerDay})` }}
       >
-        {formatDate({ date: d, locale: ctx.getLocale(locale), format: weekdayFormat })}
+        {dayLabelTexts[index]}
       </Box>
     );
   });
@@ -879,6 +926,131 @@ function ResourcesWeekTimeGrid(
   const dayWidthPercent = 100 / weekdays.length;
 
   const interactiveBackgroundEvents = withInteractiveBackgroundEvents && mode !== 'static';
+  const stylesTransform = useMantineStylesTransform();
+  const eventDefaults = theme.components.ScheduleEvent?.defaultProps;
+  const buttonDefaults = theme.components.UnstyledButton?.defaultProps;
+  const withEventDescriptions =
+    mode !== 'static' &&
+    !renderEvent &&
+    !renderEventBody &&
+    !stylesTransform &&
+    totalSlotsPerDay > 0 &&
+    weekdayFormat === defaultProps.weekdayFormat &&
+    dayLabelTexts.every((label, index) => label.trim() && dayLabelTexts.indexOf(label) === index);
+
+  const canDescribeEvent = (event: ScheduleEventData, resourceId: ScheduleResourceData['id']) =>
+    withEventDescriptions &&
+    event.resourceId === resourceId &&
+    typeof event.title === 'string' &&
+    event.title.trim().length > 0;
+
+  const hasEventOverrides = (...selectors: ResourcesWeekViewStylesNames[]) =>
+    [
+      eventDefaults,
+      eventDefaults?.attributes?.event,
+      eventDefaults?.attributes?.event?.attributes?.root,
+      eventDefaults?.attributes?.eventInner,
+      eventDefaults?.withResize && eventDefaults.attributes?.eventResizeHandle,
+      buttonDefaults,
+      buttonDefaults?.attributes?.root,
+      getStyles('resourcesWeekViewRow'),
+      getStyles('resourcesWeekViewRowSlots'),
+      ...selectors.map((selector) => getStyles(selector)),
+      getStyles('resourcesWeekViewHeaderRows'),
+      getStyles('resourcesWeekViewHeaderContent'),
+      getStyles('resourcesWeekViewDayLabelsRow'),
+      getStyles('resourcesWeekViewDayLabel'),
+    ].some(hasDescriptionOverrides);
+
+  let hasBarOverrides: boolean | undefined;
+  const getBarDescription = (
+    { event, startDayIndex, endDayIndex }: ResourcesWeekViewAllDayBar,
+    resourceId: ScheduleResourceData['id']
+  ) => {
+    if (startDayIndex >= endDayIndex || !canDescribeEvent(event, resourceId)) {
+      return undefined;
+    }
+
+    const firstDay = dayjs(weekdays[startDayIndex]);
+    const lastDay = firstDay.add(endDayIndex - startDayIndex, 'day');
+    const nextDay = lastDay.add(1, 'day');
+    const end = dayjs(event.end);
+    if (
+      firstDay.hour() !== 0 ||
+      !firstDay.isSame(event.start) ||
+      !lastDay.isSame(weekdays[endDayIndex]) ||
+      nextDay.hour() !== 0 ||
+      (!end.isSame(nextDay) && !end.isSame(nextDay.subtract(1, 'second')))
+    ) {
+      return undefined;
+    }
+
+    hasBarOverrides ??= hasEventOverrides('resourcesWeekViewAllDayEvent');
+    return hasBarOverrides
+      ? undefined
+      : `${dayLabelTexts[startDayIndex]} – ${dayLabelTexts[endDayIndex]}`;
+  };
+
+  let hasSlotOverrides: boolean | undefined;
+  const getSlotDescription = (
+    event: DayPositionedEventData,
+    resource: ScheduleResourceData,
+    dayIndex: number,
+    eventDate: string
+  ) => {
+    const { label } = resource;
+    if (
+      !canDescribeEvent(event, resource.id) ||
+      renderResourceLabel ||
+      renderGroupLabel ||
+      slotLabelFormat !== defaultProps.slotLabelFormat ||
+      minEventSize !== defaultProps.minEventSize ||
+      event.recurringEventId !== undefined ||
+      eventResize.resizingEventId === event.id ||
+      dragDrop.dragContextValue.draggedEventId === event.id ||
+      (typeof label !== 'string' && typeof label !== 'number') ||
+      (typeof label === 'string' ? !label.trim() : !Number.isFinite(label))
+    ) {
+      return undefined;
+    }
+
+    const slotIndex = Math.round((event.position.top * totalSlotsPerDay) / 100);
+    const slot = slots[slotIndex];
+    if (
+      !slot ||
+      slots[slotIndex + 1]?.startTime !== slot.endTime ||
+      !slot.startTime.endsWith(':00') ||
+      slot.endTime >= '24:00:00' ||
+      !matchesSlotTime(event.start, `${eventDate} ${slot.startTime}`) ||
+      !matchesSlotTime(event.end, `${eventDate} ${slot.endTime}`)
+    ) {
+      return undefined;
+    }
+
+    const midnight = dayjs(eventDate);
+    if (
+      midnight.hour() !== 0 ||
+      midnight.minute() !== 0 ||
+      midnight.utcOffset() !== midnight.add(1, 'day').utcOffset()
+    ) {
+      return undefined;
+    }
+
+    hasSlotOverrides ??= hasEventOverrides(
+      'resourcesWeekViewEventWrapper',
+      'resourcesWeekViewResourceLabel',
+      'resourcesWeekViewTimeLabelsRow',
+      'resourcesWeekViewTimeLabel',
+      'resourcesWeekViewRowSlot'
+    );
+    return hasSlotOverrides
+      ? undefined
+      : getResourceSlotLabel({
+          prefix: undefined,
+          resourceLabel: label,
+          dateTimeLabel: slotDateTimeLabels[dayIndex * totalSlotsPerDay + slotIndex],
+        });
+  };
 
   const rows = orderedResources.map((resource, resourceIndex) => {
     const eventNodes: React.ReactNode[] = [];
@@ -1025,6 +1197,7 @@ function ResourcesWeekTimeGrid(
           >
             <ScheduleEvent
               event={event}
+              aria-description={getSlotDescription(event, resource, dayIndex, eventDate)}
               autoSize
               nowrap
               draggable={isDraggable}
@@ -1160,6 +1333,7 @@ function ResourcesWeekTimeGrid(
         >
           <ScheduleEvent
             event={bar.event}
+            aria-description={getBarDescription(bar, resource.id)}
             autoSize
             nowrap
             renderEventBody={(barEvent) => (

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { createContext, ReactNode, use } from 'react';
 import {
   Box,
   BoxProps,
@@ -19,6 +19,20 @@ import { hasUnknownPageCount } from '../has-unknown-page-count';
 import classes from '../DataGrid.module.css';
 
 const PAGE_SIZE_SELECT_WIDTH = { xs: 110, sm: 122, md: 138 } as const;
+
+export const GridLiveRegionContext = createContext(false);
+
+export function hasLiveRegion(props: object) {
+  return (
+    ('aria-live' in props && props['aria-live'] != null) ||
+    ('role' in props &&
+      typeof props.role === 'string' &&
+      props.role
+        .toLowerCase()
+        .split(/\s+/)
+        .some((role) => ['status', 'alert', 'log', 'timer', 'marquee'].includes(role)))
+  );
+}
 
 export type DataGridFooterStylesNames =
   | 'footer'
@@ -86,6 +100,7 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
   } = useProps('DataGridFooter', defaultProps, props);
 
   const ctx = useDataGridContext();
+  const gridHasLiveRegion = use(GridLiveRegionContext);
   const { table, labels, store } = ctx;
   const total = table.getRowCount();
   const { pageIndex, pageSize } = store.pagination;
@@ -136,17 +151,37 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
     (singlePage
       ? pagination !== 'none' && (withoutRowTotal || total > Math.min(...allPageSizes))
       : resolvedPagination !== 'none');
+  const footerProps = ctx.getStyles('footer', { className, classNames, style, styles });
+  const statusProps = children == null ? ctx.getStyles('footerStatus', { classNames, styles }) : {};
+  const paginationStyles =
+    children == null && resolvedPagination !== 'none'
+      ? ctx.getStyles('footerPagination', { classNames, styles })
+      : {};
+  const withPageLabel = children == null && resolvedPagination === 'arrows';
+  const paginationOptions = useProps(
+    withPageLabel ? 'Pagination' : [],
+    null,
+    paginationProps ?? {}
+  );
+  const paginationRoot = useProps(withPageLabel ? 'PaginationRoot' : [], null, paginationOptions);
+  const announcePage =
+    withPageLabel &&
+    !gridHasLiveRegion &&
+    !hasLiveRegion({ ...footerProps, ...others }) &&
+    !hasLiveRegion(statusProps) &&
+    !hasLiveRegion(paginationStyles) &&
+    !hasLiveRegion({ ...paginationRoot.attributes?.root, ...paginationRoot });
 
   return (
     <Box
-      {...ctx.getStyles('footer', { className, classNames, style, styles })}
+      {...footerProps}
       data-status-format={statusFormat}
       data-pagination={resolvedPagination}
       {...others}
     >
       {children ?? (
         <>
-          <span {...ctx.getStyles('footerStatus', { classNames, styles })}>
+          <span {...statusProps}>
             {statusText}
             {statusFormat === 'long' && selectedCount > 0 && (
               <>
@@ -181,8 +216,14 @@ export const DataGridFooter = factory<DataGridFooterFactory>((props) => {
             />
           )}
           {resolvedPagination !== 'none' && (
-            <div {...ctx.getStyles('footerPagination', { classNames, styles })}>
-              <span data-page-label>{pageLabel}</span>
+            <div {...paginationStyles}>
+              <span
+                data-page-label
+                role={announcePage ? 'status' : undefined}
+                aria-atomic={announcePage || undefined}
+              >
+                {pageLabel}
+              </span>
               <Pagination
                 size="grid-footer"
                 gap={4}

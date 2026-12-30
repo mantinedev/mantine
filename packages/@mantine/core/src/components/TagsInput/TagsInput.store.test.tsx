@@ -115,11 +115,11 @@ describe('@mantine/core/TagsInput/store', () => {
     let store: TagsInputStore = null as any;
     render(<StoreTest onStore={(s) => (store = s)} storeOptions={{ onChange }} />);
 
-    await userEvent.type(screen.getByRole('combobox'), 'React{enter}');
+    await userEvent.type(screen.getByRole('textbox'), 'React{enter}');
     expect(onChange).toHaveBeenLastCalledWith(['React']);
     expect(store.getValue()).toEqual(['React']);
 
-    await userEvent.type(screen.getByRole('combobox'), '{backspace}');
+    await userEvent.type(screen.getByRole('textbox'), '{backspace}');
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
@@ -127,11 +127,11 @@ describe('@mantine/core/TagsInput/store', () => {
     let store: TagsInputStore = null as any;
     render(<StoreTest onStore={(s) => (store = s)} />);
 
-    await userEvent.type(screen.getByRole('combobox'), 'Rea');
+    await userEvent.type(screen.getByRole('textbox'), 'Rea');
     expect(store.getSearch()).toBe('Rea');
 
     act(() => store.setSearch('Vue'));
-    expect(screen.getByRole('combobox')).toHaveValue('Vue');
+    expect(screen.getByRole('textbox')).toHaveValue('Vue');
   });
 
   it('uses submission rules from the store and ignores the ones passed to TagsInput', async () => {
@@ -148,12 +148,12 @@ describe('@mantine/core/TagsInput/store', () => {
       />
     );
 
-    await userEvent.type(screen.getByRole('combobox'), 'React,');
+    await userEvent.type(screen.getByRole('textbox'), 'React,');
     expect(getPills(container)).toEqual([]);
     expect(store.getSearch()).toBe('React,');
 
-    await userEvent.clear(screen.getByRole('combobox'));
-    await userEvent.type(screen.getByRole('combobox'), 'React|Vue{enter}');
+    await userEvent.clear(screen.getByRole('textbox'));
+    await userEvent.type(screen.getByRole('textbox'), 'React|Vue{enter}');
     expect(getPills(container)).toEqual(['React']);
     expect(storeMaxTags).toHaveBeenCalledWith('Vue');
     expect(propMaxTags).not.toHaveBeenCalled();
@@ -275,17 +275,17 @@ describe('@mantine/core/TagsInput/store', () => {
       <EmailsTest onChange={onChange} onInvalidEmail={onInvalidEmail} />
     );
 
-    await userEvent.type(screen.getByRole('combobox'), 'john{enter}');
+    await userEvent.type(screen.getByRole('textbox'), 'john{enter}');
 
     expect(onInvalidEmail).toHaveBeenCalledWith('john');
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByRole('combobox')).toHaveValue('john');
+    expect(screen.getByRole('textbox')).toHaveValue('john');
     expect(screen.getByText('john is not a valid email')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByRole('combobox'), '@example.com{enter}');
+    await userEvent.type(screen.getByRole('textbox'), '@example.com{enter}');
     expect(onChange).toHaveBeenLastCalledWith(['john@example.com']);
     expect(getPills(container)).toEqual(['john@example.com']);
-    expect(screen.getByRole('combobox')).toHaveValue('');
+    expect(screen.getByRole('textbox')).toHaveValue('');
     expect(screen.queryByText('john is not a valid email')).not.toBeInTheDocument();
   });
 
@@ -312,30 +312,30 @@ describe('@mantine/core/TagsInput/store', () => {
   it('adds valid pasted emails and keeps invalid ones in the input', async () => {
     const { container } = render(<EmailsTest />);
 
-    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('textbox'));
     await userEvent.paste('a@b.co, nope, c@d.co');
 
     expect(getPills(container)).toEqual(['a@b.co', 'c@d.co']);
-    expect(screen.getByRole('combobox')).toHaveValue('nope');
+    expect(screen.getByRole('textbox')).toHaveValue('nope');
     expect(screen.getByText('nope is not a valid email')).toBeInTheDocument();
   });
 
   it('keeps an invalid email in the input on blur', async () => {
     const { container } = render(<EmailsTest />);
 
-    await userEvent.type(screen.getByRole('combobox'), 'nope');
+    await userEvent.type(screen.getByRole('textbox'), 'nope');
     await userEvent.tab();
 
     expect(getPills(container)).toEqual([]);
-    expect(screen.getByRole('combobox')).toHaveValue('nope');
+    expect(screen.getByRole('textbox')).toHaveValue('nope');
     expect(screen.getByText('nope is not a valid email')).toBeInTheDocument();
   });
 
   it('adds a valid email typed before a split character', async () => {
     const { container } = render(<EmailsTest />);
 
-    await userEvent.type(screen.getByRole('combobox'), 'a@b.co,');
+    await userEvent.type(screen.getByRole('textbox'), 'a@b.co,');
     expect(getPills(container)).toEqual(['a@b.co']);
-    expect(screen.getByRole('combobox')).toHaveValue('');
+    expect(screen.getByRole('textbox')).toHaveValue('');
   });
 });

@@ -168,6 +168,80 @@ describe('@mantine/core/SwitchGroup', () => {
     expect(switches[1]).not.toBeChecked();
   });
 
+  it('only reports a disabled group while all switches inherit the lock', async () => {
+    const onChange = jest.fn();
+    const services = (customize: boolean) => (
+      <SwitchGroup disabled name="extras" label="Services" onChange={onChange}>
+        <Switch value="support" label="Support" />
+        <Switch
+          value="training"
+          label="Training"
+          {...(customize && { attributes: { input: { disabled: false } } })}
+        />
+      </SwitchGroup>
+    );
+    const { rerender } = render(services(false));
+    const group = screen.getByRole('group', { name: 'Services' });
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    const training = screen.getByRole('switch', { name: 'Training' });
+    expect(training).toBeDisabled();
+
+    rerender(services(true));
+    expect(group).not.toHaveAttribute('aria-disabled');
+    expect(training).toBeEnabled();
+    await userEvent.tab();
+    expect(training).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(onChange).toHaveBeenCalledWith(['training']);
+    rerender(services(false));
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    expect(training).toBeChecked();
+  });
+
+  it('reports disabled switches with presentation defaults and conditional children', () => {
+    render(
+      <SwitchGroup label="Services">
+        <>
+          {false}
+          <Switch value={1} label="Support" description="Premium" disabled={false} />
+        </>
+      </SwitchGroup>,
+      {
+        components: {
+          SwitchGroup: { defaultProps: { disabled: true } },
+          Switch: { defaultProps: { color: 'teal' } },
+        },
+      }
+    );
+    expect(screen.getByRole('switch', { name: 'Support' })).toBeDisabled();
+    expect(screen.getByRole('group', { name: 'Services' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+  });
+
+  it('leaves an interactive switch label available in a disabled group', () => {
+    render(
+      <SwitchGroup disabled name="extras" label="Services">
+        <Switch value="support" label={<a href="#details">Support</a>} />
+      </SwitchGroup>
+    );
+    expect(screen.getByRole('switch')).toBeDisabled();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '#details');
+    expect(screen.getByRole('group')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('respects input overrides from the theme', () => {
+    render(
+      <SwitchGroup disabled name="extras" label="Services">
+        <Switch value="support" label="Support" />
+      </SwitchGroup>,
+      { components: { Switch: { defaultProps: { attributes: { input: { disabled: false } } } } } }
+    );
+    expect(screen.getByRole('switch')).toBeEnabled();
+    expect(screen.getByRole('group')).not.toHaveAttribute('aria-disabled');
+  });
+
   it('disables all children and blocks onChange when disabled is set', async () => {
     const spy = jest.fn();
     render(<SwitchGroup {...defaultProps} disabled onChange={spy} />);

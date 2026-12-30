@@ -199,6 +199,17 @@ export function DataGridVirtualBody({
     ctx.withRowVirtualization ? renderedRowList.indexOf(rows[tabStopIndex]) : 0,
     (cell) => columns.isColumnRendered(columnIndexById.get(cell.column.id) ?? -1)
   );
+  const gridProps = ctx.getStyles('virtualGrid', { style: columnWidthVars });
+  const { enableRowSelection, enableMultiRowSelection } = ctx.table.options;
+  const withRowSelectionState = Boolean(
+    (!('role' in gridProps) || gridProps.role === 'grid') &&
+    ctx.withRowSelection &&
+    ctx.selectOnRowClick &&
+    !ctx.withCellSelection &&
+    !ctx.withTreeData &&
+    !ctx.withGrouping &&
+    enableRowSelection !== false
+  );
 
   const renderRow = (rowIndex: number) => {
     const row = rows[rowIndex];
@@ -213,6 +224,7 @@ export function DataGridVirtualBody({
         row={row}
         rowIndex={rowIndex}
         tabStop={tabStop}
+        withRowSelectionState={withRowSelectionState}
         ariaRowIndex={headerRowCount + rowIndex + 1 + (panelsBefore?.[rowIndex] ?? 0)}
         visibleColumns={visibleColumns}
         firstDataColumnIndex={firstDataColumnIndex}
@@ -290,13 +302,17 @@ export function DataGridVirtualBody({
   const grid = (
     <div
       role="grid"
-      aria-multiselectable={ctx.withCellSelection || undefined}
+      aria-multiselectable={
+        ctx.withCellSelection ||
+        (withRowSelectionState && enableMultiRowSelection !== false) ||
+        undefined
+      }
       aria-rowcount={
         headerRowCount + rows.length + totalPanels + emptyRowCount + tfootModel.rowCount
       }
       aria-colcount={totalColumns}
       aria-busy={ctx.loading || undefined}
-      {...ctx.getStyles('virtualGrid', { style: columnWidthVars })}
+      {...gridProps}
     >
       <VirtualHeader columns={columns} />
 

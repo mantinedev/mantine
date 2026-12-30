@@ -107,6 +107,107 @@ describe('@mantine/core/CheckboxGroup', () => {
     expect(screen.getAllByRole('checkbox')[2]).not.toBeDisabled();
   });
 
+  it('reports a disabled group of checkboxes and cards without changing the submitted value', async () => {
+    const services = (disabled: boolean) => (
+      <form aria-label="Order">
+        <button type="button">Before</button>
+        <CheckboxGroup
+          name="extras"
+          label="Services"
+          defaultValue={['support']}
+          disabled={disabled}
+        >
+          <Checkbox value="support" label="Support" />
+          <Checkbox.Card value="training">
+            <Checkbox.Indicator />
+            Training
+          </Checkbox.Card>
+        </CheckboxGroup>
+        <button type="button">After</button>
+      </form>
+    );
+    const { rerender } = render(services(true));
+    const group = screen.getByRole('group', { name: 'Services' });
+    const form = screen.getByRole<HTMLFormElement>('form');
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    expect(new FormData(form).getAll('extras')).toEqual(['support']);
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+
+    rerender(services(false));
+    expect(group).not.toHaveAttribute('aria-disabled');
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('checkbox', { name: 'Training' })).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(new FormData(form).getAll('extras')).toEqual(['support,training']);
+
+    rerender(services(true));
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    expect(new FormData(form).getAll('extras')).toEqual(['support,training']);
+  });
+
+  it('reports disabled numeric options without a form name and preserves their descriptions', () => {
+    render(
+      <CheckboxGroup disabled label="Services" description="Unavailable" defaultValue={[1]}>
+        <Checkbox id="support" value={1} label="Support" color="teal" size="xs" />
+        <Checkbox.Card value="training" className="training">
+          Training
+        </Checkbox.Card>
+      </CheckboxGroup>
+    );
+    const group = screen.getByRole('group', { name: 'Services' });
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    expect(group).toHaveAccessibleDescription('Unavailable');
+    expect(screen.getByRole('checkbox', { name: 'Support' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Training' })).toBeDisabled();
+  });
+
+  it('ignores empty branches but requires a disabled control inside the group', () => {
+    const options = (show: boolean) => (
+      <CheckboxGroup disabled name="extras" label="Services">
+        {null}
+        {show && <Checkbox value="support" label="Support" />}
+      </CheckboxGroup>
+    );
+    const { rerender } = render(options(true));
+    const group = screen.getByRole('group');
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    rerender(options(false));
+    expect(group).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('does not mark extra controls or lookalikes as disabled', () => {
+    const Action = ({ label, value }: { label: string; value: string }) => (
+      <button type="button" value={value}>
+        {label}
+      </button>
+    );
+    Action.displayName = Checkbox.displayName;
+    const { rerender } = render(
+      <CheckboxGroup disabled name="extras" label="Services">
+        <Checkbox.Card value="support">Support</Checkbox.Card>
+        <Action value="manage" label="Manage services" />
+      </CheckboxGroup>
+    );
+    const group = screen.getByRole('group');
+    expect(screen.getByRole('button')).toBeEnabled();
+    expect(group).not.toHaveAttribute('aria-disabled');
+    rerender(
+      <CheckboxGroup disabled name="extras" label="Services">
+        <Checkbox.Card value="support">Support</Checkbox.Card>
+      </CheckboxGroup>
+    );
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    rerender(
+      <CheckboxGroup disabled name="extras" label="Services">
+        <Checkbox value="support" label="Support" />
+        <a href="#other">More services</a>
+      </CheckboxGroup>
+    );
+    expect(group).not.toHaveAttribute('aria-disabled');
+  });
+
   it('disables all children and blocks onChange when disabled prop is set', async () => {
     const spy = jest.fn();
     render(<CheckboxGroup {...defaultProps} disabled onChange={spy} />);

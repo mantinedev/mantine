@@ -76,6 +76,7 @@ import { getCurrentTimeFormat } from '../CurrentTimeIndicator/get-current-time-f
 import { DragContext, DragContextValue } from '../DragContext/DragContext';
 import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
+import { useAllDayEventDescription } from '../ScheduleEvent/use-all-day-event-description';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
 import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
@@ -1189,9 +1190,11 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
     );
   });
 
+  const allDayLabel = getLabel('allDay', labels);
+  const getAllDayEventDescription = useAllDayEventDescription(props, allDayLabel);
   const allDaySlots = weekdays.map((day, dayIndex) => (
     <UnstyledButton
-      aria-label={`${getLabel('allDay', labels)} ${dayjs(day).format('YYYY-MM-DD')}`}
+      aria-label={`${allDayLabel} ${dayjs(day).format('YYYY-MM-DD')}`}
       key={day}
       ref={(node) => {
         allDaySlotsRef.current[dayIndex] = node!;
@@ -1217,6 +1220,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
     <ScheduleEvent
       key={event.id}
       event={event}
+      aria-description={getAllDayEventDescription(event)}
       autoSize
       nowrap
       hanging={event.position.hanging}
@@ -1372,7 +1376,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
 
             {withAllDaySlots && (
               <div {...getStyles('weekViewAllDaySlots')}>
-                <div {...getStyles('weekViewAllDaySlotsLabel')}>{getLabel('allDay', labels)}</div>
+                <div {...getStyles('weekViewAllDaySlotsLabel')}>{allDayLabel}</div>
                 <div {...getStyles('weekViewAllDaySlotsList')}>
                   {allDayBackgroundEventNodes}
                   <Box

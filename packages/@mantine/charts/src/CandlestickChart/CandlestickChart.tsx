@@ -30,6 +30,7 @@ import {
 import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
 import { BaseChartStylesNames, GridChartBaseProps } from '../types';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import { getCandleGeometry } from './get-candle-geometry/get-candle-geometry';
 import {
   getCandlestickDomain,
@@ -380,8 +381,16 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
     }
   );
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { ...getStyles('root'), dir: dir || 'ltr', mod, ...others },
+    props: others,
+    chart: composedChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box {...getStyles('root')} dir={dir || 'ltr'} mod={mod} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsComposedChart
           data={data}
@@ -391,10 +400,11 @@ export const CandlestickChart = factory<CandlestickChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...composedChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(composedChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer
               series={(point) =>
                 isRenderableCandle(point)

@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { useDidUpdate, useEyeDropper, useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
+import {
+  useDidUpdate,
+  useEyeDropper,
+  useIsomorphicEffect,
+  useMergedRef,
+  useUncontrolled,
+} from '@mantine/hooks';
 import {
   BoxProps,
   createVarsResolver,
@@ -8,6 +14,7 @@ import {
   Factory,
   getSize,
   StylesApiProps,
+  useMantineTheme,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -25,7 +32,7 @@ import { ColorSwatch } from '../ColorSwatch';
 import { __BaseInputProps, __InputStylesNames, Input, InputVariant } from '../Input';
 import { splitInputProps } from '../Input/use-input-props';
 import { InputBase } from '../InputBase';
-import { Popover, PopoverProps } from '../Popover';
+import { Popover, PopoverProps, usePopoverContext } from '../Popover';
 import { EyeDropperIcon } from './EyeDropperIcon';
 import classes from './ColorInput.module.css';
 
@@ -127,6 +134,124 @@ function getPickerControls(dropdown: HTMLDivElement | null) {
   ).filter(isPickerControlAvailable);
 }
 
+function hasPickerIdConflict(dropdown: HTMLDivElement, id: string) {
+  const root = dropdown.getRootNode() as Document | ShadowRoot;
+  const existing = root.getElementById(id);
+  if (existing !== dropdown) {
+    return !!existing;
+  }
+
+  const escapedId = globalThis.CSS?.escape?.(id);
+  return escapedId
+    ? root.querySelectorAll(`#${escapedId}`).length !== 1
+    : Array.from(root.querySelectorAll('[id]')).some((node) => node !== dropdown && node.id === id);
+}
+
+function getPickerId(input: HTMLInputElement | null, dropdown: HTMLDivElement) {
+  if (
+    !input?.isConnected ||
+    !input.readOnly ||
+    !input.matches('input:not([type]), input[type="text"]') ||
+    input.hasAttribute('role') ||
+    input.hasAttribute('list') ||
+    !isPickerControlAvailable(input) ||
+    !dropdown.isConnected ||
+    !dropdown.id ||
+    /\s/.test(dropdown.id) ||
+    input.getRootNode() !== dropdown.getRootNode() ||
+    getPickerControls(dropdown).length === 0
+  ) {
+    return undefined;
+  }
+
+  return dropdown.id;
+}
+
+function ColorInputPopover({
+  inputRef,
+  dropdownRef,
+  canNavigate,
+  renderInput,
+  id,
+  ...others
+}: Popover.DropdownProps & {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  dropdownRef: React.RefObject<HTMLDivElement | null>;
+  canNavigate: boolean | undefined;
+  renderInput: (
+    controlsId: string | undefined,
+    targetProps: Record<string, any>
+  ) => React.ReactElement;
+}) {
+  const ctx = usePopoverContext();
+  const [dropdown, setDropdown] = useState<HTMLDivElement | null>(null);
+  const [fallbackId, setFallbackId] = useState<string>();
+  const [controlsId, setControlsId] = useState<string>();
+  const ref = useMergedRef(dropdownRef, setDropdown);
+  const active =
+    canNavigate && ctx.opened && !ctx.disabled && !ctx.trapFocus && !ctx.referenceHidden;
+  const candidateId = active && id === undefined ? ctx.getDropdownId() : undefined;
+  const dropdownId = candidateId && candidateId === fallbackId ? candidateId : id;
+
+  useIsomorphicEffect(() => {
+    setFallbackId(
+      candidateId &&
+        !/\s/.test(candidateId) &&
+        dropdown?.isConnected &&
+        (dropdown.id === candidateId || !hasPickerIdConflict(dropdown, candidateId))
+        ? candidateId
+        : undefined
+    );
+  }, [candidateId, ctx, dropdown]);
+
+  useIsomorphicEffect(() => {
+    if (!active || !dropdown?.isConnected) {
+      setControlsId(undefined);
+      return;
+    }
+
+    const sync = () => {
+      const conflict =
+        dropdown.isConnected && dropdown.id && hasPickerIdConflict(dropdown, dropdown.id);
+      if (conflict && dropdown.id === candidateId) {
+        setFallbackId(undefined);
+      }
+      setControlsId(conflict ? undefined : getPickerId(inputRef.current, dropdown));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    const attributeFilter = [
+      'hidden',
+      'inert',
+      'aria-hidden',
+      'aria-disabled',
+      'disabled',
+      'style',
+      'class',
+    ];
+    observer.observe(dropdown, {
+      attributeFilter: [...attributeFilter, 'id', 'role', 'data-swatch'],
+      subtree: true,
+      childList: true,
+    });
+    for (const element of [inputRef.current, dropdown.parentElement]) {
+      for (let node = element; node; node = node.parentElement) {
+        observer.observe(node, { attributeFilter });
+      }
+    }
+    return () => observer.disconnect();
+  }, [active, candidateId, ctx, dropdown, dropdownId, inputRef]);
+
+  return (
+    <>
+      <Popover.Target ref={inputRef}>
+        {renderInput(active ? controlsId : undefined, ctx.targetProps)}
+      </Popover.Target>
+      <Popover.Dropdown {...others} id={dropdownId} ref={ref} />
+    </>
+  );
+}
+
 function getActiveElement(element: Element) {
   return (element.getRootNode() as Document | ShadowRoot).activeElement;
 }
@@ -142,7 +267,31 @@ function canMoveFocus(event: React.KeyboardEvent) {
   );
 }
 
+function allowsHexFeedback(props: Record<string, any>) {
+  return (
+    !props.component &&
+    !props.renderRoot &&
+    !props.role &&
+    (!props.type || props.type === 'text') &&
+    !props.list &&
+    !props.disabled &&
+    !props.readOnly &&
+    !props.hidden &&
+    !props.inert &&
+    props.withAria !== false &&
+    props.error == null &&
+    props.warning == null &&
+    props.success == null &&
+    !('aria-invalid' in props) &&
+    !('aria-errormessage' in props) &&
+    !['aria-disabled', 'aria-readonly', 'aria-hidden'].some(
+      (key) => props[key] === 'true' || props[key] === true
+    )
+  );
+}
+
 export const ColorInput = factory<ColorInputFactory>((_props) => {
+  const theme = useMantineTheme();
   const props = useProps(['Input', 'InputWrapper', 'ColorInput'], defaultProps, _props);
   const {
     classNames,
@@ -160,6 +309,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     defaultValue,
     onChange,
     onChangeEnd,
+    onCompositionEnd,
     onClick,
     onFocus,
     onBlur,
@@ -215,12 +365,50 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
   const canNavigate = disallowInput && !pickerDisabled && !trapFocus && opened;
   const dropdownProps = useProps<Popover.DropdownProps, null>('PopoverDropdown', null, {});
   const [lastValidValue, setLastValidValue] = useState('');
-  const [_value, setValue] = useUncontrolled({
+  const [rejectedHex, setRejectedHex] = useState<string | null>(null);
+  const composing = useRef(false);
+  const [_value, setValue, controlled] = useUncontrolled({
     value,
     defaultValue,
     finalValue: '',
     onChange,
   });
+
+  const inputAttributes = inputProps.attributes?.input ?? {};
+  const canReportHexError =
+    fixOnBlur &&
+    !controlled &&
+    !disallowInput &&
+    !theme.components.PopoverTarget?.defaultProps &&
+    !('aria-invalid' in _props) &&
+    allowsHexFeedback(props) &&
+    wrapperProps.error == null &&
+    wrapperProps.warning == null &&
+    wrapperProps.success == null &&
+    allowsHexFeedback(inputAttributes) &&
+    !['value', 'onChange', 'onBlur'].some((key) => key in inputAttributes);
+
+  const canReportOnTarget = (targetProps: Record<string, any>) =>
+    canReportHexError &&
+    allowsHexFeedback(targetProps) &&
+    !['attributes', 'value', 'onChange', 'onBlur'].some((key) => key in targetProps);
+
+  const checkHexEdit = (text: string, targetProps: Record<string, any>) => {
+    setRejectedHex(
+      !composing.current &&
+        text.startsWith('#') &&
+        !/^#[0-9a-f]{0,8}$/i.test(text) &&
+        canReportOnTarget(targetProps)
+        ? text
+        : null
+    );
+  };
+
+  useEffect(() => {
+    if (rejectedHex !== null && (!canReportHexError || rejectedHex !== _value)) {
+      setRejectedHex(null);
+    }
+  }, [canReportHexError, rejectedHex, _value]);
 
   const { supported: eyeDropperSupported, open: openEyeDropper } = useEyeDropper();
 
@@ -380,6 +568,8 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
   };
 
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    composing.current = false;
+    setRejectedHex(null);
     const enteringPicker =
       canNavigate && (movingFocus.current || dropdownRef.current?.contains(event.relatedTarget));
     pickerFocused.current = !!enteringPicker;
@@ -436,50 +626,71 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
         withRoles={false}
         disabled={pickerDisabled}
       >
-        <Popover.Target ref={inputRef}>
-          <Input<'input'>
-            autoComplete="off"
-            {...others}
-            {...inputProps}
-            classNames={resolvedClassNames}
-            styles={resolvedStyles}
-            disabled={disabled}
-            __staticSelector="ColorInput"
-            onFocus={handleInputFocus}
-            onBlur={handleInputBlur}
-            onKeyDown={canNavigate ? handleInputKeyDown : onKeyDown}
-            onClick={handleInputClick}
-            spellCheck={false}
-            value={_value}
-            onChange={(event) => {
-              const inputValue = event.currentTarget.value;
-              setValue(inputValue);
-              if (isColorValid(inputValue)) {
-                onChangeEnd?.(convertHsvaTo(format, parseColor(inputValue)));
+        <ColorInputPopover
+          inputRef={inputRef}
+          dropdownRef={dropdownRef}
+          canNavigate={canNavigate}
+          id={dropdownProps.id}
+          renderInput={(controlsId, targetProps) => (
+            <Input<'input'>
+              autoComplete="off"
+              aria-controls={controlsId}
+              {...others}
+              {...inputProps}
+              {...(rejectedHex === _value &&
+                canReportOnTarget(targetProps) && {
+                  attributes: {
+                    ...inputProps.attributes,
+                    input: { 'aria-invalid': true, ...inputProps.attributes?.input },
+                  },
+                })}
+              classNames={resolvedClassNames}
+              styles={resolvedStyles}
+              disabled={disabled}
+              __staticSelector="ColorInput"
+              onFocus={handleInputFocus}
+              onBlur={handleInputBlur}
+              onKeyDown={canNavigate ? handleInputKeyDown : onKeyDown}
+              onClick={handleInputClick}
+              spellCheck={false}
+              value={_value}
+              onCompositionEnd={(event) => {
+                if (composing.current) {
+                  composing.current = false;
+                  checkHexEdit(event.currentTarget.value, targetProps);
+                }
+                onCompositionEnd?.(event);
+              }}
+              onChange={(event) => {
+                const inputValue = event.currentTarget.value;
+                setValue(inputValue);
+                composing.current = (event.nativeEvent as InputEvent).isComposing;
+                checkHexEdit(inputValue, targetProps);
+                if (isColorValid(inputValue)) {
+                  onChangeEnd?.(convertHsvaTo(format, parseColor(inputValue)));
+                }
+              }}
+              leftSection={
+                leftSection ||
+                (withPreview ? (
+                  <ColorSwatch
+                    color={isColorValid(_value) ? _value : '#fff'}
+                    size="var(--ci-preview-size)"
+                    {...getStyles('colorPreview')}
+                  />
+                ) : null)
               }
-            }}
-            leftSection={
-              leftSection ||
-              (withPreview ? (
-                <ColorSwatch
-                  color={isColorValid(_value) ? _value : '#fff'}
-                  size="var(--ci-preview-size)"
-                  {...getStyles('colorPreview')}
-                />
-              ) : null)
-            }
-            readOnly={disallowInput || readOnly}
-            pointer={disallowInput}
-            unstyled={unstyled}
-            rightSection={
-              rightSection ||
-              (withEyeDropper && !disabled && !readOnly && eyeDropperSupported ? eyeDropper : null)
-            }
-          />
-        </Popover.Target>
-
-        <Popover.Dropdown
-          ref={dropdownRef}
+              readOnly={disallowInput || readOnly}
+              pointer={disallowInput}
+              unstyled={unstyled}
+              rightSection={
+                rightSection ||
+                (withEyeDropper && !disabled && !readOnly && eyeDropperSupported
+                  ? eyeDropper
+                  : null)
+              }
+            />
+          )}
           onKeyDown={canNavigate ? handleDropdownKeyDown : undefined}
           onBlur={canNavigate ? handleDropdownBlur : undefined}
           onMouseDown={(event) => event.preventDefault()}
@@ -510,7 +721,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
             attributes={wrapperProps.attributes}
             fullWidth={fullWidth}
           />
-        </Popover.Dropdown>
+        </ColorInputPopover>
       </Popover>
     </Input.Wrapper>
   );

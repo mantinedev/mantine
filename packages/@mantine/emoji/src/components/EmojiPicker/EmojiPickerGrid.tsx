@@ -21,7 +21,8 @@ interface EmojiPickerGridProps {
   onActiveDescendantChange: (id: string | undefined) => void;
   emojiSize: number;
   emptyContent: React.ReactNode;
-  emptyDescriptionId?: string;
+  emptyId?: string;
+  describeViewport: boolean;
   onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   onPointerIndex: (index: number) => void;
   onEmojiClick: (index: number) => void;
@@ -50,7 +51,8 @@ export function EmojiPickerGrid({
   onActiveDescendantChange,
   emojiSize,
   emptyContent,
-  emptyDescriptionId,
+  emptyId,
+  describeViewport,
   onKeyDown,
   onPointerIndex,
   onEmojiClick,
@@ -126,11 +128,11 @@ export function EmojiPickerGrid({
     (attributes?.viewport?.['aria-description'] ?? viewportProps?.['aria-description']) ||
     (attributes?.viewport?.title ?? viewportProps?.title);
 
-  if (emptyDescriptionId && !descriptionText) {
+  if (describeViewport && emptyId && !descriptionText) {
     const ids = [
       viewportProps?.['aria-describedby'],
       attributes?.viewport?.['aria-describedby'],
-      emptyDescriptionId,
+      emptyId,
     ]
       .join(' ')
       .split(/\s+/)
@@ -158,7 +160,7 @@ export function EmojiPickerGrid({
             aria-live="polite"
             aria-atomic="true"
             {...(!hasEmojis && ctx.getStyles('empty'))}
-            {...(emptyDescriptionId && { id: emptyDescriptionId })}
+            {...(emptyId && { id: emptyId })}
           >
             {!hasEmojis && emptyContent}
           </div>

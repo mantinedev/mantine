@@ -46,6 +46,7 @@ import {
   MantineChartDotProps,
 } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from '../grid-chart.module.css';
 
 export type CompositeChartCurveType =
@@ -464,8 +465,16 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
     ...getStyles('axis'),
   };
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    root: { ...getStyles('root'), onMouseLeave: handleMouseLeave, dir: dir || 'ltr', ...others },
+    props: others,
+    chart: composedChartProps,
+    accessibilityLayer,
+    children,
+  });
+
   return (
-    <Box {...getStyles('root')} onMouseLeave={handleMouseLeave} dir={dir || 'ltr'} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsCompositeChart
           data={data}
@@ -475,10 +484,11 @@ export const CompositeChart = factory<CompositeChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...composedChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(composedChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer
               series={series.map((item, index) => ({
                 ...item,

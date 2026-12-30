@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { isValidElement, useEffect, useId, useRef, useState } from 'react';
 import { useMergedRef } from '@mantine/hooks';
 import {
   Box,
@@ -204,6 +204,40 @@ function getBeaconLabel(label: string, title: React.ReactNode) {
   return typeof title === 'string' || typeof title === 'number' ? `${label}: ${title}` : label;
 }
 
+function getBeaconDescription(
+  title: React.ReactNode,
+  attributes?: React.HTMLAttributes<HTMLElement>
+) {
+  if (
+    isValidElement<{ children?: React.ReactNode }>(title) &&
+    typeof title.type === 'string' &&
+    ['strong', 'em', 'b', 'i', 'span'].includes(title.type) &&
+    typeof title.props.children === 'string' &&
+    Object.keys(title.props).length === 1 &&
+    attributes?.['aria-label'] === undefined &&
+    attributes?.['aria-labelledby'] === undefined &&
+    attributes?.['aria-describedby'] === undefined &&
+    attributes?.['aria-description'] === undefined &&
+    attributes?.title === undefined &&
+    attributes?.role === undefined
+  ) {
+    return title.props.children.trim().replace(/\s+/g, ' ') || undefined;
+  }
+
+  return undefined;
+}
+
+function isAvailablePanel(props?: Record<string, unknown>) {
+  return (
+    !props?.component &&
+    !props?.renderRoot &&
+    !props?.hidden &&
+    !props?.inert &&
+    props?.['aria-hidden'] !== true &&
+    props?.['aria-hidden'] !== 'true'
+  );
+}
+
 export const Tour = factory<TourFactory>((_props) => {
   const props = useProps('Tour', defaultProps, _props);
   const {
@@ -247,6 +281,21 @@ export const Tour = factory<TourFactory>((_props) => {
   } = props;
 
   const labels: TourLabels = { ...defaultLabels, ...labelsProp };
+  const beacon = attributes?.beacon;
+  const opensDialog =
+    mode === 'beacon' &&
+    isAvailablePanel({ ...attributes?.root, ...others }) &&
+    isAvailablePanel(attributes?.tooltip) &&
+    isAvailablePanel(beacon) &&
+    (!beacon ||
+      (!('onClick' in beacon) &&
+        !('target' in beacon) &&
+        !beacon.disabled &&
+        beacon.role === undefined &&
+        beacon['aria-disabled'] === undefined &&
+        beacon['aria-haspopup'] === undefined &&
+        beacon['aria-controls'] === undefined &&
+        beacon['aria-expanded'] === undefined));
   const spotlightPaddingValue = spotlightPadding!;
   const id = useId();
   const maskId = `${id}-mask`;
@@ -447,6 +496,8 @@ export const Tour = factory<TourFactory>((_props) => {
                   }}
                   pulseStyles={getStyles('beaconPulse')}
                   {...getStyles('beacon')}
+                  opensDialog={opensDialog}
+                  stepDescription={getBeaconDescription(stepData.title, attributes?.beacon)}
                 />
               );
             })}

@@ -318,6 +318,101 @@ describe('@mantine/data-grid/utility-columns', () => {
   });
 
   describe('row reorder drag and drop', () => {
+    it('names the keyboard reorder cell and exposes the row shortcuts on it', async () => {
+      const onRowOrderChange = jest.fn();
+      const onKeyDownCapture = jest.fn();
+      const { container } = render(
+        <Grid
+          storeOptions={{ withCellSelection: true, onRowOrderChange }}
+          getRowProps={() => ({ onKeyDownCapture })}
+        />
+      );
+      const row = getRow(container, 'Alice');
+      const cell = getGrip(row).closest('td')!;
+      await userEvent.tab();
+      expect(cell).toHaveFocus();
+      expect(cell).toHaveAccessibleName('Drag to reorder');
+      expect(cell).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+      expect(row).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+      expect(row.querySelector('[data-column-id="name"]')).toHaveAccessibleName('Alice');
+      await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+      expect(onKeyDownCapture).toHaveBeenCalled();
+      expect(onRowOrderChange).toHaveBeenCalledWith([data[1], data[0], data[2], data[3]]);
+    });
+
+    it('omits the reorder cues when row attributes replace the keyboard handler', () => {
+      const onRowOrderChange = jest.fn();
+      const { container } = render(
+        <Grid
+          storeOptions={{ withCellSelection: true, onRowOrderChange }}
+          attributes={{ tr: { onKeyDownCapture: jest.fn() } }}
+          getRowProps={() => ({ onKeyDownCapture: jest.fn() })}
+        />
+      );
+      const cell = getGrip(getRow(container, 'Alice')).closest('td')!;
+      expect(cell).not.toHaveAttribute('aria-label');
+      expect(cell).not.toHaveAttribute('aria-keyshortcuts');
+      fireEvent.keyDown(cell, { key: 'ArrowDown', altKey: true });
+      expect(onRowOrderChange).not.toHaveBeenCalled();
+    });
+
+    it('updates the reorder cell name and shortcuts when the action changes', () => {
+      const options = { withRowReorder: true, withCellSelection: true };
+      const { container, rerender } = render(<Grid storeOptions={options} />);
+      const cell = getGrip(getRow(container, 'Alice')).closest('td')!;
+      expect(cell).not.toHaveAttribute('aria-label');
+      expect(cell).not.toHaveAttribute('aria-keyshortcuts');
+
+      rerender(
+        <Grid
+          storeOptions={{ ...options, onRowOrderChange: jest.fn() }}
+          labels={{ dragToReorder: 'Zeile verschieben' }}
+        />
+      );
+      expect(cell).toHaveAccessibleName('Zeile verschieben');
+      expect(cell).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+
+      rerender(<Grid storeOptions={options} />);
+      expect(cell).not.toHaveAttribute('aria-label');
+      expect(cell).not.toHaveAttribute('aria-keyshortcuts');
+    });
+
+    it('keeps pinned cells, excluded cells and caller labels separate from stock grips', () => {
+      const options = {
+        withCellSelection: true,
+        onRowOrderChange: jest.fn(),
+        rowPinning: { top: ['1'], bottom: [] },
+      };
+      const { container, rerender } = render(
+        <Grid
+          storeOptions={{
+            ...options,
+            tableOptions: { enableCellSelection: (cell) => cell.row.id !== '2' },
+          }}
+        />
+      );
+      expect(screen.getAllByRole('cell', { name: 'Drag to reorder' })).toHaveLength(2);
+      for (const name of ['Bob', 'Charlie']) {
+        const cell = getRow(container, name).querySelector('[data-utility="reorder"]');
+        expect(cell).not.toHaveAttribute('aria-label');
+        expect(cell).not.toHaveAttribute('aria-keyshortcuts');
+      }
+
+      rerender(
+        <Grid
+          storeOptions={options}
+          attributes={{ td: { 'aria-label': 'Custom cell', 'aria-keyshortcuts': 'Control+K' } }}
+        />
+      );
+      const cell = getGrip(getRow(container, 'Alice')).closest('td')!;
+      expect(cell).toHaveAccessibleName('Custom cell');
+      expect(cell).toHaveAttribute('aria-keyshortcuts', 'Control+K');
+
+      rerender(<Grid storeOptions={options} attributes={{ td: { title: 'Move record' } }} />);
+      expect(cell).toHaveAccessibleName('Move record');
+      expect(cell).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+    });
+
     it('continues cell navigation from the reordered record when row spans change', async () => {
       const spannedColumns = [{ accessorKey: 'team', spanRows: true }, ...columns];
       function ReorderGrid() {

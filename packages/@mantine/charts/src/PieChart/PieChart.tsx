@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import {
   Legend,
   LegendProps,
@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   TooltipProps,
+  useActiveTooltipDataPoints,
 } from 'recharts';
 import {
   Box,
@@ -178,12 +179,89 @@ const getLabelValue = (
   return value;
 };
 
+function createPercentageLabels() {
+  const labels = new WeakMap<object, string>();
+  const listeners = new WeakMap<object, () => void>();
+
+  return {
+    labels,
+    listeners,
+    getRef(payload: unknown, percent: number | undefined) {
+      if (!payload || typeof payload !== 'object' || !Number.isFinite(Number(percent))) {
+        return undefined;
+      }
+
+      return (node: SVGTextElement | null) => {
+        if (!node?.textContent) {
+          return undefined;
+        }
+
+        labels.set(payload, node.textContent);
+        listeners.get(payload)?.();
+        return () => {
+          labels.delete(payload);
+          listeners.get(payload)?.();
+        };
+      };
+    },
+  };
+}
+
+type PercentageLabels = ReturnType<typeof createPercentageLabels>;
+
+function PieChartAnnouncer({
+  percentages,
+  valueFormatter,
+}: {
+  percentages: PercentageLabels;
+  valueFormatter?: PieChartProps['valueFormatter'];
+}) {
+  const active = useActiveTooltipDataPoints<Record<string, unknown>>()?.[0];
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      if (active && typeof active === 'object') {
+        percentages.listeners.set(active, listener);
+      }
+
+      return () => {
+        if (active) {
+          percentages.listeners.delete(active);
+        }
+      };
+    },
+    [active, percentages]
+  );
+  const percentage = useSyncExternalStore(
+    subscribe,
+    () => active && percentages.labels.get(active),
+    () => undefined
+  );
+
+  return (
+    <ChartAnnouncer
+      labelKey="name"
+      series={(point) => [
+        {
+          name: 'value',
+          valueFormatter: (value) => {
+            const formatted = valueFormatter ? valueFormatter(value) : String(value);
+            return point === active && percentage && percentage !== formatted
+              ? `${formatted} (${percentage})`
+              : formatted;
+          },
+        },
+      ]}
+    />
+  );
+}
+
 const getInsideLabel =
   (
     labelsType: 'value' | 'percent' | 'name',
-    valueFormatter?: PieChartProps['valueFormatter']
+    valueFormatter?: PieChartProps['valueFormatter'],
+    percentages?: PercentageLabels
   ): PieLabel =>
-  ({ cx, cy, midAngle, innerRadius, outerRadius, value, percent, name }) => {
+  ({ cx, cy, midAngle, innerRadius, outerRadius, value, percent, name, payload }) => {
     const RADIAN = Math.PI / 180;
     const radius = Number(innerRadius) + (Number(outerRadius) - Number(innerRadius)) * 0.5;
     const x = Number(cx) + radius * Math.cos(-(midAngle || 0) * RADIAN);
@@ -191,6 +269,7 @@ const getInsideLabel =
 
     return (
       <text
+        ref={percentages?.getRef(payload, percent)}
         x={x}
         y={y}
         textAnchor={x > Number(cx) ? 'start' : 'end'}
@@ -205,10 +284,12 @@ const getInsideLabel =
 const getOutsideLabel =
   (
     labelsType: 'value' | 'percent' | 'name',
-    valueFormatter?: PieChartProps['valueFormatter']
+    valueFormatter?: PieChartProps['valueFormatter'],
+    percentages?: PercentageLabels
   ): PieLabel =>
-  ({ x, y, cx, cy, percent, value, name }) => (
+  ({ x, y, cx, cy, percent, value, name, payload }) => (
     <text
+      ref={percentages?.getRef(payload, percent)}
       x={x}
       y={y}
       cx={cx}
@@ -263,6 +344,7 @@ export const PieChart = factory<PieChartFactory>((_props) => {
   const theme = useMantineTheme();
   const id = useId();
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
+  const [percentages] = useState(createPercentageLabels);
 
   const getStyles = useStyles<PieChartFactory>({
     name: 'PieChart',
@@ -293,17 +375,20 @@ export const PieChart = factory<PieChartFactory>((_props) => {
     accessibilityLayer,
     children,
   });
+  const percentageLabels =
+    enabled &&
+    labelsType === 'percent' &&
+    (pieProps?.nameKey ?? 'name') === 'name' &&
+    (pieProps?.dataKey ?? 'value') === 'value'
+      ? percentages
+      : undefined;
 
   return (
     <Box size={size} {...rootProps}>
       <ResponsiveContainer>
         <ReChartsPieChart {...pieChartProps} {...chartProps} accessibilityLayer={enabled}>
           {enabled && (
-            <ChartAnnouncer
-              labelKey="name"
-              series={[{ name: 'value' }]}
-              valueFormatter={valueFormatter}
-            />
+            <PieChartAnnouncer percentages={percentages} valueFormatter={valueFormatter} />
           )}
           <Pie
             data={pieData as any}
@@ -317,8 +402,8 @@ export const PieChart = factory<PieChartFactory>((_props) => {
             label={
               withLabels
                 ? labelsPosition === 'inside'
-                  ? getInsideLabel(labelsType || 'value', valueFormatter)
-                  : getOutsideLabel(labelsType || 'value', valueFormatter)
+                  ? getInsideLabel(labelsType || 'value', valueFormatter, percentageLabels)
+                  : getOutsideLabel(labelsType || 'value', valueFormatter, percentageLabels)
                 : false
             }
             labelLine={

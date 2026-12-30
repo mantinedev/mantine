@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { act } from '@testing-library/react';
-import { DirectionProvider, Menu } from '@mantine/core';
+import { DirectionProvider, MantineProvider, Menu } from '@mantine/core';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { createDataGridColumnHelper, DataGridColumnDef } from '../DataGrid.types';
@@ -56,7 +56,7 @@ async function hideColumn(index: number) {
 }
 
 describe('@mantine/data-grid/DataGridHeader column menu', () => {
-  it('describes each menu with its rendered column header without changing the action label', () => {
+  it('describes each menu and its trigger with the rendered column header', async () => {
     render(
       <Grid
         columns={[
@@ -70,6 +70,66 @@ describe('@mantine/data-grid/DataGridHeader column menu', () => {
     const buttons = screen.getAllByRole('button', { name: 'Options' });
     expect(buttons[0]).toHaveAccessibleDescription('Full name');
     expect(buttons[1]).toHaveAccessibleDescription('Age');
+    for (const button of buttons) {
+      button.focus();
+      await userEvent.keyboard('{Enter}');
+      const menu = await screen.findByRole('menu', { name: 'Options' });
+      expect(menu).toHaveAttribute('aria-describedby', button.getAttribute('aria-describedby'));
+      await userEvent.keyboard('{Escape}');
+    }
+  });
+
+  it('keeps a custom menu description instead of substituting the column header', async () => {
+    render(
+      <MantineProvider
+        theme={{
+          components: { MenuDropdown: { defaultProps: { 'aria-describedby': 'instructions' } } },
+        }}
+      >
+        <div id="instructions">Choose a sort direction</div>
+        <Grid storeOptions={{ withSorting: true }} />
+      </MantineProvider>
+    );
+    await userEvent.click(getMenuButtons()[0]);
+    expect(await screen.findByRole('menu')).toHaveAccessibleDescription('Choose a sort direction');
+  });
+
+  it('keeps the column context through unrelated dropdown defaults and yields to authored help', async () => {
+    const view = (withHelp: boolean) => (
+      <MantineProvider
+        theme={{
+          components: {
+            MenuDropdown: { defaultProps: () => ({ p: 'sm' }) },
+            PopoverDropdown: {
+              defaultProps: () => (withHelp ? { 'aria-describedby': 'instructions' } : {}),
+            },
+          },
+        }}
+      >
+        <div id="instructions">Choose a sort direction</div>
+        <Grid storeOptions={{ withSorting: true }} />
+      </MantineProvider>
+    );
+    const { rerender } = render(view(false));
+    getMenuButtons()[0].focus();
+    await userEvent.keyboard('{Enter}');
+    const menu = await screen.findByRole('menu');
+    expect(menu).toHaveAccessibleDescription('Name');
+    rerender(view(true));
+    expect(menu).toHaveAccessibleDescription('Choose a sort direction');
+    rerender(view(false));
+    expect(menu).toHaveAccessibleDescription('Name');
+  });
+
+  it('does not describe a menu with an ambiguous header id', async () => {
+    render(
+      <Grid
+        storeOptions={{ withSorting: true }}
+        attributes={{ headerLabel: { id: 'duplicate' } }}
+      />
+    );
+    await userEvent.click(getMenuButtons()[1]);
+    expect(await screen.findByRole('menu')).not.toHaveAttribute('aria-describedby');
   });
 
   it.each([0, 1])('focuses the remaining menu after hiding column %s with Enter', async (index) => {
@@ -291,6 +351,9 @@ describe('@mantine/data-grid/DataGridHeader column menu', () => {
     expect(moveRight).not.toHaveAttribute('data-disabled');
     await userEvent.click(moveRight);
     expect(lastStore!.columnOrder).toEqual(['age', 'name', 'actions']);
+    getMenuButtons()[1].focus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByRole('menu')).toHaveAccessibleDescription('Name');
   });
 
   it('hides Move left / Move right for grouped columns kept first', async () => {

@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from '@testing-library/react';
-import { DirectionProvider, Input } from '@mantine/core';
+import { DirectionProvider, Input, MantineProvider } from '@mantine/core';
 import { render, userEvent } from '@mantine-tests/core';
 import { EmojiPicker } from './EmojiPicker';
 
@@ -772,5 +772,63 @@ describe('@mantine/emoji/EmojiPicker', () => {
     await userEvent.click(getByLabelText('Skin tone'));
     await waitFor(() => expect(getByLabelText('Dark skin tone')).toHaveFocus());
     expect(getByLabelText('Dark skin tone')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('describes the committed skin tone on return without renaming the trigger', async () => {
+    const { getByLabelText } = render(<EmojiPicker {...defaultProps} defaultSkinTone={3} />);
+    const trigger = getByLabelText('Skin tone');
+    expect(trigger).toHaveAccessibleDescription('Medium skin tone');
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(getByLabelText('Medium skin tone')).toHaveFocus());
+    await userEvent.tab();
+    expect(getByLabelText('Medium-dark skin tone')).toHaveFocus();
+    expect(trigger).toHaveAccessibleDescription('Medium skin tone');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toHaveAccessibleName('Skin tone');
+    expect(trigger).toHaveAccessibleDescription('Medium-dark skin tone');
+    expect(trigger).toHaveAttribute('title', 'Skin tone');
+  });
+
+  it('uses the current translated option and skips unavailable tones', () => {
+    const labels = { skinTone: 'Teinte', skinToneLight: 'Clair' };
+    const { getByLabelText, rerender } = render(
+      <EmojiPicker {...defaultProps} labels={labels} skinTone={1} />
+    );
+    const trigger = getByLabelText('Teinte');
+    expect(trigger).toHaveAccessibleDescription('Clair');
+    rerender(<EmojiPicker {...defaultProps} skinTone={9} />);
+    expect(trigger).not.toHaveAttribute('aria-description');
+    rerender(<EmojiPicker {...defaultProps} skinTone={0} />);
+    expect(trigger).toHaveAccessibleDescription('Default skin tone');
+  });
+
+  it('keeps authored trigger help and restores the tone when help is removed', () => {
+    const view = (help = true) => (
+      <MantineProvider
+        env="test"
+        theme={{
+          components: {
+            Popover: { defaultProps: { attributes: { dropdown: { 'data-popup': 'picker' } } } },
+            PopoverTarget: {
+              defaultProps: {
+                role: 'button',
+                attributes: { root: { 'aria-describedby': help ? 'tone-help' : undefined } },
+              },
+            },
+          },
+        }}
+      >
+        <span id="tone-help">Guide</span>
+        <EmojiPicker {...defaultProps} skinTone={1} />
+      </MantineProvider>
+    );
+    const { getByLabelText, rerender } = render(view(true));
+    const trigger = getByLabelText('Skin tone');
+    expect(trigger).toHaveAccessibleDescription('Guide');
+    expect(trigger).not.toHaveAttribute('aria-description');
+    rerender(view(false));
+    expect(trigger).toHaveAccessibleDescription('Light skin tone');
   });
 });

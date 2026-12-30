@@ -1,4 +1,4 @@
-import { use, useRef, useState } from 'react';
+import { use, useId as useReactId, useRef, useState } from 'react';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -25,7 +25,7 @@ import {
   useResolvedStylesApi,
   useStyles,
 } from '@mantine/core';
-import { useId, useMergedRef } from '@mantine/hooks';
+import { useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
 import { useInputLabel } from '../../hooks/use-input-label/use-input-label';
 import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import { getDatesPopoverMiddlewares } from '../PickerInputBase/get-dates-popover-middlewares/get-dates-popover-middlewares';
@@ -52,10 +52,23 @@ import { clampTime } from './utils/clamp-time/clamp-time';
 import { getHoursOfPeriod, to24Hours } from './utils/convert-hours/convert-hours';
 import { getParsedTime } from './utils/get-parsed-time/get-parsed-time';
 import { isTimeOutOfRange } from './utils/is-time-out-of-range/is-time-out-of-range';
+import { timeToSeconds } from './utils/time-to-seconds/time-to-seconds';
 import timeFieldsClasses from './TimeFields.module.css';
 import moduleClasses from './TimePicker.module.css';
 
 const classes = { ...timeFieldsClasses, ...moduleClasses };
+
+const clockTime = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
+
+function hasTimeWindow({ min, max, withSeconds }: TimePickerController) {
+  if ((!min && !max) || (min && !clockTime.test(min)) || (max && !clockTime.test(max))) {
+    return false;
+  }
+
+  const start = min ? timeToSeconds(min) : 0;
+  const end = max ? timeToSeconds(max) : 86399;
+  return withSeconds ? start <= end : Math.ceil(start / 60) <= Math.floor(end / 60);
+}
 
 export type TimePickerStylesNames =
   | 'fieldsRoot'
@@ -391,8 +404,6 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
   const _hoursRef = useMergedRef(controller.refs.hours, hoursRef);
   const _minutesRef = useMergedRef(controller.refs.minutes, minutesRef);
   const _secondsRef = useMergedRef(controller.refs.seconds, secondsRef);
-  const _amPmRef = useMergedRef(controller.refs.amPm, amPmRef);
-
   const inputId = useId(others.wrapperProps?.id ?? id);
   const labelId =
     others.label && others.inputWrapperOrder?.includes('label') !== false
@@ -427,11 +438,58 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     'AM/PM',
     labelId
   );
+  const periodId = useReactId();
+  const [periodField, setPeriodField] = useState<HTMLSelectElement | null>(null);
+  const [periodGroup, setPeriodGroup] = useState<'visible' | 'hidden' | null>(null);
+  const canLinkPeriod =
+    controller.format === '12h' &&
+    !isDuration &&
+    withDropdown &&
+    !presets &&
+    !readOnly &&
+    !disabled &&
+    !!amPmLabel?.trim() &&
+    !attributes?.dropdown?.role &&
+    !popoverProps?.attributes?.dropdown?.role &&
+    !('aria-controls' in (attributes?.field ?? {})) &&
+    !('aria-controls' in (amPmSelectProps ?? {}));
+  const _amPmRef = useMergedRef(
+    controller.refs.amPm,
+    amPmRef,
+    withDropdown ? setPeriodField : undefined
+  );
+
   const hasFocusRef = useRef(false);
   const fieldsRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const dropdownOriginRef = useRef<HTMLElement>(null);
   const [dropdownOpened, setDropdownOpened] = useState(false);
+  const [adjustedHour, setAdjustedHour] = useState<number | null>(null);
+  const hourField = { ...hoursInputProps, ...attributes?.field };
+  const checkHour =
+    controller.format === '24h' &&
+    !isDuration &&
+    !readOnly &&
+    !disabled &&
+    hasTimeWindow(controller) &&
+    (!hourField.role || hourField.role === 'spinbutton') &&
+    (!hourField.type || hourField.type === 'text') &&
+    !hourField.list &&
+    !hourField.hidden &&
+    !hourField.inert &&
+    hourField['aria-readonly'] !== true &&
+    hourField['aria-readonly'] !== 'true' &&
+    hourField['aria-disabled'] !== true &&
+    hourField['aria-disabled'] !== 'true' &&
+    !['aria-invalid', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].some(
+      (key) => key in hourField
+    );
+
+  useDidUpdate(() => {
+    if (!checkHour || adjustedHour !== controller.hours) {
+      setAdjustedHour(null);
+    }
+  }, [checkHour, adjustedHour, controller.hours]);
 
   const handleFocus = (event: React.FocusEvent<any>) => {
     if (!hasFocusRef.current) {
@@ -503,6 +561,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
 
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) {
+      setAdjustedHour(null);
       controller.clamp();
       hasFocusRef.current = false;
       onBlur?.(event);
@@ -601,6 +660,11 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
             <div {...getStyles('fieldsRoot')} dir="ltr">
               <div {...getStyles('fieldsGroup')} ref={fieldsRef} onBlur={handleBlur}>
                 <SpinInput
+                  {...(checkHour &&
+                    adjustedHour !== null &&
+                    adjustedHour === controller.hours &&
+                    clockTime.test(controller.value) &&
+                    isOutOfRange([adjustedHour]) && { 'aria-invalid': true })}
                   {...hoursInputProps}
                   {...getStyles('field', {
                     className: hoursInputProps?.className,
@@ -611,6 +675,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                   value={controller.hours}
                   separator=":"
                   onChange={controller.setHours}
+                  onAdjustmentChange={checkHour ? setAdjustedHour : undefined}
                   onNextInput={() => controller.focus('minutes')}
                   min={controller.format === '12h' ? 1 : 0}
                   max={isDuration ? DURATION_HOURS_MAX : controller.format === '12h' ? 12 : 23}
@@ -698,6 +763,8 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
 
                 {controller.format === '12h' && !isDuration && (
                   <AmPmInput
+                    {...(canLinkPeriod &&
+                      periodGroup === 'visible' && { 'aria-controls': periodId })}
                     {...amPmSelectProps}
                     inputType={withDropdown ? 'input' : 'select'}
                     labels={controller.amPmLabels}
@@ -815,6 +882,11 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                 )}
                 {controller.format === '12h' && (
                   <AmPmControlsList
+                    field={canLinkPeriod ? periodField : null}
+                    label={amPmLabel}
+                    id={periodId}
+                    hasGroup={periodGroup !== null}
+                    setGroup={setPeriodGroup}
                     labels={controller.amPmLabels}
                     value={controller.amPm}
                     onSelect={(amPm) => {

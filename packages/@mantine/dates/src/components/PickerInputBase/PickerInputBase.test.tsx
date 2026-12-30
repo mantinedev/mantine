@@ -313,6 +313,44 @@ describe('@mantine/dates/PickerInputBase', () => {
     }
   );
 
+  it('refreshes the description references when read-only years change without changing count', () => {
+    const picker = (value: string[]) => (
+      <YearPickerInput
+        label="Published years"
+        value={value}
+        name="years"
+        type="multiple"
+        valueDisplay="pills"
+        sortDates={false}
+        attributes={{ pill: { id: 'first-year', 'data-testid': 'year' } }}
+        readOnly
+      />
+    );
+    const initial = ['2024-01-01', '2025-01-01'];
+    const { container, rerender } = render(picker(initial));
+    const field = screen.getByRole('textbox', { name: 'Published years' });
+    field.focus();
+    for (const years of [
+      [...initial].reverse(),
+      initial,
+      ['2031-01-01', '2032-01-01'],
+      ['2033-01-01', '2032-01-01'],
+    ]) {
+      const before = field.getAttribute('aria-describedby');
+      rerender(picker(years));
+      const [first, second] = screen.getAllByTestId('year');
+      expect(first).toHaveAttribute('id', 'first-year');
+      const references = `first-year ${second.id}`;
+      expect(references).not.toBe(before);
+      expect(field).toHaveAttribute('aria-describedby', references);
+      expect(field).toHaveAccessibleDescription(years.map((year) => year.slice(0, 4)).join(' '));
+      expect(container.querySelector('[name="years"]')).toHaveValue(years.join(', '));
+      rerender(picker([...years]));
+      expect(field).toHaveAttribute('aria-describedby', references);
+      expect(field).toHaveFocus();
+    }
+  });
+
   it('preserves authored pill field names and descriptions when the label is omitted', () => {
     render(
       <>

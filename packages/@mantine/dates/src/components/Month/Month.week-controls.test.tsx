@@ -69,9 +69,9 @@ describe('@mantine/dates/Month week controls', () => {
 
   it('exposes only the endpoints of a keyboard-selected week range as pressed', async () => {
     render(<WeekPicker type="range" defaultDate="2022-04-11" firstDayOfWeek={0} />);
-    const start = '10 April 2022 – 16 April 2022';
-    const middle = '17 April 2022 – 23 April 2022';
-    const end = '24 April 2022 – 30 April 2022';
+    const start = '15: 10 April 2022 – 16 April 2022';
+    const middle = '16: 17 April 2022 – 23 April 2022';
+    const end = '17: 24 April 2022 – 30 April 2022';
 
     screen.getByRole('button', { name: start, pressed: false }).focus();
     await userEvent.keyboard(' ');

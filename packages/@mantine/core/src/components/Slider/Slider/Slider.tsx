@@ -269,22 +269,35 @@ export const Slider = factory<SliderFactory>((_props) => {
 
   const root = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
+  const mergedThumbRef = useMergedRef(thumb, thumbProps?.ref);
   const [domainMin, domainMax] = domain || [min, max];
   const minValue = Math.max(min!, domainMin);
   const maxValue = Math.min(max!, domainMax);
   const position = getPosition({ value: _value, min: domainMin, max: domainMax });
+  const keyboardLargeStep = restrictToMarks ? undefined : largeStep;
+  const largeStepValue = keyboardLargeStep ?? step * 10;
+  const precision = _precision ?? getPrecision(step, minValue, maxValue, domainMin, domainMax);
+  const useStepFallback =
+    restrictToMarks &&
+    marks.length === 0 &&
+    minValue <= maxValue &&
+    step > 0 &&
+    largeStepValue > 0 &&
+    [minValue, maxValue, _value, step, largeStepValue].every(Number.isFinite) &&
+    Number.isInteger(precision) &&
+    precision >= 0 &&
+    precision <= 100;
+  const useKeyboardMarks = restrictToMarks && !useStepFallback;
   const thumbValues = getThumbValues(
     _value,
     scale,
-    restrictToMarks
+    useKeyboardMarks
       ? getMarkBounds(getKeyboardMarks(marks, min, max, domainMin, domainMax))
       : [minValue, maxValue],
-    restrictToMarks ? marks : undefined
+    useKeyboardMarks ? marks : undefined
   );
   const scaledValue = thumbValues.value;
   const _label = typeof label === 'function' ? label(scaledValue) : label;
-  const largeStepValue = largeStep ?? step * 10;
-  const precision = _precision ?? getPrecision(step, minValue, maxValue, domainMin, domainMax);
   const pointerPrecision = _precision ?? getPrecision(step, domainMin);
 
   const hasStartPoint = typeof startPointValue === 'number' && !inverted;
@@ -364,11 +377,18 @@ export const Slider = factory<SliderFactory>((_props) => {
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!disabled && !event.defaultPrevented) {
-      const keyboardMarks =
-        restrictToMarks && marks
-          ? getKeyboardMarks(marks, min, max, domainMin, domainMax)
-          : undefined;
+      const keyboardMarks = useKeyboardMarks
+        ? getKeyboardMarks(marks, min, max, domainMin, domainMax)
+        : undefined;
       if (keyboardMarks?.length === 0) {
+        return;
+      }
+
+      if (
+        useStepFallback &&
+        ((event.target !== event.currentTarget && event.target !== thumb.current) ||
+          event.currentTarget.closest('fieldset:disabled'))
+      ) {
         return;
       }
 
@@ -385,7 +405,7 @@ export const Slider = factory<SliderFactory>((_props) => {
           _precision ??
           Math.max(
             Math.min(precision, getPrecision(step, _value)),
-            isLargeStep ? getPrecision(largeStep ?? 0) : 0,
+            isLargeStep ? getPrecision(keyboardLargeStep ?? 0) : 0,
             fractionalKeyboardValue.current === _value ? getPrecision(_value) : 0
           );
         const nextValue =
@@ -558,7 +578,6 @@ export const Slider = factory<SliderFactory>((_props) => {
             position={position}
             dragging={active}
             label={_label}
-            ref={thumb as any}
             labelTransitionProps={labelTransitionProps}
             labelAlwaysOn={labelAlwaysOn}
             thumbLabel={thumbLabel}
@@ -568,6 +587,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             disabled={disabled}
             orientation={orientation}
             {...thumbProps}
+            ref={useStepFallback ? mergedThumbRef : (thumbProps?.ref ?? thumb)}
           >
             {thumbChildren}
           </Thumb>

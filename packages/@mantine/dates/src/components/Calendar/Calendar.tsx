@@ -565,16 +565,7 @@ export const Calendar = factory<CalendarFactory>((_props) => {
   const parent = useOptionalCalendarContext();
   const { components } = useMantineTheme();
   const stylesTransform = useMantineStylesTransform();
-  const withYearDescription =
-    _level === 'year' &&
-    !parent &&
-    (yearBody === 'months'
-      ? pickerRoot === 'monthPickerRoot' && __staticSelector === 'MonthPicker'
-      : pickerRoot === 'quarterPickerRoot' && __staticSelector === 'QuarterPicker') &&
-    (yearLabelFormat ?? 'YYYY') === 'YYYY' &&
-    !withNativeLevelSelect &&
-    levelHandlers.levelControlAriaLabel == null &&
-    (!headerControlsOrder || headerControlsOrder.includes('level')) &&
+  const hasStockPickerDefaults = () =>
     !stylesTransform &&
     !components[stylesApiProps.__staticSelector] &&
     !components.Calendar &&
@@ -584,6 +575,34 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     (!attributes ||
       (Object.getPrototypeOf(attributes) === Object.prototype &&
         Object.getOwnPropertyNames(attributes).length === 0));
+  const withYearDescription =
+    _level === 'year' &&
+    !parent &&
+    (yearBody === 'months'
+      ? pickerRoot === 'monthPickerRoot' && __staticSelector === 'MonthPicker'
+      : pickerRoot === 'quarterPickerRoot' &&
+        (__staticSelector === 'QuarterPicker' ||
+          (__staticSelector === 'QuarterPickerInput' && !components.QuarterPicker))) &&
+    (yearLabelFormat ?? 'YYYY') === 'YYYY' &&
+    !withNativeLevelSelect &&
+    levelHandlers.levelControlAriaLabel == null &&
+    (!headerControlsOrder || headerControlsOrder.includes('level')) &&
+    hasStockPickerDefaults();
+  const withDecadeHeaderGroup =
+    _level === 'decade' &&
+    !parent &&
+    pickerRoot === 'yearPickerRoot' &&
+    __staticSelector === 'YearPicker' &&
+    _numberOfColumns === 1 &&
+    !dropdown.preventFocus &&
+    (decadeLabelFormat ?? 'YYYY') === 'YYYY' &&
+    !withNativeLevelSelect &&
+    !headerControlsOrder &&
+    !previousIcon &&
+    !nextIcon &&
+    !styles &&
+    !classNames &&
+    hasStockPickerDefaults();
 
   const contextValue: CalendarContextValue = {
     controller: calendar,
@@ -639,6 +658,7 @@ export const Calendar = factory<CalendarFactory>((_props) => {
           previousLabel={levelHandlers.previousLabel}
           nextIcon={nextIcon}
           previousIcon={previousIcon}
+          withDecadeHeaderGroup={withDecadeHeaderGroup}
           headerControlsOrder={headerControlsOrder}
           withNativeLevelSelect={withNativeLevelSelect}
           yearsSelectRange={yearsSelectRange}

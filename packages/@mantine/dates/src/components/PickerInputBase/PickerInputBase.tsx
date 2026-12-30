@@ -1,4 +1,4 @@
-import { use, useRef } from 'react';
+import { use, useRef, useState } from 'react';
 import cx from 'clsx';
 import {
   __BaseInputProps,
@@ -198,13 +198,22 @@ function PickerInputButton({
   return renderRoot ? renderRoot(props) : <Component {...props} />;
 }
 
-function getReadOnlyPillIds(inputId: string, labels: string[] = [], pillId?: string) {
-  return labels.map((_, index) => {
+function useReadOnlyPillIds(inputId: string, labels?: string[], pillId?: string) {
+  const text = labels?.every((label) => typeof label === 'string') ? labels : undefined;
+  const [previous, setPrevious] = useState({ text, revision: 0 });
+  if (text?.length !== previous.text?.length) {
+    setPrevious({ text, revision: 0 });
+  } else if (text?.some((label, index) => label !== previous.text?.[index])) {
+    setPrevious({ text, revision: previous.revision + 1 });
+  }
+
+  return labels?.map((_, index) => {
     if (index === 0 && pillId && pillId !== inputId && !/\s/.test(pillId)) {
       return pillId;
     }
 
-    const id = `${inputId}-pill-${index}`;
+    const suffix = previous.revision && index === labels.length - 1 ? `-r${previous.revision}` : '';
+    const id = `${inputId}-pill-${index}${suffix}`;
     return id === pillId ? `${id}-value` : id;
   });
 }
@@ -460,10 +469,11 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   const fieldDescription =
     (fieldAttributes?.['aria-description'] ?? ariaProps['aria-description']) ||
     fieldAttributes?.title;
-  const pillIds =
-    withPills && readOnly && !disabled && !fieldDescription
-      ? getReadOnlyPillIds(inputId, pillsLabels, inputProps.attributes?.pill?.id)
-      : undefined;
+  const pillIds = useReadOnlyPillIds(
+    inputId,
+    withPills && readOnly && !disabled && !fieldDescription ? (pillsLabels ?? []) : undefined,
+    inputProps.attributes?.pill?.id
+  );
   const pillDescriptionProps = pillIds && {
     'aria-describedby':
       [...pillIds, fieldAttributes?.['aria-describedby'], ariaProps['aria-describedby']]

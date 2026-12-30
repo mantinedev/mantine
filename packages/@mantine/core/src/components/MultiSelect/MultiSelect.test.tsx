@@ -706,6 +706,33 @@ describe('@mantine/core/MultiSelect', () => {
       });
     });
 
+    it('stops advertising moves when only the protected pill remains', async () => {
+      render(
+        <MultiSelect
+          data={[{ value: 'f', label: 'Fig', disabled: true }, 'Apple']}
+          defaultValue={['f', 'Apple']}
+          withPillsReorder
+        />
+      );
+      const field = screen.getByRole('combobox');
+      const fig = screen.getByRole('group', { name: 'Fig' });
+      expect(fig).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
+      field.focus();
+      await userEvent.keyboard('{Backspace}{Backspace}{ArrowLeft}');
+      expect(fig).toHaveFocus();
+      expect(fig).not.toHaveAttribute('aria-keyshortcuts');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(field).toHaveFocus();
+    });
+
+    it('uses the visible pill count when advertising reorder shortcuts', () => {
+      const { rerender } = render(<MultiSelect {...reorderProps} maxDisplayedValues={1} />);
+      const first = getPills()[0];
+      expect(first).not.toHaveAttribute('aria-keyshortcuts');
+      rerender(<MultiSelect {...reorderProps} maxDisplayedValues={2} />);
+      expect(first).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
+    });
+
     it('focuses the last pill when ArrowLeft is pressed in the empty input', async () => {
       render(<Controlled />);
       const input = screen.getByRole('combobox');

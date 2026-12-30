@@ -5,6 +5,7 @@ import { MantineProvider } from '@mantine/core';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { MonthPicker } from '../MonthPicker';
 import { QuarterPicker } from '../QuarterPicker';
+import { QuarterPickerInput } from '../QuarterPickerInput';
 import { Calendar } from './Calendar';
 
 function getControl(year: string, name: string, pressed?: boolean) {
@@ -54,6 +55,70 @@ describe('@mantine/dates/Calendar/period-context', () => {
     expect(onChange).toHaveBeenCalledWith('2034-01-01');
     expect(getControl('2034', to, true)).toHaveFocus();
     expect(getControl('2033', from, false)).not.toHaveAttribute('data-selected');
+  });
+
+  it('describes the new year before committing or cancelling a quarter input selection', async () => {
+    const onChange = jest.fn();
+    render(
+      <QuarterPickerInput
+        label="Forecast period"
+        defaultValue="2023-10-01"
+        quartersListFormat="[Quarter] Q"
+        onChange={onChange}
+      />
+    );
+
+    const input = screen.getByRole('button', { name: 'Forecast period' });
+    await userEvent.tab();
+    expect(input).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const last = getControl('2023', 'Quarter 4', true);
+    expectPeriodDescriptions('2023');
+    last.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(getControl('2024', 'Quarter 1', false)).toHaveFocus();
+    expectPeriodDescriptions('2024');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('[Space]');
+    expect(onChange).toHaveBeenCalledWith('2024-01-01');
+    expect(input).toHaveTextContent('Q1 2024');
+    await userEvent.click(input);
+    getControl('2024', 'Quarter 1', true).focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(getControl('2023', 'Quarter 4', false)).toHaveFocus();
+    expectPeriodDescriptions('2023');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(input).toHaveTextContent('Q1 2024');
+  });
+
+  it('keeps authored quarter input help and skips year-bearing or custom formats', () => {
+    const props = {
+      defaultDate: '2032-01-01',
+      popoverProps: { opened: true, withinPortal: false },
+    };
+    const { rerender } = render(
+      <QuarterPickerInput
+        {...props}
+        getQuarterControlProps={(date) =>
+          date === '2032-01-01' ? { 'aria-description': 'Final forecast' } : {}
+        }
+      />
+    );
+    expect(getControl('2032', 'Q1')).toHaveAttribute('aria-description', 'Final forecast');
+    expect(getControl('2032', 'Q2')).toHaveAttribute('aria-description', '2032');
+    rerender(<QuarterPickerInput {...props} quartersListFormat="[Trimestre] Q" />);
+    expect(getControl('2032', 'Trimestre 1')).toHaveAttribute('aria-description', '2032');
+    rerender(<QuarterPickerInput {...props} quartersListFormat="[Q]Q YY" />);
+    expect(getControl('2032', 'Q1 32')).not.toHaveAttribute('aria-description');
+    rerender(<QuarterPickerInput {...props} quartersListFormat={() => 'Budget'} />);
+    expect(screen.getAllByRole('button', { name: 'Budget' })[0]).not.toHaveAttribute(
+      'aria-description'
+    );
+    rerender(<QuarterPicker defaultDate="2032-01-01" quartersListFormat="[Quarter] Q" />);
+    expect(getControl('2032', 'Quarter 1')).not.toHaveAttribute('aria-description');
   });
 
   it('updates the year on the focused quarter after hydration and paging', async () => {
@@ -143,6 +208,88 @@ describe('@mantine/dates/Calendar/period-context', () => {
     expect(getControl('2032', 'Q1')).not.toHaveAttribute('aria-description');
     rerender(<MonthPicker defaultDate="2032-01-01" type="multiple" />);
     expectPeriodDescriptions('2032');
+  });
+
+  it('describes both year crossings while selecting and revisiting month range endpoints', async () => {
+    const onChange = jest.fn();
+    render(
+      <MonthPicker
+        type="range"
+        defaultDate="2032-12-01"
+        defaultValue={['2032-12-01', null]}
+        allowSingleDateInRange
+        onChange={onChange}
+      />
+    );
+    getControl('2032', 'Dec', true).focus();
+    await userEvent.keyboard('{Enter}[Space]');
+    expect(onChange).toHaveBeenNthCalledWith(1, ['2032-12-01', '2032-12-01']);
+    expect(onChange).toHaveBeenNthCalledWith(2, ['2032-12-01', null]);
+    expectPeriodDescriptions('2032');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(getControl('2033', 'Jan', false)).toHaveFocus();
+    expectPeriodDescriptions('2033');
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    expect(getControl('2033', 'Feb', true)).toHaveFocus();
+    expect(getControl('2033', 'Jan', false)).toHaveAttribute('data-in-range');
+    expectPeriodDescriptions('2033');
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(getControl('2032', 'Dec', true)).toHaveFocus();
+    expectPeriodDescriptions('2032');
+    expect(onChange).toHaveBeenCalledTimes(3);
+    expect(onChange).toHaveBeenLastCalledWith(['2032-12-01', '2033-02-01']);
+  });
+
+  it('uses rendered range values instead of hover or unaccepted changes for month year help', async () => {
+    const onChange = jest.fn();
+    const picker = (start: string | null) => (
+      <MonthPicker
+        type="range"
+        defaultDate="2032-01-01"
+        numberOfColumns={2}
+        value={[start, null]}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(picker(null));
+    const december = getControl('2032', 'Dec');
+    december.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.hover(getControl('2033', 'Mar'));
+    expect(onChange).toHaveBeenCalledWith(['2032-12-01', null]);
+    expect(december).not.toHaveAttribute('aria-description');
+    expect(getControl('2033', 'Mar')).not.toHaveAttribute('aria-description');
+    rerender(picker('2032-12-01'));
+    expect(december).toHaveFocus();
+    expectPeriodDescriptions('2032');
+    expectPeriodDescriptions('2033');
+    rerender(picker(null));
+    expect(december).toHaveFocus();
+    expect(december).not.toHaveAttribute('aria-description');
+    expect(getControl('2033', 'Mar')).not.toHaveAttribute('aria-description');
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps custom month range controls and headers in charge of year context', () => {
+    const props = {
+      type: 'range' as const,
+      defaultDate: '2032-01-01',
+      defaultValue: ['2032-12-01', null] as [string, null],
+    };
+    const { rerender } = render(
+      <MonthPicker
+        {...props}
+        getMonthControlProps={(date) =>
+          date === '2032-12-01' ? { 'aria-description': 'Renewal' } : { inRange: false }
+        }
+      />
+    );
+    expect(getControl('2032', 'Dec')).toHaveAttribute('aria-description', 'Renewal');
+    expect(getControl('2032', 'Jan')).not.toHaveAttribute('aria-description');
+    rerender(<MonthPicker {...props} withNativeLevelSelect />);
+    expect(getControl('2032', 'Dec')).not.toHaveAttribute('aria-description');
+    rerender(<MonthPicker {...props} yearLabelFormat="[FY] YYYY" />);
+    expect(getControl('FY 2032', 'Dec')).not.toHaveAttribute('aria-description');
   });
 
   it('preserves a focused control as its own help is added and removed', () => {

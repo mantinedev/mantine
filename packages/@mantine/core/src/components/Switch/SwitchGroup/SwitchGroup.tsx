@@ -10,6 +10,7 @@ import {
 } from '../../../core';
 import { getGroupInputValue } from '../../../utils/get-group-input-value';
 import { InputsGroupFieldset } from '../../../utils/InputsGroupFieldset';
+import { useDisabledInputsGroup } from '../../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import { Input, InputWrapperProps, InputWrapperStylesNames } from '../../Input';
 
 export interface SwitchGroupContextValue<Value extends Primitive = string> {
@@ -100,6 +101,7 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
     disabled,
     ...others
   } = useProps('SwitchGroup', defaultProps, props);
+  const groupDisabled = useDisabledInputsGroup('Switch', disabled, children, others, wrapperProps);
 
   const [_value, setValue] = useUncontrolled({
     value,
@@ -164,7 +166,9 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
         labelElement="div"
         __staticSelector="SwitchGroup"
       >
-        <InputsGroupFieldset role="group">{children}</InputsGroupFieldset>
+        <InputsGroupFieldset role="group" disabled={groupDisabled}>
+          {children}
+        </InputsGroupFieldset>
         <input type="hidden" name={name} value={hiddenInputValue} {...hiddenInputProps} />
       </Input.Wrapper>
     </SwitchGroupContext>

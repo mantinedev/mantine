@@ -12,10 +12,12 @@ import {
   MantineSpacing,
   StylesApiProps,
   useController,
+  useMantineTheme,
   useProps,
   useResolvedStylesApi,
   useStyles,
 } from '../../core';
+import { STYLE_PROPS_DATA } from '../../core/Box/style-props';
 import { Group } from '../Group';
 import { Input, InputProps } from '../Input';
 import { InputBase } from '../InputBase';
@@ -161,6 +163,39 @@ const varsResolver = createVarsResolver<PinInputFactory>((_, { size }) => ({
   },
 }));
 
+const passiveProps = new Set([
+  ...Object.keys(STYLE_PROPS_DATA),
+  'aria-label',
+  'aria-labelledby',
+  'aria-describedby',
+  'aria-atomic',
+  'title',
+  'mod',
+  'type',
+  'onFocus',
+  'onBlur',
+  'onKeyDown',
+  'className',
+  'classNames',
+  'style',
+  'styles',
+  'variant',
+  'unstyled',
+  'size',
+  'radius',
+  'gap',
+  'vars',
+  'disabled',
+]);
+
+function hasPassiveProps(props?: object) {
+  return (
+    !props ||
+    (typeof props === 'object' &&
+      Object.keys(props).every((key) => passiveProps.has(key) || key.startsWith('data-')))
+  );
+}
+
 export const PinInput = factory<PinInputFactory>((props) => {
   const {
     name,
@@ -237,6 +272,7 @@ export const PinInput = factory<PinInputFactory>((props) => {
 
   const currentLength = pinInput.length;
   const inputLabel = ariaLabel ?? others['aria-label'] ?? 'PinInput';
+  const { components } = useMantineTheme();
   const currentValue = pinInput.fieldValues;
 
   const validate = (code: string) => {
@@ -392,11 +428,39 @@ export const PinInput = factory<PinInputFactory>((props) => {
     }
   };
 
+  const rootStyles = getStyles('root');
+  const fields = currentValue.map((char, index) => ({
+    char,
+    fieldStyles: getStyles('pinInput', {
+      style: {
+        '--input-padding': '0',
+        '--input-text-align': 'center',
+      } as React.CSSProperties,
+    }),
+    inputProps: getInputProps && { ...getInputProps(index) },
+  }));
+  const groupDisabled =
+    disabled === true &&
+    fields.length > 0 &&
+    !('aria-disabled' in props) &&
+    hasPassiveProps(others) &&
+    hasPassiveProps(attributes?.root) &&
+    hasPassiveProps(attributes?.pinInput) &&
+    hasPassiveProps(components.Input?.defaultProps) &&
+    hasPassiveProps(components.Group?.defaultProps) &&
+    fields.every(
+      ({ inputProps }) =>
+        !inputProps ||
+        (hasPassiveProps(inputProps) &&
+          (!('disabled' in inputProps) || inputProps.disabled === true))
+    );
+
   return (
     <>
       <Group
+        {...(groupDisabled && { 'aria-disabled': true })}
         {...others}
-        {...getStyles('root')}
+        {...rootStyles}
         ref={rootRef}
         role="group"
         id={uuid}
@@ -407,15 +471,10 @@ export const PinInput = factory<PinInputFactory>((props) => {
         __size={size}
         dir="ltr"
       >
-        {currentValue.map((char: string, index: number) => (
+        {fields.map(({ char, fieldStyles, inputProps }, index) => (
           <Input
             component="input"
-            {...getStyles('pinInput', {
-              style: {
-                '--input-padding': '0',
-                '--input-text-align': 'center',
-              } as React.CSSProperties,
-            })}
+            {...fieldStyles}
             classNames={resolvedClassNames}
             styles={resolvedStyles}
             size={size}
@@ -450,7 +509,7 @@ export const PinInput = factory<PinInputFactory>((props) => {
             unstyled={unstyled}
             aria-label={`${inputLabel} ${index + 1} of ${currentLength}`}
             readOnly={readOnly}
-            {...getInputProps?.(index)}
+            {...inputProps}
           />
         ))}
       </Group>

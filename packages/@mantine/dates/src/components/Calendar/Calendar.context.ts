@@ -81,6 +81,7 @@ export interface CalendarContextValue {
 
 const CalendarContext = createContext<CalendarContextValue | null>(null);
 export const PickerRootContext = createContext<string | null>(null);
+export const MonthRangeYearContext = createContext(false);
 
 export const CalendarProvider = CalendarContext.Provider;
 
@@ -122,7 +123,10 @@ export interface CalendarOptions {
   yearBody?: 'months' | 'quarters';
   quartersListFormat?: DateLabelFormat;
   getQuarterControlProps?: (date: DateStringValue) => Partial<PickerControlProps> & DataAttributes;
-  weekControls?: Pick<CalendarWeekControls, 'getWeekControlProps'>;
+  weekControls?: Pick<CalendarWeekControls, 'getWeekControlProps'> & {
+    getWeekLabel?: (weekStart: DateStringValue) => string;
+    describeDays?: boolean;
+  };
   selection?: CalendarSelectionHandlers;
 }
 

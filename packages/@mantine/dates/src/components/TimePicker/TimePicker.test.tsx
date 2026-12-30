@@ -631,6 +631,112 @@ describe('@mantine/dates/TimePicker', () => {
     expect(spy).toHaveBeenLastCalledWith('13:30');
   });
 
+  it('reports an impossible hour while preserving the draft and blur correction', async () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <TimePicker
+        {...defaultProps}
+        name="pickup"
+        defaultValue="10:30"
+        min="10:15"
+        max="14:30"
+        withDropdown
+        hoursStep={2}
+        minutesStep={15}
+        onChange={onChange}
+      />
+    );
+    const hours = screen.getByLabelText('test-hours');
+    const minutes = screen.getByLabelText('test-minutes');
+    const hidden = container.querySelector('input[name="pickup"]')!;
+    await userEvent.tab();
+    expect(hours).toHaveFocus();
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    expect(hours).toHaveAttribute('aria-valuenow', '8');
+    expect(hours).toHaveAttribute('aria-valuemin', '0');
+    expect(hours).toHaveAttribute('aria-valuemax', '23');
+    expect(minutes).not.toHaveAttribute('aria-invalid');
+    expect(hidden).toHaveValue('08:30');
+    await userEvent.tab();
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    expect(hidden).toHaveValue('10:15');
+    await userEvent.tab({ shift: true });
+    await userEvent.keyboard('{End}');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(hours).toHaveFocus();
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    expect(hidden).toHaveValue('23:15');
+    await userEvent.tab();
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    expect(hidden).toHaveValue('14:30');
+    expect(onChange.mock.calls).toEqual([['08:30'], ['10:15'], ['23:15'], ['14:30']]);
+  });
+
+  it('keeps an invalid hour after a rejected paste and clears it on a clamped paste', async () => {
+    render(<TimePicker {...defaultProps} defaultValue="10:30" hoursStep={2} min="10:15" />);
+    const hours = screen.getByLabelText('test-hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.paste('ab:cd');
+    expect(hours).toHaveValue('08');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.paste('07:30');
+    expect(hours).toHaveValue('10');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('15');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('checks an adjusted hour once the rest of the time is entered', async () => {
+    render(<TimePicker {...defaultProps} min="10:15" />);
+    const hours = screen.getByLabelText('test-hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{Home}');
+    expect(hours).toHaveValue('00');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('{ArrowRight}30');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('30');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('does not flag pending digits or hours that can be corrected by changing minutes', async () => {
+    render(<TimePicker {...defaultProps} defaultValue="11:00" min="10:15" max="14:30" />);
+    const hours = screen.getByLabelText('test-hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(hours).toHaveValue('10');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('{Home}');
+    expect(hours).toHaveValue('00');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.keyboard('{Backspace}1');
+    expect(hours).toHaveValue('01');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('2');
+    expect(hours).toHaveValue('12');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('uses the current hour limits and respects field invalidity supplied by the caller', async () => {
+    const props = { ...defaultProps, defaultValue: '11:30', max: '14:30' };
+    const { rerender } = render(<TimePicker {...props} />);
+    const hours = screen.getByLabelText('test-hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{End}');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    rerender(<TimePicker {...props} max="23:01" />);
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    rerender(<TimePicker {...props} hoursInputProps={{ 'aria-invalid': false }} />);
+    await userEvent.keyboard('{End}');
+    expect(hours).toHaveAttribute('aria-invalid', 'false');
+    rerender(<TimePicker {...props} attributes={{ field: { 'aria-invalid': 'grammar' } }} />);
+    await userEvent.keyboard('{End}');
+    expect(hours).toHaveAttribute('aria-invalid', 'grammar');
+  });
+
   it('clamps time based on the given min and max props (24h format)', async () => {
     const spy = jest.fn();
     render(
@@ -1307,6 +1413,193 @@ describe('@mantine/dates/TimePicker', () => {
     expect(screen.queryByText('15:45')).not.toBeInTheDocument();
   });
 
+  it('links the editable period to its open choices across keyboard edits and dismissal', async () => {
+    render(
+      <TimePicker
+        {...defaultProps}
+        format="12h"
+        withDropdown
+        defaultValue="08:30"
+        amPmInputLabel="Period"
+        amPmLabels={{ am: 'Morning', pm: 'Evening' }}
+      />
+    );
+    const field = screen.getByRole('textbox', { name: 'Period' });
+    expect(field).not.toHaveAttribute('aria-controls');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(field).toHaveFocus();
+    const group = screen.getByRole('group', { name: 'Period' });
+    expect(group.id).not.toBe('');
+    expect(field).toHaveAttribute('aria-controls', group.id);
+    expect(group).toContainElement(screen.getByRole('button', { name: 'Morning', pressed: true }));
+    await userEvent.keyboard('e');
+    expect(field).toHaveValue('Evening');
+    expect(group).toContainElement(screen.getByRole('button', { name: 'Evening', pressed: true }));
+    await userEvent.keyboard('{ArrowDown}{Escape}');
+    expect(field).toHaveValue('Morning');
+    expect(field).toHaveFocus();
+    expect(field).not.toHaveAttribute('aria-controls');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByLabelText('test-minutes')).toHaveFocus();
+    expect(field).toHaveAttribute(
+      'aria-controls',
+      screen.getByRole('group', { name: 'Period' }).id
+    );
+    await userEvent.tab();
+    expect(field).not.toHaveAttribute('aria-controls');
+  });
+
+  it('uses the rendered period group for each picker and respects controlled disclosure', async () => {
+    const picker = (opened: boolean) => (
+      <TimePicker
+        {...defaultProps}
+        format="12h"
+        withDropdown
+        defaultValue="15:45"
+        popoverProps={{ opened, keepMounted: true }}
+      />
+    );
+    const { rerender } = render(
+      <>
+        {picker(true)}
+        {picker(true)}
+      </>
+    );
+    const fields = screen.getAllByRole('textbox', { name: 'test-am-pm' });
+    const groups = screen.getAllByRole('group', { name: 'test-am-pm' });
+    expect(groups).toHaveLength(2);
+    expect(groups[0].id).not.toBe(groups[1].id);
+    fields.forEach((field, index) =>
+      expect(field).toHaveAttribute('aria-controls', groups[index].id)
+    );
+    await userEvent.click(fields[0]);
+    await userEvent.keyboard('{Escape}');
+    expect(fields[0]).toHaveAttribute('aria-controls', groups[0].id);
+    rerender(
+      <>
+        {picker(false)}
+        {picker(true)}
+      </>
+    );
+    expect(fields[0]).not.toHaveAttribute('aria-controls');
+    expect(fields[1]).toHaveAttribute('aria-controls', groups[1].id);
+  });
+
+  it('withdraws the period link while the open list is hidden and restores it on reveal', async () => {
+    const ref = createRef<HTMLSelectElement>();
+    render(
+      <TimePicker
+        {...defaultProps}
+        format="12h"
+        withDropdown
+        amPmRef={ref}
+        popoverProps={{ opened: true }}
+      />
+    );
+    const field = screen.getByRole('textbox', { name: 'test-am-pm' });
+    const group = screen.getByRole('group', { name: 'test-am-pm' });
+    const id = group.id;
+    expect(ref.current).toBe(field);
+    expect(field).toHaveAttribute('aria-controls', id);
+    await act(async () => {
+      group.hidden = true;
+    });
+    expect(field).not.toHaveAttribute('aria-controls');
+    await act(async () => {
+      group.hidden = false;
+    });
+    expect(field).toHaveAttribute('aria-controls', id);
+    expect(document.getElementById(id)).toBe(group);
+    expect(ref.current).toBe(field);
+    const am = screen.getByRole('button', { name: 'AM' });
+    await act(async () => {
+      am.setAttribute('aria-hidden', 'true');
+    });
+    expect(field).not.toHaveAttribute('aria-controls');
+    await act(async () => {
+      am.removeAttribute('aria-hidden');
+    });
+    expect(field).toHaveAttribute('aria-controls', id);
+  });
+
+  it('repairs the period link if the open group loses its generated id', async () => {
+    render(
+      <TimePicker {...defaultProps} format="12h" withDropdown popoverProps={{ opened: true }} />
+    );
+    const field = screen.getByRole('textbox', { name: 'test-am-pm' });
+    const group = screen.getByRole('group', { name: 'test-am-pm' });
+    const id = group.id;
+    await act(async () => {
+      group.removeAttribute('id');
+    });
+    expect(document.getElementById(id)).toBe(group);
+    expect(field).toHaveAttribute('aria-controls', id);
+  });
+
+  it('withdraws and restores the period link as an external id conflict changes', async () => {
+    const { container } = render(
+      <TimePicker {...defaultProps} format="12h" withDropdown popoverProps={{ opened: true }} />
+    );
+    const field = screen.getByRole('textbox', { name: 'test-am-pm' });
+    const group = screen.getByRole('group', { name: 'test-am-pm' });
+    const id = group.id;
+    const sibling = document.createElement('div');
+    const other = sibling.appendChild(document.createElement('span'));
+    other.id = id;
+    await act(async () => {
+      container.appendChild(sibling);
+    });
+    expect(field).not.toHaveAttribute('aria-controls');
+    expect(document.getElementById(id)).toBe(other);
+    await act(async () => {
+      other.removeAttribute('id');
+    });
+    expect(field).toHaveAttribute('aria-controls', id);
+    expect(document.getElementById(id)).toBe(group);
+    await act(async () => {
+      other.id = id;
+    });
+    expect(field).not.toHaveAttribute('aria-controls');
+    await act(async () => {
+      sibling.remove();
+    });
+    expect(field).toHaveAttribute('aria-controls', id);
+    expect(document.getElementById(id)).toBe(group);
+  });
+
+  it('preserves authored period relationships and drops the fallback for unavailable choices', () => {
+    const picker = (props: TimePickerProps) => (
+      <TimePicker
+        {...defaultProps}
+        format="12h"
+        withDropdown
+        popoverProps={{ opened: true }}
+        {...props}
+      />
+    );
+    const { rerender } = render(picker({ amPmSelectProps: { 'aria-controls': 'custom' } }));
+    const field = screen.getByRole('textbox', { name: 'test-am-pm' });
+    expect(field).toHaveAttribute('aria-controls', 'custom');
+    rerender(picker({ attributes: { field: { 'aria-controls': 'all-fields' } } }));
+    expect(field).toHaveAttribute('aria-controls', 'all-fields');
+    rerender(picker({}));
+    expect(field).toHaveAttribute(
+      'aria-controls',
+      screen.getByRole('group', { name: 'test-am-pm' }).id
+    );
+    rerender(picker({ readOnly: true }));
+    expect(field).not.toHaveAttribute('aria-controls');
+    rerender(picker({ presets: ['08:30'] }));
+    expect(field).not.toHaveAttribute('aria-controls');
+    rerender(picker({ attributes: { controlsList: { role: 'presentation' } } }));
+    expect(field).not.toHaveAttribute('aria-controls');
+    rerender(picker({ withDropdown: false }));
+    expect(screen.getByRole('combobox', { name: 'test-am-pm' })).not.toHaveAttribute(
+      'aria-controls'
+    );
+  });
+
   it('supports AM/PM text input with withDropdown (12h format)', async () => {
     const spy = jest.fn();
     render(<TimePicker {...defaultProps} format="12h" withDropdown onChange={spy} />);
@@ -1343,7 +1636,7 @@ describe('@mantine/dates/TimePicker', () => {
     await userEvent.type(screen.getByLabelText('test-hours'), '3');
     await userEvent.type(screen.getByLabelText('test-minutes'), '45');
     await userEvent.keyboard('x');
-    expect(screen.getByLabelText('test-am-pm')).toHaveValue('--');
+    expect(screen.getByRole('textbox', { name: 'test-am-pm' })).toHaveValue('--');
     expect(spy).not.toHaveBeenCalledWith('03:45');
   });
 
@@ -1362,7 +1655,7 @@ describe('@mantine/dates/TimePicker', () => {
     await userEvent.type(screen.getByLabelText('test-hours'), '3');
     await userEvent.type(screen.getByLabelText('test-minutes'), '45');
     await userEvent.keyboard('П');
-    expect(screen.getByLabelText('test-am-pm')).toHaveValue('ПП');
+    expect(screen.getByRole('textbox', { name: 'test-am-pm' })).toHaveValue('ПП');
     expect(spy).toHaveBeenLastCalledWith('15:45');
   });
 
@@ -1380,7 +1673,7 @@ describe('@mantine/dates/TimePicker', () => {
 
     await userEvent.type(screen.getByLabelText('test-hours'), '3');
     await userEvent.type(screen.getByLabelText('test-minutes'), '45');
-    const amPm = screen.getByLabelText('test-am-pm');
+    const amPm = screen.getByRole('textbox', { name: 'test-am-pm' });
 
     await userEvent.keyboard('午');
     expect(amPm).toHaveValue('午');
@@ -1413,13 +1706,103 @@ describe('@mantine/dates/TimePicker', () => {
     );
 
     await userEvent.click(screen.getByLabelText('test-hours'));
-    expect(screen.getByText('Morning')).toBeInTheDocument();
-    expect(screen.getByText('Evening')).toBeInTheDocument();
+    const morning = screen.getByRole('group', { name: 'Morning' });
+    const evening = screen.getByRole('group', { name: 'Evening' });
+    expect(morning).toContainElement(screen.getByRole('button', { name: '09:00' }));
+    expect(evening).toContainElement(screen.getByRole('button', { name: '19:15' }));
+    expect(morning).toHaveAttribute('aria-labelledby', screen.getByText('Morning').id);
+    expect(evening).toHaveAttribute('aria-labelledby', screen.getByText('Evening').id);
 
     await userEvent.click(screen.getByText('19:15'));
     expect(spy).toHaveBeenLastCalledWith('19:15');
     expect(screen.getByLabelText('test-hours')).toHaveValue('19');
     expect(screen.getByLabelText('test-minutes')).toHaveValue('15');
+  });
+
+  it('associates each preset group with its own caption through edits and reentry', async () => {
+    render(
+      <>
+        <TimePicker
+          {...defaultProps}
+          label="Office hours"
+          withDropdown
+          defaultValue="09:00"
+          min="09:00"
+          max="16:00"
+          presets={[
+            { label: 'Slots', values: ['08:30', '09:00'] },
+            { label: 'Slots', values: ['15:30', '16:30'] },
+          ]}
+        />
+        <button type="button">After</button>
+      </>
+    );
+    await userEvent.tab();
+    const [morning, afternoon] = screen.getAllByRole('group', { name: 'Slots' });
+    const captions = screen.getAllByText('Slots');
+    expect(captions[0].id).not.toBe(captions[1].id);
+    expect(morning).toHaveAttribute('aria-labelledby', captions[0].id);
+    expect(afternoon).toHaveAttribute('aria-labelledby', captions[1].id);
+    expect(screen.getByRole('button', { name: '08:30' })).toHaveAttribute('aria-disabled', 'true');
+    expect(morning).toContainElement(screen.getByRole('button', { name: '09:00', pressed: true }));
+    await userEvent.keyboard('1530');
+    expect(afternoon).toContainElement(
+      screen.getByRole('button', { name: '15:30', pressed: true })
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getAllByRole('group', { name: 'Slots' })[1]).toContainElement(
+      screen.getByRole('button', { name: '15:30', pressed: true })
+    );
+  });
+
+  it('keeps preset group attributes and omits empty associations', async () => {
+    const { rerender } = render(
+      <TimePicker
+        {...defaultProps}
+        withDropdown
+        presets={[{ label: 'Morning', values: ['09:00'] }]}
+        attributes={{
+          presetsGroup: { role: 'region', 'aria-label': 'Available times' },
+          presetsGroupLabel: { id: 'custom-caption' },
+        }}
+      />
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('region', { name: 'Available times' })).not.toHaveAttribute(
+      'aria-labelledby'
+    );
+    expect(screen.getByText('Morning')).toHaveAttribute('id', 'custom-caption');
+
+    rerender(
+      <TimePicker
+        {...defaultProps}
+        withDropdown
+        presets={[{ label: 'Morning', values: ['09:00'] }]}
+        attributes={{ presetsGroupLabel: { title: 'Reader caption' } }}
+      />
+    );
+    expect(screen.getByText('Morning')).toHaveAttribute('title', 'Reader caption');
+    expect(screen.getByText('Morning')).not.toHaveAttribute('id');
+    expect(screen.getByRole('button', { name: '09:00' }).closest('[role="group"]')).toBeNull();
+
+    rerender(
+      <TimePicker
+        {...defaultProps}
+        withDropdown
+        presets={[
+          { label: '   ', values: ['09:00'] },
+          { label: 'Empty', values: [] },
+          { label: 0, values: ['10:30'] },
+        ]}
+      />
+    );
+    expect(screen.getByRole('button', { name: '09:00' }).closest('[role="group"]')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Empty' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '0' })).toContainElement(
+      screen.getByRole('button', { name: '10:30' })
+    );
   });
 
   it('keeps focus on the next field after a temporary 0 in the hours field (12h format)', async () => {

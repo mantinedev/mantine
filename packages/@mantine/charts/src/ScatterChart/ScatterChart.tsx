@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import get from 'es-toolkit/compat/get';
 import {
   CartesianGrid,
   Label,
@@ -35,6 +36,7 @@ import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { ChartTooltip, ChartTooltipStylesNames } from '../ChartTooltip';
 import { BaseChartStylesNames, GridChartBaseProps } from '../types';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from '../grid-chart.module.css';
 
 export interface ScatterChartSeries {
@@ -179,6 +181,48 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
     ...item,
     data: item.data.map((point) => ({ ...point, name: item.name })),
   }));
+
+  const getFallbackPoint = (x: number) => {
+    if (
+      mappedData.length < 2 ||
+      !withTooltip ||
+      tooltipProps ||
+      (scatterProps &&
+        Object.keys(scatterProps).some(
+          (key) =>
+            !['fill', 'fillOpacity', 'stroke', 'strokeWidth', 'strokeOpacity', 'opacity'].includes(
+              key
+            )
+        )) ||
+      attributes?.axis ||
+      [xAxisProps, yAxisProps].some(
+        (axis) => axis && Object.keys(axis).some((key) => key !== 'unit')
+      ) ||
+      rightYAxisProps ||
+      withRightYAxis ||
+      scatterChartProps?.data ||
+      scatterChartProps?.syncId != null ||
+      (scatterChartProps?.layout ?? 'horizontal') !== 'horizontal'
+    ) {
+      return undefined;
+    }
+
+    let match: Record<string, unknown> | undefined;
+    for (const series of mappedData) {
+      if (series.yAxisId) {
+        return undefined;
+      }
+      for (const point of series.data) {
+        if (get(point, dataKey.x) === x) {
+          if (match || !Number.isFinite(get(point, dataKey.y))) {
+            return undefined;
+          }
+          match = point;
+        }
+      }
+    }
+    return match;
+  };
 
   const getAnnouncementSeries = (point: Record<string, unknown>) => {
     const leftUnit = yAxisProps?.unit ?? unit?.y;
@@ -326,8 +370,17 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
     ...getStyles('axis'),
   };
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    id: '',
+    root: { ...getStyles('root'), onMouseLeave: handleMouseLeave, dir: dir || 'ltr', ...others },
+    props: others,
+    chart: scatterChartProps,
+    accessibilityLayer,
+    children: null,
+  });
+
   return (
-    <Box {...getStyles('root')} onMouseLeave={handleMouseLeave} dir={dir || 'ltr'} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer {...getStyles('container')}>
         <ReChartsScatterChart
           margin={{
@@ -335,11 +388,16 @@ export const ScatterChart = factory<ScatterChartFactory>((_props) => {
             left: yAxisLabel ? 10 : undefined,
             right: yAxisLabel || rightYAxisLabel ? 5 : undefined,
           }}
-          accessibilityLayer={accessibilityLayer}
           {...scatterChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
-          {(scatterChartProps?.accessibilityLayer ?? accessibilityLayer) && (
-            <ChartAnnouncer labelKey="name" series={getAnnouncementSeries} />
+          {enabled && (
+            <ChartAnnouncer
+              labelKey="name"
+              series={getAnnouncementSeries}
+              getFallbackPoint={getFallbackPoint}
+            />
           )}
           {referenceAreasItems}
           <CartesianGrid

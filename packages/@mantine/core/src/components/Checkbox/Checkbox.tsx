@@ -23,6 +23,7 @@ import {
   useStyles,
 } from '../../core';
 import { InlineInput, InlineInputClasses, InlineInputStylesNames } from '../../utils/InlineInput';
+import { groupControlTypes } from '../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import {
   CheckboxCard,
   CheckboxCardProps,
@@ -333,6 +334,7 @@ Checkbox.displayName = '@mantine/core/Checkbox';
 Checkbox.Group = CheckboxGroup;
 Checkbox.Indicator = CheckboxIndicator;
 Checkbox.Card = CheckboxCard;
+groupControlTypes.set(Checkbox, 'Checkbox');
 
 export namespace Checkbox {
   export type Props = CheckboxProps;

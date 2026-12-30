@@ -13,7 +13,7 @@ import {
   useProps,
   useStyles,
 } from '../../core';
-import { AppShellProvider } from './AppShell.context';
+import { AppShellProvider, AppShellStaticPanelsContext } from './AppShell.context';
 import {
   AppShellAsideConfiguration,
   AppShellFooterConfiguration,
@@ -195,6 +195,13 @@ export const AppShell = factory<AppShellFactory>((_props) => {
 
   const headerOffset = mode === 'static' ? true : (header?.offset ?? true);
   const footerOffset = mode === 'static' ? true : (footer?.offset ?? true);
+  const staticPanels = useMemo(
+    () => ({
+      navbar: { breakpoint: navbar?.breakpoint, collapsed: navbar?.collapsed?.desktop },
+      aside: { breakpoint: aside?.breakpoint, collapsed: aside?.collapsed?.desktop },
+    }),
+    [navbar?.breakpoint, navbar?.collapsed?.desktop, aside?.breakpoint, aside?.collapsed?.desktop]
+  );
 
   const contextValue = useMemo(
     () => ({
@@ -233,23 +240,25 @@ export const AppShell = factory<AppShellFactory>((_props) => {
         resize={resizeVariables}
         selector={resize || mode === 'static' ? `#${escapeCssId(_id)}` : undefined}
       />
-      <Box
-        {...getStyles('root')}
-        id={_id}
-        ref={useMergedRef(ref, rootRef)}
-        mod={[
-          {
-            resizing: resizing || resize?.activeSection != null,
-            layout,
-            disabled,
-            mode,
-            'offset-footer':
-              !disabled && mode !== 'static' && footer && !footer.collapsed && footerOffset,
-          },
-          mod,
-        ]}
-        {...others}
-      />
+      <AppShellStaticPanelsContext value={mode === 'static' ? staticPanels : null}>
+        <Box
+          {...getStyles('root')}
+          id={_id}
+          ref={useMergedRef(ref, rootRef)}
+          mod={[
+            {
+              resizing: resizing || resize?.activeSection != null,
+              layout,
+              disabled,
+              mode,
+              'offset-footer':
+                !disabled && mode !== 'static' && footer && !footer.collapsed && footerOffset,
+            },
+            mod,
+          ]}
+          {...others}
+        />
+      </AppShellStaticPanelsContext>
     </AppShellProvider>
   );
 });

@@ -30,6 +30,7 @@ import {
 import { ChartAnnouncer } from '../ChartAnnouncer/ChartAnnouncer';
 import { ChartLegend, ChartLegendStylesNames } from '../ChartLegend';
 import { getLegendPosition } from '../utils';
+import { getChartAccessibilityProps } from '../utils/get-chart-accessibility-props/get-chart-accessibility-props';
 import classes from './RadialBarChart.module.css';
 
 export type RadialBarChartStylesNames = 'root' | 'tooltip' | ChartLegendStylesNames;
@@ -184,8 +185,17 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
     props,
   });
 
+  const { rootProps, chartProps, enabled } = getChartAccessibilityProps({
+    id: '',
+    root: { ...getStyles('root'), ...others },
+    props: others,
+    chart: radialBarChartProps,
+    accessibilityLayer,
+    children: null,
+  });
+
   return (
-    <Box {...getStyles('root')} {...others}>
+    <Box {...rootProps}>
       <ResponsiveContainer>
         <ReChartsRadialBarChart
           margin={{ top: 0, bottom: 0, left: 0, right: 0 }}
@@ -197,12 +207,13 @@ export const RadialBarChart = factory<RadialBarChartFactory>((_props) => {
           startAngle={startAngle}
           endAngle={endAngle}
           data={dataWithResolvedColor}
-          accessibilityLayer={accessibilityLayer}
           {...radialBarChartProps}
+          {...chartProps}
+          accessibilityLayer={enabled}
         >
           {domain && <PolarAngleAxis type="number" domain={domain} tick={false} axisLine={false} />}
 
-          {(radialBarChartProps?.accessibilityLayer ?? accessibilityLayer) && (
+          {enabled && (
             <ChartAnnouncer
               labelKey="name"
               series={[{ name: dataKey }]}

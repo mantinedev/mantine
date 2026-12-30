@@ -42,7 +42,7 @@ export function Presets({
   const dropdown = useDatesDropdownContext();
 
   if (!presets) {
-    if (rootSelector !== 'monthPickerRoot' && rootSelector !== 'quarterPickerRoot') {
+    if (!['monthPickerRoot', 'quarterPickerRoot', 'yearPickerRoot'].includes(rootSelector)) {
       return <>{children}</>;
     }
 
