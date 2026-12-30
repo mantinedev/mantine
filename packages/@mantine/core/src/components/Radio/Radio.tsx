@@ -24,7 +24,11 @@ import {
   useProps,
   useStyles,
 } from '../../core';
-import { InlineInput, InlineInputStylesNames } from '../../utils/InlineInput';
+import {
+  getInlineInputFeedback,
+  InlineInput,
+  InlineInputStylesNames,
+} from '../../utils/InlineInput';
 import {
   RadioCard,
   RadioCardProps,
@@ -220,10 +224,14 @@ export const Radio = factory<RadioFactory>((_props) => {
 
   const { styleProps, rest } = extractStyleProps(others);
   const uuid = useId(id);
-  const descriptionId = description ? `${uuid}-description` : undefined;
-  const errorId = error && typeof error !== 'boolean' ? `${uuid}-error` : undefined;
-  const describedBy =
-    [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
+  const feedback = getInlineInputFeedback({
+    id: wrapperProps?.id || uuid,
+    description,
+    error,
+    attributes,
+    describedBy: rest['aria-describedby'],
+    inputDescribedBy: attributes?.radio?.['aria-describedby'],
+  });
 
   const formField = useFormField<boolean>(onChange);
   const contextChecked = ctx
@@ -265,7 +273,7 @@ export const Radio = factory<RadioFactory>((_props) => {
       variant={variant}
       ref={rootRef}
       mod={mod}
-      attributes={attributes}
+      attributes={feedback.attributes}
       {...styleProps}
       {...wrapperProps}
     >
@@ -279,7 +287,7 @@ export const Radio = factory<RadioFactory>((_props) => {
           id={uuid}
           type="radio"
           readOnly={readOnly}
-          aria-describedby={describedBy}
+          aria-describedby={feedback.describedBy}
           onClick={(event) => {
             if (readOnly && withContextProps.checked === undefined) {
               event.preventDefault();
