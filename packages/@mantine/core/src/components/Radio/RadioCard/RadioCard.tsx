@@ -7,6 +7,7 @@ import {
   factory,
   Factory,
   getRadius,
+  getRootElement,
   MantineRadius,
   StylesApiProps,
   useDirection,
@@ -66,6 +67,58 @@ const varsResolver = createVarsResolver<RadioCardFactory>((_, { radius }) => ({
   },
 }));
 
+function getRadioCards(root: Document | ShadowRoot, name: string) {
+  const cards = root.querySelectorAll<HTMLButtonElement>('[role="radio"][name]');
+  return Array.from(cards).filter((card) => card.name === name);
+}
+
+function isAvailable(card: HTMLButtonElement) {
+  if (card.matches(':disabled') || getComputedStyle(card).visibility === 'hidden') {
+    return false;
+  }
+
+  for (let node: HTMLElement | null = card; node; node = node.parentElement) {
+    if (node.hidden || node.hasAttribute('inert') || getComputedStyle(node).display === 'none') {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+interface CardState {
+  form: HTMLFormElement | null;
+  available: boolean;
+  setFallback: (fallback: boolean) => void;
+}
+
+const cardStates = new WeakMap<HTMLButtonElement, CardState>();
+
+function syncTabStops(root: Document | ShadowRoot, name: string) {
+  const cards = getRadioCards(root, name);
+  const fallback = new Map<HTMLFormElement | null, HTMLButtonElement | null>();
+  for (const card of cards) {
+    const available = isAvailable(card);
+    const state = cardStates.get(card);
+    if (state) {
+      state.form = card.form;
+      state.available = available;
+    }
+
+    if (available) {
+      if (card.getAttribute('aria-checked') === 'true') {
+        fallback.set(card.form, null);
+      } else if (!fallback.has(card.form)) {
+        fallback.set(card.form, card);
+      }
+    }
+  }
+
+  for (const card of cards) {
+    cardStates.get(card)?.setFallback(fallback.get(card.form) === card);
+  }
+}
+
 export const RadioCard = factory<RadioCardFactory>((_props) => {
   const props = useProps('RadioCard', defaultProps, _props);
   const {
@@ -112,61 +165,51 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
   const _disabled = disabled ?? ctx?.disabled ?? false;
   const [isFallbackTabStop, setIsFallbackTabStop] = useState(false);
 
-  const getEnabledSiblings = () => {
-    const card = cardRef.current;
-    if (!card) {
-      return [];
-    }
-
-    const radios = card.ownerDocument.querySelectorAll<HTMLButtonElement>(
-      '[role="radio"][name]:not(:disabled)'
-    );
-    return Array.from(radios).filter((element) => {
-      if (element.name !== _name || element.form !== card.form) {
-        return false;
-      }
-
-      let node: HTMLElement | null = element;
-      while (node && node.getAttribute('role') !== 'radiogroup') {
-        if (
-          node.hidden ||
-          node.hasAttribute('inert') ||
-          getComputedStyle(node).display === 'none'
-        ) {
-          return false;
-        }
-        node = node.parentElement;
-      }
-
-      return getComputedStyle(element).visibility !== 'hidden';
-    });
-  };
-
   useEffect(() => {
-    if (!_name || !cardRef.current) {
+    const card = cardRef.current;
+    if (!_name || !card) {
       return;
     }
 
-    const syncTabStop = () => {
-      const siblings = getEnabledSiblings();
-      const hasCheckedSibling = siblings.some(
-        (element) => element.getAttribute('aria-checked') === 'true'
-      );
-      setIsFallbackTabStop(!hasCheckedSibling && siblings[0] === cardRef.current);
+    const root = getRootElement(card);
+    const state = { form: card.form, available: false, setFallback: setIsFallbackTabStop };
+    cardStates.set(card, state);
+    syncTabStops(root, _name);
+    const refresh = () => {
+      if (state.available !== isAvailable(card) || state.form !== card.form) {
+        syncTabStops(root, _name);
+      }
     };
-
-    syncTabStop();
-    const observer = new MutationObserver(syncTabStop);
-    const group = cardRef.current.closest('[role="radiogroup"]') ?? cardRef.current.parentElement;
-    for (let node = group; node; node = node.parentElement) {
-      observer.observe(node, {
-        subtree: node === group,
-        childList: node === group,
-        attributeFilter: ['hidden', 'inert', 'style', 'class', 'disabled', 'aria-checked'],
-      });
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);
+    resizeObserver?.observe(card);
+    const observer = new MutationObserver((records) => {
+      const moved = records.some(
+        (record) =>
+          record.type === 'childList' &&
+          [...record.addedNodes, ...record.removedNodes].some((node) => node.contains(card))
+      );
+      if (moved || state.form !== card.form) {
+        syncTabStops(root, _name);
+      } else if (
+        records.some((record) => record.type === 'attributes' && record.target.contains(card))
+      ) {
+        refresh();
+      }
+    });
+    for (let node: HTMLElement | null = card; node; node = node.parentElement) {
+      observer.observe(node, { attributes: true, childList: node !== card });
     }
-    return () => observer.disconnect();
-  });
+    if (card.hasAttribute('form')) {
+      observer.observe(root, { subtree: true, childList: true, attributeFilter: ['id'] });
+    }
+    return () => {
+      observer.disconnect();
+      resizeObserver?.disconnect();
+      cardStates.delete(card);
+      syncTabStops(root, _name);
+    };
+  }, [_name, _checked, _disabled, others.form]);
 
   const getTabIndex = () => {
     if (!_name) {
@@ -199,7 +242,10 @@ export const RadioCard = factory<RadioCardFactory>((_props) => {
     if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(code)) {
       event.preventDefault();
 
-      const siblings = getEnabledSiblings();
+      const card = event.currentTarget;
+      const siblings = getRadioCards(getRootElement(card), _name).filter(
+        (element) => element.form === card.form && isAvailable(element)
+      );
       const currentIndex = siblings.findIndex((element) => element === event.target);
       const nextIndex = currentIndex + 1 >= siblings.length ? 0 : currentIndex + 1;
       const prevIndex = currentIndex - 1 < 0 ? siblings.length - 1 : currentIndex - 1;

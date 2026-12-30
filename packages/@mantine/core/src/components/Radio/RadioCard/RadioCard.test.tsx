@@ -1,4 +1,5 @@
 import { act, createEvent, fireEvent } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { RadioGroup } from '../RadioGroup/RadioGroup';
 import { RadioCard, RadioCardProps, RadioCardStylesNames } from './RadioCard';
@@ -65,6 +66,136 @@ describe('@mantine/core/RadioCard', () => {
     expect(first).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}');
     expect(last).toHaveFocus();
+  });
+
+  it.each(['hidden', 'inert', 'display'])(
+    'skips a matching group in a branch suppressed by %s',
+    async (state) => {
+      const onChange = jest.fn();
+      render(
+        <form>
+          <div
+            hidden={state === 'hidden'}
+            inert={state === 'inert'}
+            style={{ display: state === 'display' ? 'none' : undefined }}
+          >
+            <RadioGroup name="delivery" onChange={onChange}>
+              <RadioCard value="retired">Retired</RadioCard>
+            </RadioGroup>
+          </div>
+          <RadioGroup name="delivery" onChange={onChange}>
+            <RadioCard value="local">Local</RadioCard>
+            <RadioCard value="express">Express</RadioCard>
+          </RadioGroup>
+        </form>
+      );
+
+      await userEvent.tab();
+      expect(screen.getByText('Local')).toHaveFocus();
+      await userEvent.keyboard(' {ArrowLeft}');
+      expect(screen.getByText('Express')).toHaveFocus();
+      expect(onChange.mock.calls).toEqual([['local'], ['express']]);
+    }
+  );
+
+  it('moves the only tab stop when a separate group with the checked card is hidden and shown', async () => {
+    const { container } = render(
+      <form>
+        <fieldset>
+          <RadioGroup name="delivery" value="pickup">
+            <RadioCard value="pickup">Pickup</RadioCard>
+          </RadioGroup>
+        </fieldset>
+        <RadioGroup name="delivery">
+          <RadioCard value="local">Local</RadioCard>
+          <RadioCard value="express">Express</RadioCard>
+        </RadioGroup>
+      </form>
+    );
+    const wrapper = container.querySelector('fieldset')!;
+    const local = screen.getByText('Local');
+    expect(local.tabIndex).toBe(-1);
+    await act(async () => {
+      wrapper.hidden = true;
+    });
+    expect(local.tabIndex).toBe(0);
+    await act(async () => {
+      wrapper.hidden = false;
+    });
+    expect(local.tabIndex).toBe(-1);
+    await userEvent.tab();
+    expect(screen.getByText('Pickup')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(local).toHaveFocus();
+  });
+
+  it('keeps tab entry and arrow selection inside the same shadow root', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    const onChange = jest.fn();
+    try {
+      render(
+        <>
+          <RadioCard name="delivery" value="outside" onClick={onChange} />
+          {createPortal(
+            <RadioGroup name="delivery" onChange={onChange}>
+              <RadioCard value="local">Local</RadioCard>
+              <RadioCard value="express">Express</RadioCard>
+            </RadioGroup>,
+            shadow
+          )}
+        </>
+      );
+      const [local, express] = shadow.querySelectorAll('button');
+      expect(local.tabIndex).toBe(0);
+      expect(express.tabIndex).toBe(-1);
+      local.focus();
+      await act(async () => {
+        fireEvent.keyDown(local, { code: 'ArrowLeft' });
+      });
+      expect(shadow.activeElement).toBe(express);
+      expect(onChange.mock.calls).toEqual([['express']]);
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('updates both tab stops when an external form gains or loses its matching id', async () => {
+    const { container } = render(
+      <>
+        <form />
+        <RadioCard name="delivery" value="one" />
+        <RadioCard name="delivery" value="two" form="order" />
+      </>
+    );
+    const form = container.querySelector('form')!;
+    const cards = screen.getAllByRole('radio');
+    expect(cards.map((card) => card.tabIndex)).toEqual([0, -1]);
+    await act(async () => {
+      form.id = 'order';
+    });
+    expect(cards.map((card) => card.tabIndex)).toEqual([0, 0]);
+    await act(async () => {
+      form.removeAttribute('id');
+    });
+    expect(cards.map((card) => card.tabIndex)).toEqual([0, -1]);
+  });
+
+  it('hands off the tab stop when a CSS modifier hides the first card without resizing it', async () => {
+    const group = (hidden: boolean) => (
+      <RadioGroup name="delivery">
+        <style>{'[data-retired] { visibility: hidden; }'}</style>
+        <div data-retired={hidden || undefined}>
+          <RadioCard value="one" />
+        </div>
+        <RadioCard value="two" />
+      </RadioGroup>
+    );
+    const { rerender } = render(group(false));
+    const cards = screen.getAllByRole('radio');
+    expect(cards.map((card) => card.tabIndex)).toEqual([0, -1]);
+    await act(async () => rerender(group(true)));
+    expect(cards.map((card) => card.tabIndex)).toEqual([-1, 0]);
   });
 
   tests.axe([
