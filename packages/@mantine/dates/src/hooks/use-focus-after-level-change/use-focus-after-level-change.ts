@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useRef } from 'react';
+import { focusOrRedirect } from '../use-pending-control-focus/use-pending-control-focus';
 
 interface UseFocusAfterLevelChangeInput {
   rootRef: RefObject<HTMLElement | null>;
@@ -28,15 +29,27 @@ export function useFocusAfterLevelChange({
     }
 
     const root = rootRef.current;
-    let node: HTMLElement | null = null;
+    const controls = root.querySelectorAll<HTMLElement>('button[data-level-control]');
+    const targets = new Set([
+      request.target === 'level' ? controls[Math.min(request.index, controls.length - 1)] : null,
+      ...root.querySelectorAll<HTMLElement>('table [tabindex="0"]'),
+      ...controls,
+      ...root.querySelectorAll<HTMLElement>('button[data-direction]'),
+    ]);
 
-    if (request.target === 'level') {
-      const controls = root.querySelectorAll<HTMLElement>('button[data-level-control]');
-      node = controls[Math.min(request.index, controls.length - 1)] || null;
+    for (const node of targets) {
+      if (node && node.tabIndex >= 0 && focusOrRedirect(node, { preventScroll: true })) {
+        return;
+      }
     }
 
-    node = node || root.querySelector<HTMLElement>('table [tabindex="0"]');
-    node?.focus({ preventScroll: true });
+    const grid = root.querySelector<HTMLElement>('table[role="grid"]');
+    if (grid) {
+      if (!grid.hasAttribute('tabindex')) {
+        grid.tabIndex = -1;
+      }
+      focusOrRedirect(grid, { preventScroll: true });
+    }
   });
 
   return () => {

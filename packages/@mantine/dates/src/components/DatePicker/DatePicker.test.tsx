@@ -190,11 +190,12 @@ describe('@mantine/dates/DatePicker', () => {
     expect(screen.getByText('Jan')).toBeInTheDocument();
   });
 
-  it('disables enhanced keyboard navigation with enableKeyboardNavigation={false}', async () => {
+  it('disables enhanced keyboard navigation with enableKeyboardNavigation={false} and presets', async () => {
     render(
       <DatePicker
         {...defaultProps}
         enableKeyboardNavigation={false}
+        presets={[{ label: 'Today', value: '2022-04-11' }]}
         ariaLabels={{ monthLevelControl: 'month-level' }}
       />
     );
@@ -202,7 +203,7 @@ describe('@mantine/dates/DatePicker', () => {
 
     await userEvent.keyboard('{Control>}{ArrowUp}{/Control}');
     await userEvent.keyboard('{Control>}{Shift>}{ArrowDown}{/Shift}{/Control}');
-    await userEvent.keyboard('y');
+    await userEvent.keyboard('yd');
     expect(screen.getByLabelText('month-level').textContent).toBe('April 2022');
   });
 

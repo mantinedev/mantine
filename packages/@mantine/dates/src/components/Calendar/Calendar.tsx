@@ -179,7 +179,7 @@ export interface CalendarProps
   /** Determines whether days should be static, static days can be used to display month if it is not expected that user will interact with the component in any way @category behavior */
   static?: boolean;
 
-  /** Enable enhanced keyboard navigation (Ctrl/Cmd + Arrow keys for year navigation, Ctrl/Cmd + Shift + Arrow keys for decade navigation, Y key to open year view) @default true @category behavior */
+  /** Enables year and decade navigation with Ctrl/Cmd + ArrowUp/ArrowDown and optional Shift, and level switching with M, Y and D @default true @category behavior */
   enableKeyboardNavigation?: boolean;
 
   /** Controller returned by the `useCalendar` hook. When provided, the displayed date and level are owned by the controller and `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel` and `onLevelChange` props are ignored @category state */
@@ -203,6 +203,12 @@ const defaultProps = {
   minLevel: 'month',
   enableKeyboardNavigation: true,
 } satisfies Partial<CalendarProps>;
+
+const levelShortcuts = new Map<string, CalendarLevel>([
+  ['m', 'month'],
+  ['y', 'year'],
+  ['d', 'decade'],
+]);
 
 const classes = {
   ...CalendarLevelsGroup.classes,
@@ -459,7 +465,7 @@ export const Calendar = factory<CalendarFactory>((_props) => {
 
     const scope = root.getRootNode() as Document | ShadowRoot;
     const handleKeyDown = (event: KeyboardEvent) => {
-      const active = scope.activeElement;
+      const active = scope.activeElement as HTMLElement | null;
       if (!root.contains(active) || isReadOnlyShortcut(event)) {
         return;
       }
@@ -498,13 +504,30 @@ export const Calendar = factory<CalendarFactory>((_props) => {
           }
           break;
 
-        case 'y':
-        case 'Y':
-          if (_level === 'month') {
-            event.preventDefault();
-            changeLevel('year');
+        default: {
+          const nextLevel = levelShortcuts.get(event.key.toLowerCase());
+          if (
+            !nextLevel ||
+            nextLevel === _level ||
+            clampLevel(nextLevel, minLevel, maxLevel) !== nextLevel
+          ) {
+            return;
           }
-          break;
+
+          if (
+            isCtrlOrCmd ||
+            event.altKey ||
+            event.isComposing ||
+            event.defaultPrevented ||
+            active?.isContentEditable ||
+            active?.matches('input, textarea, select')
+          ) {
+            return;
+          }
+
+          event.preventDefault();
+          changeLevel(nextLevel);
+        }
       }
     };
 
@@ -517,6 +540,8 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     enableKeyboardNavigation,
     isStatic,
     _level,
+    minLevel,
+    maxLevel,
     _columnsToScroll,
     isReadOnlyShortcut,
     handleNextYear,

@@ -752,12 +752,81 @@ describe('@mantine/dates/Calendar', () => {
       expectHeaderLevel('month', 'April 2022');
     });
 
-    it('opens year level with Y key at month level', async () => {
-      render(<Calendar {...defaultProps} />);
+    it('switches directly between levels with M, Y and D without changing the date', async () => {
+      const onDateChange = jest.fn();
+      render(<Calendar {...defaultProps} onDateChange={onDateChange} />);
       focusDay();
 
       await userEvent.keyboard('y');
       expectHeaderLevel('year', '2022');
+      await userEvent.keyboard('d');
+      expect(screen.getByRole('grid', { name: '2020 – 2029' })).toBeInTheDocument();
+      await userEvent.keyboard('m');
+      expectHeaderLevel('month', 'April 2022');
+
+      await userEvent.keyboard('D');
+      expect(screen.getByRole('grid', { name: '2020 – 2029' })).toBeInTheDocument();
+      await userEvent.keyboard('Y');
+      expectHeaderLevel('year', '2022');
+      await userEvent.keyboard('M');
+      expectHeaderLevel('month', 'April 2022');
+      expect(onDateChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps focus in the calendar when M opens a month with no available days', async () => {
+      render(<Calendar {...defaultProps} defaultLevel="year" maxDate="2023-02-10" />);
+      await clickNext('year');
+      screen.getByRole('grid').querySelector<HTMLElement>('[tabindex="0"]')!.focus();
+
+      await userEvent.keyboard('m');
+      expectHeaderLevel('month', 'April 2023');
+      expect(screen.getByLabelText('month-level')).toHaveFocus();
+      await userEvent.keyboard('y');
+      expectHeaderLevel('year', '2023');
+    });
+
+    it('keeps shortcuts available when the new level has no enabled controls', async () => {
+      render(
+        <Calendar
+          {...defaultProps}
+          minDate="2022-01-01"
+          maxDate="2022-12-31"
+          getYearControlProps={() => ({ disabled: true })}
+        />
+      );
+      focusDay();
+
+      await userEvent.keyboard('d');
+      expect(screen.getByRole('grid', { name: '2020 – 2029' })).toHaveFocus();
+      await userEvent.keyboard('m');
+      expectHeaderLevel('month', 'April 2022');
+    });
+
+    it('ignores shortcuts for the current level and levels outside the allowed range', async () => {
+      const onLevelChange = jest.fn();
+      const { rerender } = render(
+        <Calendar {...defaultProps} maxLevel="year" onLevelChange={onLevelChange} />
+      );
+      focusDay();
+      await userEvent.keyboard('md');
+      expect(onLevelChange).not.toHaveBeenCalled();
+
+      rerender(<Calendar {...defaultProps} minLevel="year" onLevelChange={onLevelChange} />);
+      screen.getByLabelText('year-level').focus();
+      await userEvent.keyboard('d');
+      expect(onLevelChange).toHaveBeenCalledWith('decade');
+      await userEvent.keyboard('m');
+      expect(onLevelChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves modified letter shortcuts and native select typeahead to the browser', async () => {
+      const onLevelChange = jest.fn();
+      render(<Calendar {...defaultProps} withNativeLevelSelect onLevelChange={onLevelChange} />);
+      focusDay();
+      await userEvent.keyboard('{Control>}d{/Control}{Meta>}y{/Meta}{Alt>}d{/Alt}');
+      screen.getAllByRole('combobox')[0].focus();
+      await userEvent.keyboard('d');
+      expect(onLevelChange).not.toHaveBeenCalled();
     });
 
     it('ignores shortcuts when enableKeyboardNavigation is false', async () => {
@@ -766,7 +835,7 @@ describe('@mantine/dates/Calendar', () => {
 
       await userEvent.keyboard('{Control>}{ArrowDown}{/Control}');
       await userEvent.keyboard('{Control>}{Shift>}{ArrowDown}{/Shift}{/Control}');
-      await userEvent.keyboard('y');
+      await userEvent.keyboard('yd');
       expectHeaderLevel('month', 'April 2022');
     });
 
@@ -775,7 +844,7 @@ describe('@mantine/dates/Calendar', () => {
       screen.getByLabelText('next-month').focus();
 
       await userEvent.keyboard('{Control>}{ArrowDown}{/Control}');
-      await userEvent.keyboard('y');
+      await userEvent.keyboard('yd');
       expectHeaderLevel('month', 'April 2022');
     });
   });
