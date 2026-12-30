@@ -29,10 +29,18 @@ export function getPickerHeaderDemo(Component: React.FC<any>, label?: string) {
   return createPickerDemo(Component, label)(
     {
       headerControlsOrder: ['level', 'previous', 'next'],
-      styles: { calendarHeaderLevel: { justifyContent: 'flex-start' } },
+      styles: {
+        calendarHeaderLevel: { flex: 'initial', paddingInline: 8, marginInlineEnd: 'auto' },
+      },
     },
     `headerControlsOrder={['level', 'previous', 'next']}
-      styles={{ calendarHeaderLevel: { justifyContent: 'flex-start' } }}`
+      styles={{
+        calendarHeaderLevel: {
+          flex: 'initial',
+          paddingInline: 8,
+          marginInlineEnd: 'auto',
+        },
+      }}`
   );
 }
 
