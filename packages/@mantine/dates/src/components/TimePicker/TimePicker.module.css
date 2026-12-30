@@ -16,8 +16,7 @@
   --dates-dropdown-inset: rem(4px);
 
   max-height: calc(
-    var(--dates-dropdown-max-height, 100vh) - rem(4px) * 2 - rem(2px) +
-      var(--dates-dropdown-inset) * 2
+    var(--dates-dropdown-max-height) - rem(4px) * 2 - rem(2px) + var(--dates-dropdown-inset) * 2
   );
   margin: calc(var(--dates-dropdown-inset) * -1);
   padding: var(--dates-dropdown-inset);

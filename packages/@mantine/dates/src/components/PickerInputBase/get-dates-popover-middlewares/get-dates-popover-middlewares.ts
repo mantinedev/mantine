@@ -7,7 +7,7 @@ export function getDatesPopoverMiddlewares(
 ): PopoverMiddlewares {
   const userSize = middlewares?.size;
 
-  if (userSize === false) {
+  if (!userSize) {
     return { ...middlewares };
   }
 
@@ -26,7 +26,7 @@ export function getDatesPopoverMiddlewares(
 
         if (userSizeOptions.apply) {
           userSizeOptions.apply(state);
-        } else if (userSize) {
+        } else {
           Object.assign(state.elements.floating.style, {
             maxWidth: `${state.availableWidth}px`,
             maxHeight: `${state.availableHeight}px`,

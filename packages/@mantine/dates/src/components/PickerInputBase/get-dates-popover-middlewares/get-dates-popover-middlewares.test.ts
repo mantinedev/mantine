@@ -13,12 +13,9 @@ function applySize(middlewares: ReturnType<typeof getDatesPopoverMiddlewares>) {
 }
 
 describe('@mantine/dates/get-dates-popover-middlewares', () => {
-  it('sets max height variable without limiting the dropdown element', () => {
-    const middlewares = getDatesPopoverMiddlewares(undefined);
-    expect((middlewares.size as any).padding).toBe(8);
-    const floating = applySize(middlewares);
-    expect(floating.style.getPropertyValue('--dates-dropdown-max-height')).toBe('300px');
-    expect(floating.style.maxHeight).toBe('');
+  it('does not limit dropdown height by default or when only positioning is configured', () => {
+    expect(getDatesPopoverMiddlewares(undefined).size).toBeUndefined();
+    expect(getDatesPopoverMiddlewares({ flip: false })).toEqual({ flip: false });
   });
 
   it('calls user size apply function', () => {
@@ -29,10 +26,14 @@ describe('@mantine/dates/get-dates-popover-middlewares', () => {
     const floating = applySize(middlewares);
     expect(apply).toHaveBeenCalledTimes(1);
     expect(floating.style.getPropertyValue('--dates-dropdown-max-height')).toBe('300px');
+    expect(floating.style.maxHeight).toBe('');
   });
 
   it('applies default size styles when size is set by the user without apply function', () => {
-    const floating = applySize(getDatesPopoverMiddlewares({ size: true }));
+    const middlewares = getDatesPopoverMiddlewares({ size: true });
+    expect((middlewares.size as any).padding).toBe(8);
+    const floating = applySize(middlewares);
+    expect(floating.style.getPropertyValue('--dates-dropdown-max-height')).toBe('300px');
     expect(floating.style.maxHeight).toBe('300px');
     expect(floating.style.maxWidth).toBe('400px');
   });
