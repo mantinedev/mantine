@@ -149,8 +149,13 @@ function getResourceDescriptions(
 
 export function MoreEventsBase({
   __resourceContext,
+  __getEventDescription,
   ..._props
-}: MoreEventsProps & { ref?: React.Ref<HTMLButtonElement>; __resourceContext?: ResourceContext }) {
+}: MoreEventsProps & {
+  ref?: React.Ref<HTMLButtonElement>;
+  __resourceContext?: ResourceContext;
+  __getEventDescription?: (event: ScheduleEventData) => string | undefined;
+}) {
   const props = useProps('MoreEvents', defaultProps, _props);
   const {
     classNames,
@@ -205,6 +210,8 @@ export function MoreEventsBase({
     onDropdownClose?.();
   };
 
+  const getEventDescription =
+    mode !== 'static' && !renderEvent && !renderEventBody && __getEventDescription;
   const eventsList = (
     <div {...getStyles('moreEventsList')}>
       {events.map((event) => (
@@ -212,6 +219,7 @@ export function MoreEventsBase({
           key={event.id}
           radius={radius}
           event={event}
+          {...(getEventDescription && { 'aria-description': getEventDescription(event) })}
           size="md"
           renderEventBody={renderEventBody}
           renderEvent={renderEvent}

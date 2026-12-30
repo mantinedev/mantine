@@ -67,7 +67,7 @@ import {
 } from '../CurrentTimeIndicator/CurrentTimeIndicator';
 import { getCurrentTimeFormat } from '../CurrentTimeIndicator/get-current-time-format';
 import { DragContext } from '../DragContext/DragContext';
-import { MoreEvents, MoreEventsProps, MoreEventsStylesNames } from '../MoreEvents/MoreEvents';
+import { MoreEventsBase, MoreEventsProps, MoreEventsStylesNames } from '../MoreEvents/MoreEvents';
 import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import {
   RenderEvent,
@@ -75,6 +75,7 @@ import {
   ScheduleEvent,
   ScheduleEventStylesNames,
 } from '../ScheduleEvent/ScheduleEvent';
+import { useAllDayEventDescription } from '../ScheduleEvent/use-all-day-event-description';
 import { MonthYearSelectStylesNames } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
@@ -773,6 +774,8 @@ export const DayView = factory<DayViewFactory>((_props) => {
     );
   });
 
+  const allDayLabel = getLabel('allDay', labels);
+  const getAllDayEventDescription = useAllDayEventDescription(props, allDayLabel);
   const allDayEventsCount = getVisibleEvents({
     maxEvents: 2,
     totalEvents: eventsData.allDayEvents.length,
@@ -784,6 +787,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
       <ScheduleEvent
         key={event.id}
         event={event}
+        aria-description={getAllDayEventDescription(event)}
         renderEventBody={renderEventBody}
         renderEvent={renderEvent}
         style={{ maxHeight: '50%' }}
@@ -1069,7 +1073,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
             <div {...getStyles('dayViewSlotLabels')}>
               {withAllDaySlot && (
                 <Box {...getStyles('dayViewSlotLabel')} mod={{ 'all-day': true }}>
-                  {getLabel('allDay', labels)}
+                  {allDayLabel}
                 </Box>
               )}
               {slotsLabels}
@@ -1082,7 +1086,10 @@ export const DayView = factory<DayViewFactory>((_props) => {
                   <div {...getStyles('dayViewAllDayEvents')}>
                     {allDayEventsNodes}
                     {allDayEventsCount.hiddenEventsCount > 0 && (
-                      <MoreEvents
+                      <MoreEventsBase
+                        __getEventDescription={
+                          moreEventsProps?.events ? undefined : getAllDayEventDescription
+                        }
                         events={eventsData.allDayEvents}
                         moreEventsCount={allDayEventsCount.hiddenEventsCount}
                         renderEventBody={renderEventBody}
@@ -1098,7 +1105,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
                   <UnstyledButton
                     {...getStyles('dayViewSlot')}
                     mod={{ 'all-day': true, static: mode === 'static' }}
-                    aria-label={`${getLabel('timeSlot', labels)} ${getLabel('allDay', labels)}`}
+                    aria-label={`${getLabel('timeSlot', labels)} ${allDayLabel}`}
                     tabIndex={mode === 'static' ? -1 : undefined}
                     onClick={
                       mode === 'static' || !onAllDaySlotClick
