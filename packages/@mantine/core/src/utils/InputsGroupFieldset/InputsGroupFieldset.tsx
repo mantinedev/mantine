@@ -7,6 +7,7 @@ interface InputsGroupFieldsetProps {
   invalid?: boolean;
   required?: boolean;
   readOnly?: boolean;
+  disabled?: boolean;
 }
 
 export function InputsGroupFieldset({
@@ -15,6 +16,7 @@ export function InputsGroupFieldset({
   invalid,
   required,
   readOnly,
+  disabled,
 }: InputsGroupFieldsetProps) {
   const ctx = use(InputWrapperContext);
 
@@ -30,6 +32,7 @@ export function InputsGroupFieldset({
       aria-invalid={invalid || undefined}
       aria-required={required || undefined}
       aria-readonly={role === 'radiogroup' && readOnly ? true : undefined}
+      aria-disabled={disabled || undefined}
     >
       {children}
     </div>

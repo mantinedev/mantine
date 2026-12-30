@@ -1,4 +1,4 @@
-import { use } from 'react';
+import { cloneElement, isValidElement, use } from 'react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { Radio } from '../Radio';
 import {
@@ -35,6 +35,133 @@ describe('@mantine/core/RadioGroup', () => {
     children: true,
     displayName: '@mantine/core/RadioGroup',
     stylesApiSelectors: ['root', 'description', 'error', 'label', 'required'],
+  });
+
+  it('reports a disabled card group until a card opts back into keyboard selection', async () => {
+    const onChange = jest.fn();
+    const plans = (allowChange: boolean) => (
+      <RadioGroup label="Plan" name="plan" disabled defaultValue="basic" onChange={onChange}>
+        <Radio.Card value="basic" disabled>
+          Basic
+        </Radio.Card>
+        <Radio.Card value="advanced" disabled={allowChange ? false : undefined}>
+          Advanced
+        </Radio.Card>
+      </RadioGroup>
+    );
+    const { rerender } = render(plans(false));
+    const group = screen.getByRole('radiogroup', { name: 'Plan' });
+    const [basic, advanced] = screen.getAllByRole('radio');
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    expect(basic).toBeChecked();
+    expect(basic).toBeDisabled();
+    expect(advanced).toBeDisabled();
+
+    rerender(plans(true));
+    expect(group).not.toHaveAttribute('aria-disabled');
+    await userEvent.tab();
+    expect(advanced).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(onChange).toHaveBeenCalledWith('advanced');
+    expect(advanced).toBeChecked();
+
+    rerender(plans(false));
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    expect(advanced).toBeDisabled();
+    expect(advanced).toBeChecked();
+  });
+
+  it('reports a group disabled by the theme with styled and labelled cards', () => {
+    render(
+      <>
+        <div id="details">Current subscription</div>
+        <RadioGroup label="Plan" aria-describedby="details">
+          <Radio.Card value="basic" aria-label="Basic plan">
+            Basic
+          </Radio.Card>
+        </RadioGroup>
+      </>,
+      {
+        components: {
+          RadioGroup: { defaultProps: { disabled: true } },
+          RadioCard: { defaultProps: { radius: 'md' } },
+          InputWrapper: { defaultProps: { size: 'sm' } },
+          UnstyledButton: { defaultProps: { className: 'option' } },
+        },
+      }
+    );
+    expect(screen.getByRole('radio', { name: 'Basic plan' })).toBeDisabled();
+    expect(screen.getByRole('radiogroup', { name: 'Plan' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+  });
+
+  it('leaves a themed enabled card outside the group disabled state', () => {
+    const { rerender } = render(
+      <RadioGroup disabled>
+        <Radio.Card value="basic" disabled={undefined}>
+          Basic
+        </Radio.Card>
+      </RadioGroup>,
+      { components: { RadioCard: { defaultProps: { disabled: false } } } }
+    );
+    expect(screen.getByRole('radio')).toBeEnabled();
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-disabled');
+    rerender(
+      <RadioGroup disabled>
+        <Radio.Card value="basic" disabled>
+          Basic
+        </Radio.Card>
+      </RadioGroup>
+    );
+    expect(screen.getByRole('radio')).toBeDisabled();
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('does not disable extra controls or override an authored state', () => {
+    const card = <Radio.Card value="basic">Basic</Radio.Card>;
+    const { rerender } = render(
+      <RadioGroup disabled>
+        {card}
+        <button type="button">Manage plans</button>
+      </RadioGroup>
+    );
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button')).toBeEnabled();
+    rerender(
+      <RadioGroup disabled aria-disabled={false}>
+        {card}
+      </RadioGroup>
+    );
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-disabled');
+    rerender(<RadioGroup disabled>{card}</RadioGroup>);
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-disabled', 'true');
+    rerender(<RadioGroup>{card}</RadioGroup>);
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('does not report a disabled group when inputContainer adds an interactive child', () => {
+    render(
+      <RadioGroup
+        disabled
+        inputContainer={(group) =>
+          isValidElement<{ children: React.ReactNode }>(group)
+            ? cloneElement(
+                group,
+                {},
+                group.props.children,
+                <button type="button">Change plan</button>
+              )
+            : group
+        }
+      >
+        <Radio.Card value="basic">Basic</Radio.Card>
+      </RadioGroup>
+    );
+    const group = screen.getByRole('radiogroup');
+    expect(group).toContainElement(screen.getByRole('button', { name: 'Change plan' }));
+    expect(group).not.toHaveAttribute('aria-disabled');
   });
 
   it('selects a numeric value without selecting its string equivalent', async () => {
