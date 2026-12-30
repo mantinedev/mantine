@@ -33,6 +33,7 @@ export interface JsonViewerNodeProps {
   withQuotes: boolean;
   withKeyQuotes: boolean;
   collapseStringsAfterLength: number | false;
+  linkStrings: boolean;
   sortKeys: boolean | ((a: string, b: string) => number);
   groupArraysAfterLength: number | false;
   copyLabel: string;
@@ -153,6 +154,7 @@ function CollapsibleNode({
   withQuotes,
   withKeyQuotes,
   collapseStringsAfterLength,
+  linkStrings,
   sortKeys,
   groupArraysAfterLength,
   copyLabel,
@@ -211,6 +213,7 @@ function CollapsibleNode({
     withQuotes,
     withKeyQuotes,
     collapseStringsAfterLength,
+    linkStrings,
     sortKeys,
     groupArraysAfterLength,
     copyLabel,
@@ -436,6 +439,7 @@ function PrimitiveNode({
   withQuotes,
   withKeyQuotes,
   collapseStringsAfterLength,
+  linkStrings,
   copyLabel,
   copiedLabel,
   showMoreLabel,
@@ -446,6 +450,7 @@ function PrimitiveNode({
   circular,
 }: JsonViewerNodeProps) {
   const [isStringExpanded, setIsStringExpanded] = useState(false);
+  const id = useId();
   const type = circular ? 'circular' : getValueType(value);
   const highlightType = highlightItems?.[serializePath(path)];
   const select = onValueSelect ? () => onValueSelect(path, value) : undefined;
@@ -454,6 +459,7 @@ function PrimitiveNode({
     typeof value === 'string' &&
     collapseStringsAfterLength !== false &&
     value.length > collapseStringsAfterLength;
+  const valueId = shouldCollapseString && linkStrings ? id : undefined;
 
   let formatted: { display: string; collapsed: boolean };
   if (circular) {
@@ -493,6 +499,7 @@ function PrimitiveNode({
       >
         <NodeKey nodeKey={nodeKey} withKeyQuotes={withKeyQuotes} getStyles={getStyles} />
         <span
+          {...(valueId && { id: valueId })}
           {...getStyles('value')}
           data-value-type={type}
           data-wrap={
@@ -508,6 +515,7 @@ function PrimitiveNode({
               setIsStringExpanded(!isStringExpanded);
             }}
             aria-expanded={isStringExpanded}
+            {...(valueId && { 'aria-controls': valueId })}
             {...getStyles('ellipsis')}
             data-clickable
           >
