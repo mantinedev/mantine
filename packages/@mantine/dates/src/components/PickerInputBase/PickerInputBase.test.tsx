@@ -1,4 +1,5 @@
-import { act, fireEvent, waitFor } from '@testing-library/react';
+import { act, fireEvent, waitFor, within } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { datesTests } from '@mantine-tests/dates';
 import { DatePickerInput } from '../DatePickerInput';
@@ -405,11 +406,84 @@ describe('@mantine/dates/PickerInputBase', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Reisedaten');
   });
 
-  it('supports onClick handler', async () => {
-    const spy = jest.fn();
-    render(<PickerInputBase {...defaultProps} onClick={spy} />);
-    await userEvent.click(screen.getByText('test-value'));
-    expect(spy).toHaveBeenCalled();
+  it.each(['popover', 'modal', 'drawer'] as const)(
+    'opens the %s on mouse press and fires onClick once on release',
+    async (dropdownType) => {
+      const user = userEvent.setup();
+      const onClick = jest.fn();
+      render(<MonthPickerInput dropdownType={dropdownType} label="Month" onClick={onClick} />);
+      const trigger = screen.getByRole('button', { name: 'Month' });
+
+      await user.pointer({ target: trigger, keys: '[MouseLeft>]' });
+      expect(screen.getByRole('dialog')).toBeVisible();
+      expect(onClick).not.toHaveBeenCalled();
+      await user.pointer('[/MouseLeft]');
+      expect(screen.getByRole('dialog')).toBeVisible();
+      expect(onClick).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('toggles only once when the picker is inside a closed shadow root', async () => {
+    const { container, rerender } = render(<div />);
+    const root = container.attachShadow({ mode: 'closed' });
+    const mount = root.appendChild(document.createElement('div'));
+    rerender(createPortal(<MonthPickerInput label="Month" />, mount));
+    const trigger = within(mount).getByRole('button');
+    const pointer = (type: string) =>
+      Object.assign(new MouseEvent(type, { bubbles: true, composed: true }), {
+        pointerType: 'mouse',
+        pointerId: 1,
+      });
+    fireEvent(trigger, pointer('pointerdown'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    fireEvent(trigger, pointer('pointerup'));
+    await act(async () => {
+      fireEvent.click(trigger, { detail: 1 });
+    });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('restores the previous state if onClick prevents the mouse toggle', async () => {
+    const user = userEvent.setup();
+    const preventClick = (event: React.MouseEvent) => event.preventDefault();
+    const { rerender } = render(<MonthPickerInput onClick={preventClick} />);
+    const trigger = screen.getByRole('button');
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    rerender(<MonthPickerInput />);
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    rerender(<MonthPickerInput onClick={preventClick} />);
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens on a pills press but not on a remove button press', async () => {
+    const user = userEvent.setup();
+    render(<DatePickerInput type="multiple" valueDisplay="pills" defaultValue={['2024-05-14']} />);
+    await user.click(screen.getByLabelText('Remove May 14, 2024'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const field = screen.getByRole('textbox');
+    await user.pointer({ target: field, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('dialog')).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+    expect(screen.getByRole('dialog')).toBeVisible();
+  });
+
+  it('waits for a touch tap and respects prevented mouse presses', async () => {
+    const user = userEvent.setup();
+    render(
+      <MonthPickerInput
+        onPointerDown={(event) => event.pointerType === 'mouse' && event.preventDefault()}
+      />
+    );
+    const trigger = screen.getByRole('button');
+    await user.click(trigger);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.pointer({ target: trigger, keys: '[TouchA>]' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.pointer('[/TouchA]');
+    expect(screen.getByRole('dialog')).toBeVisible();
   });
 
   it('displays placeholder if formattedValue is not provided', () => {

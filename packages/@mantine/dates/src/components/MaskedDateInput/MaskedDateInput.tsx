@@ -26,6 +26,7 @@ import {
 } from '@mantine/core';
 import { useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
+import { useFieldGroupPress } from '../../hooks/use-field-group-press/use-field-group-press';
 import { useInputLabel } from '../../hooks/use-input-label/use-input-label';
 import { DateStringValue, DateTimeStringValue } from '../../types';
 import {
@@ -317,7 +318,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     styles,
     unstyled,
     vars,
-    onClick,
     value,
     defaultValue,
     onChange,
@@ -372,8 +372,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     amPmRef,
     onFocus,
     onBlur,
-    onMouseDown,
-    onFocusCapture,
     onBlurCapture,
     rightSection,
     size,
@@ -568,6 +566,14 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     amPm: getInputProps(amPmSelectProps),
   };
   const firstField = fieldsOrder![0];
+  const pressProps = useFieldGroupPress({
+    fieldRef: controller.refs[firstField],
+    dropdownRef,
+    disabled: disabled || readOnly || !withDropdown || popoverProps?.disabled,
+    withOverlay: popoverProps?.withOverlay,
+    openDropdown: () => setDropdownOpened(true),
+    handlers: props,
+  });
   const firstFieldId = useId(inputs[firstField]?.id || attributes?.field?.id);
   const fieldIds: Partial<Record<MaskedDateInputField, string>> = {};
   const usedIds = new Set<string>();
@@ -807,20 +813,11 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           ref={ref}
           size={size}
           disabled={disabled}
-          onClick={(event) => {
-            onClick?.(event);
-            controller.focus(firstField);
-          }}
-          onMouseDown={(event) => {
-            event.preventDefault();
-            onMouseDown?.(event);
-          }}
-          onFocusCapture={(event) => {
-            setDropdownOpened(true);
-            onFocusCapture?.(event);
-          }}
           onBlurCapture={(event) => {
-            if (!dropdownRef.current?.contains(event.relatedTarget)) {
+            if (
+              !event.currentTarget.contains(event.relatedTarget) &&
+              !dropdownRef.current?.contains(event.relatedTarget)
+            ) {
               setDropdownOpened(false);
             }
             onBlurCapture?.(event);
@@ -858,6 +855,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           }}
           __staticSelector="MaskedDateInput"
           {...restProps}
+          {...pressProps}
         >
           <div {...getStyles('fieldsRoot')} dir="ltr">
             <TimePickerProvider
@@ -877,7 +875,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
                 id={usedIds.has(groupId) ? undefined : groupId}
                 onBlur={handleBlur}
                 onKeyDown={handleKeyDown}
-                onClickCapture={() => setDropdownOpened(true)}
               >
                 {fieldsOrder!.map((field, index) => (
                   <Fragment key={field}>

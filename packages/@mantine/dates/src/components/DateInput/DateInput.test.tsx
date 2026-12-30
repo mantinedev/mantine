@@ -206,6 +206,19 @@ describe('@mantine/dates/DateInput', () => {
     expectOpenedPopover(container);
   });
 
+  it('reopens the popover on mouse press while the input still has focus', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<DateInput {...defaultProps} />);
+    await user.tab();
+    await user.keyboard('{Escape}');
+    expect(getInput(container)).toHaveFocus();
+    expectNoPopover(container);
+    await user.pointer({ target: getInput(container), keys: '[MouseLeft>]' });
+    expectOpenedPopover(container);
+    await user.pointer('[/MouseLeft]');
+    expectOpenedPopover(container);
+  });
+
   it('allows changing levels in popover', async () => {
     const { container } = render(<DateInput {...defaultProps} />);
     await userEvent.tab();

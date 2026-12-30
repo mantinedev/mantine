@@ -1265,6 +1265,25 @@ describe('@mantine/dates/TimePicker', () => {
     expect(spy).toHaveBeenLastCalledWith('');
   });
 
+  it('opens on a wrapper press and reopens on a focused minutes press', async () => {
+    const user = userEvent.setup();
+    render(<TimePicker {...defaultProps} withDropdown presets={['12:30']} />);
+    const minutes = screen.getByLabelText('test-minutes');
+    await user.pointer({ target: screen.getByRole('group'), keys: '[MouseLeft>]' });
+    expect(screen.getByText('12:30')).toBeVisible();
+    expect(screen.getByLabelText('test-hours')).toHaveFocus();
+    await user.pointer('[/MouseLeft]');
+
+    await user.click(minutes);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText('12:30')).not.toBeInTheDocument();
+    expect(minutes).toHaveFocus();
+    await user.pointer({ target: minutes, keys: '[MouseLeft>]' });
+    expect(screen.getByText('12:30')).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+    expect(minutes).toHaveFocus();
+  });
+
   it('closes the dropdown with Escape while a field is focused', async () => {
     render(<TimePicker {...defaultProps} withDropdown presets={['12:30', '15:45']} />);
 

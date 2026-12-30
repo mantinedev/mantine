@@ -24,6 +24,7 @@ import {
   Popover,
   PopoverProps,
   StylesApiProps,
+  useDropdownPress,
   useInputProps,
   usePopoverContext,
   useProps,
@@ -399,6 +400,20 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   const isSheet = dropdownType === 'drawer';
   const popoverDisabled = disabled || popoverProps?.disabled || !isPopover || readOnly;
   const ctx = useDatesContext();
+  const pressProps = useDropdownPress<HTMLElement>({
+    onPress: () => dropdownHandlers.toggle(),
+    onClickPrevented: dropdownOpened ? dropdownHandlers.open : dropdownHandlers.close,
+    withOverlay: !isPopover || popoverProps?.withOverlay,
+    targetType: withPills ? 'input' : 'button',
+    fieldRef: withPills ? fieldRef : undefined,
+    disabled: disabled || readOnly || (isPopover && popoverProps?.disabled),
+    handlers: others,
+  });
+
+  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+    onClick?.(event as React.MouseEvent<HTMLButtonElement>);
+    pressProps.onClick(event);
+  };
 
   const submitButton =
     !isPopover && onDropdownSubmit ? (
@@ -539,12 +554,6 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
       disabled={disabled}
       pointer={!readOnly}
       {...targetAriaProps}
-      onClick={(event) => {
-        onClick?.(event as unknown as React.MouseEvent<HTMLButtonElement>);
-        if (!readOnly && !disabled) {
-          dropdownHandlers.toggle();
-        }
-      }}
       {...clearSectionProps}
       rightSection={rightSection}
       {...wrapperProps}
@@ -552,6 +561,8 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
       inputId={inputId}
       classNames={inputClassNames}
       {...targetProps}
+      {...pressProps}
+      onClick={handleClick}
     >
       {(popupProps) => (
         <Pill.Group disabled={disabled} unstyled={unstyled} {...getStyles('pillsList')}>
@@ -599,18 +610,14 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
       ariaProps={ariaProps}
       type="button"
       multiline
-      onClick={(event) => {
-        onClick?.(event);
-        if (!event.defaultPrevented && !readOnly && !disabled) {
-          dropdownHandlers.toggle();
-        }
-      }}
       {...clearSectionProps}
       rightSection={rightSection}
       {...inputProps}
       id={inputId}
       classNames={inputClassNames}
       {...targetProps}
+      {...pressProps}
+      onClick={handleClick}
       ref={mergedInputRef}
     >
       {formattedValue ? (

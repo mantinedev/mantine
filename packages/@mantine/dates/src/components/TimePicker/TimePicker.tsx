@@ -26,6 +26,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
+import { useFieldGroupPress } from '../../hooks/use-field-group-press/use-field-group-press';
 import { useInputLabel } from '../../hooks/use-input-label/use-input-label';
 import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import { getDatesPopoverMiddlewares } from '../PickerInputBase/get-dates-popover-middlewares/get-dates-popover-middlewares';
@@ -301,7 +302,6 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     styles,
     unstyled,
     vars,
-    onClick,
     type,
     format: _format,
     value,
@@ -318,9 +318,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
     amPmLabels: amPmLabelsProp,
     clearable,
     clearSectionMode,
-    onMouseDown,
     onKeyDown,
-    onFocusCapture,
     onBlurCapture,
     min,
     max,
@@ -464,6 +462,14 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const dropdownOriginRef = useRef<HTMLElement>(null);
   const [dropdownOpened, setDropdownOpened] = useState(false);
+  const pressProps = useFieldGroupPress({
+    fieldRef: controller.refs.hours,
+    dropdownRef,
+    disabled: disabled || readOnly || !withDropdown || isDuration || popoverProps?.disabled,
+    withOverlay: popoverProps?.withOverlay,
+    openDropdown: () => setDropdownOpened(true),
+    handlers: props,
+  });
   const [adjustedHour, setAdjustedHour] = useState<number | null>(null);
   const hourField = { ...hoursInputProps, ...attributes?.field };
   const checkHour =
@@ -594,17 +600,6 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
             aria-busy={others.loading || undefined}
             size={size}
             disabled={disabled}
-            onClick={(event) => {
-              onClick?.(event);
-              controller.focus('hours');
-              if (!disabled) {
-                setDropdownOpened(true);
-              }
-            }}
-            onMouseDown={(event) => {
-              event.preventDefault();
-              onMouseDown?.(event);
-            }}
             onKeyDown={(event) => {
               onKeyDown?.(event);
               if (
@@ -615,16 +610,10 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
                 closeDropdown();
               }
             }}
-            onFocusCapture={(event) => {
-              if (!dropdownRef.current?.contains(event.relatedTarget)) {
-                setDropdownOpened(true);
-              }
-              onFocusCapture?.(event);
-            }}
             onBlurCapture={(event) => {
               if (dropdownRef.current?.contains(event.relatedTarget)) {
                 dropdownOriginRef.current = event.target;
-              } else {
+              } else if (!event.currentTarget.contains(event.relatedTarget)) {
                 setDropdownOpened(false);
               }
               onBlurCapture?.(event);
@@ -656,6 +645,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
             attributes={attributes}
             __staticSelector="TimePicker"
             {...others}
+            {...pressProps}
           >
             <div {...getStyles('fieldsRoot')} dir="ltr">
               <div {...getStyles('fieldsGroup')} ref={fieldsRef} onBlur={handleBlur}>

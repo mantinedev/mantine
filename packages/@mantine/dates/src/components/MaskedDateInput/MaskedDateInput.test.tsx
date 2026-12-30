@@ -527,6 +527,27 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByText('February 2023')).toBeInTheDocument();
   });
 
+  it('opens on a wrapper press and focuses the first field in the configured order', async () => {
+    const user = userEvent.setup();
+    render(
+      <MaskedDateInput
+        {...defaultProps}
+        fieldsOrder={['year', 'month', 'day']}
+        presets={[{ label: 'Last delivery', value: '2027-04-01' }]}
+      />
+    );
+    const year = screen.getByLabelText('test-year');
+    await user.pointer({ target: screen.getByRole('group'), keys: '[MouseLeft>]' });
+    expect(year).toHaveFocus();
+    expect(screen.getByText('Last delivery')).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText('Last delivery')).not.toBeInTheDocument();
+    await user.pointer({ target: year, keys: '[MouseLeft>]' });
+    expect(screen.getByText('Last delivery')).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+  });
+
   it('links the date and time spins to the open preset panel until Escape returns focus', async () => {
     const onChange = jest.fn();
     render(

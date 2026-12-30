@@ -15,6 +15,7 @@ import {
   PopoverProps,
   StylesApiProps,
   useController,
+  useDropdownPress,
   useInputProps,
   useStyles,
 } from '@mantine/core';
@@ -167,9 +168,7 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     minDate,
     maxDate,
     fixOnBlur,
-    onFocus,
     onBlur,
-    onClick,
     onKeyDown,
     readOnly,
     name,
@@ -338,17 +337,15 @@ export const DateInput = factory<DateInputFactory>((_props) => {
     }
   };
 
-  const handleInputFocus = (event: React.FocusEvent<HTMLInputElement>) => {
-    onFocus?.(event);
-    if (!restoringFocusRef.current && !dropdownRef.current?.contains(event.relatedTarget)) {
-      controller.openDropdown();
-    }
-  };
-
-  const handleInputClick = (event: React.MouseEvent<HTMLInputElement>) => {
-    onClick?.(event);
-    controller.openDropdown();
-  };
+  const pressProps = useDropdownPress<HTMLInputElement>({
+    onPress: controller.openDropdown,
+    withOverlay: popoverProps?.withOverlay,
+    openOnFocus: controller.openDropdown,
+    shouldOpenOnFocus: (event) =>
+      !restoringFocusRef.current && !dropdownRef.current?.contains(event.relatedTarget),
+    disabled: cannotOpen,
+    handlers: others,
+  });
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (
@@ -518,8 +515,6 @@ export const DateInput = factory<DateInputFactory>((_props) => {
               value={inputValue}
               onChange={handleInputChange}
               onBlur={handleInputBlur}
-              onFocus={handleInputFocus}
-              onClick={handleInputClick}
               onKeyDown={handleInputKeyDown}
               readOnly={readOnly}
               rightSection={rightSection}
@@ -528,6 +523,7 @@ export const DateInput = factory<DateInputFactory>((_props) => {
               __clearSectionMode={clearSectionMode}
               {...inputProps}
               {...others}
+              {...pressProps}
               attributes={attributes}
               disabled={disabled}
               __staticSelector="DateInput"
