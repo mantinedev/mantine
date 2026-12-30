@@ -534,6 +534,112 @@ describe('@mantine/core/PinInput', () => {
     });
   });
 
+  it('reports the disabled group while skipping its fields and submitting the saved code', async () => {
+    const code = (disabled: boolean) => (
+      <form aria-label="Account">
+        <button type="button">Before</button>
+        <PinInput aria-label="Code" length={2} name="code" defaultValue="34" disabled={disabled} />
+        <PinInput aria-label="Saved code" length={2} defaultValue="AB" readOnly />
+      </form>
+    );
+    const { rerender } = render(code(true));
+    const group = screen.getByRole('group', { name: 'Code' });
+    const form = screen.getByRole<HTMLFormElement>('form');
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('group', { name: 'Saved code' })).not.toHaveAttribute('aria-disabled');
+    expect(new FormData(form).getAll('code')).toEqual(['34']);
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(screen.getByLabelText('Saved code 1 of 2')).toHaveFocus();
+
+    rerender(code(false));
+    expect(group).not.toHaveAttribute('aria-disabled');
+    await userEvent.tab({ shift: true });
+    expect(screen.getByLabelText('Code 2 of 2')).toHaveFocus();
+    rerender(code(true));
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    expect(new FormData(form).getAll('code')).toEqual(['34']);
+  });
+
+  it('respects group state overrides and leaves individually enabled fields accessible', async () => {
+    const { rerender } = render(<PinInput disabled aria-disabled={false} length={2} />);
+    const group = screen.getByRole('group');
+    expect(group).toHaveAttribute('aria-disabled', 'false');
+    rerender(<PinInput disabled aria-disabled={undefined} length={2} />);
+    expect(group).not.toHaveAttribute('aria-disabled');
+    rerender(
+      <PinInput disabled length={2} getInputProps={(index) => ({ disabled: index === 0 })} />
+    );
+    expect(group).not.toHaveAttribute('aria-disabled');
+    await userEvent.tab();
+    expect(screen.getByLabelText('PinInput 2 of 2')).toHaveFocus();
+    rerender(<PinInput disabled length={2} />);
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the group disabled with presentation props and static input defaults', () => {
+    render(<PinInput aria-label="Code" data-testid="code" mt="md" length={2} />, {
+      components: {
+        Input: { defaultProps: { disabled: true, size: 'sm' } },
+        Group: { defaultProps: { gap: 'xs' } },
+      },
+    });
+    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByLabelText('Code 1 of 2')).toBeDisabled();
+  });
+
+  it('preserves a theme override that enables the individual inputs', () => {
+    render(<PinInput disabled length={2} />, {
+      components: { Input: { defaultProps: { attributes: { input: { disabled: false } } } } },
+    });
+    expect(screen.getByLabelText('PinInput 1 of 2')).toBeEnabled();
+    expect(screen.getByRole('group')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('exposes a disabled group with form focus handlers and presentation props', () => {
+    render(<PinInput disabled onFocus={jest.fn()} onBlur={jest.fn()} title="Code" mod="expired" />);
+    expect(screen.getByRole('group')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('reports a disabled group when field props only label or disable the inputs', () => {
+    const { rerender } = render(
+      <PinInput
+        disabled
+        length={2}
+        getInputProps={(index) => ({
+          'aria-label': `Digit ${index + 1}`,
+          'data-testid': `digit-${index}`,
+        })}
+      />
+    );
+    const group = screen.getByRole('group');
+    expect(screen.getByLabelText('Digit 2')).toBeDisabled();
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    rerender(<PinInput disabled length={2} getInputProps={() => ({ disabled: true })} />);
+    expect(group).toHaveAttribute('aria-disabled', 'true');
+    rerender(<PinInput disabled length={2} getInputProps={() => ({ disabled: undefined })} />);
+    expect(screen.getByLabelText('PinInput 2 of 2')).toBeEnabled();
+    expect(group).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('preserves individual disabled states when getInputProps reuses an object', async () => {
+    const inputProps = { disabled: true };
+    render(
+      <PinInput
+        disabled
+        length={2}
+        getInputProps={(index) => {
+          inputProps.disabled = index === 1;
+          return inputProps;
+        }}
+      />
+    );
+    expect(screen.getByRole('group')).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByLabelText('PinInput 2 of 2')).toBeDisabled();
+    await userEvent.tab();
+    expect(screen.getByLabelText('PinInput 1 of 2')).toHaveFocus();
+  });
+
   it('readOnly inputs have readOnly attribute', () => {
     const { container } = render(<PinInput length={4} readOnly />);
     const inputs = getInputs(container);
