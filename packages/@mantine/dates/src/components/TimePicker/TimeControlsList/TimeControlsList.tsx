@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ScrollArea } from '@mantine/core';
 import { useTimePickerContext } from '../TimePicker.context';
 import { TimeControl } from './TimeControl';
+import { ControlGroup, TimeControlGroup } from './TimeControlGroup';
 
 function isElementVisibleInScrollContainer(
   element: HTMLElement | null | undefined,
@@ -33,6 +34,7 @@ function getValuesRange(min: number, max: number, step: number) {
 }
 
 interface TimeControlsListProps {
+  group: ControlGroup | null;
   min: number;
   max: number;
   step: number;
@@ -43,6 +45,7 @@ interface TimeControlsListProps {
 }
 
 export function TimeControlsList({
+  group,
   min,
   max,
   step,
@@ -85,7 +88,7 @@ export function TimeControlsList({
       {...ctx.scrollAreaProps}
       viewportProps={{ tabIndex: -1, ...ctx.scrollAreaProps?.viewportProps }}
     >
-      <div {...ctx.getStyles('controlsList')}>{controls}</div>
+      <TimeControlGroup group={group}>{controls}</TimeControlGroup>
     </ScrollArea>
   );
 }
