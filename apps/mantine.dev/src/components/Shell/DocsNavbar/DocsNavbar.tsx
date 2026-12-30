@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ScrollArea } from '@mantine/core';
+import cx from 'clsx';
+import { FOCUS_CLASS_NAMES, ScrollArea } from '@mantine/core';
 import { MDX_NAV_DATA } from '@/mdx';
 import { MdxPagesCategory } from '@/types';
 import { getActiveCategory } from '../get-active-category';
@@ -28,7 +29,7 @@ export function CategoriesList({ categories, hideEmptyCategories }: CategoriesLi
         href={page.slug}
         prefetch={false}
         data-active={page.slug === router.pathname || undefined}
-        className={classes.link}
+        className={cx(classes.link, FOCUS_CLASS_NAMES.auto)}
         onClick={ctx.closeNavbar}
       >
         {page.title}

@@ -33,12 +33,18 @@
 }
 
 .link {
+  position: relative;
   display: block;
+  scroll-margin-block: 4px;
   font-size: var(--mantine-font-size-sm);
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
   text-decoration: none;
   border-radius: var(--mantine-radius-md);
   padding: 6px 12px;
+
+  &:focus-visible {
+    z-index: 1;
+  }
 
   &:not([data-active]) {
     @mixin hover {
@@ -48,7 +54,6 @@
   }
 
   &[data-active] {
-    position: relative;
     color: var(--mantine-color-bright);
     background-color: var(--mantine-color-selected);
 
