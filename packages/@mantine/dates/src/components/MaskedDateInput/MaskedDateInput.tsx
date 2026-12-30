@@ -830,7 +830,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
             <CloseButton
               __defaultLabel="Clear value"
               {...clearButtonProps}
-              size={size}
+              size={clearButtonProps?.size ?? size ?? 'sm'}
               onClick={(event) => {
                 controller.clear();
                 clearButtonProps?.onClick?.(event);
