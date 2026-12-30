@@ -252,7 +252,7 @@ export const AngleSlider = factory<AngleSliderFactory>((_props) => {
         aria-label={ariaLabel}
         {...getStyles('thumb', { style: { transform: `rotate(${_value}deg)` } })}
       />
-      <input type="hidden" name={name} value={_value} {...hiddenInputProps} />
+      <input type="hidden" name={name} value={_value} disabled={disabled} {...hiddenInputProps} />
     </Box>
   );
 });

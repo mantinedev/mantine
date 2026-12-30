@@ -172,7 +172,7 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
       resetRef={useMergedRef(resetRef, resetRefProp)}
       disabled={readOnly}
       capture={capture}
-      inputProps={fileInputProps}
+      inputProps={{ disabled: props.disabled, ...fileInputProps }}
     >
       {(fileButtonProps) => (
         <InputBase

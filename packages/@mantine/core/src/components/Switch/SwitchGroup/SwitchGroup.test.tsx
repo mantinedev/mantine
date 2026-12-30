@@ -72,6 +72,15 @@ describe('@mantine/core/SwitchGroup', () => {
     expect(third).toBeEnabled();
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(
+      <SwitchGroup name="group" defaultValue={['a']} disabled>
+        <Switch value="a" label="A" />
+      </SwitchGroup>
+    );
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('sends the input event to a custom provider for numeric options', async () => {
     const onChange = jest.fn();
     render(

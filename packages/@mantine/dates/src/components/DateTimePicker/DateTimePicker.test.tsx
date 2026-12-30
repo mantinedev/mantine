@@ -339,6 +339,13 @@ describe('@mantine/dates/DateTimePicker', () => {
     expectValue(container, '01/01/2010 00:00');
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(
+      <DateTimePicker {...defaultProps} value="2022-04-11 12:00:00" name="hidden-name" disabled />
+    );
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('render hidden input with given value', () => {
     const { container } = render(
       <DateTimePicker

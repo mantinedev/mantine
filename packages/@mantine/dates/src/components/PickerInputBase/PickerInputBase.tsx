@@ -268,7 +268,14 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
           </Popover.Dropdown>
         </Popover>
       </Input.Wrapper>
-      <HiddenDatesInput value={value} name={name} form={form} type={type} withTime={withTime} />
+      <HiddenDatesInput
+        value={value}
+        name={name}
+        form={form}
+        type={type}
+        withTime={withTime}
+        disabled={disabled}
+      />
     </>
   );
 });

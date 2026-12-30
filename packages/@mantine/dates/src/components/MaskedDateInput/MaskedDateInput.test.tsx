@@ -177,6 +177,13 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByLabelText('test-day')).toHaveValue('29');
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(
+      <MaskedDateInput {...defaultProps} defaultValue="2027-04-05" name="start" disabled />
+    );
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('submits the last valid day when leaving an overflowing day in place', async () => {
     const spy = jest.fn();
     const { container } = render(

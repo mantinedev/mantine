@@ -1,4 +1,4 @@
-import { inputDefaultProps, inputStylesApiSelectors, tests } from '@mantine-tests/core';
+import { inputDefaultProps, inputStylesApiSelectors, render, tests } from '@mantine-tests/core';
 import { __InputStylesNames } from '../Input';
 import { FileInput, FileInputProps } from './FileInput';
 
@@ -28,5 +28,10 @@ describe('@mantine/core/FileInput', () => {
     component: FileInput,
     props: defaultProps,
     componentName: 'FileInput',
+  });
+
+  it('disables file input when the component is disabled', () => {
+    const { container } = render(<FileInput {...defaultProps} name="file" disabled />);
+    expect(container.querySelector('input[type="file"]')).toBeDisabled();
   });
 });

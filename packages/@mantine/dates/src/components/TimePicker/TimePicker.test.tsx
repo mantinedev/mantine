@@ -737,6 +737,13 @@ describe('@mantine/dates/TimePicker', () => {
     expect(hiddenInput).toHaveAttribute('form', 'test-form');
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(
+      <TimePicker {...defaultProps} value="12:34" name="test-name" disabled />
+    );
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('allows passing props down to hidden input with hiddenInputProps prop', () => {
     render(
       <TimePicker

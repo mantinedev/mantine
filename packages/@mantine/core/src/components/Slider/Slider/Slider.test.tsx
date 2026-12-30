@@ -44,6 +44,11 @@ describe('@mantine/core/Slider', () => {
     expect(getInput(container)).toHaveAttribute('name', 'test-input');
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(<Slider name="test-input" value={50} disabled />);
+    expect(getInput(container)).toBeDisabled();
+  });
+
   it('can be controlled with right/left arrows', async () => {
     const spy = jest.fn();
     render(<Slider value={50} step={10} onChange={spy} />);

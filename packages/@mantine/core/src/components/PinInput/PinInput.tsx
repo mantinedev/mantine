@@ -466,7 +466,14 @@ export const PinInput = factory<PinInputFactory>((props) => {
         ))}
       </Group>
 
-      <input type="hidden" name={name} form={form} value={_valueToString} {...hiddenInputProps} />
+      <input
+        type="hidden"
+        name={name}
+        form={form}
+        value={_valueToString}
+        disabled={disabled}
+        {...hiddenInputProps}
+      />
     </>
   );
 });

@@ -163,7 +163,13 @@ export const SwitchGroup = genericFactory<SwitchGroupFactory>(((
         __staticSelector="SwitchGroup"
       >
         <InputsGroupFieldset role="group">{children}</InputsGroupFieldset>
-        <input type="hidden" name={name} value={hiddenInputValue} {...hiddenInputProps} />
+        <input
+          type="hidden"
+          name={name}
+          value={hiddenInputValue}
+          disabled={disabled}
+          {...hiddenInputProps}
+        />
       </Input.Wrapper>
     </SwitchGroupContext>
   );

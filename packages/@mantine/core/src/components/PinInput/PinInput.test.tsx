@@ -511,6 +511,11 @@ describe('@mantine/core/PinInput', () => {
     expect(hiddenInput).toHaveAttribute('value', '1234');
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(<PinInput defaultValue="1234" name="pin" disabled />);
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('oneTimeCode adds autocomplete attribute by default', () => {
     const { container } = render(<PinInput length={4} />);
     const inputs = getInputs(container);

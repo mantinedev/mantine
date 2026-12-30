@@ -540,7 +540,13 @@ export const Slider = factory<SliderFactory>((_props) => {
           </Thumb>
         </Track>
 
-        <input type="hidden" name={name} value={scaledValue} {...hiddenInputProps} />
+        <input
+          type="hidden"
+          name={name}
+          value={scaledValue}
+          disabled={disabled}
+          {...hiddenInputProps}
+        />
       </SliderRoot>
     </SliderProvider>
   );

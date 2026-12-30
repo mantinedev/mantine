@@ -40,6 +40,13 @@ describe('@mantine/core/AngleSlider', () => {
     expect(input).toHaveAttribute('value', '120');
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(
+      <AngleSlider {...defaultProps} value={120} name="test-name" disabled />
+    );
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('rounds pointer value to the nearest step', () => {
     const onChange = jest.fn();
     const { container } = render(<AngleSlider step={15} onChange={onChange} />);
