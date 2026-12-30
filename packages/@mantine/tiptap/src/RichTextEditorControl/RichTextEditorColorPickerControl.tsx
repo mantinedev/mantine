@@ -19,6 +19,7 @@ import { useDisclosure, useMergedRef } from '@mantine/hooks';
 import { IconCheck, IconCircleOff, IconColorPicker, IconPalette, IconX } from '../icons/Icons';
 import { useRichTextEditorContext } from '../RichTextEditor.context';
 import { RichTextEditorControl } from './RichTextEditorControl';
+import { useControlPress } from './use-control-press';
 
 export interface RichTextEditorColorPickerControlProps extends BoxProps, ElementProps<'button'> {
   /** Props added to Popover component */
@@ -42,6 +43,7 @@ export function RichTextEditorColorPickerControl(props: RichTextEditorColorPicke
   const targetRef = useRef<HTMLElement>(null);
   const sliderKeyDown = useRef<KeyboardEvent>(null);
   const [opened, { toggle, close }] = useDisclosure(false);
+  const pressProps = useControlPress({ handlers: others, onPress: toggle, popoverProps });
   const [state, setState] = useState<'palette' | 'colorPicker'>('palette');
   const currentColor =
     useEditorState({
@@ -124,13 +126,13 @@ export function RichTextEditorColorPickerControl(props: RichTextEditorColorPicke
       onChange={(_opened) => !_opened && close()}
       {...popoverProps}
     >
-      <Popover.Target ref={targetRef}>
+      <Popover.Target ref={targetRef} toggleOnPress={false}>
         <RichTextEditorControl
           {...others}
           variant={variant}
           aria-label={labels.colorPickerControlLabel}
           title={labels.colorPickerControlLabel}
-          onClick={toggle}
+          {...pressProps}
         >
           <ColorSwatch color={currentColor} size={14} />
         </RichTextEditorControl>

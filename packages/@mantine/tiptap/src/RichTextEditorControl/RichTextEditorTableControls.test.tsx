@@ -9,6 +9,7 @@ interface TableTestEditorProps {
   withTable?: boolean;
   content?: string;
   insertDisabled?: boolean;
+  insertProps?: React.ComponentProps<typeof RichTextEditor.TableInsert>;
   columnBeforeDisabled?: boolean;
   headerProps?: React.ComponentProps<typeof RichTextEditor.TableToggleHeaderRow>;
   attributes?: React.ComponentProps<typeof RichTextEditor>['attributes'];
@@ -19,6 +20,7 @@ function TableTestEditor({
   withTable = true,
   content,
   insertDisabled,
+  insertProps,
   columnBeforeDisabled,
   headerProps,
   attributes,
@@ -35,7 +37,7 @@ function TableTestEditor({
   return (
     <RichTextEditor editor={editor} attributes={attributes}>
       <RichTextEditor.Toolbar>
-        <RichTextEditor.TableInsert disabled={insertDisabled} />
+        <RichTextEditor.TableInsert disabled={insertDisabled} {...insertProps} />
         <RichTextEditor.TableColumnBefore disabled={columnBeforeDisabled} />
         <RichTextEditor.TableRowAfter />
         <RichTextEditor.TableDelete />
@@ -238,12 +240,25 @@ describe('@mantine/tiptap/RichTextEditor table controls', () => {
     expect(editorRoot!.contains(cell)).toBe(false);
   });
 
-  it('inserts a table with the size selected in the grid picker', async () => {
+  it('does not open the table picker when the click handler cancels activation', async () => {
+    const onOpen = jest.fn();
+    const onClick = jest.fn((event: React.MouseEvent) => event.preventDefault());
+    render(<TableTestEditor insertProps={{ onClick, popoverProps: { onOpen } }} />);
+    await userEvent.click(await screen.findByLabelText('Insert table'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens on mouse press and inserts a table with the size selected in the grid picker', async () => {
+    const user = userEvent.setup();
     let editor: Editor | null = null;
     render(<TableTestEditor onEditor={(e) => (editor = e)} />);
 
     const insertControl = await screen.findByLabelText('Insert table');
-    await userEvent.click(insertControl);
+    await user.pointer({ target: insertControl, keys: '[MouseLeft>]' });
+    expect(screen.getByLabelText('Insert 3 × 2 table')).toBeInTheDocument();
+    await user.pointer('[/MouseLeft]');
 
     const cell = await screen.findByLabelText('Insert 3 × 2 table');
     await userEvent.click(cell);

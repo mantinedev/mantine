@@ -377,6 +377,20 @@ describe('@mantine/tiptap/RichTextEditorControl', () => {
 });
 
 describe('@mantine/tiptap/RichTextEditorColorPickerControl', () => {
+  it('opens the palette on mouse press', async () => {
+    const user = userEvent.setup();
+    render(
+      <TestEditor>
+        <RichTextEditor.ColorPicker colors={['#ff0000']} />
+      </TestEditor>
+    );
+    const target = screen.getByRole('button', { name: 'Text color' });
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(screen.getByLabelText('Set text color #ff0000')).toBeInTheDocument();
+    await user.pointer('[/MouseLeft]');
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+  });
+
   async function openCustomPicker({
     colorPickerProps,
     popoverProps,

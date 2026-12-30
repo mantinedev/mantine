@@ -53,6 +53,19 @@ beforeAll(() => {
 });
 
 describe('@mantine/tiptap/RichTextEditorLinkControl', () => {
+  it('opens on mouse press without focusing the toolbar button', async () => {
+    const user = userEvent.setup();
+    render(<TestEditor />);
+    const target = screen.getByRole('button', { name: 'Link' });
+    const onFocus = jest.fn();
+    target.addEventListener('focus', onFocus);
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(screen.getByLabelText('Enter URL')).toBeInTheDocument();
+    expect(onFocus).not.toHaveBeenCalled();
+    await user.pointer('[/MouseLeft]');
+    await waitFor(() => expect(screen.getByLabelText('Enter URL')).toHaveFocus());
+  });
+
   it.each([false, true])(
     'keeps the translated toggle name through Space and blur (disableTooltips: %s)',
     async (disableTooltips) => {

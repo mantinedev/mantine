@@ -19,6 +19,7 @@ import { useDisclosure, useInputState } from '@mantine/hooks';
 import { IconExternalLink, IconLink } from '../icons/Icons';
 import { useRichTextEditorContext } from '../RichTextEditor.context';
 import { RichTextEditorControlBase, RichTextEditorControlBaseProps } from './RichTextEditorControl';
+import { useControlPress } from './use-control-press';
 import classes from '../RichTextEditor.module.css';
 
 export type RichTextEditorLinkControlStylesNames =
@@ -89,6 +90,13 @@ export const RichTextEditorLinkControl = factory<RichTextEditorLinkControlFactor
     setExternal(initialExternal);
   };
 
+  const pressProps = useControlPress({
+    handlers: others,
+    onPress: handleOpen,
+    popoverProps,
+    capturePointer: true,
+  });
+
   const setLink = () => {
     handleClose();
     url === ''
@@ -140,13 +148,13 @@ export const RichTextEditorLinkControl = factory<RichTextEditorLinkControlFactor
       zIndex={10000}
       {...popoverProps}
     >
-      <Popover.Target>
+      <Popover.Target toggleOnPress={false}>
         <RichTextEditorControlBase
           icon={icon || LinkIcon}
           {...others}
           aria-label={ctx.labels.linkControlLabel}
           title={ctx.labels.linkControlLabel}
-          onClick={handleOpen}
+          {...pressProps}
           active={active ?? false}
           classNames={resolvedClassNames}
           styles={resolvedStyles}
