@@ -92,11 +92,6 @@ export const Demo_labelFormat = {
   render: renderDemo(demos.labelFormat),
 };
 
-export const Demo_listFormat = {
-  name: '⭐ Demo: listFormat',
-  render: renderDemo(demos.listFormat),
-};
-
 export const Demo_headerControlsOrder = {
   name: '⭐ Demo: headerControlsOrder',
   render: renderDemo(demos.headerControlsOrder),

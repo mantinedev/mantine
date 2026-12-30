@@ -33,11 +33,6 @@ export const labelFormat = demo(
   `yearLabelFormat="YYYY [year]"
       decadeLabelFormat="YY"`
 );
-export const listFormat = demo(
-  { quartersListFormat: '[Quarter] Q', yearsListFormat: 'YY' },
-  `quartersListFormat="[Quarter] Q"
-      yearsListFormat="YY"`
-);
 
 export { valueFormat } from './QuarterPickerInput.demo.valueFormat';
 export { disabled } from './QuarterPickerInput.demo.disabled';
