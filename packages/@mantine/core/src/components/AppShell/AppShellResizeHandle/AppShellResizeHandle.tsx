@@ -356,7 +356,8 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
   const isPanel = panelBreakpoint !== undefined;
   const breakpoint = isPanel ? getBreakpointValue(panelBreakpoint, theme.breakpoints) : undefined;
   const collapsed = panel?.collapsed ?? false;
-  const scale = isPanel ? theme.scale : undefined;
+  const isVertical = config.axis === 'vertical';
+  const scale = isPanel || isVertical ? theme.scale : undefined;
   const viewportMax = viewportPx / theme.scale;
   const handleProps: React.HTMLAttributes<HTMLDivElement> = {
     'aria-valuemin': options.min ?? 0,
@@ -373,16 +374,42 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
         ? getPanelValue(Math.min(committedSize, viewportMax), panelBounds)
         : Math.round(committedSize);
   const active = controller?.[section].active;
-  const measurePanel = isPanel && !active && !authored && committedSize === undefined;
+  const measureSize = !active && !authored && committedSize === undefined;
+  const measurePanel = isPanel && measureSize;
   const observePanel = measurePanel && !collapsed;
+  const observeHeight =
+    isVertical && controller?.[section].enabled && measureSize && viewportPx > 0;
+  const heightMin = observeHeight ? handleProps['aria-valuemin'] : undefined;
+  const heightMax = observeHeight ? handleProps['aria-valuemax'] : undefined;
+
+  const syncHeight = (element: HTMLElement) => {
+    const height = measureSectionSize(element);
+    const value = getPanelValue(height, height === 0 ? undefined : handleProps);
+    setFallbackValue(value);
+    if (handleRef.current) {
+      setPanelValue(handleRef.current, value);
+    }
+  };
 
   useIsomorphicEffect(() => {
-    if (measurePanel && viewportPx > 0 && activePointerIdRef.current === null) {
+    if (observeHeight && handleRef.current?.parentElement && activePointerIdRef.current === null) {
+      syncHeight(handleRef.current.parentElement);
+    } else if (measurePanel && viewportPx > 0 && activePointerIdRef.current === null) {
       panelWidthRef.current = getCurrentSize();
-    } else if (!isPanel && !syncPanelRef.current && committedSize === undefined) {
+    } else if (!isVertical && !isPanel && !syncPanelRef.current && committedSize === undefined) {
       setFallbackValue(Math.round(getCurrentSize()));
     }
-  }, [committedSize, viewportPx, measurePanel, collapsed, breakpoint, scale]);
+  }, [
+    committedSize,
+    viewportPx,
+    measurePanel,
+    observeHeight,
+    heightMin,
+    heightMax,
+    collapsed,
+    breakpoint,
+    scale,
+  ]);
 
   useIsomorphicEffect(() => {
     const handle = handleRef.current;
@@ -422,21 +449,26 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
 
   useIsomorphicEffect(() => {
     const element = handleRef.current?.parentElement;
-    if (!observePanel || !element || typeof ResizeObserver === 'undefined') {
+    if ((!observePanel && !observeHeight) || !element || typeof ResizeObserver === 'undefined') {
       return;
     }
 
     let disposed = false;
-    let previousWidth: number | undefined;
+    let previousSize: number | undefined;
     const observer = new ResizeObserver(([entry]) => {
       if (disposed || !element.isConnected || activePointerIdRef.current !== null) {
         return;
       }
 
-      const width = entry?.borderBoxSize?.[0]?.inlineSize;
-      if (width === undefined || width !== previousWidth) {
-        previousWidth = width;
-        syncPanelRef.current?.();
+      const box = entry?.borderBoxSize?.[0];
+      const size = observeHeight ? box?.blockSize : box?.inlineSize;
+      if (size === undefined || size !== previousSize) {
+        previousSize = size;
+        if (observeHeight) {
+          syncHeight(element);
+        } else {
+          syncPanelRef.current?.();
+        }
       }
     });
     observer.observe(element, { box: 'border-box' });
@@ -444,7 +476,7 @@ export function AppShellResizeHandle({ section, sectionId }: AppShellResizeHandl
       disposed = true;
       observer.disconnect();
     };
-  }, [observePanel]);
+  }, [observePanel, observeHeight, heightMin, heightMax, scale]);
 
   useIsomorphicEffect(
     () => () => {
