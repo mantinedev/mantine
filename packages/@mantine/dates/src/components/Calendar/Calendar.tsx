@@ -565,6 +565,16 @@ export const Calendar = factory<CalendarFactory>((_props) => {
   const parent = useOptionalCalendarContext();
   const { components } = useMantineTheme();
   const stylesTransform = useMantineStylesTransform();
+  const hasStockPickerDefaults = () =>
+    !stylesTransform &&
+    !components[stylesApiProps.__staticSelector] &&
+    !components.Calendar &&
+    !components.CalendarHeader &&
+    !components.PickerControl &&
+    !components.UnstyledButton &&
+    (!attributes ||
+      (Object.getPrototypeOf(attributes) === Object.prototype &&
+        Object.getOwnPropertyNames(attributes).length === 0));
   const withYearDescription =
     _level === 'year' &&
     !parent &&
@@ -577,15 +587,22 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     !withNativeLevelSelect &&
     levelHandlers.levelControlAriaLabel == null &&
     (!headerControlsOrder || headerControlsOrder.includes('level')) &&
-    !stylesTransform &&
-    !components[stylesApiProps.__staticSelector] &&
-    !components.Calendar &&
-    !components.CalendarHeader &&
-    !components.PickerControl &&
-    !components.UnstyledButton &&
-    (!attributes ||
-      (Object.getPrototypeOf(attributes) === Object.prototype &&
-        Object.getOwnPropertyNames(attributes).length === 0));
+    hasStockPickerDefaults();
+  const withDecadeHeaderGroup =
+    _level === 'decade' &&
+    !parent &&
+    pickerRoot === 'yearPickerRoot' &&
+    __staticSelector === 'YearPicker' &&
+    _numberOfColumns === 1 &&
+    !dropdown.preventFocus &&
+    (decadeLabelFormat ?? 'YYYY') === 'YYYY' &&
+    !withNativeLevelSelect &&
+    !headerControlsOrder &&
+    !previousIcon &&
+    !nextIcon &&
+    !styles &&
+    !classNames &&
+    hasStockPickerDefaults();
 
   const contextValue: CalendarContextValue = {
     controller: calendar,
@@ -641,6 +658,7 @@ export const Calendar = factory<CalendarFactory>((_props) => {
           previousLabel={levelHandlers.previousLabel}
           nextIcon={nextIcon}
           previousIcon={previousIcon}
+          withDecadeHeaderGroup={withDecadeHeaderGroup}
           headerControlsOrder={headerControlsOrder}
           withNativeLevelSelect={withNativeLevelSelect}
           yearsSelectRange={yearsSelectRange}

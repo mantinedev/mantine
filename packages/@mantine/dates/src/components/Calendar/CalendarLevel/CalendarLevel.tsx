@@ -42,6 +42,7 @@ export interface CalendarLevelSharedProps {
   previousLabel: string | undefined;
   nextIcon: React.ReactNode;
   previousIcon: React.ReactNode;
+  withDecadeHeaderGroup?: boolean;
   headerControlsOrder: CalendarHeaderSettings['headerControlsOrder'];
   withNativeLevelSelect: boolean | undefined;
   yearsSelectRange: [number, number] | undefined;
@@ -85,6 +86,7 @@ export function CalendarLevel({
   previousLabel,
   nextIcon,
   previousIcon,
+  withDecadeHeaderGroup,
   headerControlsOrder,
   withNativeLevelSelect,
   yearsSelectRange,
@@ -135,6 +137,11 @@ export function CalendarLevel({
     <CalendarColumnProvider value={{ index: levelIndex, period }}>
       <Box {...levelAttribute} size={size}>
         <CalendarHeader
+          {...(withDecadeHeaderGroup &&
+            gridLabel?.trim() && {
+              role: 'group',
+              'aria-label': gridLabel,
+            })}
           label={label}
           nextIcon={nextIcon}
           previousIcon={previousIcon}
