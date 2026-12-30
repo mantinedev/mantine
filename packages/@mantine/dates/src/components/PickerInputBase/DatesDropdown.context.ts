@@ -8,13 +8,13 @@ export interface DatesDropdownContextValue {
   layout: DatesDropdownLayout;
 }
 
-const DEFAULT_VALUE: DatesDropdownContextValue = {
+export const DEFAULT_DATES_DROPDOWN: DatesDropdownContextValue = {
   preventFocus: false,
   stopPropagation: false,
   layout: 'default',
 };
 
-const DatesDropdownContext = createContext<DatesDropdownContextValue>(DEFAULT_VALUE);
+const DatesDropdownContext = createContext<DatesDropdownContextValue>(DEFAULT_DATES_DROPDOWN);
 
 export const DatesDropdownProvider = DatesDropdownContext.Provider;
 
