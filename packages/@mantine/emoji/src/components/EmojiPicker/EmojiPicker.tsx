@@ -6,6 +6,7 @@ import {
   ElementProps,
   factory,
   Factory,
+  getFontSize,
   InputProps,
   MantineSize,
   rem,
@@ -63,6 +64,7 @@ export type EmojiPickerCssVariables = {
     | '--ep-emoji-size'
     | '--ep-emoji-fz'
     | '--ep-preview-py'
+    | '--ep-preview-name-fz'
     | '--ep-skin-tone-size'
     | '--ep-skin-tone-fz';
 };
@@ -217,6 +219,7 @@ const varsResolver = createVarsResolver<EmojiPickerFactory>((_, { columns, emoji
         ? rem(Math.round(emojiSize * EMOJI_FONT_SIZE_RATIO))
         : sizeValues.emojiFz,
       '--ep-preview-py': sizeValues.previewPy,
+      '--ep-preview-name-fz': getFontSize(size),
       '--ep-skin-tone-size': sizeValues.skinToneSize,
       '--ep-skin-tone-fz': sizeValues.skinToneFz,
     },

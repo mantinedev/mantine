@@ -3,6 +3,7 @@
   --ep-emoji-size: 32px;
   --ep-emoji-fz: 18px;
   --ep-preview-py: 5px;
+  --ep-preview-name-fz: var(--mantine-font-size-sm);
   --ep-skin-tone-size: 22px;
   --ep-skin-tone-fz: 14px;
 
@@ -128,7 +129,8 @@
 }
 
 .previewName {
-  font-size: var(--mantine-font-size-sm);
+  font-size: var(--ep-preview-name-fz);
+  line-height: 1.4;
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
   overflow: hidden;
