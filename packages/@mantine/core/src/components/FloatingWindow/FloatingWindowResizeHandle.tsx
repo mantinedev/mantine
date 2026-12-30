@@ -82,6 +82,7 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
   const ctxRef = useLatestRef(ctx);
   const resizedWidthRef = useRef<number | null>(null);
   const sizeDescriptionRef = useRef<string | null>(null);
+  const valueTextRef = useRef<string | null>(null);
 
   const hasWidth =
     ctx.dimensions?.initialWidth != null ||
@@ -97,6 +98,13 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
   const valueMin = others['aria-valuemin'];
   const valueMax = others['aria-valuemax'];
   const valueNow = others['aria-valuenow'];
+  const describeValue =
+    singleAxis &&
+    isBounded(min, max) &&
+    others['aria-disabled'] !== true &&
+    others['aria-disabled'] !== 'true' &&
+    allowsSizeDescription(others) &&
+    allowsSizeDescription(_props);
   const describeSize =
     isBounded(ctx.dimensions?.minWidth, ctx.dimensions?.maxWidth) &&
     isBounded(ctx.dimensions?.minHeight, ctx.dimensions?.maxHeight) &&
@@ -131,6 +139,19 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
     setRangeAttribute(handle, 'aria-valuemin', valueMin ?? minimum);
     setRangeAttribute(handle, 'aria-valuemax', valueMax ?? maximum);
     setRangeAttribute(handle, 'aria-valuenow', valueNow ?? current);
+
+    const valueText =
+      describeValue && current != null && Number.isFinite(current) && current >= 0
+        ? `${current} px`
+        : null;
+    if (valueText !== valueTextRef.current) {
+      if (valueText) {
+        handle.setAttribute('aria-valuetext', valueText);
+      } else if (others['aria-valuetext'] == null) {
+        handle.removeAttribute('aria-valuetext');
+      }
+      valueTextRef.current = valueText;
+    }
 
     const description =
       describeSize && current != null && clampDimension(current, min, max) === current
@@ -328,6 +349,7 @@ export const FloatingWindowResizeHandle = factory<FloatingWindowResizeHandleFact
     valueMin,
     valueMax,
     valueNow,
+    describeValue,
     describeSize,
   ]);
 
