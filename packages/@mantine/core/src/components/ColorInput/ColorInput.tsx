@@ -362,7 +362,8 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     readOnly ||
     (withPicker === false && (!Array.isArray(swatches) || swatches.length === 0));
   const opened = popoverProps?.opened ?? dropdownOpened;
-  const canNavigate = disallowInput && !pickerDisabled && !trapFocus && opened;
+  const canManagePickerFocus = !pickerDisabled && !trapFocus && opened;
+  const canNavigate = disallowInput && canManagePickerFocus;
   const dropdownProps = useProps<Popover.DropdownProps, null>('PopoverDropdown', null, {});
   const [lastValidValue, setLastValidValue] = useState('');
   const [rejectedHex, setRejectedHex] = useState<string | null>(null);
@@ -546,17 +547,17 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
       !active ||
       active === input.ownerDocument.body ||
       (dropdown?.contains(active) &&
-        (returnAfterSelection || !canNavigate || !isPickerControlAvailable(active)))
+        (returnAfterSelection || !canManagePickerFocus || !isPickerControlAvailable(active)))
     ) {
       moveFocus(input);
     }
   });
 
   useDidUpdate(() => {
-    if (!canNavigate) {
+    if (!canManagePickerFocus) {
       pickerFocused.current = false;
     }
-  }, [canNavigate]);
+  }, [canManagePickerFocus]);
 
   const handleInputFocus = (event: React.FocusEvent<HTMLInputElement>) => {
     const returning = pickerFocused.current;
@@ -570,8 +571,13 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     composing.current = false;
     setRejectedHex(null);
+    const dropdown = dropdownRef.current;
     const enteringPicker =
-      canNavigate && (movingFocus.current || dropdownRef.current?.contains(event.relatedTarget));
+      canManagePickerFocus &&
+      ((disallowInput && movingFocus.current) ||
+        (dropdown?.contains(event.relatedTarget) &&
+          (disallowInput ||
+            getPickerControls(dropdown).some((control) => control === event.relatedTarget))));
     pickerFocused.current = !!enteringPicker;
     if (fixOnBlur && (!enteringPicker || (_value.trim() && !isColorValid(_value)))) {
       setValue(lastValidValue);
@@ -618,7 +624,9 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
           popoverProps?.onChange?.(opened);
         }}
         onDismiss={
-          canNavigate && popoverProps?.opened ? handleControlledDismiss : popoverProps?.onDismiss
+          canManagePickerFocus && popoverProps?.opened
+            ? handleControlledDismiss
+            : popoverProps?.onDismiss
         }
         classNames={resolvedClassNames}
         styles={resolvedStyles}
@@ -691,8 +699,8 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
               }
             />
           )}
-          onKeyDown={canNavigate ? handleDropdownKeyDown : undefined}
-          onBlur={canNavigate ? handleDropdownBlur : undefined}
+          onKeyDown={canManagePickerFocus ? handleDropdownKeyDown : undefined}
+          onBlur={canManagePickerFocus ? handleDropdownBlur : undefined}
           onMouseDown={(event) => event.preventDefault()}
           className={classes.dropdown}
         >

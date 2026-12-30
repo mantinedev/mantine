@@ -683,6 +683,99 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
     expect(input).toHaveFocus();
   });
 
+  it.each([false, true])(
+    'keeps direct focus on a swatch from an editable field (withinPortal=%s)',
+    async (withinPortal) => {
+      const onChange = jest.fn();
+      const onChangeEnd = jest.fn();
+      const onBlur = jest.fn();
+      render(
+        <>
+          <ColorInput
+            {...palette}
+            disallowInput={false}
+            onChange={onChange}
+            onChangeEnd={onChangeEnd}
+            onBlur={onBlur}
+            popoverProps={{ withinPortal, hideDetached: false, transitionProps: { duration: 0 } }}
+          />
+          <input aria-label="After" />
+        </>,
+        undefined,
+        { env: 'default' }
+      );
+      await userEvent.tab();
+      const input = screen.getByLabelText('Color');
+      const green = screen.getByRole('button', { name: '#00ff00' });
+      act(() => green.focus());
+      expect(green).toHaveFocus();
+      expect(onBlur).toHaveBeenCalledTimes(1);
+      expect(onChange).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Enter}');
+      expect(green).toHaveFocus();
+      expect(input).toHaveValue('#00ff00');
+      expect(onChange.mock.calls).toEqual([['#00ff00']]);
+      expect(onChangeEnd.mock.calls).toEqual([['#00ff00']]);
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: '#ff0000' })).toHaveFocus();
+      await userEvent.tab();
+      expect(input).toHaveFocus();
+      expect(input).not.toHaveAttribute('aria-controls');
+      await userEvent.tab();
+      expect(screen.getByLabelText('After')).toHaveFocus();
+      expect(green).not.toBeInTheDocument();
+    }
+  );
+
+  it('corrects an invalid edit on direct picker entry and returns after selection', async () => {
+    const onChange = jest.fn();
+    render(
+      <ColorInput {...palette} disallowInput={false} closeOnColorSwatchClick onChange={onChange} />
+    );
+    await userEvent.tab();
+    const input = screen.getByLabelText('Color');
+    fireEvent.change(input, { target: { value: '#ff0000z' } });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    const green = screen.getByRole('button', { name: '#00ff00' });
+    act(() => green.focus());
+    expect(input).toHaveValue('#ff0000');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(green).toHaveFocus();
+    await userEvent.keyboard('[Space]');
+    expect(onChange.mock.calls).toEqual([['#ff0000z'], ['#ff0000'], ['#00ff00']]);
+    expect(input).toHaveFocus();
+    expect(green).not.toBeInTheDocument();
+  });
+
+  it('returns to the editable field on Escape even if the picker stays open', async () => {
+    const onDismiss = jest.fn();
+    render(
+      <ColorInput label="Color" withEyeDropper={false} popoverProps={{ opened: true, onDismiss }} />
+    );
+    await userEvent.tab();
+    const hue = screen.getByRole('slider', { name: 'Hue' });
+    act(() => hue.focus());
+    expect(hue).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(onDismiss.mock.calls).toEqual([['escape-key']]);
+    expect(screen.getByLabelText('Color')).toHaveFocus();
+    expect(hue).toBeVisible();
+  });
+
+  it('does not keep an editable picker open for an unavailable swatch', async () => {
+    render(
+      <ColorInput
+        {...palette}
+        disallowInput={false}
+        attributes={{ swatch: { 'aria-disabled': true } }}
+      />
+    );
+    await userEvent.tab();
+    const green = screen.getByRole('button', { name: '#00ff00' });
+    act(() => green.focus());
+    expect(green).not.toBeInTheDocument();
+  });
+
   it.each(['click', 'focus', 'blur'] as const)(
     'does not write an unchanged value on external %s after an internal focus transfer',
     async (exit) => {
