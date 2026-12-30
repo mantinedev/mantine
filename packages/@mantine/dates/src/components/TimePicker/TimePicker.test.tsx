@@ -631,6 +631,112 @@ describe('@mantine/dates/TimePicker', () => {
     expect(spy).toHaveBeenLastCalledWith('13:30');
   });
 
+  it('reports an impossible hour while preserving the draft and blur correction', async () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <TimePicker
+        {...defaultProps}
+        name="pickup"
+        defaultValue="10:30"
+        min="10:15"
+        max="14:30"
+        withDropdown
+        hoursStep={2}
+        minutesStep={15}
+        onChange={onChange}
+      />
+    );
+    const hours = screen.getByLabelText('test-hours');
+    const minutes = screen.getByLabelText('test-minutes');
+    const hidden = container.querySelector('input[name="pickup"]')!;
+    await userEvent.tab();
+    expect(hours).toHaveFocus();
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    expect(hours).toHaveAttribute('aria-valuenow', '8');
+    expect(hours).toHaveAttribute('aria-valuemin', '0');
+    expect(hours).toHaveAttribute('aria-valuemax', '23');
+    expect(minutes).not.toHaveAttribute('aria-invalid');
+    expect(hidden).toHaveValue('08:30');
+    await userEvent.tab();
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    expect(hidden).toHaveValue('10:15');
+    await userEvent.tab({ shift: true });
+    await userEvent.keyboard('{End}');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(hours).toHaveFocus();
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    expect(hidden).toHaveValue('23:15');
+    await userEvent.tab();
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    expect(hidden).toHaveValue('14:30');
+    expect(onChange.mock.calls).toEqual([['08:30'], ['10:15'], ['23:15'], ['14:30']]);
+  });
+
+  it('keeps an invalid hour after a rejected paste and clears it on a clamped paste', async () => {
+    render(<TimePicker {...defaultProps} defaultValue="10:30" hoursStep={2} min="10:15" />);
+    const hours = screen.getByLabelText('test-hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.paste('ab:cd');
+    expect(hours).toHaveValue('08');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.paste('07:30');
+    expect(hours).toHaveValue('10');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('15');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('checks an adjusted hour once the rest of the time is entered', async () => {
+    render(<TimePicker {...defaultProps} min="10:15" />);
+    const hours = screen.getByLabelText('test-hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{Home}');
+    expect(hours).toHaveValue('00');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('{ArrowRight}30');
+    expect(screen.getByLabelText('test-minutes')).toHaveValue('30');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('does not flag pending digits or hours that can be corrected by changing minutes', async () => {
+    render(<TimePicker {...defaultProps} defaultValue="11:00" min="10:15" max="14:30" />);
+    const hours = screen.getByLabelText('test-hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(hours).toHaveValue('10');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('{Home}');
+    expect(hours).toHaveValue('00');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.keyboard('{Backspace}1');
+    expect(hours).toHaveValue('01');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('2');
+    expect(hours).toHaveValue('12');
+    expect(hours).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('uses the current hour limits and respects field invalidity supplied by the caller', async () => {
+    const props = { ...defaultProps, defaultValue: '11:30', max: '14:30' };
+    const { rerender } = render(<TimePicker {...props} />);
+    const hours = screen.getByLabelText('test-hours');
+    await userEvent.tab();
+    await userEvent.keyboard('{End}');
+    expect(hours).toHaveAttribute('aria-invalid', 'true');
+    rerender(<TimePicker {...props} max="23:01" />);
+    expect(hours).not.toHaveAttribute('aria-invalid');
+    rerender(<TimePicker {...props} hoursInputProps={{ 'aria-invalid': false }} />);
+    await userEvent.keyboard('{End}');
+    expect(hours).toHaveAttribute('aria-invalid', 'false');
+    rerender(<TimePicker {...props} attributes={{ field: { 'aria-invalid': 'grammar' } }} />);
+    await userEvent.keyboard('{End}');
+    expect(hours).toHaveAttribute('aria-invalid', 'grammar');
+  });
+
   it('clamps time based on the given min and max props (24h format)', async () => {
     const spy = jest.fn();
     render(

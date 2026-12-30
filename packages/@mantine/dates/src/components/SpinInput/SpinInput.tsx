@@ -13,6 +13,8 @@ interface SpinInputProps extends Omit<React.ComponentProps<'input'>, 'onChange' 
   typingMax?: number;
   /** @category state */
   onChange: (value: number | null) => void;
+  /** Receives discrete keyboard adjustments and resets to `null` on text edits. */
+  onAdjustmentChange?: (value: number | null) => void;
   /** @category behavior */
   step: number;
   /** @category behavior */
@@ -45,6 +47,7 @@ export function SpinInput({
   max,
   typingMax = max,
   onChange,
+  onAdjustmentChange,
   step,
   onNextInput,
   onPreviousInput,
@@ -76,8 +79,9 @@ export function SpinInput({
   const minDigitsValue = '0'.repeat(sizerDigits);
   const sizerValue = displayValue.length > minDigitsValue.length ? displayValue : minDigitsValue;
 
-  const emitChange = (newValue: number | null) => {
+  const emitChange = (newValue: number | null, adjusted = false) => {
     emittedValueRef.current = newValue;
+    onAdjustmentChange?.(adjusted ? newValue : null);
     onChange(newValue);
   };
 
@@ -152,12 +156,12 @@ export function SpinInput({
 
     if (event.key === 'Home') {
       event.preventDefault();
-      emitChange(min);
+      emitChange(min, true);
     }
 
     if (event.key === 'End' && hasMax) {
       event.preventDefault();
-      emitChange(max);
+      emitChange(max, true);
     }
 
     if (event.key === 'Backspace' || event.key === 'Delete') {
@@ -183,14 +187,14 @@ export function SpinInput({
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       const newValue = value === null ? min : Math.max(value, clamp(value + step, min, arrowsMax));
-      emitChange(newValue);
+      emitChange(newValue, true);
     }
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       const fallback = hasMax ? arrowsMax : min;
       const newValue = value === null ? fallback : clamp(value - step, min, arrowsMax);
-      emitChange(newValue);
+      emitChange(newValue, true);
     }
   };
 
