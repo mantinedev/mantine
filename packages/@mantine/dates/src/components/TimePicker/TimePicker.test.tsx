@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { act, createRef, useState } from 'react';
 import { waitFor } from '@testing-library/react';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { TimePicker, TimePickerProps, TimePickerStylesNames } from './TimePicker';
@@ -1003,28 +1003,100 @@ describe('@mantine/dates/TimePicker', () => {
     expect(screen.queryByText('15:45')).not.toBeInTheDocument();
   });
 
-  it('scrolls to the current value in presets when the dropdown is opened', async () => {
-    const scrollIntoView = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
-    const rectSpy = jest
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLElement) {
-        return new DOMRect(0, this.textContent === '15:45' ? 500 : 0, 100, 100);
+  describe('presets scroll', () => {
+    const presets = ['12:30', '15:45'];
+    const scrollIntoView = jest.fn();
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+
+    beforeEach(() => {
+      scrollIntoView.mockClear();
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      // As in a browser, elements in a hidden dropdown have no size
+      jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement
+      ) {
+        const hidden = this.closest('[style*="display: none"]');
+        const outOfView = this.tagName === 'BUTTON' && this.textContent === '15:45';
+        return hidden ? new DOMRect() : new DOMRect(0, outOfView ? 500 : 0, 100, 100);
       });
+    });
 
-    render(
-      <TimePicker
-        {...defaultProps}
-        defaultValue="15:45"
-        withDropdown
-        presets={['12:30', '15:45']}
-      />
-    );
+    afterEach(() => {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+      jest.restoreAllMocks();
+    });
 
-    await userEvent.click(screen.getByLabelText('test-hours'));
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }));
-    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByText('15:45'));
+    const open = () => userEvent.click(screen.getByLabelText('test-hours'));
+    const nextFrame = () =>
+      act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    const expectScrolledToValue = async () => {
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }));
+      expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('button', { name: '15:45' }));
+    };
 
-    scrollIntoView.mockRestore();
-    rectSpy.mockRestore();
+    it('scrolls to the current value when the dropdown is opened', async () => {
+      render(<TimePicker {...defaultProps} defaultValue="15:45" withDropdown presets={presets} />);
+      await open();
+      await expectScrolledToValue();
+    });
+
+    it('scrolls to the preset, not to an active group label', async () => {
+      render(
+        <TimePicker
+          {...defaultProps}
+          defaultValue="15:45"
+          withDropdown
+          presets={[{ label: <span data-active>PM</span>, values: presets }]}
+        />
+      );
+      await open();
+      await expectScrolledToValue();
+    });
+
+    it('scrolls when a dropdown that stays mounted is opened', async () => {
+      render(
+        <TimePicker
+          {...defaultProps}
+          defaultValue="15:45"
+          withDropdown
+          presets={presets}
+          popoverProps={{ keepMounted: true, keepMountedMode: 'display-none' }}
+        />
+      );
+      await nextFrame();
+      await open();
+      await expectScrolledToValue();
+    });
+
+    it('scrolls with a custom viewportRef', async () => {
+      const viewportRef = createRef<HTMLDivElement>();
+      render(
+        <TimePicker
+          {...defaultProps}
+          defaultValue="15:45"
+          withDropdown
+          presets={presets}
+          scrollAreaProps={{ viewportRef }}
+        />
+      );
+      await open();
+      await expectScrolledToValue();
+      expect(viewportRef.current).toBeInstanceOf(HTMLDivElement);
+    });
+
+    it('scrolls when presets are loaded after the dropdown is opened', async () => {
+      let loadPresets = () => {};
+      function LatePresets() {
+        const [loaded, setLoaded] = useState<string[]>([]);
+        loadPresets = () => setLoaded(presets);
+        return <TimePicker {...defaultProps} defaultValue="15:45" withDropdown presets={loaded} />;
+      }
+
+      render(<LatePresets />);
+      await open();
+      await nextFrame();
+      act(() => loadPresets());
+      await expectScrolledToValue();
+    });
   });
 });
