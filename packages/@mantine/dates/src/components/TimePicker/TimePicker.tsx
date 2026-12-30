@@ -589,7 +589,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
         }}
         middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
       >
-        <Popover.Target>
+        <Popover.Target toggleOnPress={false}>
           <InputBase
             component={TimePickerGroup}
             rootProps={{ component, renderRoot }}

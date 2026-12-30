@@ -506,7 +506,7 @@ export const DateInput = factory<DateInputFactory>((_props) => {
           }}
           middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
         >
-          <Popover.Target ref={inputRef}>
+          <Popover.Target ref={inputRef} toggleOnPress={false}>
             <Input
               data-dates-input
               data-read-only={readOnly || undefined}

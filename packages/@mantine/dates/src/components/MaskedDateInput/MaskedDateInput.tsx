@@ -804,7 +804,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
       }}
       middlewares={getDatesPopoverMiddlewares(popoverProps?.middlewares)}
     >
-      <Popover.Target>
+      <Popover.Target toggleOnPress={false}>
         <InputBase
           component="div"
           id={inputId}

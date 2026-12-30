@@ -659,7 +659,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
         }
       }}
     >
-      <Popover.Target>{target}</Popover.Target>
+      <Popover.Target toggleOnPress={false}>{target}</Popover.Target>
 
       <PickerInputDropdown
         data-dates-dropdown
