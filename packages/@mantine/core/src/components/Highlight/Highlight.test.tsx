@@ -97,6 +97,24 @@ describe('@mantine/core/Highlight', () => {
       expect(marks[1].getAttribute('style')).toContain('--mantine-color-red');
     });
 
+    it('applies custom color to terms with leading or trailing whitespace', () => {
+      const { container } = render(
+        <Highlight
+          highlight={[
+            { text: 'error ', color: 'red' },
+            { text: ' warning', color: 'blue' },
+          ]}
+        >
+          error and warning messages
+        </Highlight>
+      );
+
+      const marks = container.querySelectorAll('mark');
+      expect(marks).toHaveLength(2);
+      expect(marks[0].getAttribute('style')).toContain('--mantine-color-red');
+      expect(marks[1].getAttribute('style')).toContain('--mantine-color-blue');
+    });
+
     it('mixes terms with and without colors', () => {
       const { container } = render(
         <Highlight highlight={[{ text: 'red', color: 'red' }, { text: 'default' }]} color="yellow">
