@@ -1,4 +1,3 @@
-import 'dayjs/locale/ru';
 import { QuarterPickerInput } from '@mantine/dates';
 import { getSharedPickerInputDemos } from '../_shared';
 import { createPickerDemo } from '../_shared/create-picker-demo';
@@ -29,12 +28,6 @@ export const {
 export const defaultLevel = getPickerDecadeDemo(QuarterPickerInput, 'Pick quarter');
 export const controlProps = getQuarterControlPropsDemo(QuarterPickerInput, 'Pick quarter');
 export const headerControlsOrder = getPickerHeaderDemo(QuarterPickerInput, 'Pick quarter');
-export const locale = demo(
-  { locale: 'ru', quartersListFormat: 'MMM' },
-  `locale="ru"
-      quartersListFormat="MMM"`,
-  "import 'dayjs/locale/ru';\n"
-);
 export const labelFormat = demo(
   { yearLabelFormat: 'YYYY [year]', decadeLabelFormat: 'YY' },
   `yearLabelFormat="YYYY [year]"

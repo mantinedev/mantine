@@ -106,5 +106,3 @@ export const Demo_numberOfColumns = {
   name: '⭐ Demo: numberOfColumns',
   render: renderDemo(demos.numberOfColumns),
 };
-
-export const Demo_locale = { name: '⭐ Demo: locale', render: renderDemo(demos.locale) };
