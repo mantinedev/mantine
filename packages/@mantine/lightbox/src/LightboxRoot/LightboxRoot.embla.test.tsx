@@ -360,6 +360,24 @@ describe('@mantine/lightbox/LightboxRoot embla integration', () => {
     expect(screen.getByLabelText('Go to slide 2')).not.toHaveFocus();
   });
 
+  it('announces the surviving slide without clearing the status between positions', async () => {
+    const updates = [];
+    const onIndexChange = (index) => updates.push([index, screen.getByRole('status').textContent]);
+    await renderWithAct(<ChangingGallery onIndexChange={onIndexChange} />);
+    await waitFor(() => expect(screen.getByText('Update collection')).toHaveFocus());
+    await userEvent.keyboard('{End}');
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Slide 3 of 3: Third image');
+
+    updates.length = 0;
+    await userEvent.keyboard('{PageDown}{Enter}{Enter}');
+    expect(updates).toEqual([
+      [1, 'Slide 2 of 2: Second image'],
+      [0, 'Slide 1 of 1: First image'],
+    ]);
+    expect(status).toBeEmptyDOMElement();
+  });
+
   it('only announces a position when the controlled slide exists', async () => {
     const onIndexChange = jest.fn();
     const view = (entries) => (

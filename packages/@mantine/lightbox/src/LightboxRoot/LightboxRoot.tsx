@@ -513,7 +513,9 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
     keepMounted: transition.keepMounted,
   };
 
-  const currentSlideLabel = getSlideAccessibleName(currentSlide);
+  const statusIndex = controlled ? _currentIndex : Math.min(_currentIndex, slides.length - 1);
+  const statusSlide = slides[statusIndex];
+  const statusLabel = getSlideAccessibleName(statusSlide);
 
   const contextValue = useMemo(
     () => ({
@@ -651,8 +653,8 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
                     {withInitialFocusPlaceholder && <FocusTrap.InitialFocus />}
 
                     <VisuallyHidden role="status" aria-live="polite" aria-atomic="true">
-                      {currentSlide
-                        ? `${_labels.slideLabel(_currentIndex + 1, slides.length)}${currentSlideLabel ? `: ${currentSlideLabel}` : ''}`
+                      {statusSlide
+                        ? `${_labels.slideLabel(statusIndex + 1, slides.length)}${statusLabel ? `: ${statusLabel}` : ''}`
                         : null}
                     </VisuallyHidden>
                     {children}
