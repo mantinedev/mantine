@@ -14,6 +14,7 @@ import {
   Factory,
   getSize,
   StylesApiProps,
+  useMantineTheme,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -177,7 +178,10 @@ function ColorInputPopover({
   inputRef: React.RefObject<HTMLInputElement | null>;
   dropdownRef: React.RefObject<HTMLDivElement | null>;
   canNavigate: boolean | undefined;
-  renderInput: (controlsId: string | undefined) => React.ReactElement;
+  renderInput: (
+    controlsId: string | undefined,
+    targetProps: Record<string, any>
+  ) => React.ReactElement;
 }) {
   const ctx = usePopoverContext();
   const [dropdown, setDropdown] = useState<HTMLDivElement | null>(null);
@@ -240,7 +244,9 @@ function ColorInputPopover({
 
   return (
     <>
-      <Popover.Target ref={inputRef}>{renderInput(active ? controlsId : undefined)}</Popover.Target>
+      <Popover.Target ref={inputRef}>
+        {renderInput(active ? controlsId : undefined, ctx.targetProps)}
+      </Popover.Target>
       <Popover.Dropdown {...others} id={dropdownId} ref={ref} />
     </>
   );
@@ -261,7 +267,31 @@ function canMoveFocus(event: React.KeyboardEvent) {
   );
 }
 
+function allowsHexFeedback(props: Record<string, any>) {
+  return (
+    !props.component &&
+    !props.renderRoot &&
+    !props.role &&
+    (!props.type || props.type === 'text') &&
+    !props.list &&
+    !props.disabled &&
+    !props.readOnly &&
+    !props.hidden &&
+    !props.inert &&
+    props.withAria !== false &&
+    props.error == null &&
+    props.warning == null &&
+    props.success == null &&
+    !('aria-invalid' in props) &&
+    !('aria-errormessage' in props) &&
+    !['aria-disabled', 'aria-readonly', 'aria-hidden'].some(
+      (key) => props[key] === 'true' || props[key] === true
+    )
+  );
+}
+
 export const ColorInput = factory<ColorInputFactory>((_props) => {
+  const theme = useMantineTheme();
   const props = useProps(['Input', 'InputWrapper', 'ColorInput'], defaultProps, _props);
   const {
     classNames,
@@ -279,6 +309,7 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     defaultValue,
     onChange,
     onChangeEnd,
+    onCompositionEnd,
     onClick,
     onFocus,
     onBlur,
@@ -334,12 +365,50 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
   const canNavigate = disallowInput && !pickerDisabled && !trapFocus && opened;
   const dropdownProps = useProps<Popover.DropdownProps, null>('PopoverDropdown', null, {});
   const [lastValidValue, setLastValidValue] = useState('');
-  const [_value, setValue] = useUncontrolled({
+  const [rejectedHex, setRejectedHex] = useState<string | null>(null);
+  const composing = useRef(false);
+  const [_value, setValue, controlled] = useUncontrolled({
     value,
     defaultValue,
     finalValue: '',
     onChange,
   });
+
+  const inputAttributes = inputProps.attributes?.input ?? {};
+  const canReportHexError =
+    fixOnBlur &&
+    !controlled &&
+    !disallowInput &&
+    !theme.components.PopoverTarget?.defaultProps &&
+    !('aria-invalid' in _props) &&
+    allowsHexFeedback(props) &&
+    wrapperProps.error == null &&
+    wrapperProps.warning == null &&
+    wrapperProps.success == null &&
+    allowsHexFeedback(inputAttributes) &&
+    !['value', 'onChange', 'onBlur'].some((key) => key in inputAttributes);
+
+  const canReportOnTarget = (targetProps: Record<string, any>) =>
+    canReportHexError &&
+    allowsHexFeedback(targetProps) &&
+    !['attributes', 'value', 'onChange', 'onBlur'].some((key) => key in targetProps);
+
+  const checkHexEdit = (text: string, targetProps: Record<string, any>) => {
+    setRejectedHex(
+      !composing.current &&
+        text.startsWith('#') &&
+        !/^#[0-9a-f]{0,8}$/i.test(text) &&
+        canReportOnTarget(targetProps)
+        ? text
+        : null
+    );
+  };
+
+  useEffect(() => {
+    if (rejectedHex !== null && (!canReportHexError || rejectedHex !== _value)) {
+      setRejectedHex(null);
+    }
+  }, [canReportHexError, rejectedHex, _value]);
 
   const { supported: eyeDropperSupported, open: openEyeDropper } = useEyeDropper();
 
@@ -499,6 +568,8 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
   };
 
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    composing.current = false;
+    setRejectedHex(null);
     const enteringPicker =
       canNavigate && (movingFocus.current || dropdownRef.current?.contains(event.relatedTarget));
     pickerFocused.current = !!enteringPicker;
@@ -560,12 +631,19 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
           dropdownRef={dropdownRef}
           canNavigate={canNavigate}
           id={dropdownProps.id}
-          renderInput={(controlsId) => (
+          renderInput={(controlsId, targetProps) => (
             <Input<'input'>
               autoComplete="off"
               aria-controls={controlsId}
               {...others}
               {...inputProps}
+              {...(rejectedHex === _value &&
+                canReportOnTarget(targetProps) && {
+                  attributes: {
+                    ...inputProps.attributes,
+                    input: { 'aria-invalid': true, ...inputProps.attributes?.input },
+                  },
+                })}
               classNames={resolvedClassNames}
               styles={resolvedStyles}
               disabled={disabled}
@@ -576,9 +654,18 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
               onClick={handleInputClick}
               spellCheck={false}
               value={_value}
+              onCompositionEnd={(event) => {
+                if (composing.current) {
+                  composing.current = false;
+                  checkHexEdit(event.currentTarget.value, targetProps);
+                }
+                onCompositionEnd?.(event);
+              }}
               onChange={(event) => {
                 const inputValue = event.currentTarget.value;
                 setValue(inputValue);
+                composing.current = (event.nativeEvent as InputEvent).isComposing;
+                checkHexEdit(inputValue, targetProps);
                 if (isColorValid(inputValue)) {
                   onChangeEnd?.(convertHsvaTo(format, parseColor(inputValue)));
                 }
