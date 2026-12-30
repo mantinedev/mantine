@@ -80,7 +80,7 @@
     background-color: transparent;
   }
 
-  &:has([data-in-range]) + &:has([data-in-range]) > td {
+  &:has([data-in-range]) + .monthRow:has([data-in-range]) > td {
     border-start-start-radius: 0;
     border-start-end-radius: 0;
   }
