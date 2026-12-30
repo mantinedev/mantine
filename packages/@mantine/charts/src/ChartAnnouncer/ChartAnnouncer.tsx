@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import get from 'es-toolkit/compat/get';
 import { createPortal } from 'react-dom';
-import { useActiveTooltipDataPoints, useActiveTooltipLabel } from 'recharts';
+import { useActiveTooltipDataPoints, useActiveTooltipLabel, useIsTooltipActive } from 'recharts';
 import { VisuallyHidden } from '@mantine/core';
 
 interface AnnouncementSeries {
@@ -13,14 +13,26 @@ interface AnnouncementSeries {
 
 interface ChartAnnouncerProps {
   series: AnnouncementSeries[] | ((point: Record<string, unknown>) => AnnouncementSeries[]);
+  getFallbackPoint?: (label: number) => Record<string, unknown> | undefined;
   labelKey?: string;
   unit?: string;
   valueFormatter?: (value: number) => string;
 }
 
-function ActivePoint({ series, labelKey, valueFormatter, unit }: ChartAnnouncerProps) {
-  const point = useActiveTooltipDataPoints<Record<string, unknown>>()?.[0];
+function ActivePoint({
+  series,
+  labelKey,
+  valueFormatter,
+  unit,
+  getFallbackPoint,
+}: ChartAnnouncerProps) {
+  const points = useActiveTooltipDataPoints<Record<string, unknown>>();
   const axisLabel = useActiveTooltipLabel();
+  const active = useIsTooltipActive();
+  const point =
+    active && points?.length === 0 && typeof axisLabel === 'number' && Number.isFinite(axisLabel)
+      ? getFallbackPoint?.(axisLabel)
+      : points?.[0];
   const label = labelKey ? get(point, labelKey) : axisLabel;
   const [announcement, setAnnouncement] = useState('');
   const values = point
