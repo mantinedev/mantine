@@ -54,9 +54,26 @@ Use the `scrollAreaProps` prop to pass props to the internal `ScrollArea`, for e
 
 ## Category labels and localization
 
-Override category labels with the `categoryLabels` prop and other strings with the `labels` prop:
+Use `categoryLabels` to translate category names and `labels` to translate other interface text:
 
 <Demo data={EmojiPickerDemos.categoryLabels} />
+
+## Emoji data localization
+
+To localize emoji names and search keywords, import [Emojibase data](/emoji/getting-started/#using-emojibase-data) for your locale.
+With Russian data, you can find 🚀 by its name “ракета” or the keyword “космос”:
+
+```tsx
+import data from 'emojibase-data/ru/data.json';
+import messages from 'emojibase-data/ru/messages.json';
+import { emojibaseAdapter, EmojiPicker } from '@mantine/emoji';
+
+const emojiData = emojibaseAdapter(data, messages);
+
+function Demo() {
+  return <EmojiPicker data={emojiData} />;
+}
+```
 
 ## Search icon
 
