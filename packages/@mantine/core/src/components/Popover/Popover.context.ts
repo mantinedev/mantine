@@ -48,6 +48,7 @@ export interface PopoverContextValue {
   getTargetId: () => string;
   controlled: boolean;
   onToggle: () => void;
+  withOverlay?: boolean;
   withRoles: boolean | undefined;
   targetProps: Record<string, any>;
   disabled: boolean | undefined;

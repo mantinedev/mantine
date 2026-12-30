@@ -62,6 +62,7 @@ export const ComboboxDropdownTarget = factory<ComboboxDropdownTargetFactory>((pr
     <Popover.Target
       ref={ref}
       refProp={refProp}
+      toggleOnPress={false}
       {...(toggleOnPress || openOnPress || openOnFocus ? pressProps : {})}
     >
       {children}

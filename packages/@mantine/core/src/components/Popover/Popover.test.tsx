@@ -41,15 +41,138 @@ describe('@mantine/core/Popover', () => {
     providerName: 'Popover',
   });
 
-  it('supports uncontrolled mode', async () => {
+  it('waits for click by default', async () => {
+    const user = userEvent.setup();
     render(<TestContainer />);
-    expect(screen.queryAllByText('test-dropdown')).toHaveLength(0);
-
-    await userEvent.click(screen.getByRole('button'));
+    const target = screen.getByRole('button');
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(screen.queryByText('test-dropdown')).not.toBeInTheDocument();
+    await user.pointer('[/MouseLeft]');
     expect(screen.getByText('test-dropdown')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button'));
+    await user.click(target);
     expect(screen.queryAllByText('test-dropdown')).toHaveLength(0);
+  });
+
+  it('toggles on mouse press and preserves target events without toggling again on release', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const onClick = jest.fn();
+    const onPointerDown = jest.fn();
+    const onMouseDown = jest.fn();
+    render(
+      <Popover onChange={onChange} transitionProps={{ duration: 0 }}>
+        <Popover.Target toggleOnPress>
+          <button
+            type="button"
+            onClick={onClick}
+            onPointerDown={onPointerDown}
+            onMouseDown={onMouseDown}
+          >
+            <span>Toggle</span>
+          </button>
+        </Popover.Target>
+        <Popover.Dropdown>Content</Popover.Dropdown>
+      </Popover>
+    );
+    const target = screen.getByText('Toggle');
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onPointerDown).toHaveBeenCalledTimes(1);
+    expect(onMouseDown).toHaveBeenCalledTimes(1);
+    await user.pointer('[/MouseLeft]');
+    expect(onChange.mock.calls).toEqual([[true]]);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.pointer('[/MouseLeft]');
+    expect(onChange.mock.calls).toEqual([[true], [false]]);
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves native text selection when an editable target toggles on press', async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover>
+        <Popover.Target toggleOnPress>
+          <input defaultValue="Edit me" />
+        </Popover.Target>
+        <Popover.Dropdown>Content</Popover.Dropdown>
+      </Popover>
+    );
+    const target = screen.getByRole<HTMLInputElement>('textbox');
+    await user.pointer({ target, offset: 2, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(target.selectionStart).toBe(2);
+    await user.pointer({ target, offset: 5 });
+    await user.pointer('[/MouseLeft]');
+    expect(target.selectionEnd).toBe(5);
+  });
+
+  it('requests controlled changes on press, touch tap and keyboard activation', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(
+      <Popover opened={false} onChange={onChange}>
+        <Popover.Target toggleOnPress>
+          <button type="button">Toggle</button>
+        </Popover.Target>
+        <Popover.Dropdown>Content</Popover.Dropdown>
+      </Popover>
+    );
+    const target = screen.getByRole('button');
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(onChange.mock.calls).toEqual([[true]]);
+    await user.pointer('[/MouseLeft]');
+    expect(target).toHaveAttribute('aria-expanded', 'false');
+    await user.pointer({ target, keys: '[TouchA>]' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await user.pointer('[/TouchA]');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    target.focus();
+    await user.keyboard('{Enter} ');
+    expect(onChange.mock.calls).toEqual([[true], [true], [true], [true]]);
+  });
+
+  it('respects preventDefault on pointer down without dropping the click handler', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const onClick = jest.fn();
+    render(
+      <Popover onChange={onChange}>
+        <Popover.Target toggleOnPress>
+          <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={onClick}>
+            Canceled
+          </button>
+        </Popover.Target>
+        <Popover.Dropdown>Content</Popover.Dropdown>
+      </Popover>
+    );
+    await user.click(screen.getByRole('button'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('ignores secondary buttons and disabled targets with toggleOnPress', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const target = (disabled: boolean) => (
+      <Popover onChange={onChange}>
+        <Popover.Target toggleOnPress>
+          <button type="button" aria-disabled={disabled}>
+            Toggle
+          </button>
+        </Popover.Target>
+        <Popover.Dropdown>Content</Popover.Dropdown>
+      </Popover>
+    );
+    const { rerender } = render(target(false));
+    await user.pointer({ target: screen.getByRole('button'), keys: '[MouseRight][MouseMiddle]' });
+    rerender(target(true));
+    await user.click(screen.getByRole('button'));
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('correctly handles defaultOpened prop', () => {

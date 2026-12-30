@@ -106,7 +106,11 @@ export const ComboboxTarget = factory<ComboboxTargetFactory>((props) => {
   });
 
   return (
-    <Popover.Target refProp={refProp} ref={useMergedRef(ref, ctx.store.targetRef)}>
+    <Popover.Target
+      refProp={refProp}
+      ref={useMergedRef(ref, ctx.store.targetRef)}
+      toggleOnPress={false}
+    >
       {clonedElement}
     </Popover.Target>
   );

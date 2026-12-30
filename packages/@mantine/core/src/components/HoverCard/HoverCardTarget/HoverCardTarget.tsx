@@ -4,7 +4,7 @@ import { getRefProp, getSingleElementChild, useProps } from '../../../core';
 import { Popover, PopoverTargetProps, usePopoverContext } from '../../Popover';
 import { useHoverCardContext } from '../HoverCard.context';
 
-export interface HoverCardTargetProps extends PopoverTargetProps {
+export interface HoverCardTargetProps extends Omit<PopoverTargetProps, 'toggleOnPress'> {
   /**
    * Name of the prop to wrap event listeners in.
    * Use when the target component expects event listeners in a nested object.
@@ -61,7 +61,7 @@ export function HoverCardTarget(props: HoverCardTargetProps) {
   };
 
   return (
-    <Popover.Target refProp={refProp} {...others}>
+    <Popover.Target refProp={refProp} toggleOnPress={false} {...others}>
       {cloneElement(child, clonedProps)}
     </Popover.Target>
   );

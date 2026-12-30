@@ -244,7 +244,7 @@ function ColorInputPopover({
 
   return (
     <>
-      <Popover.Target ref={inputRef}>
+      <Popover.Target ref={inputRef} toggleOnPress={false}>
         {renderInput(active ? controlsId : undefined, ctx.targetProps)}
       </Popover.Target>
       <Popover.Dropdown {...others} id={dropdownId} ref={ref} />

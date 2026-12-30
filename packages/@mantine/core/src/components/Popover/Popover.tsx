@@ -460,6 +460,7 @@ function PopoverRoot(_props: PopoverProps) {
         onToggle: popover.onToggle,
         getTargetId: () => uid,
         getDropdownId: () => `${uid}-dropdown`,
+        withOverlay,
         withRoles,
         targetProps: others,
         __staticSelector,

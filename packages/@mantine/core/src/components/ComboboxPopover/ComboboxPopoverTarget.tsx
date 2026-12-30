@@ -110,7 +110,11 @@ export const ComboboxPopoverTarget = factory<ComboboxPopoverTargetFactory>((prop
     [refProp!]: targetRef,
   } as any);
 
-  return <Popover.Target refProp={refProp}>{clonedElement}</Popover.Target>;
+  return (
+    <Popover.Target refProp={refProp} toggleOnPress={false}>
+      {clonedElement}
+    </Popover.Target>
+  );
 });
 
 ComboboxPopoverTarget.displayName = '@mantine/core/ComboboxPopoverTarget';

@@ -2,12 +2,14 @@ import { useEffect, useRef } from 'react';
 import { useProps } from '../../../core';
 
 interface UseDropdownPressInput<T extends HTMLElement> {
-  onPress?: (source?: 'mouse') => void;
+  onPress?: (source: 'mouse' | undefined, event: React.MouseEvent<T>) => void;
   onClickPrevented?: () => void;
   openOnFocus?: () => void;
   shouldOpenOnFocus?: (event: React.FocusEvent<T>) => boolean;
   disabled?: boolean;
+  focusTarget?: boolean;
   withOverlay?: boolean;
+  capturePointer?: boolean;
   targetType?: 'input' | 'button' | 'group';
   fieldRef?: React.RefObject<HTMLElement | null>;
   handlers?: React.HTMLAttributes<T>;
@@ -18,6 +20,10 @@ interface PressGesture {
   released: boolean;
   controller: AbortController;
   onClickPrevented?: () => void;
+}
+
+function isEditable(target: HTMLElement) {
+  return target.matches('input, textarea, select') || target.isContentEditable;
 }
 
 function trackPress<T extends HTMLElement>(
@@ -70,7 +76,9 @@ export function useDropdownPress<T extends HTMLElement>({
   openOnFocus,
   shouldOpenOnFocus,
   disabled,
+  focusTarget = true,
   withOverlay: withOverlayProp,
+  capturePointer,
   targetType,
   fieldRef,
   handlers,
@@ -115,25 +123,25 @@ export function useDropdownPress<T extends HTMLElement>({
     const press = trackPress(event, gesture, isMouse || !allowed);
     if (isMouse && allowed) {
       press.onClickPrevented = onClickPrevented;
-      if (withOverlay && event.isTrusted) {
+      if ((withOverlay || capturePointer) && event.isTrusted) {
         (event.target as Element).setPointerCapture(event.pointerId);
       }
       const target = getField(event) || event.currentTarget;
       if (
-        targetType === 'button' ||
-        event.target !== target ||
-        !target.matches('input, textarea, select')
+        focusTarget &&
+        ((fieldRef && event.target !== target) || !isEditable(event.target as HTMLElement))
       ) {
         target.focus({ preventScroll: true });
       }
-      onPress?.('mouse');
+      onPress?.('mouse', event);
     }
   };
 
   const handleMouseDown = (event: React.MouseEvent<T>) => {
     handlers?.onMouseDown?.(event);
     if (
-      (targetType === 'button' || (fieldRef && event.target !== getField(event))) &&
+      ((targetType === 'button' && !isEditable(event.target as HTMLElement)) ||
+        (fieldRef && event.target !== getField(event))) &&
       gesture.current?.handled &&
       canPress(event)
     ) {
@@ -153,13 +161,13 @@ export function useDropdownPress<T extends HTMLElement>({
     if (handled && event.defaultPrevented) {
       press.onClickPrevented?.();
     } else if (!handled && !openedOnFocus.current && canPress(event)) {
-      if (targetType === 'button') {
+      if (focusTarget && targetType === 'button') {
         event.currentTarget.focus();
-      } else if (onPress && fieldRef) {
+      } else if (focusTarget && onPress && fieldRef) {
         getField(event)?.focus({ preventScroll: true });
       }
       if (!openedOnFocus.current) {
-        onPress?.();
+        onPress?.(undefined, event);
       }
     }
 
