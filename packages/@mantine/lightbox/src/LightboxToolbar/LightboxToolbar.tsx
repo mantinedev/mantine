@@ -7,10 +7,13 @@ import {
   factory,
   Factory,
   UnstyledButton,
+  useMantineContext,
+  useMantineTheme,
   useProps,
 } from '@mantine/core';
 import { useLightboxContext } from '../lightbox.context';
 import { ToolbarItem, ToolbarItems } from '../lightbox.types';
+import { isImageSlide } from '../slide-utils';
 import {
   createCloseToolbarItem,
   createDownloadToolbarItem,
@@ -34,6 +37,28 @@ export type LightboxToolbarFactory = Factory<{
   compound: true;
 }>;
 
+const presentationKeys = ['id', 'className', 'style', 'attributes'];
+const availabilityKeys = ['data-disabled', 'data-hidden', 'data-inactive'];
+
+function isStockDownloadPart(props?: Record<string, any>) {
+  if (typeof props === 'function') {
+    return false;
+  }
+
+  return [props, props?.attributes?.root].every(
+    (source) =>
+      !source ||
+      (source.style?.display !== 'none' &&
+        source.style?.visibility !== 'hidden' &&
+        Object.entries(source).every(
+          ([key, value]) =>
+            value === undefined ||
+            presentationKeys.includes(key) ||
+            (key.startsWith('data-') && !availabilityKeys.includes(key))
+        ))
+  );
+}
+
 export const LightboxToolbar = factory<LightboxToolbarFactory>((props) => {
   const { classNames, className, style, styles, vars, toolbarItems, ...others } = useProps(
     'LightboxToolbar',
@@ -42,6 +67,8 @@ export const LightboxToolbar = factory<LightboxToolbarFactory>((props) => {
   );
 
   const ctx = useLightboxContext();
+  const { stylesTransform } = useMantineContext();
+  const buttonTheme = useMantineTheme().components.UnstyledButton;
   const stylesApiProps = { classNames, styles };
   const currentSlide = ctx.slides[ctx.currentIndex];
   const { getHandoffRef } = ctx;
@@ -100,41 +127,71 @@ export const LightboxToolbar = factory<LightboxToolbarFactory>((props) => {
     close: closeRef,
   };
 
-  const renderItem = (item: ToolbarItem) => (
-    <UnstyledButton
-      key={item.key}
-      ref={toolbarItems ? undefined : defaultRefs[item.key]}
-      {...ctx.getStyles('toolbarButton', stylesApiProps)}
-      mod="reduce-motion"
-      tabIndex={0}
-      aria-label={item.label}
-      {...getToggleProps(item)}
-      onClick={item.onClick}
-    >
-      {item.icon}
-    </UnstyledButton>
-  );
-
   const leftItems = items.filter((item) => item.position === 'left');
   const rightItems = items.filter((item) => item.position !== 'left');
+  const toolbarProps = ctx.getStyles('toolbar', { className, style, classNames, styles });
+  const downloadTarget =
+    items === defaultItems &&
+    ctx.withDownload &&
+    ctx.opened &&
+    !ctx.hasCustomDownloadLabel &&
+    currentSlide &&
+    isImageSlide(currentSlide) &&
+    typeof currentSlide.alt === 'string' &&
+    typeof currentSlide.src === 'string' &&
+    currentSlide.src.trim() &&
+    !stylesTransform &&
+    !buttonTheme?.styles &&
+    !buttonTheme?.classNames &&
+    !buttonTheme?.vars
+      ? currentSlide.alt.trim().replace(/\s+/g, ' ')
+      : undefined;
+
+  const renderGroup = (group: ToolbarItem[]) => {
+    const groupProps = ctx.getStyles('toolbarGroup', stylesApiProps);
+    const renderItem = (item: ToolbarItem) => {
+      const buttonProps = ctx.getStyles('toolbarButton', stylesApiProps);
+      const describeDownload =
+        downloadTarget &&
+        item.key === 'download' &&
+        downloadTarget.toLowerCase() !== item.label.toLowerCase() &&
+        [others, toolbarProps, groupProps, buttonProps, buttonTheme?.defaultProps].every(
+          isStockDownloadPart
+        );
+
+      return (
+        <UnstyledButton
+          key={item.key}
+          ref={toolbarItems ? undefined : defaultRefs[item.key]}
+          {...buttonProps}
+          mod="reduce-motion"
+          tabIndex={0}
+          aria-label={item.label}
+          {...(describeDownload && { 'aria-description': downloadTarget })}
+          {...getToggleProps(item)}
+          onClick={item.onClick}
+        >
+          {item.icon}
+        </UnstyledButton>
+      );
+    };
+
+    return (
+      <div {...groupProps} data-lightbox-backdrop>
+        {group.map(renderItem)}
+      </div>
+    );
+  };
 
   return (
-    <Box
-      {...ctx.getStyles('toolbar', { className, style, classNames, styles })}
-      data-lightbox-backdrop
-      {...others}
-    >
-      <div {...ctx.getStyles('toolbarGroup', stylesApiProps)} data-lightbox-backdrop>
-        {leftItems.map(renderItem)}
-      </div>
+    <Box {...toolbarProps} data-lightbox-backdrop {...others}>
+      {renderGroup(leftItems)}
 
       <span {...ctx.getStyles('counter', stylesApiProps)} aria-hidden="true">
         {ctx.slides.length > 0 ? `${ctx.currentIndex + 1} / ${ctx.slides.length}` : null}
       </span>
 
-      <div {...ctx.getStyles('toolbarGroup', stylesApiProps)} data-lightbox-backdrop>
-        {rightItems.map(renderItem)}
-      </div>
+      {renderGroup(rightItems)}
     </Box>
   );
 });

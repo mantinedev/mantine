@@ -6,6 +6,7 @@ import type { LightboxRootFactory } from './LightboxRoot/LightboxRoot';
 export interface LightboxContextValue {
   getStyles: GetStylesApi<LightboxRootFactory>;
   labels: LightboxLabels;
+  hasCustomDownloadLabel: boolean;
   opened: boolean;
   slides: LightboxSlideData[];
   currentIndex: number;

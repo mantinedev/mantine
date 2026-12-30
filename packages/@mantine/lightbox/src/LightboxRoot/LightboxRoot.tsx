@@ -258,6 +258,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
     stable: true,
   });
 
+  const hasCustomDownloadLabel = !!labels && Object.hasOwn(labels, 'downloadLabel');
   const _labels = useMemo(() => ({ ...DEFAULT_LABELS, ...labels }), [labels]);
 
   const [_currentIndex, setCurrentIndex, controlled] = useUncontrolled({
@@ -518,6 +519,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
     () => ({
       getStyles,
       labels: _labels,
+      hasCustomDownloadLabel,
       opened,
       slides,
       currentIndex: _currentIndex,
@@ -560,6 +562,7 @@ export const LightboxRoot = factory<LightboxRootFactory>((_props) => {
     [
       getStyles,
       _labels,
+      hasCustomDownloadLabel,
       opened,
       slides,
       _currentIndex,
