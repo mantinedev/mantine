@@ -123,6 +123,9 @@
 }
 
 .previewEmoji {
+  display: flex;
+  align-items: center;
+  min-height: var(--ep-skin-tone-size);
   font-size: var(--ep-emoji-fz);
   line-height: 1;
   flex-shrink: 0;
