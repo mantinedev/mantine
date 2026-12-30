@@ -3,7 +3,7 @@ import { ScrollArea } from '@mantine/core';
 import { useTimePickerContext } from '../TimePicker.context';
 import { TimeControl } from './TimeControl';
 
-function isElementVisibleInScrollContainer(
+export function isElementVisibleInScrollContainer(
   element: HTMLElement | null | undefined,
   container: HTMLElement | null | undefined
 ) {

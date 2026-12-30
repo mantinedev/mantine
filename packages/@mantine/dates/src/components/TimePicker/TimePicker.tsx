@@ -606,6 +606,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
               presets={presets}
               amPmLabels={amPmLabels}
               withSeconds={withSeconds || false}
+              opened={popoverProps?.opened ?? dropdownOpened}
             />
           ) : (
             <div {...getStyles('controlsListGroup')}>

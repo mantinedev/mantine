@@ -1,4 +1,7 @@
+import { useEffect, useRef } from 'react';
 import { ScrollArea, SimpleGrid } from '@mantine/core';
+import { useMergedRef } from '@mantine/hooks';
+import { isElementVisibleInScrollContainer } from '../TimeControlsList/TimeControlsList';
 import { useTimePickerContext } from '../TimePicker.context';
 import {
   TimePickerAmPmLabels,
@@ -16,6 +19,7 @@ interface TimePresetsProps {
   amPmLabels: TimePickerAmPmLabels;
   value: string;
   withSeconds: boolean;
+  opened: boolean;
   onChange: (value: string) => void;
 }
 
@@ -25,11 +29,31 @@ export function TimePresets({
   amPmLabels,
   withSeconds,
   value,
+  opened,
   onChange,
 }: TimePresetsProps) {
   const ctx = useTimePickerContext();
+  const ref = useRef<HTMLDivElement>(null);
+  const viewportRef = useMergedRef(ref, ctx.scrollAreaProps?.viewportRef);
+  const hasPresets = presets.length > 0;
 
-  if (presets.length === 0) {
+  useEffect(() => {
+    if (opened && value !== '') {
+      const scrollToValue = () => {
+        const target = ref.current?.querySelector<HTMLButtonElement>('[data-value][data-active]');
+        if (!isElementVisibleInScrollContainer(target, ref.current)) {
+          target?.scrollIntoView({ block: 'nearest' });
+        }
+      };
+      requestAnimationFrame(() => {
+        scrollToValue();
+        // With a transition, a dropdown that stays mounted is displayed one frame later
+        requestAnimationFrame(scrollToValue);
+      });
+    }
+  }, [value, opened, hasPresets]);
+
+  if (!hasPresets) {
     return null;
   }
 
@@ -52,6 +76,7 @@ export function TimePresets({
         type="never"
         {...ctx.getStyles('scrollarea')}
         {...ctx.scrollAreaProps}
+        viewportRef={viewportRef}
       >
         <div {...ctx.getStyles('presetsRoot')}>
           <SimpleGrid cols={withSeconds ? 2 : 3} spacing={4}>
@@ -80,6 +105,7 @@ export function TimePresets({
       type="never"
       {...ctx.getStyles('scrollarea')}
       {...ctx.scrollAreaProps}
+      viewportRef={viewportRef}
     >
       <div {...ctx.getStyles('presetsRoot')}>{groups}</div>
     </ScrollArea.Autosize>

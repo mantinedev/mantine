@@ -26,6 +26,7 @@ export function TimePresetControl({
     <UnstyledButton
       mod={{ active }}
       onClick={() => onChange(value)}
+      data-value={value}
       {...ctx.getStyles('presetControl')}
     >
       <TimeValue withSeconds={withSeconds} value={value} format={format} amPmLabels={amPmLabels} />
