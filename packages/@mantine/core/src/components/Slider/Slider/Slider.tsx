@@ -269,7 +269,6 @@ export const Slider = factory<SliderFactory>((_props) => {
 
   const root = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
-  const mergedThumbRef = useMergedRef(thumb, thumbProps?.ref);
   const [domainMin, domainMax] = domain || [min, max];
   const minValue = Math.max(min!, domainMin);
   const maxValue = Math.min(max!, domainMax);
@@ -384,13 +383,15 @@ export const Slider = factory<SliderFactory>((_props) => {
         return;
       }
 
-      if (
-        useStepFallback &&
-        ((event.target !== event.currentTarget && event.target !== thumb.current) ||
-          event.currentTarget.closest('fieldset:disabled'))
-      ) {
+      const isSliderTarget =
+        (event.target === event.currentTarget || event.target === thumb.current) &&
+        !event.currentTarget.closest('fieldset:disabled');
+
+      if (useStepFallback && !isSliderTarget) {
         return;
       }
+
+      const focusTarget = isSliderTarget || !thumbProps?.ref ? thumb.current : null;
 
       const setMarkValue = (next: number) => {
         if (keyboardMarks?.some((mark) => mark.value === next)) {
@@ -422,7 +423,7 @@ export const Slider = factory<SliderFactory>((_props) => {
       switch (event.key) {
         case 'ArrowUp': {
           event.preventDefault();
-          thumb.current?.focus();
+          focusTarget?.focus();
 
           if (keyboardMarks) {
             setMarkValue(getNextMarkValue(_value, keyboardMarks));
@@ -435,7 +436,7 @@ export const Slider = factory<SliderFactory>((_props) => {
 
         case 'ArrowRight': {
           event.preventDefault();
-          thumb.current?.focus();
+          focusTarget?.focus();
 
           if (keyboardMarks) {
             setMarkValue(
@@ -451,7 +452,7 @@ export const Slider = factory<SliderFactory>((_props) => {
 
         case 'ArrowDown': {
           event.preventDefault();
-          thumb.current?.focus();
+          focusTarget?.focus();
 
           if (keyboardMarks) {
             setMarkValue(getPreviousMarkValue(_value, keyboardMarks));
@@ -464,7 +465,7 @@ export const Slider = factory<SliderFactory>((_props) => {
 
         case 'ArrowLeft': {
           event.preventDefault();
-          thumb.current?.focus();
+          focusTarget?.focus();
 
           if (keyboardMarks) {
             setMarkValue(
@@ -480,7 +481,7 @@ export const Slider = factory<SliderFactory>((_props) => {
 
         case 'PageUp': {
           event.preventDefault();
-          thumb.current?.focus();
+          focusTarget?.focus();
 
           if (keyboardMarks) {
             setMarkValue(getNextMarkValue(_value, keyboardMarks));
@@ -493,7 +494,7 @@ export const Slider = factory<SliderFactory>((_props) => {
 
         case 'PageDown': {
           event.preventDefault();
-          thumb.current?.focus();
+          focusTarget?.focus();
 
           if (keyboardMarks) {
             setMarkValue(getPreviousMarkValue(_value, keyboardMarks));
@@ -506,7 +507,7 @@ export const Slider = factory<SliderFactory>((_props) => {
 
         case 'Home': {
           event.preventDefault();
-          thumb.current?.focus();
+          focusTarget?.focus();
 
           if (keyboardMarks) {
             setMarkValue(getFirstMarkValue(keyboardMarks));
@@ -520,7 +521,7 @@ export const Slider = factory<SliderFactory>((_props) => {
 
         case 'End': {
           event.preventDefault();
-          thumb.current?.focus();
+          focusTarget?.focus();
 
           if (keyboardMarks) {
             setMarkValue(getLastMarkValue(keyboardMarks));
@@ -587,7 +588,7 @@ export const Slider = factory<SliderFactory>((_props) => {
             disabled={disabled}
             orientation={orientation}
             {...thumbProps}
-            ref={useStepFallback ? mergedThumbRef : (thumbProps?.ref ?? thumb)}
+            internalRef={thumb}
           >
             {thumbChildren}
           </Thumb>

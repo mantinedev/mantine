@@ -180,18 +180,81 @@ describe('@mantine/core/Slider', () => {
     expect(onChangeEnd).not.toHaveBeenCalled();
   });
 
-  it('focuses the thumb on the first key after a track click with a custom ref and no marks', async () => {
-    const ref = { current: null };
-    const { container } = render(<Slider restrictToMarks thumbProps={{ ref }} />);
-    const thumb = screen.getByRole('slider');
+  it.each([
+    { mode: 'steps', restrictToMarks: false, marks: [], next: 5 },
+    { mode: 'empty marks', restrictToMarks: true, marks: [], next: 5 },
+    { mode: 'marks', restrictToMarks: true, marks: [{ value: 3 }, { value: 7 }], next: 7 },
+  ])(
+    'focuses the thumb on the first key after a track click with a custom ref and $mode',
+    async ({ restrictToMarks, marks, next }) => {
+      const ref = { current: null };
+      const onChangeEnd = jest.fn();
+      const { container, unmount } = render(
+        <Slider
+          max={8}
+          domain={[-1, 9]}
+          step={2}
+          restrictToMarks={restrictToMarks}
+          marks={marks}
+          thumbProps={{ ref }}
+          onChangeEnd={onChangeEnd}
+        />
+      );
+      const thumb = screen.getByRole('slider');
 
-    clickTrack(container, 64, 40);
-    expect(container.querySelector('.mantine-Slider-root')).toHaveFocus();
-    expect(thumb).toHaveAttribute('aria-valuenow', '40');
-    await userEvent.keyboard('{ArrowRight}');
-    expect(thumb).toHaveAttribute('aria-valuenow', '41');
-    expect(ref.current).toBe(thumb);
+      clickTrack(container, 64, 40);
+      expect(container.querySelector('.mantine-Slider-root')).toHaveFocus();
+      expect(thumb).toHaveAttribute('aria-valuenow', '3');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(thumb).toHaveAttribute('aria-valuenow', String(next));
+      expectInputValue(String(next), container);
+      expect(onChangeEnd.mock.calls).toEqual([[3], [next]]);
+      expect(ref.current).toBe(thumb);
+      expect(thumb).toHaveFocus();
+      unmount();
+      expect(ref.current).toBeNull();
+    }
+  );
+
+  it('attaches and cleans up a shared thumb ref once without refocusing on canceled keys', async () => {
+    const cleanup = jest.fn();
+    const ref = jest.fn(() => cleanup);
+    const { unmount } = render(
+      <Slider
+        tabIndex={0}
+        defaultValue={30}
+        thumbProps={{ ref }}
+        attributes={{ thumb: { ref } }}
+        onKeyDown={(event) => {
+          if (event.key === 'Home') {
+            event.preventDefault();
+          }
+        }}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    expect(ref).toHaveBeenCalledWith(thumb);
+    await userEvent.tab();
+    await userEvent.keyboard('{Home}');
+    expect(thumb).not.toHaveFocus();
+    expect(thumb).toHaveAttribute('aria-valuenow', '30');
+    await userEvent.keyboard('{End}');
     expect(thumb).toHaveFocus();
+    expect(thumb).toHaveAttribute('aria-valuenow', '100');
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(cleanup).not.toHaveBeenCalled();
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps focus on nested inputs when a custom thumb ref is provided', async () => {
+    const ref = { current: null };
+    render(<Slider thumbProps={{ ref }} thumbChildren={<input aria-label="Note" />} />);
+    await userEvent.tab();
+    expect(ref.current).toHaveFocus();
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
   });
 
   it.each([false, true])(
