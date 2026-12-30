@@ -227,6 +227,17 @@ function getBeaconDescription(
   return undefined;
 }
 
+function isAvailablePanel(props?: Record<string, unknown>) {
+  return (
+    !props?.component &&
+    !props?.renderRoot &&
+    !props?.hidden &&
+    !props?.inert &&
+    props?.['aria-hidden'] !== true &&
+    props?.['aria-hidden'] !== 'true'
+  );
+}
+
 export const Tour = factory<TourFactory>((_props) => {
   const props = useProps('Tour', defaultProps, _props);
   const {
@@ -270,6 +281,21 @@ export const Tour = factory<TourFactory>((_props) => {
   } = props;
 
   const labels: TourLabels = { ...defaultLabels, ...labelsProp };
+  const beacon = attributes?.beacon;
+  const opensDialog =
+    mode === 'beacon' &&
+    isAvailablePanel({ ...attributes?.root, ...others }) &&
+    isAvailablePanel(attributes?.tooltip) &&
+    isAvailablePanel(beacon) &&
+    (!beacon ||
+      (!('onClick' in beacon) &&
+        !('target' in beacon) &&
+        !beacon.disabled &&
+        beacon.role === undefined &&
+        beacon['aria-disabled'] === undefined &&
+        beacon['aria-haspopup'] === undefined &&
+        beacon['aria-controls'] === undefined &&
+        beacon['aria-expanded'] === undefined));
   const spotlightPaddingValue = spotlightPadding!;
   const id = useId();
   const maskId = `${id}-mask`;
@@ -470,6 +496,7 @@ export const Tour = factory<TourFactory>((_props) => {
                   }}
                   pulseStyles={getStyles('beaconPulse')}
                   {...getStyles('beacon')}
+                  opensDialog={opensDialog}
                   stepDescription={getBeaconDescription(stepData.title, attributes?.beacon)}
                 />
               );
