@@ -102,11 +102,6 @@ export const Demo_controlProps = {
   render: renderDemo(demos.controlProps),
 };
 
-export const Demo_excludeDate = {
-  name: '⭐ Demo: excludeDate',
-  render: renderDemo(demos.excludeDate),
-};
-
 export const Demo_hideOutsideDates = {
   name: '⭐ Demo: hideOutsideDates',
   render: renderDemo(demos.hideOutsideDates),

@@ -26,7 +26,6 @@ export const {
   maxLevel,
   firstDayOfWeek,
   controlProps,
-  excludeDate,
   hideOutsideDates,
   hideWeekdays,
   weekendDays,
