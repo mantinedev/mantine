@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import {
   BoxProps,
   createVarsResolver,
@@ -27,6 +28,7 @@ import {
   useCalendar,
   YearLevelBaseSettings,
 } from '../Calendar';
+import { MonthRangeYearContext } from '../Calendar/Calendar.context';
 import { clampLevel } from '../Calendar/clamp-level/clamp-level';
 import { MonthsListStylesNames, YearsListStylesNames } from '../Calendar/ControlsList/ControlsList';
 import { getPresetsClasses, Presets } from '../Calendar/Presets/Presets';
@@ -182,48 +184,55 @@ export const MonthPicker = genericFactory<MonthPickerFactory>((_props) => {
     styles,
     props: props as MonthPickerProps,
   });
+  const describeMonthRange =
+    type === 'range' &&
+    getMonthControlProps == null &&
+    Array.isArray(selection._value) &&
+    selection._value.some((bound) => !!bound && dayjs(bound).isValid());
 
   return (
-    <Presets
-      presets={presets}
-      onPresetSelect={selection.createPresetSelectHandler({ controller, targetLevel: 'year' })}
-      getStyles={getStyles}
-      rootSelector="monthPickerRoot"
-      size={size}
-      rootProps={others}
-    >
-      <Calendar
-        classNames={resolvedClassNames}
-        styles={resolvedStyles}
+    <MonthRangeYearContext value={describeMonthRange}>
+      <Presets
+        presets={presets}
+        onPresetSelect={selection.createPresetSelectHandler({ controller, targetLevel: 'year' })}
+        getStyles={getStyles}
+        rootSelector="monthPickerRoot"
         size={size}
-        fullWidth={fullWidth}
-        {...calendarProps}
-        {...(!presets ? others : {})}
-        minLevel="year"
-        __staticSelector={__staticSelector || 'MonthPicker'}
-        onMouseLeave={selection.onRootMouseLeave}
-        onMonthMouseEnter={(event, date) => {
-          selection.onHoveredDateChange(date);
-          calendarProps.onMonthMouseEnter?.(event, date);
-        }}
-        onMonthSelect={(date) => {
-          selection.onDateChange(date);
-          onMonthSelect?.(date);
-        }}
-        getMonthControlProps={(date) => ({
-          ...selection.getControlProps(date),
-          ...getMonthControlProps?.(date),
-        })}
-        getYearControlProps={(date) => ({
-          ...selection.getSelectedYearProps(date),
-          ...calendarProps.getYearControlProps?.(date),
-        })}
-        onLevelChange={onLevelChange as any}
-        controller={controller}
-        attributes={attributes}
-        {...(!presets ? { className, style } : {})}
-      />
-    </Presets>
+        rootProps={others}
+      >
+        <Calendar
+          classNames={resolvedClassNames}
+          styles={resolvedStyles}
+          size={size}
+          fullWidth={fullWidth}
+          {...calendarProps}
+          {...(!presets ? others : {})}
+          minLevel="year"
+          __staticSelector={__staticSelector || 'MonthPicker'}
+          onMouseLeave={selection.onRootMouseLeave}
+          onMonthMouseEnter={(event, date) => {
+            selection.onHoveredDateChange(date);
+            calendarProps.onMonthMouseEnter?.(event, date);
+          }}
+          onMonthSelect={(date) => {
+            selection.onDateChange(date);
+            onMonthSelect?.(date);
+          }}
+          getMonthControlProps={(date) => ({
+            ...selection.getControlProps(date),
+            ...getMonthControlProps?.(date),
+          })}
+          getYearControlProps={(date) => ({
+            ...selection.getSelectedYearProps(date),
+            ...calendarProps.getYearControlProps?.(date),
+          })}
+          onLevelChange={onLevelChange as any}
+          controller={controller}
+          attributes={attributes}
+          {...(!presets ? { className, style } : {})}
+        />
+      </Presets>
+    </MonthRangeYearContext>
   );
 });
 

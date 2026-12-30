@@ -1,8 +1,9 @@
 import dayjs from 'dayjs';
+import { use } from 'react';
 import { Box, DataAttributes } from '@mantine/core';
 import { DateLabelFormat, DateStringValue } from '../../../types';
 import { PickerControl, PickerControlProps } from '../../PickerControl';
-import { useCalendarColumn, useCalendarContext } from '../Calendar.context';
+import { MonthRangeYearContext, useCalendarColumn, useCalendarContext } from '../Calendar.context';
 import { formatLabel } from '../format-label/format-label';
 import { getMonthInTabOrder } from './get-month-in-tab-order/get-month-in-tab-order';
 import { getMonthsData } from './get-months-data/get-months-data';
@@ -123,6 +124,7 @@ export function ControlsList({
   label,
 }: ControlsListProps) {
   const ctx = useCalendarContext();
+  const describeMonthRange = kind === 'months' && use(MonthRangeYearContext);
   const column = useCalendarColumn();
   const levelIndex = column?.index ?? 0;
   const { size, unstyled, __staticSelector } = ctx.stylesApiProps;
@@ -163,7 +165,11 @@ export function ControlsList({
       props &&
       !('data-hidden' in props) &&
       Object.keys(props).every(
-        (key) => key === 'selected' || key.startsWith('data-') || /^on[A-Z]/.test(key)
+        (key) =>
+          key === 'selected' ||
+          key.startsWith('data-') ||
+          /^on[A-Z]/.test(key) ||
+          (describeMonthRange && ['inRange', 'firstInRange', 'lastInRange'].includes(key))
       )
     ) {
       return { children, 'aria-description': label };
