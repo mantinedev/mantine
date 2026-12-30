@@ -1247,6 +1247,11 @@ export const ResourcesDayView = factory<ResourcesDayViewFactory>((_props) => {
         <ScheduleHeaderBase
           panelTab={panel.tab}
           view="day"
+          withDayNavigationLabel={
+            mode === 'default' &&
+            headerFormat === defaultProps.headerFormat &&
+            dayjs(date).isValid()
+          }
           navigationHandlers={{
             previous: () => toDateString(dayjs(date).subtract(1, 'day')),
             next: () => toDateString(dayjs(date).add(1, 'day')),
