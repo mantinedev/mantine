@@ -56,6 +56,56 @@ describe('@mantine/hooks/shallow-equal', () => {
   });
 
   it.each([
+    ['getTime', () => new Date(1)],
+    ['get', () => new Map([['a', 1]])],
+    ['has', () => new Map([['a', 1]])],
+    ['has', () => new Set([1])],
+  ])('compares own properties that shadow %s', (key, create) => {
+    const initial = Object.assign(create(), { [key]: 'one' });
+    expect(shallowEqual(initial, Object.assign(create(), { [key]: 'one' }))).toBe(true);
+    expect(shallowEqual(initial, Object.assign(create(), { [key]: 'two' }))).toBe(false);
+  });
+
+  it('does not throw for proxies without native collection slots', () => {
+    const first = new Proxy(new Map([['a', 1]]), {});
+    const second = new Proxy(new Map([['a', 2]]), {});
+    expect(shallowEqual(first, second)).toBe(false);
+  });
+
+  it('uses the actual collection size when size is shadowed', () => {
+    const first = Object.defineProperty(new Set([1]), 'size', { value: 2 });
+    expect(shallowEqual(first, new Set([1, 2]))).toBe(false);
+  });
+
+  it('does not reorder access-ordered maps during comparison', () => {
+    class AccessOrderedMap extends Map<string, number> {
+      override get(key: string) {
+        const value = super.get(key);
+        if (value !== undefined) {
+          this.delete(key);
+          this.set(key, value);
+        }
+        return value;
+      }
+    }
+
+    const map = new AccessOrderedMap([
+      ['a', 1],
+      ['b', 2],
+    ]);
+    expect(
+      shallowEqual(
+        new Map([
+          ['b', 2],
+          ['a', 1],
+        ]),
+        map
+      )
+    ).toBe(true);
+    expect(Array.from(map.keys())).toEqual(['a', 'b']);
+  });
+
+  it.each([
     ['dates', () => new Date(1)],
     ['maps', () => new Map([['a', 1]])],
     ['sets', () => new Set([1])],
