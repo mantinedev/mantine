@@ -221,6 +221,7 @@ export const Menu = factory<MenuFactory>((_props) => {
   };
 
   const toggleDropdown = () => {
+    clearTimeouts();
     _opened ? close() : open();
   };
 

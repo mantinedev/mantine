@@ -85,13 +85,47 @@ describe('@mantine/core/Menu', () => {
     expectOpened();
   });
 
-  it('toggles menu when target is clicked when trigger="click"', async () => {
-    render(<TestContainer />);
+  it('toggles menu on mouse press when trigger="click"', async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<TestContainer onChange={onChange} />);
     expectClosed();
-    await userEvent.click(getControl());
+    await user.pointer({ target: getControl(), keys: '[MouseLeft>]' });
     expectOpened();
-    await userEvent.click(getControl());
+    await user.pointer('[/MouseLeft]');
+    expect(onChange.mock.calls).toEqual([[true]]);
+    await user.click(getControl());
     expectClosed();
+  });
+
+  it('handles activation once when Popover.Target toggles on press by default', async () => {
+    const onChange = jest.fn();
+    render(<TestContainer onChange={onChange} />, {
+      components: { PopoverTarget: { defaultProps: { toggleOnPress: true } } },
+    });
+    await userEvent.click(getControl());
+    expect(onChange.mock.calls).toEqual([[true]]);
+  });
+
+  it('waits for click when toggleOnPress is disabled on Menu.Target', async () => {
+    const user = userEvent.setup();
+    render(<TestContainer />, {
+      components: { MenuTarget: { defaultProps: { toggleOnPress: false } } },
+    });
+    await user.pointer({ target: getControl(), keys: '[MouseLeft>]' });
+    expectClosed();
+    await user.pointer('[/MouseLeft]');
+    expectOpened();
+  });
+
+  it('opens immediately on mouse press during a click-hover delay', async () => {
+    const user = userEvent.setup();
+    render(<TestContainer trigger="click-hover" openDelay={1000} />);
+    await user.pointer({ target: getControl(), keys: '[MouseLeft>]' });
+    expectOpened();
+    await user.pointer('[/MouseLeft]');
+    await user.unhover(getControl());
+    expectOpened();
   });
 
   it('toggles menu when target is hovered when trigger="hover"', async () => {

@@ -20,7 +20,7 @@ export function MenuSubTarget({ children, refProp }: MenuSubTargetProps) {
   useMenuContext();
 
   return (
-    <Popover.Target refProp={refProp} popupType="menu">
+    <Popover.Target refProp={refProp} popupType="menu" toggleOnPress={false}>
       {children}
     </Popover.Target>
   );

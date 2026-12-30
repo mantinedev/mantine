@@ -8,7 +8,7 @@ import {
 } from '../../../core';
 import { getMenuArrowKeys } from '../../Menu/get-menu-arrow-keys';
 import { getMenuItemActivation } from '../../Menu/get-menu-item-activation';
-import { Popover } from '../../Popover';
+import { Popover, useDropdownPress, usePopoverContext } from '../../Popover';
 import { UnstyledButton } from '../../UnstyledButton';
 import { useMenubarContext, useMenubarMenuContext } from '../Menubar.context';
 
@@ -23,10 +23,14 @@ export interface MenubarTargetProps extends ElementProps<'button'> {
 
   /** Key of the prop used to get element ref, useful for forwarding refs to custom components @default 'ref' */
   refProp?: string;
+
+  /** Activate on primary mouse press instead of click @default true */
+  toggleOnPress?: boolean;
 }
 
 const defaultProps = {
   refProp: 'ref',
+  toggleOnPress: true,
 } satisfies Partial<MenubarTargetProps>;
 
 function isPrintableKey(event: React.KeyboardEvent) {
@@ -55,6 +59,7 @@ export function MenubarTarget(props: MenubarTargetProps) {
   const {
     children,
     refProp,
+    toggleOnPress,
     className,
     style,
     disabled,
@@ -69,6 +74,7 @@ export function MenubarTarget(props: MenubarTargetProps) {
 
   const ctx = useMenubarContext();
   const menuCtx = useMenubarMenuContext();
+  const popover = usePopoverContext();
   const { dir } = useDirection();
 
   const isActive = ctx.controller.activeIndex === menuCtx.index;
@@ -106,20 +112,31 @@ export function MenubarTarget(props: MenubarTargetProps) {
     }
   };
 
-  const { isDisabled, handleClick } = getMenuItemActivation({
-    disabled,
-    dataDisabled,
-    ariaDisabled: others['aria-disabled'],
-    onClick,
-    onActivate: (event) => {
+  const pressProps = useDropdownPress<HTMLButtonElement>({
+    targetType: 'button',
+    disabled: popover.disabled,
+    withOverlay: popover.withOverlay,
+    handlers: others,
+    onPress: (source, event) => {
       if (menuCtx.opened && ctx.controller.getOpenSource() !== 'hover') {
         ctx.controller.closeMenu();
-      } else if (event.detail === 0 || !event.currentTarget.matches(':hover')) {
+      } else if (
+        source !== 'mouse' &&
+        (event.detail === 0 || !event.currentTarget.matches(':hover'))
+      ) {
         openAndFocusItem('first');
       } else {
         ctx.controller.openMenu(menuCtx.index);
       }
     },
+  });
+
+  const { isDisabled, handleClick } = getMenuItemActivation({
+    disabled,
+    dataDisabled,
+    ariaDisabled: others['aria-disabled'],
+    onClick,
+    onActivate: pressProps.onClick,
   });
 
   const isTabStop = !isDisabled && (isActive || menuCtx.index === -1);
@@ -200,7 +217,7 @@ export function MenubarTarget(props: MenubarTargetProps) {
   });
 
   return (
-    <Popover.Target refProp={refProp} popupType="menu">
+    <Popover.Target refProp={refProp} popupType="menu" toggleOnPress={false}>
       <UnstyledButton
         {...others}
         unstyled={ctx.unstyled}
@@ -214,6 +231,7 @@ export function MenubarTarget(props: MenubarTargetProps) {
         data-expanded={menuCtx.opened || undefined}
         data-mantine-stop-propagation={menuCtx.opened || undefined}
         {...ctx.getStyles('target', { className, style })}
+        {...(toggleOnPress && pressProps)}
         onClick={handleClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}

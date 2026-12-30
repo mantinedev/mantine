@@ -189,12 +189,28 @@ describe('@mantine/core/Menubar', () => {
     expect(getTarget('Edit')).toHaveAttribute('tabindex', '0');
   });
 
-  it('opens and closes a menu on target click', async () => {
+  it('waits for click when toggleOnPress is disabled on Menubar.Target', async () => {
+    const user = userEvent.setup();
+    render(<TestContainer />, {
+      components: {
+        PopoverTarget: { defaultProps: { toggleOnPress: true } },
+        MenubarTarget: { defaultProps: { toggleOnPress: false } },
+      },
+    });
+    await user.pointer({ target: getTarget('File'), keys: '[MouseLeft>]' });
+    expectAllClosed();
+    await user.pointer('[/MouseLeft]');
+    expectMenuOpen('New file');
+  });
+
+  it('opens and closes a menu on mouse press', async () => {
+    const user = userEvent.setup();
     render(<TestContainer />);
     expectAllClosed();
 
-    await userEvent.click(getTarget('File'));
+    await user.pointer({ target: getTarget('File'), keys: '[MouseLeft>]' });
     expectMenuOpen('New file');
+    await user.pointer('[/MouseLeft]');
     expect(getTarget('File')).toHaveAttribute('aria-expanded', 'true');
     expect(getTarget('File')).toHaveAttribute('data-expanded', 'true');
 
