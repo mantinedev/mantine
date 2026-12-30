@@ -85,7 +85,6 @@ export const DataGridSelectFilter = factory<DataGridSelectFilterFactory>((props)
     withCounts,
     maxDisplayedValues,
     clearButtonProps,
-    controlProps,
     popoverProps,
     ...others
   } = useProps('DataGridSelectFilter', defaultProps, props);
@@ -143,13 +142,6 @@ export const DataGridSelectFilter = factory<DataGridSelectFilterFactory>((props)
       clearButtonProps={{
         'aria-label': formatLabel(ctx.labels.clearColumnFilter, { column: filter.label }),
         ...clearButtonProps,
-      }}
-      controlProps={{
-        ...controlProps,
-        onClick: (event) => {
-          controlProps?.onClick?.(event);
-          setOpened(!opened);
-        },
       }}
       popoverProps={{ returnFocus: !multiple, ...popoverProps, opened, onChange: setOpened }}
       {...others}

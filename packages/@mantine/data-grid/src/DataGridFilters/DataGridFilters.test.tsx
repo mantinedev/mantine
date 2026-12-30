@@ -94,7 +94,8 @@ describe('@mantine/data-grid/DataGridFilters', () => {
       expect(onClear).toHaveBeenCalledTimes(1);
     });
 
-    it('opens the editor in a popover when the control is clicked', async () => {
+    it('opens the editor in a popover on mouse press', async () => {
+      const user = userEvent.setup();
       render(
         <Grid>
           <DataGrid.FilterChip label="Team">
@@ -103,7 +104,12 @@ describe('@mantine/data-grid/DataGridFilters', () => {
         </Grid>
       );
       expect(screen.queryByText('editor')).not.toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'Team' }));
+      await user.pointer({
+        target: screen.getByRole('button', { name: 'Team' }),
+        keys: '[MouseLeft>]',
+      });
+      expect(screen.getByText('editor')).toBeInTheDocument();
+      await user.pointer('[/MouseLeft]');
       expect(screen.getByText('editor')).toBeInTheDocument();
     });
 

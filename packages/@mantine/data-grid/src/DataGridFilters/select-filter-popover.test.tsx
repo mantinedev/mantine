@@ -49,11 +49,14 @@ describe('@mantine/data-grid/DataGridSelectFilter popover', () => {
   });
 
   it('keeps the popover state supplied by a parent that rejects changes', async () => {
+    const user = userEvent.setup();
     const onChange = jest.fn();
     const { rerender } = render(<Grid popoverProps={{ opened: false, onChange }} />);
     const trigger = screen.getByRole('button', { name: 'Team' });
-    await userEvent.click(trigger);
+    await user.pointer({ target: trigger, keys: '[MouseLeft>]' });
     expect(onChange).toHaveBeenLastCalledWith(true);
+    await user.pointer('[/MouseLeft]');
+    expect(onChange).toHaveBeenCalledTimes(1);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await act(async () => rerender(<Grid popoverProps={{ opened: true, onChange }} />));
     await userEvent.click(screen.getByRole('radio', { name: /Core/ }));

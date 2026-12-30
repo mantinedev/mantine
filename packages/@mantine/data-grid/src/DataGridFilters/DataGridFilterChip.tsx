@@ -167,7 +167,7 @@ export const DataGridFilterChip = factory<DataGridFilterChipFactory>((props) => 
           disabled={disabled}
           {...popoverProps}
         >
-          <Popover.Target>{control}</Popover.Target>
+          <Popover.Target toggleOnPress>{control}</Popover.Target>
           <Popover.Dropdown
             {...ctx.getStyles('filterChipDropdown', {
               ...stylesApi,
