@@ -51,14 +51,12 @@ import {
   getBusinessHoursState,
   getDayPosition,
   getDayTimeIntervals,
-  getSlotLabelGroups,
   getTimeAxisEventStyle,
   getVisibleEvents,
   isAllDayEvent,
   toDateString,
 } from '../../utils';
 import { getClippedEdges } from '../../utils/clip-event-to-day/clip-event-to-day';
-import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
 import { resolveNow } from '../../utils/resolve-now/resolve-now';
 import { AgendaView, AgendaViewStylesNames } from '../AgendaView/AgendaView';
 import {
@@ -76,6 +74,7 @@ import {
   ScheduleEventStylesNames,
 } from '../ScheduleEvent/ScheduleEvent';
 import { useAllDayEventDescription } from '../ScheduleEvent/use-all-day-event-description';
+import { useTimeGridLabels } from '../ScheduleEvent/use-time-grid-labels';
 import { MonthYearSelectStylesNames } from '../ScheduleHeader/MonthYearSelect/MonthYearSelect';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
@@ -704,6 +703,14 @@ export const DayView = factory<DayViewFactory>((_props) => {
   });
 
   const withDragHandlers = (withEventsDragAndDrop || !!onExternalEventDrop) && mode !== 'static';
+  const timeGrid = useTimeGridLabels(props, slots, ctx.getLocale(locale), () => [
+    getStyles('dayViewSlotLabels'),
+    getStyles('dayViewSlotLabel'),
+    getStyles('dayViewSlots'),
+    getStyles('dayViewTimeSlots'),
+    getStyles('event'),
+    getStyles('eventInner'),
+  ]);
 
   const eventsNodes = eventsData.regularEvents.map((event) => {
     const eventIsAllDay = isAllDayEvent({ event, date });
@@ -718,6 +725,7 @@ export const DayView = factory<DayViewFactory>((_props) => {
       <ScheduleEvent
         event={event}
         key={event.id}
+        aria-description={resizePosition ? undefined : timeGrid.getEventDescription(event, dayKey)}
         renderEventBody={renderEventBody}
         renderEvent={renderEvent}
         autoSize
@@ -898,15 +906,8 @@ export const DayView = factory<DayViewFactory>((_props) => {
     );
   });
 
-  const slotsLabels = getSlotLabelGroups(slots).map((group) => {
-    const label = group.isLabelStart
-      ? formatDate({
-          locale: ctx.getLocale(locale),
-          date: getSlotLabelDate(date, group.startTime),
-          format: slotLabelFormat,
-        })
-      : null;
-
+  const slotsLabels = timeGrid.groups.map((group) => {
+    const label = timeGrid.getSlotLabel(group);
     const labelBusinessHours = getBusinessHoursState({
       time: group.startTime,
       endTime: group.endTime,
