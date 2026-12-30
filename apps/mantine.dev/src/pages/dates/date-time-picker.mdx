@@ -232,6 +232,10 @@ By default, the dropdown opens in a [Drawer](/core/drawer/) below `theme.breakpo
 Set `dropdownType` to `'popover'`, `'modal'`, `'drawer'` or an object with breakpoints.
 Use theme breakpoint names or pixel values as keys, for example `{ base: 'drawer', 600: 'popover' }`.
 
+The popover keeps its full height as you scroll.
+Inside a [Modal](/core/modal/), the Save button may fall outside the viewport on short screens.
+Set `popoverProps={{ middlewares: { size: true } }}` to let users scroll within the popover.
+
 Pass props to the dropdown with `popoverProps`, `modalProps` or `drawerProps`.
 Switching dropdown types at a breakpoint discards any unapplied selection:
 

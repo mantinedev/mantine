@@ -11,7 +11,7 @@ function Demo() {
       withDropdown
       popoverProps={{
         position: 'top-start',
-        middlewares: { flip: false, shift: false, size: false },
+        middlewares: { flip: false, shift: false },
       }}
     />
   );
@@ -25,7 +25,7 @@ function Demo() {
       withDropdown
       popoverProps={{
         position: 'top-start',
-        middlewares: { flip: false, shift: false, size: false },
+        middlewares: { flip: false, shift: false },
       }}
     />
   );

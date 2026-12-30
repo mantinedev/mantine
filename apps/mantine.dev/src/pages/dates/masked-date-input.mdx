@@ -88,7 +88,10 @@ Set `withDropdown={false}` to disable the calendar dropdown:
 
 ## Dropdown position
 
-Configure the dropdown with `popoverProps`. It scrolls to fit the viewport unless you set `middlewares: { size: false }`:
+By default, the dropdown keeps its full height as you scroll.
+Set `popoverProps={{ middlewares: { size: true } }}` to limit its height to the available space.
+
+Use `popoverProps` to always display the dropdown above the input:
 
 <Demo data={MaskedDateInputDemos.dropdownPosition} />
 

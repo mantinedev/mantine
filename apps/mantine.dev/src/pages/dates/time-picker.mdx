@@ -149,12 +149,12 @@ Set `closeDropdownOnPresetSelect` prop to close the dropdown once a value is sel
 
 ## Dropdown position
 
-By default, the dropdown is displayed below the input if there is enough space; otherwise it is displayed above the input.
-It is also limited to the space available in the viewport and scrolls when the content does not fit.
-Use `popoverProps` to pass `position` and `middlewares` to the underlying [Popover](/core/popover).
-For example, `popoverProps={{ middlewares: { size: false } }}` disables the viewport limit.
+By default, the dropdown opens below the input if there is enough space, or above it otherwise.
+It keeps its full height as you scroll.
+Set `popoverProps={{ middlewares: { size: true } }}` to limit its height to the available space.
 
-Example of dropdown that is always displayed above the input:
+Use `popoverProps` to pass `position` and `middlewares` to [Popover](/core/popover).
+For example, to always display the dropdown above the input:
 
 <Demo data={TimePickerDemos.dropdownPosition} />
 
