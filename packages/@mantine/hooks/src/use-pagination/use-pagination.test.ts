@@ -107,6 +107,26 @@ describe('@mantine/hooks/use-pagination', () => {
     expect(hook.result.current.range).toStrictEqual([1]);
   });
 
+  it('clamps initialPage to the last page', () => {
+    const { result } = renderHook(() => usePagination({ total: 10, initialPage: 15 }));
+    expect(result.current.active).toBe(10);
+    expect(result.current.range).toContain(10);
+  });
+
+  it('truncates fractional page, siblings and boundaries values', () => {
+    const { result } = renderHook(() =>
+      usePagination({ total: 20, page: 10.9, siblings: 1.9, boundaries: 1.9 })
+    );
+    expect(result.current.active).toBe(10);
+    expect(result.current.range).toStrictEqual([1, 'dots', 9, 10, 11, 'dots', 20]);
+  });
+
+  it('truncates fractional page passed to setPage', () => {
+    const { result } = renderHook(() => usePagination({ total: 10 }));
+    act(() => result.current.setPage(3.9));
+    expect(result.current.active).toBe(3);
+  });
+
   it('handles startValue correctly', () => {
     const { result } = renderHook(() => usePagination({ total: 15, startValue: 5 }));
     expect(result.current.range).toStrictEqual([5, 6, 7, 8, 9, 'dots', 15]);
