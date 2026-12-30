@@ -24,6 +24,29 @@ describe('use-uncontrolled', () => {
     expect(hook[0]).toBe('test-final');
   });
 
+  it.each(['defaultValue', 'finalValue'] as const)(
+    'stores a function passed as %s without invoking it',
+    (prop) => {
+      const formatter = jest.fn((value: string) => value.toUpperCase());
+      const { result } = renderHook(() => useUncontrolled({ [prop]: formatter }));
+
+      expect(result.current[0]).toBe(formatter);
+      expect(formatter).not.toHaveBeenCalled();
+    }
+  );
+
+  it('stores a function passed to the change handler without treating it as an updater', () => {
+    const formatter = jest.fn((value: string) => value.toUpperCase());
+    const onChange = jest.fn();
+    const { result } = renderHook(() => useUncontrolled<typeof formatter>({ onChange }));
+
+    act(() => result.current[1](formatter, 'payload'));
+
+    expect(result.current[0]).toBe(formatter);
+    expect(formatter).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledWith(formatter, 'payload');
+  });
+
   it('supports uncontrolled state', () => {
     const view = renderHook(() => useUncontrolled({ defaultValue: 'default-value' }));
     act(() => view.result.current[1]('change-value'));
