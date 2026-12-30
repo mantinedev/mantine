@@ -98,6 +98,20 @@ describe('@mantine/core/ColorInput', () => {
     expect(getDropdown()).not.toBeInTheDocument();
   });
 
+  it('reopens on mouse press after Escape without moving the caret', async () => {
+    const user = userEvent.setup();
+    renderWithProvider(<ColorInput label="Color" defaultValue="#ff0000" />);
+    const input = screen.getByLabelText<HTMLInputElement>('Color');
+    await user.tab();
+    await user.keyboard('{Escape}');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('slider', { name: 'Hue' })).not.toBeInTheDocument();
+    await user.pointer({ target: input, offset: 3, keys: '[MouseLeft>]' });
+    expect(screen.getByRole('slider', { name: 'Hue' })).toBeVisible();
+    await user.pointer('[/MouseLeft]');
+    expect(input.selectionStart).toBe(3);
+  });
+
   it('reverts invalid input to the last valid value on blur when fixOnBlur is set', async () => {
     renderWithProvider(<ColorInput label="Color" defaultValue="#ff0000" />);
     const input = screen.getByLabelText('Color');

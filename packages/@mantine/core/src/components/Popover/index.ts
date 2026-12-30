@@ -14,6 +14,7 @@ export { PopoverTarget } from './PopoverTarget/PopoverTarget';
 export { PopoverContextMenu } from './PopoverContextMenu/PopoverContextMenu';
 export { PopoverScrollArea } from './PopoverScrollArea/PopoverScrollArea';
 export { usePopoverContext } from './Popover.context';
+export { useDropdownPress } from './use-dropdown-press/use-dropdown-press';
 
 export type {
   PopoverProps,

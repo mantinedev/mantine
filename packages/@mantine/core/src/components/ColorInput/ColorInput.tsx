@@ -32,7 +32,7 @@ import { ColorSwatch } from '../ColorSwatch';
 import { __BaseInputProps, __InputStylesNames, Input, InputVariant } from '../Input';
 import { splitInputProps } from '../Input/use-input-props';
 import { InputBase } from '../InputBase';
-import { Popover, PopoverProps, usePopoverContext } from '../Popover';
+import { Popover, PopoverProps, useDropdownPress, usePopoverContext } from '../Popover';
 import { EyeDropperIcon } from './EyeDropperIcon';
 import classes from './ColorInput.module.css';
 
@@ -310,7 +310,6 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     onChange,
     onChangeEnd,
     onCompositionEnd,
-    onClick,
     onFocus,
     onBlur,
     onKeyDown,
@@ -558,14 +557,21 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     }
   }, [canNavigate]);
 
-  const handleInputFocus = (event: React.FocusEvent<HTMLInputElement>) => {
-    const returning = pickerFocused.current;
-    pickerFocused.current = false;
-    onFocus?.(event);
-    if (!returning) {
-      setDropdownOpened(true);
-    }
-  };
+  const openDropdown = () => setDropdownOpened(true);
+  const pressProps = useDropdownPress<HTMLInputElement>({
+    onPress: openDropdown,
+    withOverlay: popoverProps?.withOverlay,
+    openOnFocus: openDropdown,
+    shouldOpenOnFocus: () => !pickerFocused.current,
+    disabled: pickerDisabled,
+    handlers: {
+      ...others,
+      onFocus: (event) => {
+        pickerFocused.current = false;
+        onFocus?.(event);
+      },
+    },
+  });
 
   const handleInputBlur = (event: React.FocusEvent<HTMLInputElement>) => {
     composing.current = false;
@@ -580,11 +586,6 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
     if (!enteringPicker) {
       setDropdownOpened(false);
     }
-  };
-
-  const handleInputClick = (event: React.MouseEvent<HTMLInputElement>) => {
-    onClick?.(event);
-    setDropdownOpened(true);
   };
 
   useEffect(() => {
@@ -648,10 +649,9 @@ export const ColorInput = factory<ColorInputFactory>((_props) => {
               styles={resolvedStyles}
               disabled={disabled}
               __staticSelector="ColorInput"
-              onFocus={handleInputFocus}
+              {...pressProps}
               onBlur={handleInputBlur}
               onKeyDown={canNavigate ? handleInputKeyDown : onKeyDown}
-              onClick={handleInputClick}
               spellCheck={false}
               value={_value}
               onCompositionEnd={(event) => {
