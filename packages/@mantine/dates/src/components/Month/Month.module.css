@@ -48,6 +48,26 @@
   }
 }
 
+.month[data-week-mode] {
+  & .monthCell,
+  & .weekNumber {
+    position: relative;
+    z-index: 0;
+
+    &:focus-within {
+      z-index: 1;
+    }
+  }
+
+  & .monthCell > button::before,
+  & .weekControl::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+}
+
 .month[data-week-mode] .monthRow {
   & > td:first-child {
     border-start-start-radius: var(--mantine-radius-default);
