@@ -470,9 +470,12 @@ describe('@mantine/dates/DatePickerInput responsive dropdownType', () => {
       );
     });
 
-    it('hides the placeholder when dates are selected', () => {
+    it('keeps the placeholder visible when dates are selected', () => {
       render(<DatePickerInput {...pillsProps} value={['2022-04-11']} placeholder="Pick dates" />);
-      expect(screen.getByRole('textbox', { name: 'Dates' })).not.toHaveAttribute('placeholder');
+      expect(screen.getByRole('textbox', { name: 'Dates' })).toHaveAttribute(
+        'placeholder',
+        'Pick dates'
+      );
     });
 
     it('removes a date with its pill remove button', async () => {

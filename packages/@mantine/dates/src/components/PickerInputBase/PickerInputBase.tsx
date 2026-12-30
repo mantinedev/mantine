@@ -586,7 +586,7 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
             readOnly
             pointer={!readOnly}
             disabled={disabled}
-            placeholder={pillsLabels && pillsLabels.length > 0 ? undefined : placeholder}
+            placeholder={placeholder}
             unstyled={unstyled}
             onKeyDown={handleFieldKeyDown}
             {...getStyles('inputField')}
