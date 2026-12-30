@@ -53,6 +53,33 @@ describe('@mantine/data-grid/virtual-body', () => {
     expect(store!.scrollContainerRef.current).toHaveStyle({ overflow: 'auto' });
   });
 
+  it('does not observe the grid height, which changes when rows are measured', () => {
+    const observe = jest.spyOn(window.ResizeObserver.prototype, 'observe');
+    const { container } = render(<Grid virtualize="rows" />);
+    const observed = observe.mock.calls.map(([element]) => element);
+    observe.mockRestore();
+    expect(observed).toContain(container.querySelector('[data-virtual-thead]'));
+    expect(observed).not.toContain(container.querySelector('[role="grid"]'));
+  });
+
+  it('updates the overflow state when the total height of the rows changes', () => {
+    function PinnedGrid({ count }: { count: number }) {
+      store = useDataGrid({
+        data: data.slice(0, count),
+        columns,
+        columnPinning: { start: [], end: ['age'] },
+      });
+      return <DataGrid store={store} height={300} virtualize="rows" />;
+    }
+
+    const { container, rerender } = render(<PinnedGrid count={2} />);
+    const root = container.querySelector('[data-column-pinning]');
+    expect(root).not.toHaveAttribute('data-overflow-end');
+    Object.defineProperty(store!.scrollContainerRef.current!, 'scrollWidth', { value: 5000 });
+    rerender(<PinnedGrid count={3} />);
+    expect(root).toHaveAttribute('data-overflow-end');
+  });
+
   it('scrolls to a row through the row virtualizer', () => {
     render(<Grid virtualize="rows" />);
     const scrollContainer = store!.scrollContainerRef.current!;

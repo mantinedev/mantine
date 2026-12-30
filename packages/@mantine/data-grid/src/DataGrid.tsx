@@ -779,6 +779,7 @@ export const DataGrid = genericFactory<DataGridFactory>(((
         renderScrollArea={withScrollArea ? renderScrollArea : undefined}
         ref={viewportRef}
         onScroll={onScrollToBottom ? handleScroll : undefined}
+        onTotalSizeChange={overflow.update}
       />
     );
   } else if (!listViewMode && withScrollArea !== false) {

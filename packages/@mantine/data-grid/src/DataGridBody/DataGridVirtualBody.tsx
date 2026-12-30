@@ -32,6 +32,8 @@ interface DataGridVirtualBodyProps {
   };
   /** Scroll event handler */
   onScroll?: React.UIEventHandler<HTMLDivElement>;
+  /** Called when the total height of the rows changes, or skeleton rows replace them */
+  onTotalSizeChange: () => void;
   renderScrollArea?: (children: React.ReactNode) => React.ReactNode;
   ref?: React.Ref<HTMLDivElement>;
 }
@@ -60,6 +62,7 @@ export function DataGridVirtualBody({
   virtualScrollConfig,
   virtualColumnConfig,
   onScroll,
+  onTotalSizeChange,
   renderScrollArea,
   ref,
 }: DataGridVirtualBodyProps) {
@@ -126,6 +129,9 @@ export function DataGridVirtualBody({
     virtualScrollConfig?.estimateSize,
     measureRows,
   ]);
+
+  const totalSize = rowVirtualizer.getTotalSize();
+  useDidUpdate(onTotalSizeChange, [totalSize, ctx.withSkeletonRows]);
 
   const tableStore = ctx.table.store;
 
@@ -289,9 +295,7 @@ export function DataGridVirtualBody({
     </div>
   ) : ctx.withRowVirtualization ? (
     <DataGridRowsScope value={ctx}>
-      <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
-        {renderedRows}
-      </div>
+      <div style={{ height: totalSize, position: 'relative' }}>{renderedRows}</div>
     </DataGridRowsScope>
   ) : (
     <DataGridRowsScope value={ctx}>
