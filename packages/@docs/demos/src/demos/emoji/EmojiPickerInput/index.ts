@@ -1,3 +1,4 @@
+export { uncontrolled } from './EmojiPickerInput.demo.uncontrolled';
 export { usage } from './EmojiPickerInput.demo.usage';
 export { clearable } from './EmojiPickerInput.demo.clearable';
 export { closeOnSelect } from './EmojiPickerInput.demo.closeOnSelect';

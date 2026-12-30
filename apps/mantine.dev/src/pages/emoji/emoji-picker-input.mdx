@@ -6,9 +6,9 @@ export default Layout(MDX_DATA.EmojiPickerInput);
 
 ## Usage
 
-<InputFeatures component="EmojiPickerInput" element="button" />
+Pass emoji data to `EmojiPickerInput` as described in [getting started](/emoji/getting-started):
 
-<Demo data={EmojiPickerInputDemos.usage} />
+<Demo data={EmojiPickerInputDemos.uncontrolled} />
 
 ## Controlled
 
@@ -130,6 +130,12 @@ function Demo() {
   );
 }
 ```
+
+## Input features
+
+<InputFeatures component="EmojiPickerInput" element="button" />
+
+<Demo data={EmojiPickerInputDemos.usage} />
 
 <StylesApiSelectors component="EmojiPickerInput" />
 

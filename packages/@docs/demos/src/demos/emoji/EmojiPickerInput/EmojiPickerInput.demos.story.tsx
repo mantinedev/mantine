@@ -3,6 +3,11 @@ import * as demos from './index';
 
 export default { title: 'EmojiPickerInput' };
 
+export const Demo_uncontrolled = {
+  name: '⭐ Demo: uncontrolled',
+  render: renderDemo(demos.uncontrolled),
+};
+
 export const Demo_usage = {
   name: '⭐ Demo: usage',
   render: renderDemo(demos.usage),
