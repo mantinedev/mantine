@@ -192,6 +192,8 @@ At the edge of the grid, arrow keys move focus to the corresponding month in the
       condition: 'Month',
     },
     { key: 'Enter/Space', description: 'Selects the focused month', condition: 'Month' },
+    { key: 'Y', description: 'Opens the year level to show months', condition: 'Calendar' },
+    { key: 'D', description: 'Opens the decade level to show years', condition: 'Calendar' },
     {
       key: 'ArrowUp/ArrowDown',
       description: 'Focuses the previous or next preset',
@@ -204,5 +206,5 @@ At the edge of the grid, arrow keys move focus to the corresponding month in the
 
 Only one preset is in the tab order at a time.
 
-Changing levels with the keyboard moves focus to the new level label.
-If the label is not a button, focus moves to the grid control in the tab order.
+When you switch levels from the grid, focus moves to the new grid or the header if all cells are disabled.
+From the level button, focus moves to the new level button if available, or to the grid.

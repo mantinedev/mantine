@@ -247,8 +247,8 @@ function Demo() {
 Arrow keys can move focus to visible days outside the current month.
 If the target date is not visible, the calendar switches months and focuses it.
 
-Year and decade shortcuts work anywhere in the calendar.
-Set `enableKeyboardNavigation={false}` to disable these shortcuts and the `Y` key.
+Use `M`, `Y` or `D` to switch directly between available levels without selecting a date.
+Set `enableKeyboardNavigation={false}` to disable these shortcuts and the year and decade navigation shortcuts.
 
 <KeyboardEventsTable
   data={[
@@ -283,7 +283,9 @@ Set `enableKeyboardNavigation={false}` to disable these shortcuts and the `Y` ke
       description: 'Switches to the next decade',
       condition: 'Calendar',
     },
-    { key: 'Y', description: 'Opens the year level', condition: 'Month level' },
+    { key: 'M', description: 'Opens the month level to show days', condition: 'Calendar' },
+    { key: 'Y', description: 'Opens the year level to show months', condition: 'Calendar' },
+    { key: 'D', description: 'Opens the decade level to show years', condition: 'Calendar' },
     {
       key: 'ArrowUp/ArrowDown',
       description: 'Focuses the previous or next preset',
@@ -296,5 +298,5 @@ Set `enableKeyboardNavigation={false}` to disable these shortcuts and the `Y` ke
 
 Only one preset is in the tab order at a time.
 
-Changing levels with the keyboard moves focus to the new level label.
-If the label is not a button, focus moves to the grid control in the tab order.
+When you switch levels from the grid, focus moves to the new grid or the header if all cells are disabled.
+From the level button, focus moves to the new level button if available, or to the grid.
