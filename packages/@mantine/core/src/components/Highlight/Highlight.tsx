@@ -112,7 +112,7 @@ export const Highlight = polymorphicFactory<HighlightFactory>((_props) => {
   if (isTermArray) {
     highlightStrings = (highlight as HighlightTerm[]).map((term) => {
       if (term.color) {
-        colorMap.set(normalizeKey(term.text), term.color);
+        colorMap.set(normalizeKey(term.text).trim(), term.color);
       }
       return term.text;
     });
