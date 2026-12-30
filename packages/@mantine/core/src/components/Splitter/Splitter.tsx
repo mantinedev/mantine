@@ -228,9 +228,10 @@ export const Splitter = factory<SplitterFactory>((_props) => {
       const isActive = splitter.activeHandle === index - 1;
       const panel = panels[index - 1];
       const size = handleProps['aria-valuenow'];
+      const hasLimitedRange =
+        handleProps['aria-valuemin'] !== 0 || handleProps['aria-valuemax'] !== 100;
       const describePercent =
-        panel.collapsible &&
-        parseFloat(String(panel.min)) > 0 &&
+        (hasLimitedRange || (panel.collapsible && parseFloat(String(panel.min)) > 0)) &&
         (size > 0 || splitter.collapsed[index - 1]);
       items.push(
         <Box
