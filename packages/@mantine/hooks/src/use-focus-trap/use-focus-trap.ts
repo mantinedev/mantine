@@ -82,6 +82,7 @@ export function useFocusTrap(active = true): React.RefCallback<HTMLElement | nul
 
       if (node) {
         const focusAtActivation = getActiveElement(node);
+        const preserveFocus = node.hasAttribute('data-mantine-preserve-focus');
         focusTimeout.current = window.setTimeout(() => {
           focusTimeout.current = undefined;
           if (ref.current !== node || !node.isConnected) {
@@ -89,7 +90,10 @@ export function useFocusTrap(active = true): React.RefCallback<HTMLElement | nul
           }
 
           const activeElement = getActiveElement(node);
-          if (activeElement === focusAtActivation || !node.contains(activeElement)) {
+          if (
+            (!preserveFocus && activeElement === focusAtActivation) ||
+            !node.contains(activeElement)
+          ) {
             focusNode(node);
           }
         });
