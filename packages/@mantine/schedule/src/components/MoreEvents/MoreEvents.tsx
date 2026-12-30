@@ -12,6 +12,7 @@ import {
   PopoverProps,
   StylesApiProps,
   UnstyledButton,
+  useDropdownPress,
   useMantineTheme,
   useProps,
   useStyles,
@@ -210,6 +211,14 @@ export function MoreEventsBase({
     onDropdownClose?.();
   };
 
+  const pressProps = useDropdownPress<HTMLButtonElement>({
+    targetType: 'button',
+    handlers: others,
+    capturePointer: true,
+    disabled: dropdownType === 'popover' && resolvedPopoverProps.disabled,
+    onPress: dropdownHandlers.toggle,
+  });
+
   const getEventDescription =
     mode !== 'static' && !renderEvent && !renderEventBody && __getEventDescription;
   const eventsList = (
@@ -270,13 +279,13 @@ export function MoreEventsBase({
           }
         }}
       >
-        <Popover.Target>
+        <Popover.Target toggleOnPress={false}>
           <UnstyledButton
             {...descriptions.button}
             {...getStyles('moreEventsButton')}
             mod={{ static: mode === 'static' }}
-            onClick={() => dropdownHandlers.toggle()}
             {...others}
+            {...pressProps}
           >
             {getLabel('moreLabel', labels)(moreEventsCount)}
           </UnstyledButton>

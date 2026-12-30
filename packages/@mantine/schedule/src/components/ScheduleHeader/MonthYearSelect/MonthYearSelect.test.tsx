@@ -43,6 +43,16 @@ describe('@mantine/schedule/MonthYearSelect', () => {
     expect(container.querySelector('.mantine-Test-monthYearSelectDropdown')).toBeInTheDocument();
   });
 
+  it('opens on mouse press and stays open on release', async () => {
+    const user = userEvent.setup();
+    render(<MonthYearSelect yearValue={2025} monthValue={10} />);
+    const target = screen.getByRole('button', { name: 'November 2025' });
+    await user.pointer({ target, keys: '[MouseLeft>]' });
+    expect(target).toHaveAttribute('aria-expanded', 'true');
+    await user.pointer('[/MouseLeft]');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
   it('allows selecting month from the list', async () => {
     const spy = jest.fn();
     const { container } = render(<MonthYearSelect {...defaultProps} onMonthChange={spy} />);

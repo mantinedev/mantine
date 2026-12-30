@@ -17,7 +17,7 @@ import {
   useStyles,
 } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
-import { useDisclosure, useIsomorphicEffect } from '@mantine/hooks';
+import { useIsomorphicEffect, useUncontrolled } from '@mantine/hooks';
 import { getLabel, ScheduleLabelsOverride } from '../../../labels';
 import { DateLabelFormat } from '../../../types';
 import { formatDate, getMonthsList, getYearsList } from '../../../utils';
@@ -149,7 +149,12 @@ export const MonthYearSelect = factory<MonthYearSelectFactory>((_props) => {
     rootSelector: 'monthYearSelectTarget',
   });
 
-  const [opened, handlers] = useDisclosure(false);
+  const [opened, setOpened] = useUncontrolled({
+    value: popoverProps?.opened,
+    defaultValue: popoverProps?.defaultOpened,
+    finalValue: false,
+    onChange: popoverProps?.onChange,
+  });
   const resolvedLabels = useScheduleHeaderLabels(labels);
   const targetRef = useRef<HTMLButtonElement>(null);
   const selectedYearControlRef = useRef<HTMLButtonElement>(null);
@@ -185,7 +190,7 @@ export const MonthYearSelect = factory<MonthYearSelectFactory>((_props) => {
             if (shouldRestoreFocus && event.detail === 0 && event.currentTarget.matches(':focus')) {
               selectedYearControlRef.current = event.currentTarget;
             }
-            handlers.close();
+            setOpened(false);
           }
         }}
         mod={{ type: 'year', active: year === yearValue }}
@@ -255,18 +260,17 @@ export const MonthYearSelect = factory<MonthYearSelectFactory>((_props) => {
       shadow="md"
       offset={3}
       width={withMonths ? undefined : 'target'}
-      opened={opened}
-      onChange={handlers.set}
       id={id}
       {...popoverProps}
+      opened={opened}
+      onChange={setOpened}
     >
-      <Popover.Target ref={targetRef}>
+      <Popover.Target ref={targetRef} toggleOnPress>
         <HeaderControl
           {...getStyles('monthYearSelectTarget')}
           __staticSelector={__staticSelector}
           radius={radius}
           data-with-months={withMonths || undefined}
-          onClick={handlers.toggle}
           {...others}
         >
           {formatDate({
