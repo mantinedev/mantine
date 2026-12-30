@@ -352,7 +352,7 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
     const inputValue = _searchValue.trim();
     const { length } = inputValue;
 
-    if (splitChars.includes(event.key) && length > 0) {
+    if (splitChars.includes(event.key) && length > 0 && !event.nativeEvent.isComposing) {
       setValue(
         getSplittedTags({
           splitChars,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   externalInputFill,
@@ -145,6 +145,21 @@ describe('@mantine/core/TagsInput', () => {
 
     await userEvent.type(input, 'React-');
     expect(screen.getByText('React')).toBeInTheDocument();
+  });
+
+  it('does not split value when a split char is pressed during IME composition', () => {
+    const onChange = jest.fn();
+    render(<TagsInput splitChars={[',', ' ']} defaultSearchValue="ni" onChange={onChange} />);
+    const input = screen.getByRole('combobox');
+
+    fireEvent.keyDown(input, { key: ' ', isComposing: true });
+    fireEvent.keyDown(input, { key: ',', isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('ni');
+
+    fireEvent.keyDown(input, { key: ' ' });
+    expect(onChange).toHaveBeenCalledWith(['ni']);
+    expect(input).toHaveValue('');
   });
 
   it('handles paste with split chars', async () => {
