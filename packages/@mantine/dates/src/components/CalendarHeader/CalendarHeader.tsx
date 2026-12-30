@@ -3,6 +3,7 @@ import {
   AccordionChevron,
   Box,
   BoxProps,
+  ComboboxChevron,
   createVarsResolver,
   ElementProps,
   factory,
@@ -12,6 +13,7 @@ import {
   MantineSize,
   StylesApiProps,
   UnstyledButton,
+  useMantineIsHeadless,
   useProps,
   useStyles,
 } from '@mantine/core';
@@ -123,6 +125,22 @@ const varsResolver = createVarsResolver<CalendarHeaderFactory>((_, { size }) => 
     '--dch-fz': getFontSize(size),
   },
 }));
+
+function CalendarHeaderSelect({
+  unstyled,
+  ...others
+}: React.ComponentProps<'select'> & { unstyled?: boolean }) {
+  const headless = useMantineIsHeadless();
+
+  return (
+    <>
+      <select {...others} />
+      {!unstyled && !headless && (
+        <ComboboxChevron unstyled aria-hidden className={classes.selectChevron} />
+      )}
+    </>
+  );
+}
 
 export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
   const props = useProps('CalendarHeader', defaultProps, _props);
@@ -249,8 +267,9 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
   const nativeLevelControl = nativeSelect ? (
     <div key="level" {...getStyles('calendarHeaderLevel')} data-static data-native-level-select>
       {nativeSelect.level === 'month' && (
-        <select
+        <CalendarHeaderSelect
           {...getStyles('calendarHeaderSelect')}
+          unstyled={unstyled}
           data-select="month"
           disabled={nativeSelect.disabled}
           value={dayjs(nativeSelect.date).month()}
@@ -272,10 +291,11 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
               {dayjs().locale(nativeSelect.locale).month(i).format('MMMM')}
             </option>
           ))}
-        </select>
+        </CalendarHeaderSelect>
       )}
-      <select
+      <CalendarHeaderSelect
         {...getStyles('calendarHeaderSelect')}
+        unstyled={unstyled}
         data-select="year"
         disabled={nativeSelect.disabled}
         value={dayjs(nativeSelect.date).year()}
@@ -300,7 +320,7 @@ export const CalendarHeader = factory<CalendarHeaderFactory>((_props) => {
             </option>
           );
         })}
-      </select>
+      </CalendarHeaderSelect>
     </div>
   ) : null;
 
