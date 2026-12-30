@@ -17,7 +17,7 @@ function Demo() {
       <Group gap="xs">
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.setLevel('decade');
@@ -27,7 +27,7 @@ function Demo() {
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.next();
@@ -37,7 +37,7 @@ function Demo() {
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.setDate(new Date());
@@ -73,7 +73,7 @@ function Demo() {
       <Group gap="xs">
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.setLevel('decade');
@@ -83,7 +83,7 @@ function Demo() {
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.next();
@@ -93,7 +93,7 @@ function Demo() {
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.setDate(new Date());

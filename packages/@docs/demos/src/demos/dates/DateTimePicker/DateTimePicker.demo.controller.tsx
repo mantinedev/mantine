@@ -17,7 +17,7 @@ function Demo() {
       <Group gap="xs">
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.setLevel('year');
@@ -27,7 +27,7 @@ function Demo() {
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.setDate(new Date());
@@ -37,7 +37,7 @@ function Demo() {
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.focusTime('hours');
@@ -73,7 +73,7 @@ function Demo() {
       <Group gap="xs">
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.setLevel('year');
@@ -83,7 +83,7 @@ function Demo() {
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.setDate(new Date());
@@ -93,7 +93,7 @@ function Demo() {
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={() => {
             controller.openDropdown();
             controller.focusTime('hours');

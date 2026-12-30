@@ -19,13 +19,18 @@ function Demo() {
       </Text>
 
       <Group gap="xs">
-        <Button variant="default" px="xs" onClick={() => controller.setValue('09:30:00')}>
+        <Button variant="default" size="compact-sm" onClick={() => controller.setValue('09:30:00')}>
           Set 09:30
         </Button>
-        <Button variant="default" px="xs" onClick={() => controller.focus('minutes')}>
+        <Button variant="default" size="compact-sm" onClick={() => controller.focus('minutes')}>
           Focus minutes
         </Button>
-        <Button variant="default" px="xs" onClick={controller.clear} disabled={!controller.hasValue()}>
+        <Button
+          variant="default"
+          size="compact-sm"
+          onClick={controller.clear}
+          disabled={!controller.hasValue()}
+        >
           Clear
         </Button>
       </Group>
@@ -49,15 +54,15 @@ function Demo() {
       </Text>
 
       <Group gap="xs">
-        <Button variant="default" px="xs" onClick={() => controller.setValue('09:30:00')}>
+        <Button variant="default" size="compact-sm" onClick={() => controller.setValue('09:30:00')}>
           Set 09:30
         </Button>
-        <Button variant="default" px="xs" onClick={() => controller.focus('minutes')}>
+        <Button variant="default" size="compact-sm" onClick={() => controller.focus('minutes')}>
           Focus minutes
         </Button>
         <Button
           variant="default"
-          px="xs"
+          size="compact-sm"
           onClick={controller.clear}
           disabled={!controller.hasValue()}
         >

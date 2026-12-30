@@ -12,16 +12,16 @@ function Demo() {
   return (
     <Stack align="center">
       <Group gap="xs" justify="center">
-        <Button variant="default" px="xs" onClick={controller.previous}>
+        <Button variant="default" size="compact-sm" onClick={controller.previous}>
           Prev
         </Button>
-        <Button variant="default" px="xs" onClick={controller.next}>
+        <Button variant="default" size="compact-sm" onClick={controller.next}>
           Next
         </Button>
-        <Button variant="default" px="xs" onClick={() => controller.setDate(new Date())}>
+        <Button variant="default" size="compact-sm" onClick={() => controller.setDate(new Date())}>
           Today
         </Button>
-        <Button variant="default" px="xs" onClick={() => controller.setLevel('decade')}>
+        <Button variant="default" size="compact-sm" onClick={() => controller.setLevel('decade')}>
           Decade
         </Button>
       </Group>
@@ -42,16 +42,16 @@ function Demo() {
   return (
     <Stack align="center">
       <Group gap="xs" justify="center">
-        <Button variant="default" px="xs" onClick={controller.previous}>
+        <Button variant="default" size="compact-sm" onClick={controller.previous}>
           Prev
         </Button>
-        <Button variant="default" px="xs" onClick={controller.next}>
+        <Button variant="default" size="compact-sm" onClick={controller.next}>
           Next
         </Button>
-        <Button variant="default" px="xs" onClick={() => controller.setDate(new Date())}>
+        <Button variant="default" size="compact-sm" onClick={() => controller.setDate(new Date())}>
           Today
         </Button>
-        <Button variant="default" px="xs" onClick={() => controller.setLevel('decade')}>
+        <Button variant="default" size="compact-sm" onClick={() => controller.setLevel('decade')}>
           Decade
         </Button>
       </Group>
