@@ -276,14 +276,17 @@ describe('@mantine/emoji/EmojiPickerInput', () => {
     expect(container.querySelector('label')!.getAttribute('for')).toBe(labelledBy);
   });
 
-  it('opens on click in uncontrolled mode and closes on Escape', async () => {
+  it('opens once on mouse press in uncontrolled mode and closes on Escape', async () => {
+    const user = userEvent.setup();
     const spy = jest.fn();
     const { container, queryByRole } = render(
       <EmojiPickerInput data={testData} popoverProps={popoverProps} onOpenedChange={spy} />
     );
-    await userEvent.click(getTrigger(container));
+    await user.pointer({ target: getTrigger(container), keys: '[MouseLeft>]' });
     expect(queryByRole('grid')).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
+    await user.pointer('[/MouseLeft]');
+    expect(spy).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Escape}');
     expect(queryByRole('grid')).not.toBeInTheDocument();
     expect(spy).toHaveBeenLastCalledWith(false);
   });

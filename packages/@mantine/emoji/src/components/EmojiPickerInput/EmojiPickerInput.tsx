@@ -13,6 +13,7 @@ import {
   Popover,
   PopoverProps,
   StylesApiProps,
+  useDropdownPress,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -264,11 +265,13 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     inputRef.current?.focus();
   };
 
-  const handleInputClick = () => {
-    if (!readOnly && !disabled) {
-      setOpened(!opened);
-    }
-  };
+  const pressProps = useDropdownPress<HTMLButtonElement>({
+    onPress: () => setOpened(!opened),
+    withOverlay: popoverProps?.withOverlay,
+    targetType: 'button',
+    disabled: disabled || readOnly,
+    handlers: rest,
+  });
 
   const _id = useId(id);
   const valueId = selectedEmoji
@@ -362,7 +365,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
             classNames={resolvedClassNames}
             styles={resolvedStyles}
             __staticSelector="EmojiPickerInput"
-            onClick={handleInputClick}
+            {...pressProps}
             rightSection={rightSection || clearButton}
             disabled={disabled}
             error={error}
