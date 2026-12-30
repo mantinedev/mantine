@@ -67,6 +67,8 @@ export function usePagination({
   const _endValue = Math.max(Math.trunc(total), _startValue);
   const _total = _endValue - _startValue + 1;
   const _initialPage = initialPage ?? _startValue;
+  const _siblings = Number.isFinite(siblings) ? Math.max(Math.trunc(siblings), 0) : 1;
+  const _boundaries = Number.isFinite(boundaries) ? Math.max(Math.trunc(boundaries), 0) : 1;
 
   const [activePage, setActivePage] = useUncontrolled({
     value: page,
@@ -75,66 +77,70 @@ export function usePagination({
     finalValue: _initialPage,
   });
 
+  const _activePage = Number.isFinite(activePage)
+    ? Math.min(Math.max(Math.trunc(activePage), _startValue), _endValue)
+    : _startValue;
+
   const setPage = useCallback(
     (pageNumber: number) => {
-      if (pageNumber < _startValue) {
+      if (!Number.isFinite(pageNumber) || pageNumber < _startValue) {
         setActivePage(_startValue);
       } else if (pageNumber > _endValue) {
         setActivePage(_endValue);
       } else {
-        setActivePage(pageNumber);
+        setActivePage(Math.trunc(pageNumber));
       }
     },
     [_startValue, _endValue, setActivePage]
   );
 
-  const next = useCallback(() => setPage(activePage + 1), [activePage, setPage]);
-  const previous = useCallback(() => setPage(activePage - 1), [activePage, setPage]);
+  const next = useCallback(() => setPage(_activePage + 1), [_activePage, setPage]);
+  const previous = useCallback(() => setPage(_activePage - 1), [_activePage, setPage]);
   const first = useCallback(() => setPage(_startValue), [setPage, _startValue]);
   const last = useCallback(() => setPage(_endValue), [_endValue, setPage]);
 
   const paginationRange = useMemo((): (number | 'dots')[] => {
-    const totalPageNumbers = siblings * 2 + 3 + boundaries * 2;
+    const totalPageNumbers = _siblings * 2 + 3 + _boundaries * 2;
     if (totalPageNumbers >= _total) {
       return range(_startValue, _endValue);
     }
 
-    const leftSiblingIndex = Math.max(activePage - siblings, _startValue + boundaries - 1);
-    const rightSiblingIndex = Math.min(activePage + siblings, _endValue - boundaries);
+    const leftSiblingIndex = Math.max(_activePage - _siblings, _startValue + _boundaries - 1);
+    const rightSiblingIndex = Math.min(_activePage + _siblings, _endValue - _boundaries);
 
-    const shouldShowLeftDots = leftSiblingIndex > _startValue + boundaries + 1;
-    const shouldShowRightDots = rightSiblingIndex < _endValue - (boundaries + 1);
+    const shouldShowLeftDots = leftSiblingIndex > _startValue + _boundaries + 1;
+    const shouldShowRightDots = rightSiblingIndex < _endValue - (_boundaries + 1);
 
     if (!shouldShowLeftDots && shouldShowRightDots) {
-      const leftItemCount = siblings * 2 + boundaries + 2;
+      const leftItemCount = _siblings * 2 + _boundaries + 2;
       return [
         ...range(_startValue, _startValue + leftItemCount - 1),
         DOTS,
-        ...range(_endValue - (boundaries - 1), _endValue),
+        ...range(_endValue - (_boundaries - 1), _endValue),
       ];
     }
 
     if (shouldShowLeftDots && !shouldShowRightDots) {
-      const rightItemCount = boundaries + 1 + 2 * siblings;
+      const rightItemCount = _boundaries + 1 + 2 * _siblings;
       return [
-        ...range(_startValue, _startValue + boundaries - 1),
+        ...range(_startValue, _startValue + _boundaries - 1),
         DOTS,
         ...range(_endValue - rightItemCount, _endValue),
       ];
     }
 
     return [
-      ...range(_startValue, _startValue + boundaries - 1),
+      ...range(_startValue, _startValue + _boundaries - 1),
       DOTS,
       ...range(leftSiblingIndex, rightSiblingIndex),
       DOTS,
-      ...range(_endValue - boundaries + 1, _endValue),
+      ...range(_endValue - _boundaries + 1, _endValue),
     ];
-  }, [_total, siblings, activePage, _startValue, _endValue, boundaries]);
+  }, [_total, _siblings, _activePage, _startValue, _endValue, _boundaries]);
 
   return {
     range: paginationRange,
-    active: activePage,
+    active: _activePage,
     setPage,
     next,
     previous,
