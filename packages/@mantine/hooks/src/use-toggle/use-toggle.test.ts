@@ -72,6 +72,14 @@ describe('@mantine/hooks/use-toggle', () => {
     expect(hook.result.current[0]).toBe('dark');
   });
 
+  it('allows selecting NaN when it is one of the options', () => {
+    const hook = renderHook(() => useToggle([0, 1, NaN]));
+
+    act(() => hook.result.current[1](NaN));
+
+    expect(hook.result.current[0]).toBeNaN();
+  });
+
   it('allows to set value with callback function', () => {
     const hook = renderHook(() => useToggle(['dark', 'light'] as const));
     act(() => hook.result.current[1]((v) => v));
