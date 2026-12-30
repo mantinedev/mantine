@@ -71,6 +71,7 @@ import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label
 import { resolveNow } from '../../utils/resolve-now/resolve-now';
 import {
   getInlineTimeAxisEventStyle,
+  getResourceSlotLabel,
   getSlotDateTimeLabels,
   scrollCellIntoInlineView,
   scrollCellToInlineStart,
@@ -364,7 +365,7 @@ const defaultProps = {
   withInteractiveBackgroundEvents: false,
 } satisfies Partial<ResourcesWeekViewProps>;
 
-const barOverrides = [
+const descriptionOverrides = [
   'role',
   'tabIndex',
   'title',
@@ -384,7 +385,7 @@ const barOverrides = [
   'dangerouslySetInnerHTML',
 ];
 
-function hasBarOverrides(props?: React.HTMLAttributes<HTMLElement> | (() => unknown)) {
+function hasDescriptionOverrides(props?: React.HTMLAttributes<HTMLElement> | (() => unknown)) {
   if (!props || typeof props === 'function') {
     return !!props;
   }
@@ -395,8 +396,12 @@ function hasBarOverrides(props?: React.HTMLAttributes<HTMLElement> | (() => unkn
     (display !== null && typeof display === 'object' && Object.values(display).includes('none')) ||
     props.style?.display === 'none' ||
     props.style?.visibility === 'hidden' ||
-    Object.keys(props).some((key) => key.startsWith('aria-') || barOverrides.includes(key))
+    Object.keys(props).some((key) => key.startsWith('aria-') || descriptionOverrides.includes(key))
   );
+}
+
+function matchesSlotTime(value: Date | string, expected: string) {
+  return typeof value === 'string' ? value === expected : dayjs(expected).isSame(value);
 }
 
 function ResourcesWeekTimeGrid(
@@ -924,7 +929,7 @@ function ResourcesWeekTimeGrid(
   const stylesTransform = useMantineStylesTransform();
   const eventDefaults = theme.components.ScheduleEvent?.defaultProps;
   const buttonDefaults = theme.components.UnstyledButton?.defaultProps;
-  const withBarDescriptions =
+  const withEventDescriptions =
     mode !== 'static' &&
     !renderEvent &&
     !renderEventBody &&
@@ -933,18 +938,36 @@ function ResourcesWeekTimeGrid(
     weekdayFormat === defaultProps.weekdayFormat &&
     dayLabelTexts.every((label, index) => label.trim() && dayLabelTexts.indexOf(label) === index);
 
-  let hasOverrides: boolean | undefined;
+  const canDescribeEvent = (event: ScheduleEventData, resourceId: ScheduleResourceData['id']) =>
+    withEventDescriptions &&
+    event.resourceId === resourceId &&
+    typeof event.title === 'string' &&
+    event.title.trim().length > 0;
+
+  const hasEventOverrides = (...selectors: ResourcesWeekViewStylesNames[]) =>
+    [
+      eventDefaults,
+      eventDefaults?.attributes?.event,
+      eventDefaults?.attributes?.event?.attributes?.root,
+      eventDefaults?.attributes?.eventInner,
+      eventDefaults?.withResize && eventDefaults.attributes?.eventResizeHandle,
+      buttonDefaults,
+      buttonDefaults?.attributes?.root,
+      getStyles('resourcesWeekViewRow'),
+      getStyles('resourcesWeekViewRowSlots'),
+      ...selectors.map((selector) => getStyles(selector)),
+      getStyles('resourcesWeekViewHeaderRows'),
+      getStyles('resourcesWeekViewHeaderContent'),
+      getStyles('resourcesWeekViewDayLabelsRow'),
+      getStyles('resourcesWeekViewDayLabel'),
+    ].some(hasDescriptionOverrides);
+
+  let hasBarOverrides: boolean | undefined;
   const getBarDescription = (
     { event, startDayIndex, endDayIndex }: ResourcesWeekViewAllDayBar,
     resourceId: ScheduleResourceData['id']
   ) => {
-    if (
-      !withBarDescriptions ||
-      startDayIndex >= endDayIndex ||
-      event.resourceId !== resourceId ||
-      typeof event.title !== 'string' ||
-      !event.title.trim()
-    ) {
+    if (startDayIndex >= endDayIndex || !canDescribeEvent(event, resourceId)) {
       return undefined;
     }
 
@@ -962,26 +985,71 @@ function ResourcesWeekTimeGrid(
       return undefined;
     }
 
-    hasOverrides ??= [
-      eventDefaults,
-      eventDefaults?.attributes?.event,
-      eventDefaults?.attributes?.event?.attributes?.root,
-      eventDefaults?.attributes?.eventInner,
-      eventDefaults?.withResize && eventDefaults.attributes?.eventResizeHandle,
-      buttonDefaults,
-      buttonDefaults?.attributes?.root,
-      getStyles('resourcesWeekViewRow'),
-      getStyles('resourcesWeekViewRowSlots'),
-      getStyles('resourcesWeekViewAllDayEvent'),
-      getStyles('resourcesWeekViewHeaderRows'),
-      getStyles('resourcesWeekViewHeaderContent'),
-      getStyles('resourcesWeekViewDayLabelsRow'),
-      getStyles('resourcesWeekViewDayLabel'),
-    ].some(hasBarOverrides);
-
-    return hasOverrides
+    hasBarOverrides ??= hasEventOverrides('resourcesWeekViewAllDayEvent');
+    return hasBarOverrides
       ? undefined
       : `${dayLabelTexts[startDayIndex]} – ${dayLabelTexts[endDayIndex]}`;
+  };
+
+  let hasSlotOverrides: boolean | undefined;
+  const getSlotDescription = (
+    event: DayPositionedEventData,
+    resource: ScheduleResourceData,
+    dayIndex: number,
+    eventDate: string
+  ) => {
+    const { label } = resource;
+    if (
+      !canDescribeEvent(event, resource.id) ||
+      renderResourceLabel ||
+      renderGroupLabel ||
+      slotLabelFormat !== defaultProps.slotLabelFormat ||
+      minEventSize !== defaultProps.minEventSize ||
+      event.recurringEventId !== undefined ||
+      eventResize.resizingEventId === event.id ||
+      dragDrop.dragContextValue.draggedEventId === event.id ||
+      (typeof label !== 'string' && typeof label !== 'number') ||
+      (typeof label === 'string' ? !label.trim() : !Number.isFinite(label))
+    ) {
+      return undefined;
+    }
+
+    const slotIndex = Math.round((event.position.top * totalSlotsPerDay) / 100);
+    const slot = slots[slotIndex];
+    if (
+      !slot ||
+      slots[slotIndex + 1]?.startTime !== slot.endTime ||
+      !slot.startTime.endsWith(':00') ||
+      slot.endTime >= '24:00:00' ||
+      !matchesSlotTime(event.start, `${eventDate} ${slot.startTime}`) ||
+      !matchesSlotTime(event.end, `${eventDate} ${slot.endTime}`)
+    ) {
+      return undefined;
+    }
+
+    const midnight = dayjs(eventDate);
+    if (
+      midnight.hour() !== 0 ||
+      midnight.minute() !== 0 ||
+      midnight.utcOffset() !== midnight.add(1, 'day').utcOffset()
+    ) {
+      return undefined;
+    }
+
+    hasSlotOverrides ??= hasEventOverrides(
+      'resourcesWeekViewEventWrapper',
+      'resourcesWeekViewResourceLabel',
+      'resourcesWeekViewTimeLabelsRow',
+      'resourcesWeekViewTimeLabel',
+      'resourcesWeekViewRowSlot'
+    );
+    return hasSlotOverrides
+      ? undefined
+      : getResourceSlotLabel({
+          prefix: undefined,
+          resourceLabel: label,
+          dateTimeLabel: slotDateTimeLabels[dayIndex * totalSlotsPerDay + slotIndex],
+        });
   };
 
   const rows = orderedResources.map((resource, resourceIndex) => {
@@ -1129,6 +1197,7 @@ function ResourcesWeekTimeGrid(
           >
             <ScheduleEvent
               event={event}
+              aria-description={getSlotDescription(event, resource, dayIndex, eventDate)}
               autoSize
               nowrap
               draggable={isDraggable}
