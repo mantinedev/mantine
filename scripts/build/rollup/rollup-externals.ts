@@ -32,6 +32,7 @@ export const ROLLUP_EXTERNALS = [
   '@tiptap/pm/model',
   '@tiptap/pm/view',
   '@tiptap/pm/transform',
+  '@tiptap/pm/tables',
   '@emoji-mart/data',
   '@emoji-mart/data/sets/15/native',
   ...getPackagesList().map((pkg) => pkg.packageJson.name!),

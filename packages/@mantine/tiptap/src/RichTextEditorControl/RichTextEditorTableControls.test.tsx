@@ -10,6 +10,8 @@ interface TableTestEditorProps {
   content?: string;
   insertDisabled?: boolean;
   columnBeforeDisabled?: boolean;
+  headerProps?: React.ComponentProps<typeof RichTextEditor.TableToggleHeaderRow>;
+  attributes?: React.ComponentProps<typeof RichTextEditor>['attributes'];
   onEditor?: (editor: Editor | null) => void;
 }
 
@@ -18,23 +20,26 @@ function TableTestEditor({
   content,
   insertDisabled,
   columnBeforeDisabled,
+  headerProps,
+  attributes,
   onEditor,
 }: TableTestEditorProps) {
   const editor = useEditor({
     extensions: withTable ? [StarterKit, TableKit] : [StarterKit],
     content: content ?? '<p></p>',
-    shouldRerenderOnTransaction: true,
+    shouldRerenderOnTransaction: !headerProps,
   });
 
   onEditor?.(editor);
 
   return (
-    <RichTextEditor editor={editor}>
+    <RichTextEditor editor={editor} attributes={attributes}>
       <RichTextEditor.Toolbar>
         <RichTextEditor.TableInsert disabled={insertDisabled} />
         <RichTextEditor.TableColumnBefore disabled={columnBeforeDisabled} />
         <RichTextEditor.TableRowAfter />
         <RichTextEditor.TableDelete />
+        {headerProps && <RichTextEditor.TableToggleHeaderRow {...headerProps} />}
       </RichTextEditor.Toolbar>
       <RichTextEditor.Content />
     </RichTextEditor>
@@ -48,9 +53,135 @@ const tableContent = `
   </table>
 `;
 
+beforeAll(() => {
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+});
+
 describe('@mantine/tiptap/RichTextEditor table controls', () => {
+  it('reports the first row from a body cell and follows activation, undo and selection exit', async () => {
+    let editor: Editor | null = null;
+    render(
+      <TableTestEditor
+        headerProps={{}}
+        content={`${tableContent}<p>Outside</p>`}
+        onEditor={(value) => (editor = value)}
+      />
+    );
+    const control = await screen.findByRole('button', { name: 'Toggle header row', pressed: true });
+    const select = (text: string) =>
+      act(() => {
+        editor!.state.doc.descendants((node, pos) => {
+          if (node.isText && node.text === text) {
+            editor!.commands.setTextSelection(pos);
+          }
+        });
+      });
+    select('2');
+    expect(control).toHaveAttribute('aria-pressed', 'true');
+    expect(control).not.toHaveAttribute('data-active');
+    await userEvent.click(control);
+    await waitFor(() => expect(control).toHaveAttribute('aria-pressed', 'false'));
+    expect(editor!.getHTML()).not.toContain('<th');
+    act(() => {
+      editor!.commands.undo();
+    });
+    await waitFor(() => expect(control).toHaveAttribute('aria-pressed', 'true'));
+    expect(editor!.getHTML().match(/<th/g)).toHaveLength(2);
+    select('Outside');
+    await waitFor(() => expect(control).toBeDisabled());
+    expect(control).not.toHaveAttribute('aria-pressed');
+  });
+
+  it('reports a mixed first row as unpressed, even when the first cell is a header', async () => {
+    render(
+      <TableTestEditor
+        headerProps={{}}
+        content={tableContent.replace('<th>B</th>', '<td>B</td>')}
+      />
+    );
+    const control = await screen.findByRole('button', {
+      name: 'Toggle header row',
+      pressed: false,
+    });
+    await userEvent.click(control);
+    await waitFor(() => expect(control).toHaveAttribute('aria-pressed', 'true'));
+  });
+
+  it('preserves a pressed state supplied by the underlying button theme', async () => {
+    render(<TableTestEditor headerProps={{}} content={tableContent} />, {
+      components: { UnstyledButton: { defaultProps: { 'aria-pressed': 'mixed' } } },
+    });
+    expect(await screen.findByLabelText('Toggle header row')).toHaveAttribute(
+      'aria-pressed',
+      'mixed'
+    );
+  });
+
+  it('reports the header row with functional button defaults and a spanning header', async () => {
+    render(
+      <TableTestEditor
+        headerProps={{}}
+        content={tableContent.replace('<th>A</th><th>B</th>', '<th colspan="2">AB</th>')}
+      />,
+      { components: { UnstyledButton: { defaultProps: () => ({ className: 'custom' }) } } }
+    );
+    const control = await screen.findByRole('button', { name: 'Toggle header row' });
+    await waitFor(() => expect(control).toBeEnabled());
+    expect(control).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('does not infer a pressed state for custom control roots', async () => {
+    const { rerender } = render(
+      <TableTestEditor
+        headerProps={{}}
+        attributes={{ control: { component: 'a', href: '#table' } }}
+        content={tableContent}
+      />
+    );
+    const link = await screen.findByRole('link', { name: 'Toggle header row' });
+    expect(link).not.toHaveAttribute('aria-pressed');
+    rerender(
+      <TableTestEditor
+        headerProps={{}}
+        attributes={{
+          control: {
+            renderRoot: (props: React.ComponentProps<'a'>) => <a href="#custom" {...props} />,
+          },
+        }}
+        content={tableContent}
+      />
+    );
+    const customLink = screen.getByRole('link', { name: 'Toggle header row' });
+    expect(customLink).toHaveAttribute('href', '#custom');
+    expect(customLink).not.toHaveAttribute('aria-pressed');
+  });
+
+  it('respects active, explicit aria-pressed and noninteractive controls', async () => {
+    const { rerender } = render(
+      <TableTestEditor headerProps={{ active: false }} content={tableContent} />
+    );
+    const control = await screen.findByRole('button', {
+      name: 'Toggle header row',
+      pressed: false,
+    });
+    rerender(<TableTestEditor headerProps={{ 'aria-pressed': 'mixed' }} content={tableContent} />);
+    expect(control).toHaveAttribute('aria-pressed', 'mixed');
+    rerender(<TableTestEditor headerProps={{ interactive: false }} content={tableContent} />);
+    expect(control).not.toHaveAttribute('aria-pressed');
+    rerender(
+      <TableTestEditor
+        headerProps={{ role: 'button' }}
+        attributes={{ control: { role: 'link' } }}
+        content={tableContent}
+      />
+    );
+    expect(control).toHaveAttribute('role', 'link');
+    expect(control).not.toHaveAttribute('aria-pressed');
+  });
+
   it('disables all table controls when the table extension is not installed', async () => {
-    render(<TableTestEditor withTable={false} />);
+    render(<TableTestEditor withTable={false} headerProps={{}} />);
 
     const insert = await screen.findByLabelText('Insert table');
     const columnBefore = await screen.findByLabelText('Add column before');
@@ -61,6 +192,7 @@ describe('@mantine/tiptap/RichTextEditor table controls', () => {
     expect(columnBefore).toBeDisabled();
     expect(rowAfter).toBeDisabled();
     expect(deleteTable).toBeDisabled();
+    expect(screen.getByLabelText('Toggle header row')).not.toHaveAttribute('aria-pressed');
   });
 
   it('disables manipulation controls when the cursor is not inside a table', async () => {
