@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { render, userEvent } from '@mantine-tests/core';
+import { render, screen, userEvent } from '@mantine-tests/core';
 import { DataGrid } from '../DataGrid';
 import { DataGridStore, useDataGrid } from '../hooks';
 import { getRowScroller } from '../hooks/row-scroller';
@@ -14,6 +14,22 @@ const columns = [
 const data = Array.from({ length: 20 }, (_, index) => ({ name: `Person ${index}`, age: index }));
 
 let store: DataGridStore<any> | null = null;
+
+const inputColumns = [
+  {
+    accessorKey: 'name',
+    header: 'Name',
+    cell: ({ row }: any) => <input aria-label={`Input ${row.index}`} />,
+  },
+];
+
+function scrollRowsTo(top: number) {
+  const scrollContainer = store!.scrollContainerRef.current!;
+  act(() => {
+    scrollContainer.scrollTop = top;
+    scrollContainer.dispatchEvent(new Event('scroll'));
+  });
+}
 
 function Grid(props: { virtualize?: 'rows' | 'columns' }) {
   store = useDataGrid({ data, columns });
@@ -73,6 +89,53 @@ describe('@mantine/data-grid/virtual-body', () => {
     expect(rows[rows.length - 1]).toHaveFocus();
     await userEvent.keyboard('{Home}');
     expect(rows[0]).toHaveFocus();
+  });
+
+  it('keeps focus on a row that is scrolled out of view', async () => {
+    const { container } = render(<Grid virtualize="rows" />);
+    const row = container.querySelector<HTMLElement>('[data-row-index="0"]')!;
+    act(() => row.focus());
+    scrollRowsTo(900);
+    expect(row).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).toHaveAttribute('data-row-index', '1');
+  });
+
+  it('does not move focus back to a row that lost focus out of view', async () => {
+    function InputGrid() {
+      store = useDataGrid({ data, columns: inputColumns });
+      return (
+        <DataGrid
+          store={store}
+          height={300}
+          getRowHeight={() => 60}
+          virtualize="rows"
+          virtualScrollConfig={{ overscan: 0 }}
+        />
+      );
+    }
+
+    const { container } = render(
+      <>
+        <button type="button">Before</button>
+        <InputGrid />
+      </>
+    );
+    const getRow = (index: number) =>
+      container.querySelector<HTMLElement>(`[data-row-index="${index}"]`)!;
+
+    act(() => getRow(0).focus());
+    scrollRowsTo(600);
+    await userEvent.click(getRow(10));
+    await userEvent.keyboard('{ArrowUp}');
+    expect(getRow(9)).toHaveFocus();
+
+    scrollRowsTo(0);
+    act(() => getRow(0).focus());
+    scrollRowsTo(600);
+    await userEvent.click(screen.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    expect(getRow(10)).toHaveFocus();
   });
 
   it('does not register the row scroller without row virtualization', () => {

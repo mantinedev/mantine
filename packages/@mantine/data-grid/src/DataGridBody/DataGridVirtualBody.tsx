@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Row } from '@tanstack/react-table';
-import { useVirtualizer, VirtualItem } from '@tanstack/react-virtual';
-import { useDidUpdate } from '@mantine/hooks';
+import { defaultRangeExtractor, Range, useVirtualizer, VirtualItem } from '@tanstack/react-virtual';
+import { useDidUpdate, useForceUpdate } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from '../column-cell-props';
 import { getRowHeightEstimate } from '../data-grid-sizes';
 import { DataGridRowsScope, useDataGridContext } from '../DataGrid.context';
 import { VirtualHeader } from '../DataGridHeader/virtual-header';
 import { useTfootModel } from '../DataGridTfoot/tfoot-model';
 import { VirtualTfoot } from '../DataGridTfoot/virtual-tfoot';
+import { ownsElement } from '../hooks/grid-dom';
 import { registerRowScroller } from '../hooks/row-scroller';
 import type { DataGridFeatures } from '../table-features';
 import { resolveEmptyState, SkeletonRows } from './body-states';
@@ -55,6 +56,25 @@ function useHasAutoRowHeight(
   return latch.current.found;
 }
 
+/** Keeps the focused row and its neighbors rendered, so that scrolling does not drop focus */
+function getRowIndexes(range: Range, rows: AnyRow[], scrollContainer: HTMLElement | null) {
+  const indexes = defaultRangeExtractor(range);
+  const active = (scrollContainer?.getRootNode() as Document | ShadowRoot | undefined)
+    ?.activeElement;
+  const rowId =
+    scrollContainer && active && ownsElement(scrollContainer, active)
+      ? active.getAttribute('data-row-id')
+      : null;
+  const focused = rowId === null ? -1 : rows.findIndex((row) => row.id === rowId);
+  if (focused === -1) {
+    return indexes;
+  }
+
+  return Array.from(new Set([focused - 1, focused, focused + 1, ...indexes]))
+    .filter((index) => index >= 0 && index < range.count)
+    .sort((a, b) => a - b);
+}
+
 export function DataGridVirtualBody({
   containerSize,
   virtualScrollConfig,
@@ -86,6 +106,7 @@ export function DataGridVirtualBody({
   const rowVirtualizer = useVirtualizer({
     count: ctx.withRowVirtualization ? rows.length : 0,
     getItemKey,
+    rangeExtractor: (range) => getRowIndexes(range, rows, scrollContainerRef.current),
     getScrollElement: () => scrollContainerRef.current,
     estimateSize: (index: number) =>
       getRowHeightEstimate(
@@ -103,6 +124,28 @@ export function DataGridVirtualBody({
   });
 
   const virtualItems = ctx.withRowVirtualization ? rowVirtualizer.getVirtualItems() : [];
+  const forceUpdate = useForceUpdate();
+
+  // Drops the rows kept for the focused row when focus leaves them. A control in a row out of
+  // view has to stay until it is scrolled to, which updates the rows as well.
+  const handleRowsBlur = ({ currentTarget, relatedTarget }: React.FocusEvent<HTMLElement>) => {
+    const { range } = rowVirtualizer;
+    const hasGap = virtualItems.some(
+      (item, index) => index > 0 && item.index !== virtualItems[index - 1].index + 1
+    );
+    const next = virtualItems.find((_item, index) =>
+      currentTarget.children[index].contains(relatedTarget)
+    );
+    const keepsNext =
+      next &&
+      range &&
+      !relatedTarget?.hasAttribute('data-row-id') &&
+      (next.index < range.startIndex || next.index > range.endIndex);
+    if (hasGap && !keepsNext) {
+      forceUpdate();
+    }
+  };
+
   const hasAutoRowHeight = useHasAutoRowHeight(ctx.getRowHeight, rows, virtualItems);
   const measureRows =
     ctx.withRowExpansion ||
@@ -289,7 +332,10 @@ export function DataGridVirtualBody({
     </div>
   ) : ctx.withRowVirtualization ? (
     <DataGridRowsScope value={ctx}>
-      <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
+      <div
+        style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}
+        onBlur={handleRowsBlur}
+      >
         {renderedRows}
       </div>
     </DataGridRowsScope>
