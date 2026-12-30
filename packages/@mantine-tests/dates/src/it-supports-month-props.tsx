@@ -221,16 +221,15 @@ export function itSupportsMonthProps(options: Options, name = 'supports month pr
       });
     });
 
-    it('supports hideOutsideDates', () => {
+    it('hides outside dates and omits weeks with no visible days', () => {
       const { container } = render(<options.component {...options.props} hideOutsideDates />);
       const days = getDays(container);
 
-      expect(days).toHaveLength(42);
+      expect(days).toHaveLength(35);
       expect(days[0]).toHaveAttribute('data-hidden');
       expect(days[6]).not.toHaveAttribute('data-hidden');
       expect(days[33]).not.toHaveAttribute('data-hidden');
       expect(days[34]).toHaveAttribute('data-hidden');
-      expect(days[41]).toHaveAttribute('data-hidden');
     });
 
     it('supports hideWeekdays', () => {

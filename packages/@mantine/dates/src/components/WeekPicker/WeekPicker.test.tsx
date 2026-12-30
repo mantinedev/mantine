@@ -266,14 +266,27 @@ describe('@mantine/dates/WeekPicker', () => {
     ).toHaveFocus();
   });
 
+  it('moves focus to the next month after the last visible week when outside dates are hidden', async () => {
+    const { container } = render(<WeekPicker defaultDate="2027-02-01" hideOutsideDates />);
+    const controls = weekControls(container);
+    expect(controls).toHaveLength(4);
+
+    controls[3].focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(container.querySelector('[data-level-control]')).toHaveTextContent('March 2027');
+    expect(weekControls(container)[0]).toHaveFocus();
+  });
+
   it('moves focus to the next month column with ArrowDown on the last week', async () => {
     const { container } = render(<WeekPicker {...defaultProps} numberOfColumns={2} />);
     const columns = container.querySelectorAll('table');
     const firstColumnControls = columns[0].querySelectorAll('[data-week-control]');
     const secondColumnControls = columns[1].querySelectorAll('[data-week-control]');
+    expect(firstColumnControls).toHaveLength(5);
+    expect(secondColumnControls).toHaveLength(6);
     await userEvent.click(firstColumnControls[firstColumnControls.length - 1]);
     await userEvent.keyboard('{ArrowDown}');
-    expect(secondColumnControls[2]).toHaveFocus();
+    expect(secondColumnControls[1]).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}');
     expect(firstColumnControls[firstColumnControls.length - 1]).toHaveFocus();
   });

@@ -202,7 +202,7 @@ export const Month = factory<MonthFactory>((_props) => {
   const dates = getMonthDays({
     month,
     firstDayOfWeek: ctx.getFirstDayOfWeek(firstDayOfWeek),
-    consistentWeeks: ctx.consistentWeeks,
+    consistentWeeks: ctx.consistentWeeks && !hideOutsideDates,
   });
 
   const dateInTabOrder = getDateInTabOrder({

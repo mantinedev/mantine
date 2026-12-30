@@ -447,7 +447,7 @@ export const Calendar = factory<CalendarFactory>((_props) => {
     numberOfColumns: _numberOfColumns,
     columnsToScroll: _columnsToScroll,
     firstDayOfWeek: datesCtx.getFirstDayOfWeek(firstDayOfWeek),
-    consistentWeeks: datesCtx.consistentWeeks,
+    consistentWeeks: datesCtx.consistentWeeks && !hideOutsideDates,
     minDate: _minDate,
     maxDate: _maxDate,
     previousDisabled,

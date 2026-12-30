@@ -14,7 +14,7 @@ export interface DatesProviderValue {
   /** Separator between start and end dates in range picker inputs value @default '–' */
   labelSeparator: string;
 
-  /** If set, every month has 6 weeks @default true */
+  /** If set, every month has 6 weeks unless outside dates are hidden @default true */
   consistentWeeks: boolean;
 
   /** Label of the submit button in picker inputs dropdowns @default 'Save' */

@@ -72,7 +72,7 @@
     color: var(--mantine-primary-color-contrast);
   }
 
-  &:has([data-selected]):hover > td {
+  &:has([data-selected]):where(:hover) > td {
     background-color: var(--mantine-primary-color-filled-hover);
   }
 
