@@ -670,16 +670,28 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     }
   };
 
+  const controlledLabel = typeof value === 'string' ? getNodeLabel(value) : '';
+  const syncedRef = useRef<{ value: typeof value; label: string }>({ value: undefined, label: '' });
+
   useEffect(() => {
-    if (mode !== 'single' || !searchable) {
+    const synced = syncedRef.current;
+    const valueChanged = synced.value !== value;
+
+    if (!valueChanged && !(typeof value === 'string' && value in nodeLookup)) {
       return;
     }
-    if (value === null) {
-      handleSearchChange('');
-    } else if (typeof value === 'string') {
-      handleSearchChange(getNodeLabel(value));
+
+    syncedRef.current = { value, label: controlledLabel };
+
+    if (mode !== 'single' || !searchable || value === undefined) {
+      return;
     }
-  }, [value]);
+
+    const labelChanged = synced.label !== controlledLabel;
+    if (valueChanged || (labelChanged && _searchValue === synced.label)) {
+      handleSearchChange(controlledLabel);
+    }
+  }, [value, controlledLabel]);
 
   const prevDropdownOpenedRef = useRef(false);
   useEffect(() => {
