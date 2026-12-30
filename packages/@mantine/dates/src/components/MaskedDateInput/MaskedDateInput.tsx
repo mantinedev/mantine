@@ -288,6 +288,43 @@ const defaultProps = {
   secondsPlaceholder: '--',
 } satisfies Partial<MaskedDateInputProps>;
 
+function getOutOfRangeField(
+  date: string,
+  { minDate, maxDate, year, month }: MaskedDateInputController,
+  props: MaskedDateInputProps
+) {
+  if (minDate && maxDate && minDate > maxDate) {
+    return undefined;
+  }
+
+  const limit = minDate && date < minDate ? minDate : maxDate;
+  if (!limit || !/^\d{4}-\d{2}-\d{2}$/.test(limit)) {
+    return undefined;
+  }
+
+  const [limitYear, limitMonth] = limit.split('-').map(Number);
+  const field = year !== limitYear ? 'year' : month !== limitMonth ? 'month' : 'day';
+  const input = { ...props[`${field}InputProps`], ...props.attributes?.field };
+  if (
+    (input.role && input.role !== 'spinbutton') ||
+    (input.type && input.type !== 'text') ||
+    input.list ||
+    input.hidden ||
+    input.inert ||
+    input['aria-readonly'] === true ||
+    input['aria-readonly'] === 'true' ||
+    input['aria-disabled'] === true ||
+    input['aria-disabled'] === 'true' ||
+    ['aria-invalid', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].some(
+      (key) => key in input
+    )
+  ) {
+    return undefined;
+  }
+
+  return field;
+}
+
 function MaskedDateInputGroup({
   describedBy,
   ...props
@@ -589,11 +626,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     seconds: useInputLabel(refs.seconds, secondsInputLabel, inputs.seconds, 'Seconds', labelId),
     amPm: useInputLabel(refs.amPm, amPmInputLabel, inputs.amPm, 'AM/PM', labelId),
   };
-  const getFieldAttributes = (field: MaskedDateInputField) => ({
-    ...inputs[field],
-    id: fieldIds[field],
-    'aria-label': fieldLabels[field],
-  });
 
   const getNextField = (field: MaskedDateInputField) => {
     const idx = fieldsSequence.indexOf(field);
@@ -636,6 +668,26 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     yearComplete
       ? `${String(controller.year).padStart(4, '0')}-${String(controller.month).padStart(2, '0')}-${String(controller.day).padStart(2, '0')}`
       : null;
+
+  const outOfRangeField =
+    outOfRange &&
+    currentDateValue &&
+    !readOnly &&
+    !disabled &&
+    groupInvalid === undefined &&
+    !('aria-invalid' in (attributes?.fieldsGroup ?? {}))
+      ? getOutOfRangeField(currentDateValue, controller, props)
+      : undefined;
+
+  const getFieldAttributes = (field: MaskedDateInputField) => ({
+    ...inputs[field],
+    id: fieldIds[field],
+    'aria-label': fieldLabels[field],
+    'aria-invalid':
+      (field === 'day' && controller.day !== null && controller.day > dayMax) ||
+      field === outOfRangeField ||
+      inputs[field]['aria-invalid'],
+  });
 
   const [calendarDate, setCalendarDate] = useUncontrolledDates({
     type: 'default',
@@ -689,9 +741,6 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
         max={dayMax}
         typingMax={31}
         {...getFieldAttributes('day')}
-        aria-invalid={
-          (controller.day !== null && controller.day > dayMax) || inputs.day['aria-invalid']
-        }
         step={1}
         ref={_dayRef}
         tabIndex={firstField === 'day' ? undefined : -1}
