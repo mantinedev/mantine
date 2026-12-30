@@ -89,6 +89,100 @@ describe('@mantine/data-grid/row-focus-model', () => {
     });
   });
 
+  describe('row selection checkboxes', () => {
+    it.each([undefined, 'rows'] as const)(
+      'describes each checkbox with the displayed member (virtualize=%s)',
+      async (virtualize) => {
+        render(
+          <Grid
+            height={300}
+            virtualize={virtualize}
+            labels={{ selectRow: 'Choose member' }}
+            storeOptions={{
+              withRowSelection: true,
+              withColumnVisibility: true,
+              enableRowSelection: (row) => row.id !== 'b',
+              columns: [
+                { ...columns[0], cell: ({ row }) => <strong>Member {row.original.name}</strong> },
+                columns[1],
+              ],
+            }}
+          />
+        );
+
+        const checkboxes = screen.getAllByRole('checkbox', { name: 'Choose member' });
+        expect(checkboxes).toHaveLength(data.length);
+        expect(checkboxes[1]).toBeDisabled();
+        checkboxes.forEach((checkbox, index) => {
+          expect(checkbox).toHaveAccessibleDescription(`Member ${data[index].name}`);
+        });
+        const selectAll = screen.getByRole('checkbox', { name: 'Select all rows' });
+        expect(selectAll).not.toHaveAttribute('aria-describedby');
+        checkboxes[3].focus();
+        await userEvent.keyboard(' ');
+        expect(checkboxes[3]).toBeChecked();
+        expect(selectAll).toBePartiallyChecked();
+        act(() => lastStore!.table.getColumn('name')!.toggleVisibility(false));
+        expect(checkboxes[3]).toHaveFocus();
+        expect(checkboxes[3]).toHaveAccessibleDescription('41');
+        act(() => lastStore!.table.getColumn('age')!.toggleVisibility(false));
+        expect(checkboxes[3]).not.toHaveAttribute('aria-describedby');
+      }
+    );
+
+    it('keeps a theme description and ignores undefined grid attributes', () => {
+      const grid = (
+        <Grid
+          storeOptions={{ withRowSelection: true }}
+          attributes={{ selectionCheckbox: { 'aria-describedby': undefined } }}
+        />
+      );
+      const { rerender } = render(
+        <MantineProvider
+          theme={{ components: { Checkbox: { defaultProps: { 'aria-describedby': 'help' } } } }}
+        >
+          <span id="help">Choose members</span>
+          {grid}
+        </MantineProvider>
+      );
+      expect(
+        screen.getAllByRole('checkbox', { name: 'Select row' })[0]
+      ).toHaveAccessibleDescription('Choose members');
+      rerender(grid);
+      expect(
+        screen.getAllByRole('checkbox', { name: 'Select row' })[0]
+      ).toHaveAccessibleDescription('Alice');
+    });
+
+    it('respects descriptions supplied by the grid and the checkbox input slot', () => {
+      const { rerender } = render(
+        <Grid
+          storeOptions={{ withRowSelection: true }}
+          attributes={{ selectionCheckbox: { 'aria-description': 'Choose members' } }}
+        />
+      );
+      expect(screen.getAllByRole('checkbox', { name: 'Select row' })[0]).not.toHaveAttribute(
+        'aria-describedby'
+      );
+
+      rerender(
+        <MantineProvider
+          theme={{
+            components: {
+              Checkbox: { defaultProps: { attributes: { input: { 'aria-describedby': 'help' } } } },
+            },
+          }}
+        >
+          <span id="help">Choose members</span>
+          <Grid storeOptions={{ withRowSelection: true }} />
+        </MantineProvider>
+      );
+      expect(
+        screen.getAllByRole('checkbox', { name: 'Select row' })[0]
+      ).toHaveAccessibleDescription('Choose members');
+    });
+  });
+
   describe('single row selection', () => {
     const singleSelection = { withRowSelection: true, enableMultiRowSelection: false };
 

@@ -17,7 +17,7 @@ export function useBodyCell<T extends HTMLElement>(
   { isFirstDataCell, isSelectionEntry }: UseBodyCellOptions
 ) {
   const ctx = useDataGridContext();
-  const descriptionId = isFirstDataCell ? React.use(RowSelectionDescriptionContext) : undefined;
+  const description = ctx.withRowSelection ? React.use(RowSelectionDescriptionContext) : undefined;
   const elementRef = useRef<T>(null);
   const cellSelection = useCellSelection<T>(cell, isSelectionEntry);
   const editing = useCellEditing(cell, elementRef);
@@ -50,7 +50,7 @@ export function useBodyCell<T extends HTMLElement>(
   return {
     ref,
     props: {
-      id: descriptionId,
+      id: description?.cellId === cell.id ? description.id : undefined,
       ...cellSelection.props,
       ...editing.attributes,
       'data-group-indent':

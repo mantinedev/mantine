@@ -73,7 +73,9 @@ export interface DataGridContextValue {
 const DataGridContext = createContext<DataGridContextValue | null>(null);
 const DataGridRowsContext = createContext<DataGridContextValue | null>(null);
 export const ExpandedRowIdContext = createContext<string | undefined>(undefined);
-export const RowSelectionDescriptionContext = createContext<string | undefined>(undefined);
+export const RowSelectionDescriptionContext = createContext<
+  { id: string; cellId: string } | undefined
+>(undefined);
 
 interface DataGridProviderProps {
   value: DataGridContextValue;

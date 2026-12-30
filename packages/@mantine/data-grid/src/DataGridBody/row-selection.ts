@@ -14,32 +14,41 @@ interface SelectionModifiers {
 
 const anchors = new WeakMap<object, string>();
 
-export function useRowSelectionDescriptionId(
+export function useRowSelectionDescription(
   ctx: DataGridContextValue,
-  cell: Cell<DataGridFeatures, any, unknown> | undefined,
-  slot: 'td' | 'virtualCell'
+  cells: Cell<DataGridFeatures, any, unknown>[],
+  firstDataCellIndex: number,
+  isColumnRendered?: (index: number) => boolean
 ) {
   const id = React.useId();
+  if (!ctx.withRowSelection || ctx.withTreeData || firstDataCellIndex < 0) {
+    return undefined;
+  }
+
+  const ungroupedIndex = ctx.withGrouping
+    ? cells.findIndex((cell) => !cell.column.columnDef.meta?.utility && !cell.column.getIsGrouped())
+    : -1;
+  const index = ungroupedIndex === -1 ? firstDataCellIndex : ungroupedIndex;
+  const cell = cells[index];
   if (
-    !ctx.withRowSelection ||
-    ctx.table.options.enableMultiRowSelection !== false ||
     !cell ||
-    ctx.withTreeData ||
     cell.column.columnDef.meta?.type === 'actions' ||
-    (slot === 'td' && cell.getIsCovered()) ||
+    (isColumnRendered ? !isColumnRendered(index) : cell.getIsCovered()) ||
     (ctx.withEditing && cell.getIsEditing())
   ) {
     return undefined;
   }
 
-  const props: React.HTMLAttributes<HTMLElement> = ctx.getStyles(slot);
+  const props: React.HTMLAttributes<HTMLElement> = ctx.getStyles(
+    isColumnRendered ? 'virtualCell' : 'td'
+  );
   return 'id' in props ||
     props.hidden ||
     props.inert ||
     props['aria-hidden'] === true ||
     props['aria-hidden'] === 'true'
     ? undefined
-    : id;
+    : { id, cellId: cell.id };
 }
 
 export function clearSelectionAnchor(store: object) {

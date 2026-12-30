@@ -8,7 +8,7 @@ import { endRowDrag, getRowDragSource, getRowDragVisibleOrder } from './row-drag
 import { getRowProps, getTableRowHeightStyle, handleRowKeyDown } from './row-interactions';
 import { isSameRenderState } from './row-render-state';
 import { canReorderRows, getVisibleOrder, reorderVisibleRows, RowDropEdge } from './row-reorder';
-import { useRowSelectionDescriptionId } from './row-selection';
+import { useRowSelectionDescription } from './row-selection';
 import { TableCell } from './table-cell';
 
 interface TableRowProps {
@@ -173,7 +173,7 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
   const visibleCells = row.getVisibleCells();
   const cells: React.ReactNode[] = [];
   const firstDataCellIndex = visibleCells.findIndex((cell) => !cell.column.columnDef.meta?.utility);
-  const descriptionId = useRowSelectionDescriptionId(ctx, visibleCells[firstDataCellIndex], 'td');
+  const description = useRowSelectionDescription(ctx, visibleCells, firstDataCellIndex);
 
   for (let i = 0; i < visibleCells.length; i++) {
     const cell = visibleCells[i];
@@ -205,7 +205,7 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
 
   return (
     <tr {...rowProps}>
-      <RowSelectionDescriptionContext value={descriptionId}>{cells}</RowSelectionDescriptionContext>
+      <RowSelectionDescriptionContext value={description}>{cells}</RowSelectionDescriptionContext>
     </tr>
   );
 }

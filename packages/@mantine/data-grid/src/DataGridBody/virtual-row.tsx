@@ -15,7 +15,7 @@ import {
   hasExpandedPanel,
 } from './row-interactions';
 import { isSameRenderState } from './row-render-state';
-import { useRowSelectionDescriptionId } from './row-selection';
+import { useRowSelectionDescription } from './row-selection';
 import type { VirtualColumns } from './use-virtual-columns';
 import { VirtualCell } from './virtual-cell';
 
@@ -50,12 +50,11 @@ function VirtualRowComponent({
   const panelId = React.useId();
   const cells = row.getVisibleCells();
   const isGroupRow = ctx.withGrouping && row.getIsGrouped();
-  const descriptionId = useRowSelectionDescriptionId(
+  const description = useRowSelectionDescription(
     ctx,
-    !isGroupRow && columns.isColumnRendered(firstDataColumnIndex)
-      ? cells[firstDataColumnIndex]
-      : undefined,
-    'virtualCell'
+    cells,
+    isGroupRow ? -1 : firstDataColumnIndex,
+    columns.isColumnRendered
   );
   const rowHeight = ctx.getRowHeight?.(row);
   const rowStyle =
@@ -117,7 +116,7 @@ function VirtualRowComponent({
         }
         {...rowProps}
       >
-        <RowSelectionDescriptionContext value={descriptionId}>
+        <RowSelectionDescriptionContext value={description}>
           {columns.renderColumns((cellIndex) => (
             <VirtualCell
               key={cells[cellIndex].id}

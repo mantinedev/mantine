@@ -233,6 +233,41 @@ describe('@mantine/data-grid/group-rows', () => {
     expect(checkbox).toBeChecked();
   });
 
+  it.each([undefined, 'rows'] as const)(
+    'describes leaf checkboxes with the member instead of the shared group (virtualize=%s)',
+    (virtualize) => {
+      render(
+        <Grid
+          height={300}
+          virtualize={virtualize}
+          storeOptions={{ withRowSelection: true, expanded: true }}
+        />
+      );
+      const checkboxes = screen.getAllByRole('checkbox', { name: 'Select row' });
+      expect(checkboxes[0]).toHaveAccessibleDescription('Alice');
+      expect(checkboxes[1]).toHaveAccessibleDescription('Bob');
+      screen.getAllByRole('checkbox', { name: 'Select group' }).forEach((checkbox) => {
+        expect(checkbox).not.toHaveAttribute('aria-describedby');
+      });
+    }
+  );
+
+  it('keeps member descriptions when the group column is the only visible data column', () => {
+    render(
+      <Grid
+        storeOptions={{
+          withRowSelection: true,
+          enableMultiRowSelection: false,
+          expanded: true,
+          columns: [{ ...columns[1], cell: ({ row }) => row.original.name }],
+        }}
+      />
+    );
+    const radios = screen.getAllByRole('radio', { name: 'Select row' });
+    expect(radios[0]).toHaveAccessibleDescription('Alice');
+    expect(radios[1]).toHaveAccessibleDescription('Bob');
+  });
+
   it('toggles leaf rows from the group checkbox without storing the group id', async () => {
     const { container } = render(
       <Grid storeOptions={{ withRowSelection: true, expanded: true }} />
