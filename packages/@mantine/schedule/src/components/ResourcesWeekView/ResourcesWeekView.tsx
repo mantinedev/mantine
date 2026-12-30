@@ -12,6 +12,7 @@ import {
   ScrollAreaProps,
   StylesApiProps,
   useDirection,
+  useMantineStylesTransform,
   useMantineTheme,
   useProps,
   useResolvedStylesApi,
@@ -87,7 +88,10 @@ import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
 import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
 import { ViewSelectProps } from '../ScheduleHeader/ViewSelect/ViewSelect';
 import { getWeekLabel } from '../WeekView/get-week-label/get-week-label';
-import { getResourcesWeekViewEvents } from './get-resources-week-view-events/get-resources-week-view-events';
+import {
+  getResourcesWeekViewEvents,
+  ResourcesWeekViewAllDayBar,
+} from './get-resources-week-view-events/get-resources-week-view-events';
 import { ResourcesWeekDayGrid, resourcesWeekDayGridClasses } from './ResourcesWeekDayGrid';
 import { resourcesWeekViewVarsResolver } from './ResourcesWeekView.vars';
 import { ResourcesWeekViewRow } from './ResourcesWeekViewRow';
@@ -359,6 +363,41 @@ const defaultProps = {
   maxEventsPerTimeSlot: 2,
   withInteractiveBackgroundEvents: false,
 } satisfies Partial<ResourcesWeekViewProps>;
+
+const barOverrides = [
+  'role',
+  'tabIndex',
+  'title',
+  'disabled',
+  'data-disabled',
+  'hidden',
+  'inert',
+  'hiddenFrom',
+  'visibleFrom',
+  'lightHidden',
+  'darkHidden',
+  'component',
+  'renderRoot',
+  'renderEvent',
+  'renderEventBody',
+  'children',
+  'dangerouslySetInnerHTML',
+];
+
+function hasBarOverrides(props?: React.HTMLAttributes<HTMLElement> | (() => unknown)) {
+  if (!props || typeof props === 'function') {
+    return !!props;
+  }
+
+  const display = 'display' in props ? props.display : undefined;
+  return (
+    display === 'none' ||
+    (display !== null && typeof display === 'object' && Object.values(display).includes('none')) ||
+    props.style?.display === 'none' ||
+    props.style?.visibility === 'hidden' ||
+    Object.keys(props).some((key) => key.startsWith('aria-') || barOverrides.includes(key))
+  );
+}
 
 function ResourcesWeekTimeGrid(
   props: ReturnType<typeof useProps<ResourcesWeekViewProps, typeof defaultProps>>
@@ -749,7 +788,10 @@ function ResourcesWeekTimeGrid(
     [expandedEvents, resources, weekdays, startTime, endTime, intervalMinutes]
   );
 
-  const dayLabels = weekdays.map((day) => {
+  const dayLabelTexts = weekdays.map((day) =>
+    formatDate({ date: day, locale: resolvedLocale, format: weekdayFormat })
+  );
+  const dayLabels = weekdays.map((day, index) => {
     const d = dayjs(day);
     const today = d.isSame(now, 'day') && highlightToday;
     const weekend = ctx.getWeekendDays(weekendDays).includes(d.day() as DayOfWeek);
@@ -761,7 +803,7 @@ function ResourcesWeekTimeGrid(
         mod={{ today, weekend }}
         style={{ width: `calc(var(--resources-week-view-slot-width) * ${totalSlotsPerDay})` }}
       >
-        {formatDate({ date: d, locale: ctx.getLocale(locale), format: weekdayFormat })}
+        {dayLabelTexts[index]}
       </Box>
     );
   });
@@ -879,6 +921,68 @@ function ResourcesWeekTimeGrid(
   const dayWidthPercent = 100 / weekdays.length;
 
   const interactiveBackgroundEvents = withInteractiveBackgroundEvents && mode !== 'static';
+  const stylesTransform = useMantineStylesTransform();
+  const eventDefaults = theme.components.ScheduleEvent?.defaultProps;
+  const buttonDefaults = theme.components.UnstyledButton?.defaultProps;
+  const withBarDescriptions =
+    mode !== 'static' &&
+    !renderEvent &&
+    !renderEventBody &&
+    !stylesTransform &&
+    totalSlotsPerDay > 0 &&
+    weekdayFormat === defaultProps.weekdayFormat &&
+    dayLabelTexts.every((label, index) => label.trim() && dayLabelTexts.indexOf(label) === index);
+
+  let hasOverrides: boolean | undefined;
+  const getBarDescription = (
+    { event, startDayIndex, endDayIndex }: ResourcesWeekViewAllDayBar,
+    resourceId: ScheduleResourceData['id']
+  ) => {
+    if (
+      !withBarDescriptions ||
+      startDayIndex >= endDayIndex ||
+      event.resourceId !== resourceId ||
+      typeof event.title !== 'string' ||
+      !event.title.trim()
+    ) {
+      return undefined;
+    }
+
+    const firstDay = dayjs(weekdays[startDayIndex]);
+    const lastDay = firstDay.add(endDayIndex - startDayIndex, 'day');
+    const nextDay = lastDay.add(1, 'day');
+    const end = dayjs(event.end);
+    if (
+      firstDay.hour() !== 0 ||
+      !firstDay.isSame(event.start) ||
+      !lastDay.isSame(weekdays[endDayIndex]) ||
+      nextDay.hour() !== 0 ||
+      (!end.isSame(nextDay) && !end.isSame(nextDay.subtract(1, 'second')))
+    ) {
+      return undefined;
+    }
+
+    hasOverrides ??= [
+      eventDefaults,
+      eventDefaults?.attributes?.event,
+      eventDefaults?.attributes?.event?.attributes?.root,
+      eventDefaults?.attributes?.eventInner,
+      eventDefaults?.withResize && eventDefaults.attributes?.eventResizeHandle,
+      buttonDefaults,
+      buttonDefaults?.attributes?.root,
+      getStyles('resourcesWeekViewRow'),
+      getStyles('resourcesWeekViewRowSlots'),
+      getStyles('resourcesWeekViewAllDayEvent'),
+      getStyles('resourcesWeekViewHeaderRows'),
+      getStyles('resourcesWeekViewHeaderContent'),
+      getStyles('resourcesWeekViewDayLabelsRow'),
+      getStyles('resourcesWeekViewDayLabel'),
+    ].some(hasBarOverrides);
+
+    return hasOverrides
+      ? undefined
+      : `${dayLabelTexts[startDayIndex]} – ${dayLabelTexts[endDayIndex]}`;
+  };
 
   const rows = orderedResources.map((resource, resourceIndex) => {
     const eventNodes: React.ReactNode[] = [];
@@ -1160,6 +1264,7 @@ function ResourcesWeekTimeGrid(
         >
           <ScheduleEvent
             event={bar.event}
+            aria-description={getBarDescription(bar, resource.id)}
             autoSize
             nowrap
             renderEventBody={(barEvent) => (
