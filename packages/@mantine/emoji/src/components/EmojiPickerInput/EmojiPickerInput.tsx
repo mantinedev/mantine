@@ -350,7 +350,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
         unstyled={unstyled}
         disabled={readOnly || disabled}
       >
-        <Popover.Target>
+        <Popover.Target toggleOnPress={false}>
           <Input
             component={EmojiPickerInputButton}
             inputComponent={component || 'button'}

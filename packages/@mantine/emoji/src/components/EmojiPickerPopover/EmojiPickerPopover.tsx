@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useCallback } from 'react';
+import { useCallback } from 'react';
 import { factory, Factory, Popover, PopoverProps, useProps } from '@mantine/core';
 import { useUncontrolled } from '@mantine/hooks';
 import { EmojiPickerEmoji } from '../../types';
@@ -64,17 +64,6 @@ export const EmojiPickerPopover = factory<EmojiPickerPopoverFactory>((_props) =>
     onChange: onSkinToneChange,
   });
 
-  const isUncontrolled = openedProp === undefined;
-  const target =
-    isUncontrolled && isValidElement<{ onClick?: (event: React.MouseEvent) => void }>(children)
-      ? cloneElement(children, {
-          onClick: (event: React.MouseEvent) => {
-            setOpened(!opened);
-            children.props.onClick?.(event);
-          },
-        })
-      : children;
-
   const handleEmojiSelect = useCallback(
     (emoji: EmojiPickerEmoji) => {
       onEmojiSelect?.(emoji);
@@ -95,7 +84,7 @@ export const EmojiPickerPopover = factory<EmojiPickerPopoverFactory>((_props) =>
       opened={opened}
       onChange={setOpened}
     >
-      <Popover.Target>{target}</Popover.Target>
+      <Popover.Target toggleOnPress={openedProp === undefined}>{children}</Popover.Target>
       <Popover.Dropdown className={classes.dropdown}>
         <EmojiPicker
           {...pickerProps}

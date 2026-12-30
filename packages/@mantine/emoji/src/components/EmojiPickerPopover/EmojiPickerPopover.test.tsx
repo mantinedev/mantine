@@ -84,7 +84,8 @@ describe('@mantine/emoji/EmojiPickerPopover', () => {
     expect(changeSpy).toHaveBeenCalledWith(false);
   });
 
-  it('opens and closes on target click in uncontrolled mode', async () => {
+  it('opens on mouse press and closes on the next press in uncontrolled mode', async () => {
+    const user = userEvent.setup();
     const spy = jest.fn();
     const targetClick = jest.fn();
     const { getByText, queryByRole } = render(
@@ -94,14 +95,32 @@ describe('@mantine/emoji/EmojiPickerPopover', () => {
         </button>
       </EmojiPickerPopover>
     );
-    await userEvent.click(getByText('Open'));
+    await user.pointer({ target: getByText('Open'), keys: '[MouseLeft>]' });
     expect(queryByRole('grid')).toBeInTheDocument();
-    expect(spy).toHaveBeenLastCalledWith(true);
+    expect(targetClick).not.toHaveBeenCalled();
+    await user.pointer('[/MouseLeft]');
+    expect(spy.mock.calls).toEqual([[true]]);
     expect(targetClick).toHaveBeenCalledTimes(1);
 
-    await userEvent.click(getByText('Open'));
+    await user.pointer({ target: getByText('Open'), keys: '[MouseLeft>]' });
     expect(queryByRole('grid')).not.toBeInTheDocument();
-    expect(spy).toHaveBeenLastCalledWith(false);
+    await user.pointer('[/MouseLeft]');
+    expect(spy.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('leaves target activation to the caller in controlled mode', async () => {
+    const onOpenedChange = jest.fn();
+    const onClick = jest.fn();
+    const { getByText } = render(
+      <EmojiPickerPopover data={testData} opened={false} onOpenedChange={onOpenedChange}>
+        <button type="button" onClick={onClick}>
+          Open
+        </button>
+      </EmojiPickerPopover>
+    );
+    await userEvent.click(getByText('Open'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onOpenedChange).not.toHaveBeenCalled();
   });
 
   it('closes on emoji select in uncontrolled mode', async () => {
@@ -177,13 +196,19 @@ describe('@mantine/emoji/EmojiPickerPopover', () => {
   });
 
   it('keeps uncontrolled skin tone when the dropdown is reopened', async () => {
+    const user = userEvent.setup();
     const { getByText, container } = render(
       <EmojiPickerPopover data={testData} popoverProps={popoverProps} closeOnSelect>
         <button type="button">Open</button>
       </EmojiPickerPopover>
     );
     await userEvent.click(getByText('Open'));
-    await userEvent.click(container.querySelector('[aria-label="Skin tone"]')!);
+    await user.pointer({
+      target: container.querySelector('[aria-label="Skin tone"]')!,
+      keys: '[MouseLeft>]',
+    });
+    expect(container.querySelector('[aria-label="Dark skin tone"]')).toBeInTheDocument();
+    await user.pointer('[/MouseLeft]');
     await userEvent.click(container.querySelector('[aria-label="Dark skin tone"]')!);
     await userEvent.click(getByText('Open'));
     await userEvent.click(getByText('Open'));

@@ -72,13 +72,12 @@ export function EmojiPickerSkinTone({ skinTone, onSkinToneChange }: EmojiPickerS
       trapFocus
       returnFocus
     >
-      <Popover.Target>
+      <Popover.Target toggleOnPress>
         <SkinToneTrigger
           {...ctx.getStyles('skinToneButton')}
           skinTone={skinTone}
           aria-label={ctx.labels.skinTone}
           title={ctx.labels.skinTone}
-          onClick={() => setOpened((o) => !o)}
         >
           {SKIN_TONE_EMOJIS[skinTone]}
         </SkinToneTrigger>
