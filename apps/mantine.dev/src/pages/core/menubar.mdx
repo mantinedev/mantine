@@ -42,7 +42,8 @@ function Demo() {
 
 ## Trigger and loop
 
-By default, a menu opens on click, and hovering another target switches the open menu.
+By default, a menu opens on primary mouse press. Set `toggleOnPress={false}` on `Menubar.Target` to wait for a click.
+Hovering another target switches the open menu.
 Set `trigger="hover"` to open menus on hover. Set `loop={false}` to stop arrow key
 navigation from wrapping around:
 

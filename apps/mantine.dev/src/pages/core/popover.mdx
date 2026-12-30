@@ -10,6 +10,28 @@ Wrap a single element in `Popover.Target` and put the content in `Popover.Dropdo
 
 <Demo data={PopoverDemos.usage} />
 
+## Toggle on mouse press
+
+By default, the dropdown toggles on click. Set `toggleOnPress` on `Popover.Target` to toggle it as soon as you press the primary mouse button.
+Touch and keyboard activation still use click:
+
+```tsx
+import { Button, Popover } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Popover>
+      <Popover.Target toggleOnPress>
+        <Button>Toggle popover</Button>
+      </Popover.Target>
+      <Popover.Dropdown>Dropdown</Popover.Dropdown>
+    </Popover>
+  );
+}
+```
+
+In controlled mode, `toggleOnPress` calls `onChange` for you. Remove the target's `onClick` toggle to avoid toggling twice.
+
 ## Controlled
 
 Control the dropdown with `opened` and `onChange`:

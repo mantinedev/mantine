@@ -130,6 +130,12 @@ function Demo() {
 }
 ```
 
+## Mouse press
+
+By default, `Menu.Target` responds as soon as you press the primary mouse button.
+Set `toggleOnPress={false}` on `Menu.Target` to wait for a click.
+Touch and keyboard activation still use click.
+
 ## Show menu on hover
 
 `closeDelay` gives the pointer time to cross the gap between the target and dropdown. If you set `closeDelay={0}`, also set `offset={0}`:
