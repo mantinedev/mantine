@@ -57,6 +57,20 @@
 
   &[data-with-bottom-section] {
     --input-bottom-section-height: 28px;
+    border: rem(1px) solid var(--input-bd);
+    background-color: var(--input-bg);
+    border-radius: var(--input-radius);
+    transition: border-color 100ms ease;
+
+    &:focus-within:not([data-error], [data-success]) {
+      border-color: var(--input-bd-focus);
+    }
+
+    &[data-disabled] {
+      cursor: not-allowed;
+      opacity: 0.6;
+      background-color: var(--input-disabled-bg);
+    }
   }
 
   &[data-multiline] {
@@ -258,22 +272,25 @@
   }
 
   [data-with-bottom-section] & {
-    padding-bottom: calc(var(--input-padding-y, 0rem) + var(--input-bottom-section-height));
+    border: 0;
+    background-color: transparent;
+    border-radius: var(--input-radius) var(--input-radius) 0 0;
+
+    &:disabled,
+    &[data-disabled] {
+      opacity: 1;
+      background-color: transparent;
+    }
   }
 }
 
 .bottomSection {
-  position: absolute;
-  bottom: 1px;
-  left: 1px;
-  right: 1px;
-  height: var(--input-bottom-section-height);
+  min-height: var(--input-bottom-section-height);
   display: flex;
   align-items: center;
   justify-content: flex-start;
   padding-inline: var(--input-padding);
   border-radius: 0 0 var(--input-radius) var(--input-radius);
-  pointer-events: all;
   color: var(--mantine-color-dimmed);
   font-size: var(--input-fz, var(--mantine-font-size-sm));
 }
@@ -292,6 +309,10 @@
   width: var(--section-size);
   border-radius: var(--section-border-radius);
   color: var(--input-section-color, var(--mantine-color-dimmed));
+
+  [data-with-bottom-section] & {
+    bottom: var(--input-bottom-section-height);
+  }
 
   &[data-position='right'] {
     --section-pointer-events: var(--input-right-section-pointer-events);

@@ -1,4 +1,10 @@
-import { inputDefaultProps, inputStylesApiSelectors, tests } from '@mantine-tests/core';
+import {
+  inputDefaultProps,
+  inputStylesApiSelectors,
+  render,
+  screen,
+  tests,
+} from '@mantine-tests/core';
 import { __InputStylesNames } from '../Input';
 import { Textarea, TextareaProps } from './Textarea';
 
@@ -32,5 +38,26 @@ describe('@mantine/core/Textarea', () => {
     component: Textarea,
     props: defaultProps,
     componentName: 'Textarea',
+  });
+
+  it('renders bottomSection inside the wrapper after the textarea', () => {
+    const { container } = render(
+      <Textarea
+        aria-label="notes"
+        rows={4}
+        bottomSection={<span>0/1000</span>}
+        bottomSectionProps={{ 'data-testid': 'bottom-section' } as any}
+      />
+    );
+
+    const wrapper = container.querySelector('.mantine-Textarea-wrapper');
+    const textarea = screen.getByRole('textbox');
+    const bottomSection = screen.getByTestId('bottom-section');
+
+    expect(wrapper).toHaveAttribute('data-with-bottom-section');
+    expect(wrapper).toContainElement(textarea);
+    expect(wrapper).toContainElement(bottomSection);
+    expect(bottomSection).toHaveTextContent('0/1000');
+    expect(textarea.compareDocumentPosition(bottomSection)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
