@@ -10,7 +10,6 @@ export { weekValue } from './WeekPicker.demo.weekValue';
 export { firstDayOfWeek } from './WeekPicker.demo.firstDayOfWeek';
 export { weekControlProps } from './WeekPicker.demo.weekControlProps';
 export { minMax } from './WeekPicker.demo.minMax';
-export { excludeDate } from './WeekPicker.demo.excludeDate';
 export { defaultDate } from './WeekPicker.demo.defaultDate';
 export { hideOutsideDates } from './WeekPicker.demo.hideOutsideDates';
 export { presets } from './WeekPicker.demo.presets';

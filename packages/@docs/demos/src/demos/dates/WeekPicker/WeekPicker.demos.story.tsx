@@ -25,10 +25,6 @@ export const Demo_firstDayOfWeek = {
   render: renderDemo(demos.firstDayOfWeek),
 };
 export const Demo_minMax = { name: '⭐ Demo: minMax', render: renderDemo(demos.minMax) };
-export const Demo_excludeDate = {
-  name: '⭐ Demo: excludeDate',
-  render: renderDemo(demos.excludeDate),
-};
 export const Demo_defaultDate = {
   name: '⭐ Demo: defaultDate',
   render: renderDemo(demos.defaultDate),
