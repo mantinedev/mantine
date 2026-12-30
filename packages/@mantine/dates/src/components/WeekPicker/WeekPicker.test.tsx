@@ -1,3 +1,4 @@
+import 'dayjs/locale/fr';
 import { render, screen, tests, userEvent } from '@mantine-tests/core';
 import { datesTests } from '@mantine-tests/dates';
 import { DatesProvider } from '../DatesProvider';
@@ -67,6 +68,80 @@ describe('@mantine/dates/WeekPicker', () => {
     days(container).forEach((day) => expect(day).toHaveAttribute('tabindex', '-1'));
     expect(container.querySelectorAll('[data-autofocus]')).toHaveLength(1);
     expect(container.querySelector('[data-autofocus]')).toHaveAttribute('data-week-control');
+  });
+
+  it('describes the week toggled with Enter and Space on a day', async () => {
+    const onChange = jest.fn();
+    render(<WeekPicker {...defaultProps} firstDayOfWeek={0} allowDeselect onChange={onChange} />);
+    const day = screen.getByRole('button', { name: '13 April 2022' });
+    const interval = '10 April 2022 – 16 April 2022';
+    const week = screen.getByRole('button', { name: interval });
+    expect(day).toHaveAttribute('aria-description', interval);
+    expect(day).toHaveAttribute('tabindex', '-1');
+    expect(week).not.toHaveAttribute('aria-description');
+
+    day.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onChange).toHaveBeenNthCalledWith(1, '2022-04-10');
+    expect(day).toHaveFocus();
+    expect(day).toHaveAccessibleName('13 April 2022');
+    expect(day).toHaveAttribute('aria-pressed', 'true');
+    expect(week).toHaveAttribute('aria-pressed', 'true');
+    expect(week).toHaveAttribute('tabindex', '0');
+
+    await userEvent.keyboard(' ');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(day).toHaveAttribute('aria-pressed', 'false');
+    expect(week).toHaveAttribute('aria-pressed', 'false');
+    expect(day).toHaveAttribute('aria-description', interval);
+  });
+
+  it('uses the localized interval across New Year only on visible enabled days', () => {
+    const { container } = render(
+      <DatesProvider settings={{ locale: 'fr', firstDayOfWeek: 6 }}>
+        <WeekPicker
+          defaultDate="2022-12-01"
+          numberOfColumns={2}
+          minDate={new Date(2023, 0, 1)}
+          maxDate="2023-01-05"
+          excludeDate={(date) => date === '2023-01-03'}
+        />
+      </DatesProvider>
+    );
+    const interval = '31 décembre 2022 – 6 janvier 2023';
+    const day = screen.getByRole('button', { name: '1 janvier 2023' });
+    expect(day).toHaveAttribute('aria-description', interval);
+    expect(day.closest('tr')?.querySelector('[data-week-control]')).toHaveAttribute(
+      'aria-label',
+      interval
+    );
+    expect(screen.getByRole('button', { name: '3 janvier 2023' })).not.toHaveAttribute(
+      'aria-description'
+    );
+    expect(screen.getByRole('button', { name: '6 janvier 2023' })).not.toHaveAttribute(
+      'aria-description'
+    );
+    expect(
+      container.querySelector('[data-hidden][aria-label="1 janvier 2023"]')
+    ).not.toHaveAttribute('aria-description');
+  });
+
+  it('leaves descriptions to custom day and week controls', () => {
+    const { rerender } = render(
+      <WeekPicker {...defaultProps} getDayProps={() => ({ 'aria-description': 'Staff only' })} />
+    );
+    const day = screen.getByRole('button', { name: '13 April 2022' });
+    expect(day).toHaveAttribute('aria-description', 'Staff only');
+    rerender(
+      <WeekPicker {...defaultProps} getWeekControlProps={() => ({ 'aria-label': 'Duty' })} />
+    );
+    expect(day).not.toHaveAttribute('aria-description');
+    rerender(
+      <WeekPicker {...defaultProps} attributes={{ day: { 'aria-describedby': 'rules' } }} />
+    );
+    expect(day).toHaveAttribute('aria-describedby', 'rules');
+    expect(day).not.toHaveAttribute('aria-description');
   });
 
   it('keeps only the selected week control in the tab order', () => {

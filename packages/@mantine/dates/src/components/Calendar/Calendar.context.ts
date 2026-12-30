@@ -123,7 +123,9 @@ export interface CalendarOptions {
   yearBody?: 'months' | 'quarters';
   quartersListFormat?: DateLabelFormat;
   getQuarterControlProps?: (date: DateStringValue) => Partial<PickerControlProps> & DataAttributes;
-  weekControls?: Pick<CalendarWeekControls, 'getWeekControlProps'>;
+  weekControls?: Pick<CalendarWeekControls, 'getWeekControlProps'> & {
+    getDayDescription?: (weekStart: DateStringValue) => string;
+  };
   selection?: CalendarSelectionHandlers;
 }
 

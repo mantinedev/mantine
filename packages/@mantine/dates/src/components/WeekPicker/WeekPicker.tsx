@@ -8,6 +8,8 @@ import {
   genericFactory,
   StylesApiProps,
   useController,
+  useMantineStylesTransform,
+  useMantineTheme,
   useProps,
   useResolvedStylesApi,
   useStyles,
@@ -151,6 +153,32 @@ export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
   const [hoveredWeek, setHoveredWeek] = useState<DateStringValue | null>(null);
   const isWeekDisabled = (weekStart: DateStringValue) =>
     !!getWeekControlProps?.(weekStart)?.disabled;
+  const { components } = useMantineTheme();
+  const stylesTransform = useMantineStylesTransform();
+  const describeDays =
+    others.type === 'default' &&
+    !presets &&
+    !__staticSelector &&
+    !('component' in others) &&
+    !('renderRoot' in others) &&
+    !getWeekControlProps &&
+    !calendarProps.getDayProps &&
+    !attributes &&
+    !stylesTransform &&
+    !components.WeekPicker &&
+    !components.Calendar &&
+    !components.Month &&
+    !components.Day &&
+    !components.UnstyledButton;
+
+  const getWeekLabel = (weekStart: DateStringValue) => {
+    const locale = ctx.getLocale(calendarProps.locale);
+    return `${dayjs(weekStart).locale(locale).format('D MMMM YYYY')} – ${dayjs(
+      getEndOfWeek(weekStart, firstDayOfWeek)
+    )
+      .locale(locale)
+      .format('D MMMM YYYY')}`;
+  };
 
   const normalizedValue = useMemo(
     () => normalizeWeekValue(value as any, firstDayOfWeek),
@@ -242,18 +270,14 @@ export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
             },
           },
           weekControls: {
+            getDayDescription: describeDays ? getWeekLabel : undefined,
             getWeekControlProps: (weekStart) => {
               const control = selection.getControlProps(weekStart);
               const userProps = getWeekControlProps?.(weekStart);
-              const locale = ctx.getLocale(calendarProps.locale);
 
               return {
                 selected: !!control.selected,
-                'aria-label': `${dayjs(weekStart).locale(locale).format('D MMMM YYYY')} – ${dayjs(
-                  getEndOfWeek(weekStart, firstDayOfWeek)
-                )
-                  .locale(locale)
-                  .format('D MMMM YYYY')}`,
+                'aria-label': getWeekLabel(weekStart),
                 'data-autofocus': control.selected || undefined,
                 ...userProps,
                 onClick: (event) => {
