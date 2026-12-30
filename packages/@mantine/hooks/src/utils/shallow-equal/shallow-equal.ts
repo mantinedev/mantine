@@ -11,6 +11,45 @@ export function shallowEqual(a: any, b: any) {
     return false;
   }
 
+  try {
+    if (a instanceof Date || b instanceof Date) {
+      if (
+        !(a instanceof Date && b instanceof Date) ||
+        !Object.is(Date.prototype.getTime.call(a), Date.prototype.getTime.call(b))
+      ) {
+        return false;
+      }
+    } else if (a instanceof Map || b instanceof Map) {
+      if (
+        !(a instanceof Map && b instanceof Map) ||
+        Reflect.get(Map.prototype, 'size', a) !== Reflect.get(Map.prototype, 'size', b)
+      ) {
+        return false;
+      }
+
+      for (const [key, value] of Map.prototype.entries.call(a)) {
+        if (!Map.prototype.has.call(b, key) || !Object.is(value, Map.prototype.get.call(b, key))) {
+          return false;
+        }
+      }
+    } else if (a instanceof Set || b instanceof Set) {
+      if (
+        !(a instanceof Set && b instanceof Set) ||
+        Reflect.get(Set.prototype, 'size', a) !== Reflect.get(Set.prototype, 'size', b)
+      ) {
+        return false;
+      }
+
+      for (const value of Set.prototype.values.call(a)) {
+        if (!Set.prototype.has.call(b, value)) {
+          return false;
+        }
+      }
+    }
+  } catch {
+    return false;
+  }
+
   const keys = Object.keys(a);
   const { length } = keys;
 
