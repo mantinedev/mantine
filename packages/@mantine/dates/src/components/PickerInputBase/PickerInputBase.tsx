@@ -1,4 +1,4 @@
-import { use, useRef, useState } from 'react';
+import { use, useId as useReactId, useRef, useState } from 'react';
 import cx from 'clsx';
 import {
   __BaseInputProps,
@@ -25,6 +25,7 @@ import {
   PopoverProps,
   StylesApiProps,
   useInputProps,
+  useMantineTheme,
   usePopoverContext,
   useProps,
   useStyles,
@@ -198,24 +199,60 @@ function PickerInputButton({
   return renderRoot ? renderRoot(props) : <Component {...props} />;
 }
 
-function useReadOnlyPillIds(inputId: string, labels?: string[], pillId?: string) {
+const pillPresentationProps = new Set([
+  'lang',
+  'dir',
+  'className',
+  'classNames',
+  'style',
+  'styles',
+  'color',
+  'radius',
+  'size',
+  'variant',
+  'unstyled',
+]);
+
+function hasOnlyPillMetadata(props: unknown, allowed: string[] = []) {
+  return (
+    props === undefined ||
+    (props !== null &&
+      typeof props === 'object' &&
+      Object.keys(props).every(
+        (key) => key.startsWith('data-') || pillPresentationProps.has(key) || allowed.includes(key)
+      ))
+  );
+}
+
+function useReadOnlyPillIds(
+  inputId: string,
+  labels: string[] | undefined,
+  pillId: string | undefined,
+  canDescribeByLabel: boolean
+) {
+  const labelId = useReactId();
   const text = labels?.every((label) => typeof label === 'string') ? labels : undefined;
-  const [previous, setPrevious] = useState({ text, revision: 0 });
-  if (text?.length !== previous.text?.length) {
-    setPrevious({ text, revision: 0 });
+  const fixedId = pillId && pillId !== inputId && !/\s/.test(pillId) ? pillId : undefined;
+  const singleId = text?.length === 1 && canDescribeByLabel ? fixedId : undefined;
+  const [previous, setPrevious] = useState({ text, singleId, revision: 0 });
+  if (text?.length !== previous.text?.length || singleId !== previous.singleId) {
+    setPrevious({ text, singleId, revision: 0 });
   } else if (text?.some((label, index) => label !== previous.text?.[index])) {
-    setPrevious({ text, revision: previous.revision + 1 });
+    setPrevious({ text, singleId, revision: previous.revision + 1 });
   }
 
-  return labels?.map((_, index) => {
-    if (index === 0 && pillId && pillId !== inputId && !/\s/.test(pillId)) {
-      return pillId;
+  const pillLabelId = singleId && previous.revision ? `${labelId}-${previous.revision}` : undefined;
+  const pillIds = labels?.map((_, index) => {
+    if (index === 0 && fixedId) {
+      return fixedId;
     }
 
     const suffix = previous.revision && index === labels.length - 1 ? `-r${previous.revision}` : '';
     const id = `${inputId}-pill-${index}${suffix}`;
     return id === pillId ? `${id}-value` : id;
   });
+
+  return { pillIds, pillLabelId };
 }
 
 function PickerPillsTarget({
@@ -469,14 +506,48 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
   const fieldDescription =
     (fieldAttributes?.['aria-description'] ?? ariaProps['aria-description']) ||
     fieldAttributes?.title;
-  const pillIds = useReadOnlyPillIds(
+  const { components } = useMantineTheme();
+  const pill = inputProps.attributes?.pill;
+  const pillAttributes = pill?.attributes;
+  const canDescribeByLabel =
+    pillsLabels?.length === 1 &&
+    typeof pill?.id === 'string' &&
+    !component &&
+    !renderRoot &&
+    !wrapperProps.inputContainer &&
+    hasOnlyPillMetadata(components.Pill?.defaultProps) &&
+    hasOnlyPillMetadata(components.PillsInputField?.defaultProps) &&
+    hasOnlyPillMetadata(pill, ['id', 'attributes']) &&
+    hasOnlyPillMetadata(pillAttributes, ['root', 'label']) &&
+    hasOnlyPillMetadata(pillAttributes?.root) &&
+    hasOnlyPillMetadata(pillAttributes?.label) &&
+    ![
+      labelId,
+      wrapperProps.descriptionProps?.id,
+      wrapperProps.errorProps?.id,
+      wrapperProps.warningProps?.id,
+      wrapperProps.successProps?.id,
+      ariaProps['aria-labelledby'],
+      fieldAttributes?.['aria-labelledby'],
+      ariaProps['aria-describedby'],
+      fieldAttributes?.['aria-describedby'],
+    ]
+      .join(' ')
+      .split(/\s+/)
+      .includes(pill.id);
+  const { pillIds, pillLabelId } = useReadOnlyPillIds(
     inputId,
     withPills && readOnly && !disabled && !fieldDescription ? (pillsLabels ?? []) : undefined,
-    inputProps.attributes?.pill?.id
+    pill?.id,
+    canDescribeByLabel
   );
   const pillDescriptionProps = pillIds && {
     'aria-describedby':
-      [...pillIds, fieldAttributes?.['aria-describedby'], ariaProps['aria-describedby']]
+      [
+        pillLabelId ?? pillIds.join(' '),
+        fieldAttributes?.['aria-describedby'],
+        ariaProps['aria-describedby'],
+      ]
         .filter(Boolean)
         .join(' ') || undefined,
   };
@@ -565,6 +636,12 @@ export const PickerInputBase = factory<PickerInputBaseFactory>((_props) => {
               onRemove={() => onRemovePill?.(index)}
               {...getStyles('pill')}
               {...(pillIds && { id: pillIds[index] })}
+              {...(pillLabelId && {
+                attributes: {
+                  ...pillAttributes,
+                  label: { ...pillAttributes?.label, id: pillLabelId },
+                },
+              })}
             >
               {label}
             </Pill>
