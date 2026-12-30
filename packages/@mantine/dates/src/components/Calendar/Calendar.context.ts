@@ -124,7 +124,8 @@ export interface CalendarOptions {
   quartersListFormat?: DateLabelFormat;
   getQuarterControlProps?: (date: DateStringValue) => Partial<PickerControlProps> & DataAttributes;
   weekControls?: Pick<CalendarWeekControls, 'getWeekControlProps'> & {
-    getDayDescription?: (weekStart: DateStringValue) => string;
+    getWeekLabel?: (weekStart: DateStringValue) => string;
+    describeDays?: boolean;
   };
   selection?: CalendarSelectionHandlers;
 }

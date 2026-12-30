@@ -270,14 +270,14 @@ export const WeekPicker = genericFactory<WeekPickerFactory>((_props) => {
             },
           },
           weekControls: {
-            getDayDescription: describeDays ? getWeekLabel : undefined,
+            getWeekLabel,
+            describeDays,
             getWeekControlProps: (weekStart) => {
               const control = selection.getControlProps(weekStart);
               const userProps = getWeekControlProps?.(weekStart);
 
               return {
                 selected: !!control.selected,
-                'aria-label': getWeekLabel(weekStart),
                 'data-autofocus': control.selected || undefined,
                 ...userProps,
                 onClick: (event) => {

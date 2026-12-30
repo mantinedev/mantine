@@ -44,10 +44,10 @@ const cases = [
   {
     name: 'week',
     date: '2022-04-01',
-    origin: '2 May 2022 – 8 May 2022',
+    origin: '18: 2 May 2022 – 8 May 2022',
     key: '{ArrowDown}',
     requested: '2022-05-01',
-    target: '9 May 2022 – 15 May 2022',
+    target: '19: 9 May 2022 – 15 May 2022',
     selection: '2022-05-09',
   },
   year,
@@ -110,24 +110,24 @@ describe('@mantine/dates/Calendar/shortcut-focus', () => {
   it.each([
     {
       page: '2032-04-01',
-      origin: '29 March 2032 – 4 April 2032',
-      target: '31 March 2031 – 6 April 2031',
+      origin: '14: 29 March 2032 – 4 April 2032',
+      target: '14: 31 March 2031 – 6 April 2031',
       requested: '2031-04-01',
       initialRows: 5,
       firstDayOfWeek: 1 as const,
     },
     {
       page: '2032-04-01',
-      origin: '28 March 2032 – 3 April 2032',
-      target: '30 March 2031 – 5 April 2031',
+      origin: '14: 28 March 2032 – 3 April 2032',
+      target: '14: 30 March 2031 – 5 April 2031',
       requested: '2031-04-01',
       initialRows: 5,
       firstDayOfWeek: 0 as const,
     },
     {
       page: '2032-05-01',
-      origin: '31 May 2032 – 6 June 2032',
-      target: '26 May 2031 – 1 June 2031',
+      origin: '23: 31 May 2032 – 6 June 2032',
+      target: '22: 26 May 2031 – 1 June 2031',
       requested: '2031-05-01',
       initialRows: 6,
       firstDayOfWeek: 1 as const,
@@ -163,15 +163,15 @@ describe('@mantine/dates/Calendar/shortcut-focus', () => {
     {
       firstDayOfWeek: 1 as const,
       key: '{Control>}{ArrowDown}{/Control}',
-      origin: '19 April 2032 – 25 April 2032',
-      target: '18 April 2033 – 24 April 2033',
+      origin: '17: 19 April 2032 – 25 April 2032',
+      target: '16: 18 April 2033 – 24 April 2033',
       requested: '2033-04-01',
     },
     {
       firstDayOfWeek: 0 as const,
       key: '{Meta>}{ArrowUp}{/Meta}',
-      origin: '18 April 2032 – 24 April 2032',
-      target: '13 April 2031 – 19 April 2031',
+      origin: '17: 18 April 2032 – 24 April 2032',
+      target: '16: 13 April 2031 – 19 April 2031',
       requested: '2031-04-01',
     },
   ])('focuses the week containing the shifted date ($target)', async (scenario) => {
@@ -309,7 +309,7 @@ describe.each(cases)('@mantine/dates/Calendar/pending-focus/$name', (scenario) =
       const { update } = await requestPage();
       const week = scenario.name === 'week';
       await userEvent.keyboard(week ? '{ArrowUp}' : '{ArrowLeft}');
-      expect(getButton(week ? '25 April 2022 – 1 May 2022' : '2038')).toHaveFocus();
+      expect(getButton(week ? '17: 25 April 2022 – 1 May 2022' : '2038')).toHaveFocus();
       update(scenario.requested);
       expect(getButton(scenario.target)).not.toHaveFocus();
     });

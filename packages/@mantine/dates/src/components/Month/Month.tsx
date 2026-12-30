@@ -232,14 +232,16 @@ export const Month = factory<MonthFactory>((_props) => {
 
   const rows = dates.map((row, rowIndex) => {
     const weekStart = row[0];
+    const weekNumber = withWeekNumbers ? getWeekNumber(row) : undefined;
+    const weekLabel =
+      withWeekControls && withWeekNumbers && weekControls?.getWeekLabel?.(weekStart);
     const weekDescription =
-      withWeekControls &&
-      withWeekNumbers &&
+      weekControls?.describeDays &&
       !isStatic &&
       !getDayAriaLabel &&
       !renderDay &&
       __staticSelector === 'WeekPicker' &&
-      weekControls?.getDayDescription?.(weekStart);
+      weekLabel;
     const cells = row.map((date, cellIndex) => {
       const outside = !isSameMonth(date, month);
       const ariaLabel =
@@ -324,6 +326,7 @@ export const Month = factory<MonthFactory>((_props) => {
                     calendar?.navigation.getWeekControlRef(levelIndex, rowIndex, node);
                   }
                 }}
+                {...(weekLabel && { 'aria-label': `${weekNumber}: ${weekLabel}` })}
                 {...weekControlProps}
                 disabled={weekDisabled}
                 onKeyDown={(event) => {
@@ -336,10 +339,10 @@ export const Month = factory<MonthFactory>((_props) => {
                 }}
                 tabIndex={dropdown.preventFocus || rowIndex !== weekInTabOrder ? -1 : 0}
               >
-                {getWeekNumber(row)}
+                {weekNumber}
               </UnstyledButton>
             ) : (
-              getWeekNumber(row)
+              weekNumber
             )}
           </td>
         )}

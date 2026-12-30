@@ -134,8 +134,11 @@ function OverlayAfter({ preventEscape }: { preventEscape: boolean }) {
       if (active === document.body) {
         return 'body';
       }
+      const weekLabel = active?.closest('[role="grid"]')
+        ? '11: 11 March 2024 – 17 March 2024'
+        : '11 March 2024 – 17 March 2024';
       return active?.matches(
-        '#return-weeks-dropdown-body button[data-week-control][aria-pressed="true"][aria-label="11 March 2024 – 17 March 2024"]'
+        `#return-weeks-dropdown-body button[data-week-control][aria-pressed="true"][aria-label="${weekLabel}"]`
       )
         ? 'week'
         : 'other';

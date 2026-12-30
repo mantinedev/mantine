@@ -75,7 +75,8 @@ describe('@mantine/dates/WeekPicker', () => {
     render(<WeekPicker {...defaultProps} firstDayOfWeek={0} allowDeselect onChange={onChange} />);
     const day = screen.getByRole('button', { name: '13 April 2022' });
     const interval = '10 April 2022 – 16 April 2022';
-    const week = screen.getByRole('button', { name: interval });
+    const week = screen.getByRole('button', { name: `15: ${interval}` });
+    expect(week).toHaveTextContent(/^15$/);
     expect(day).toHaveAttribute('aria-description', interval);
     expect(day).toHaveAttribute('tabindex', '-1');
     expect(week).not.toHaveAttribute('aria-description');
@@ -114,7 +115,7 @@ describe('@mantine/dates/WeekPicker', () => {
     expect(day).toHaveAttribute('aria-description', interval);
     expect(day.closest('tr')?.querySelector('[data-week-control]')).toHaveAttribute(
       'aria-label',
-      interval
+      `1: ${interval}`
     );
     expect(screen.getByRole('button', { name: '3 janvier 2023' })).not.toHaveAttribute(
       'aria-description'
@@ -245,12 +246,12 @@ describe('@mantine/dates/WeekPicker', () => {
     await userEvent.keyboard('{ArrowUp}');
     expect(container.querySelector('[data-level-control]')!.textContent).toBe('March 2022');
     expect(
-      container.querySelector('[data-week-control][aria-label="21 March 2022 – 27 March 2022"]')
+      container.querySelector('[data-week-control][aria-label="12: 21 March 2022 – 27 March 2022"]')
     ).toHaveFocus();
 
     await userEvent.keyboard('{ArrowDown}');
     expect(
-      container.querySelector('[data-week-control][aria-label="28 March 2022 – 3 April 2022"]')
+      container.querySelector('[data-week-control][aria-label="13: 28 March 2022 – 3 April 2022"]')
     ).toHaveFocus();
   });
 
@@ -261,7 +262,7 @@ describe('@mantine/dates/WeekPicker', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(container.querySelector('[data-level-control]')!.textContent).toBe('May 2022');
     expect(
-      container.querySelector('[data-week-control][aria-label="9 May 2022 – 15 May 2022"]')
+      container.querySelector('[data-week-control][aria-label="19: 9 May 2022 – 15 May 2022"]')
     ).toHaveFocus();
   });
 
@@ -298,12 +299,24 @@ describe('@mantine/dates/WeekPicker', () => {
     expect(days(container)[14]).toHaveAttribute('data-week-hovered');
   });
 
+  it('keeps visible week numbers in the accessible name when moving to the next month', async () => {
+    render(<WeekPicker {...defaultProps} defaultValue="2022-05-02" />);
+    const firstWeek = screen.getByRole('button', { name: '18: 2 May 2022 – 8 May 2022' });
+    expect(firstWeek).toHaveTextContent(/^18$/);
+    firstWeek.focus();
+    await userEvent.keyboard('{ArrowDown}');
+
+    const nextWeek = screen.getByRole('button', { name: '19: 9 May 2022 – 15 May 2022' });
+    expect(nextWeek).toHaveTextContent(/^19$/);
+    expect(nextWeek).toHaveFocus();
+  });
+
   it('sets default aria-label on week controls and supports getWeekControlProps', async () => {
     const spy = jest.fn();
     const { container, rerender } = render(<WeekPicker {...defaultProps} />);
     expect(weekControls(container)[0]).toHaveAttribute(
       'aria-label',
-      '28 March 2022 – 3 April 2022'
+      '13: 28 March 2022 – 3 April 2022'
     );
 
     rerender(
