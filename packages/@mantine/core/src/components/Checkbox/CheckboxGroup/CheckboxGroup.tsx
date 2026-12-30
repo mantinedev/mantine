@@ -10,6 +10,7 @@ import {
   useProps,
 } from '../../../core';
 import { InputsGroupFieldset } from '../../../utils/InputsGroupFieldset';
+import { useDisabledInputsGroup } from '../../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import { Input, InputWrapperProps, InputWrapperStylesNames } from '../../Input';
 
 export interface CheckboxGroupContextValue<Value extends Primitive = string> {
@@ -99,6 +100,13 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
     disabled,
     ...others
   } = useProps('CheckboxGroup', defaultProps, props);
+  const groupDisabled = useDisabledInputsGroup(
+    'Checkbox',
+    disabled,
+    children,
+    others,
+    wrapperProps
+  );
 
   const [_value, setValue] = useUncontrolled({
     value,
@@ -152,7 +160,9 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
         labelElement="div"
         __staticSelector="CheckboxGroup"
       >
-        <InputsGroupFieldset role="group">{children}</InputsGroupFieldset>
+        <InputsGroupFieldset role="group" disabled={groupDisabled}>
+          {children}
+        </InputsGroupFieldset>
         <input type="hidden" name={name} value={hiddenInputValue} {...hiddenInputProps} />
       </Input.Wrapper>
     </CheckboxGroupContext>

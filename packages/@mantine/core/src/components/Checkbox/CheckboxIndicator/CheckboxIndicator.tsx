@@ -19,6 +19,7 @@ import {
   useProps,
   useStyles,
 } from '../../../core';
+import { groupControlTypes } from '../../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import type { CheckboxIconComponent } from '../Checkbox';
 import { CheckboxCardContext } from '../CheckboxCard/CheckboxCard';
 import { CheckboxIcon } from '../CheckIcon';
@@ -175,5 +176,6 @@ export const CheckboxIndicator = factory<CheckboxIndicatorFactory>((_props) => {
 });
 
 CheckboxIndicator.displayName = '@mantine/core/CheckboxIndicator';
+groupControlTypes.set(CheckboxIndicator, 'CheckboxIndicator');
 CheckboxIndicator.classes = classes;
 CheckboxIndicator.varsResolver = varsResolver;
