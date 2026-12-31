@@ -63,8 +63,6 @@ export function useDebouncedCallback<T extends (...args: any[]) => any>(
         }
 
         if (leading && isFirstCall) {
-          handleCallback(...args);
-
           const resetLeadingState = () => {
             clearTimeoutAndLeadingRef();
           };
@@ -83,6 +81,7 @@ export function useDebouncedCallback<T extends (...args: any[]) => any>(
           currentCallback.cancel = cancel;
           debounceTimerRef.current = window.setTimeout(resetLeadingState, delay);
           startMaxWaitTimer();
+          handleCallback(...args);
           return;
         }
 

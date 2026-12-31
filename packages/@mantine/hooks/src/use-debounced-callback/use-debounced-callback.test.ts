@@ -177,6 +177,22 @@ describe('@mantine/hooks/use-debounced-callback', () => {
     expect(callback).not.toHaveBeenCalled(); // Fixed: no trailing call expected
   });
 
+  it('allows another leading call after the delay when the callback throws', () => {
+    const error = new Error('callback failed');
+    const callback = jest.fn().mockImplementationOnce(() => {
+      throw error;
+    });
+    const { result } = renderHook(() =>
+      useDebouncedCallback(callback, { delay: 100, leading: true })
+    );
+
+    expect(() => result.current('first')).toThrow(error);
+    jest.advanceTimersByTime(100);
+    result.current('retry');
+    expect(callback).toHaveBeenCalledTimes(2);
+    expect(callback).toHaveBeenLastCalledWith('retry');
+  });
+
   it('resets leading after delay with leading=true', () => {
     const callback = jest.fn();
     const { result } = renderHook(() =>
