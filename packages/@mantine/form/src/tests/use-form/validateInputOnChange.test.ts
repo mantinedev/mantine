@@ -36,6 +36,27 @@ function tests(mode: FormMode) {
     expect(hook.result.current.errors).toStrictEqual({});
   });
 
+  it.each(['sizes.2xl', 'sizes.2024'])('validates specified field %s', async (path) => {
+    const hook = renderHook(() =>
+      useForm({
+        mode,
+        validateInputOnChange: [path],
+        initialValues: { sizes: { '2xl': 'valid', '2024': 'valid' } as Record<string, string> },
+        validate: {
+          sizes: {
+            '2xl': (value) => (value.length < 2 ? 'error' : null),
+            '2024': (value) => (value.length < 2 ? 'error' : null),
+          },
+        },
+      })
+    );
+
+    await act(async () => {
+      hook.result.current.setFieldValue(path, '1');
+    });
+    expect(hook.result.current.errors).toStrictEqual({ [path]: 'error' });
+  });
+
   it('validates only specified fields', async () => {
     const hook = renderHook(() =>
       useForm({

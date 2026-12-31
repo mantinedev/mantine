@@ -26,4 +26,15 @@ describe('@mantine/form/should-validate-on-change', () => {
       shouldValidateOnChange('field.name.4.id', [`field.${FORM_INDEX}.name.${FORM_INDEX}`])
     ).toBe(false);
   });
+
+  it('does not treat keys that start with a digit as an index', () => {
+    expect(shouldValidateOnChange('sizes.2xl', ['sizes.2xl'])).toBe(true);
+    expect(shouldValidateOnChange('sizes.2xl', ['sizes.3xl'])).toBe(false);
+    expect(shouldValidateOnChange('field.2.3d', [`field.${FORM_INDEX}.3d`])).toBe(true);
+  });
+
+  it('matches exact paths with numeric keys', () => {
+    expect(shouldValidateOnChange('years.2024', ['years.2024'])).toBe(true);
+    expect(shouldValidateOnChange('years.2025', ['years.2024'])).toBe(false);
+  });
 });
