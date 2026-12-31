@@ -146,6 +146,7 @@ export function useFullscreenDocument(): UseFullscreenDocumentReturnValue {
   }, []);
 
   useEffect(() => {
+    handleFullscreenChange();
     return addEvents(window.document.documentElement, {
       onFullScreen: handleFullscreenChange,
       onError: handleFullscreenError,

@@ -1,5 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
-import { useFullscreenElement } from './use-fullscreen';
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { useFullscreenDocument, useFullscreenElement } from './use-fullscreen';
 
 let fullscreenElement: Element | null = null;
 
@@ -83,5 +83,17 @@ describe('@mantine/hooks/use-fullscreen', () => {
 
     rerender(<InlineRefTest />);
     expect(screen.getByRole('status')).toHaveTextContent('true');
+  });
+
+  it('detects fullscreen document that was entered before mount', () => {
+    fullscreenElement = document.documentElement;
+    const { result } = renderHook(() => useFullscreenDocument());
+    expect(result.current.fullscreen).toBe(true);
+
+    fullscreenElement = null;
+    act(() => {
+      document.documentElement.dispatchEvent(new Event('fullscreenchange'));
+    });
+    expect(result.current.fullscreen).toBe(false);
   });
 });
