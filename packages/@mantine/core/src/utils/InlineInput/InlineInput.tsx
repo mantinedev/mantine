@@ -42,6 +42,39 @@ export type InlineInputFactory = Factory<{
   stylesNames: InlineInputStylesNames;
 }>;
 
+export function getInlineInputFeedback({
+  id,
+  description,
+  error,
+  attributes,
+  describedBy,
+  inputDescribedBy,
+}: Pick<InlineInputProps, 'id' | 'description' | 'error' | 'attributes'> & {
+  describedBy?: string;
+  inputDescribedBy?: string;
+}) {
+  const descriptionId = description
+    ? attributes?.description?.id || `${id}-description`
+    : undefined;
+  const errorId =
+    error && typeof error !== 'boolean' ? attributes?.error?.id || `${id}-error` : undefined;
+  const ids = [descriptionId, errorId, describedBy, inputDescribedBy]
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+  return {
+    describedBy: Array.from(new Set(ids)).join(' ') || undefined,
+    attributes: {
+      ...attributes,
+      description: descriptionId
+        ? { ...attributes?.description, id: descriptionId }
+        : attributes?.description,
+      error: errorId ? { ...attributes?.error, id: errorId } : attributes?.error,
+    },
+  };
+}
+
 export function InlineInput({
   __staticSelector,
   __stylesApiProps,

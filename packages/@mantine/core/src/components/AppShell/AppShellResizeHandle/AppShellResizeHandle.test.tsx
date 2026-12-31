@@ -192,6 +192,38 @@ function mockSectionSize(width: number, height: number) {
     .mockReturnValue({ width, height, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0 } as any);
 }
 
+function mockSectionObserver() {
+  const OriginalObserver = window.ResizeObserver;
+  let deliver: ((width: number, height: number) => void) | undefined;
+  window.ResizeObserver = class extends OriginalObserver {
+    constructor(private callback: ResizeObserverCallback) {
+      super(callback);
+    }
+
+    observe(target: Element, options?: ResizeObserverOptions) {
+      if (options?.box === 'border-box') {
+        deliver = (width, height) => {
+          const entry = {
+            target,
+            borderBoxSize: [{ inlineSize: width, blockSize: height }],
+            contentBoxSize: [],
+            devicePixelContentBoxSize: [],
+            contentRect: new DOMRect(0, 0, width, height),
+          };
+          this.callback([entry], this);
+        };
+      }
+    }
+  };
+
+  return {
+    resize: (width: number, height: number) => deliver?.(width, height),
+    restore: () => {
+      window.ResizeObserver = OriginalObserver;
+    },
+  };
+}
+
 function drag(handle: HTMLElement, deltaX: number, deltaY = 0) {
   fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
   fireEvent.pointerMove(document, { clientX: deltaX, clientY: deltaY });
@@ -233,6 +265,61 @@ describe('@mantine/core/AppShellResizeHandle', () => {
 
     expect(handle).toHaveAttribute('aria-valuemin', '0');
     expect(handle).toHaveAttribute('aria-valuenow', '300');
+  });
+
+  it.each([
+    { section: 'header', Component: HeaderShell, inset: 0, key: 'ArrowDown' },
+    { section: 'footer', Component: FooterShell, inset: 12, key: 'ArrowUp' },
+  ])(
+    'reports the current $section height before the first key and keeps a committed size',
+    ({ Component, inset, key, section }) => {
+      const observer = mockSectionObserver();
+      const onResizeEnd = jest.fn();
+      try {
+        const measure = mockSectionSize(800, 96);
+        render(
+          <MantineProvider theme={{ scale: 2 }}>
+            <Component min={20} max={90} onResizeEnd={onResizeEnd} />
+          </MantineProvider>
+        );
+        const handle = screen.getByRole('separator');
+        expect(handle).toHaveAttribute('aria-valuenow', '48');
+        handle.parentElement!.style.setProperty('--app-shell-footer-safe-area', `${inset}px`);
+        act(() => observer.resize(800, 96));
+        measure.mockReturnValue(new DOMRect(0, 0, 800, 120 + inset));
+        act(() => observer.resize(800, 120 + inset));
+        expect(handle).toHaveAttribute('aria-valuenow', '60');
+        expect(onResizeEnd).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(handle, { key });
+        expect(onResizeEnd).toHaveBeenCalledWith({ [section]: 70 });
+        measure.mockReturnValue(new DOMRect(0, 0, 800, 160 + inset));
+        act(() => observer.resize(800, 160 + inset));
+        expect(handle).toHaveAttribute('aria-valuenow', '70');
+        fireEvent.doubleClick(handle);
+        expect(handle).toHaveAttribute('aria-valuenow', '80');
+        measure.mockReturnValue(new DOMRect(0, 0, 800, 200 + inset));
+        act(() => observer.resize(800, 200 + inset));
+        expect(handle).toHaveAttribute('aria-valuenow', '90');
+      } finally {
+        observer.restore();
+      }
+    }
+  );
+
+  it('preserves the preview when header bounds change during a drag', () => {
+    mockSectionSize(800, 200);
+    const { rerender } = render(<HeaderShell max={300} />);
+    const handle = screen.getByRole('separator');
+    fireEvent.pointerDown(handle, { button: 0, clientY: 100 });
+    fireEvent.pointerMove(document, { clientY: 0 });
+    expect(handle).toHaveAttribute('aria-valuenow', '100');
+    rerender(<HeaderShell max={150} />);
+    expect(handle).toHaveAttribute('aria-valuenow', '100');
+    fireEvent.pointerCancel(document);
+    expect(handle).toHaveAttribute('aria-valuenow', '150');
+    rerender(<HeaderShell max={300} />);
+    expect(handle).toHaveAttribute('aria-valuenow', '200');
   });
 
   describe('static panel value ownership', () => {
@@ -288,28 +375,7 @@ describe('@mantine/core/AppShellResizeHandle', () => {
     );
 
     it('retains a new raw width behind an unchanged cap and hands off directly on reset', () => {
-      const OriginalObserver = window.ResizeObserver;
-      let deliver!: (width: number) => void;
-      window.ResizeObserver = class extends OriginalObserver {
-        constructor(private callback: ResizeObserverCallback) {
-          super(callback);
-        }
-
-        observe(target: Element, options?: ResizeObserverOptions) {
-          if (options?.box === 'border-box') {
-            deliver = (width) => {
-              const entry = {
-                target,
-                borderBoxSize: [{ inlineSize: width, blockSize: 600 }],
-                contentBoxSize: [],
-                devicePixelContentBoxSize: [],
-                contentRect: new DOMRect(0, 0, width, 600),
-              };
-              this.callback([entry], this);
-            };
-          }
-        }
-      };
+      const observer = mockSectionObserver();
 
       try {
         const { rerender } = render(<PanelShell max={160} />);
@@ -317,11 +383,11 @@ describe('@mantine/core/AppShellResizeHandle', () => {
         const measure = jest.spyOn(handle.parentElement!, 'getBoundingClientRect');
         measure.mockReturnValue(new DOMRect(0, 0, 184, 600));
         act(() => {
-          deliver(184);
+          observer.resize(184, 600);
           expect(handle).toHaveAttribute('aria-valuenow', '160');
         });
         measure.mockReturnValue(new DOMRect(0, 0, 220, 600));
-        act(() => deliver(220));
+        act(() => observer.resize(220, 600));
         expect(handle).toHaveAttribute('aria-valuenow', '160');
         measure.mockClear();
         rerender(<PanelShell />);
@@ -341,7 +407,7 @@ describe('@mantine/core/AppShellResizeHandle', () => {
           changes.disconnect();
         }
       } finally {
-        window.ResizeObserver = OriginalObserver;
+        observer.restore();
       }
     });
 

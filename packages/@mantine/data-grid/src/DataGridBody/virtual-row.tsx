@@ -1,6 +1,10 @@
 import React, { memo } from 'react';
 import { Column, Row } from '@tanstack/react-table';
-import { ExpandedRowIdContext, useDataGridContext } from '../DataGrid.context';
+import {
+  ExpandedRowIdContext,
+  RowSelectionDescriptionContext,
+  useDataGridContext,
+} from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { ExpandedRowUtilityCells, getDataColumnCount } from './body-states';
 import { getGroupLabelCell, GroupRowCell } from './group-cell';
@@ -11,6 +15,7 @@ import {
   hasExpandedPanel,
 } from './row-interactions';
 import { isSameRenderState } from './row-render-state';
+import { useRowSelectionDescription } from './row-selection';
 import type { VirtualColumns } from './use-virtual-columns';
 import { VirtualCell } from './virtual-cell';
 
@@ -45,6 +50,12 @@ function VirtualRowComponent({
   const panelId = React.useId();
   const cells = row.getVisibleCells();
   const isGroupRow = ctx.withGrouping && row.getIsGrouped();
+  const description = useRowSelectionDescription(
+    ctx,
+    cells,
+    isGroupRow ? -1 : firstDataColumnIndex,
+    columns.isColumnRendered
+  );
   const rowHeight = ctx.getRowHeight?.(row);
   const rowStyle =
     typeof rowHeight === 'number'
@@ -105,15 +116,17 @@ function VirtualRowComponent({
         }
         {...rowProps}
       >
-        {columns.renderColumns((cellIndex) => (
-          <VirtualCell
-            key={cells[cellIndex].id}
-            cell={cells[cellIndex]}
-            cellIndex={cellIndex}
-            isFirstDataCell={cellIndex === firstDataColumnIndex}
-            isSelectionEntry={cells[cellIndex].id === selectionEntryId}
-          />
-        ))}
+        <RowSelectionDescriptionContext value={description}>
+          {columns.renderColumns((cellIndex) => (
+            <VirtualCell
+              key={cells[cellIndex].id}
+              cell={cells[cellIndex]}
+              cellIndex={cellIndex}
+              isFirstDataCell={cellIndex === firstDataColumnIndex}
+              isSelectionEntry={cells[cellIndex].id === selectionEntryId}
+            />
+          ))}
+        </RowSelectionDescriptionContext>
       </div>
       {panelProps && (
         <div

@@ -1057,9 +1057,15 @@ export function ResourcesDayGrid(props: ResourcesDayGridProps) {
       const hasEvents = segments.length > 0 || hiddenCount > 0;
       const eventsId = !clickable && hasEvents ? `${contentId}-events` : undefined;
       const dayContent = renderDay?.(day, resource);
+      const descriptionKey =
+        clickable &&
+        dayProps['aria-describedby'] == null &&
+        (typeof dayContent === 'string' || typeof dayContent === 'number')
+          ? dayContent
+          : undefined;
       const content =
         dayContent != null && typeof dayContent !== 'boolean' ? (
-          <span id={contentId} data-day-content>
+          <span key={descriptionKey} id={contentId} data-day-content>
             {dayContent}
           </span>
         ) : null;

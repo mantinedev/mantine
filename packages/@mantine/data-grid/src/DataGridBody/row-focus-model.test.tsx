@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { fireEvent } from '@testing-library/react';
+import { MantineProvider } from '@mantine/core';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { DataGrid, DataGridProps } from '../DataGrid';
 import { useDataGrid, UseDataGridOptions } from '../hooks';
@@ -85,6 +86,252 @@ describe('@mantine/data-grid/row-focus-model', () => {
       act(() => lastStore!.table.toggleAllRowsSelected(true));
       expect(container.querySelector('tr[data-group-row][data-selected]')).not.toBeInTheDocument();
       expect(container.querySelectorAll('tr[data-selected]').length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('row selection checkboxes', () => {
+    it.each([undefined, 'rows'] as const)(
+      'describes each checkbox with the displayed member (virtualize=%s)',
+      async (virtualize) => {
+        render(
+          <Grid
+            height={300}
+            virtualize={virtualize}
+            labels={{ selectRow: 'Choose member' }}
+            storeOptions={{
+              withRowSelection: true,
+              withColumnVisibility: true,
+              enableRowSelection: (row) => row.id !== 'b',
+              columns: [
+                { ...columns[0], cell: ({ row }) => <strong>Member {row.original.name}</strong> },
+                columns[1],
+              ],
+            }}
+          />
+        );
+
+        const checkboxes = screen.getAllByRole('checkbox', { name: 'Choose member' });
+        expect(checkboxes).toHaveLength(data.length);
+        expect(checkboxes[1]).toBeDisabled();
+        checkboxes.forEach((checkbox, index) => {
+          expect(checkbox).toHaveAccessibleDescription(`Member ${data[index].name}`);
+        });
+        const selectAll = screen.getByRole('checkbox', { name: 'Select all rows' });
+        expect(selectAll).not.toHaveAttribute('aria-describedby');
+        checkboxes[3].focus();
+        await userEvent.keyboard(' ');
+        expect(checkboxes[3]).toBeChecked();
+        expect(selectAll).toBePartiallyChecked();
+        act(() => lastStore!.table.getColumn('name')!.toggleVisibility(false));
+        expect(checkboxes[3]).toHaveFocus();
+        expect(checkboxes[3]).toHaveAccessibleDescription('41');
+        act(() => lastStore!.table.getColumn('age')!.toggleVisibility(false));
+        expect(checkboxes[3]).not.toHaveAttribute('aria-describedby');
+      }
+    );
+
+    it('keeps a theme description and ignores undefined grid attributes', () => {
+      const grid = (
+        <Grid
+          storeOptions={{ withRowSelection: true }}
+          attributes={{ selectionCheckbox: { 'aria-describedby': undefined } }}
+        />
+      );
+      const { rerender } = render(
+        <MantineProvider
+          theme={{ components: { Checkbox: { defaultProps: { 'aria-describedby': 'help' } } } }}
+        >
+          <span id="help">Choose members</span>
+          {grid}
+        </MantineProvider>
+      );
+      expect(
+        screen.getAllByRole('checkbox', { name: 'Select row' })[0]
+      ).toHaveAccessibleDescription('Choose members');
+      rerender(grid);
+      expect(
+        screen.getAllByRole('checkbox', { name: 'Select row' })[0]
+      ).toHaveAccessibleDescription('Alice');
+    });
+
+    it('respects descriptions supplied by the grid and the checkbox input slot', () => {
+      const { rerender } = render(
+        <Grid
+          storeOptions={{ withRowSelection: true }}
+          attributes={{ selectionCheckbox: { 'aria-description': 'Choose members' } }}
+        />
+      );
+      expect(screen.getAllByRole('checkbox', { name: 'Select row' })[0]).not.toHaveAttribute(
+        'aria-describedby'
+      );
+
+      rerender(
+        <MantineProvider
+          theme={{
+            components: {
+              Checkbox: { defaultProps: { attributes: { input: { 'aria-describedby': 'help' } } } },
+            },
+          }}
+        >
+          <span id="help">Choose members</span>
+          <Grid storeOptions={{ withRowSelection: true }} />
+        </MantineProvider>
+      );
+      expect(
+        screen.getAllByRole('checkbox', { name: 'Select row' })[0]
+      ).toHaveAccessibleDescription('Choose members');
+    });
+  });
+
+  describe('single row selection', () => {
+    const singleSelection = { withRowSelection: true, enableMultiRowSelection: false };
+
+    it.each([undefined, 'rows'] as const)(
+      'describes radios with their first visible data cell (virtualize=%s)',
+      (virtualize) => {
+        render(
+          <Grid
+            height={300}
+            virtualize={virtualize}
+            labels={{ selectRow: 'Choose member' }}
+            storeOptions={{
+              ...singleSelection,
+              withRowNumbers: true,
+              withColumnVisibility: true,
+              enableRowSelection: (row) => row.id !== 'b',
+              columns: [
+                { ...columns[0], cell: ({ row }) => <strong>Member {row.original.name}</strong> },
+                columns[1],
+              ],
+            }}
+          />
+        );
+
+        const radios = screen.getAllByRole('radio', { name: 'Choose member' });
+        expect(radios).toHaveLength(data.length);
+        expect(radios[1]).toBeDisabled();
+        radios.forEach((radio, index) => {
+          expect(radio).toHaveAccessibleDescription(`Member ${data[index].name}`);
+        });
+
+        radios[2].focus();
+        act(() => lastStore!.table.getColumn('name')!.toggleVisibility(false));
+        expect(radios[2]).toHaveFocus();
+        expect(radios[2]).toHaveAccessibleDescription('35');
+        act(() => lastStore!.table.getColumn('age')!.toggleVisibility(false));
+        expect(radios[2]).not.toHaveAttribute('aria-describedby');
+      }
+    );
+
+    it('does not describe a radio with a cell covered by a row span', () => {
+      render(
+        <Grid
+          storeOptions={{
+            ...singleSelection,
+            data: [data[0], { ...data[1], name: 'Alice' }],
+            columns: [{ ...columns[0], spanRows: true }, columns[1]],
+          }}
+        />
+      );
+      const radios = screen.getAllByRole('radio');
+      expect(radios[0]).toHaveAccessibleDescription('Alice');
+      expect(radios[1]).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('updates a pinned radio when its description leaves the column window', () => {
+      const { container } = render(
+        <Grid
+          storeOptions={{
+            ...singleSelection,
+            withColumnPinning: true,
+            columns: [...columns, { accessorKey: 'id', header: 'ID' }].map((column) => ({
+              ...column,
+              size: 500,
+            })),
+          }}
+          height={300}
+          virtualize="columns"
+          virtualColumnConfig={{ overscan: 0 }}
+        />
+      );
+      const viewport = container.querySelector<HTMLElement>('[data-dg-scroll]')!;
+      const radio = screen.getAllByRole('radio')[0];
+      radio.focus();
+      expect(radio).toHaveAccessibleDescription('Alice');
+      fireEvent.scroll(viewport, { target: { scrollLeft: 700 } });
+      expect(screen.queryByText('Alice')).not.toBeInTheDocument();
+      expect(radio).toHaveFocus();
+      expect(radio).not.toHaveAttribute('aria-describedby');
+      fireEvent.scroll(viewport, { target: { scrollLeft: 0 } });
+      expect(radio).toHaveAccessibleDescription('Alice');
+    });
+
+    it('preserves descriptions on the radio input slot', () => {
+      render(
+        <MantineProvider
+          theme={{
+            components: {
+              Radio: { defaultProps: { attributes: { radio: { title: 'Choose one member' } } } },
+            },
+          }}
+        >
+          <Grid storeOptions={singleSelection} />
+        </MantineProvider>
+      );
+      expect(screen.getAllByRole('radio')[0]).toHaveAccessibleDescription('Choose one member');
+    });
+
+    it('distinguishes validation styling from an error description', () => {
+      const view = (error: boolean | string) => (
+        <MantineProvider theme={{ components: { Radio: { defaultProps: { error } } } }}>
+          <Grid storeOptions={singleSelection} />
+        </MantineProvider>
+      );
+      const { rerender } = render(view(true));
+      const radio = screen.getAllByRole('radio')[0];
+      expect(radio).toHaveAccessibleDescription('Alice');
+      rerender(view('Selection unavailable'));
+      expect(radio).toHaveAccessibleDescription('Selection unavailable');
+    });
+
+    it('keeps the row description when the radio name comes from an external label', () => {
+      render(
+        <>
+          <span id="selection-label">Pick a member</span>
+          <Grid
+            storeOptions={singleSelection}
+            attributes={{ selectionCheckbox: { 'aria-labelledby': 'selection-label' } }}
+          />
+        </>
+      );
+      const radios = screen.getAllByRole('radio', { name: 'Pick a member' });
+      expect(radios[0]).toHaveAccessibleDescription('Alice');
+      expect(radios[1]).toHaveAccessibleDescription('Bob');
+    });
+
+    it('keeps authored radio descriptions and does not reference an ambiguous cell id', () => {
+      const { rerender } = render(<Grid storeOptions={singleSelection} />);
+      expect(screen.getAllByRole('radio')[0]).toHaveAccessibleDescription('Alice');
+      rerender(<Grid storeOptions={singleSelection} attributes={{ td: { id: 'duplicate' } }} />);
+      expect(screen.getAllByRole('radio')[0]).not.toHaveAttribute('aria-describedby');
+      rerender(
+        <Grid
+          storeOptions={singleSelection}
+          attributes={{ selectionCheckbox: { 'aria-description': 'Only one member' } }}
+        />
+      );
+      expect(screen.getAllByRole('radio')[0]).not.toHaveAttribute('aria-describedby');
+      rerender(
+        <MantineProvider
+          theme={{
+            components: { Radio: { defaultProps: () => ({ 'aria-describedby': 'help' }) } },
+          }}
+        >
+          <div id="help">Choose one member</div>
+          <Grid storeOptions={singleSelection} />
+        </MantineProvider>
+      );
+      expect(screen.getAllByRole('radio')[0]).toHaveAccessibleDescription('Choose one member');
     });
   });
 

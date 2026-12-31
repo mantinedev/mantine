@@ -1028,10 +1028,11 @@ function ResourcesWeekTimeGrid(
     }
 
     const midnight = dayjs(eventDate);
+    const lastInstant = midnight.add(1, 'day').subtract(1, 'millisecond');
     if (
       midnight.hour() !== 0 ||
       midnight.minute() !== 0 ||
-      midnight.utcOffset() !== midnight.add(1, 'day').utcOffset()
+      midnight.utcOffset() !== lastInstant.utcOffset()
     ) {
       return undefined;
     }

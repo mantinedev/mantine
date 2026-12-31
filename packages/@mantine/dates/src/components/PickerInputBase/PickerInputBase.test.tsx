@@ -352,6 +352,156 @@ describe('@mantine/dates/PickerInputBase', () => {
     }
   });
 
+  it('refreshes the description of a single read-only year without replacing the caller id', () => {
+    const picker = (year: string, id = 'approved-year') => (
+      <YearPickerInput
+        label="Published years"
+        name="years"
+        type="multiple"
+        valueDisplay="pills"
+        value={[`${year}-01-01`]}
+        attributes={{ pill: { id, 'data-testid': 'year' } }}
+        readOnly
+      />
+    );
+    const { container, rerender } = render(picker('2024'));
+    const field = screen.getByRole('textbox', { name: 'Published years' });
+    field.focus();
+    expect(field).toHaveAttribute('aria-describedby', 'approved-year');
+
+    const references = new Set(['approved-year']);
+    for (const year of ['2031', '2024']) {
+      rerender(picker(year));
+      const label = screen.getByText(year);
+      expect(screen.getByTestId('year')).toHaveAttribute('id', 'approved-year');
+      expect(screen.getByTestId('year')).toContainElement(label);
+      expect(label.id).not.toBe('');
+      expect(references.has(label.id)).toBe(false);
+      references.add(label.id);
+      expect(field).toHaveAttribute('aria-describedby', label.id);
+      expect(field).toHaveAccessibleDescription(year);
+      expect(field).toHaveFocus();
+      expect(container.querySelector('[name="years"]')).toHaveValue(`${year}-01-01`);
+      const reference = label.id;
+      rerender(picker(year));
+      expect(field).toHaveAttribute('aria-describedby', reference);
+    }
+
+    rerender(picker('2024', 'another-year'));
+    expect(field).toHaveAttribute('aria-describedby', 'another-year');
+    expect(screen.getByText('2024')).not.toHaveAttribute('id');
+  });
+
+  it('keeps ordered help and nested attributes when refreshing a pill description', () => {
+    const picker = (year: string) => (
+      <>
+        <span id="policy">Final</span>
+        <span id="zone">UTC</span>
+        <YearPickerInput
+          id="published"
+          label="Published years"
+          aria-describedby="zone"
+          description="Local dates"
+          type="multiple"
+          valueDisplay="pills"
+          value={[`${year}-01-01`]}
+          attributes={{
+            pillsList: { id: 'published-pill-0-r1' },
+            pill: {
+              id: 'approved-year',
+              attributes: {
+                root: { 'data-root-note': 'kept' },
+                label: { lang: 'en' },
+              },
+            },
+            inputField: { 'aria-describedby': 'policy zone' },
+          }}
+          readOnly
+        />
+      </>
+    );
+    const { rerender } = render(picker('2024'));
+    const field = screen.getByRole('textbox', { name: 'Published years' });
+    rerender(picker('2031'));
+    const label = screen.getByText('2031');
+    expect(label.parentElement).toHaveAttribute('id', 'approved-year');
+    expect(label.parentElement).toHaveAttribute('data-root-note', 'kept');
+    expect(label).toHaveAttribute('lang', 'en');
+    expect(document.getElementById(label.id)).toBe(label);
+    expect(field).toHaveAttribute(
+      'aria-describedby',
+      `published-description ${label.id} policy zone`
+    );
+    expect(field).toHaveAccessibleDescription('Local dates 2031 Final UTC');
+  });
+
+  it.each([
+    { pill: { 'aria-label': 'Final year' } },
+    { pill: { attributes: { label: { id: 'custom-label' } } } },
+    { inputField: { 'aria-describedby': 'approved-year' } },
+  ])('respects caller-owned pill descriptions with %o', ({ pill, inputField }) => {
+    const picker = (year: string) => (
+      <YearPickerInput
+        label="Published years"
+        type="multiple"
+        valueDisplay="pills"
+        value={[`${year}-01-01`]}
+        attributes={{ pill: { id: 'approved-year', ...pill }, inputField }}
+        readOnly
+      />
+    );
+    const { rerender } = render(picker('2024'));
+    rerender(picker('2031'));
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', 'approved-year');
+    expect(screen.getByText('2031').id).toBe(pill?.attributes?.label.id ?? '');
+  });
+
+  it('preserves the themed pill label without resolving defaults twice', () => {
+    const defaults = jest.fn(() => ({ attributes: { label: { id: 'themed-label' } } }));
+    const picker = (year: string) => (
+      <YearPickerInput
+        label="Published years"
+        type="multiple"
+        valueDisplay="pills"
+        value={[`${year}-01-01`]}
+        attributes={{ pill: { id: 'approved-year' } }}
+        readOnly
+      />
+    );
+    const { rerender } = render(picker('2024'), {
+      components: { Pill: { defaultProps: defaults } },
+    });
+    defaults.mockClear();
+    rerender(picker('2031'));
+    expect(defaults).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('2031')).toHaveAttribute('id', 'themed-label');
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', 'approved-year');
+  });
+
+  it.each([
+    { pill: { className: 'published' }, components: {} },
+    { pill: {}, components: { Pill: { defaultProps: { radius: 'sm' } } } },
+    { pill: {}, components: { PillsInputField: { defaultProps: { size: 'sm' } } } },
+  ])('refreshes the year description with presentation props %o', ({ pill, components }) => {
+    const picker = (year: string) => (
+      <YearPickerInput
+        label="Published years"
+        type="multiple"
+        valueDisplay="pills"
+        value={[`${year}-01-01`]}
+        attributes={{ pill: { id: 'approved-year', ...pill } }}
+        readOnly
+      />
+    );
+    const { rerender } = render(picker('2024'), { components });
+    rerender(picker('2031'));
+    const label = screen.getByText('2031');
+    expect(label.parentElement).toHaveAttribute('id', 'approved-year');
+    expect(label.id).not.toBe('');
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', label.id);
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription('2031');
+  });
+
   it('preserves authored pill field names and descriptions when the label is omitted', () => {
     render(
       <>

@@ -178,6 +178,63 @@ describe('@mantine/core/Checkbox', () => {
     expect(screen.getByRole('checkbox')).toHaveAttribute('aria-describedby', 'extra-id');
   });
 
+  it('links the rendered feedback and distinct input descriptions in order', () => {
+    const { rerender } = render(
+      <>
+        <Checkbox
+          label="Annual billing"
+          description="Renews in March"
+          error="Confirm your address"
+          aria-describedby="renewal terms"
+          attributes={{
+            description: { id: 'renewal' },
+            error: { id: 'address' },
+            input: { 'aria-describedby': 'terms policy' },
+          }}
+        />
+        <p id="terms">Pay for twelve months</p>
+        <p id="policy">No refunds</p>
+      </>
+    );
+    const input = screen.getByRole('checkbox', { name: 'Annual billing' });
+    expect(input).toHaveAttribute('aria-describedby', 'renewal address terms policy');
+    expect(input).toHaveAccessibleDescription(
+      'Renews in March Confirm your address Pay for twelve months No refunds'
+    );
+
+    rerender(
+      <>
+        <Checkbox
+          label="Annual billing"
+          error
+          attributes={{ input: { 'aria-describedby': 'terms' } }}
+        />
+        <p id="terms">Pay for twelve months</p>
+      </>
+    );
+    expect(input).toHaveAccessibleDescription('Pay for twelve months');
+  });
+
+  it('uses the inline wrapper id for generated feedback references', () => {
+    render(<Checkbox description="Details" error="Required" wrapperProps={{ id: 'billing' }} />);
+    expect(screen.getByRole('checkbox')).toHaveAccessibleDescription('Details Required');
+  });
+
+  it.each([undefined, ''])('keeps generated feedback references when optional ids are %p', (id) => {
+    render(
+      <Checkbox
+        id="billing"
+        description="Details"
+        error="Required"
+        wrapperProps={{ id }}
+        attributes={{ description: { id }, error: { id } }}
+      />
+    );
+    const input = screen.getByRole('checkbox');
+    expect(input).toHaveAccessibleDescription('Details Required');
+    expect(input).toHaveAttribute('aria-describedby', 'billing-description billing-error');
+  });
+
   it('does not set aria-describedby when there is no description, error or user value', () => {
     render(<Checkbox />);
     expect(screen.getByRole('checkbox')).not.toHaveAttribute('aria-describedby');
@@ -219,6 +276,44 @@ describe('@mantine/core/Checkbox', () => {
 
     await userEvent.click(input);
     expect(input.checked).toBe(true);
+  });
+
+  it.each([true, false])(
+    'retains a read-only mixed state with checked=%s after Space',
+    async (checked) => {
+      const onChange = jest.fn();
+      const onClick = jest.fn();
+      const { rerender } = render(
+        <Checkbox indeterminate checked={checked} readOnly onChange={onChange} onClick={onClick} />
+      );
+      const input = screen.getByRole('checkbox');
+      await userEvent.tab();
+      await userEvent.keyboard(' ');
+      expect(input).toHaveFocus();
+      expect(input).toBePartiallyChecked();
+      expect(input).toHaveProperty('checked', checked);
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onChange).not.toHaveBeenCalled();
+
+      rerender(<Checkbox checked={!checked} readOnly />);
+      expect(input).not.toBePartiallyChecked();
+      expect(input).toHaveProperty('checked', !checked);
+    }
+  );
+
+  it('retains a mixed state after activating a label in a read-only group', async () => {
+    const onChange = jest.fn();
+    const onGroupChange = jest.fn();
+    render(
+      <Checkbox.Group defaultValue={['backup']} readOnly onChange={onGroupChange}>
+        <Checkbox indeterminate value="backup" label="Folder backup" onChange={onChange} />
+      </Checkbox.Group>
+    );
+    await userEvent.click(screen.getByText('Folder backup'));
+    expect(screen.getByRole('checkbox')).toBePartiallyChecked();
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onGroupChange).not.toHaveBeenCalled();
   });
 
   it('keeps controlled readOnly checkbox in sync with external value changes after a click', async () => {

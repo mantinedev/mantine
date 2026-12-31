@@ -1,7 +1,8 @@
 import { useId } from 'react';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import { useProps } from '../../../core';
 import { getOverlayHitPath } from '../get-overlay-hit-path';
-import { useTourContext } from '../Tour.context';
+import { useTourContext, useTourOverlayContext } from '../Tour.context';
 
 export interface TourOverlayProps {
   /** Rectangle describing the target element position */
@@ -29,6 +30,16 @@ export function TourOverlay(_props: TourOverlayProps) {
   const padding = ctx.spotlightPadding;
   const radius = ctx.spotlightRadius ?? 4;
   const interactive = withInteraction || ctx.withOverlayInteraction;
+  const registerOverlay = useTourOverlayContext(ctx)?.registerOverlay;
+  const hitPath = interactive ? getOverlayHitPath(targetRect, padding, radius) : null;
+  const cutout = targetRect ? hitPath : null;
+
+  useIsomorphicEffect(() => {
+    if (ctx.withOverlay && !ctx.withOverlayInteraction) {
+      return registerOverlay?.(cutout);
+    }
+    return undefined;
+  }, [ctx.withOverlay, ctx.withOverlayInteraction, registerOverlay, cutout]);
 
   if (!ctx.withOverlay) {
     return null;
@@ -74,13 +85,8 @@ export function TourOverlay(_props: TourOverlayProps) {
         style={{ fill: resolvedColor }}
         mask={`url(#${maskId})`}
       />
-      {interactive && (
-        <path
-          d={getOverlayHitPath(targetRect, padding, radius)}
-          fillRule="evenodd"
-          fill="transparent"
-          style={{ pointerEvents: 'auto' }}
-        />
+      {hitPath && (
+        <path d={hitPath} fillRule="evenodd" fill="transparent" style={{ pointerEvents: 'auto' }} />
       )}
     </svg>
   );

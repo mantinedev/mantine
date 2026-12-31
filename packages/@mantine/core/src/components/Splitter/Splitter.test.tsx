@@ -156,7 +156,7 @@ describe('@mantine/core/Splitter', () => {
     const root = handle.parentElement!;
     jest.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 602, 200));
     jest.spyOn(handle, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 2, 200));
-    expect(handle).not.toHaveAttribute('aria-valuetext');
+    expect(handle).toHaveAttribute('aria-valuetext', '50%');
 
     rerender(<Splitter {...defaultProps} step="10px" />);
     expect(handle).toHaveAttribute('aria-valuetext', '300 px');
@@ -241,6 +241,61 @@ describe('@mantine/core/Splitter', () => {
     expect(handle).toHaveAttribute('aria-valuetext', '40%');
   });
 
+  it('describes the preceding pane percentage when collapsing its neighbor changes the range', async () => {
+    render(
+      <Splitter orientation="vertical" getHandleProps={(index) => ({ disabled: index === 0 })}>
+        <Splitter.Pane defaultSize={20} min={10}>
+          Summary
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={50} min={20}>
+          Editor
+        </Splitter.Pane>
+        <Splitter.Pane defaultSize={30} min={10} collapsible>
+          Log
+        </Splitter.Pane>
+      </Splitter>
+    );
+    const [summary, editor] = screen.getAllByRole('separator');
+    await userEvent.tab();
+    expect(editor).toHaveFocus();
+    expect(editor).toHaveAttribute('aria-valuemin', '20');
+    expect(editor).toHaveAttribute('aria-valuemax', '70');
+    expect(editor).toHaveAttribute('aria-valuetext', '50%');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(editor).toHaveAttribute('aria-valuetext', '51%');
+    await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
+    expect(editor).toHaveAttribute('aria-valuetext', '41%');
+    await userEvent.keyboard('{Enter}');
+    expect(editor).toHaveAttribute('aria-valuemax', '80');
+    expect(editor).toHaveAttribute('aria-valuetext', '80%');
+    expect(screen.getByText('Log')).toHaveAttribute('inert');
+    await userEvent.keyboard('{Enter}');
+    expect(editor).toHaveAttribute('aria-valuemax', '70');
+    expect(editor).toHaveAttribute('aria-valuetext', '41%');
+    expect(summary).toHaveAttribute('aria-valuetext', '20%');
+    expect(editor).toHaveFocus();
+  });
+
+  it('uses the effective range when only the following pane has a minimum', () => {
+    const panes = (min: number) => (
+      <Splitter>
+        <Splitter.Pane defaultSize={0}>Bookmarks</Splitter.Pane>
+        <Splitter.Pane defaultSize={100} min={min}>
+          Comments
+        </Splitter.Pane>
+      </Splitter>
+    );
+    const { rerender } = render(panes(20));
+    const handle = screen.getByRole('separator');
+    expect(handle).toHaveAttribute('aria-valuemax', '80');
+    fireEvent.keyDown(handle, { key: 'ArrowRight', shiftKey: true });
+    expect(handle).toHaveAttribute('aria-valuenow', '10');
+    expect(handle).toHaveAttribute('aria-valuetext', '10%');
+    rerender(panes(0));
+    expect(handle).toHaveAttribute('aria-valuemax', '100');
+    expect(handle).not.toHaveAttribute('aria-valuetext');
+  });
+
   it('does not describe a rounded open pane as zero or infer collapse from another pane', () => {
     render(
       <Splitter>
@@ -259,9 +314,9 @@ describe('@mantine/core/Splitter', () => {
     const handles = screen.getAllByRole('separator');
     expect(handles[1]).toHaveAttribute('aria-valuenow', '0');
     expect(screen.getByText('Outline')).not.toHaveAttribute('inert');
-    for (const handle of handles) {
-      expect(handle).not.toHaveAttribute('aria-valuetext');
-    }
+    expect(handles[0]).toHaveAttribute('aria-valuetext', '30%');
+    expect(handles[1]).not.toHaveAttribute('aria-valuetext');
+    expect(handles[2]).toHaveAttribute('aria-valuetext', '20%');
     fireEvent.keyDown(handles[1], { key: 'Enter' });
     expect(handles[1]).toHaveAttribute('aria-valuetext', '0%');
   });

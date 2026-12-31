@@ -130,9 +130,9 @@ export interface CalendarOptions {
   selection?: CalendarSelectionHandlers;
 }
 
-const EMPTY_OPTIONS: CalendarOptions = {};
+export const DEFAULT_CALENDAR_OPTIONS: CalendarOptions = {};
 
-const CalendarOptionsContext = createContext<CalendarOptions>(EMPTY_OPTIONS);
+const CalendarOptionsContext = createContext<CalendarOptions>(DEFAULT_CALENDAR_OPTIONS);
 
 export const CalendarOptionsProvider = CalendarOptionsContext.Provider;
 

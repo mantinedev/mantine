@@ -7,6 +7,7 @@ import { useSliderContext } from '../Slider.context';
 import { getThumbKeyHandlers } from '../utils/get-thumb-key-handlers/get-thumb-key-handlers';
 
 export interface ThumbProps extends Omit<React.ComponentProps<'div'>, 'value'> {
+  internalRef?: React.Ref<HTMLDivElement>;
   ariaValues: { min: number; now: number; max: number } | undefined;
   value: number;
   position: number;
@@ -37,6 +38,7 @@ function preventDisabledClick(event: React.MouseEvent) {
 }
 
 export function Thumb({
+  internalRef,
   ariaValues,
   value,
   position,
@@ -101,7 +103,7 @@ export function Thumb({
         onClickCapture: preventDisabledClick,
       })}
       __vars={{ '--slider-thumb-offset': `${position}%` }}
-      ref={useMergedRef(ref, thumbStyles.ref)}
+      ref={useMergedRef(internalRef, ref, thumbStyles.ref)}
       mod={{ dragging, disabled }}
       onFocus={(event) => {
         setFocused(true);

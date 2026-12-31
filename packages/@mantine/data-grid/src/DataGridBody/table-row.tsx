@@ -1,13 +1,14 @@
 import React, { memo, useRef, useState } from 'react';
 import { Row } from '@tanstack/react-table';
 import { flushSync } from 'react-dom';
-import { useDataGridContext } from '../DataGrid.context';
+import { RowSelectionDescriptionContext, useDataGridContext } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { UTILITY_COLUMN_IDS } from '../utility-columns/utility-columns';
 import { endRowDrag, getRowDragSource, getRowDragVisibleOrder } from './row-drag-source';
 import { getRowProps, getTableRowHeightStyle, handleRowKeyDown } from './row-interactions';
 import { isSameRenderState } from './row-render-state';
 import { canReorderRows, getVisibleOrder, reorderVisibleRows, RowDropEdge } from './row-reorder';
+import { useRowSelectionDescription } from './row-selection';
 import { TableCell } from './table-cell';
 
 interface TableRowProps {
@@ -172,6 +173,7 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
   const visibleCells = row.getVisibleCells();
   const cells: React.ReactNode[] = [];
   const firstDataCellIndex = visibleCells.findIndex((cell) => !cell.column.columnDef.meta?.utility);
+  const description = useRowSelectionDescription(ctx, visibleCells, firstDataCellIndex);
 
   for (let i = 0; i < visibleCells.length; i++) {
     const cell = visibleCells[i];
@@ -201,7 +203,11 @@ function TableRowComponent({ row, rowIndex, selectionEntryId }: TableRowProps) {
     );
   }
 
-  return <tr {...rowProps}>{cells}</tr>;
+  return (
+    <tr {...rowProps}>
+      <RowSelectionDescriptionContext value={description}>{cells}</RowSelectionDescriptionContext>
+    </tr>
+  );
 }
 
 export const TableRow = memo(

@@ -1460,7 +1460,7 @@ describe('@mantine/dates/TimePicker', () => {
     expect(field).toHaveFocus();
     expect(field).not.toHaveAttribute('aria-controls');
     await userEvent.keyboard('{ArrowLeft}');
-    expect(screen.getByLabelText('test-minutes')).toHaveFocus();
+    expect(screen.getByRole('spinbutton', { name: 'test-minutes' })).toHaveFocus();
     expect(field).toHaveAttribute(
       'aria-controls',
       screen.getByRole('group', { name: 'Period' }).id
@@ -1627,7 +1627,7 @@ describe('@mantine/dates/TimePicker', () => {
     expect(amPm).toHaveValue('--');
 
     await userEvent.type(screen.getByLabelText('test-hours'), '3');
-    await userEvent.type(screen.getByLabelText('test-minutes'), '45');
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'test-minutes' }), '45');
     expect(amPm).toHaveFocus();
 
     await userEvent.keyboard('p');
@@ -1653,7 +1653,7 @@ describe('@mantine/dates/TimePicker', () => {
     render(<TimePicker {...defaultProps} format="12h" withDropdown onChange={spy} />);
 
     await userEvent.type(screen.getByLabelText('test-hours'), '3');
-    await userEvent.type(screen.getByLabelText('test-minutes'), '45');
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'test-minutes' }), '45');
     await userEvent.keyboard('x');
     expect(screen.getByRole('textbox', { name: 'test-am-pm' })).toHaveValue('--');
     expect(spy).not.toHaveBeenCalledWith('03:45');
@@ -1672,7 +1672,7 @@ describe('@mantine/dates/TimePicker', () => {
     );
 
     await userEvent.type(screen.getByLabelText('test-hours'), '3');
-    await userEvent.type(screen.getByLabelText('test-minutes'), '45');
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'test-minutes' }), '45');
     await userEvent.keyboard('П');
     expect(screen.getByRole('textbox', { name: 'test-am-pm' })).toHaveValue('ПП');
     expect(spy).toHaveBeenLastCalledWith('15:45');
@@ -1691,7 +1691,7 @@ describe('@mantine/dates/TimePicker', () => {
     );
 
     await userEvent.type(screen.getByLabelText('test-hours'), '3');
-    await userEvent.type(screen.getByLabelText('test-minutes'), '45');
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'test-minutes' }), '45');
     const amPm = screen.getByRole('textbox', { name: 'test-am-pm' });
 
     await userEvent.keyboard('午');
@@ -1967,7 +1967,8 @@ describe('@mantine/dates/TimePicker', () => {
       />
     );
 
-    await userEvent.click(screen.getByLabelText('test-hours'));
+    const hours = screen.getByRole('spinbutton', { name: 'test-hours' });
+    await userEvent.click(hours);
     const hour = document.querySelector(
       '.mantine-TimePicker-controlsList [data-value="8"]'
     ) as HTMLButtonElement;
@@ -1977,8 +1978,8 @@ describe('@mantine/dates/TimePicker', () => {
 
     await userEvent.click(hour);
     expect(spy).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('test-hours')).toHaveValue('');
-    expect(screen.getByLabelText('test-hours')).toHaveFocus();
+    expect(hours).toHaveValue('');
+    expect(hours).toHaveFocus();
     expect(document.querySelector('.mantine-TimePicker-controlsList')).toBeInTheDocument();
   });
 

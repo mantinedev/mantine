@@ -1,5 +1,5 @@
 import React from 'react';
-import { Row, RowSelectionState } from '@tanstack/react-table';
+import { Cell, Row, RowSelectionState } from '@tanstack/react-table';
 import type { DataGridContextValue } from '../DataGrid.context';
 import type { DataGridFeatures } from '../table-features';
 import { flattenRowSections } from './row-sections';
@@ -13,6 +13,43 @@ interface SelectionModifiers {
 }
 
 const anchors = new WeakMap<object, string>();
+
+export function useRowSelectionDescription(
+  ctx: DataGridContextValue,
+  cells: Cell<DataGridFeatures, any, unknown>[],
+  firstDataCellIndex: number,
+  isColumnRendered?: (index: number) => boolean
+) {
+  const id = React.useId();
+  if (!ctx.withRowSelection || ctx.withTreeData || firstDataCellIndex < 0) {
+    return undefined;
+  }
+
+  const ungroupedIndex = ctx.withGrouping
+    ? cells.findIndex((cell) => !cell.column.columnDef.meta?.utility && !cell.column.getIsGrouped())
+    : -1;
+  const index = ungroupedIndex === -1 ? firstDataCellIndex : ungroupedIndex;
+  const cell = cells[index];
+  if (
+    !cell ||
+    cell.column.columnDef.meta?.type === 'actions' ||
+    (isColumnRendered ? !isColumnRendered(index) : cell.getIsCovered()) ||
+    (ctx.withEditing && cell.getIsEditing())
+  ) {
+    return undefined;
+  }
+
+  const props: React.HTMLAttributes<HTMLElement> = ctx.getStyles(
+    isColumnRendered ? 'virtualCell' : 'td'
+  );
+  return 'id' in props ||
+    props.hidden ||
+    props.inert ||
+    props['aria-hidden'] === true ||
+    props['aria-hidden'] === 'true'
+    ? undefined
+    : { id, cellId: cell.id };
+}
 
 export function clearSelectionAnchor(store: object) {
   anchors.delete(store);

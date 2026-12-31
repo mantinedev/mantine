@@ -54,7 +54,6 @@ import {
   getBusinessHoursState,
   getDayPosition,
   getDayTimeIntervals,
-  getSlotLabelGroups,
   getTimeAxisEventStyle,
   getWeekDays,
   getWeekNumber,
@@ -65,7 +64,6 @@ import {
 } from '../../utils';
 import { getClippedEdges } from '../../utils/clip-event-to-day/clip-event-to-day';
 import { getLogicalArrowKey } from '../../utils/get-logical-arrow-key/get-logical-arrow-key';
-import { getSlotLabelDate } from '../../utils/get-slot-label-date/get-slot-label-date';
 import { resolveNow } from '../../utils/resolve-now/resolve-now';
 import { AgendaView, AgendaViewStylesNames } from '../AgendaView/AgendaView';
 import {
@@ -77,6 +75,7 @@ import { DragContext, DragContextValue } from '../DragContext/DragContext';
 import { ScheduleBackgroundEvent } from '../ScheduleBackgroundEvent';
 import { RenderEvent, RenderEventBody, ScheduleEvent } from '../ScheduleEvent/ScheduleEvent';
 import { useAllDayEventDescription } from '../ScheduleEvent/use-all-day-event-description';
+import { useTimeGridLabels } from '../ScheduleEvent/use-time-grid-labels';
 import { CombinedScheduleHeaderStylesNames } from '../ScheduleHeader/ScheduleHeader';
 import { ScheduleHeaderBase } from '../ScheduleHeader/ScheduleHeaderBase';
 import { useSchedulePanel } from '../ScheduleHeader/use-schedule-panel';
@@ -749,15 +748,14 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
     eventOverlapMode,
   });
 
-  const timeValues = getSlotLabelGroups(slots).map((group) => {
-    const label = group.isLabelStart
-      ? formatDate({
-          date: getSlotLabelDate(date, group.startTime),
-          locale: ctx.getLocale(locale),
-          format: slotLabelFormat,
-        })
-      : null;
-
+  const timeGrid = useTimeGridLabels(props, slots, ctx.getLocale(locale), () => [
+    getStyles('weekViewSlotLabels'),
+    getStyles('weekViewSlotLabel'),
+    getStyles('weekViewDay'),
+    getStyles('weekViewDaySlots'),
+  ]);
+  const timeValues = timeGrid.groups.map((group) => {
+    const label = timeGrid.getSlotLabel(group);
     const labelBusinessHours = getBusinessHoursState({
       time: group.startTime,
       endTime: group.endTime,
@@ -1047,6 +1045,7 @@ function WeekTimeGrid(props: ReturnType<typeof useProps<WeekViewProps, typeof de
         <ScheduleEvent
           key={event.id}
           event={event}
+          aria-description={resizePosition ? undefined : timeGrid.getEventDescription(event, day)}
           autoSize
           hanging={event.position.hanging}
           draggable={isDraggable}

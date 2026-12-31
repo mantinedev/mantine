@@ -919,13 +919,18 @@ describe('@mantine/dates/MaskedDateInput', () => {
     await userEvent.keyboard('1');
     expect(day).toHaveValue('01');
     expect(group).not.toBeInvalid();
+    expect(day).not.toBeInvalid();
     await userEvent.keyboard('6');
     expect(day).toHaveValue('16');
     expect(group).not.toBeInvalid();
+    expect(day).not.toBeInvalid();
 
     await userEvent.keyboard('{ArrowLeft}1{ArrowRight}');
     expect(day).toHaveValue('01');
     expect(group).toBeInvalid();
+    expect(day).toBeInvalid();
+    expect(screen.getByRole('spinbutton', { name: 'Month' })).not.toBeInvalid();
+    expect(screen.getByRole('spinbutton', { name: 'Year' })).not.toBeInvalid();
   });
 
   it('marks a rejected single-digit day when it completes the last segment', async () => {
@@ -944,6 +949,78 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(day).toHaveFocus();
     expect(day).toHaveValue('04');
     expect(screen.getByRole('group', { name: 'Departure' })).toBeInvalid();
+    expect(day).toBeInvalid();
+  });
+
+  it('identifies the first date segment outside the bounds regardless of field order', async () => {
+    const props: MaskedDateInputProps = {
+      label: 'Departure',
+      fieldsOrder: ['month', 'day', 'year'],
+      defaultValue: '2030-04-15 13:40:00',
+      minDate: new Date(2030, 3, 10),
+      withDropdown: false,
+      withTime: true,
+    };
+    const { rerender } = render(<MaskedDateInput {...props} />);
+    const month = screen.getByRole('spinbutton', { name: 'Month' });
+    const day = screen.getByRole('spinbutton', { name: 'Day' });
+    const year = screen.getByRole('spinbutton', { name: 'Year' });
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(month).toHaveFocus();
+    expect(month).toHaveValue('03');
+    expect(month).toBeInvalid();
+    expect(day).not.toBeInvalid();
+    expect(year).not.toBeInvalid();
+
+    rerender(<MaskedDateInput {...props} minDate="2030-03-20" />);
+    expect(month).not.toBeInvalid();
+    expect(day).toBeInvalid();
+    expect(year).not.toBeInvalid();
+
+    rerender(<MaskedDateInput {...props} minDate="2030-03-15" />);
+    expect(month).toHaveFocus();
+    expect(day).not.toBeInvalid();
+    expect(screen.getByRole('group', { name: 'Departure' })).not.toBeInvalid();
+  });
+
+  it('does not infer a range error on a segment of an incomplete date and time', async () => {
+    render(
+      <MaskedDateInput
+        defaultValue="2030-04-15 13:40:00"
+        minDate="2030-04-10"
+        withTime
+        withDropdown={false}
+      />
+    );
+    await userEvent.click(screen.getByRole('spinbutton', { name: 'Minutes' }));
+    await userEvent.keyboard('{Backspace}');
+    const year = screen.getByRole('spinbutton', { name: 'Year' });
+    await userEvent.click(year);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(year).toHaveValue('2029');
+    expect(year).not.toBeInvalid();
+  });
+
+  it.each<Partial<MaskedDateInputProps>>([
+    { 'aria-invalid': false },
+    { attributes: { fieldsGroup: { 'aria-invalid': false } } },
+    { attributes: { field: { 'aria-invalid': false } } },
+    { monthInputProps: { 'aria-invalid': false } },
+    { monthInputProps: { 'aria-valuetext': 'Custom month' } },
+    { minDate: '2031-01-01', maxDate: '2029-12-31' },
+    { readOnly: true },
+    { disabled: true },
+  ])('does not assign a segment error for overridden or unavailable fields: %j', (props) => {
+    render(
+      <MaskedDateInput
+        defaultValue="2030-05-15"
+        maxDate="2030-04-20"
+        withDropdown={false}
+        {...props}
+      />
+    );
+    screen.getAllByRole('spinbutton').forEach((field) => expect(field).not.toBeInvalid());
   });
 
   it('marks a complete out-of-range date as invalid until it is corrected on exit', async () => {
@@ -978,11 +1055,15 @@ describe('@mantine/dates/MaskedDateInput', () => {
     expect(screen.getByLabelText('test-day')).toHaveValue('15');
     expect(year).toHaveValue('2025');
     expect(group).toBeInvalid();
+    expect(year).toBeInvalid();
+    expect(screen.getByLabelText('test-month')).not.toBeInvalid();
+    expect(screen.getByLabelText('test-day')).not.toBeInvalid();
 
     await userEvent.tab();
     expect(year).toHaveValue('2024');
     expect(spy).toHaveBeenLastCalledWith('2024-12-31');
     expect(group).not.toBeInvalid();
+    expect(year).not.toBeInvalid();
 
     await userEvent.type(year, '{Backspace}');
     expect(year).toHaveValue('');

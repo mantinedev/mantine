@@ -1,8 +1,12 @@
 import { use, useEffect } from 'react';
 import { ColumnOrderState, ColumnPinningState, RowData } from '@tanstack/react-table';
-import { Checkbox, MantineSize, Radio } from '@mantine/core';
+import { Checkbox, CheckboxProps, MantineSize, Radio, RadioProps, useProps } from '@mantine/core';
 import { DATA_GRID_SIZES } from '../data-grid-sizes';
-import { ExpandedRowIdContext, useDataGridContext } from '../DataGrid.context';
+import {
+  ExpandedRowIdContext,
+  RowSelectionDescriptionContext,
+  useDataGridContext,
+} from '../DataGrid.context';
 import type { DataGridColumnDef, DataGridRow } from '../DataGrid.types';
 import { endRowDrag, releaseRowDrag, startRowDrag } from '../DataGridBody/row-drag-source';
 import {
@@ -136,6 +140,36 @@ function SelectAllHeader() {
   );
 }
 
+function useSelectionDescriptionId(
+  props: CheckboxProps | RadioProps,
+  inputAttributes?: React.HTMLAttributes<HTMLInputElement>
+) {
+  const description = use(RowSelectionDescriptionContext);
+  const inputProps = { ...inputAttributes, ...props };
+  const hasDescription =
+    inputProps['aria-describedby'] !== undefined ||
+    inputProps['aria-description'] !== undefined ||
+    inputProps.title !== undefined ||
+    props.description ||
+    (props.error && typeof props.error !== 'boolean');
+
+  return hasDescription ? props['aria-describedby'] : description?.id;
+}
+
+function SelectionRadio(props: RadioProps) {
+  const defaults = useProps('Radio', null, props);
+  const descriptionId = useSelectionDescriptionId(defaults, defaults.attributes?.radio);
+
+  return <Radio {...props} aria-describedby={descriptionId} />;
+}
+
+function SelectionCheckbox(props: CheckboxProps) {
+  const defaults = useProps('Checkbox', null, props);
+  const descriptionId = useSelectionDescriptionId(defaults, defaults.attributes?.input);
+
+  return <Checkbox {...props} aria-describedby={descriptionId} />;
+}
+
 function SelectCell({ row }: { row: DataGridRow<any> }) {
   const ctx = useDataGridContext();
 
@@ -168,7 +202,7 @@ function SelectCell({ row }: { row: DataGridRow<any> }) {
   }
 
   if (!row.getCanSelect()) {
-    const Control = singleSelection ? Radio : Checkbox;
+    const Control = singleSelection ? SelectionRadio : SelectionCheckbox;
     return (
       <Control
         checked={row.getIsSelected()}
@@ -185,7 +219,7 @@ function SelectCell({ row }: { row: DataGridRow<any> }) {
 
   if (singleSelection) {
     return (
-      <Radio
+      <SelectionRadio
         checked={row.getIsSelected()}
         onChange={onChange}
         onClick={stopPropagation}
@@ -200,7 +234,7 @@ function SelectCell({ row }: { row: DataGridRow<any> }) {
   const checked = row.getIsSelected();
 
   return (
-    <Checkbox
+    <SelectionCheckbox
       checked={checked}
       indeterminate={!checked && row.getIsSomeSelected()}
       onChange={onChange}

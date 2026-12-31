@@ -417,7 +417,13 @@ export const LineChart = factory<LineChartFactory>((_props) => {
           accessibilityLayer={enabled}
         >
           {enabled && (
-            <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
+            <ChartAnnouncer
+              series={series.map((item, index) => ({
+                ...item,
+                unit: unit || lines[index]?.props.unit?.toString(),
+              }))}
+              valueFormatter={valueFormatter}
+            />
           )}
           {referenceAreasItems}
           {type === 'gradient' && (

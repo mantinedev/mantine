@@ -75,6 +75,48 @@ describe('@mantine/core/Radio', () => {
     expect(screen.getByRole('radio')).not.toHaveAttribute('aria-describedby');
   });
 
+  it('links the rendered feedback and distinct radio descriptions in order', () => {
+    const { rerender } = render(
+      <>
+        <Radio
+          label="Annual billing"
+          description="Renews in March"
+          error="Confirm your address"
+          aria-describedby="renewal terms"
+          attributes={{
+            description: { id: 'renewal' },
+            error: { id: 'address' },
+            radio: { 'aria-describedby': 'terms policy' },
+          }}
+        />
+        <p id="terms">Pay for twelve months</p>
+        <p id="policy">No refunds</p>
+      </>
+    );
+    const input = screen.getByRole('radio', { name: 'Annual billing' });
+    expect(input).toHaveAttribute('aria-describedby', 'renewal address terms policy');
+    expect(input).toHaveAccessibleDescription(
+      'Renews in March Confirm your address Pay for twelve months No refunds'
+    );
+
+    rerender(
+      <>
+        <Radio
+          label="Annual billing"
+          error
+          attributes={{ radio: { 'aria-describedby': 'terms' } }}
+        />
+        <p id="terms">Pay for twelve months</p>
+      </>
+    );
+    expect(input).toHaveAccessibleDescription('Pay for twelve months');
+  });
+
+  it('uses the inline wrapper id for generated feedback references', () => {
+    render(<Radio description="Details" error="Required" wrapperProps={{ id: 'billing' }} />);
+    expect(screen.getByRole('radio')).toHaveAccessibleDescription('Details Required');
+  });
+
   it('supports rootRef', () => {
     const ref = createRef<HTMLDivElement>();
     render(<Radio {...defaultProps} rootRef={ref} />);

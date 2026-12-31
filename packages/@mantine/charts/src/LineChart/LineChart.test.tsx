@@ -1,6 +1,7 @@
+import { createRef, Fragment, useState } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react';
-import { Label } from 'recharts';
-import { render, tests } from '@mantine-tests/core';
+import { Label, Legend } from 'recharts';
+import { render, tests, userEvent } from '@mantine-tests/core';
 import { LineChart, LineChartProps, LineChartStylesNames } from './LineChart';
 
 const defaultProps: LineChartProps = {
@@ -102,6 +103,153 @@ describe('@mantine/charts/LineChart', () => {
       expect(getByTestId('root')).toHaveAttribute('aria-label', 'Warehouse stock');
     });
 
+    it.each([{ role: 'group' }, { lineChartProps: { accessibilityLayer: false } }])(
+      'retains focus and state in a custom legend when adding and removing %o',
+      async (props) => {
+        function SeriesToggle() {
+          const [pressed, setPressed] = useState(false);
+          return (
+            <button type="button" aria-pressed={pressed} onClick={() => setPressed(!pressed)}>
+              Sales
+            </button>
+          );
+        }
+
+        const view = (overrides: Partial<LineChartProps> = {}) => (
+          <LineChart {...defaultProps} withTooltip={false} {...overrides}>
+            <>
+              <title>Monthly sales</title>
+              <desc id="units">US dollars</desc>
+              <Legend key="legend" content={SeriesToggle} portal={document.body} />
+            </>
+          </LineChart>
+        );
+        const { getByRole, getByText, rerender } = render(view());
+        const chart = getByRole('application');
+        const toggle = getByRole('button', { name: 'Sales', pressed: false });
+        const expectPressedToggle = () => {
+          expect(getByRole('button', { name: 'Sales' })).toBe(toggle);
+          expect(toggle).toHaveFocus();
+          expect(toggle).toHaveAttribute('aria-pressed', 'true');
+        };
+
+        expect(chart).toHaveAttribute('aria-labelledby', getByText('Monthly sales').id);
+        expect(chart).toHaveAttribute('aria-describedby', 'units');
+        act(() => toggle.focus());
+        await userEvent.keyboard('{Enter}');
+        expectPressedToggle();
+
+        rerender(view(props));
+        expectPressedToggle();
+        expect(chart).not.toHaveAttribute('aria-labelledby');
+        expect(chart).not.toHaveAttribute('aria-describedby');
+        expect(getByText('Monthly sales')).not.toHaveAttribute('id');
+        expect(getByText('US dollars')).toHaveAttribute('id', 'units');
+
+        rerender(view());
+        expectPressedToggle();
+        expect(chart).toHaveAttribute('aria-labelledby', getByText('Monthly sales').id);
+        expect(chart).toHaveAttribute('aria-describedby', 'units');
+      }
+    );
+
+    it('keeps a keyed legend focused when a description joins and leaves its fragment', () => {
+      function SeriesControl() {
+        return <button type="button">Sales</button>;
+      }
+
+      const legend = <Legend key="legend" content={SeriesControl} portal={document.body} />;
+      const view = (description: boolean) => (
+        <LineChart {...defaultProps} withTooltip={false}>
+          <>{description ? [<desc key="units">US dollars</desc>, legend] : legend}</>
+        </LineChart>
+      );
+      const { getByRole, getByText, rerender } = render(view(false));
+      const toggle = getByRole('button', { name: 'Sales' });
+      act(() => toggle.focus());
+
+      rerender(view(true));
+      expect(getByRole('button', { name: 'Sales' })).toBe(toggle);
+      expect(toggle).toHaveFocus();
+      expect(getByRole('application')).toHaveAttribute(
+        'aria-describedby',
+        getByText('US dollars').id
+      );
+      rerender(view(false));
+      expect(toggle).toHaveFocus();
+      expect(getByRole('application')).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('links metadata in iterables nested inside child arrays', () => {
+      const metadata = new Set([<desc key="units">US dollars</desc>]);
+      const { getByRole, getByText } = render(
+        <LineChart {...defaultProps}>{[[null, metadata]]}</LineChart>
+      );
+      expect(getByRole('application')).toHaveAttribute(
+        'aria-describedby',
+        getByText('US dollars').id
+      );
+    });
+
+    it('preserves fragment refs and description nodes when the chart provides its own description', () => {
+      const ref = createRef<React.FragmentInstance>();
+      const view = (desc?: string) => (
+        <LineChart {...defaultProps} lineChartProps={{ desc }}>
+          <Fragment ref={ref}>
+            <title>Sales</title>
+          </Fragment>
+          <desc>US dollars</desc>
+        </LineChart>
+      );
+      const { getByText, rerender } = render(view());
+      const fragment = ref.current;
+      const description = getByText('US dollars');
+      expect(description.id).not.toBe('');
+
+      rerender(view('Revenue'));
+      expect(getByText('US dollars')).toBe(description);
+      expect(description).not.toHaveAttribute('id');
+      expect(fragment).not.toBeNull();
+      expect(ref.current).toBe(fragment);
+    });
+
+    it.each(['nested', 'async'])(
+      'keeps a focused legend in %s children when the chart takes over the description',
+      async (kind) => {
+        function SeriesControl() {
+          return <button type="button">Sales</button>;
+        }
+
+        const items = [
+          <desc key="units">US dollars</desc>,
+          <Legend key="legend" content={SeriesControl} portal={document.body} />,
+        ];
+        const children =
+          kind === 'async' ? (
+            Promise.resolve(items)
+          ) : (
+            <>
+              <>
+                <>{items}</>
+              </>
+            </>
+          );
+        const view = (desc?: string) => (
+          <LineChart {...defaultProps} lineChartProps={{ desc }} withTooltip={false}>
+            {children}
+            {null}
+          </LineChart>
+        );
+        const { findByRole, getByText, rerender } = render(view());
+        const toggle = await findByRole('button', { name: 'Sales' });
+        act(() => toggle.focus());
+        expect(getByText('US dollars').id).not.toBe('');
+        rerender(view('Revenue'));
+        expect(getByText('US dollars')).not.toHaveAttribute('id');
+        expect(toggle).toHaveFocus();
+      }
+    );
+
     it('keeps styles API attributes on the root without restoring shadowed labels', () => {
       const { getByRole, getByTestId } = render(
         <LineChart
@@ -128,6 +276,21 @@ describe('@mantine/charts/LineChart', () => {
         <LineChart {...defaultProps} {...props} data-testid="root" aria-label="Overview" />
       );
       expect(getByTestId('root')).toHaveAttribute('aria-label', 'Overview');
+    });
+
+    it('announces the line unit without a tooltip and ignores the axis unit', async () => {
+      const { getByRole } = render(
+        <LineChart
+          {...defaultProps}
+          lineProps={() => ({ unit: ' minutes' })}
+          yAxisProps={{ unit: ' min' }}
+          withTooltip={false}
+        />
+      );
+      act(() => getByRole('application').focus());
+      await waitFor(() =>
+        expect(getByRole('status').textContent).toBe('Mar 22, test: 110 minutes')
+      );
     });
 
     it.each([true, false])(

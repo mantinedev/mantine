@@ -2,9 +2,108 @@ import 'dayjs/locale/fr';
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { CalendarHeader } from '../CalendarHeader';
 import { DatesProvider } from '../DatesProvider';
+import { DatesDropdownProvider } from '../PickerInputBase/DatesDropdown.context';
 import { Calendar, CalendarProps } from './Calendar';
+import { CalendarOptionsProvider } from './Calendar.context';
 
 describe('@mantine/dates/Calendar control names', () => {
+  it('groups static pagers by the month on display without changing their names or tab order', async () => {
+    render(
+      <Calendar
+        static
+        maxLevel="month"
+        defaultDate="2032-02-01"
+        ariaLabels={{ previousMonth: 'Earlier month', nextMonth: 'Later month' }}
+      />
+    );
+    const header = screen.getByRole('group', { name: 'February 2032' });
+    const previous = screen.getByRole('button', { name: 'Earlier month' });
+    const next = screen.getByRole('button', { name: 'Later month' });
+    expect(header).toContainElement(previous);
+    expect(header).toContainElement(next);
+    expect(header).not.toContainElement(screen.getByRole('table', { name: 'February 2032' }));
+    await userEvent.tab();
+    expect(previous).toHaveFocus();
+    await userEvent.tab();
+    expect(next).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(next).toHaveFocus();
+    expect(next).toHaveAccessibleName('Later month');
+    expect(header).toHaveAccessibleName('March 2032');
+    expect(header).toContainElement(screen.getByText('March 2032'));
+    await userEvent.tab({ shift: true });
+    expect(previous).toHaveFocus();
+    expect(previous).toHaveAccessibleName('Earlier month');
+    await userEvent.keyboard('{Enter}');
+    expect(header).toHaveAccessibleName('February 2032');
+  });
+
+  it('uses the accepted localized caption when a controlled month change is rejected or redirected', async () => {
+    const onDateChange = jest.fn();
+    const props: CalendarProps = {
+      static: true,
+      maxLevel: 'month',
+      locale: 'fr',
+      columnsToScroll: 2,
+      nextLabel: 'Suivant',
+      onDateChange,
+    };
+    const { rerender } = render(<Calendar {...props} date="2032-02-01" />);
+    const header = screen.getByRole('group', { name: 'février 2032' });
+    const next = screen.getByRole('button', { name: 'Suivant' });
+    await userEvent.click(next);
+    expect(onDateChange.mock.calls).toEqual([['2032-04-01']]);
+    expect(header).toHaveAccessibleName('février 2032');
+    rerender(<Calendar {...props} date="2032-05-01" />);
+    expect(header).toHaveAccessibleName('mai 2032');
+    expect(next).toHaveFocus();
+  });
+
+  it.each<CalendarProps>([
+    { static: false },
+    { maxLevel: 'year' },
+    { numberOfColumns: 2 },
+    { withNativeLevelSelect: true },
+    { monthLabelFormat: () => <span>Term</span> },
+    { ariaLabels: { monthLevelControl: 'Period' } },
+    { headerControlsOrder: ['previous', 'next'] },
+    { attributes: { calendarHeaderLevel: { hidden: true } } },
+  ])('does not infer a static header name for a different or customized layout (%p)', (props) => {
+    render(<Calendar static maxLevel="month" defaultDate="2032-02-01" {...props} />);
+    expect(screen.queryByRole('group', { hidden: true })).not.toBeInTheDocument();
+  });
+
+  it('leaves picker and dropdown headers to their owners', () => {
+    const calendar = <Calendar static maxLevel="month" defaultDate="2032-02-01" />;
+    render(
+      <>
+        <CalendarOptionsProvider value={{ selection: {} }}>{calendar}</CalendarOptionsProvider>
+        <DatesDropdownProvider
+          value={{ preventFocus: false, stopPropagation: false, layout: 'default' }}
+        >
+          {calendar}
+        </DatesDropdownProvider>
+      </>
+    );
+    expect(screen.getAllByRole('table', { name: 'February 2032' })).toHaveLength(2);
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+  });
+
+  it('respects custom header semantics without remounting the focused pager', () => {
+    const props: CalendarProps = { static: true, maxLevel: 'month', defaultDate: '2032-02-01' };
+    const { rerender } = render(<Calendar {...props} />);
+    const next = screen.getByRole('button', { name: 'Next month' });
+    next.focus();
+    rerender(
+      <Calendar
+        {...props}
+        attributes={{ calendarHeader: { role: 'navigation', 'aria-label': 'Billing cycles' } }}
+      />
+    );
+    expect(screen.getByRole('navigation', { name: 'Billing cycles' })).toContainElement(next);
+    expect(next).toHaveFocus();
+  });
+
   it('names the stock pagers by the displayed level, including disabled controls', async () => {
     render(<Calendar defaultDate="2032-02-01" minDate="2032-02-01" />);
     expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();

@@ -22,7 +22,12 @@ import {
   useProps,
   useStyles,
 } from '../../core';
-import { InlineInput, InlineInputClasses, InlineInputStylesNames } from '../../utils/InlineInput';
+import {
+  getInlineInputFeedback,
+  InlineInput,
+  InlineInputClasses,
+  InlineInputStylesNames,
+} from '../../utils/InlineInput';
 import { groupControlTypes } from '../../utils/InputsGroupFieldset/use-disabled-inputs-group';
 import {
   CheckboxCard,
@@ -229,10 +234,14 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
 
   const { styleProps, rest } = extractStyleProps(others);
   const uuid = useId(id);
-  const descriptionId = description ? `${uuid}-description` : undefined;
-  const errorId = error && typeof error !== 'boolean' ? `${uuid}-error` : undefined;
-  const describedBy =
-    [descriptionId, errorId, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
+  const feedback = getInlineInputFeedback({
+    id: wrapperProps?.id || uuid,
+    description,
+    error,
+    attributes,
+    describedBy: rest['aria-describedby'],
+    inputDescribedBy: attributes?.input?.['aria-describedby'],
+  });
 
   const formField = useFormField<boolean>(onChange);
   const finalReadOnly = readOnly || ctx?.readOnly;
@@ -243,6 +252,10 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
       (formField.subscribed ? (formField.value ?? false) : checked),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       if (finalReadOnly) {
+        if (indeterminate) {
+          event.currentTarget.indeterminate = true;
+        }
+
         return;
       }
 
@@ -292,7 +305,7 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
       variant={variant}
       ref={rootRef}
       mod={mod}
-      attributes={attributes}
+      attributes={feedback.attributes}
       inert={rest.inert}
       {...styleProps}
       {...wrapperProps}
@@ -308,7 +321,7 @@ export const Checkbox = factory<CheckboxFactory>((_props) => {
           aria-invalid={!!error || undefined}
           {...rest}
           {...withContextProps}
-          aria-describedby={describedBy}
+          aria-describedby={feedback.describedBy}
           disabled={finalDisabled}
           inert={rest.inert}
           type="checkbox"

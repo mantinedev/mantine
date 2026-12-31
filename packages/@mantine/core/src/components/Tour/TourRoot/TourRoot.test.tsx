@@ -320,6 +320,112 @@ describe('@mantine/core/TourRoot', () => {
       );
     });
 
+    it('allows keyboard access through an interactive Tour.Overlay until the cutout closes', async () => {
+      const target = document.getElementById('target-2')!;
+      const rect = target.getBoundingClientRect();
+      const tour = (overlay: React.ReactNode) => (
+        <Tour.Root active stepsCount={1}>
+          {overlay}
+          <Tour.Tooltip mounted targetElement={target}>
+            <Tour.CloseButton />
+          </Tour.Tooltip>
+        </Tour.Root>
+      );
+
+      const { rerender } = await renderWithAct(
+        tour(<Tour.Overlay withInteraction targetRect={rect} />)
+      );
+      await act(async () => {
+        await wait(20);
+      });
+      expect(screen.getByRole('dialog')).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(target).toHaveFocus();
+      await userEvent.tab();
+      expect(screen.getByLabelText('Close')).toHaveFocus();
+
+      for (const overlay of [
+        <Tour.Overlay withInteraction />,
+        null,
+        <Tour.Overlay targetRect={rect} />,
+        <>
+          <Tour.Overlay withInteraction targetRect={rect} />
+          <Tour.Overlay />
+        </>,
+        <>
+          <Tour.Overlay withInteraction targetRect={rect} />
+          <Tour.Overlay
+            withInteraction
+            targetRect={{ top: 100, left: 100, width: 20, height: 20 }}
+          />
+        </>,
+      ]) {
+        await act(async () => rerender(tour(overlay)));
+        screen.getByLabelText('Close').focus();
+        await userEvent.tab({ shift: true });
+        expect(screen.getByLabelText('Close')).toHaveFocus();
+        await act(async () => rerender(tour(<Tour.Overlay withInteraction targetRect={rect} />)));
+        await userEvent.tab({ shift: true });
+        expect(target).toHaveFocus();
+      }
+
+      await act(async () => rerender(tour(<Tour.Overlay />)));
+      await act(async () => {
+        await wait(20);
+      });
+      expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    });
+
+    it('preserves focus on Next when the next step closes the interactive cutout', async () => {
+      const target = document.getElementById('target-2')!;
+      const tour = (step: number) => (
+        <Tour.Root active stepsCount={3} step={step}>
+          <Tour.Overlay withInteraction={step === 0} targetRect={target.getBoundingClientRect()} />
+          <Tour.Tooltip mounted targetElement={target}>
+            <Tour.Navigation />
+          </Tour.Tooltip>
+        </Tour.Root>
+      );
+      const { rerender } = await renderWithAct(tour(0));
+      const next = screen.getByRole('button', { name: 'Next' });
+      await userEvent.click(next);
+      expect(next).toHaveFocus();
+      await act(async () => rerender(tour(1)));
+      await act(async () => {
+        await wait(20);
+      });
+      expect(next).toHaveFocus();
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'Skip' })).toHaveFocus();
+    });
+
+    it.each(['tooltip', 'attributes'])(
+      'keeps focus in an explicitly modal %s with an interactive overlay',
+      async (source) => {
+        const target = document.getElementById('target-2')!;
+        await renderWithAct(
+          <Tour.Root
+            active
+            stepsCount={1}
+            attributes={source === 'attributes' ? { tooltip: { 'aria-modal': true } } : undefined}
+          >
+            <Tour.Overlay withInteraction targetRect={target.getBoundingClientRect()} />
+            <Tour.Tooltip
+              mounted
+              targetElement={target}
+              {...(source === 'tooltip' && { 'aria-modal': 'true' as const })}
+            >
+              <Tour.CloseButton />
+            </Tour.Tooltip>
+          </Tour.Root>
+        );
+
+        screen.getByLabelText('Close').focus();
+        await userEvent.tab({ shift: true });
+        expect(screen.getByLabelText('Close')).toHaveFocus();
+      }
+    );
+
     it('moves focus to Tour.Tooltip when the focused Back button unmounts', async () => {
       await renderWithAct(<CompoundTour />);
       await userEvent.click(screen.getByText('Next'));
