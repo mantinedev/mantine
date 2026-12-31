@@ -41,6 +41,28 @@ describe('@mantine/core/RangeSlider', () => {
     ],
   });
 
+  it('does not add values to form data when name is not set', () => {
+    const { container, rerender } = render(
+      <form>
+        <RangeSlider value={[20, 80]} />
+      </form>
+    );
+    const getEntries = () => [...new FormData(container.querySelector('form')!).entries()];
+    expect(getEntries()).toEqual([]);
+
+    rerender(
+      <>
+        <form>
+          <RangeSlider value={[20, 80]} name="range" />
+        </form>
+      </>
+    );
+    expect(getEntries()).toEqual([
+      ['range_from', '20'],
+      ['range_to', '80'],
+    ]);
+  });
+
   it('sets data-orientation attribute on root element', () => {
     const { container, rerender } = render(
       <RangeSlider {...defaultProps} orientation="vertical" />
