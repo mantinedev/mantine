@@ -306,7 +306,11 @@ export const AreaChart = factory<AreaChartFactory>((_props) => {
     );
   });
 
-  const areas = series.map((item) => {
+  const resolvedAreaProps = series.map((item) => ({
+    ...(typeof areaProps === 'function' ? areaProps(item) : areaProps),
+  }));
+
+  const areas = series.map((item, index) => {
     const id = `${baseId}-${item.color.replace(/[^a-zA-Z0-9]/g, '')}`;
     const color = getThemeColor(item.color, theme);
     const dimmed = shouldHighlight && highlightedArea !== item.name;
@@ -339,7 +343,7 @@ export const AreaChart = factory<AreaChartFactory>((_props) => {
           strokeDasharray={item.strokeDasharray}
           yAxisId={item.yAxisId || undefined}
           label={withPointLabels ? <PointLabel valueFormatter={valueFormatter} /> : undefined}
-          {...(typeof areaProps === 'function' ? areaProps(item) : areaProps)}
+          {...resolvedAreaProps[index]}
         />
       </Fragment>
     );
@@ -454,7 +458,13 @@ export const AreaChart = factory<AreaChartFactory>((_props) => {
           accessibilityLayer={enabled}
         >
           {enabled && (
-            <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
+            <ChartAnnouncer
+              series={series.map((item, index) => ({
+                ...item,
+                unit: unit || resolvedAreaProps[index]?.unit?.toString(),
+              }))}
+              valueFormatter={valueFormatter}
+            />
           )}
           {referenceAreasItems}
           {withLegend && (

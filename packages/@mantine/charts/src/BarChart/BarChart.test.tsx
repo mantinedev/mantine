@@ -1,3 +1,4 @@
+import { act, waitFor } from '@testing-library/react';
 import { Label } from 'recharts';
 import { render, tests } from '@mantine-tests/core';
 import { BarChart, BarChartProps, BarChartStylesNames } from './BarChart';
@@ -20,6 +21,26 @@ describe('@mantine/charts/BarChart', () => {
     displayName: '@mantine/charts/BarChart',
     stylesApiSelectors: ['root'],
   });
+
+  it.each([
+    { unit: '', expected: 'Mar 22, test: 110 tons' },
+    { unit: ' cases', expected: 'Mar 22, test: 110 cases' },
+  ])('announces the bar unit with chart unit "$unit"', async ({ unit, expected }) => {
+    const rectSpy = jest
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 400, 300));
+
+    try {
+      const { getByRole } = render(
+        <BarChart {...defaultProps} unit={unit} barProps={{ unit: ' tons' }} />
+      );
+      act(() => getByRole('application').focus());
+      await waitFor(() => expect(getByRole('status').textContent).toBe(expected));
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
   it('renders yAxisProps.children and rightYAxisProps.children on their own axes', () => {
     const rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
       width: 400,

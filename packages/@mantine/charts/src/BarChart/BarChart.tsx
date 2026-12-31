@@ -436,7 +436,13 @@ export const BarChart = factory<BarChartFactory>((_props) => {
           accessibilityLayer={enabled}
         >
           {enabled && (
-            <ChartAnnouncer series={series} unit={unit} valueFormatter={valueFormatter} />
+            <ChartAnnouncer
+              series={series.map((item, index) => ({
+                ...item,
+                unit: unit || bars[index]?.props.unit?.toString(),
+              }))}
+              valueFormatter={valueFormatter}
+            />
           )}
           {referenceAreasItems}
           {withLegend && (

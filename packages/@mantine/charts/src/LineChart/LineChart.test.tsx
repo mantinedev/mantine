@@ -278,6 +278,21 @@ describe('@mantine/charts/LineChart', () => {
       expect(getByTestId('root')).toHaveAttribute('aria-label', 'Overview');
     });
 
+    it('announces the line unit without a tooltip and ignores the axis unit', async () => {
+      const { getByRole } = render(
+        <LineChart
+          {...defaultProps}
+          lineProps={() => ({ unit: ' minutes' })}
+          yAxisProps={{ unit: ' min' }}
+          withTooltip={false}
+        />
+      );
+      act(() => getByRole('application').focus());
+      await waitFor(() =>
+        expect(getByRole('status').textContent).toBe('Mar 22, test: 110 minutes')
+      );
+    });
+
     it.each([true, false])(
       'announces the focused point and arrow navigation with withTooltip=%s',
       async (withTooltip) => {
