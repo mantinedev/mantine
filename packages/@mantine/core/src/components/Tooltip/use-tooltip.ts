@@ -6,7 +6,6 @@ import {
   hide,
   inline,
   offset,
-  safePolygon,
   shift,
   useDelayGroup,
   useDismiss,
@@ -19,7 +18,12 @@ import {
 } from '@floating-ui/react';
 import { useId, useIsomorphicEffect } from '@mantine/hooks';
 import { useMantineEnv } from '../../core';
-import { FloatingAxesOffsets, FloatingPosition, FloatingStrategy } from '../../utils/Floating';
+import {
+  FloatingAxesOffsets,
+  FloatingPosition,
+  FloatingStrategy,
+  getSafePolygon,
+} from '../../utils/Floating';
 import { type TooltipMiddlewares } from './Tooltip.types';
 import { TooltipGroupContext } from './TooltipGroup/TooltipGroup';
 
@@ -140,7 +144,7 @@ export function useTooltip(settings: UseTooltip) {
       enabled: !settings.disabled && settings.events?.hover,
       delay: withinGroup ? groupDelay : { open: settings.openDelay, close: settings.closeDelay },
       mouseOnly: !settings.events?.touch,
-      handleClose: settings.interactive ? safePolygon() : null,
+      handleClose: settings.interactive ? getSafePolygon() : null,
     }),
     useFocus(context, { enabled: !settings.disabled && settings.events?.focus, visibleOnly: true }),
     useRole(context, { role: 'tooltip' }),

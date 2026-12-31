@@ -1,6 +1,5 @@
 import { use, useCallback, useEffect, useRef } from 'react';
 import {
-  safePolygon,
   useFloating,
   useHover,
   useInteractions,
@@ -12,6 +11,7 @@ import {
   FloatingAxesOffsets,
   FloatingPosition,
   getFloatingPosition,
+  getSafePolygon,
 } from '../../../utils/Floating';
 import { __PopoverProps, Popover } from '../../Popover';
 import { TransitionOverride } from '../../Transition';
@@ -137,7 +137,7 @@ export function MenuSub(_props: MenuSubProps) {
   const { getReferenceProps, getFloatingProps } = useInteractions([
     useHover(context, {
       handleClose: safeAreaPolygon
-        ? safePolygon(typeof safeAreaPolygon === 'object' ? safeAreaPolygon : undefined)
+        ? getSafePolygon(typeof safeAreaPolygon === 'object' ? safeAreaPolygon : undefined)
         : undefined,
       delay: { open: openDelay, close: closeDelay },
     }),
