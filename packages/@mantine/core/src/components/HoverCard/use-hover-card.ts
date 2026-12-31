@@ -1,7 +1,6 @@
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 import {
   OpenChangeReason,
-  safePolygon,
   useDelayGroup,
   useDismiss,
   useFloating,
@@ -10,6 +9,7 @@ import {
   useInteractions,
 } from '@floating-ui/react';
 import { useId } from '@mantine/hooks';
+import { getSafePolygon } from '../../utils/Floating';
 import { HoverCardGroupContext } from './HoverCardGroup/HoverCardGroup';
 
 interface UseHoverCard {
@@ -93,7 +93,7 @@ export function useHoverCard(settings: UseHoverCard) {
       enabled: settings.events.hover,
       delay: withinGroup ? groupDelay : { open: settings.openDelay, close: settings.closeDelay },
       mouseOnly: !settings.events.touch,
-      handleClose: settings.interactive ? safePolygon() : null,
+      handleClose: settings.interactive ? getSafePolygon() : null,
     }),
     useFocus(context, { enabled: settings.events.focus, visibleOnly: true }),
     useDismiss(context, {
