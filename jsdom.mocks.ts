@@ -43,6 +43,21 @@ if (typeof window !== 'undefined') {
 
   window.ResizeObserver = ResizeObserver;
 
+  for (const [property, dimension] of [
+    ['clientWidth', 'width'],
+    ['clientHeight', 'height'],
+  ] as const) {
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, property)!;
+    Object.defineProperty(Element.prototype, property, {
+      ...descriptor,
+      get(this: Element) {
+        return this.classList.contains('recharts-responsive-container')
+          ? this.getBoundingClientRect()[dimension]
+          : descriptor.get!.call(this);
+      },
+    });
+  }
+
   if (!document.fonts) {
     Object.defineProperty(document, 'fonts', {
       writable: true,

@@ -36,7 +36,8 @@
     "nuqs": "^2.10.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "recharts": "^3.11.0",
+    "react-is": "^19.3.1",
+    "recharts": "^3.11.3",
     "shiki": "^4.6.0"
   },
   "devDependencies": {

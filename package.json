@@ -155,7 +155,7 @@
     "react-is": "^19.3.1",
     "react-remove-scroll": "^2.7.2",
     "react-transition-group": "4.4.5",
-    "recharts": "^3.11.0",
+    "recharts": "^3.11.3",
     "shiki": "^4.6.0",
     "type-fest": "^5.10.0",
     "zod": "^4.6.7"
