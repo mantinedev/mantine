@@ -19,6 +19,11 @@ function MaskedInput(options: UseMaskOptions) {
   return <input ref={ref} data-raw={rawValue} data-masked={value} />;
 }
 
+function ReadOnlyInput() {
+  const { ref } = useMask({ mask: '99/99' });
+  return <input ref={ref} defaultValue="12" readOnly />;
+}
+
 describe('@mantine/hooks/use-mask', () => {
   it('leaves an untouched optional mask empty on blur', async () => {
     const user = userEvent.setup();
@@ -156,5 +161,17 @@ describe('@mantine/hooks/use-mask', () => {
 
     await userEvent.keyboard('1');
     expect(input).toHaveValue('01.08.2026');
+  });
+
+  it('does not change the value of a readOnly input on typing, deleting or pasting', async () => {
+    const user = userEvent.setup();
+    render(<ReadOnlyInput />);
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    await user.keyboard('56{Backspace}{Home}{Delete}');
+    await user.paste('78');
+
+    expect(input).toHaveValue('12/__');
   });
 });

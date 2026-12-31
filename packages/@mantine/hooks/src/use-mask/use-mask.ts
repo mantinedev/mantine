@@ -750,6 +750,10 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
       }
 
       const input = e.target as HTMLInputElement;
+      if (input.readOnly) {
+        return;
+      }
+
       const opts = optionsRef.current;
 
       const { slots, slotChar, transform } = getResolvedOptions(opts, rawValue);
@@ -924,8 +928,12 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
 
   const handlePaste = useCallback(
     (e: ClipboardEvent) => {
-      e.preventDefault();
       const input = e.target as HTMLInputElement;
+      if (input.readOnly) {
+        return;
+      }
+
+      e.preventDefault();
       const pastedText = e.clipboardData?.getData('text') ?? '';
       replaceRange(
         processedRef.current,
