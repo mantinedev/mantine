@@ -278,6 +278,65 @@ describe('@mantine/schedule/ResourcesWeekView days layout', () => {
     expect(peer).toHaveAccessibleDescription('Seminar');
   });
 
+  it.each([
+    { before: 'Available', after: 'Booked' },
+    { before: 1, after: 0 },
+  ])(
+    'refreshes the focused day description when $before changes to $after',
+    ({ before, after }) => {
+      const view = (value: string | number) => (
+        <ResourcesWeekView
+          {...defaultProps}
+          onDayClick={jest.fn()}
+          renderDay={(date, resource) =>
+            date === '2026-10-28' && resource.id === 'a' ? value : null
+          }
+        />
+      );
+      const { rerender } = render(view(before));
+      const day = screen.getByRole('button', { name: 'Room A October 28, 2026' });
+      day.focus();
+      const description = screen.getByText(String(before));
+      expect(day).toHaveAccessibleDescription(String(before));
+      rerender(view(before));
+      expect(day).toContainElement(description);
+      rerender(view(after));
+      expect(day).toHaveFocus();
+      expect(day).toHaveAccessibleDescription(String(after));
+      expect(description).not.toBeInTheDocument();
+      expect(day).toHaveAttribute('aria-describedby', description.id);
+      expect(document.getElementById(description.id)).toBe(screen.getByText(String(after)));
+    }
+  );
+
+  it('preserves custom day content and caller-provided descriptions on updates', () => {
+    const view = (status: string) => (
+      <>
+        <span id="policy">Check in first</span>
+        <ResourcesWeekView
+          {...defaultProps}
+          onDayClick={jest.fn()}
+          getDayProps={(_, resource) =>
+            resource.id === 'a' ? { 'aria-describedby': 'policy' } : {}
+          }
+          renderDay={(_, resource) => (resource.id === 'a' ? status : <strong>{status}</strong>)}
+        />
+      </>
+    );
+    const { rerender } = render(view('Available'));
+    const first = screen.getByRole('button', { name: 'Room A October 28, 2026' });
+    const second = screen.getByRole('button', { name: 'Room B October 28, 2026' });
+    const content = first.querySelector<HTMLSpanElement>('[data-day-content]');
+    const child = second.querySelector('strong');
+    rerender(view('Booked'));
+    expect(first).toHaveAccessibleDescription('Check in first');
+    expect(second).toHaveAccessibleDescription('Booked');
+    expect(first).toContainElement(content);
+    expect(second).toContainElement(child);
+    expect(content).toHaveTextContent('Booked');
+    expect(child).toHaveTextContent('Booked');
+  });
+
   it('respects week cell help and caller-owned bar ids', () => {
     const props = { ...defaultProps, events: [{ ...event, end: '2026-10-31 10:00:00' }] };
     const { rerender } = render(
