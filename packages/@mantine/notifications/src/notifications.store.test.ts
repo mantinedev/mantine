@@ -36,6 +36,33 @@ describe('@mantine/notifications/hideNotification', () => {
 
     expect(store.getState().notifications.map((item) => item.id)).toEqual(['next']);
   });
+
+  it('keeps a notification with the same id shown from onClose', () => {
+    const store = createNotificationsStore();
+    notifications.show(
+      {
+        id: 'upload',
+        message: 'Upload complete',
+        onClose: () => notifications.show({ id: 'upload', message: 'Share the link' }, store),
+      },
+      store
+    );
+
+    notifications.hide('upload', store);
+
+    expect(store.getState().notifications.map((item) => item.message)).toEqual(['Share the link']);
+  });
+
+  it('calls onClose once when it hides the same notification', () => {
+    const store = createNotificationsStore();
+    const onClose = jest.fn(() => notifications.hide('upload', store));
+    notifications.show({ id: 'upload', message: 'Upload complete', onClose }, store);
+
+    notifications.hide('upload', store);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(store.getState().notifications).toHaveLength(0);
+  });
 });
 
 describe('@mantine/notifications/promiseNotification', () => {

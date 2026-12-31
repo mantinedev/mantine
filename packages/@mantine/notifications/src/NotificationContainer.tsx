@@ -121,7 +121,7 @@ export function NotificationContainer({
     priority: _priority,
     withAutoCloseProgress: _withAutoCloseProgress,
     autoCloseProgressPosition: _autoCloseProgressPosition,
-    __sequence: _sequence,
+    __sequence: sequence,
     ...notificationProps
   } = data as NotificationData & { __sequence?: number };
   const autoCloseDuration = getAutoClose(autoClose, data.autoClose);
@@ -486,16 +486,7 @@ export function NotificationContainer({
     data.onOpen?.(data);
   }, []);
 
-  const previousTransitionState = useRef(transitionState);
-
-  useEffect(() => {
-    const wasExiting = previousTransitionState.current === 'exiting';
-    previousTransitionState.current = transitionState;
-
-    if (transitionState !== 'entering' || !wasExiting) {
-      return;
-    }
-
+  useDidUpdate(() => {
     cancelHide();
 
     if (dismissed) {
@@ -507,7 +498,7 @@ export function NotificationContainer({
     }
 
     data.onOpen?.(data);
-  }, [transitionState]);
+  }, [sequence]);
 
   useEffect(() => {
     handleAutoClose();

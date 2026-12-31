@@ -1799,6 +1799,83 @@ describe('@mantine/core/Notifications', () => {
     });
   });
 
+  describe('re-show from onClose', () => {
+    it('calls onOpen and auto closes a notification with the same id', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      const onOpen = jest.fn();
+      const { container } = render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          autoClose={1000}
+          transitionDuration={200}
+        />
+      );
+
+      act(() => {
+        notifications.show(
+          {
+            id: 'again',
+            message: 'First',
+            onClose: () => notifications.show({ id: 'again', message: 'Second', onOpen }, store),
+          },
+          store
+        );
+      });
+
+      act(() => {
+        fireEvent.click(container.querySelector('.mantine-Notification-closeButton')!);
+      });
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Second');
+      expect(onOpen).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      expect(store.getState().notifications).toHaveLength(0);
+    });
+
+    it('resets the swipe offset of a notification with the same id', () => {
+      jest.useFakeTimers();
+      const store = createNotificationsStore();
+      render(
+        <Notifications
+          store={store}
+          withinPortal={false}
+          autoClose={1000}
+          transitionDuration={200}
+        />
+      );
+
+      act(() => {
+        notifications.show(
+          {
+            id: 'again',
+            message: 'First',
+            onClose: () => notifications.show({ id: 'again', message: 'Second' }, store),
+          },
+          store
+        );
+      });
+
+      const notification = screen.getByRole('alert');
+      fireEvent.mouseEnter(notification);
+
+      act(() => {
+        fireEvent.wheel(notification, { deltaX: 160, deltaY: 10 });
+        jest.advanceTimersByTime(200);
+      });
+
+      const shown = screen.getByRole('alert');
+      expect(shown).toHaveTextContent('Second');
+      expect(shown.style.getPropertyValue('--notifications-swipe-opacity')).toBe('1');
+      expect(shown.style.getPropertyValue('--notifications-swipe-offset')).toBe('0px');
+    });
+  });
+
   describe('auto close progress', () => {
     const getProgress = (container: HTMLElement) =>
       container.querySelector<HTMLElement>('.mantine-Notifications-progress');
