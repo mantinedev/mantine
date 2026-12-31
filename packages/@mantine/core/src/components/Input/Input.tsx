@@ -282,7 +282,7 @@ const varsResolver = createVarsResolver<InputFactory>((_, props, ctx) => ({
   },
 }));
 
-function getDescribedBy(wrapperIds: string | undefined, inputIds: string | undefined) {
+export function getDescribedBy(wrapperIds: string | undefined, inputIds: string | undefined) {
   if (!wrapperIds || !inputIds) {
     return wrapperIds || inputIds;
   }

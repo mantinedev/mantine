@@ -22,6 +22,7 @@ import {
   InputVariant,
   InputWrapperContext,
 } from '../Input';
+import { getDescribedBy } from '../Input/Input';
 import { InputBase } from '../InputBase';
 import { PasswordToggleIcon } from './PasswordToggleIcon';
 import classes from './PasswordInput.module.css';
@@ -89,7 +90,7 @@ function PasswordInputField(props: React.ComponentProps<'input'>) {
     <input
       {...props}
       {...(formField.subscribed ? { value: formField.value ?? '' } : null)}
-      aria-describedby={ctx?.describedBy}
+      aria-describedby={getDescribedBy(ctx?.describedBy, props['aria-describedby'])}
     />
   );
 }

@@ -258,6 +258,46 @@ describe('@mantine/core/PasswordInput', () => {
     ]);
   });
 
+  it('keeps external help when there is no wrapper message', () => {
+    render(
+      <>
+        <span id="policy">Use at least twelve characters</span>
+        <PasswordInput label="Password" aria-describedby="policy" warning />
+      </>
+    );
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
+      'Use at least twelve characters'
+    );
+  });
+
+  it('combines wrapper and external descriptions once as validation changes', () => {
+    const field = (error?: string) => (
+      <>
+        <span id="policy">Use a unique phrase</span>
+        <PasswordInput
+          id="password"
+          label="Password"
+          description="Spaces are allowed"
+          warning="Avoid repeated words"
+          error={error}
+          aria-describedby="policy password-description"
+        />
+      </>
+    );
+    const { rerender } = render(field('Too short'));
+    const input = screen.getByLabelText('Password');
+    expect(input).toHaveAccessibleDescription('Too short Spaces are allowed Use a unique phrase');
+
+    rerender(field());
+    expect(input).toHaveAccessibleDescription(
+      'Avoid repeated words Spaces are allowed Use a unique phrase'
+    );
+    expect(input).toHaveAttribute(
+      'aria-describedby',
+      'password-warning password-description policy'
+    );
+  });
+
   it('takes aria-describedby from InputWrapperContext', () => {
     function DescribedBy({ children }: { children: React.ReactNode }) {
       const ctx = use(InputWrapperContext);
