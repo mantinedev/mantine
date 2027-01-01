@@ -260,6 +260,63 @@ describe('@mantine/core/NumberInput', () => {
     expectValue(expected);
   });
 
+  it.each([
+    ['9007199254740993', { max: 9007199254740992 }, 9007199254740992],
+    ['-9007199254740993', { min: -9007199254740992 }, -9007199254740992],
+    ['9007199254740992.5', { max: 9007199254740992 }, 9007199254740992],
+    ['9223372036854775809', { max: 2 ** 63 }, 2 ** 63],
+  ])('clamps %s to %j on blur', async (value, props, expected) => {
+    const spy = jest.fn();
+    const { unmount } = render(<NumberInput defaultValue={value} onChange={spy} {...props} />);
+
+    focusInput();
+    blurInput();
+    expectValue(String(expected));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenLastCalledWith(expected);
+    unmount();
+
+    render(<NumberInput onChange={spy} {...props} />);
+
+    focusInput();
+    await enterText(value);
+    blurInput();
+    expectValue(String(expected));
+    expect(spy).toHaveBeenLastCalledWith(expected);
+  });
+
+  it.each([
+    ['9007199254740993', { max: 9007199254740996 }],
+    ['9007199254740995', { max: 9007199254740996 }],
+    ['-9007199254740995', { min: -9007199254740996 }],
+    ['9007199254740995.50', { max: 9007199254740996 }],
+    ['999999999999999999999', { max: 1e21 }],
+  ])('does not change %s on blur when it is in range of %j', (value, props) => {
+    const spy = jest.fn();
+    render(<NumberInput defaultValue={value} onChange={spy} {...props} />);
+
+    focusInput();
+    blurInput();
+    expectValue(value);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['9007199254740993', { max: 9007199254740992 }, '900719925474099'],
+    ['-9007199254740993', { min: -9007199254740992 }, '-900719925474099'],
+  ])(
+    'does not allow to type %s with %j when clampBehavior is strict',
+    async (value, props, expected) => {
+      render(<NumberInput clampBehavior="strict" {...props} />);
+
+      focusInput();
+      await enterText(value);
+      expectValue(expected);
+      blurInput();
+      expectValue(expected);
+    }
+  );
+
   it('treats values with trailing decimal separator as strings', async () => {
     const spy = jest.fn();
     render(<NumberInput onChange={spy} />);

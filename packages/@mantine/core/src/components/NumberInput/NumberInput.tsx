@@ -151,6 +151,25 @@ function isInRange(value: number | undefined, min: number | undefined, max: numb
   return minValid && maxValid;
 }
 
+/** Same as `isInRange`, but compares all digits: parseFloat can round a value outside of the range to `min` or `max` */
+function isExactlyInRange(value: string, min: number | undefined, max: number | undefined) {
+  const [integer, fraction = ''] = value.split('.');
+  const exactValue = parseBigIntFromString(integer + fraction);
+
+  if (exactValue === null) {
+    return true;
+  }
+
+  const scale = BigInt(`1${'0'.repeat(fraction.length)}`);
+  const exactMin = toBigIntOrUndefined(min);
+  const exactMax = toBigIntOrUndefined(max);
+
+  return (
+    (exactMin === undefined || exactValue >= exactMin * scale) &&
+    (exactMax === undefined || exactValue <= exactMax * scale)
+  );
+}
+
 export type NumberInputStylesNames = 'controls' | 'control' | __InputStylesNames;
 export type NumberInputCssVariables = {
   controls: '--ni-chevron-size';
@@ -329,12 +348,13 @@ function sanitizeInputOnBlur(value: string, options: SanitizeInputOnBlurOptions)
     return keepString ? trimmed : withTrailingSeparator(parsedValue, hasTrailingDecimalSeparator);
   }
 
-  const clamped =
-    parsedValue > Number.MAX_SAFE_INTEGER && options.max !== undefined
-      ? options.max
-      : clamp(parsedValue, options.min, options.max);
+  const clamped = clamp(parsedValue, options.min, options.max);
 
-  if (keepString && clamped === parsedValue) {
+  if (
+    keepString &&
+    clamped === parsedValue &&
+    isExactlyInRange(trimmed, options.min, options.max)
+  ) {
     return trimmed;
   }
 
@@ -948,7 +968,10 @@ export const NumberInput = genericFactory<NumberInputFactory>(
           }
 
           if (!isBigIntMode) {
-            return isInRange(val.floatValue, minNumber, maxNumber);
+            return (
+              isInRange(val.floatValue, minNumber, maxNumber) &&
+              isExactlyInRange(val.value, minNumber, maxNumber)
+            );
           }
 
           if (val.value === '' || val.value === '-') {
