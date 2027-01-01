@@ -611,16 +611,16 @@ export const DataGrid = genericFactory<DataGridFactory>(((
     tableLayout === 'fixed' &&
     !listViewMode &&
     !!lastVisibleColumn?.getCanResize();
-  const overflow = useOverflowState(store.withColumnPinning);
+  const effectiveVirtualize = listViewMode ? undefined : virtualize;
+  const withRowVirtualization =
+    effectiveVirtualize === 'rows' || effectiveVirtualize === 'rows,columns';
+  const overflow = useOverflowState(store.withColumnPinning, withRowVirtualization);
   const scrollContainerRef = store.scrollContainerRef;
   const viewportRef = useScrollViewportRef({
     scrollContainerRef,
     overflowRef: overflow.ref,
     userViewportRef: scrollAreaProps?.viewportRef,
   });
-  const effectiveVirtualize = listViewMode ? undefined : virtualize;
-  const withRowVirtualization =
-    effectiveVirtualize === 'rows' || effectiveVirtualize === 'rows,columns';
   const withColumnVirtualization =
     effectiveVirtualize === 'columns' || effectiveVirtualize === 'rows,columns';
   const withVirtualization = withRowVirtualization || withColumnVirtualization;

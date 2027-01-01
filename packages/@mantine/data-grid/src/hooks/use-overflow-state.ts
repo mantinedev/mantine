@@ -18,7 +18,7 @@ function measure(node: HTMLElement, withEdges: boolean): OverflowState {
   };
 }
 
-export function useOverflowState(withEdges: boolean) {
+export function useOverflowState(withEdges: boolean, withRowVirtualization: boolean) {
   const [state, setState] = useState<OverflowState>(NO_OVERFLOW);
   const cleanupRef = useRef<(() => void) | null>(null);
   const updateRef = useRef<(() => void) | null>(null);
@@ -59,10 +59,10 @@ export function useOverflowState(withEdges: boolean) {
         observer.observe(node);
         const content = node.firstElementChild;
         if (content) {
-          const header = content.firstElementChild;
-          // The height of a virtual grid changes while its rows are measured, observing it causes
-          // ResizeObserver loop errors. The header has the same width, `update` handles the rows.
-          if (!header?.hasAttribute('data-virtual-thead')) {
+          const header = withRowVirtualization
+            ? content.querySelector('[data-virtual-thead]')
+            : content.firstElementChild;
+          if (!withRowVirtualization) {
             observer.observe(content);
           }
           if (header) {
@@ -76,7 +76,7 @@ export function useOverflowState(withEdges: boolean) {
         observer?.disconnect();
       };
     },
-    [withEdges]
+    [withEdges, withRowVirtualization]
   );
 
   const update = useCallback(() => updateRef.current?.(), []);
