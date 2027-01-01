@@ -1,4 +1,9 @@
+import { foldAccents } from '../../Highlight/highlighter/highlighter';
 import type { PhoneInputCountryData } from '../phone-data';
+
+function normalizeName(value: string) {
+  return foldAccents(value).toLowerCase();
+}
 
 export function getCountries(
   allCountries: PhoneInputCountryData[],
@@ -48,14 +53,14 @@ export function filterCountries(
     return countries;
   }
 
-  const term = search.toLowerCase().trim().replace(/^\+/, '');
+  const term = normalizeName(search).trim().replace(/^\+/, '');
 
   return countries.filter((c) => {
-    if (c.name.toLowerCase().includes(term)) {
+    if (normalizeName(c.name).includes(term)) {
       return true;
     }
 
-    if (getCountryLabel && getCountryLabel(c).toLowerCase().includes(term)) {
+    if (getCountryLabel && normalizeName(getCountryLabel(c)).includes(term)) {
       return true;
     }
 

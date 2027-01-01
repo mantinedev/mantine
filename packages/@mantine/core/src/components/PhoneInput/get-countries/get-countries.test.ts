@@ -67,6 +67,27 @@ describe('filterCountries', () => {
     expect(filterCountries(ALL_COUNTRIES, 'North Macedonia').map((c) => c.iso2)).toEqual(['mk']);
   });
 
+  it.each([
+    ['cote d', ['ci']],
+    ['curacao', ['cw']],
+    ['Reunion', ['re']],
+    ['sao tome', ['st']],
+    ['barthelemy', ['bl']],
+    ['Réunion', ['re']],
+  ])('ignores accents in country names: %s', (search, expected) => {
+    expect(filterCountries(ALL_COUNTRIES, search).map((c) => c.iso2)).toEqual(expected);
+  });
+
+  it('ignores accents in custom labels', () => {
+    const labels: Record<string, string> = { es: 'España', eg: 'مِصر' };
+    const getCountryLabel = (country: { iso2: string; name: string }) =>
+      labels[country.iso2] ?? country.name;
+    const search = (value: string) =>
+      filterCountries(ALL_COUNTRIES, value, getCountryLabel).map((c) => c.iso2);
+    expect(search('espana')).toEqual(['es']);
+    expect(search('مصر')).toEqual(['eg']);
+  });
+
   it('filters by dial code substring', () => {
     const result = filterCountries(ALL_COUNTRIES, '44');
     const isos = result.map((c) => c.iso2);
