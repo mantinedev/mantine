@@ -6,7 +6,13 @@ export default Layout(MDX_DATA.formAllInputs);
 
 # use-form with all inputs
 
-This page demonstrates usage of `use-form` with all Mantine inputs.
+Each example connects a Mantine input to `useForm`. Submit a form to see its values in the browser console.
+
+## AlphaSlider
+
+Store opacity as a number between `0` and `1`:
+
+<Demo data={FormDemos.alphaSlider} />
 
 ## AngleSlider
 
@@ -15,6 +21,18 @@ This page demonstrates usage of `use-form` with all Mantine inputs.
 ## Autocomplete
 
 <Demo data={FormDemos.autocomplete} />
+
+## Calendar
+
+Use `getDayProps` to select a day and write its date to the form:
+
+<Demo data={FormDemos.calendar} />
+
+## Cascader
+
+The field stores the path to the selected option as an array of values:
+
+<Demo data={FormDemos.cascader} />
 
 ## Checkbox
 
@@ -28,6 +46,12 @@ This page demonstrates usage of `use-form` with all Mantine inputs.
 
 <Demo data={FormDemos.chip} />
 
+## Chip.Group
+
+Initialize the field with an empty array when `multiple` is set:
+
+<Demo data={FormDemos.chipGroup} />
+
 ## ColorInput
 
 <Demo data={FormDemos.colorInput} />
@@ -36,13 +60,91 @@ This page demonstrates usage of `use-form` with all Mantine inputs.
 
 <Demo data={FormDemos.colorPicker} />
 
+## ColorWheel
+
+The field stores the hue in degrees:
+
+<Demo data={FormDemos.colorWheel} />
+
+## ComboboxPopover
+
+Use controlled mode to show the selected value in the target button:
+
+<Demo data={FormDemos.comboboxPopover} />
+
+## DateInput
+
+Users can type a date or select one from the calendar. The form stores a `YYYY-MM-DD` string:
+
+<Demo data={FormDemos.dateInput} />
+
+## DatePicker
+
+Use `null` as the initial value when no date is selected:
+
+<Demo data={FormDemos.datePicker} />
+
+## DatePickerInput
+
+The field stores the selected date as a `YYYY-MM-DD` string regardless of the display format:
+
+<Demo data={FormDemos.datePickerInput} />
+
+## DateTimePicker
+
+Select a date and time, then click Save to close the picker:
+
+<Demo data={FormDemos.dateTimePicker} />
+
+## Editable
+
+Press `Enter` to confirm the edit or `Escape` to restore the previous value:
+
+<Demo data={FormDemos.editable} />
+
+## EmojiPicker
+
+Use `onEmojiSelect` to store the emoji character from the selected item:
+
+<Demo data={FormDemos.emojiPicker} />
+
+## EmojiPickerInput
+
+`EmojiPickerInput` stores the emoji ID. Clearing the selection resets the field to `null`:
+
+<Demo data={FormDemos.emojiPickerInput} />
+
+## EmojiPickerPopover
+
+Update the field in `onEmojiSelect` and show the selected emoji in the target button:
+
+<Demo data={FormDemos.emojiPickerPopover} />
+
 ## Fieldset
 
 <Demo data={FormDemos.fieldset} />
 
+## FileButton
+
+Use `onChange` to store the selected `File` in the form:
+
+<Demo data={FormDemos.fileButton} />
+
 ## FileInput
 
 <Demo data={FormDemos.fileInput} />
+
+## HueSlider
+
+Use a number between `0` and `360` for the hue:
+
+<Demo data={FormDemos.hueSlider} />
+
+## InlineDateTimePicker
+
+Use the picker’s submit button to submit the form:
+
+<Demo data={FormDemos.inlineDateTimePicker} />
 
 ## Input
 
@@ -52,9 +154,39 @@ This page demonstrates usage of `use-form` with all Mantine inputs.
 
 <Demo data={FormDemos.jsonInput} />
 
+## MaskedDateInput
+
+The field stores a single date string even though users enter the day, month and year separately:
+
+<Demo data={FormDemos.maskedDateInput} />
+
 ## MaskInput
 
 <Demo data={FormDemos.maskInput} />
+
+## Mentions
+
+`onChange` receives an object. Store `payload.value` to preserve mention IDs in the text:
+
+<Demo data={FormDemos.mentions} />
+
+## MiniCalendar
+
+Changing the displayed days leaves the selected date unchanged:
+
+<Demo data={FormDemos.miniCalendar} />
+
+## MonthPicker
+
+The field stores the first day of the selected month:
+
+<Demo data={FormDemos.monthPicker} />
+
+## MonthPickerInput
+
+Selecting June 2026 sets the field to `2026-06-01`:
+
+<Demo data={FormDemos.monthPickerInput} />
 
 ## MultiSelect
 
@@ -72,9 +204,33 @@ This page demonstrates usage of `use-form` with all Mantine inputs.
 
 <Demo data={FormDemos.passwordInput} />
 
+## PhoneInput
+
+The form stores the raw phone number, including the country dial code by default:
+
+<Demo data={FormDemos.phoneInput} />
+
 ## PinInput
 
 <Demo data={FormDemos.pinInput} />
+
+## QuarterPicker
+
+The field stores the first day of the selected quarter:
+
+<Demo data={FormDemos.quarterPicker} />
+
+## QuarterPickerInput
+
+Selecting Q2 2026 sets the field to `2026-04-01`:
+
+<Demo data={FormDemos.quarterPickerInput} />
+
+## Radio
+
+Pass `type: 'radio'` and each option’s `value` to `form.getInputProps`:
+
+<Demo data={FormDemos.radioGetInputProps} />
 
 ## Radio.Group
 
@@ -119,3 +275,51 @@ This page demonstrates usage of `use-form` with all Mantine inputs.
 ## TextInput
 
 <Demo data={FormDemos.textInput} />
+
+## TimeGrid
+
+The field stores the selected time from the `data` array:
+
+<Demo data={FormDemos.timeGrid} />
+
+## TimeInput
+
+Initialize the native time input with an empty string:
+
+<Demo data={FormDemos.timeInput} />
+
+## TimePicker
+
+The field stays empty until both hours and minutes are filled in:
+
+<Demo data={FormDemos.timePicker} />
+
+## TreeSelect
+
+In single selection mode, the field stores the selected node’s value:
+
+<Demo data={FormDemos.treeSelect} />
+
+## WeekPicker
+
+The field stores the first day of the selected week:
+
+<Demo data={FormDemos.weekPicker} />
+
+## WeekPickerInput
+
+Set `firstDayOfWeek` to change which day starts the week. The default is Monday:
+
+<Demo data={FormDemos.weekPickerInput} />
+
+## YearPicker
+
+The field stores the first day of the selected year:
+
+<Demo data={FormDemos.yearPicker} />
+
+## YearPickerInput
+
+Selecting 2026 sets the field to `2026-01-01`:
+
+<Demo data={FormDemos.yearPickerInput} />
