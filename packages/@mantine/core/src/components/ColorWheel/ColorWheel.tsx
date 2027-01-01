@@ -258,7 +258,7 @@ export const ColorWheel = factory<ColorWheelFactory>((_props) => {
           },
         })}
       />
-      <input type="hidden" name={name} value={_value} {...hiddenInputProps} />
+      <input type="hidden" name={name} value={_value} disabled={disabled} {...hiddenInputProps} />
     </Box>
   );
 });

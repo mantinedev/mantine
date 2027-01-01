@@ -329,6 +329,13 @@ describe('@mantine/dates/DateInput', () => {
     expect(input).toHaveAttribute('form', 'hidden-form');
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(
+      <DateInput {...defaultProps} value="2022-04-11" name="hidden-name" disabled />
+    );
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('supports custom value format', () => {
     const { container } = render(
       <DateInput {...defaultProps} defaultValue="2022-04-11" valueFormat="DD/MM/YYYY" />

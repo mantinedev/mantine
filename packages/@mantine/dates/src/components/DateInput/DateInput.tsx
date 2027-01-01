@@ -404,7 +404,14 @@ export const DateInput = factory<DateInputFactory>((_props) => {
           </Popover.Dropdown>
         </Popover>
       </Input.Wrapper>
-      <HiddenDatesInput name={name} form={form} value={_value} type="default" withTime={withTime} />
+      <HiddenDatesInput
+        name={name}
+        form={form}
+        value={_value}
+        type="default"
+        withTime={withTime}
+        disabled={disabled}
+      />
     </>
   );
 });

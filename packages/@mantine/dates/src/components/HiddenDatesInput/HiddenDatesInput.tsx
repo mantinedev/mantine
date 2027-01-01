@@ -9,6 +9,7 @@ export interface HiddenDatesInputProps {
   name: string | undefined;
   form: string | undefined;
   withTime?: boolean;
+  disabled?: boolean;
 }
 
 interface FormatValueInput {
@@ -52,9 +53,16 @@ export function HiddenDatesInput({
   name,
   form,
   withTime = false,
+  disabled,
 }: HiddenDatesInputProps) {
   return (
-    <input type="hidden" value={formatValue({ value, type, withTime })} name={name} form={form} />
+    <input
+      type="hidden"
+      value={formatValue({ value, type, withTime })}
+      name={name}
+      form={form}
+      disabled={disabled}
+    />
   );
 }
 

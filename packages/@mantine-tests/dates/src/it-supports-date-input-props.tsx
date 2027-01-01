@@ -350,5 +350,12 @@ export function itSupportsDateInputProps(options: Options, name = 'supports date
       expect(input).toHaveAttribute('form', 'form-hidden');
       expect(input?.getAttribute('value')).not.toBe('');
     });
+
+    it('disables hidden input when the component is disabled', () => {
+      const { container } = render(
+        <options.component {...options.props} name="name-hidden" value="2022-04-11" disabled />
+      );
+      expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+    });
   });
 }

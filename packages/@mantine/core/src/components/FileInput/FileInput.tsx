@@ -129,6 +129,7 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
   } = props;
 
   const resetRef = useRef<() => void>(null);
+  const { inputProps } = useProps('FileButton', null, { inputProps: fileInputProps });
   const { resolvedClassNames, resolvedStyles } = useResolvedStylesApi<FileInputFactory>({
     classNames,
     styles,
@@ -172,7 +173,11 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
       resetRef={useMergedRef(resetRef, resetRefProp)}
       disabled={readOnly}
       capture={capture}
-      inputProps={fileInputProps}
+      inputProps={
+        props.disabled === undefined
+          ? inputProps
+          : { ...inputProps, disabled: fileInputProps?.disabled ?? props.disabled }
+      }
     >
       {(fileButtonProps) => (
         <InputBase

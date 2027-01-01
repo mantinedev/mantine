@@ -150,7 +150,13 @@ export const CheckboxGroup = genericFactory<CheckboxGroupFactory>(((
         __staticSelector="CheckboxGroup"
       >
         <InputsGroupFieldset role="group">{children}</InputsGroupFieldset>
-        <input type="hidden" name={name} value={hiddenInputValue} {...hiddenInputProps} />
+        <input
+          type="hidden"
+          name={name}
+          value={hiddenInputValue}
+          disabled={disabled}
+          {...hiddenInputProps}
+        />
       </Input.Wrapper>
     </CheckboxGroupContext>
   );

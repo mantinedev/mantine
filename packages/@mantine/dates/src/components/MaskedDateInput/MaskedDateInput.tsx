@@ -817,6 +817,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
             name={name}
             form={form}
             value={controller.hiddenInputValue}
+            disabled={disabled}
             {...hiddenInputProps}
           />
         </InputBase>

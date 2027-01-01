@@ -590,6 +590,7 @@ export const TimePicker = factory<TimePickerFactory>((_props) => {
               name={name}
               form={form}
               value={controller.hiddenInputValue}
+              disabled={disabled}
               {...hiddenInputProps}
             />
           </InputBase>

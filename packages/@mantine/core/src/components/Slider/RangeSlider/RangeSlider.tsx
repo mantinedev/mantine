@@ -670,8 +670,20 @@ export const RangeSlider = factory<RangeSliderFactory>((_props) => {
           </Thumb>
         </Track>
 
-        <input type="hidden" name={`${name}_from`} value={_value[0]} {...hiddenInputProps} />
-        <input type="hidden" name={`${name}_to`} value={_value[1]} {...hiddenInputProps} />
+        <input
+          type="hidden"
+          name={`${name}_from`}
+          value={_value[0]}
+          disabled={disabled}
+          {...hiddenInputProps}
+        />
+        <input
+          type="hidden"
+          name={`${name}_to`}
+          value={_value[1]}
+          disabled={disabled}
+          {...hiddenInputProps}
+        />
       </SliderRoot>
     </SliderProvider>
   );

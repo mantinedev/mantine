@@ -43,6 +43,13 @@ describe('@mantine/core/ColorWheel', () => {
     expect(input).toHaveAttribute('value', '120');
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(
+      <ColorWheel {...defaultProps} value={120} name="test-name" disabled />
+    );
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('sets thumb tabIndex to -1 when disabled', () => {
     render(<ColorWheel {...defaultProps} disabled />);
     expect(screen.getByRole('slider')).toHaveAttribute('tabindex', '-1');

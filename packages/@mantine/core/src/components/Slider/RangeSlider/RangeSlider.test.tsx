@@ -41,6 +41,12 @@ describe('@mantine/core/RangeSlider', () => {
     ],
   });
 
+  it('disables hidden inputs when the component is disabled', () => {
+    const { container } = render(<RangeSlider name="test-input" value={[20, 80]} disabled />);
+    expect(getInput(container, 0)).toBeDisabled();
+    expect(getInput(container, 1)).toBeDisabled();
+  });
+
   it('sets data-orientation attribute on root element', () => {
     const { container, rerender } = render(
       <RangeSlider {...defaultProps} orientation="vertical" />

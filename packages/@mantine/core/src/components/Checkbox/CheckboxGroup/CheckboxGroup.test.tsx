@@ -107,6 +107,15 @@ describe('@mantine/core/CheckboxGroup', () => {
     expect(screen.getAllByRole('checkbox')[2]).not.toBeDisabled();
   });
 
+  it('disables hidden input when the component is disabled', () => {
+    const { container } = render(
+      <CheckboxGroup name="group" defaultValue={['a']} disabled>
+        <Checkbox value="a" label="A" />
+      </CheckboxGroup>
+    );
+    expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+  });
+
   it('links group to the label with aria-labelledby only when label is rendered', () => {
     const { rerender } = render(
       <CheckboxGroup label="Group label">
