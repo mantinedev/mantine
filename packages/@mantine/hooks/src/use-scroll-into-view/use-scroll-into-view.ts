@@ -193,10 +193,6 @@ function getRelativePosition({ axis, target, parent, alignment, offset, isList }
   if (axis === 'y') {
     const diff = getDiff('top');
 
-    if (diff === 0) {
-      return 0;
-    }
-
     if (alignment === 'start') {
       const distance = diff - offset;
       const shouldScroll = distance <= targetPosition.height * (isList ? 0 : 1) || !isList;
@@ -222,10 +218,6 @@ function getRelativePosition({ axis, target, parent, alignment, offset, isList }
 
   if (axis === 'x') {
     const diff = getDiff('left');
-
-    if (diff === 0) {
-      return 0;
-    }
 
     if (alignment === 'start') {
       const distance = diff - offset;

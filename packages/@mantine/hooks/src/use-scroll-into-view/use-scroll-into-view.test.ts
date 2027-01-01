@@ -4,14 +4,21 @@ import { useScrollIntoView, UseScrollIntoViewOptions } from './use-scroll-into-v
 const DURATION = 400;
 const FRAME = 16;
 const PARENT_HEIGHT = 300;
+const PARENT_WIDTH = 200;
 const TARGET_OFFSET = 1000;
 
 function setup(options: UseScrollIntoViewOptions = {}) {
   const parent = document.createElement('div');
   const target = document.createElement('div');
-  parent.getBoundingClientRect = () => ({ top: 0, height: PARENT_HEIGHT }) as DOMRect;
+  parent.getBoundingClientRect = () =>
+    ({ top: 0, left: 0, height: PARENT_HEIGHT, width: PARENT_WIDTH }) as DOMRect;
   target.getBoundingClientRect = () =>
-    ({ top: TARGET_OFFSET - parent.scrollTop, height: 0 }) as DOMRect;
+    ({
+      top: TARGET_OFFSET - parent.scrollTop,
+      left: TARGET_OFFSET - parent.scrollLeft,
+      height: 0,
+      width: 0,
+    }) as DOMRect;
 
   const onScrollFinish = jest.fn();
   const hook = renderHook(() =>
@@ -129,4 +136,38 @@ describe('@mantine/hooks/use-scroll-into-view', () => {
     expect(parent.scrollTop).toBeCloseTo(TARGET_OFFSET, -1);
     expect(onScrollFinish).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['y', 'center', TARGET_OFFSET - PARENT_HEIGHT / 2],
+    ['y', 'end', TARGET_OFFSET - PARENT_HEIGHT],
+    ['x', 'center', TARGET_OFFSET - PARENT_WIDTH / 2],
+    ['x', 'end', TARGET_OFFSET - PARENT_WIDTH],
+  ] as const)(
+    'changes alignment of a target aligned to the start on the %s axis to %s',
+    (axis, alignment, expected) => {
+      const { parent, hook } = setup({ duration: 0, axis });
+      const scrollProperty = axis === 'y' ? 'scrollTop' : 'scrollLeft';
+
+      act(() => hook.result.current.scrollIntoView());
+      expect(parent[scrollProperty]).toBe(TARGET_OFFSET);
+
+      act(() => hook.result.current.scrollIntoView({ alignment }));
+      expect(parent[scrollProperty]).toBe(expected);
+    }
+  );
+
+  it.each(['y', 'x'] as const)(
+    'applies offset to a target at the start edge on the %s axis',
+    (axis) => {
+      const { parent, hook } = setup({ duration: 0, axis, offset: 60 });
+      const scrollProperty = axis === 'y' ? 'scrollTop' : 'scrollLeft';
+      parent[scrollProperty] = TARGET_OFFSET;
+
+      act(() => hook.result.current.scrollIntoView());
+      expect(parent[scrollProperty]).toBe(TARGET_OFFSET - 60);
+
+      act(() => hook.result.current.scrollIntoView());
+      expect(parent[scrollProperty]).toBe(TARGET_OFFSET - 60);
+    }
+  );
 });
