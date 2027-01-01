@@ -91,6 +91,36 @@ describe('@mantine/dates/MiniCalendar', () => {
     expect(screen.getByLabelText('previous')).toBeDisabled();
   });
 
+  it('allows navigating to minDate when it has time', async () => {
+    render(
+      <MiniCalendar
+        {...defaultProps}
+        defaultDate="2025-01-04"
+        minDate={new Date(2025, 0, 3, 15, 30)}
+        numberOfDays={7}
+      />
+    );
+    expect(screen.getByLabelText('previous')).toBeEnabled();
+
+    await userEvent.click(screen.getByLabelText('previous'));
+    expect(screen.getByLabelText('2025-01-02')).toBeDisabled();
+    expect(screen.getByLabelText('2025-01-03')).toBeEnabled();
+    expect(screen.getByLabelText('previous')).toBeDisabled();
+  });
+
+  it('disables previous control when range starts at minDate with time', () => {
+    render(
+      <MiniCalendar
+        {...defaultProps}
+        date="2025-01-03"
+        minDate="2025-01-03 15:30:00"
+        numberOfDays={7}
+      />
+    );
+    expect(screen.getByLabelText('2025-01-03')).toBeEnabled();
+    expect(screen.getByLabelText('previous')).toBeDisabled();
+  });
+
   it('supports numberOfDays', () => {
     const { container, rerender } = render(
       <MiniCalendar {...defaultProps} date="2025-01-01" numberOfDays={7} />
