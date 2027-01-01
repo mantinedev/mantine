@@ -941,11 +941,11 @@ describe('@mantine/core/TreeSelect', () => {
       expect(onSearchChange).not.toHaveBeenCalled();
     });
 
-    it('does not replace typed search when label of the controlled value changes', async () => {
+    it('does not change the input while it has focus when label of the controlled value changes', async () => {
       const { rerender } = render(<TreeSelect {...defaultProps} searchable value="milk" />);
       const input = screen.getByRole('combobox');
       await userEvent.clear(input);
-      await userEvent.type(input, 'app');
+      await userEvent.type(input, 'Milk');
 
       rerender(
         <>
@@ -957,10 +957,32 @@ describe('@mantine/core/TreeSelect', () => {
           />
         </>
       );
-      expect(input).toHaveValue('app');
+      await userEvent.type(input, 's');
+      expect(input).toHaveValue('Milks');
 
       await userEvent.tab();
       expect(input).toHaveValue('Milch');
+    });
+
+    it('submits the highlighted option when label of the controlled value is loaded', async () => {
+      const onChange = jest.fn();
+      const routes: TreeNodeData = {
+        value: 'routes',
+        label: 'Routes',
+        children: [{ value: 'route-42', label: 'Route 42' }],
+      };
+      const props = { ...defaultProps, searchable: true, value: '42', onChange };
+      const { rerender } = render(<TreeSelect {...props} data={[routes]} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+
+      rerender(
+        <>
+          <TreeSelect {...props} data={[routes, { value: '42', label: 'Apple' }]} />
+        </>
+      );
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith('route-42');
     });
   });
 
