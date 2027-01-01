@@ -47,6 +47,60 @@ describe('@mantine/code-highlight/CodeHighlight', () => {
     expect(container.querySelectorAll('.mantine-CodeHighlight-lineNumbers > div')).toHaveLength(2);
   });
 
+  it('keeps the source accessible without reading the number column first', () => {
+    const { container } = render(<CodeHighlight code={'first\nsecond'} withLineNumbers />);
+    const numbers = container.querySelector('.mantine-CodeHighlight-lineNumbers');
+
+    expect(numbers).toBeVisible();
+    expect(numbers).toHaveTextContent('12');
+    expect(numbers).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('code')).toHaveTextContent('first second');
+  });
+
+  it.each([
+    { id: 'counter', 'data-testid': 'lines' },
+    { className: 'counter', style: { color: 'gray' } },
+    { 'aria-hidden': undefined },
+  ])('keeps decorative line numbers hidden with %p', (lineNumbers) => {
+    const { container } = render(
+      <CodeHighlight {...defaultProps} withLineNumbers attributes={{ lineNumbers }} />
+    );
+    expect(container.querySelector('.mantine-CodeHighlight-lineNumbers')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+  });
+
+  it('respects accessible line number attributes', () => {
+    const { container, rerender } = render(
+      <CodeHighlight
+        {...defaultProps}
+        withLineNumbers
+        attributes={{ lineNumbers: { 'aria-hidden': false } }}
+      />
+    );
+    const numbers = container.querySelector('.mantine-CodeHighlight-lineNumbers');
+    expect(numbers).toHaveAttribute('aria-hidden', 'false');
+
+    rerender(
+      <CodeHighlight
+        {...defaultProps}
+        withLineNumbers
+        attributes={{ lineNumbers: { role: 'group', 'aria-label': 'Zeilennummern' } }}
+      />
+    );
+    expect(screen.getByRole('group', { name: 'Zeilennummern' })).toBe(numbers);
+
+    rerender(
+      <CodeHighlight
+        {...defaultProps}
+        withLineNumbers
+        attributes={{ lineNumbers: { tabIndex: 0 } }}
+      />
+    );
+    expect(numbers).not.toHaveAttribute('aria-hidden');
+  });
+
   it('keeps indentation of the first line with withFirstLineIndentation prop', () => {
     const { container } = render(
       <CodeHighlight
