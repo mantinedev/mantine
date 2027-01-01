@@ -688,6 +688,32 @@ describe('@mantine/core/TagsInput', () => {
       expect(getPills()[1]).toHaveAccessibleName('a');
     });
 
+    it('keeps focus in the field focused by onChange during a reorder', async () => {
+      render(
+        <>
+          <Controlled onChangeSpy={() => screen.getByRole('textbox', { name: 'Note' }).focus()} />
+          <input aria-label="Note" />
+        </>
+      );
+      getPills()[0].focus();
+      await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+      expect(getPills()[1]).toHaveAccessibleName('a');
+      expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
+    });
+
+    it('preserves focus moved to an editable document body during a reorder', async () => {
+      document.body.setAttribute('contenteditable', 'plaintext-only');
+      try {
+        render(<Controlled onChangeSpy={() => document.body.focus()} />);
+        getPills()[0].focus();
+        await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+        expect(getPills()[1]).toHaveAccessibleName('a');
+        expect(document.body).toHaveFocus();
+      } finally {
+        document.body.removeAttribute('contenteditable');
+      }
+    });
+
     it('focuses the last pill when ArrowLeft is pressed in the empty input', async () => {
       render(<Controlled />);
       const input = screen.getByRole('combobox');

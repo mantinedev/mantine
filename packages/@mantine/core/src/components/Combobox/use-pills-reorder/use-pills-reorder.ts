@@ -35,6 +35,7 @@ interface PillDragState {
 
 interface PendingFocus<T> {
   container: HTMLElement | null;
+  source: HTMLElement;
   index: number;
   expectedValue: T[];
 }
@@ -80,6 +81,14 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
     if (!valuesMatch(valueRef.current, pending.expectedValue)) {
       return;
     }
+
+    const { activeElement, body } = pending.source.ownerDocument;
+    const focusLost =
+      activeElement === body && !body.matches('[tabindex]:focus, [contenteditable]:focus');
+    if (!focusLost && !pending.source.matches(':focus')) {
+      return;
+    }
+
     pending.container
       ?.querySelector<HTMLElement>(`[data-mantine-pill-index="${pending.index}"]`)
       ?.focus();
@@ -251,6 +260,7 @@ export function usePillsReorder<T>({ value, onChange, enabled }: UsePillsReorder
 
           pendingFocusRef.current = {
             container: target.parentElement,
+            source: target,
             index: targetIndex,
             expectedValue: nextValue,
           };

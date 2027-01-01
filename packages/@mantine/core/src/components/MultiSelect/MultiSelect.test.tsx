@@ -924,6 +924,30 @@ describe('@mantine/core/MultiSelect', () => {
       expect(startingPill).toHaveFocus();
     });
 
+    it('keeps focus in the next field when a delayed reorder is accepted', async () => {
+      const onChange = jest.fn();
+      const view = (value: string[]) => (
+        <>
+          <MultiSelect data={['a', 'b']} value={value} onChange={onChange} withPillsReorder />
+          <input aria-label="Note" />
+        </>
+      );
+      const { rerender } = render(view(['a', 'b']));
+      const note = screen.getByRole('textbox', { name: 'Note' });
+      getPills()[1].focus();
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+      expect(onChange).toHaveBeenLastCalledWith(['b', 'a']);
+      await userEvent.tab();
+      await userEvent.tab();
+      expect(note).toHaveFocus();
+
+      rerender(view(['b', 'a']));
+      expect(getPills()[0]).toHaveAccessibleName('b');
+      expect(note).toHaveFocus();
+      await userEvent.keyboard('x');
+      expect(note).toHaveValue('x');
+    });
+
     it('flips horizontal direction in RTL layouts', async () => {
       const original = window.getComputedStyle.bind(window);
       const computedSpy = jest
