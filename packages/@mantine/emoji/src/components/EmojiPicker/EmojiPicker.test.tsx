@@ -712,17 +712,23 @@ describe('@mantine/emoji/EmojiPicker', () => {
   it('reuses one polite region for repeated empty searches with custom content', async () => {
     const message = 'Keine Treffer';
     const { container, getByRole, getByText, queryByRole, queryByText } = render(
-      <EmojiPicker {...defaultProps} emptySearchContent={<span>{message}</span>} />
+      <EmojiPicker
+        {...defaultProps}
+        emptySearchContent={<span>{message}</span>}
+        styles={{ empty: { display: 'grid' } }}
+      />
     );
     const search = getByRole('searchbox');
     const region = container.querySelector<HTMLElement>('[aria-live="polite"]');
     expect(region).toBeEmptyDOMElement();
+    expect(region).toHaveStyle({ display: 'flex' });
     expect(getByRole('grid')).not.toContainElement(region);
     await userEvent.type(search, 'dog');
 
     for (let i = 0; i < 2; i += 1) {
       await userEvent.keyboard('x');
       expect(getByText(message).closest('[aria-live="polite"]')).toBe(region);
+      expect(region).toHaveStyle({ display: 'grid' });
       expect(queryByText('No emojis found')).not.toBeInTheDocument();
       expect(queryByRole('grid')).not.toBeInTheDocument();
       expect(container.querySelector('[data-scrollarea-viewport]')).not.toHaveAttribute(
@@ -734,6 +740,7 @@ describe('@mantine/emoji/EmojiPicker', () => {
       await userEvent.keyboard('{Backspace}');
       expect(region).toBeInTheDocument();
       expect(region).toBeEmptyDOMElement();
+      expect(region).toHaveStyle({ display: 'flex' });
       expect(getByRole('grid')).not.toContainElement(region);
       expect(getByRole('gridcell', { name: 'Dog Face' })).toBeInTheDocument();
     }
