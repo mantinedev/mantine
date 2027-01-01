@@ -169,7 +169,7 @@ export const MiniCalendar = factory<MiniCalendarFactory>((_props) => {
   };
 
   const previousDisabled = minDate
-    ? dayjs(_date).subtract(1, 'days').isBefore(dayjs(minDate))
+    ? dayjs(_date).subtract(1, 'days').isBefore(dayjs(minDate), 'day')
     : false;
 
   const nextDisabled = maxDate
