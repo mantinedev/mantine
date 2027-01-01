@@ -315,15 +315,18 @@ interface SanitizeInputOnBlurOptions {
 
 function sanitizeInputOnBlur(value: string, options: SanitizeInputOnBlurOptions) {
   const hasTrailingDecimalSeparator = trailingDecimalSeparatorPattern.test(value);
-  const trimmed = options.trim ? value.replace(/^0+(?=\d)/, '') : value;
+  const trimmed = options.trim ? value.replace(/^(-?)0+(?=\d)/, '$1') : value;
   const parsedValue = parseFloat(trimmed);
 
   if (Number.isNaN(parsedValue)) {
     return trimmed;
   }
 
+  // Numbers outside of the safe integer range stay strings, parseFloat can round them
+  const keepString = !options.trim || Math.abs(parsedValue) > Number.MAX_SAFE_INTEGER;
+
   if (!options.clamp) {
-    return options.trim ? withTrailingSeparator(parsedValue, hasTrailingDecimalSeparator) : value;
+    return keepString ? trimmed : withTrailingSeparator(parsedValue, hasTrailingDecimalSeparator);
   }
 
   const clamped =
@@ -331,8 +334,8 @@ function sanitizeInputOnBlur(value: string, options: SanitizeInputOnBlurOptions)
       ? options.max
       : clamp(parsedValue, options.min, options.max);
 
-  if (!options.trim && clamped === parsedValue) {
-    return value;
+  if (keepString && clamped === parsedValue) {
+    return trimmed;
   }
 
   return withTrailingSeparator(clamped, hasTrailingDecimalSeparator);

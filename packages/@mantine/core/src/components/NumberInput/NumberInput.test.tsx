@@ -221,6 +221,45 @@ describe('@mantine/core/NumberInput', () => {
     expectValue(String(MAX));
   });
 
+  it.each(['12345678901234567890', '-12345678901234567890'])(
+    'does not round %s on blur',
+    async (value) => {
+      const spy = jest.fn();
+      render(<NumberInput onChange={spy} />);
+
+      focusInput();
+      await enterText(value);
+      blurInput();
+      expectValue(value);
+      expect(spy).toHaveBeenLastCalledWith(value);
+    }
+  );
+
+  it.each(['12345678901234567890', '-12345678901234567890'])(
+    'does not call onChange on blur when %s was not edited',
+    (value) => {
+      const spy = jest.fn();
+      render(<NumberInput defaultValue={value} onChange={spy} />);
+
+      focusInput();
+      blurInput();
+      expectValue(value);
+      expect(spy).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['00012345678901234567890', '12345678901234567890'],
+    ['-00012345678901234567890', '-12345678901234567890'],
+  ])('removes leading zeros from %s on blur', async (value, expected) => {
+    render(<NumberInput />);
+
+    focusInput();
+    await enterText(value);
+    blurInput();
+    expectValue(expected);
+  });
+
   it('treats values with trailing decimal separator as strings', async () => {
     const spy = jest.fn();
     render(<NumberInput onChange={spy} />);
