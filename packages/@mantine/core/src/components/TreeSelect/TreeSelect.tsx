@@ -6,6 +6,7 @@ import {
   extractStyleProps,
   Factory,
   genericFactory,
+  getRootElement,
   MantineColor,
   StylesApiProps,
   useDirection,
@@ -670,16 +671,27 @@ export const TreeSelect = genericFactory<TreeSelectFactory>((_props) => {
     }
   };
 
+  const controlledLabel = typeof value === 'string' ? getNodeLabel(value) : '';
+  const syncedValueRef = useRef<typeof value>(undefined);
+
   useEffect(() => {
-    if (mode !== 'single' || !searchable) {
+    const valueChanged = syncedValueRef.current !== value;
+    syncedValueRef.current = value;
+
+    if (mode !== 'single' || !searchable || value === undefined) {
       return;
     }
-    if (value === null) {
-      handleSearchChange('');
-    } else if (typeof value === 'string') {
-      handleSearchChange(getNodeLabel(value));
+
+    // New data can bring another label for the same value. The input takes it over only when it is not in use:
+    // while it has focus, its text is the search query and decides which options can be reached with the keyboard.
+    // The blur handler restores the label.
+    const input = combobox.targetRef.current;
+    const labelChanged =
+      typeof value === 'string' && value in nodeLookup && _searchValue !== controlledLabel;
+    if (valueChanged || (labelChanged && getRootElement(input).activeElement !== input)) {
+      handleSearchChange(controlledLabel);
     }
-  }, [value]);
+  }, [value, controlledLabel]);
 
   const prevDropdownOpenedRef = useRef(false);
   useEffect(() => {

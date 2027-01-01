@@ -904,6 +904,86 @@ describe('@mantine/core/TreeSelect', () => {
       rerender(<TreeSelect {...defaultProps} searchable value={null} />);
       expect(screen.getByRole('combobox')).toHaveValue('');
     });
+
+    it('shows label of the controlled value when data is loaded after mount', () => {
+      const { rerender } = render(
+        <TreeSelect {...defaultProps} data={[]} searchable value="milk" />
+      );
+      expect(screen.getByRole('combobox')).toHaveValue('milk');
+
+      rerender(
+        <>
+          <TreeSelect {...defaultProps} searchable value="milk" />
+        </>
+      );
+      expect(screen.getByRole('combobox')).toHaveValue('Milk');
+    });
+
+    it('keeps label of the controlled value while data is reloaded', () => {
+      const onSearchChange = jest.fn();
+      const props = { ...defaultProps, searchable: true, value: 'milk', onSearchChange };
+      const { rerender } = render(<TreeSelect {...props} />);
+      onSearchChange.mockClear();
+
+      rerender(
+        <>
+          <TreeSelect {...props} data={[]} />
+        </>
+      );
+      expect(screen.getByRole('combobox')).toHaveValue('Milk');
+
+      rerender(
+        <>
+          <TreeSelect {...props} />
+        </>
+      );
+      expect(screen.getByRole('combobox')).toHaveValue('Milk');
+      expect(onSearchChange).not.toHaveBeenCalled();
+    });
+
+    it('does not change the input while it has focus when label of the controlled value changes', async () => {
+      const { rerender } = render(<TreeSelect {...defaultProps} searchable value="milk" />);
+      const input = screen.getByRole('combobox');
+      await userEvent.clear(input);
+      await userEvent.type(input, 'Milk');
+
+      rerender(
+        <>
+          <TreeSelect
+            {...defaultProps}
+            data={[{ value: 'milk', label: 'Milch' }]}
+            searchable
+            value="milk"
+          />
+        </>
+      );
+      await userEvent.type(input, 's');
+      expect(input).toHaveValue('Milks');
+
+      await userEvent.tab();
+      expect(input).toHaveValue('Milch');
+    });
+
+    it('submits the highlighted option when label of the controlled value is loaded', async () => {
+      const onChange = jest.fn();
+      const routes: TreeNodeData = {
+        value: 'routes',
+        label: 'Routes',
+        children: [{ value: 'route-42', label: 'Route 42' }],
+      };
+      const props = { ...defaultProps, searchable: true, value: '42', onChange };
+      const { rerender } = render(<TreeSelect {...props} data={[routes]} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+
+      rerender(
+        <>
+          <TreeSelect {...props} data={[routes, { value: '42', label: 'Apple' }]} />
+        </>
+      );
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith('route-42');
+    });
   });
 
   describe('expandOnClick expands parent nodes without selecting', () => {
