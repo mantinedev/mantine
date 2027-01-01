@@ -53,6 +53,39 @@ beforeAll(() => {
 });
 
 describe('@mantine/tiptap/RichTextEditorLinkControl', () => {
+  it('reflects the selected link immediately when the editor changes', () => {
+    const linked = new Editor({
+      extensions: [StarterKit.configure({ link: false }), Link],
+      content: '<p><a href="https://mantine.dev">Mantine</a></p>',
+    });
+    const plain = new Editor({ extensions: [StarterKit], content: '<p>Mantine</p>' });
+    linked.commands.selectAll();
+    plain.commands.selectAll();
+
+    const view = (editor: Editor | null) => (
+      <RichTextEditor editor={editor}>
+        <RichTextEditor.Toolbar>
+          <RichTextEditor.Link />
+        </RichTextEditor.Toolbar>
+        <RichTextEditor.Content />
+      </RichTextEditor>
+    );
+    const { rerender, unmount } = render(view(null));
+    const button = screen.getByRole('button', { name: 'Link' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+
+    rerender(view(linked));
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    rerender(view(plain));
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    rerender(view(linked));
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+
+    unmount();
+    linked.destroy();
+    plain.destroy();
+  });
+
   it.each([false, true])(
     'keeps the translated toggle name through Space and blur (disableTooltips: %s)',
     async (disableTooltips) => {
