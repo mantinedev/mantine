@@ -56,17 +56,26 @@ function useHasAutoRowHeight(
   return latch.current.found;
 }
 
-/** Keeps the focused row and its neighbors rendered, so that scrolling does not drop focus */
-function getRowIndexes(range: Range, rows: AnyRow[], scrollContainer: HTMLElement | null) {
-  const indexes = defaultRangeExtractor(range);
+function getFocusedRowIndex(rows: AnyRow[], scrollContainer: HTMLElement | null) {
   const active = (scrollContainer?.getRootNode() as Document | ShadowRoot | undefined)
     ?.activeElement;
-  const rowId =
-    scrollContainer && active && ownsElement(scrollContainer, active)
-      ? active.getAttribute('data-row-id')
-      : null;
-  const focused = rowId === null ? -1 : rows.findIndex((row) => row.id === rowId);
-  if (focused === -1) {
+  if (!scrollContainer || !active || !ownsElement(scrollContainer, active)) {
+    return -1;
+  }
+
+  const rowId = active.getAttribute('data-row-id');
+  if (rowId === null) {
+    return -1;
+  }
+
+  const index = Number(active.getAttribute('data-row-index'));
+  return rows[index]?.id === rowId ? index : rows.findIndex((row) => row.id === rowId);
+}
+
+/** Keeps the focused row and its neighbors rendered, so that scrolling does not drop focus */
+function getRowIndexes(range: Range, focused: number) {
+  const indexes = defaultRangeExtractor(range);
+  if (focused === -1 || (focused >= range.startIndex && focused <= range.endIndex)) {
     return indexes;
   }
 
@@ -102,11 +111,14 @@ export function DataGridVirtualBody({
   );
 
   const getItemKey = useCallback((index: number) => rows[index].id, [rows]);
+  const focusedRowIndex = ctx.withRowVirtualization
+    ? getFocusedRowIndex(rows, scrollContainerRef.current)
+    : -1;
 
   const rowVirtualizer = useVirtualizer({
     count: ctx.withRowVirtualization ? rows.length : 0,
     getItemKey,
-    rangeExtractor: (range) => getRowIndexes(range, rows, scrollContainerRef.current),
+    rangeExtractor: (range) => getRowIndexes(range, focusedRowIndex),
     getScrollElement: () => scrollContainerRef.current,
     estimateSize: (index: number) =>
       getRowHeightEstimate(
@@ -125,23 +137,38 @@ export function DataGridVirtualBody({
 
   const virtualItems = ctx.withRowVirtualization ? rowVirtualizer.getVirtualItems() : [];
   const forceUpdate = useForceUpdate();
+  const { range } = rowVirtualizer;
+  const focusOutsideRange =
+    range &&
+    focusedRowIndex !== -1 &&
+    (focusedRowIndex < range.startIndex || focusedRowIndex > range.endIndex);
 
-  // Drops the rows kept for the focused row when focus leaves them. A control in a row out of
-  // view has to stay until it is scrolled to, which updates the rows as well.
-  const handleRowsBlur = ({ currentTarget, relatedTarget }: React.FocusEvent<HTMLElement>) => {
-    const { range } = rowVirtualizer;
-    const hasGap = virtualItems.some(
-      (item, index) => index > 0 && item.index !== virtualItems[index - 1].index + 1
-    );
-    const next = virtualItems.find((_item, index) =>
-      currentTarget.children[index].contains(relatedTarget)
-    );
-    const keepsNext =
-      next &&
-      range &&
-      !relatedTarget?.hasAttribute('data-row-id') &&
-      (next.index < range.startIndex || next.index > range.endIndex);
-    if (hasGap && !keepsNext) {
+  const handleRowsFocusChange = ({
+    currentTarget,
+    target,
+    relatedTarget,
+    type,
+  }: React.FocusEvent<HTMLElement>) => {
+    if (!focusOutsideRange) {
+      return;
+    }
+
+    if (type === 'blur') {
+      if (!currentTarget.contains(relatedTarget)) {
+        forceUpdate();
+      }
+      return;
+    }
+
+    const keepsTarget = virtualItems.some((item, index) => {
+      const wrapper = currentTarget.children[index];
+      return (
+        (item.index < range.startIndex || item.index > range.endIndex) &&
+        wrapper.contains(target) &&
+        wrapper.firstElementChild !== target
+      );
+    });
+    if (!keepsTarget) {
       forceUpdate();
     }
   };
@@ -256,7 +283,7 @@ export function DataGridVirtualBody({
 
   const renderRow = (rowIndex: number) => {
     const row = rows[rowIndex];
-    const tabStop = rowIndex === tabStopIndex;
+    const tabStop = rowIndex === (focusOutsideRange ? focusedRowIndex : tabStopIndex);
     const rowSelectionEntryId =
       selectionEntryId !== undefined &&
       row.getVisibleCells().some((cell) => cell.id === selectionEntryId)
@@ -334,7 +361,8 @@ export function DataGridVirtualBody({
     <DataGridRowsScope value={ctx}>
       <div
         style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}
-        onBlur={handleRowsBlur}
+        onBlurCapture={handleRowsFocusChange}
+        onFocusCapture={handleRowsFocusChange}
       >
         {renderedRows}
       </div>
