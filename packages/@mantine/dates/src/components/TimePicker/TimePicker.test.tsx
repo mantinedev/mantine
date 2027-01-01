@@ -109,6 +109,43 @@ describe('@mantine/dates/TimePicker', () => {
     expect(group).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('keeps the group warning separate from the custom hours id', () => {
+    render(
+      <TimePicker
+        id="start"
+        label="Start time"
+        hoursInputProps={{ id: 'start-warning' }}
+        warning="Check before saving"
+        description="Local time"
+        descriptionProps={{ id: 'start-warning-message' }}
+      />
+    );
+    const hours = screen.getByRole('spinbutton', { name: 'Hours' });
+    expect(hours).toHaveAttribute('id', 'start-warning');
+    expect(screen.getByRole('group', { name: 'Start time' })).toHaveAccessibleDescription(
+      'Check before saving Local time'
+    );
+  });
+
+  it('keeps the warning separate from all time segments when choosing a fallback id', () => {
+    render(
+      <TimePicker
+        id="start"
+        label="Start time"
+        hoursInputProps={{ id: 'start-warning' }}
+        minutesInputProps={{ id: 'start-warning-message' }}
+        warning="Check before saving"
+      />
+    );
+    expect(screen.getByRole('spinbutton', { name: 'Minutes' })).toHaveAttribute(
+      'id',
+      'start-warning-message'
+    );
+    expect(screen.getByRole('group', { name: 'Start time' })).toHaveAccessibleDescription(
+      'Check before saving'
+    );
+  });
+
   it('preserves native labels for individual parts and falls back when they are removed', () => {
     const Picker = () => (
       <TimePicker

@@ -26,6 +26,7 @@ import {
 } from '@mantine/core';
 import { useDidUpdate, useId, useMergedRef } from '@mantine/hooks';
 import { useUncontrolledDates } from '../../hooks';
+import { useFieldFeedbackProps } from '../../hooks/use-field-feedback-props/use-field-feedback-props';
 import { useInputLabel } from '../../hooks/use-input-label/use-input-label';
 import { DateStringValue, DateTimeStringValue } from '../../types';
 import {
@@ -616,6 +617,13 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
     }
   }
 
+  const feedbackProps = useFieldFeedbackProps(inputId, props, [
+    ...usedIds,
+    rootId,
+    groupId,
+    hiddenInputProps?.id,
+  ]);
+
   const refs = controller.refs;
   const fieldLabels = {
     day: useInputLabel(refs.day, dayInputLabel, inputs.day, 'Day', labelId),
@@ -907,6 +915,7 @@ export const MaskedDateInput = factory<MaskedDateInputFactory>((_props) => {
           }}
           __staticSelector="MaskedDateInput"
           {...restProps}
+          {...feedbackProps}
         >
           <div {...getStyles('fieldsRoot')} dir="ltr">
             <TimePickerProvider
