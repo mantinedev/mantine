@@ -71,6 +71,23 @@ describe('@mantine/hooks/use-hotkey', () => {
     expect(handler).toHaveBeenCalled();
   });
 
+  it.each([
+    [',', 'Comma'],
+    ['.', 'Period'],
+    [';', 'Semicolon'],
+    ["'", 'Quote'],
+    ['[', 'BracketLeft'],
+    [']', 'BracketRight'],
+    ['\\', 'Backslash'],
+    ['`', 'Backquote'],
+    ['=', 'Equal'],
+  ])('matches %s by its physical key when usePhysicalKeys is true', (key, code) => {
+    const handler = jest.fn();
+    renderHook(() => useHotkeys([[key, handler, { usePhysicalKeys: true }]]));
+    dispatchEvent({ key, code });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it('calls preventDefault by default when options are not provided', () => {
     const handler = jest.fn();
     renderHook(() => useHotkeys([['ctrl+S', handler]]));

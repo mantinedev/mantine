@@ -36,6 +36,18 @@ const keyNameMap: Record<string, string> = {
   '/': 'slash',
 };
 
+const physicalKeyMap: Record<string, string> = {
+  ',': 'comma',
+  '.': 'period',
+  ';': 'semicolon',
+  "'": 'quote',
+  '[': 'bracketleft',
+  ']': 'bracketright',
+  '\\': 'backslash',
+  '`': 'backquote',
+  '=': 'equal',
+};
+
 function normalizeKey(key: string): string {
   const lowerKey = key.replace(/^Key/i, '').toLowerCase();
   return keyNameMap[key] || lowerKey;
@@ -92,7 +104,7 @@ function isExactHotkey(hotkey: Hotkey, event: KeyboardEvent, usePhysicalKeys?: b
   if (
     key &&
     (usePhysicalKeys
-      ? normalizeKey(pressedCode) === normalizeKey(key)
+      ? normalizeKey(pressedCode) === (physicalKeyMap[key] || normalizeKey(key))
       : normalizeKey(pressedKey ?? pressedCode) === normalizeKey(key))
   ) {
     return true;
