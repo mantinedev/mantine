@@ -6,7 +6,12 @@ import { Checkbox, Stack } from '@mantine/core';
 
 function Demo() {
   return (
-    <Checkbox.Group disabled>
+    <Checkbox.Group
+      disabled
+      label="Select your favorite frameworks/libraries"
+      description="This is anonymous"
+      withBlockChildren
+    >
       <Stack>
         <Checkbox value="react" label="React" />
         <Checkbox value="svelte" label="Svelte" />
@@ -24,8 +29,9 @@ function Demo() {
       disabled
       label="Select your favorite frameworks/libraries"
       description="This is anonymous"
+      withBlockChildren
     >
-      <Stack mt="xs">
+      <Stack>
         <Checkbox value="react" label="React" />
         <Checkbox value="svelte" label="Svelte" />
         <Checkbox value="angular" label="Angular" />

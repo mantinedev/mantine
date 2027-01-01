@@ -49,8 +49,14 @@ function Demo() {
         {...form.getInputProps('email')}
       />
 
-      <Radio.Group label="Preferred contact" withAsterisk mt="md" {...form.getInputProps('contact')}>
-        <Group mt="xs">
+      <Radio.Group
+        label="Preferred contact"
+        withAsterisk
+        withBlockChildren
+        mt="md"
+        {...form.getInputProps('contact')}
+      >
+        <Group>
           <Radio label="Email" value="email" />
           <Radio label="Phone" value="phone" />
         </Group>
@@ -108,10 +114,11 @@ function Demo() {
       <Radio.Group
         label="Preferred contact"
         withAsterisk
+        withBlockChildren
         mt="md"
         {...form.getInputProps('contact')}
       >
-        <Group mt="xs">
+        <Group>
           <Radio label="Email" value="email" />
           <Radio label="Phone" value="phone" />
         </Group>

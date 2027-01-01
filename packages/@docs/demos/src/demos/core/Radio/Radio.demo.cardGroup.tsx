@@ -74,10 +74,9 @@ function Demo() {
         onChange={setValue}
         label="Pick one package to install"
         description="Choose a package that you will need in your application"
+        withBlockChildren
       >
-        <Stack pt="md" gap="xs">
-          {cards}
-        </Stack>
+        <Stack gap="xs">{cards}</Stack>
       </Radio.Group>
 
       <Text fz="xs" mt="md">
@@ -119,10 +118,9 @@ function Demo() {
         onChange={setValue}
         label="Pick one package to install"
         description="Choose a package that you will need in your application"
+        withBlockChildren
       >
-        <Stack pt="md" gap="xs">
-          {cards}
-        </Stack>
+        <Stack gap="xs">{cards}</Stack>
       </Radio.Group>
 
       <Text fz="xs" mt="md">
@@ -137,7 +135,6 @@ export const cardGroup: MantineDemo = {
   centered: true,
   maxWidth: 320,
   component: Demo,
-  defaultExpanded: false,
   code: [
     { fileName: 'Demo.tsx', language: 'tsx', code },
     { fileName: 'Demo.module.css', language: 'scss', code: cssCode },

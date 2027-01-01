@@ -25,8 +25,9 @@ function Demo() {
         {...form.getInputProps('frameworks')}
         label="Select your favorite frameworks/libraries"
         withAsterisk
+        withBlockChildren
       >
-        <Group my={5}>
+        <Group>
           <Checkbox value="react" label="React" />
           <Checkbox value="svelte" label="Svelte" />
           <Checkbox value="ng" label="Angular" />
@@ -60,8 +61,9 @@ function Demo() {
         {...form.getInputProps('frameworks')}
         label="Select your favorite frameworks/libraries"
         withAsterisk
+        withBlockChildren
       >
-        <Group my={5}>
+        <Group>
           <Checkbox value="react" label="React" />
           <Checkbox value="svelte" label="Svelte" />
           <Checkbox value="ng" label="Angular" />

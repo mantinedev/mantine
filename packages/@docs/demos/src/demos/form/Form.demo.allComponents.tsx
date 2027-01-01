@@ -227,7 +227,7 @@ function Demo() {
         withAsterisk
         {...form.getInputProps('favFrameworks')}
       >
-        <Group mt="xs">
+        <Group>
           <Checkbox value="react" label="React" />
           <Checkbox value="mantine" label="Mantine" />
           <Checkbox value="ng" label="Angular" />
@@ -257,7 +257,7 @@ function DemoCheckboxGroup() {
         withAsterisk
         {...form.getInputProps('favFrameworks')}
       >
-        <Group mt="xs">
+        <Group>
           <Checkbox value="react" label="React" />
           <Checkbox value="mantine" label="Mantine" />
           <Checkbox value="ng" label="Angular" />
@@ -913,7 +913,7 @@ function Demo() {
         label="Select your favorite framework/library"
         {...form.getInputProps('framework')}
       >
-        <Group mt="xs">
+        <Group>
           <Radio value="react" label="React" />
           <Radio value="mantine" label="Mantine" />
           <Radio value="ng" label="Angular" />
@@ -942,7 +942,7 @@ function DemoRadioGroup() {
         label="Select your favorite framework/library"
         {...form.getInputProps('framework')}
       >
-        <Group mt="xs">
+        <Group>
           <Radio value="react" label="React" />
           <Radio value="mantine" label="Mantine" />
           <Radio value="ng" label="Angular" />
@@ -1249,7 +1249,7 @@ function Demo() {
         label="Select your favorite frameworks/libraries"
         {...form.getInputProps('favFrameworks')}
       >
-        <Group mt="xs">
+        <Group>
           <Switch value="react" label="React" />
           <Switch value="mantine" label="Mantine" />
           <Switch value="ng" label="Angular" />
@@ -1278,7 +1278,7 @@ function DemoSwitchGroup() {
         label="Select your favorite frameworks/libraries"
         {...form.getInputProps('favFrameworks')}
       >
-        <Group mt="xs">
+        <Group>
           <Switch value="react" label="React" />
           <Switch value="mantine" label="Mantine" />
           <Switch value="ng" label="Angular" />

@@ -1,11 +1,11 @@
 /* oxlint-disable no-console */
 
-import { Button, Group, Radio, Text } from '@mantine/core';
+import { Button, Group, Input, Radio } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { MantineDemo } from '@mantinex/demo';
 
 const code = `
-import { Button, Group, Radio, Text } from '@mantine/core';
+import { Button, Group, Input, Radio } from '@mantine/core';
 import { useForm } from '@mantine/form';
 
 function Demo() {
@@ -17,11 +17,8 @@ function Demo() {
 
   return (
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
-      <Text fw={500} size="sm">
-        Pick your favorite color
-      </Text>
-
-      <Group mt={5}>
+      <Input.Label labelElement="div">Pick your favorite color</Input.Label>
+      <Group>
         <Radio
           label="Red"
           name="color"
@@ -55,11 +52,8 @@ function Demo() {
 
   return (
     <form onSubmit={form.onSubmit((values) => console.log(values))}>
-      <Text fw={500} size="sm">
-        Pick your favorite color
-      </Text>
-
-      <Group mt={5}>
+      <Input.Label labelElement="div">Pick your favorite color</Input.Label>
+      <Group>
         <Radio
           label="Red"
           name="color"
