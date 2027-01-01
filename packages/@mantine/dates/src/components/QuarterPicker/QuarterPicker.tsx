@@ -15,7 +15,7 @@ import { DatePickerType, DateStringValue, PickerBaseProps, PickerPreset } from '
 import { getPresetFontSize } from '../../utils/get-preset-font-size/get-preset-font-size';
 import { DecadeLevelBaseSettings, QuarterLevelBaseSettings } from '../Calendar';
 import { Calendar } from '../Calendar/Calendar';
-import { CalendarOptionsProvider } from '../Calendar/Calendar.context';
+import { CalendarOptionsProvider, RangeYearContext } from '../Calendar/Calendar.context';
 import { clampLevel } from '../Calendar/clamp-level/clamp-level';
 import {
   QuartersListStylesNames,
@@ -279,84 +279,90 @@ export const QuarterPicker = genericFactory<QuarterPickerFactory>((_props) => {
     onChange: onChange as any,
     onMouseLeave,
   });
+  const describeRange =
+    __staticSelector !== 'QuarterPickerInput' &&
+    getQuarterControlProps == null &&
+    selection.hasRangeValue();
 
   return (
-    <Presets
-      presets={presets}
-      onPresetSelect={selection.createPresetSelectHandler({
-        controller,
-        targetLevel: 'year',
-        normalize: normalizeQuarterValue as any,
-      })}
-      getStyles={getStyles}
-      rootSelector="quarterPickerRoot"
-      size={size}
-      rootProps={others}
-    >
-      <CalendarOptionsProvider
-        value={{
-          yearBody: 'quarters',
-          quartersListFormat,
-          getQuarterControlProps: (quarter) => ({
-            ...selection.getControlProps(quarter),
-            ...getQuarterControlProps?.(quarter),
-          }),
-          selection: {
-            onQuarterClick: (_event, quarter) => {
-              selection.onDateChange(quarter);
-              onQuarterSelect?.(quarter);
-            },
-            onQuarterMouseEnter: (event, quarter) => {
-              selection.onHoveredDateChange(quarter);
-              onQuarterMouseEnter?.(event, quarter);
-            },
-          },
-        }}
+    <RangeYearContext value={describeRange}>
+      <Presets
+        presets={presets}
+        onPresetSelect={selection.createPresetSelectHandler({
+          controller,
+          targetLevel: 'year',
+          normalize: normalizeQuarterValue as any,
+        })}
+        getStyles={getStyles}
+        rootSelector="quarterPickerRoot"
+        size={size}
+        rootProps={others}
       >
-        <Calendar
-          classNames={resolvedClassNames}
-          styles={resolvedStyles}
-          size={size}
-          {...(!presets ? others : {})}
-          {...(!presets ? { className, style } : {})}
-          __staticSelector={__staticSelector || 'QuarterPicker'}
-          controller={controller}
-          minLevel="year"
-          maxLevel={maxLevel}
-          enableKeyboardNavigation={false}
-          onMouseLeave={selection.onRootMouseLeave}
-          numberOfColumns={numberOfColumns}
-          columnsToScroll={columnsToScroll}
-          ariaLabels={ariaLabels}
-          nextLabel={nextLabel}
-          previousLabel={previousLabel}
-          nextIcon={nextIcon}
-          previousIcon={previousIcon}
-          headerControlsOrder={headerControlsOrder}
-          withNativeLevelSelect={withNativeLevelSelect}
-          yearsSelectRange={yearsSelectRange}
-          fullWidth={fullWidth}
-          minDate={minDate}
-          maxDate={maxDate}
-          locale={locale}
-          yearLabelFormat={yearLabelFormat}
-          yearsListFormat={yearsListFormat}
-          decadeLabelFormat={decadeLabelFormat}
-          withCellSpacing={withCellSpacing}
-          onNextYear={onNextYear}
-          onPreviousYear={onPreviousYear}
-          onNextDecade={onNextDecade}
-          onPreviousDecade={onPreviousDecade}
-          onYearSelect={onYearSelect}
-          onYearMouseEnter={onYearMouseEnter}
-          getYearControlProps={(year) => ({
-            ...selection.getSelectedYearProps(year),
-            ...getYearControlProps?.(year),
-          })}
-          attributes={attributes}
-        />
-      </CalendarOptionsProvider>
-    </Presets>
+        <CalendarOptionsProvider
+          value={{
+            yearBody: 'quarters',
+            quartersListFormat,
+            getQuarterControlProps: (quarter) => ({
+              ...selection.getControlProps(quarter),
+              ...getQuarterControlProps?.(quarter),
+            }),
+            selection: {
+              onQuarterClick: (_event, quarter) => {
+                selection.onDateChange(quarter);
+                onQuarterSelect?.(quarter);
+              },
+              onQuarterMouseEnter: (event, quarter) => {
+                selection.onHoveredDateChange(quarter);
+                onQuarterMouseEnter?.(event, quarter);
+              },
+            },
+          }}
+        >
+          <Calendar
+            classNames={resolvedClassNames}
+            styles={resolvedStyles}
+            size={size}
+            {...(!presets ? others : {})}
+            {...(!presets ? { className, style } : {})}
+            __staticSelector={__staticSelector || 'QuarterPicker'}
+            controller={controller}
+            minLevel="year"
+            maxLevel={maxLevel}
+            enableKeyboardNavigation={false}
+            onMouseLeave={selection.onRootMouseLeave}
+            numberOfColumns={numberOfColumns}
+            columnsToScroll={columnsToScroll}
+            ariaLabels={ariaLabels}
+            nextLabel={nextLabel}
+            previousLabel={previousLabel}
+            nextIcon={nextIcon}
+            previousIcon={previousIcon}
+            headerControlsOrder={headerControlsOrder}
+            withNativeLevelSelect={withNativeLevelSelect}
+            yearsSelectRange={yearsSelectRange}
+            fullWidth={fullWidth}
+            minDate={minDate}
+            maxDate={maxDate}
+            locale={locale}
+            yearLabelFormat={yearLabelFormat}
+            yearsListFormat={yearsListFormat}
+            decadeLabelFormat={decadeLabelFormat}
+            withCellSpacing={withCellSpacing}
+            onNextYear={onNextYear}
+            onPreviousYear={onPreviousYear}
+            onNextDecade={onNextDecade}
+            onPreviousDecade={onPreviousDecade}
+            onYearSelect={onYearSelect}
+            onYearMouseEnter={onYearMouseEnter}
+            getYearControlProps={(year) => ({
+              ...selection.getSelectedYearProps(year),
+              ...getYearControlProps?.(year),
+            })}
+            attributes={attributes}
+          />
+        </CalendarOptionsProvider>
+      </Presets>
+    </RangeYearContext>
   );
 });
 

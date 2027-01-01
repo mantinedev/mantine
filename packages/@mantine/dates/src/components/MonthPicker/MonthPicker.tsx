@@ -1,4 +1,3 @@
-import dayjs from 'dayjs';
 import {
   BoxProps,
   createVarsResolver,
@@ -28,7 +27,7 @@ import {
   useCalendar,
   YearLevelBaseSettings,
 } from '../Calendar';
-import { MonthRangeYearContext } from '../Calendar/Calendar.context';
+import { RangeYearContext } from '../Calendar/Calendar.context';
 import { clampLevel } from '../Calendar/clamp-level/clamp-level';
 import { MonthsListStylesNames, YearsListStylesNames } from '../Calendar/ControlsList/ControlsList';
 import { getPresetsClasses, Presets } from '../Calendar/Presets/Presets';
@@ -184,14 +183,10 @@ export const MonthPicker = genericFactory<MonthPickerFactory>((_props) => {
     styles,
     props: props as MonthPickerProps,
   });
-  const describeMonthRange =
-    type === 'range' &&
-    getMonthControlProps == null &&
-    Array.isArray(selection._value) &&
-    selection._value.some((bound) => !!bound && dayjs(bound).isValid());
+  const describeRange = getMonthControlProps == null && selection.hasRangeValue();
 
   return (
-    <MonthRangeYearContext value={describeMonthRange}>
+    <RangeYearContext value={describeRange}>
       <Presets
         presets={presets}
         onPresetSelect={selection.createPresetSelectHandler({ controller, targetLevel: 'year' })}
@@ -232,7 +227,7 @@ export const MonthPicker = genericFactory<MonthPickerFactory>((_props) => {
           {...(!presets ? { className, style } : {})}
         />
       </Presets>
-    </MonthRangeYearContext>
+    </RangeYearContext>
   );
 });
 

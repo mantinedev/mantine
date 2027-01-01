@@ -292,6 +292,70 @@ describe('@mantine/dates/Calendar/period-context', () => {
     expect(getControl('FY 2032', 'Dec')).not.toHaveAttribute('aria-description');
   });
 
+  it('updates the year on the same focused quarter while selecting and revisiting a range', async () => {
+    const onChange = jest.fn();
+    render(<QuarterPicker type="range" defaultDate="2032-01-01" onChange={onChange} />);
+    const first = getControl('2032', 'Q1', false);
+    first.focus();
+    expect(first).not.toHaveAttribute('aria-description');
+
+    await userEvent.keyboard('[Space]');
+    expectPeriodDescriptions('2032');
+    await userEvent.keyboard('{ArrowDown}');
+    expectPeriodDescriptions('2033');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(getControl('2034', 'Q1', true)).toBe(first);
+    expectPeriodDescriptions('2034');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(getControl('2033', 'Q1', false)).toHaveAttribute('data-in-range');
+    expectPeriodDescriptions('2033');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(getControl('2032', 'Q1', true)).toBe(first);
+    expect(first).toHaveFocus();
+    expectPeriodDescriptions('2032');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith(['2032-01-01', '2034-01-01']);
+  });
+
+  it('uses the rendered quarter range and preserves custom controls and headers', async () => {
+    const props = {
+      type: 'range' as const,
+      defaultDate: '2032-01-01',
+      value: ['2032-01-01', null] as [string, null],
+    };
+    const { rerender } = render(<QuarterPicker {...props} value={[null, null]} />);
+    const first = getControl('2032', 'Q1');
+    first.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.hover(getControl('2032', 'Q3'));
+    expect(first).not.toHaveAttribute('aria-description');
+    rerender(<QuarterPicker {...props} />);
+    expect(first).toHaveFocus();
+    expectPeriodDescriptions('2032');
+    rerender(<QuarterPicker {...props} value={[null, null]} />);
+    expect(first).not.toHaveAttribute('aria-description');
+    rerender(
+      <QuarterPicker
+        {...props}
+        getQuarterControlProps={(date) =>
+          date === '2032-01-01' ? { 'aria-description': 'Forecast' } : {}
+        }
+      />
+    );
+    expect(first).toHaveAttribute('aria-description', 'Forecast');
+    expect(getControl('2032', 'Q2')).not.toHaveAttribute('aria-description');
+    rerender(<QuarterPicker {...props} yearLabelFormat="[FY] YYYY" />);
+    expect(getControl('FY 2032', 'Q1')).not.toHaveAttribute('aria-description');
+    rerender(
+      <QuarterPickerInput
+        {...props}
+        label="Forecast period"
+        popoverProps={{ opened: true, withinPortal: false }}
+      />
+    );
+    expect(getControl('2032', 'Q1')).not.toHaveAttribute('aria-description');
+  });
+
   it('preserves a focused control as its own help is added and removed', () => {
     const props = { defaultDate: '2033-01-01' };
     const { rerender } = render(<QuarterPicker {...props} />);
