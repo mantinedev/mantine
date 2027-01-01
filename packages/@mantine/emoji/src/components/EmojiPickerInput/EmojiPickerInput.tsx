@@ -1,4 +1,4 @@
-import { use, useCallback, useRef, useState } from 'react';
+import { use, useCallback, useId as useReactId, useRef, useState } from 'react';
 import {
   BoxProps,
   createVarsResolver,
@@ -271,20 +271,6 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
   };
 
   const _id = useId(id);
-  const valueId = selectedEmoji
-    ? attributes?.inputValue?.id || `${_id}-value`
-    : placeholder
-      ? `${_id}-value`
-      : undefined;
-  const inputContent = selectedEmoji ? (
-    <span {...getStyles('inputValue')} id={valueId}>
-      <span {...getStyles('inputEmoji')}>{displayedEmoji}</span>
-      <span {...getStyles('inputEmojiName')}>{selectedEmoji.name}</span>
-    </span>
-  ) : (
-    <Input.Placeholder id={valueId}>{placeholder}</Input.Placeholder>
-  );
-
   const clearButton =
     clearable && selectedEmoji && !readOnly && !disabled ? (
       <Input.ClearButton
@@ -299,7 +285,7 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
       />
     ) : undefined;
 
-  const wrapperProps = {
+  const wrapperProps = useProps('InputWrapper', null, {
     label,
     description,
     error,
@@ -328,7 +314,33 @@ export const EmojiPickerInput = factory<EmojiPickerInputFactory>((_props) => {
     ..._wrapperProps,
     ...styleProps,
     id: _id,
-  };
+  });
+
+  const fallbackId = useReactId();
+  const defaultValueId = `${_id}-value`;
+  const wrapperIds = [
+    wrapperProps.labelProps?.id,
+    wrapperProps.descriptionProps?.id,
+    wrapperProps.errorProps?.id,
+    wrapperProps.warningProps?.id,
+    wrapperProps.successProps?.id,
+  ];
+  const generatedValueId = wrapperIds.includes(defaultValueId)
+    ? `${fallbackId}-value`
+    : defaultValueId;
+  const valueId = selectedEmoji
+    ? attributes?.inputValue?.id || generatedValueId
+    : placeholder
+      ? generatedValueId
+      : undefined;
+  const inputContent = selectedEmoji ? (
+    <span {...getStyles('inputValue')} id={valueId}>
+      <span {...getStyles('inputEmoji')}>{displayedEmoji}</span>
+      <span {...getStyles('inputEmojiName')}>{selectedEmoji.name}</span>
+    </span>
+  ) : (
+    <Input.Placeholder id={valueId}>{placeholder}</Input.Placeholder>
+  );
 
   return (
     <Input.Wrapper {...wrapperProps}>
