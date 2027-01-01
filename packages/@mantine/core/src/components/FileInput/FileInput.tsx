@@ -1,4 +1,4 @@
-import { use, useEffect, useRef } from 'react';
+import { use, useEffect, useId, useRef } from 'react';
 import { useDidUpdate, useMergedRef, useUncontrolled } from '@mantine/hooks';
 import {
   BoxProps,
@@ -102,6 +102,7 @@ function FileInputButton({
   fileValue,
   valueComponent: ValueComponent,
   descriptionIds,
+  wrapperIds,
   children,
   ...others
 }: React.ComponentProps<'button'> & {
@@ -110,11 +111,19 @@ function FileInputButton({
   fileValue: File | File[] | null;
   valueComponent: NonNullable<FileInputProps['valueComponent']>;
   descriptionIds?: string;
+  wrapperIds: (string | undefined)[];
 }) {
   const { inputId, labelId, describedBy } = use(InputWrapperContext);
+  const fallbackId = useId();
+  const defaultValueId = `${inputId}-value`;
+  const hasConflict =
+    labelId === defaultValueId ||
+    wrapperIds.includes(defaultValueId) ||
+    describedBy?.split(/\s+/).includes(defaultValueId);
+  const generatedValueId = hasConflict ? `${fallbackId}-value` : defaultValueId;
   const valueId =
     fileValue && (labelId || others['aria-label'] || others['aria-labelledby'])
-      ? `${inputId}-value`
+      ? generatedValueId
       : undefined;
   const ids = [valueId, describedBy, others['aria-describedby'], descriptionIds]
     .join(' ')
@@ -269,6 +278,13 @@ export const FileInput = genericFactory<FileInputFactory>((_props) => {
           fileValue={hasValue ? _value : null}
           valueComponent={ValueComponent}
           descriptionIds={others['aria-describedby']}
+          wrapperIds={[
+            others.labelProps?.id,
+            others.descriptionProps?.id,
+            others.errorProps?.id,
+            others.warningProps?.id,
+            others.successProps?.id,
+          ]}
           aria-disabled={readOnly || undefined}
           disabled={disabled}
           ref={mergedInputRef}
