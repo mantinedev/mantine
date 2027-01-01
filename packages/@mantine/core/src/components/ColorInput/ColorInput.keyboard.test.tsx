@@ -727,6 +727,37 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
     }
   );
 
+  it.each([false, true])(
+    'keeps the editable picker open when focus passes through the dropdown (withinPortal=%s)',
+    async (withinPortal) => {
+      const onChange = jest.fn();
+      const onBlur = jest.fn();
+      render(
+        <ColorInput
+          {...palette}
+          disallowInput={false}
+          onChange={onChange}
+          onBlur={onBlur}
+          popoverProps={{ withinPortal, hideDetached: false, transitionProps: { duration: 0 } }}
+        />,
+        undefined,
+        { env: 'default' }
+      );
+      await userEvent.tab();
+      const green = screen.getByRole('button', { name: '#00ff00' });
+      const dropdown = green.closest<HTMLDivElement>('.mantine-ColorInput-dropdown')!;
+      act(() => dropdown.focus());
+      expect(dropdown).toHaveFocus();
+      act(() => green.focus());
+      expect(green).toHaveFocus();
+      expect(onBlur).toHaveBeenCalledTimes(1);
+      await userEvent.keyboard('{Escape}');
+      expect(screen.getByLabelText('Color')).toHaveFocus();
+      expect(dropdown).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
+
   it('corrects an invalid edit on direct picker entry and returns after selection', async () => {
     const onChange = jest.fn();
     render(
@@ -762,19 +793,23 @@ describe('@mantine/core/ColorInput picker keyboard access', () => {
     expect(hue).toBeVisible();
   });
 
-  it('does not keep an editable picker open for an unavailable swatch', async () => {
-    render(
-      <ColorInput
-        {...palette}
-        disallowInput={false}
-        attributes={{ swatch: { 'aria-disabled': true } }}
-      />
-    );
-    await userEvent.tab();
-    const green = screen.getByRole('button', { name: '#00ff00' });
-    act(() => green.focus());
-    expect(green).not.toBeInTheDocument();
-  });
+  it.each(['swatch', 'dropdown'])(
+    'closes an unavailable editable picker on %s focus',
+    async (target) => {
+      render(
+        <ColorInput
+          {...palette}
+          disallowInput={false}
+          attributes={{ swatch: { 'aria-disabled': true } }}
+        />
+      );
+      await userEvent.tab();
+      const green = screen.getByRole('button', { name: '#00ff00' });
+      const dropdown = green.closest<HTMLDivElement>('.mantine-ColorInput-dropdown')!;
+      act(() => (target === 'swatch' ? green : dropdown).focus());
+      expect(green).not.toBeInTheDocument();
+    }
+  );
 
   it.each(['click', 'focus', 'blur'] as const)(
     'does not write an unchanged value on external %s after an internal focus transfer',
