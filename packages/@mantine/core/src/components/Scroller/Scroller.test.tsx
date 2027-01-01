@@ -66,6 +66,24 @@ describe('@mantine/core/Scroller', () => {
     expect(container.querySelectorAll('button')).toHaveLength(0);
   });
 
+  it('respects the container role and restores presentation when it is omitted', () => {
+    const { rerender } = render(<Scroller {...defaultProps} />);
+    const container = screen.getByRole('presentation');
+
+    rerender(
+      <Scroller
+        {...defaultProps}
+        attributes={{ container: { role: 'region', 'aria-label': 'Ports', tabIndex: 0 } }}
+      />
+    );
+    expect(screen.getByRole('region', { name: 'Ports' })).toBe(container);
+    expect(container).toHaveAttribute('tabindex', '0');
+
+    rerender(<Scroller {...defaultProps} attributes={{ container: { role: undefined } }} />);
+    expect(container).toHaveAttribute('role', 'presentation');
+    expect(container).not.toHaveAttribute('tabindex');
+  });
+
   it('applies startControlProps to start control', () => {
     render(
       <Scroller

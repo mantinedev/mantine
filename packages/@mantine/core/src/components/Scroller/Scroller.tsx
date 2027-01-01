@@ -345,7 +345,7 @@ export const Scroller = factory<ScrollerFactory>((_props) => {
       <div
         {...getStyles('container')}
         ref={scroller.ref}
-        role="presentation"
+        role={attributes?.container?.role ?? 'presentation'}
         data-draggable={draggable || undefined}
         data-dragging={scroller.isDragging || undefined}
         onFocus={handleContainerFocus}
