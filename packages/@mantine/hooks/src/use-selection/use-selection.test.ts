@@ -187,6 +187,23 @@ describe('@mantine/hooks/use-selection', () => {
     expect(result.current[1].isAllSelected()).toBe(false);
   });
 
+  it('does not loop when data is a new array on every render and selection is empty', () => {
+    const data = [1, 2];
+    let renders = 0;
+    const { result, rerender } = renderHook(() => {
+      renders += 1;
+      return useSelection({
+        data: renders < 6 ? data.map((id) => id) : data,
+        resetSelectionOnDataChange: true,
+      });
+    });
+
+    act(() => rerender());
+
+    expect(renders).toBeLessThan(5);
+    expect(result.current[0]).toStrictEqual([]);
+  });
+
   it('resets to empty selection when data changes and resetSelectionOnDataChange is true', () => {
     const { result, rerender } = renderHook(
       ({ data }) => useSelection({ data, defaultSelection: [1], resetSelectionOnDataChange: true }),

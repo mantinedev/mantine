@@ -42,7 +42,7 @@ export function useSelection<T>(input: UseSelectionInput<T>): UseSelectionReturn
 
   useDidUpdate(() => {
     if (input.resetSelectionOnDataChange) {
-      setSelectionSet(new Set());
+      setSelectionSet((current) => (current.size === 0 ? current : new Set<T>()));
     }
   }, [input.data, input.resetSelectionOnDataChange]);
 
