@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/** The path that `validate()` uses for the whole form's validation. */
+export const FORM_VALIDATION_PATH = '__form__';
+
 export type ReindexListState = <T extends Record<string, any>>(state: T) => T;
 
 interface FieldValidation {
@@ -21,6 +24,7 @@ export interface $FormValidating {
   startValidation: (path: string) => { field: FieldValidation; signal: AbortSignal };
   scheduleValidation: (path: string, delay: number, validate: (path: string) => void) => void;
   reindex: (update: ReindexListState) => void;
+  cancelFieldValidations: (keys?: string[]) => void;
   clearValidating: () => void;
 }
 
@@ -109,6 +113,27 @@ export function useFormValidating(): $FormValidating {
     });
   }, []);
 
+  const cancelFieldValidations: $FormValidating['cancelFieldValidations'] = useCallback((keys) => {
+    const affected = Object.keys(fields.current).filter(
+      (path) =>
+        path !== FORM_VALIDATION_PATH &&
+        (!keys || keys.some((key) => path === key || path.startsWith(`${key}.`)))
+    );
+    if (affected.length === 0) {
+      return;
+    }
+
+    affected.forEach((path) => {
+      cancelValidation(fields.current[path]);
+      delete fields.current[path];
+    });
+
+    const next = { ...validatingRef.current };
+    affected.forEach((path) => delete next[path]);
+    validatingRef.current = next;
+    setValidatingFields(next);
+  }, []);
+
   const clearValidating = useCallback(() => {
     validatingRef.current = {};
     setValidatingFields({});
@@ -128,6 +153,7 @@ export function useFormValidating(): $FormValidating {
     startValidation,
     scheduleValidation,
     reindex,
+    cancelFieldValidations,
     clearValidating,
   };
 }
