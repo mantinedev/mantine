@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react';
 import {
   inputDefaultProps,
@@ -220,6 +220,283 @@ describe('@mantine/core/NumberInput', () => {
     blurInput();
     expectValue(String(MAX));
   });
+
+  it.each(['12345678901234567890', '-12345678901234567890'])(
+    'does not round %s on blur',
+    async (value) => {
+      const spy = jest.fn();
+      render(<NumberInput onChange={spy} />);
+
+      focusInput();
+      await enterText(value);
+      blurInput();
+      expectValue(value);
+      expect(spy).toHaveBeenLastCalledWith(value);
+    }
+  );
+
+  it.each(['12345678901234567890', '-12345678901234567890'])(
+    'does not call onChange on blur when %s was not edited',
+    (value) => {
+      const spy = jest.fn();
+      render(<NumberInput defaultValue={value} onChange={spy} />);
+
+      focusInput();
+      blurInput();
+      expectValue(value);
+      expect(spy).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['00012345678901234567890', '12345678901234567890'],
+    ['-00012345678901234567890', '-12345678901234567890'],
+  ])('removes leading zeros from %s on blur', async (value, expected) => {
+    render(<NumberInput />);
+
+    focusInput();
+    await enterText(value);
+    blurInput();
+    expectValue(expected);
+  });
+
+  it.each([
+    ['9007199254740993', { max: 9007199254740992 }, 9007199254740992],
+    ['-9007199254740993', { min: -9007199254740992 }, -9007199254740992],
+    ['9007199254740992.5', { max: 9007199254740992 }, 9007199254740992],
+  ])('clamps %s to %j on blur', async (value, props, expected) => {
+    const spy = jest.fn();
+    const { unmount } = render(<NumberInput defaultValue={value} onChange={spy} {...props} />);
+
+    focusInput();
+    blurInput();
+    expectValue(String(expected));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenLastCalledWith(expected);
+    unmount();
+
+    render(<NumberInput onChange={spy} {...props} />);
+
+    focusInput();
+    await enterText(value);
+    blurInput();
+    expectValue(String(expected));
+    expect(spy).toHaveBeenLastCalledWith(expected);
+  });
+
+  it.each([
+    ['1000000000000000000001.', { max: 1e21 }, '1000000000000000000000.'],
+    ['999999999999999999999.', { min: 1e21 }, '1000000000000000000000.'],
+    ['-1000000000000000000001.', { min: -1e21 }, '-1000000000000000000000.'],
+  ])('preserves the decimal separator when clamping %s to %j', (value, props, expected) => {
+    const spy = jest.fn();
+    render(
+      <NumberInput defaultValue={value} trimLeadingZeroesOnBlur={false} onChange={spy} {...props} />
+    );
+
+    focusInput();
+    blurInput();
+    expectValue(expected);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(expected);
+  });
+
+  it.each([
+    [1e21, '1000000000000000000000'],
+    [2 ** 63, '9223372036854775808'],
+  ] as const)('keeps the exact digits of max=%s after clamping and remounting', (max, digits) => {
+    const spy = jest.fn();
+    const prefix = digits[0];
+    const { unmount } = render(
+      <NumberInput prefix={prefix} defaultValue="2000000000000000000000" max={max} onChange={spy} />
+    );
+
+    focusInput();
+    blurInput();
+    expectValue(`${prefix}${digits}`);
+    unmount();
+
+    render(<NumberInput prefix={prefix} value={spy.mock.calls[0][0]} max={max} />);
+    expectValue(`${prefix}${digits}`);
+    expect(spy).toHaveBeenCalledWith(max);
+  });
+
+  it('keeps the same digits when only max changes', () => {
+    const spy = jest.fn();
+    const { rerender } = render(<NumberInput value={2 ** 63} max={2 ** 63} onValueChange={spy} />);
+    expectValue('9223372036854775808');
+    rerender(
+      <>
+        <NumberInput value={2 ** 63} max={1e21} onValueChange={spy} />
+      </>
+    );
+    expectValue('9223372036854775808');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('removes one digit when editing a large number with a numeric prefix', async () => {
+    const spy = jest.fn();
+    const digits = BigInt(1e23).toString();
+    render(<NumberInput defaultValue={1e23} max={1e23} prefix="9" onChange={spy} />);
+    expectValue(`9${digits}`);
+    await enterText('{Backspace}');
+    expect(spy).toHaveBeenLastCalledWith(digits.slice(0, -1));
+    expectValue(`9${digits.slice(0, -1)}`);
+    await enterText('{Backspace}'.repeat(7));
+    blurInput();
+    expectValue(`9${digits.slice(0, -8)}`);
+    await enterText('{Backspace}');
+    expectValue(`9${digits.slice(0, -9)}`);
+  });
+
+  it('keeps the numeric prefix separate from the clamped value with a trailing separator', () => {
+    const spy = jest.fn();
+    render(
+      <NumberInput
+        prefix="1"
+        max={1e21}
+        defaultValue="2000000000000000000000."
+        onValueChange={spy}
+      />
+    );
+    focusInput();
+    blurInput();
+    expectValue('11000000000000000000000.');
+    expect(spy.mock.lastCall[0].value).toBe('1000000000000000000000.');
+  });
+
+  it('does not round a clamped decimal above max when decimalScale is set', async () => {
+    render(<NumberInput max={1.99} decimalScale={1} />);
+    await enterText('2.');
+    blurInput();
+    expectValue('1.9');
+  });
+
+  it('keeps the integer digits when adding a fraction with a numeric prefix', async () => {
+    render(<NumberInput defaultValue={1e23} prefix="9" />);
+    await enterText('.56');
+    expectValue(`9${BigInt(1e23)}.56`);
+  });
+
+  it('preserves raw digits returned to a controlled input with a numeric prefix', async () => {
+    function Example() {
+      const [value, setValue] = useState<number | string>(1e23);
+      return <NumberInput prefix="9" valueIsNumericString value={value} onChange={setValue} />;
+    }
+
+    render(<Example />);
+    const digits = BigInt(1e23).toString();
+    expectValue(`9${digits}`);
+    await enterText('{Backspace}');
+    expectValue(`9${digits.slice(0, -1)}`);
+  });
+
+  it.each([' m2', '2', '2.'])(
+    'keeps suffix %s separate when trimming a formatted default value',
+    (suffix) => {
+      render(
+        <NumberInput
+          defaultValue={`009007199254740992${suffix}`}
+          suffix={suffix}
+          valueIsNumericString={false}
+          allowLeadingZeros={false}
+        />
+      );
+      focusInput();
+      blurInput();
+      expectValue(`9007199254740992${suffix}`);
+    }
+  );
+
+  it('interprets a controlled string consistently across resets with a numeric prefix', async () => {
+    function Example() {
+      const [value, setValue] = useState<number | string>(12);
+      return (
+        <>
+          <NumberInput prefix="1" value={value} onChange={setValue} />
+          <button type="button" onClick={() => setValue('')}>
+            Clear
+          </button>
+          <button type="button" onClick={() => setValue('12.')}>
+            Restore
+          </button>
+        </>
+      );
+    }
+    const { getByText } = render(<Example />);
+    await enterText('.');
+    const displayed = (getInput() as HTMLInputElement).value;
+    fireEvent.click(getByText('Clear'));
+    fireEvent.click(getByText('Restore'));
+    expectValue(displayed);
+  });
+
+  it('respects formatted values after a controlled input is reset', async () => {
+    const props = { decimalSeparator: ',', thousandSeparator: '.', valueIsNumericString: false };
+    const { rerender } = render(<NumberInput {...props} />);
+    await enterText('1,234');
+    rerender(
+      <>
+        <NumberInput {...props} value="" />
+      </>
+    );
+    rerender(
+      <>
+        <NumberInput {...props} value="1.234" />
+      </>
+    );
+    expectValue('1.234');
+  });
+
+  it('respects explicitly formatted controlled strings after an edit', () => {
+    function Example() {
+      const [value, setValue] = useState('02');
+      return (
+        <NumberInput
+          prefix="0"
+          value={value}
+          valueIsNumericString={false}
+          onChange={(next) => setValue(`0${Number(next)}`)}
+        />
+      );
+    }
+
+    render(<Example />);
+    fireEvent.change(getInput(), { target: { value: '003' } });
+    expectValue('03');
+  });
+
+  it.each([
+    ['9007199254740993', { max: 9007199254740996 }],
+    ['9007199254740995', { max: 9007199254740996 }],
+    ['-9007199254740995', { min: -9007199254740996 }],
+    ['9007199254740995.50', { max: 9007199254740996 }],
+    ['999999999999999999999', { max: 1e21 }],
+  ])('does not change %s on blur when it is in range of %j', (value, props) => {
+    const spy = jest.fn();
+    render(<NumberInput defaultValue={value} onChange={spy} {...props} />);
+
+    focusInput();
+    blurInput();
+    expectValue(value);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['9007199254740993', { max: 9007199254740992 }, '900719925474099'],
+    ['-9007199254740993', { min: -9007199254740992 }, '-900719925474099'],
+  ])(
+    'does not allow to type %s with %j when clampBehavior is strict',
+    async (value, props, expected) => {
+      render(<NumberInput clampBehavior="strict" {...props} />);
+
+      focusInput();
+      await enterText(value);
+      expectValue(expected);
+      blurInput();
+      expectValue(expected);
+    }
+  );
 
   it('treats values with trailing decimal separator as strings', async () => {
     const spy = jest.fn();
@@ -534,6 +811,45 @@ describe('@mantine/core/NumberInput', () => {
       '.mantine-NumberInput-control[data-direction="down"]'
     );
     expect(decrementButton).toBeDisabled();
+  });
+
+  it('prevents stepping outside the safe integer range after blur', () => {
+    const spy = jest.fn();
+    const value = '-9007199254740992';
+    const { container } = render(
+      <NumberInput defaultValue={value} min={-9007199254740992} onChange={spy} />
+    );
+
+    focusInput();
+    blurInput();
+    expect(container.querySelector('.mantine-NumberInput-controls')).not.toBeInTheDocument();
+    focusInput();
+    fireEvent.keyDown(getInput(), { key: 'ArrowDown' });
+    expectValue(value);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('stops repeated steps when the controls disappear at the lower bound', () => {
+    jest.useFakeTimers();
+    try {
+      const { container } = render(
+        <NumberInput
+          defaultValue={Number.MIN_SAFE_INTEGER}
+          min={-9007199254740992}
+          stepHoldDelay={200}
+          stepHoldInterval={100}
+        />
+      );
+      fireEvent.pointerDown(container.querySelector('[data-direction="down"]')!);
+      expectValue('-9007199254740992');
+      fireEvent.change(getInput(), { target: { value: '5' } });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+      expectValue('5');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('hides controls when readOnly is set', () => {
