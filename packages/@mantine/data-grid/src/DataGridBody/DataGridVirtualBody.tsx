@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Row } from '@tanstack/react-table';
-import { useVirtualizer, VirtualItem } from '@tanstack/react-virtual';
+import {
+  defaultRangeExtractor,
+  Range,
+  useVirtualizer,
+  VirtualItem,
+} from '@tanstack/react-virtual';
 import { useDidUpdate } from '@mantine/hooks';
 import { getOrderedVisibleColumns } from '../column-cell-props';
 import { getRowHeightEstimate } from '../data-grid-sizes';
@@ -55,6 +60,44 @@ function useHasAutoRowHeight(
   return latch.current.found;
 }
 
+/**
+ * Index of the row that currently holds row-level focus inside the scroll container.
+ * Cell focus is not included: the virtual tab stop already handles it by moving to a
+ * rendered row when the focused row leaves the window.
+ */
+function getFocusedRowIndex(rows: AnyRow[], scrollContainer: HTMLElement | null) {
+  if (!scrollContainer) {
+    return -1;
+  }
+
+  const active = (scrollContainer.getRootNode() as Document | ShadowRoot).activeElement;
+  if (!active || active === scrollContainer || !scrollContainer.contains(active)) {
+    return -1;
+  }
+
+  const rowId = active.getAttribute('data-row-id');
+  if (rowId === null) {
+    return -1;
+  }
+
+  const index = Number(active.getAttribute('data-row-index'));
+  if (Number.isInteger(index) && rows[index]?.id === rowId) {
+    return index;
+  }
+
+  return rows.findIndex((row) => row.id === rowId);
+}
+
+/** Keeps the focused row rendered while it holds focus, so scrolling does not drop it. */
+function getRowIndexes(range: Range, focusedIndex: number) {
+  const indexes = defaultRangeExtractor(range);
+  if (focusedIndex === -1 || (focusedIndex >= range.startIndex && focusedIndex <= range.endIndex)) {
+    return indexes;
+  }
+
+  return [...indexes, focusedIndex].sort((a, b) => a - b);
+}
+
 export function DataGridVirtualBody({
   containerSize,
   virtualScrollConfig,
@@ -83,9 +126,17 @@ export function DataGridVirtualBody({
 
   const getItemKey = useCallback((index: number) => rows[index].id, [rows]);
 
+  const focusedRowRef = useRef(-1);
+
+  const rangeExtractor = useCallback(
+    (range: Range) => getRowIndexes(range, focusedRowRef.current),
+    []
+  );
+
   const rowVirtualizer = useVirtualizer({
     count: ctx.withRowVirtualization ? rows.length : 0,
     getItemKey,
+    rangeExtractor,
     getScrollElement: () => scrollContainerRef.current,
     estimateSize: (index: number) =>
       getRowHeightEstimate(
@@ -103,6 +154,23 @@ export function DataGridVirtualBody({
   });
 
   const virtualItems = ctx.withRowVirtualization ? rowVirtualizer.getVirtualItems() : [];
+
+  const syncFocusedRow = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container || !ctx.withRowVirtualization) {
+      return;
+    }
+
+    const next = getFocusedRowIndex(rows, container);
+    if (next === focusedRowRef.current) {
+      return;
+    }
+
+    // The ref is read by rangeExtractor on every render, so the pin needs no state
+    // update here: the row stays mounted while it holds focus and is dropped on the
+    // next scroll render once focus leaves.
+    focusedRowRef.current = next;
+  }, [ctx.withRowVirtualization, rows]);
   const hasAutoRowHeight = useHasAutoRowHeight(ctx.getRowHeight, rows, virtualItems);
   const measureRows =
     ctx.withRowExpansion ||
@@ -182,9 +250,12 @@ export function DataGridVirtualBody({
   }, [visibleColumns, columnSizing]);
 
   const visibleStartIndex = rowVirtualizer.range?.startIndex;
-  const tabStopIndex = virtualItems.some((item) => item.index === visibleStartIndex)
-    ? visibleStartIndex!
-    : (virtualItems[0]?.index ?? 0);
+  const tabStopIndex =
+    focusedRowRef.current >= 0
+      ? focusedRowRef.current
+      : virtualItems.some((item) => item.index === visibleStartIndex)
+        ? visibleStartIndex!
+        : (virtualItems[0]?.index ?? 0);
 
   const renderedRowList = ctx.withRowVirtualization
     ? virtualItems.map((item) => rows[item.index]).filter(Boolean)
@@ -313,6 +384,8 @@ export function DataGridVirtualBody({
       aria-colcount={totalColumns}
       aria-busy={ctx.loading || undefined}
       {...gridProps}
+      onFocus={syncFocusedRow}
+      onBlur={syncFocusedRow}
     >
       <VirtualHeader columns={columns} />
 
