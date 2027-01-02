@@ -25,12 +25,15 @@ import {
   getParsedComboboxData,
   OptionsDropdown,
   OptionsFilter,
-  usePillsReorder,
 } from '../Combobox';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
 import { useComboboxInputTarget } from '../Combobox/use-combobox-target-props/use-combobox-input-target';
+import {
+  PillReorderFocus,
+  usePillsReorderInternal,
+} from '../Combobox/use-pills-reorder/use-pills-reorder';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -337,11 +340,12 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
   const displayedValues = maxDisplayedValues != null ? _value.slice(0, maxDisplayedValues) : _value;
   const overflowCount = _value.length - displayedValues.length;
 
-  const { getPillProps, getListProps, handleInputKeyDown } = usePillsReorder({
-    value: displayedValues,
-    onChange: (next) => setValue([...next, ..._value.slice(displayedValues.length)]),
-    enabled: withPillsReorder && !disabled && !readOnly,
-  });
+  const { getPillProps, getListProps, handleInputKeyDown, pendingFocusRef } =
+    usePillsReorderInternal({
+      value: displayedValues,
+      onChange: (next) => setValue([...next, ..._value.slice(displayedValues.length)]),
+      enabled: withPillsReorder && !disabled && !readOnly,
+    });
 
   const handleSearchChange = (value: string) => {
     store.setSearch(value);
@@ -595,7 +599,9 @@ export const TagsInput = factory<TagsInputFactory>((_props) => {
               {...getStyles('pillsList')}
               {...getListProps()}
             >
-              {pillDescription.pills}
+              <PillReorderFocus pendingFocusRef={pendingFocusRef}>
+                {pillDescription.pills}
+              </PillReorderFocus>
               <Combobox.EventsTarget {...targetProps} withExpandedAttribute>
                 <PillsInput.Field
                   aria-busy={loading || undefined}

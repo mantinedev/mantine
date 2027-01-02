@@ -688,6 +688,52 @@ describe('@mantine/core/TagsInput', () => {
       expect(getPills()[1]).toHaveAccessibleName('a');
     });
 
+    it('follows the other tag when the user moves to it before the swap is accepted', async () => {
+      const onChange = jest.fn();
+      const view = (value: string[]) => (
+        <TagsInput value={value} onChange={onChange} withPillsReorder />
+      );
+      const { rerender } = render(view(['a', 'b']));
+      getPills()[0].focus();
+      await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}{ArrowRight}');
+      expect(onChange).toHaveBeenCalledWith(['b', 'a']);
+      expect(getPills()[1]).toHaveFocus();
+      rerender(view(['b', 'a']));
+      expect(getPills()[0]).toHaveAccessibleName('b');
+      expect(getPills()[0]).toHaveFocus();
+    });
+
+    it('respects an explicit blur inside onChange', async () => {
+      render(<Controlled onChangeSpy={() => getPills()[0].blur()} />);
+      getPills()[0].focus();
+      await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+      expect(getPills()[1]).toHaveAccessibleName('a');
+      expect(document.body).toHaveFocus();
+    });
+
+    it('follows the requested position when reordering duplicate tags', async () => {
+      render(<TagsInput defaultValue={['a', 'a']} allowDuplicates withPillsReorder />);
+      getPills()[0].focus();
+      await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+      expect(getPills()[1]).toHaveFocus();
+    });
+
+    it('keeps focus on the moved tag when the shortcut starts inside a custom tag', async () => {
+      render(
+        <Controlled
+          renderPill={({ value, reorderProps }) => (
+            <span {...reorderProps} aria-label={value}>
+              <input aria-label={`Edit ${value}`} />
+            </span>
+          )}
+        />
+      );
+      screen.getByRole('textbox', { name: 'Edit a' }).focus();
+      await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+      expect(getPills()[1]).toHaveAccessibleName('a');
+      expect(getPills()[1]).toHaveFocus();
+    });
+
     it('keeps focus in the field focused by onChange during a reorder', async () => {
       render(
         <>

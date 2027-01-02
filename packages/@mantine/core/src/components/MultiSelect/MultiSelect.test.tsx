@@ -946,6 +946,130 @@ describe('@mantine/core/MultiSelect', () => {
       expect(startingPill).toHaveFocus();
     });
 
+    it.each([true, false])(
+      'follows the pill focused at acceptance after an unchanged render (navigate: %s)',
+      async (navigate) => {
+        const onChange = jest.fn();
+        const view = (value: string[]) => (
+          <MultiSelect {...reorderProps} value={value} onChange={onChange} maxDisplayedValues={2} />
+        );
+        const { rerender } = render(view(['a', 'b', 'c']));
+        getPills()[1].focus();
+        await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+        expect(onChange).toHaveBeenCalledWith(['b', 'a', 'c']);
+        rerender(view(['a', 'b', 'c']));
+        if (navigate) {
+          await userEvent.keyboard('{ArrowLeft}');
+        }
+        expect(getPills()[navigate ? 0 : 1]).toHaveFocus();
+
+        rerender(view(['b', 'a', 'c']));
+        const focused = getPills()[navigate ? 1 : 0];
+        expect(focused).toHaveAccessibleName(navigate ? 'a' : 'b');
+        expect(focused).toHaveFocus();
+      }
+    );
+
+    it('does not restore a pill deliberately blurred before acceptance', async () => {
+      const { rerender } = render(<MultiSelect {...reorderProps} value={['a', 'b', 'c']} />);
+      getPills()[1].focus();
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+      getPills()[1].blur();
+      expect(document.body).toHaveFocus();
+      rerender(<MultiSelect {...reorderProps} value={['b', 'a', 'c']} />);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('preserves the pending keyboard move when a drag is canceled', async () => {
+      const view = (value: string[]) => <MultiSelect {...reorderProps} value={value} />;
+      const { rerender } = render(view(['a', 'b', 'c']));
+      const pill = getPills()[1];
+      pill.focus();
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+      fireEvent.pointerDown(pill);
+      fireEvent.dragStart(pill, { dataTransfer: { setData: jest.fn(), setDragImage: jest.fn() } });
+      fireEvent.dragEnd(pill);
+      expect(pill).toHaveFocus();
+
+      rerender(view(['b', 'a', 'c']));
+      expect(getPills()[0]).toHaveFocus();
+    });
+
+    it('keeps the keyboard move destination when clicking the other pill before acceptance', async () => {
+      const view = (value: string[]) => <MultiSelect {...reorderProps} value={value} />;
+      const { rerender } = render(view(['a', 'b', 'c']));
+      getPills()[1].focus();
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+      await userEvent.click(getPills()[0]);
+      expect(getPills()[0]).toHaveFocus();
+
+      rerender(view(['b', 'a', 'c']));
+      expect(getPills()[0]).toHaveAccessibleName('b');
+      expect(getPills()[0]).toHaveFocus();
+    });
+
+    it('follows keyboard navigation after an unchanged render and a click', async () => {
+      const view = (value: string[]) => <MultiSelect {...reorderProps} value={value} />;
+      const { rerender } = render(view(['a', 'b', 'c']));
+      getPills()[1].focus();
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+      rerender(view(['a', 'b', 'c']));
+      await userEvent.click(getPills()[1]);
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(getPills()[0]).toHaveFocus();
+      rerender(view(['b', 'a', 'c']));
+      expect(getPills()[1]).toHaveFocus();
+    });
+
+    it('preserves pointer focus behavior after a click and an unchanged render', async () => {
+      const view = (value: string[]) => <MultiSelect {...reorderProps} value={value} />;
+      const { rerender } = render(view(['a', 'b', 'c']));
+      getPills()[1].focus();
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+      await userEvent.click(getPills()[0]);
+      rerender(view(['a', 'b', 'c']));
+      expect(getPills()[0]).toHaveFocus();
+      rerender(view(['b', 'a', 'c']));
+      expect(document.body).toHaveFocus();
+    });
+
+    it('follows a custom pill refocused after the caller replaced it', async () => {
+      const view = (value: string[], version: number) => (
+        <MultiSelect
+          {...reorderProps}
+          value={value}
+          renderPill={({ value: item, reorderProps }) => (
+            <span key={version} {...reorderProps}>
+              {item}
+            </span>
+          )}
+        />
+      );
+      const { rerender } = render(view(['a', 'b', 'c'], 0));
+      const original = getPills()[1];
+      original.focus();
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+      rerender(view(['a', 'b', 'c'], 1));
+      expect(original).not.toBeInTheDocument();
+      getPills()[1].focus();
+      rerender(view(['b', 'a', 'c'], 1));
+      expect(getPills()[0]).toHaveTextContent('b');
+      expect(getPills()[0]).toHaveFocus();
+    });
+
+    it('follows a pill the user returned to before a delayed reorder is accepted', async () => {
+      const view = (value: string[]) => <MultiSelect {...reorderProps} value={value} />;
+      const { rerender } = render(view(['a', 'b', 'c']));
+      getPills()[1].focus();
+      await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}{ArrowRight}');
+      expect(getPills()[2]).toHaveFocus();
+      rerender(view(['a', 'b', 'c']));
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(getPills()[1]).toHaveFocus();
+      rerender(view(['b', 'a', 'c']));
+      expect(getPills()[0]).toHaveFocus();
+    });
+
     it('keeps focus in the next field when a delayed reorder is accepted', async () => {
       const onChange = jest.fn();
       const view = (value: string[]) => (

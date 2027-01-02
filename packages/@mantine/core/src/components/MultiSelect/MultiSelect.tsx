@@ -25,13 +25,16 @@ import {
   getParsedComboboxData,
   OptionsDropdown,
   OptionsFilter,
-  usePillsReorder,
 } from '../Combobox';
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id/get-combobox-label-id';
 import { getOptionByLabel } from '../Combobox/get-options-lockup/get-option-by-label';
 import { isAutofillInputChange } from '../Combobox/is-autofill-input-change/is-autofill-input-change';
 import { isExternalInputChange } from '../Combobox/is-external-input-change/is-external-input-change';
 import { useComboboxInputTarget } from '../Combobox/use-combobox-target-props/use-combobox-input-target';
+import {
+  PillReorderFocus,
+  usePillsReorderInternal,
+} from '../Combobox/use-pills-reorder/use-pills-reorder';
 import {
   __BaseInputProps,
   __InputStylesNames,
@@ -338,12 +341,13 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
   const displayedValues = maxDisplayedValues != null ? _value.slice(0, maxDisplayedValues) : _value;
   const overflowCount = _value.length - displayedValues.length;
 
-  const { getPillProps, getListProps, handleInputKeyDown } = usePillsReorder({
-    value: displayedValues,
-    onChange: (next) =>
-      setValue([...next, ..._value.slice(displayedValues.length)] as typeof _value),
-    enabled: withPillsReorder && !disabled && !readOnly,
-  });
+  const { getPillProps, getListProps, handleInputKeyDown, pendingFocusRef } =
+    usePillsReorderInternal({
+      value: displayedValues,
+      onChange: (next) =>
+        setValue([...next, ..._value.slice(displayedValues.length)] as typeof _value),
+      enabled: withPillsReorder && !disabled && !readOnly,
+    });
 
   const _searchValue = store.search;
   const valueOptions = store.getValueOptions();
@@ -600,7 +604,9 @@ export const MultiSelect = genericFactory<MultiSelectFactory>((_props) => {
               {...getStyles('pillsList')}
               {...getListProps()}
             >
-              {pillDescription.pills}
+              <PillReorderFocus pendingFocusRef={pendingFocusRef}>
+                {pillDescription.pills}
+              </PillReorderFocus>
               <Combobox.EventsTarget {...targetProps} withExpandedAttribute>
                 <PillsInput.Field
                   aria-busy={loading || undefined}
